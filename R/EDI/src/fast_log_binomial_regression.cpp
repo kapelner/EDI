@@ -444,6 +444,26 @@ inline bool observed_newton_confirms_convergence(const ObservedNewtonStep& st,
   return st.d.norm() / (beta_free.norm() + 1e-10) <= kKktTolFactor * tol;
 }
 
+// v1.0.7-TODO-4: the likelihood's score must vanish along the binding face.
+// A small Newton increment alone can leave a measurable score when the
+// observed information is large. Remove the component normal to the face in
+// coefficient coordinates, using a rank-revealing solve for redundant rows.
+inline bool log_binomial_boundary_score_is_small(const Eigen::MatrixXd& X,
+                                                  const Eigen::VectorXd& eta,
+                                                  const Eigen::Ref<const Eigen::VectorXd>& y) {
+  std::vector<int> rows;
+  const int n_active = collect_near_bound_rows(eta, BinomialConstrainedLink::kLog, nullptr, &rows);
+  Eigen::MatrixXd normals(X.cols(), n_active);
+  for (int j = 0; j < n_active; ++j) normals.col(j) = X.row(rows[j]).transpose();
+  Eigen::VectorXd score_eta(eta.size());
+  for (Eigen::Index i = 0; i < eta.size(); ++i) {
+    score_eta[i] = y[i] - (1.0 - y[i]) * std::exp(eta[i]) / -std::expm1(eta[i]);
+  }
+  const Eigen::VectorXd score = X.transpose() * score_eta;
+  const Eigen::VectorXd multipliers = normals.completeOrthogonalDecomposition().solve(score);
+  return (score - normals * multipliers).lpNorm<Eigen::Infinity>() <= 1e-6;
+}
+
 // v1.0.7-TODO-47: a start outside the mean support can never be repaired by
 // the loop below. Its log-likelihood is -Inf, the TODO-128 projection holds
 // every out-of-support row whose increment points further out, and the line
@@ -738,7 +758,10 @@ static edi::ResultMap fit_constrained_binomial(const Eigen::Ref<const Eigen::Mat
       // inflated weights next to a bound).
       if ((kkt.n_active > 0 && kkt.ok) || (kkt_confirm_pending && (kkt.n_active == 0 || observed_newton_mode))) {
         // v1.0.6-TODO-162: the observed-information Newton step must agree.
-        if (observed_newton_confirms_convergence(observed_newton_step(X_free, eta, y, link_type, obs_weights), beta_free, ll_curr, tol, kkt.n_active > 0)) {
+        const bool check_boundary_score = !weighted && link_type == BinomialConstrainedLink::kLog &&
+          p_free == p && kkt.n_active > 0;
+        if (observed_newton_confirms_convergence(observed_newton_step(X_free, eta, y, link_type, obs_weights), beta_free, ll_curr, tol, kkt.n_active > 0) &&
+            (!check_boundary_score || log_binomial_boundary_score_is_small(X_free, eta, y))) {
           converged = true;
           break;
         }

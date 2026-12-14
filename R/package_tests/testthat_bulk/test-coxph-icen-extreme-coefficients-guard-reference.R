@@ -9,10 +9,9 @@ library(EDI)
 # unweighted generate_mod() (exact/right-censored path)'s own "coxph_extreme_coefficients" guard
 # (test-coxph-generate-mod-extreme-coefficients-guard-reference.R, which does not exercise this
 # interval-censored code path at all). Confirmed via a zero-hit grep for the exact reason string.
-# Reached by mocking icenReg::ic_sp() to return a finite fit with an extreme coefficient, the same
-# local_mocked_bindings(..., .package = "icenReg") technique the sibling icen file already uses.
-
-skip_if_not_installed("icenReg")
+# Reached by mocking the fit (since v1.2.0-TODO-282 EDI's port .fit_icsp_ph(), formerly
+# icenReg::ic_sp()) to return a finite fit with an extreme coefficient, the same
+# local_mocked_bindings(..., .package = "EDI") technique the sibling icen file uses.
 
 des_icen <- function() {
 	ys   <- c(1,  NA, NA, 2.5, NA, NA)
@@ -40,7 +39,7 @@ test_that("a finite but extreme-coefficient ic_sp fit caches 'coxph_icenreg_extr
 	extreme_coef <- f$priv$cox_extreme_coef_threshold + 5
 	expect_true(f$priv$cox_coefficients_extreme(extreme_coef))                       # sanity: the real predicate agrees it's extreme
 	f$priv$cached_values$likelihood_test_context <- list(stale = TRUE)
-	local_mocked_bindings(ic_sp = function(...) fake_fit(extreme_coef), .package = "icenReg")
+	local_mocked_bindings(.fit_icsp_ph = function(...) fake_fit(extreme_coef), .package = "EDI")
 
 	out <- f$priv$generate_mod_icen()
 	expect_identical(f$inf$get_nonestimable_reason(), "coxph_icenreg_extreme_coefficients")
@@ -53,7 +52,7 @@ test_that("a finite, well-behaved coefficient does NOT trigger the extreme-coeff
 	f <- mk()
 	ok_coef <- min(f$priv$cox_extreme_coef_threshold - 5, 5)
 	expect_false(f$priv$cox_coefficients_extreme(ok_coef))
-	local_mocked_bindings(ic_sp = function(...) fake_fit(ok_coef), .package = "icenReg")
+	local_mocked_bindings(.fit_icsp_ph = function(...) fake_fit(ok_coef), .package = "EDI")
 
 	out <- f$priv$generate_mod_icen()
 	expect_null(f$inf$get_nonestimable_reason())
@@ -79,7 +78,7 @@ mk_x <- function() {
 for (coef_x in c(45, NaN)) test_that(sprintf("a diverged nuisance coefficient (%s) on the icenReg path keeps the estimate with an NA SE", coef_x), {
 	f <- mk_x()
 	f$priv$harden <- FALSE
-	local_mocked_bindings(ic_sp = function(...) fake_fit_two(0.7, coef_x), .package = "icenReg")
+	local_mocked_bindings(.fit_icsp_ph = function(...) fake_fit_two(0.7, coef_x), .package = "EDI")
 	expect_warning(est <- f$inf$compute_estimate(), class = "edi_coxph_nuisance_diverged_warning")
 	expect_equal(est, 0.7)
 	expect_identical(f$inf$get_nonestimable_reason(), "coxph_icenreg_nuisance_diverged")
@@ -93,7 +92,7 @@ for (coef_x in c(45, NaN)) test_that(sprintf("a diverged nuisance coefficient (%
 test_that("a well-behaved two-coefficient icenReg fit keeps icenReg's SE and does not warn", {
 	f <- mk_x()
 	f$priv$harden <- FALSE
-	local_mocked_bindings(ic_sp = function(...) fake_fit_two(0.7, 1.2), .package = "icenReg")
+	local_mocked_bindings(.fit_icsp_ph = function(...) fake_fit_two(0.7, 1.2), .package = "EDI")
 	expect_no_warning(est <- f$inf$compute_estimate())
 	ci <- f$inf$compute_ci(procedure = edi_wald())
 	expect_true(all(is.finite(ci)))

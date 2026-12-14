@@ -58,43 +58,6 @@ cox_partial_likelihood_fit_with_formula = function(dat, formula_str) {
 	)
 }
 
-cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NULL, rownames = NULL, coxph_control = NULL) {
-	if (is.null(coxph_control)) {
-		coxph_control = survival::coxph.control()
-	}
-	fit = .edi_coxph_fit_with_convergence(
-		survival::coxph.fit(
-			x = X,
-			y = surv_y,
-			strata = if (is.null(strata)) NULL else as.integer(strata),
-			offset = NULL,
-			init = NULL,
-			control = coxph_control,
-			weights = NULL,
-			method = "breslow",
-			rownames = rownames %||% as.character(seq_len(nrow(X))),
-			resid = FALSE
-		),
-		iter_max = coxph_control$iter.max
-	)
-	if (is.null(fit)) return(NULL)
-	b = as.numeric(fit$coefficients %||% numeric(0))
-	if (length(b) != ncol(X) || !all(is.finite(b))) return(NULL)
-	names(b) = colnames(X)
-	neg_ll = -as.numeric(utils::tail(fit$loglik, 1L))
-	list(
-		b = b,
-		coefficients = b,
-		vcov = NULL,
-		var = NULL,
-		neg_ll = neg_ll,
-		neg_loglik = neg_ll,
-		neg_log_lik = neg_ll,
-		fisher_information = NULL,
-		converged = fit$converged
-	)
-}
-
 StratifiedCoxPartialLikelihoodSource = list(
 	public = list(),
 	private = list(
@@ -109,9 +72,6 @@ StratifiedCoxPartialLikelihoodSource = list(
 		},
 		cox_partial_likelihood_fit_with_formula = function(dat, formula_str) {
 			cox_partial_likelihood_fit_with_formula(dat, formula_str)
-		},
-		cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NULL, rownames = NULL, coxph_control = NULL) {
-			cox_partial_likelihood_fit_estimate_only_fast(X, surv_y, strata = strata, rownames = rownames, coxph_control = coxph_control)
 		}
 	)
 )
@@ -130,9 +90,14 @@ StratifiedCoxPartialLikelihoodSource = list(
 #' specified explicitly by the caller. If no suitable stratification covariates
 #' are found, the fit falls back to the corresponding standard (unstratified)
 #' Cox PH model. Fitting uses the package's native C++ (stratified) Cox
-#' partial-likelihood optimizer, with \code{survival::coxph.fit()}/\code{survival::coxph()}
-#' (\code{strata} passed through when applicable) as the fallback when the native
-#' fit fails or \code{use_rcpp = FALSE}. This is a partial-likelihood
+#' partial-likelihood optimizer (\code{survival::coxph()} when \code{use_rcpp = FALSE}).
+#' There is no fallback to another fitter or to an unstratified model: when
+#' strata exist and the stratified fit fails, only the stratified
+#' treatment-only fit is tried, and if that fails too the estimate is reported
+#' as not estimable (\code{NA}, reason \code{strat_cox_stratified_fit_failed})
+#' with a warning. Strata that leave fewer than four informative subjects (a
+#' stratum with both arms and an event) give reason
+#' \code{strat_cox_too_few_informative_rows}. This is a partial-likelihood
 #' class (\code{likelihood_tier = "partial"}) supporting Wald, score, gradient,
 #' and likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 #' calibration. Randomization confidence intervals are not supported (the
@@ -219,12 +184,12 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#'   covariates from the design object are included. Use \code{~ 1} for univariate.
 		#' @param use_rcpp Logical. If \code{TRUE} (default), fit with the internal C++ Cox
 		#'   partial-likelihood optimizer and enable its score/information helpers for likelihood
-		#'   inference; \pkg{survival}'s \code{coxph.fit()} is used only as a fallback when the
-		#'   native fit fails. If \code{FALSE}, fit with \pkg{survival}.
+		#'   inference, with no fallback to \pkg{survival} when the native fit fails. If \code{FALSE},
+		#'   fit with \pkg{survival}.
 		#' @param optimization_alg Optimizer for the native Cox partial-likelihood fits:
 		#'   \code{"newton_raphson"} or \code{"lbfgs"}. If \code{NULL} (default), it is chosen by
 		#'   the package's optimization dispatch policy, which selects \code{"newton_raphson"}
-		#'   for this class. The \pkg{survival} fallback fits ignore it.
+		#'   for this class. The \pkg{survival} fits of \code{use_rcpp = FALSE} ignore it.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
@@ -290,17 +255,24 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		strat_cox_dead_cache = NULL,
 		strat_cox_strata_sub_cache = NULL,
 		cached_mod = NULL,
-		coxph_control = NULL,
 		max_abs_reasonable_coef = 1e4,
 		param_bootstrap_extreme_estimate_threshold = 0.5,
 		get_complexity_tier = function() "light",
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T) && is.finite(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
+			private$cached_values$strat_cox_failure_reason = NULL
 			mod = private$generate_mod(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T = mod$beta_hat_T %||% as.numeric(mod$b[2])
 			if (!is.finite(private$cached_values$beta_hat_T)) {
-				private$cache_nonestimable_estimate("strat_cox_fit_unavailable")
+				# v1.1.0-TODO-321: a failed native fit names its cause (set by generate_mod()) and warns once;
+				# strat_cox_fit_unavailable remains for a diverged treatment coefficient.
+				reason = private$cached_values$strat_cox_failure_reason
+				if (is.null(reason)) {
+					private$cache_nonestimable_estimate("strat_cox_fit_unavailable")
+				} else {
+					edi_cache_nonestimable_estimate_and_warn(self, private, reason)
+				}
 				return(invisible(NULL))
 			}
 			if (estimate_only) return(invisible(NULL))
@@ -344,15 +316,14 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					optimization_alg = private$optimization_alg),
 				error = function(e) NULL
 			)
-			if (is.null(full_res) || !isTRUE(full_res$converged) || !is.finite(full_res$coefficients[j])) {
-				full_res = .fit_survival_coxph_kernel(X_fit, y_sim, dead_sim, strata = strata_arg)
-			}
+			# v1.1.0-TODO-321: no survival::coxph.fit() fallback for the simulated data set's full fit.
 			if (is.null(full_res) || !isTRUE(full_res$converged) || !is.finite(full_res$coefficients[j])) return(NULL)
 			full_fit_boot = list(b = as.numeric(full_res$coefficients), neg_loglik = as.numeric(full_res$neg_ll))
 			list(
 				full_fit = full_fit_boot,
 				fit_null = function(d, start = NULL){
-					res = .fit_survival_coxph_fixed_kernel(X_fit, y_sim, dead_sim, strata = strata_arg, fixed_idx = j, fixed_value = d)
+					res = .fit_survival_coxph_fixed_kernel(X_fit, y_sim, dead_sim, strata = strata_arg, fixed_idx = j, fixed_value = d,
+						optimization_alg = private$optimization_alg)
 					if (is.null(res) || !isTRUE(res$converged)) return(NULL)
 					list(b = as.numeric(res$coefficients), neg_loglik = as.numeric(res$neg_ll))
 				},
@@ -382,7 +353,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				),
 				fit_null = function(delta, start = NULL){
 					strata_arg = if (stratified) strata else NULL
-					.fit_survival_coxph_fixed_kernel(X_fit, y, dead, strata = strata_arg, fixed_idx = j_treat, fixed_value = delta)
+					.fit_survival_coxph_fixed_kernel(X_fit, y, dead, strata = strata_arg, fixed_idx = j_treat, fixed_value = delta,
+						optimization_alg = private$optimization_alg)
 				},
 				extract_start = function(fit){
 					as.numeric(fit$coefficients %||% fit$b)
@@ -477,21 +449,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			list(
 				y = y_r,
 				dead = dead_r,
-				X = as.matrix(X_mat),
-				surv_y = survival::Surv(y_r, dead_r),
-				rownames = as.character(seq_along(y_r))
-			)
-		},
-		fit_coxph_estimate_only_fast = function(X, surv_y, strata = NULL, rownames = NULL){
-			if (is.null(private$coxph_control)) {
-				private$coxph_control = survival::coxph.control()
-			}
-			cox_partial_likelihood_fit_estimate_only_fast(
-				X,
-				surv_y,
-				strata = strata,
-				rownames = rownames,
-				coxph_control = private$coxph_control
+				X = as.matrix(X_mat)
 			)
 		},
 		fit_rcpp_stratified = function(rows, X_linear, strata_id, estimate_only = FALSE){
@@ -508,16 +466,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				),
 				error = function(e) NULL
 			)
-			if (is.null(fit) || !isTRUE(fit$converged)) {
-				# Fallback to R if C++ fails
-				fit_r = if (estimate_only) {
-					private$fit_coxph_estimate_only_fast(inp$X, inp$surv_y, strata = strata_sub, rownames = inp$rownames)
-				} else {
-					.fit_survival_coxph_kernel(inp$X, inp$y, inp$dead, strata = strata_sub, estimate_only = FALSE)
-				}
-				fit = fit_r
-			}
-			if (is.null(fit)) return(NULL)
+			# v1.1.0-TODO-321: no survival::coxph.fit() fallback; the caller moves on to the native unstratified fit.
+			if (is.null(fit) || !isTRUE(fit$converged)) return(NULL)
 			if (estimate_only) return(list(fit = fit, stratified = TRUE))
 			list(fit = fit, X = inp$X, y = inp$y, dead = inp$dead, strata = strata_sub, stratified = TRUE)
 		},
@@ -535,15 +485,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				),
 				error = function(e) NULL
 			)
-			if (is.null(fit) || !isTRUE(fit$converged)) {
-				fit_r = if (estimate_only) {
-					private$fit_coxph_estimate_only_fast(inp$X, inp$surv_y, rownames = inp$rownames)
-				} else {
-					.fit_survival_coxph_kernel(inp$X, inp$y, inp$dead, estimate_only = FALSE)
-				}
-				fit = fit_r
-			}
-			if (is.null(fit)) return(NULL)
+			# v1.1.0-TODO-321: no survival::coxph.fit() fallback; the caller moves on to the treatment-only fit.
+			if (is.null(fit) || !isTRUE(fit$converged)) return(NULL)
 			if (estimate_only) return(list(fit = fit, stratified = FALSE))
 			list(fit = fit, X = inp$X, y = inp$y, dead = inp$dead, strata = NULL, stratified = FALSE)
 		},
@@ -620,15 +563,13 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 						return(strat_cox_cache_native_fit(private, fit, estimate_only, TRUE,
 							private$strat_cox_X_fit_cache, private$strat_cox_y_cache, private$strat_cox_dead_cache, private$strat_cox_strata_sub_cache))
 					}
-					# Fallback: old per-call path (C++ prebuilt failed)
+					# The prebuilt fit failed: the same stratified model on the per-call C++ path (other starts), then
+					# the stratified treatment-only fit below. v1.1.0-TODO-321 (DECISION-v1.1.0-TODO-321b, owner
+					# 2026-12-14): no survival::coxph.fit() rung and no unstratified rung; with strata the model stays
+					# stratified or the estimate is nonestimable.
 					res = private$fit_rcpp_stratified(informative_rows, X_linear, strata_info$strata_id, estimate_only = estimate_only)
 					if (!is.null(res) && isTRUE(res$fit$converged)){
 						return(strat_cox_cache_native_fit(private, res$fit, estimate_only, TRUE,
-							res$X, res$y, res$dead, res$strata))
-					}
-					res = private$fit_rcpp_unstratified(informative_rows, X_linear, estimate_only = estimate_only)
-					if (!is.null(res) && isTRUE(res$fit$converged)){
-						return(strat_cox_cache_native_fit(private, res$fit, estimate_only, FALSE,
 							res$X, res$y, res$dead, res$strata))
 					}
 				} else {
@@ -675,7 +616,17 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				}
 			}
 			all_rows = seq_len(length(private$y))
-			if (private$use_rcpp){
+			# DECISION-v1.1.0-TODO-321b: the unstratified Cox model is this class's model only when there is no
+			# stratification variable. With strata, a failed stratified fit goes to the stratified treatment-only
+			# fit, and strata with too few informative rows (two arms and an event in a stratum) are nonestimable.
+			strata_exist = isTRUE(strata_info$num_strata > 1L)
+			if (private$use_rcpp && strata_exist && length(informative_rows) < 4L) {
+				private$cached_values$strat_cox_failure_reason = "strat_cox_too_few_informative_rows"
+				return(list(b = c(NA_real_, NA_real_), ssq_b_2 = NA_real_, neg_log_lik = NA_real_))
+			}
+			if (private$use_rcpp && strata_exist) {
+				# straight to the stratified treatment-only fit below
+			} else if (private$use_rcpp){
 				if (is.null(private$strat_cox_strata_sub_cache)) {
 					all_rows_cache = list(
 						data = private$strat_cox_data_cache, X = private$strat_cox_X_fit_cache,
@@ -743,12 +694,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					),
 					error = function(e) NULL
 				)
-				if (is.null(fit_t) || !isTRUE(fit_t$converged)) {
-					fit_t = tryCatch(
-						.fit_survival_coxph_kernel(X_t, y_t, d_t, strata = strata_t, estimate_only = FALSE),
-						error = function(e) NULL
-					)
-				}
+				# v1.1.0-TODO-321: native only (no survival::coxph.fit() fallback).
 				if (!is.null(fit_t) && isTRUE(fit_t$converged)) {
 					private$cached_mod = fit_t
 					private$cached_values$likelihood_test_context = list(
@@ -767,12 +713,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					),
 					error = function(e) NULL
 				)
-				if (is.null(fit_t) || !isTRUE(fit_t$converged)) {
-					fit_t = tryCatch(
-						.fit_survival_coxph_kernel(X_treat, as.numeric(private$y), as.numeric(private$dead), estimate_only = FALSE),
-						error = function(e) NULL
-					)
-				}
+				# v1.1.0-TODO-321: native only (no survival::coxph.fit() fallback).
 				if (!is.null(fit_t) && isTRUE(fit_t$converged)) {
 					private$cached_mod = fit_t
 					private$cached_values$likelihood_test_context = list(
@@ -783,6 +724,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					return(private$format_rcpp_output(fit_t))
 				}
 			}
+			private$cached_values$strat_cox_failure_reason = if (strata_exist) "strat_cox_stratified_fit_failed" else "strat_cox_fit_failed"
 			list(b = c(NA_real_, NA_real_), ssq_b_2 = NA_real_, neg_log_lik = NA_real_)
 		},
 		# Pinned, not a function literal: a `#'` block here would land on the next method's section.

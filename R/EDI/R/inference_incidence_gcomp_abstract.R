@@ -420,29 +420,8 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		},
 		shared = function(estimate_only = FALSE){
 			if (gcomp_standardized_effect_cache_is_ready(private$cached_values, estimate_only = estimate_only)) return(invisible(NULL))
-			if (estimate_only && isFALSE(private$harden)) {
-				X = private$build_design_matrix()
-				if (!is.null(dim(X)) && is.null(colnames(X))) {
-					colnames(X) = c("(Intercept)", "treatment", if (ncol(X) > 2L) private$get_covariate_names() else NULL)
-				}
-				glm_fit = glm.fit(x = X, y = as.numeric(private$y), family = binomial())
-				b = glm_fit$coefficients
-				if (length(b) >= 2L && all(is.finite(b))) {
-					gcomp_record_fit_diagnostics(private, X, b, converged = glm_fit$converged)
-					eta_base = drop(X %*% b) - X[, 2L] * b[2L]
-					risk1 = mean(plogis(eta_base + b[2L]))
-					risk0 = mean(plogis(eta_base))
-					private$best_X_colnames = setdiff(colnames(X), c("(Intercept)", "treatment"))
-					private$cached_values$risk1 = risk1
-					private$cached_values$risk0 = risk0
-					private$cached_values$rd = as.numeric(risk1 - risk0)
-					private$cached_values$rr = as.numeric(risk1 / risk0)
-					private$cached_values$log_rr = log(private$cached_values$rr)
-					private$cached_values$beta_hat_T = if (identical(private$get_estimand_type(), "RD")) private$cached_values$rd else private$cached_values$rr
-					private$cached_values$gcomp_standardized_effects_inference_ready = FALSE
-					return(invisible(NULL))
-				}
-			}
+			# v1.1.0-TODO-321: the harden = FALSE estimate-only shortcut through stats::glm.fit() is gone; every
+			# mode fits the working model with the C++ kernel (gcomp_incid_fit_and_cache_effects()).
 			gcomp_incid_fit_and_cache_effects(self, private, estimate_only)
 		}
 	))

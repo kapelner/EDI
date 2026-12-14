@@ -95,3 +95,138 @@ EDI_TIE_REL_TOL = sqrt(.Machine$double.eps)
 edi_objective_tie_upper = function(value){
 	if (is.finite(value)) value + EDI_TIE_REL_TOL * max(1, abs(value)) else value
 }
+
+# ---------------------------------------------------------------------------
+# Native replacements for stats::binom.test(), stats::quantile() and
+# stats::wilcox.test(). The numerics are C++ (src/edi_stats_routines.h,
+# exported as edi_binom_test_cpp / edi_quantile_cpp / edi_wilcox_test_cpp);
+# these wrappers repeat R's argument checks and messages and return the same
+# structure as the stats functions (an "htest" list, or a plain numeric vector
+# for quantile with names = FALSE). Golden tests against the stats functions:
+# R/package_tests/testthat_bulk/test-native-*-matches-stats-*.R.
+# ---------------------------------------------------------------------------
+
+#' @keywords internal
+#' @noRd
+edi_alternative_code = function(alternative){
+	match(alternative, c("two.sided", "less", "greater")) - 1L
+}
+
+# stats::binom.test(x, n, p, alternative, conf.level, two.sided.method).
+#
+#' @keywords internal
+#' @noRd
+edi_binom_test = function(x, n, p = 0.5, alternative = c("two.sided", "less", "greater"),
+                          conf.level = 0.95, two.sided.method = c("minlike", "central")){
+	xr = round(x)
+	if (any(is.na(x) | (x < 0)) || max(abs(x - xr)) > 1e-07)
+		stop("'x' must be nonnegative and integer")
+	x = xr
+	if (length(x) == 2L) {
+		n = sum(x)
+		x = x[1L]
+	} else if (length(x) == 1L) {
+		nr = round(n)
+		if ((length(n) > 1L) || is.na(n) || (n < 1) || abs(n - nr) > 1e-07 || (x > nr))
+			stop("'n' must be a positive integer >= 'x'")
+		n = nr
+	} else {
+		stop("incorrect length of 'x'")
+	}
+	if (length(p) > 1L || is.na(p) || p < 0 || p > 1)
+		stop("'p' must be a single number between 0 and 1")
+	alternative = match.arg(alternative)
+	if (length(conf.level) != 1 || !is.finite(conf.level) || conf.level < 0 || conf.level > 1)
+		stop("'conf.level' must be a single number between 0 and 1")
+	two.sided.method = match.arg(two.sided.method)
+	r = edi_binom_test_cpp(as.numeric(x), as.numeric(n), as.numeric(p), edi_alternative_code(alternative),
+		as.numeric(conf.level), identical(two.sided.method, "central"))
+	cint = r[2:3]
+	attr(cint, "conf.level") = conf.level
+	structure(list(
+		statistic = c("number of successes" = x), parameter = c("number of trials" = n),
+		p.value = r[1L], conf.int = cint, estimate = c("probability of success" = r[4L]),
+		null.value = c("probability of success" = p), alternative = alternative,
+		method = "Exact binomial test", data.name = "x and n"
+	), class = "htest")
+}
+
+# stats::quantile(x, probs, na.rm, names = FALSE, type) for numeric x.
+#
+#' @keywords internal
+#' @noRd
+edi_quantile = function(x, probs = seq(0, 1, 0.25), na.rm = FALSE, names = FALSE, type = 7L){
+	if (!isFALSE(names)) stop("edi_quantile() supports names = FALSE only")
+	if (length(type) != 1L || is.na(type) || !is.numeric(type) || !any(type == 1:9))
+		stop("'type' must be an integer in 1..9")
+	edi_quantile_cpp(as.numeric(x), as.numeric(probs), as.integer(type), isTRUE(na.rm))
+}
+
+# stats::wilcox.test(x, y, alternative, mu, paired, exact, correct, conf.int,
+# conf.level, tol.root, digits.rank, digits.zap) for numeric vectors, with the
+# semantics of R 4.7.0 (exact conditional inference under ties, Edgeworth
+# corrections via correct = 1..3, digits.rank = 7). digits.rank = Inf gives the
+# R <= 4.6 default ranking of the raw values.
+#
+#' @keywords internal
+#' @noRd
+edi_wilcox_test = function(x, y = NULL, alternative = c("two.sided", "less", "greater"), mu = 0,
+                           paired = FALSE, exact = NULL, correct = TRUE, conf.int = FALSE,
+                           conf.level = 0.95, tol.root = 1e-4, digits.rank = 7, digits.zap = digits.rank){
+	alternative = match.arg(alternative)
+	if (!missing(mu) && ((length(mu) > 1L) || !is.finite(mu)))
+		stop("'mu' must be a single number")
+	if (conf.int && !((length(conf.level) == 1L) && is.finite(conf.level) && (conf.level > 0) && (conf.level < 1)))
+		stop("'conf.level' must be a single number between 0 and 1")
+	if (!is.numeric(x)) stop("'x' must be numeric")
+	if (!is.null(y)) {
+		if (!is.numeric(y)) stop("'y' must be numeric")
+		if (paired && length(x) != length(y)) stop("'x' and 'y' must have the same length")
+	} else if (paired) {
+		stop("'y' is missing for paired test")
+	}
+	if (is.numeric(correct)) {
+		if (!(correct %in% (0:3))) stop("'correct' must be an integer between 0 and 3")
+	} else {
+		correct = (isTRUE(correct) - 1)
+	}
+	exact_code = if (is.null(exact)) -1L else as.integer(isTRUE(exact))
+	r = edi_wilcox_test_cpp(as.numeric(x), if (is.null(y)) NULL else as.numeric(y),
+		edi_alternative_code(alternative), as.numeric(mu), isTRUE(paired), exact_code, as.integer(correct),
+		isTRUE(conf.int), as.numeric(conf.level), as.numeric(tol.root), as.numeric(digits.rank),
+		as.numeric(digits.zap))
+	two_sample = isTRUE(r$two_sample)
+	w = r$warnings
+	if (bitwAnd(w, 1L)) warning(if (two_sample) "cannot compute confidence interval when all observations are tied"
+		else "cannot compute confidence interval when all observations are zero or tied", call. = FALSE)
+	if (bitwAnd(w, 2L)) warning("requested conf.level not achievable")
+	if (bitwAnd(w, 4L)) warning("NA/Inf replaced by maximum positive value")
+	if (bitwAnd(w, 8L)) warning("_NOT_ converged in 1000 iterations")
+	switch(as.character(r$status),
+		"0" = NULL,
+		"2" = stop("not enough (non-missing) 'x' observations"),
+		"3" = stop("not enough 'y' observations"),
+		"4" = stop("f() values at end points not of opposite sign"),
+		"5" = stop("overflow error; cannot compute exact distribution"),
+		"6" = stop("missing value where TRUE/FALSE needed"),
+		stop("invalid arguments to wilcox.test")
+	)
+	method = if (two_sample) "Wilcoxon rank sum" else "Wilcoxon signed rank"
+	method = if (isTRUE(r$exact)) paste(method, "exact test") else paste0(method, " test",
+		if (correct >= 0) " with continuity correction" else "")
+	statistic = r$statistic
+	names(statistic) = if (two_sample) "W" else "V"
+	names(mu) = if (paired || !is.null(y)) "location shift" else "location"
+	out = list(statistic = statistic, parameter = NULL, p.value = r$p_value, null.value = mu,
+		alternative = alternative, method = method, data.name = if (is.null(y)) "x" else "x and y")
+	if (isTRUE(conf.int)) {
+		cint = r$conf_int
+		attr(cint, "conf.level") = r$conf_level
+		est = r$estimate
+		names(est) = if (two_sample) "difference in location" else "(pseudo)median"
+		out$conf.int = cint
+		out$estimate = est
+	}
+	class(out) = "htest"
+	out
+}

@@ -20,8 +20,11 @@ dependence. The model is fit via the package's fast C++ Weibull AFT backend
 (\code{fast_weibull_regression_cpp}) and the cluster-robust sandwich is
 assembled from per-subject dfbeta contributions collapsed within clusters,
 which is numerically equivalent to
-\code{survival::survreg(..., cluster = ..., robust = TRUE)} (retained as a
-fallback if the C++ fit fails to converge).
+\code{survival::survreg(..., cluster = ..., robust = TRUE)}. There is no
+fallback to another fitter: if the C++ fit fails to converge, covariates are
+dropped (treatment is always kept), and if even the treatment-only fit fails
+the estimate is reported as not estimable (\code{NA}, reason
+\code{kk_weibull_marginal_fit_failed}) with a warning.
 
 \strong{Small samples.} With covariate adjustment at n = 50, the
 cluster-robust Wald test can reject a true null up to about 8.5\% of the

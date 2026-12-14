@@ -211,9 +211,9 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 		#'   distribution. Default is 500.
 		#' @param count_use_speedup               Should we speed up the estimation of the weights in
 		#'   the response = count case via a continuous regression on log(y + 1)
-		#'                                                         instead of a negative binomial
-		#' regression each time? This is at the expense of the weights being less accurate. Default is
-		#' \code{TRUE}.
+		#'   instead of fitting EDI's native negative-binomial regression (log link, dispersion
+		#'   estimated) for each covariate each time? This is at the expense of the weights being
+		#'   less accurate. Default is \code{TRUE}.
 		#'   See the \emph{How much weight accuracy do the speedups cost?} paragraph of the Details
 		#'   section for simulation evidence that the accuracy lost is negligible.
 		#' @param proportion_use_speedup  Should we speed up the estimation of the weights in the
@@ -746,15 +746,24 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 		},
 		compute_weight_KK21_count = function(xs_to_date, ys_to_date, deaths_to_date, j){
 			if (!private$count_use_speedup){
-				tryCatch({
-					negbin_regr_mod = suppressWarnings(MASS::glm.nb(y ~ x, data = data.frame(x = xs_to_date[, j], y = ys_to_date)))
-					summary_negbin_regr_mod = stats::coef(summary_glm_lean(negbin_regr_mod))
-					#1 - stats::coef(summary(negbin_regr_mod))[2, 4]
-					#if there was only one row, then this feature was all one unique value... so send back a weight of nada
-					return(ifelse(nrow(summary_negbin_regr_mod) >= 2, abs(summary_negbin_regr_mod[2, 3]), .Machine$double.eps))
-				}, error = function(e){}) #sometimes these glm's blow up and we don't really care that much
+				x_j = as.numeric(xs_to_date[, j])
+				#a constant covariate carries no information... so send back a weight of nada
+				#(checked here because the native kernel does not flag the aliased design)
+				if (length(unique(x_j)) < 2L){
+					return(.Machine$double.eps)
+				}
+				#EDI's native NB2 fit of y on (1, x_j), theta estimated (the same kernel compute_weights()
+				#runs over all columns); returns |b_1 / SE(b_1)| with the model-based SE (dispersion 1),
+				#which is MASS::glm.nb's summary z value
+				weight = tryCatch(
+					kk21_negbin_weights_cpp(matrix(x_j, ncol = 1L), as.numeric(ys_to_date)),
+					error = function(e) NA_real_
+				)
+				if (length(weight) == 1L && is.finite(weight)){
+					return(weight)
+				}
 			}
-			#if that didn't work, let's just use the continuous weights on a transformed proportion
+			#if that didn't work, let's just use the continuous weights on log(y + 1)
 			private$compute_weight_KK21_continuous(xs_to_date, log(ys_to_date + 1), deaths_to_date, j)
 		},
 		compute_weight_KK21_proportion = function(xs_to_date, ys_to_date, deaths_to_date, j){

@@ -60,7 +60,7 @@ test_that("cox_partial_likelihood_strata_info groups rows by distinct covariate 
 	expect_identical(empty_info$num_strata, 1L)
 })
 
-test_that("formula and fast stratified-Cox fallbacks both use Breslow ties", {
+test_that("the formula stratified-Cox fit (use_rcpp = FALSE) uses Breslow ties", {
 	set.seed(20260919)
 	n <- 40L
 	w <- rep(c(0, 1), n / 2)
@@ -78,20 +78,13 @@ test_that("formula and fast stratified-Cox fallbacks both use Breslow ties", {
 	)
 	expect_true(!is.null(fit_formula))
 
-	X <- cbind(w = w, x1 = x1)
-	surv_y <- survival::Surv(y, dead)
-	fit_fast <- EDI:::cox_partial_likelihood_fit_estimate_only_fast(X, surv_y, strata = strat)
-	expect_true(fit_fast$converged)
-	expect_true(all(is.finite(fit_fast$b)))
-
-	# fit_estimate_only_fast forces ties="breslow" (per source); verify it
-	# matches an independent breslow reference exactly.
+	# v1.1.0-TODO-321: the coxph.fit estimate-only fallback (cox_partial_likelihood_fit_estimate_only_fast)
+	# was deleted; only the formula fit (the use_rcpp = FALSE engine) remains here.
 	ref_breslow <- survival::coxph(
 		survival::Surv(y, dead) ~ w + x1 + survival::strata(strat), data = dat, ties = "breslow"
 	)
-	expect_equal(unname(fit_fast$b), unname(coef(ref_breslow)), tolerance = 1e-6)
 
-	# The formula fallback must fit the same Breslow likelihood. Keep the
+	# The formula fit must fit the same Breslow likelihood. Keep the
 	# default-Efron result as a contrast so tied data make this regression
 	# sensitive to an omitted ties argument.
 	expect_equal(unname(coef(fit_formula)), unname(coef(ref_breslow)), tolerance = 1e-6)
@@ -125,22 +118,4 @@ test_that("fit_with_formula returns NULL on a formula it cannot fit rather than 
 	dat <- data.frame(y = c(1, 2), dead = c(1, 1), w = c(0, 1))
 	res <- EDI:::cox_partial_likelihood_fit_with_formula(dat, "survival::Surv(y, dead) ~ not_a_column")
 	expect_null(res)
-})
-
-test_that("fit_estimate_only_fast handles near-perfectly-separated data without crashing, returning either NULL or a finite coefficient", {
-	# Perfect separation in a tiny 1-event stratum-free design tends to blow
-	# up the partial-likelihood coefficient; the function's own contract
-	# (per its `is.null(fit) || length(b) != ncol(X) || !all(is.finite(b))`
-	# guard) is to return NULL rather than a non-finite/garbage estimate --
-	# never to propagate an error.
-	X <- cbind(w = c(0, 0, 0, 1, 1, 1))
-	surv_y <- survival::Surv(c(1, 1, 1, 100, 100, 100), c(1, 1, 1, 1, 1, 1))
-	res <- suppressWarnings(EDI:::cox_partial_likelihood_fit_estimate_only_fast(
-		X, surv_y, coxph_control = survival::coxph.control(iter.max = 2L)
-	))
-	if (!is.null(res)) {
-		expect_true(all(is.finite(res$b)))
-	} else {
-		expect_null(res)
-	}
 })

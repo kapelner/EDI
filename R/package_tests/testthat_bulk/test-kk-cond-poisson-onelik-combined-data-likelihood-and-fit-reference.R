@@ -69,6 +69,7 @@ test_that("weighted negative log-likelihood: conditional binomial pairs + Poisso
 })
 
 test_that("score equals the numerical gradient of the log-likelihood, with and without weights", {
+	skip_if_not_installed("numDeriv")
 	f <- cp_fx(); d <- with_unit_weights(f$dat)
 	nl <- function(b, dat) f$p$weighted_cpoisson_neg_loglik(b, dat)
 	par <- c(0.3, 0.25, 0.15)

@@ -27,7 +27,7 @@ Last updated 2026-12-14.
 | [DECISION-v1.4.0-TODO-14a](#DECISION-v1.4.0-TODO-14a) | [v1.4.0-TODO-14](release_v1_4_0.md) | Implement Firth at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
-| [DECISION-v1.1.0-TODO-321](#DECISION-v1.1.0-TODO-321) | [v1.1.0-TODO-321](release_v1_1_0.md) | `use_rcpp = FALSE` R-package paths: keep them as explicit reference engines, or remove them like the silent fallbacks? |
+| [DECISION-v1.2.0-TODO-286](#DECISION-v1.2.0-TODO-286) | [v1.2.0-TODO-286](release_v1_2_0.md) | K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)? |
 | [DECISION-v1.1.0-TODO-320](#DECISION-v1.1.0-TODO-320) | [v1.1.0-TODO-320](release_v1_1_0.md) | Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse? |
 | [DECISION-v1.1.0-TODO-319](#DECISION-v1.1.0-TODO-319) | [v1.1.0-TODO-319](release_v1_1_0.md) | `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document? |
 | [DECISION-v1.1.0-TODO-318c](#DECISION-v1.1.0-TODO-318c) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: what should `use_rcpp = FALSE` do? |
@@ -198,6 +198,27 @@ Last updated 2026-12-14.
   the effect statistic and default `min_effect` of each p-value check (§2B table) and `transform_gof`'s, still TBD.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
+## v1.2.0
+
+<a id="DECISION-v1.2.0-TODO-286"></a>
+### DECISION-v1.2.0-TODO-286: K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)?
+
+- **TODO:** [v1.2.0-TODO-286](release_v1_2_0.md): **Remove `stats::hclust` / `cutree` from the K-way hold-out**
+- **Context:** when n is not divisible by B, `solve_kway_blocks` holds out r = n mod B units before balanced
+  clustering. It picks them with a Ward clustering (`hclust(dist(X), "ward.D2")`, `cutree(k = B)`), taking the units
+  farthest from their Ward cluster's centroid. This is the only remaining R clustering dependency of the default
+  K-way blocks.
+- **Options:**
+  - (a) Exact: a native Ward. Either a nearest-neighbour-chain implementation (Lance-Williams update, O(n^2) time and
+    memory) or vendored fastcluster (Muellner, BSD-2 C++ core), merging ties in hclust's order. Held-out units and
+    blocks are identical to today's. More code to own.
+  - (b) Simpler: drop the Ward step. Pick the r held-out units with the same centroid heuristic as balanced clustering
+    (e.g. the r units farthest from the overall centroid, or the leftovers of the greedy pass). No clustering code
+    needed, but K-way blocks change whenever n mod B != 0, so seeded designs and pinned results move.
+- **Recommendation (Claude):** (a). The default design's blocks then stay reproducible across EDI versions. The Ward
+  step runs once per design build, so the extra code costs nothing at run time.
+- **Raised:** 2026-12-14 by Claude (owner question on replacing anticlust / blockTools / hclust).
+
 ## v1.1.0
 
 
@@ -205,37 +226,6 @@ Last updated 2026-12-14.
 
 
 
-
-<a id="DECISION-v1.1.0-TODO-321"></a>
-### DECISION-v1.1.0-TODO-321: `use_rcpp = FALSE` R-package paths: keep them as explicit reference engines, or remove them like the silent fallbacks?
-
-- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
-- **Context:** v1.1.0-TODO-321 removes the fallbacks that run silently when a native fit fails. A separate group is
-  the `use_rcpp = FALSE` paths, which the user chooses explicitly:
-  - glmmTMB for the KK GLMM and zero-augmented count classes;
-  - `MASS::rlm` for the robust regressions;
-  - geepack for the KK GEE classes;
-  - `ordinal::clmm` / `clm` for the ordinal KK CLMM classes and KKGLMM;
-  - `survival::coxph` / `survreg` for the Cox and Weibull classes;
-  - glmmTMB for `InferenceContinKKGLMM`.
-  They are not silent, but:
-  - they can compute a different estimator under the same label (robust "MM" before v1.1.0-TODO-317; glmmTMB's
-    Laplace vs EDI's Gauss-Hermite quadrature);
-  - most likelihood tests and the score randomization statistic are unavailable on them;
-  - they keep R packages in Suggests;
-  - several are untested beyond smoke tests.
-  On some classes `use_rcpp` already does nothing (`InferenceCountKKHurdlePoissonOneLik`, DECISION-v1.1.0-TODO-318c).
-- **Options:**
-  - (a) Keep them as explicit reference engines: document per class that they are for cross-checking, may differ
-    numerically, and support only Wald; add a parity test per class against the native fit.
-  - (b) Remove `use_rcpp` everywhere (deprecate for one release, then delete); the comparisons live in the test suite
-    and the benchmark reports, not in the user API.
-  - (c) Keep it only where the R package fits exactly the same model (e.g. `survival::coxph` with Breslow ties,
-    `MASS::rlm` now that "MM" agrees), and remove it where it is a different model or approximation (glmmTMB Laplace,
-    `ordinal::clmm`).
-- **Recommendation (Claude):** (c). It keeps a useful independent check where it really is the same estimator, and
-  removes the cases where the same label means a different answer.
-- **Raised:** 2026-12-14 by Claude (owner question on fallbacks).
 
 <a id="DECISION-v1.1.0-TODO-320"></a>
 ### DECISION-v1.1.0-TODO-320: Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse?

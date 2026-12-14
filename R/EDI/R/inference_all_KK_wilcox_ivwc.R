@@ -296,7 +296,7 @@ KKWilcoxIVWCSource = list(
 			# signed-rank test requires at least some non-zero differences
 			if (all(diffs == 0)) return(invisible(NULL))
 			mod = tryCatch({
-				stats::wilcox.test(diffs, conf.int = TRUE)
+				edi_wilcox_test(diffs, conf.int = TRUE)
 			}, error = function(e) NULL)
 			if (is.null(mod)) return(invisible(NULL))
 			beta = as.numeric(mod$estimate)
@@ -319,7 +319,7 @@ KKWilcoxIVWCSource = list(
 			yT = y_r[w_r == 1]
 			yC = y_r[w_r == 0]
 			mod = tryCatch({
-				stats::wilcox.test(yT, yC, conf.int = TRUE)
+				edi_wilcox_test(yT, yC, conf.int = TRUE)
 			}, error = function(e) NULL)
 			if (is.null(mod)) return(invisible(NULL))
 			beta = as.numeric(mod$estimate)

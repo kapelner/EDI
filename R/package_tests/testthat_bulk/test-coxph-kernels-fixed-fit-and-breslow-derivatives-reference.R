@@ -3,8 +3,8 @@ library(EDI)
 suppressPackageStartupMessages(library(survival))
 
 # The internal Cox partial-likelihood kernels in inference_survival_coxph.R:
-# .fit_survival_coxph_kernel() (coxph.fit adapter), .fit_survival_coxph_fixed_kernel()
-# (null refits with one coefficient pinned via an offset), the R Breslow
+# .fit_survival_coxph_fixed_kernel() (null refits with one coefficient pinned; on the C++ kernel since
+# v1.1.0-TODO-321, which also deleted the coxph.fit adapter .fit_survival_coxph_kernel()), the R Breslow
 # log-likelihood / finite-difference score / information helpers, and
 # cox_partial_likelihood_coefficients_extreme(). References are survival::coxph
 # fits (ties = "breslow") and closed-form Breslow score/information sums.
@@ -43,49 +43,6 @@ ref_breslow_score_info <- function(d, beta) {
 	list(score = score, info = info)
 }
 
-test_that("coxph kernel matches survival::coxph for plain, stratified and offset fits", {
-	d <- cox_data()
-	ref <- coxph(Surv(d$y, d$dead) ~ d$X, ties = "breslow")
-	k <- EDI:::.fit_survival_coxph_kernel(d$X, d$y, d$dead)
-	expect_equal(unname(k$b), unname(coef(ref)), tolerance = 1e-6)
-	expect_equal(names(k$b), colnames(d$X))
-	expect_equal(unname(k$vcov), unname(vcov(ref)), tolerance = 1e-6)
-	expect_equal(k$neg_ll, -ref$loglik[2], tolerance = 1e-8)
-	expect_equal(unname(k$fisher_information), unname(solve(vcov(ref))), tolerance = 1e-5)
-	expect_true(k$converged)
-
-	ds <- cox_data(strata = TRUE)
-	ref_s <- coxph(Surv(ds$y, ds$dead) ~ ds$X + strata(ds$strata), ties = "breslow")
-	ks <- EDI:::.fit_survival_coxph_kernel(ds$X, ds$y, ds$dead, strata = ds$strata)
-	expect_equal(unname(ks$b), unname(coef(ref_s)), tolerance = 1e-6)
-	expect_equal(ks$neg_ll, -ref_s$loglik[2], tolerance = 1e-8)
-
-	off <- 0.3 * d$X[, 1]
-	ref_o <- coxph(Surv(d$y, d$dead) ~ d$X[, 2] + offset(off), ties = "breslow")
-	ko <- EDI:::.fit_survival_coxph_kernel(d$X[, 2, drop = FALSE], d$y, d$dead, offset = off)
-	expect_equal(unname(ko$b), unname(coef(ref_o)), tolerance = 1e-6)
-	expect_equal(ko$neg_ll, -ref_o$loglik[2], tolerance = 1e-8)
-})
-
-test_that("estimate_only skips variance work, a zero-column null model works with an offset, and bad fits return NULL", {
-	d <- cox_data()
-	ke <- EDI:::.fit_survival_coxph_kernel(d$X, d$y, d$dead, estimate_only = TRUE)
-	expect_null(ke$vcov)
-	expect_null(ke$fisher_information)
-	expect_true(is.na(ke$neg_ll))
-	expect_equal(unname(ke$b), unname(coef(coxph(Surv(d$y, d$dead) ~ d$X, ties = "breslow"))), tolerance = 1e-6)
-
-	off <- 0.2 * d$X[, 1]
-	k0 <- EDI:::.fit_survival_coxph_kernel(matrix(0, nrow(d$X), 0), d$y, d$dead, offset = off)
-	expect_length(k0$b, 0L)
-	expect_equal(dim(k0$vcov), c(0L, 0L))
-	ref0 <- coxph(Surv(d$y, d$dead) ~ offset(off), ties = "breslow")
-	expect_equal(k0$neg_ll, -utils::tail(ref0$loglik, 1L), tolerance = 1e-8)
-
-	# Malformed input (mismatched lengths) makes coxph.fit error -> NULL.
-	expect_null(EDI:::.fit_survival_coxph_kernel(d$X, d$y[-1], d$dead))
-})
-
 test_that("fixed kernel pins one coefficient and matches an offset-only coxph refit", {
 	d <- cox_data()
 	fk <- EDI:::.fit_survival_coxph_fixed_kernel(d$X, d$y, d$dead, fixed_idx = 1L, fixed_value = 0.25)
@@ -95,9 +52,12 @@ test_that("fixed kernel pins one coefficient and matches an offset-only coxph re
 	expect_equal(unname(fk$b[2]), unname(coef(ref)), tolerance = 1e-6)
 	expect_equal(fk$neg_ll, -ref$loglik[2], tolerance = 1e-8)
 	expect_null(fk$vcov)
-	# Information is embedded in the free block; the pinned row/column are zero.
+	# v1.1.0-TODO-321: the null refit runs on the C++ kernel and returns the full information at the null
+	# fit, the pinned coefficient's row and column included (they used to be zero, which left the score
+	# test's efficient information undefined).
 	expect_equal(dim(fk$fisher_information), c(2L, 2L))
-	expect_true(all(fk$fisher_information[1, ] == 0) && all(fk$fisher_information[, 1] == 0))
+	expect_true(fk$fisher_information[1, 1] > 0)
+	expect_equal(unname(fk$fisher_information[1, ]), unname(-EDI:::get_coxph_hessian_cpp(d$X, d$y, d$dead, fk$b)[1, ]), tolerance = 1e-6)
 	expect_equal(unname(fk$fisher_information[2, 2]), 1 / as.numeric(vcov(ref)), tolerance = 1e-5)
 
 	fk2 <- EDI:::.fit_survival_coxph_fixed_kernel(d$X, d$y, d$dead, fixed_idx = 2L, fixed_value = -0.1)
@@ -107,7 +67,7 @@ test_that("fixed kernel pins one coefficient and matches an offset-only coxph re
 	# Single covariate fixed: nothing left to estimate, offset-only null model.
 	fk1 <- EDI:::.fit_survival_coxph_fixed_kernel(d$X[, 1, drop = FALSE], d$y, d$dead, fixed_idx = 1L, fixed_value = 0)
 	expect_equal(unname(fk1$b), 0)
-	expect_null(fk1$fisher_information)
+	expect_equal(dim(fk1$fisher_information), c(1L, 1L))
 	expect_equal(fk1$neg_ll, -utils::tail(coxph(Surv(d$y, d$dead) ~ offset(rep(0, nrow(d$X))), ties = "breslow")$loglik, 1L), tolerance = 1e-8)
 
 	expect_null(EDI:::.fit_survival_coxph_fixed_kernel(d$X, d$y, d$dead, fixed_idx = 0L))

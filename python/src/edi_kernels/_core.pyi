@@ -1145,7 +1145,13 @@ def fast_probit_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float6
     """
 def fast_qnorm(p: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]) -> typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"]:
     """
-    Vectorized standard normal quantile (elementwise). Matches scipy.stats.norm.ppf.
+    Vectorized standard normal quantile (elementwise), via Acklam's approximation:
+    matches scipy.stats.norm.ppf only to ~1.2e-9 relative error.
+
+    Warning: approximate, not for reported results. Use it only for starting values
+    and heuristics that are refined or discarded afterwards; never for a p-value, a
+    critical value such as z_{1-alpha/2}, a confidence interval bound or any other
+    reported number. Use scipy.stats.norm.ppf for those.
     """
 def fast_ridit_analysis(w: typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], y: typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], reference: str = 'control') -> dict:
     """

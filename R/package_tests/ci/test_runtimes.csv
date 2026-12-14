@@ -890,7 +890,7 @@ R/package_tests/testthat_bulk/test-negbin-randomization-estimate-no-covariates-a
 R/package_tests/testthat_bulk/test-negbin-regression-kernel-glm-nb-coefficients-theta-loglik-fixed-and-poisson-boundary-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-negbin-regression-kernel-warm-start-params-wrong-length-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-negbin-weighted-constrained-fit-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-negbin-weighted-refit-poisson-fallback-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-negbin-weighted-refit-failure-returns-na-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-newcombe-pval-boundary-estimate-equals-delta.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-newcombe-riskdiff-get-counts-and-empty-arm-behavior-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-non-param-boot-debug-diagnostics-serial-path-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1342,7 +1342,6 @@ R/package_tests/testthat_bulk/test-stereotype-logit-null-refit-history-independe
 R/package_tests/testthat_bulk/test-stereotype-logit-randomization-estimator-consistency.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-stereotype-multicategory-sampler-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stereotype-profile-and-randomization-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-strat-cox-estimate-only-fit-convergence-flag.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-optimization-alg-reaches-native-cox-kernel.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-partial-likelihood-degenerate-fallback-references.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1480,9 +1479,6 @@ R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-refer
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zoib-conditional-interior-estimand-and-zero-one-formula-default.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zoib-endpoint-only-information.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-zoib-fit-input-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-zoib-fit-no-interior-responses-early-return-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-zoib-fit-vcov-hessian-fallback-rungs-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-jackknife-reusable-worker-migration-golden.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zoib-marginal-estimand-delta-method-reference.R,correctness,1.3,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-marginal-estimand-randomization-statistic.R,correctness,120,bootstrap
@@ -1492,8 +1488,6 @@ R/package_tests/testthat_bulk/test-zoib-marginal-weighted-unit-weights-match-ml-
 R/package_tests/testthat_bulk/test-zoib-mixed-likelihood-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-rand-bootstrap-null-uses-fresh-assignment.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zoib-randomization-estimate-refit-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-zoib-softmax-and-negloglik-closed-form-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-zoib-start-value-construction-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R,correctness,120,bootstrap
 R/EDI/tests/testthat/test-aa-fork-cluster-seed-determinism.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-aa-fork-worker-count-invariance-registry.R,coverage,30,bootstrap
@@ -2884,7 +2878,7 @@ R/package_tests/testthat_bulk/test-negbin-randomization-estimate-no-covariates-a
 R/package_tests/testthat_bulk/test-negbin-regression-kernel-glm-nb-coefficients-theta-loglik-fixed-and-poisson-boundary-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-negbin-regression-kernel-warm-start-params-wrong-length-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-negbin-weighted-constrained-fit-reference.R,coverage,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-negbin-weighted-refit-poisson-fallback-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-negbin-weighted-refit-failure-returns-na-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-newcombe-pval-boundary-estimate-equals-delta.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-newcombe-riskdiff-get-counts-and-empty-arm-behavior-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-non-param-boot-debug-diagnostics-serial-path-reference.R,coverage,240,bootstrap
@@ -3336,7 +3330,6 @@ R/package_tests/testthat_bulk/test-stereotype-logit-null-refit-history-independe
 R/package_tests/testthat_bulk/test-stereotype-logit-randomization-estimator-consistency.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-stereotype-multicategory-sampler-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stereotype-profile-and-randomization-reference.R,coverage,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-strat-cox-estimate-only-fit-convergence-flag.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-optimization-alg-reaches-native-cox-kernel.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-partial-likelihood-degenerate-fallback-references.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,coverage,240,bootstrap
@@ -3474,9 +3467,6 @@ R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-refer
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-conditional-interior-estimand-and-zero-one-formula-default.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-endpoint-only-information.R,coverage,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-zoib-fit-input-validation-guards-reference.R,coverage,240,bootstrap
-R/package_tests/testthat_bulk/test-zoib-fit-no-interior-responses-early-return-reference.R,coverage,240,bootstrap
-R/package_tests/testthat_bulk/test-zoib-fit-vcov-hessian-fallback-rungs-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-jackknife-reusable-worker-migration-golden.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-marginal-estimand-delta-method-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-marginal-estimand-randomization-statistic.R,coverage,30,bootstrap
@@ -3486,6 +3476,4 @@ R/package_tests/testthat_bulk/test-zoib-marginal-weighted-unit-weights-match-ml-
 R/package_tests/testthat_bulk/test-zoib-mixed-likelihood-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-rand-bootstrap-null-uses-fresh-assignment.R,coverage,30,bootstrap
 R/package_tests/testthat_bulk/test-zoib-randomization-estimate-refit-reference.R,coverage,240,bootstrap
-R/package_tests/testthat_bulk/test-zoib-softmax-and-negloglik-closed-form-reference.R,coverage,240,bootstrap
-R/package_tests/testthat_bulk/test-zoib-start-value-construction-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R,coverage,240,bootstrap

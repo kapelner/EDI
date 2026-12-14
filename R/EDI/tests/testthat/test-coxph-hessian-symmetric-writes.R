@@ -72,31 +72,14 @@ test_that("coxph Hessian symmetric writes are repeatable", {
   expect_equal(hessian1, hessian2, tolerance = 0)
 })
 
-test_that(".fit_survival_coxph_kernel handles a zero-column design matrix", {
-	# Regression for the 2026-09-06 comprehensive-results investigation:
-	# .fit_survival_coxph_fixed_kernel() passes the free (non-fixed) columns
-	# of X to .fit_survival_coxph_kernel() -- when the only covariate is the
-	# fixed treatment column (e.g. testing beta_T = delta on a model_formula
-	# = ~1 fit), that leaves a 0-column X. paste0("x", seq_len(0)) does not
-	# return character(0) the way most vectorized functions would for a
-	# zero-length input -- paste0() silently drops zero-length arguments
-	# instead, so it returned "x" (length 1), and assigning that single name
-	# to a 0-column matrix's colnames<- errored ("length of 'dimnames' [2]
-	# not equal to array extent"). survival::coxph.fit() itself handles a
-	# 0-column x with an offset fine, so this was purely the colnames guard.
+test_that(".fit_survival_coxph_fixed_kernel handles a single, fixed treatment column", {
+	# Regression for the 2026-09-06 comprehensive-results investigation (testing beta_T = delta on a
+	# model_formula = ~1 fit leaves no free column). Since v1.1.0-TODO-321 the null refit runs on the C++
+	# kernel; the deleted coxph.fit adapter's zero-column guard is no longer needed.
 	set.seed(6401)
 	n <- 40L
 	y <- rexp(n, rate = 0.3)
 	dead <- rep(1, n)
-	X0 <- matrix(numeric(0), nrow = n, ncol = 0L)
-	offset <- rnorm(n, 0, 0.2)
-
-	fit <- EDI:::.fit_survival_coxph_kernel(X0, y, dead, offset = offset)
-
-	expect_false(is.null(fit))
-	expect_true(is.finite(fit$neg_ll))
-	expect_length(fit$b, 0L)
-
 	w <- rep(c(1, 0), length.out = n)
 	fixed <- EDI:::.fit_survival_coxph_fixed_kernel(matrix(w, ncol = 1, dimnames = list(NULL, "treatment")), y, dead, fixed_idx = 1L, fixed_value = 0)
 

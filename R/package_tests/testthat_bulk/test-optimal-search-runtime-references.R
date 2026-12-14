@@ -47,7 +47,6 @@ test_that("Bayesian optimal matrices match ridge inverse references without scal
 })
 
 test_that("optimal blocks no-covariate path caches round-robin blocks", {
-  skip_if_not_installed("anticlust")
   skip_if_not_installed("randomizr")
   des <- DesignFixedOptimalBlocks$new(B = 2, response_type = "continuous", n = 8,
                                        design_formula = ~ 0, seed = 503)

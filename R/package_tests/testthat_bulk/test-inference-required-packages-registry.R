@@ -89,7 +89,7 @@ test_that("every Suggests package an inference guard checks is a required or an 
 	# Checked outside inference classes: designs, InferenceSuite reporting and
 	# parallel setup, and user-compiled objectives. None gates an inference fit.
 	not_inference = c(design_pkgs, "ggplot2", "qpdf", "jsonlite", "fixest", "mirai",
-		"doParallel", "RcppXPtrUtils", "anticlust", "blockTools", "dplyr", "knitr", "rmarkdown", "testthat", "withr")
+		"doParallel", "RcppXPtrUtils", "blockTools", "dplyr", "knitr", "rmarkdown", "testthat", "withr")
 	unaccounted = setdiff(found, c(unlist(req_map), names(opt_map), not_inference))
 	expect_identical(unaccounted, character(),
 		info = paste("guarded Suggests package(s) in neither EDI_INFERENCE_REQUIRED_PACKAGES nor",

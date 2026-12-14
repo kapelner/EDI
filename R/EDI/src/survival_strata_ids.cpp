@@ -1,8 +1,12 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "icenreg_ic_sp.h"
 #include <algorithm>
 #include <map>
 #include <vector>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 using namespace Rcpp;
 
@@ -155,5 +159,48 @@ List compute_survival_strata_ids_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
     _["strata_id"] = raw_ids,
     _["selected_cols"] = selected_cols,
     _["num_strata"] = next_id - 1
+  );
+}
+
+// Semiparametric interval-censored Cox (proportional-hazards) fit with a
+// bootstrap covariance: the algorithm of icenReg::ic_sp(model = "ph"), ported
+// into icenreg_ic_sp.h (v1.2.0-TODO-282; icenReg (C) Clifford Anderson-Bergman,
+// LGPL >= 2 < 3, distributed here under GPL-3 per LGPL-2.1 sec. 3).
+// bs_counts: n x B bootstrap multiplicities drawn in R (R-compatible mode), or
+// a 0-column matrix to draw n_boot replicates natively from base_seed.
+// num_threads < 1 means the OpenMP default; it never changes the result.
+// [[Rcpp::export]]
+Rcpp::List icsp_ph_fit_cpp(Rcpp::NumericVector y_L, Rcpp::NumericVector y_R, Rcpp::NumericMatrix X,
+                           Rcpp::IntegerMatrix bs_counts, int n_boot, double base_seed, int num_threads) {
+  const int n = y_L.size();
+  if (y_R.size() != n || X.nrow() != n) Rcpp::stop("icsp_ph_fit_cpp: y_L, y_R and X must have the same number of rows.");
+  if (!(base_seed >= 0) || !std::isfinite(base_seed)) Rcpp::stop("icsp_ph_fit_cpp: base_seed must be a finite non-negative number.");
+  std::vector<double> yl(y_L.begin(), y_L.end()), yr(y_R.begin(), y_R.end());
+  Eigen::MatrixXd x = Rcpp::as<Eigen::MatrixXd>(X);
+  Eigen::MatrixXi counts = Rcpp::as<Eigen::MatrixXi>(bs_counts);
+#ifdef _OPENMP
+  if (num_threads < 1) num_threads = omp_get_max_threads();
+#endif
+  if (num_threads < 1) num_threads = 1;
+  edi_icenreg::IcspPhResult r = edi_icenreg::icsp_ph(yl, yr, x, counts, n_boot,
+      static_cast<std::uint64_t>(base_seed), num_threads);
+  const int k = static_cast<int>(r.fit.mi_l.size());
+  Rcpp::NumericMatrix tb(2, k);
+  for (int j = 0; j < k; j++) { tb(0, j) = r.fit.mi_l[j]; tb(1, j) = r.fit.mi_r[j]; }
+  Rcpp::NumericMatrix bs(r.bs_coef.rows(), r.bs_coef.cols());
+  for (int i = 0; i < bs.nrow(); i++) for (int j = 0; j < bs.ncol(); j++) bs(i, j) = r.bs_coef(i, j);
+  Rcpp::RObject var = R_NilValue;
+  if (r.vcov.size() > 0) var = Rcpp::wrap(r.vcov);
+  return Rcpp::List::create(
+    _["status"] = r.fit.status,
+    _["coefficients"] = Rcpp::wrap(r.fit.coefficients),
+    _["llk"] = r.fit.llk,
+    _["iterations"] = r.fit.iterations,
+    _["score"] = Rcpp::wrap(r.fit.score),
+    _["p_hat"] = Rcpp::wrap(r.fit.p_hat),
+    _["T_bull_Intervals"] = tb,
+    _["bs_coef"] = bs,
+    _["var"] = var,
+    _["bs_dropped"] = r.bs_dropped
   );
 }

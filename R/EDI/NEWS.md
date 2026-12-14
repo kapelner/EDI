@@ -300,6 +300,11 @@
 
 ## Changes that alter results
 
+* `InferenceIncidLogBinomial` fits at the probability-one boundary now check
+  that the likelihood score along the binding face is at most `1e-6` before
+  declaring convergence. Boundary estimates and intervals can move slightly
+  (v1.0.7-TODO-4).
+
 * **More resampling draws by default, and exact randomization tests on small
   designs** (DECISION-v1.1.0-TODO-299g, v1.1.0-TODO-299 Phase 5). With
   `B = "auto"` / `r = "auto"`:

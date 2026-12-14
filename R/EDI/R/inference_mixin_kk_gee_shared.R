@@ -5,7 +5,7 @@
 #' \code{public  = c(InferenceMixinKKGEEShared$public,  list(...))} and
 #' \code{private = c(InferenceMixinKKGEEShared$private, list(...))}.
 #' The daughter must inherit from \code{InferenceAsymp} and call
-#' \code{private$init_kk_gee_shared(des_obj, use_rcpp, model_formula)}
+#' \code{private$init_kk_gee_shared(des_obj, model_formula)}
 #' from its \code{initialize} after \code{super$initialize(...)}.
 #'
 #' Under \code{harden = TRUE}, multivariate GEE fits preserve the treatment column
@@ -25,15 +25,14 @@ InferenceMixinKKGEEShared = list(
 		#'   subjects while accounting for the within-pair correlation the matching
 		#'   induces, not as a longitudinal/repeated-measures tool. For continuous,
 		#'   count, incidence, and proportion responses, this uses an
-		#'   \strong{exchangeable} working correlation structure; by default
-		#'   (\code{use_rcpp = TRUE}), fitting uses an internal Rcpp GEE solver
-		#'   (\code{gee_pairs_singletons_cpp}), falling back to \code{geepack::geeglm(...,
-		#'   corstr = "exchangeable")} if that fails to converge or
-		#'   \code{use_rcpp = FALSE}. \strong{Ordinal responses are the exception}:
+		#'   \strong{exchangeable} working correlation structure, fitted by an
+		#'   internal Rcpp GEE solver (\code{gee_pairs_singletons_cpp}); a fit that
+		#'   fails to converge is non-estimable (\code{NA}).
+		#'   \strong{Ordinal responses are the exception}:
 		#'   \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}} overrides
 		#'   this shared dispatch entirely and instead fits a proportional-odds
 		#'   local-odds-ratio GEE via \code{multgee::ordLORgee} (there is no
-		#'   internal Rcpp solver or \code{use_rcpp} choice for that class). Under
+		#'   internal Rcpp solver for that class). Under
 		#'   \code{harden = TRUE} (non-ordinal path only), multivariate fits
 		#'   preserve the treatment column and retry on reduced covariate sets
 		#'   (QR-based rank reduction and correlation-based pruning) if the full
@@ -76,7 +75,6 @@ InferenceMixinKKGEEShared = list(
 		}
 	),
 	private = list(
-		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
 		kk_gee_engine = TRUE,
 		is_a_gee_family = function() TRUE,
@@ -132,10 +130,9 @@ InferenceMixinKKGEEShared = list(
 				warm_start_fisher_info = private$get_fit_warm_start_fisher(expected_fisher_dim)
 			)
 		},
-		init_kk_gee_shared = function(des_obj, use_rcpp = TRUE, model_formula = NULL){
+		init_kk_gee_shared = function(des_obj, model_formula = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
-				assertFlag(use_rcpp)
 			}
 			# Unconditional: ensure_matching_structure_computed() is a no-op by default
 			# (DesignMatching's base implementation) and only DesignFixedBinaryMatch
@@ -150,16 +147,6 @@ InferenceMixinKKGEEShared = list(
 			}
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
-			}
-			private$use_rcpp = use_rcpp
-			if (should_run_asserts() && !use_rcpp) {
-				if (!check_package_installed("geepack")){
-					# Name use_rcpp only for a class whose constructor exposes it;
-					# InferenceOrdinalKKGEE passes use_rcpp = FALSE itself and has
-					# no such argument.
-					when_clause = if ("use_rcpp" %in% names(formals(self$initialize))) " when use_rcpp=FALSE" else ""
-					stop("Package 'geepack' is required for ", class(self)[1], when_clause, ". Please install it.")
-				}
 			}
 		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
@@ -252,9 +239,7 @@ InferenceMixinKKGEEShared = list(
 		extract_gee_treatment_estimate = function(mod){
 			if (is.null(mod)) return(NA_real_)
 			beta = tryCatch(
-				if (inherits(mod, "geeglm")) {
-					stats::coef(mod)
-				} else if (!is.null(mod$beta)) {
+				if (!is.null(mod$beta)) {
 					mod$beta
 				} else {
 					stats::coef(mod)
@@ -266,12 +251,10 @@ InferenceMixinKKGEEShared = list(
 			if (!is.finite(j_treat) || is.na(j_treat) || j_treat < 1L || j_treat > length(beta)) return(NA_real_)
 			as.numeric(beta[[j_treat]])
 		},
-		extract_gee_treatment_se = function(mod, j_treat = NA_integer_, coef_table = NULL){
+		extract_gee_treatment_se = function(mod, j_treat = NA_integer_){
 			if (is.null(mod)) return(NA_real_)
 			beta = tryCatch(
-				if (inherits(mod, "geeglm")) {
-					stats::coef(mod)
-				} else if (!is.null(mod$beta)) {
+				if (!is.null(mod$beta)) {
 					mod$beta
 				} else {
 					stats::coef(mod)
@@ -280,25 +263,7 @@ InferenceMixinKKGEEShared = list(
 			)
 			if (is.na(j_treat) || !is.finite(j_treat)) j_treat = private$gee_treatment_index(beta)
 			if (!is.finite(j_treat) || is.na(j_treat) || j_treat < 1L) return(NA_real_)
-			if (!inherits(mod, "geeglm")) {
-				vc = mod$vcov
-				if (!is.null(vc) && is.matrix(vc) && j_treat <= nrow(vc) && j_treat <= ncol(vc)) {
-					v = suppressWarnings(as.numeric(vc[j_treat, j_treat]))
-					if (is.finite(v) && v > 0) return(sqrt(v))
-				}
-				return(NA_real_)
-			}
-			if (!is.null(coef_table)) {
-				se_col = intersect(c("Std.err", "Std.error", "Robust S.E."), colnames(coef_table))
-				if (length(se_col) > 0L) {
-					row_idx = if (!is.null(rownames(coef_table)) && ("w" %in% rownames(coef_table))) match("w", rownames(coef_table)) else j_treat
-					if (is.finite(row_idx) && !is.na(row_idx) && row_idx >= 1L && row_idx <= nrow(coef_table)) {
-						se = suppressWarnings(as.numeric(coef_table[row_idx, se_col[1]]))
-						if (is.finite(se) && se > 0) return(se)
-					}
-				}
-			}
-			vc = tryCatch(stats::vcov(mod), error = function(e) NULL)
+			vc = mod$vcov
 			if (!is.null(vc) && is.matrix(vc) && j_treat <= nrow(vc) && j_treat <= ncol(vc)) {
 				v = suppressWarnings(as.numeric(vc[j_treat, j_treat]))
 				if (is.finite(v) && v > 0) return(sqrt(v))
@@ -307,7 +272,7 @@ InferenceMixinKKGEEShared = list(
 		},
 		# Dispatches to private$shared_gee_dispatch() which each daughter defines.
 		shared = function(estimate_only = FALSE) private$shared_gee_dispatch(estimate_only),
-		# Default geepack/Rcpp implementation. Daughters that use this path define:
+		# Default Rcpp implementation. Daughters that use this path define:
 		#   shared_gee_dispatch = function(e) private$shared_gee_default(e)
 		# Ordinal daughters define their own shared_gee_dispatch with ordLORgee logic.
 		shared_gee_default = function(estimate_only = FALSE){
@@ -316,7 +281,7 @@ InferenceMixinKKGEEShared = list(
 			private$clear_nonestimable_state()
 			mod = private$fit_gee_with_fallback(std_err = !estimate_only, estimate_only = estimate_only)
 			if (is.null(mod)){
-				# v1.1.0-TODO-302: with no geepack fallback, a logit fit on separated data fails in C++ rather than
+				# v1.1.0-TODO-302: with no fallback engine, a logit fit on separated data fails in C++ rather than
 				# stopping at a huge coefficient. Say why: one classed separation warning per object (silent inside
 				# resampling) and reason kk_gee_logistic_separation, from the exact data check.
 				# Warn on the full (SE) fit only, as the fitted-model check below does: estimate-only fits run after
@@ -333,7 +298,7 @@ InferenceMixinKKGEEShared = list(
 				private$cache_nonestimable_estimate("kk_gee_fit_failed")
 				return(invisible(NULL))
 			}
-			beta = tryCatch(if (inherits(mod, "geeglm")) stats::coef(mod) else mod$beta, error = function(e) NULL)
+			beta = tryCatch(mod$beta, error = function(e) NULL)
 			j_treat = private$gee_treatment_index(beta)
 			private$cached_values$beta_hat_T = if (is.finite(j_treat) && !is.na(j_treat) && j_treat >= 1L && j_treat <= length(beta)) as.numeric(beta[[j_treat]]) else NA_real_
 
@@ -343,26 +308,14 @@ InferenceMixinKKGEEShared = list(
 			}
 			private$cached_values$df   = Inf
 			if (estimate_only) {
-				if (!inherits(mod, "geeglm")) {
-					private$set_fit_warm_start(mod$beta, "beta", fisher = mod$fisher_information)
-				} else {
-					private$set_fit_warm_start(stats::coef(mod), "beta")
-				}
+				private$set_fit_warm_start(mod$beta, "beta", fisher = mod$fisher_information)
 				return(invisible(NULL))
 			}
-			if (inherits(mod, "geeglm")) {
-				coef_table = tryCatch(summary(mod)$coefficients, error = function(e) NULL)
-				private$cached_values$s_beta_hat_T = private$extract_gee_treatment_se(mod, j_treat = j_treat, coef_table = coef_table)
-				private$set_fit_warm_start(stats::coef(mod), "beta")
-			} else {
-				# Rcpp result
-				vc = mod$vcov
-				private$cached_values$s_beta_hat_T = if (j_treat <= nrow(vc)) sqrt(as.numeric(vc[j_treat, j_treat])) else NA_real_
-				private$cached_values$quasi_loglik = mod$quasi_loglik
-				private$cached_values$score        = mod$score
-
-				private$set_fit_warm_start(mod$beta, "beta", fisher = mod$fisher_information)
-			}
+			vc = mod$vcov
+			private$cached_values$s_beta_hat_T = if (j_treat <= nrow(vc)) sqrt(as.numeric(vc[j_treat, j_treat])) else NA_real_
+			private$cached_values$quasi_loglik = mod$quasi_loglik
+			private$cached_values$score        = mod$score
+			private$set_fit_warm_start(mod$beta, "beta", fisher = mod$fisher_information)
 			# v1.0.6-TODO-76: recorded for jackknife_full_fit_is_separated().
 			private$cached_values$gee_full_fit_separated = FALSE
 			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
@@ -432,25 +385,15 @@ InferenceMixinKKGEEShared = list(
 		},
 		gee_fit_data_separated = function(mod){
 			if (is.null(mod)) return(NA)
-			if (inherits(mod, "geeglm")) {
-				X = tryCatch(stats::model.matrix(mod), error = function(e) NULL)
-				y = tryCatch(as.numeric(mod$y), error = function(e) NULL)
-			} else {
-				X = mod$X_fit
-				y = mod$y_fit
-			}
+			X = mod$X_fit
+			y = mod$y_fit
 			if (is.null(X) || is.null(y)) return(NA)
 			edi_binary_data_separated(X, y)
 		},
 		# v1.0.6-TODO-72: fitted linear predictor X %*% beta of a GEE fit, from
-		# geepack's linear.predictors or the Rcpp result's stored X_fit; NULL if
-		# it cannot be formed.
+		# the Rcpp result's stored X_fit; NULL if it cannot be formed.
 		gee_fitted_linear_predictor = function(mod){
 			if (is.null(mod)) return(NULL)
-			if (inherits(mod, "geeglm")) {
-				eta = tryCatch(as.numeric(mod$linear.predictors), error = function(e) NULL)
-				return(if (length(eta)) eta else NULL)
-			}
 			if (is.null(mod$X_fit) || is.null(mod$beta) || ncol(mod$X_fit) != length(mod$beta)) return(NULL)
 			tryCatch(as.numeric(mod$X_fit %*% as.numeric(mod$beta)), error = function(e) NULL)
 		},
@@ -463,15 +406,6 @@ InferenceMixinKKGEEShared = list(
 		kk_gee_error_to_null = function(e){
 			if (is_edi_control_condition(e)) stop(e)
 			NULL
-		},
-		# v1.1.0-TODO-302: geepack::geeglm (1.3.13) can loop forever inside its compiled solver, and no
-		# `maxit` bounds it. On a response with one value (e.g. an incidence outcome with no events, which the
-		# calibration stress study hit at n = 30) the C++ fit has already failed and there is nothing to fit,
-		# so the geepack fallback is skipped and the fit returns NULL (NA estimate) instead of hanging.
-		gee_response_is_constant = function(y){
-			y = as.numeric(y)
-			y = y[is.finite(y)]
-			length(y) == 0L || all(y == y[1L])
 		},
 		fit_gee_rcpp = function(fit_data, estimate_only = FALSE){
 			family_str = private$gee_family_str()
@@ -522,55 +456,29 @@ InferenceMixinKKGEEShared = list(
 			list(dat = dat, id_sorted = id_sorted, y_sorted = y_sorted, weights_sorted = weights_sorted)
 		},
 		fit_gee_on_data = function(fit_data, std_err = TRUE, estimate_only = FALSE){
-			if (private$use_rcpp) {
-				X_rcpp = cbind(`(Intercept)` = 1, as.matrix(fit_data$dat))
-				ws_args = private$gee_warm_start_args(ncol(X_rcpp))
-				res = tryCatch({
-					gee_pairs_singletons_cpp(
-						X = X_rcpp,
-						y = as.numeric(fit_data$y_sorted),
-						group_id = as.integer(fit_data$id_sorted),
-						family_str = private$gee_family_str(),
-						warm_start_beta = ws_args$warm_start_beta,
-						warm_start_fisher_info = ws_args$warm_start_fisher_info
-					)
-				}, error = private$kk_gee_error_to_null)
-				if (!is.null(res) && isTRUE(res$converged)) {
-					# v1.0.6-TODO-72: keep the design matrix so the separation
-					# check can form the linear predictor (the Rcpp result has none).
-					res$X_fit = X_rcpp
-					# v1.0.6-TODO-173: and the response, for the exact separation check.
-					res$y_fit = as.numeric(fit_data$y_sorted)
-					return(res)
-				}
-				# v1.1.0-TODO-302 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-302): no geepack fallback when the
-				# C++ fit fails. geepack can loop forever inside its compiled solver (no `maxit` bounds it), so a
-				# failed C++ fit is a failed fit: NULL, then NA with reason kk_gee_fit_failed.
-				return(NULL)
-			}
-			# use_rcpp = FALSE: geepack is the engine (DECISION-v1.1.0-TODO-302b), never on a one-valued response.
-			if (private$gee_response_is_constant(fit_data$y_sorted)) return(NULL)
-			std_err_arg = if (is.character(std_err)) std_err[1] else "san.se"
-			tryCatch({
-				dat_geepack = data.frame(y = fit_data$y_sorted, fit_data$dat)
-
-				# No `start =` (2026-10-22): geeglm() forwards its whole call,
-				# `start` included, to model.frame(), so any length-p warm-start
-				# beta fails with "variable lengths differ (found for '(start)')"
-				# and every geepack refit after the first warm start was cached
-				# (jackknife, bootstrap, randomization) silently returned NULL.
-				utils::capture.output(mod <- suppressMessages(suppressWarnings(
-					geepack::geeglm(
-						y ~ .,
-						family = private$gee_family(),
-						data   = dat_geepack,
-						id     = fit_data$id_sorted,
-						corstr = "exchangeable",
-						std.err = std_err_arg
-					)
-				)))
-				mod
+			X_rcpp = cbind(`(Intercept)` = 1, as.matrix(fit_data$dat))
+			ws_args = private$gee_warm_start_args(ncol(X_rcpp))
+			res = tryCatch({
+				gee_pairs_singletons_cpp(
+					X = X_rcpp,
+					y = as.numeric(fit_data$y_sorted),
+					group_id = as.integer(fit_data$id_sorted),
+					family_str = private$gee_family_str(),
+					warm_start_beta = ws_args$warm_start_beta,
+					warm_start_fisher_info = ws_args$warm_start_fisher_info
+				)
 			}, error = private$kk_gee_error_to_null)
+			if (!is.null(res) && isTRUE(res$converged)) {
+				# v1.0.6-TODO-72: keep the design matrix so the separation
+				# check can form the linear predictor (the Rcpp result has none).
+				res$X_fit = X_rcpp
+				# v1.0.6-TODO-173: and the response, for the exact separation check.
+				res$y_fit = as.numeric(fit_data$y_sorted)
+				return(res)
+			}
+			# v1.1.0-TODO-302 (owner ruling 2026-12-06, DECISION-v1.1.0-TODO-302): no fallback engine when the
+			# C++ fit fails: a failed C++ fit is a failed fit, NULL, then NA with reason kk_gee_fit_failed.
+			NULL
 		},
 		fit_gee = function(std_err = TRUE, include_reservoir = TRUE, predictors_df = NULL, estimate_only = FALSE){
 			fit_data = private$build_gee_fit_data(include_reservoir = include_reservoir, predictors_df = predictors_df)
@@ -587,47 +495,25 @@ InferenceMixinKKGEEShared = list(
 			if (length(unique(id_sorted)) < 1L) return(NULL)
 			dat_kept = fit_data$dat[keep, , drop = FALSE]
 			y_kept = fit_data$y_sorted[keep]
-			if (private$use_rcpp) {
-				X_rcpp = cbind(`(Intercept)` = 1, as.matrix(dat_kept))
-				ws_args = private$gee_warm_start_args(ncol(X_rcpp))
-				return(tryCatch({
-					gee_pairs_singletons_weighted_cpp(
-						X = X_rcpp,
-						y = as.numeric(y_kept),
-						group_id = as.integer(id_sorted),
-						family_str = private$gee_family_str(),
-						weights = as.numeric(weights_kept),
-						warm_start_beta = ws_args$warm_start_beta,
-						warm_start_fisher_info = ws_args$warm_start_fisher_info
-					)
-				}, error = private$kk_gee_error_to_null))
-			}
-			if (!requireNamespace("geepack", quietly = TRUE)) return(NULL)
-			if (private$gee_response_is_constant(y_kept)) return(NULL)
-			dat_geepack = data.frame(y = y_kept, dat_kept, check.names = FALSE)
-			# No `start =` here either: see fit_gee_on_data (geeglm model.frame bug).
+			X_rcpp = cbind(`(Intercept)` = 1, as.matrix(dat_kept))
+			ws_args = private$gee_warm_start_args(ncol(X_rcpp))
 			tryCatch({
-				utils::capture.output(mod <- suppressMessages(suppressWarnings(
-					geepack::geeglm(
-						y ~ .,
-						family = private$gee_family(),
-						data   = dat_geepack,
-						weights = weights_kept,
-						id     = id_sorted,
-						corstr = "exchangeable",
-						std.err = "san.se"
-					)
-				)))
-				mod
+				gee_pairs_singletons_weighted_cpp(
+					X = X_rcpp,
+					y = as.numeric(y_kept),
+					group_id = as.integer(id_sorted),
+					family_str = private$gee_family_str(),
+					weights = as.numeric(weights_kept),
+					warm_start_beta = ws_args$warm_start_beta,
+					warm_start_fisher_info = ws_args$warm_start_fisher_info
+				)
 			}, error = private$kk_gee_error_to_null)
 		},
 		fit_weighted_gee_with_fallback = function(row_weights){
 			gee_fit_ok = function(mod){
 				if (is.null(mod)) return(FALSE)
 				beta = tryCatch(
-					if (inherits(mod, "geeglm")) {
-						stats::coef(mod)
-					} else if (!is.null(mod$beta)) {
+					if (!is.null(mod$beta)) {
 						mod$beta
 					} else {
 						stats::coef(mod)
@@ -646,9 +532,7 @@ InferenceMixinKKGEEShared = list(
 				)
 				mod = private$fit_weighted_gee_on_data(fit_data)
 				if (gee_fit_ok(mod)) {
-					beta = if (inherits(mod, "geeglm")) stats::coef(mod) else mod$beta
-					fisher = if (inherits(mod, "geeglm")) NULL else mod$fisher_information
-					private$set_fit_warm_start(beta, "beta", fisher = fisher)
+					private$set_fit_warm_start(mod$beta, "beta", fisher = mod$fisher_information)
 					return(private$extract_gee_treatment_estimate(mod))
 				}
 				if (private$gee_has_reservoir()) {
@@ -659,9 +543,7 @@ InferenceMixinKKGEEShared = list(
 					)
 					mod_fb = private$fit_weighted_gee_on_data(fit_data_fb)
 					if (gee_fit_ok(mod_fb)) {
-						beta_fb = if (inherits(mod_fb, "geeglm")) stats::coef(mod_fb) else mod_fb$beta
-						fisher_fb = if (inherits(mod_fb, "geeglm")) NULL else mod_fb$fisher_information
-						private$set_fit_warm_start(beta_fb, "beta", fisher = fisher_fb)
+						private$set_fit_warm_start(mod_fb$beta, "beta", fisher = mod_fb$fisher_information)
 						return(private$extract_gee_treatment_estimate(mod_fb))
 					}
 				}
@@ -672,9 +554,7 @@ InferenceMixinKKGEEShared = list(
 			gee_fit_ok = function(mod){
 				if (is.null(mod)) return(FALSE)
 				beta = tryCatch(
-					if (inherits(mod, "geeglm")) {
-						stats::coef(mod)
-					} else if (!is.null(mod$beta)) {
+					if (!is.null(mod$beta)) {
 						mod$beta
 					} else {
 						stats::coef(mod)
@@ -686,8 +566,7 @@ InferenceMixinKKGEEShared = list(
 				if (!is.finite(beta_hat)) return(FALSE)
 				if (estimate_only) return(TRUE)
 				j_treat = private$gee_treatment_index(beta)
-				coef_table = if (inherits(mod, "geeglm")) tryCatch(summary(mod)$coefficients, error = function(e) NULL) else NULL
-				se_hat = private$extract_gee_treatment_se(mod, j_treat = j_treat, coef_table = coef_table)
+				se_hat = private$extract_gee_treatment_se(mod, j_treat = j_treat)
 				is.finite(se_hat) && se_hat > 0 && se_hat <= private$max_abs_reasonable_coef
 			}
 			for (predictors_df in private$gee_predictors_df_candidates()) {
@@ -710,9 +589,8 @@ InferenceMixinKKGEEShared = list(
 		# @description Computes a \eqn{1-\alpha} level confidence interval for the
 		#   GEE treatment-effect estimate \eqn{\hat\beta_T} (see
 		#   \code{$compute_estimate()} for the full model). The standard error is
-		#   the GEE sandwich (robust) standard error — from \code{geepack}'s
-		#   \code{"san.se"} when \code{use_rcpp = FALSE}, or the
-		#   internal Rcpp solver's own robust covariance otherwise — with
+		#   the GEE sandwich (robust) standard error — the internal Rcpp
+		#   solver's own robust covariance — with
 		#   \code{df = Inf} (a normal, not \eqn{t}, critical value), unless
 		#   jackknife-based Wald calibration is in effect for this class (see
 		#   \code{private$use_kk_gee_jackknife_wald_calibration()}), in which case

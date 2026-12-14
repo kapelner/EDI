@@ -32,20 +32,35 @@ clayton_score_fixture <- function(seed = 4L, n = 200L) {
 	inf
 }
 
+# Test-local copies of the R likelihood pieces the package deleted in v1.1.0-TODO-321 (an independent
+# reference for the C++ kernel).
+weibull_aft_margin_terms <- function(y, eta, sigma) {
+	y <- pmax(as.numeric(y), .Machine$double.xmin)
+	log_t <- log(y)
+	log_H <- (log_t - eta) / sigma
+	H <- exp(pmin(log_H, 700))
+	list(H = H, log_f = log_H - log(sigma) - log_t - H)
+}
+clayton_copula_logA <- function(H1, H2, theta) {
+	h1 <- theta * H1
+	h2 <- theta * H2
+	m <- pmax(h1, h2, 0)
+	m + log(pmax(exp(h1 - m) + exp(h2 - m) - exp(-m), .Machine$double.xmin))
+}
+
 clayton_negloglik_r <- function(spec, par) {
-	ns <- asNamespace("EDI")
 	X <- spec$X
 	nb <- ncol(X)
 	sigma <- exp(par[nb + 1L])
 	theta <- exp(par[nb + 2L])
-	mt <- ns$.weibull_aft_margin_terms(spec$y, as.vector(X %*% par[seq_len(nb)]), sigma)
+	mt <- weibull_aft_margin_terms(spec$y, as.vector(X %*% par[seq_len(nb)]), sigma)
 	H <- mt$H
 	lf <- mt$log_f
 	i1 <- spec$pair_idx[, 1L] + 1L
 	i2 <- spec$pair_idx[, 2L] + 1L
 	d1 <- spec$dead[i1]
 	d2 <- spec$dead[i2]
-	lA <- ns$.clayton_copula_logA(H[i1], H[i2], theta)
+	lA <- clayton_copula_logA(H[i1], H[i2], theta)
 	ll <- ifelse(d1 == 0 & d2 == 0, -lA / theta,
 		ifelse(d1 == 1 & d2 == 0, lf[i1] + (-1 / theta - 1) * lA + (theta + 1) * H[i1],
 		ifelse(d1 == 0 & d2 == 1, lf[i2] + (-1 / theta - 1) * lA + (theta + 1) * H[i2],

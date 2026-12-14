@@ -240,6 +240,15 @@ NumericVector fast_dnbinom_mu_vec_cpp(NumericVector x, double size, double mu, b
 //' / Math Kernel Performance"} section of the benchmark report for the full
 //' methodology and current measured multiple.
 //'
+//' \strong{Warning: approximate, not for reported results.} The roughly
+//' \eqn{1.2 \times 10^{-9}} relative error is about seven significant digits
+//' short of double precision. Use this function only for starting values,
+//' heuristics and other quantities that are refined or discarded afterwards;
+//' never for a p-value, a critical value such as \eqn{z_{1-\alpha/2}}, a
+//' confidence interval bound or any other reported number. Use base R's
+//' \code{\link[stats]{qnorm}} for those (EDI's own C++ uses a full-precision
+//' quantile for them).
+//'
 //' @param p Numeric vector of probabilities in \verb{(0, 1)}; behavior at exactly
 //'   0, 1, or outside that range follows the underlying Acklam approximation's
 //'   boundary handling, not necessarily \code{-Inf}/\code{Inf}/\code{NaN} exactly
@@ -318,4 +327,61 @@ NumericVector fast_log_dnorm_vec_cpp(NumericVector x) {
     NumericVector out(n);
     for (int i = 0; i < n; ++i) out[i] = fast_log_dnorm(x[i]);
     return out;
+}
+
+// ---------------------------------------------------------------------------
+// Native stats::binom.test / stats::quantile (internal; see edi_stats_routines.h
+// for the algorithms and sources). The R wrappers edi_binom_test() and
+// edi_quantile() in R/helper_math.R validate arguments and raise R's messages.
+// ---------------------------------------------------------------------------
+#include "edi_stats_routines.h"
+
+// Returns c(p.value, conf.low, conf.high, estimate, status); status 0 = ok.
+// [[Rcpp::export]]
+NumericVector edi_binom_test_cpp(double x, double n, double p, int alternative, double conf_level, bool central) {
+    const edi_stats::BinomTestResult r = edi_stats::binom_test(x, n, p, alternative, conf_level, central);
+    return NumericVector::create(r.p_value, r.conf_low, r.conf_high, r.estimate, static_cast<double>(r.status));
+}
+
+// Vectorized pbeta(q, a, b, lower.tail) and qbeta(p, a, b) (lower tail) for
+// the golden tests and benchmarks.
+// [[Rcpp::export]]
+NumericVector edi_pbeta_cpp(NumericVector q, double a, double b, bool lower_tail) {
+    const int n = q.size();
+    NumericVector out(n);
+    for (int i = 0; i < n; ++i) out[i] = edi_stats::pbeta(q[i], a, b, lower_tail);
+    return out;
+}
+
+// [[Rcpp::export]]
+NumericVector edi_qbeta_cpp(NumericVector p, double a, double b) {
+    const int n = p.size();
+    NumericVector out(n);
+    for (int i = 0; i < n; ++i) out[i] = edi_stats::qbeta(p[i], a, b);
+    return out;
+}
+
+// quantile(x, probs, na.rm, names = FALSE, type); NA probs give NA.
+// [[Rcpp::export]]
+NumericVector edi_quantile_cpp(NumericVector x, NumericVector probs, int type, bool na_rm) {
+    NumericVector out(probs.size());
+    const int st = edi_stats::quantile(x.begin(), static_cast<std::size_t>(x.size()), probs.begin(),
+                                       static_cast<std::size_t>(probs.size()), type, na_rm, out.begin());
+    if (st == 1) Rcpp::stop("'type' must be an integer in 1..9");
+    if (st == 2) Rcpp::stop("missing values and NaN's not allowed if 'na.rm' is FALSE");
+    if (st == 3) Rcpp::stop("'probs' outside [0,1]");
+    for (R_xlen_t k = 0; k < probs.size(); ++k) if (ISNA(probs[k])) out[k] = NA_REAL;
+    return out;
+}
+
+// Weighted IQR for the KK quantile-regression IQR standard-error fallback;
+// kk_quantile_weighted_iqr() in R/inference_all_KK_quantile_regr_ivwc_abstract.R
+// is the caller (see edi_weighted_iqr.h for the exact R semantics reproduced).
+#include "edi_weighted_iqr.h"
+// [[Rcpp::export]]
+double kk_quantile_weighted_iqr_cpp(NumericVector x, NumericVector weights) {
+    if (x.size() != weights.size()) Rcpp::stop("x and weights must have the same length");
+    const double r = edi_weighted_iqr::weighted_iqr(x.begin(), weights.begin(),
+                                                    static_cast<std::size_t>(x.size()));
+    return std::isnan(r) ? NA_REAL : r;
 }

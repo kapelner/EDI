@@ -10,8 +10,8 @@
 # The native kernel evaluates logA = log(exp(theta*h1) + exp(theta*h2) - 1) directly,
 # which cancels catastrophically for theta << 1e-4 (inner -> 0, loglik NaN), and its
 # lower tail is deliberately unbounded.  Below this floor the likelihood is within
-# ~1e-5 of its theta -> 0 limit but still numerically exact, and the R fallback fitter
-# (.fit_clayton_weibull_aft) uses the same -12 bound.
+# ~1e-5 of its theta -> 0 limit but still numerically exact. (The R optim fallback in
+# .fit_clayton_weibull_aft that used the same -12 bound was removed in v1.1.0-TODO-321.)
 .CLAYTON_LOG_THETA_NULL_FLOOR = -12
 
 # Robust null refit for the Clayton-copula Weibull AFT kernel.  Tries the caller's warm
@@ -843,7 +843,8 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 					return(invisible(NULL))
 				}
 			}
-			private$cache_nonestimable_estimate("kk_weibull_frailty_loggamma_fit_failed")
+			# v1.1.0-TODO-321: every candidate design failed in the C++ multistart (no R optim fallback any more).
+			edi_cache_nonestimable_estimate_and_warn(self, private, "kk_weibull_frailty_loggamma_fit_failed")
 		},
 		supports_lik_ratio_param_bootstrap = function() TRUE,
 		simulate_under_lik_null = function(spec, delta, null_fit){
@@ -992,7 +993,12 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 #' for censored times). \code{likelihood_tier = "full"}, so a parametric
 #' likelihood bootstrap (\code{simulate_under_lik_null}, which draws new
 #' pair times from the fitted Clayton copula and new singleton times from
-#' the marginal Weibull) is available alongside Wald inference.
+#' the marginal Weibull) is available alongside Wald inference. The fit is a
+#' C++ multistart over the dependence parameter, with no fallback to another
+#' optimizer: covariate sets are tried from the full one down to treatment only,
+#' and if no start converges for any of them the estimate is reported as not
+#' estimable (\code{NA}, reason \code{kk_weibull_frailty_loggamma_fit_failed})
+#' with a warning.
 #'
 #' \strong{Small samples.} The score test rejects somewhat too often
 #' in moderate samples, even when the model is correct (about 6.3\% at a

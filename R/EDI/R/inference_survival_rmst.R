@@ -47,7 +47,7 @@
 #' issue. Design-aware variances are planned.
 #'
 #' \strong{Left- or interval-censored data.} The survival curve then comes from
-#' a Turnbull NPMLE (\code{interval::icfit()}) rather than Kaplan-Meier. Exact
+#' a Turnbull NPMLE (EDI's native port of \code{interval::icfit()}) rather than Kaplan-Meier. Exact
 #' events are folded in as degenerate intervals \eqn{[y, y]} (they are not
 #' dropped), right-censored subjects are \eqn{[y_L, \infty)}, and any row that
 #' cannot be used is excluded with a warning. Both arms are integrated to one
@@ -160,10 +160,9 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 				if (isTRUE(private$has_general_censoring)) {
 					# Turnbull-NPMLE restricted-mean contrast (TODO-8,
 					# interval_censored_survival_response.md) via
-					# interval::icfit() -- see
+					# EDI's native Turnbull NPMLE (port of interval::icfit(), v1.2.0-TODO-282) -- see
 					# helper_inference_survival_turnbull.R for the
 					# interval-identifiability convention.
-					assert_interval_installed(class(self)[1L])
 					private$cached_values$beta_hat_T = turnbull_npmle_stat_diff(
 						private$y_L, private$y_R, private$w, "restricted_mean", y = private$y, tau = private$rmst_horizon()
 					)
@@ -206,8 +205,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
 					"Bayesian bootstrap is not yet supported for left-/interval-censored survival data ",
-					"(interval::icfit() has no weights argument, so weighted_survival_stat_diff() cannot ",
-					"be generalized to this case)."
+					"(the Turnbull NPMLE re-estimate under bootstrap weights is not enabled for this class)."
 				)
 			}
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
@@ -317,30 +315,14 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 			y = y[keep]
 			dead = dead[keep]
 			row_weights = as.numeric(row_weights[keep])
-			fit = tryCatch(
-				survival::survfit(
-					survival::Surv(y, dead) ~ 1,
-					weights = row_weights
-				),
-				error = function(e) NULL
-			)
-			if (is.null(fit)) return(NA_real_)
+			# Weighted Kaplan-Meier statistics, natively (survival_km.h): the median with
+			# quantile(survfit(weights =))'s conventions, or the area under the curve on
+			# [0, tau]. Golden test: test-native-kaplan-meier-survfit-golden.R.
 			if (requested_stat == "median") {
-				q = tryCatch(stats::quantile(fit, probs = 0.5), error = function(e) NULL)
-				med = if (!is.null(q)) as.numeric(q$quantile) else NA_real_
-				return(if (length(med)) med[1L] else NA_real_)
+				return(km_weighted_stat_cpp(as.numeric(y), as.integer(dead), row_weights, "median"))
 			}
 			tau = if (is.null(tau)) max(y) else min(as.numeric(tau)[1L], max(y))
-			times = c(0, fit$time)
-			surv_vals = c(1, fit$surv)
-			if (!length(times) || !length(surv_vals)) return(NA_real_)
-			area = 0
-			for (i in seq_along(times)) {
-				if (times[i] >= tau) break
-				interval_end = if (i < length(times)) min(times[i + 1L], tau) else tau
-				area = area + surv_vals[i] * (interval_end - times[i])
-			}
-			as.numeric(area)
+			km_weighted_stat_cpp(as.numeric(y), as.integer(dead), row_weights, "restricted_mean", tau)
 		},
 		weighted_survival_stat_diff = function(row_weights, requested_stat = c("median", "restricted_mean")){
 			requested_stat = match.arg(requested_stat)
@@ -401,7 +383,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		compute_s_beta_hat_T = function(){
 			if (isTRUE(private$has_general_censoring)) {
 				# No closed-form SE for a Turnbull-NPMLE restricted-mean contrast
-				# is available from interval::icfit(), so s_beta_hat_T stays NA and
+				# is available from the Turnbull NPMLE, so s_beta_hat_T stays NA and
 				# compute_asymp_confidence_interval()/compute_asymp_two_sided_pval()
 				# return the nonparametric bootstrap on this path, the variance
 				# strategy TODO-8 asks for (explicitly since v1.0.6-TODO-225).

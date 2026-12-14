@@ -3,23 +3,8 @@
 # else design seed; NULL when unseeded), passed through to
 # robust_survreg_with_surv_object() so its restart jitter is seeded from it.
 
-.weibull_aft_margin_terms = function(y, eta, sigma){
-	y = pmax(as.numeric(y), .Machine$double.xmin)
-	log_t = log(y)
-	log_H = (log_t - eta) / sigma
-	H = exp(pmin(log_H, 700))
-	log_f = log_H - log(sigma) - log_t - H
-	list(H = H, log_f = log_f)
-}
-
-.clayton_copula_logA = function(H1, H2, theta){
-	h1 = theta * H1
-	h2 = theta * H2
-	m = pmax(h1, h2, 0)
-	inner = exp(h1 - m) + exp(h2 - m) - exp(-m)
-	inner = pmax(inner, .Machine$double.xmin)
-	m + log(inner)
-}
+# v1.1.0-TODO-321: the R Clayton / Weibull-margin likelihood pieces (.weibull_aft_margin_terms(),
+# .clayton_copula_logA()) and .extract_lognormal_start() were deleted with the R optim fallbacks that used them.
 
 .extract_survreg_start = function(y, dead, X, jitter_seed = NULL){
 	full_names = c("(Intercept)", colnames(X))
@@ -51,68 +36,48 @@
 	list(beta = warm_start_beta, log_sigma = start_log_sigma)
 }
 
+# Treatment coefficient and variance of a standard Weibull AFT fit on [1 | X] (X must name the treatment
+# column "w"). v1.1.0-TODO-321: C++ only. The survival::survreg fallback is gone; it had served every
+# full fit (see treatment_fit()) and, where the C++ fit really failed, it was used without a convergence
+# check. A fit that fails from the warm start is retried on the C++ kernel from a cold start
+# and with Newton-Raphson; if all fail the result is NULL, the callers' existing failure signal (they
+# drop covariates, then report the half or the estimate unavailable). jitter_seed is kept for the
+# callers' signature; it seeded the removed survreg restarts.
 .fit_standard_weibull_aft_from_matrix = function(y, dead, X, estimate_only = FALSE, starts = NULL, warm_start_fisher_info = NULL, jitter_seed = NULL){
 	if (length(y) == 0L || sum(dead) == 0L) return(NULL)
-	mod_fast = tryCatch(
-		fast_weibull_regression(
-			y, dead, X,
-			warm_start_params = if (length(starts) > 0) starts[[1]] else NULL,
-			warm_start_fisher_info = warm_start_fisher_info,
-			estimate_only = estimate_only
-		),
-		error = function(e) NULL
-	)
-	if (!is.null(mod_fast) &&
-	    !is.null(mod_fast$coefficients) &&
-	    (isTRUE(estimate_only) || !is.null(mod_fast$vcov)) &&
-	    "w" %in% names(mod_fast$coefficients) &&
-	    (isTRUE(estimate_only) || "w" %in% rownames(mod_fast$vcov))){
-		beta = as.numeric(mod_fast$coefficients["w"])
-		ssq = if (isTRUE(estimate_only)) NA_real_ else as.numeric(mod_fast$vcov["w", "w"])
-		if (is.finite(beta) && (isTRUE(estimate_only) || (is.finite(ssq) && ssq > 0))){
-			return(list(beta = beta, ssq = ssq))
+	warm = if (length(starts) > 0) starts[[1]] else NULL
+	# fast_weibull_regression() names the coefficients ("(Intercept)", colnames(X)) but not vcov's rows, whose
+	# first entries are the coefficients in the same order (then log sigma). The old code looked "w" up in
+	# vcov's rownames, so every full fit (not estimate_only) went to the survreg fallback.
+	treatment_fit = function(mod_fast) {
+		if (is.null(mod_fast) || is.null(mod_fast$coefficients)) return(NULL)
+		j = match("w", names(mod_fast$coefficients))
+		if (is.na(j)) return(NULL)
+		beta = as.numeric(mod_fast$coefficients[j])
+		ssq = NA_real_
+		if (!isTRUE(estimate_only)) {
+			V = mod_fast$vcov
+			if (is.null(V) || NROW(V) < j || NCOL(V) < j) return(NULL)
+			ssq = as.numeric(if (!is.null(rownames(V)) && "w" %in% rownames(V)) V["w", "w"] else V[j, j])
 		}
+		if (!is.finite(beta) || (!isTRUE(estimate_only) && !(is.finite(ssq) && ssq > 0))) return(NULL)
+		list(beta = beta, ssq = ssq)
 	}
-
-	mod = robust_survreg_with_surv_object(survival::Surv(y, dead), X, jitter_seed = jitter_seed)
-	if (is.null(mod) || is.null(mod$coefficients) || is.null(mod$var)) return(NULL)
-
-	mod_coef = c(mod$coefficients, "log(scale)" = log(mod$scale))
-	mod_vcov = mod$var
-	coef_names = c(names(mod$coefficients), "log(scale)")
-	colnames(mod_vcov) = rownames(mod_vcov) = coef_names
-	if (!("w" %in% names(mod_coef)) || !("w" %in% rownames(mod_vcov))) return(NULL)
-
-	beta = as.numeric(mod_coef["w"])
-	ssq = as.numeric(mod_vcov["w", "w"])
-	if (!is.finite(beta) || !is.finite(ssq) || ssq <= 0) return(NULL)
-	list(beta = beta, ssq = ssq)
-}
-
-.extract_lognormal_start = function(y, dead, X, event_indicator, jitter_seed = NULL){
-	full_names = c("(Intercept)", colnames(X))
-	warm_start_beta = stats::setNames(rep(0, length(full_names)), full_names)
-	start_log_sigma = 0
-	# With zero events (all censored) the lognormal MLE does not exist; since the
-	# 2026-10-22 restart jitter a degenerate survreg can still "converge", so
-	# reject it and return the zero start (TODO-129).
-	if (sum(as.numeric(event_indicator) > 0, na.rm = TRUE) == 0L) return(list(beta = warm_start_beta, log_sigma = start_log_sigma))
-
-	mod = robust_survreg_with_surv_object(
-		survival::Surv(y, event_indicator),
-		X,
-		dist = "lognormal",
-		jitter_seed = jitter_seed
+	attempts = list(
+		list(warm = warm, fisher = warm_start_fisher_info, alg = "lbfgs"),
+		if (!is.null(warm) || !is.null(warm_start_fisher_info)) list(warm = NULL, fisher = NULL, alg = "lbfgs"),
+		list(warm = NULL, fisher = NULL, alg = "newton_raphson")
 	)
-	if (is.null(mod)) return(list(beta = warm_start_beta, log_sigma = start_log_sigma))
-
-	mod_coef = c(mod$coefficients, "log(scale)" = log(mod$scale))
-	common = intersect(names(warm_start_beta), names(mod_coef))
-	warm_start_beta[common] = mod_coef[common]
-	if (is.finite(mod_coef["log(scale)"])){
-		start_log_sigma = mod_coef["log(scale)"]
+	for (a in Filter(Negate(is.null), attempts)) {
+		mod_fast = tryCatch(
+			fast_weibull_regression(y, dead, X, warm_start_params = a$warm, warm_start_fisher_info = a$fisher,
+				estimate_only = estimate_only, optimization_alg = a$alg),
+			error = function(e) NULL
+		)
+		res = treatment_fit(mod_fast)
+		if (!is.null(res)) return(res)
 	}
-	list(beta = warm_start_beta, log_sigma = start_log_sigma)
+	NULL
 }
 
 # .fit_dep_cens_transform_model() was deleted (v1.1.0-TODO-321): it had no callers and carried an
@@ -142,66 +107,8 @@
 	X = cbind("(Intercept)" = 1, X)
 	num_beta = ncol(X)
 
-	# Pre-extract constant indices and values for the likelihood function to avoid overhead
 	has_pairs = nrow(pair_idx) > 0L
-	if (has_pairs){
-		i1 = pair_idx[, 1]
-		i2 = pair_idx[, 2]
-		d1 = dead[i1]
-		d2 = dead[i2]
-		mask00 = d1 == 0L & d2 == 0L
-		mask10 = d1 == 1L & d2 == 0L
-		mask01 = d1 == 0L & d2 == 1L
-		mask11 = d1 == 1L & d2 == 1L
-	}
 	has_singletons = length(singleton_rows) > 0L
-	if (has_singletons){
-		d_sg = dead[singleton_rows]
-		d_sg_comp = 1 - d_sg
-	}
-
-	neg_loglik = function(par){
-		log_sigma = par[num_beta + 1L]
-		log_theta = par[num_beta + 2L]
-		if (!is.finite(log_sigma) || !is.finite(log_theta) ||
-		    log_sigma < -8 || log_sigma > 8 || log_theta < -12 || log_theta > 6){
-			return(1e100)
-		}
-		sigma = exp(log_sigma)
-		theta = exp(log_theta)
-		eta = as.vector(X %*% par[seq_len(num_beta)])
-		margin_terms = .weibull_aft_margin_terms(y, eta, sigma)
-		H = margin_terms$H
-		log_f = margin_terms$log_f
-
-		loglik = 0
-		if (has_pairs){
-			H1 = H[i1]
-			H2 = H[i2]
-			logf1 = log_f[i1]
-			logf2 = log_f[i2]
-			logA = .clayton_copula_logA(H1, H2, theta)
-			pair_ll = numeric(length(i1))
-
-			pair_ll[mask00] = -(1 / theta) * logA[mask00]
-			pair_ll[mask10] = logf1[mask10] + (-1 / theta - 1) * logA[mask10] + (theta + 1) * H1[mask10]
-			pair_ll[mask01] = logf2[mask01] + (-1 / theta - 1) * logA[mask01] + (theta + 1) * H2[mask01]
-			pair_ll[mask11] = log(theta + 1) + logf1[mask11] + logf2[mask11] +
-				(-1 / theta - 2) * logA[mask11] + (theta + 1) * (H1[mask11] + H2[mask11])
-
-			if (any(!is.finite(pair_ll))) return(1e100)
-			loglik = loglik + sum(pair_ll)
-		}
-
-		if (has_singletons){
-			sg_ll = d_sg * log_f[singleton_rows] - d_sg_comp * H[singleton_rows]
-			if (any(!is.finite(sg_ll))) return(1e100)
-			loglik = loglik + sum(sg_ll)
-		}
-
-		if (!is.finite(loglik)) return(1e100)
-		-loglik
-	}
 
 	if (is.null(starts)){
 		X_no_int = X[rows_used, -1L, drop = FALSE]
@@ -215,10 +122,11 @@
 	}
 
 	best = NULL
-	# Fixed tolerance (reltol 1e-9) for the R optim BFGS fallback
-	control_list = list(maxit = 2000, reltol = 1e-9)
-
-	# Attempt C++ fast path first
+	# v1.1.0-TODO-321: the C++ multistart is the only fitter. The stats::optim fallbacks (BFGS, then
+	# Nelder-Mead) are gone: on the stress set they fired where the likelihood has no interior maximum
+	# (the Weibull scale -> 0 with few events per parameter, or the Clayton dependence -> infinity) and
+	# returned a point near the start, held there by their parameter box, not an optimum. A NULL result
+	# lets the caller drop covariates or report the estimate nonestimable.
 	for (start_par in starts) {
 		fit = tryCatch(
 			fast_clayton_weibull_aft_optim_cpp(
@@ -237,44 +145,6 @@
 		}
 	}
 
-	# Fallback to R optim (BFGS) if C++ failed to converge
-	if (is.null(best)) {
-		for (start_par in starts){
-			fit = tryCatch(
-				stats::optim(
-					par = start_par,
-					fn = neg_loglik,
-					method = "BFGS",
-					hessian = !isTRUE(estimate_only),
-					control = control_list
-				),
-				error = function(e) NULL
-			)
-			if (is.null(fit) || !is.finite(fit$value)) next
-			if (is.null(best) || fit$value < best$value){
-				best = fit
-			}
-		}
-	}
-	# Final fallback to Nelder-Mead (derivative-free, more robust)
-	if (is.null(best)) {
-		for (start_par in starts){
-			fit = tryCatch(
-				stats::optim(
-					par = start_par,
-					fn = neg_loglik,
-					method = "Nelder-Mead",
-					hessian = FALSE,
-					control = list(maxit = 10000, reltol = 1e-8)
-				),
-				error = function(e) NULL
-			)
-			if (is.null(fit) || !is.finite(fit$value)) next
-			if (is.null(best) || fit$value < best$value){
-				best = fit
-			}
-		}
-	}
 	if (is.null(best)) return(NULL)
 
 	beta_hat = best$par[seq_len(num_beta)]
@@ -297,10 +167,6 @@
 		if (!is.null(vcov_cpp) && nrow(vcov_cpp) == num_beta + 2L && all(is.finite(diag(vcov_cpp)))) {
 			vcov_full = vcov_cpp
 		}
-	}
-	if (is.null(vcov_full)) {
-		hess = best$hessian
-		vcov_full = tryCatch(solve(hess), error = function(e) NULL)
 	}
 	if (is.null(vcov_full) || any(!is.finite(diag(vcov_full)))) {
 		X_no_int = X[, -1L, drop = FALSE]
@@ -532,4 +398,75 @@
 	y_sim = pmin(T_sim, C_i)
 	dead_sim = as.numeric(T_sim <= C_i)
 	list(y_sim = y_sim, dead_sim = dead_sim)
+}
+
+# Semiparametric interval-censored Cox (proportional-hazards) fit: the algorithm of
+# icenReg::ic_sp(model = "ph") (Clifford Anderson-Bergman; Pan 1999's extended ICM with a
+# conditional Newton-Raphson step for the coefficients and a constrained gradient-ascent step
+# for the baseline), ported into src/icenreg_ic_sp.h (v1.2.0-TODO-282). L / R are the interval
+# ends (L == R for an exact time, R = Inf or NA for right censoring, L = 0 for left censoring),
+# X the covariate matrix without intercept. Returns NULL where ic_sp() would error (L > R, NA
+# ends or covariates, singular covariates). The covariance is a bootstrap with bs_samples
+# replicates, as in ic_sp().
+#
+# Bootstrap seeding (owner decision 2026-12-14):
+#   rng = "edi" (default): replicate b draws its resample from its own SplitMix64 stream seeded
+#     from (base_seed, b) inside the C++ kernel -- seed per draw index, never per thread -- so the
+#     result does not depend on the thread count, and R's .Random.seed is neither read nor
+#     advanced. base_seed comes from the inference object (its seed, else the design's seed;
+#     see InferenceSurvivalCoxPHRegr's generate_mod_icen); NULL means unseeded, which uses a
+#     fixed base seed, so unseeded fits are reproducible too.
+#   rng = "r_compat" (internal, golden tests only): draws the resamples through R's RNG with the
+#     same calls in the same order as icenReg::ic_sp() (one runif() seed per replicate, then
+#     set.seed() + sample() per replicate), from the current stream or, when base_seed is given,
+#     after set.seed(base_seed); the caller's .Random.seed is restored on exit. With the same
+#     set.seed() it reproduces icenReg's bootstrap covariance.
+# @keywords internal
+.icsp_default_base_seed = 20141119L
+.fit_icsp_ph = function(L, R, X, bs_samples = 0L, base_seed = NULL, rng = c("edi", "r_compat"), num_threads = 0L){
+	rng = match.arg(rng)
+	L = as.numeric(L)
+	R = as.numeric(R)
+	X = as.matrix(X)
+	storage.mode(X) = "double"
+	n = length(L)
+	if (length(R) != n || nrow(X) != n) stop(".fit_icsp_ph: L, R and X must have the same number of rows.")
+	R[is.na(R)] = Inf
+	if (anyNA(L) || anyNA(X) || any(L > R)) return(NULL)
+	bs_samples = as.integer(bs_samples)
+	counts = matrix(0L, nrow = 0L, ncol = 0L)
+	seed_num = 0
+	if (bs_samples > 0L && rng == "r_compat") {
+		had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+		if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+		on.exit({
+			if (had_seed) {
+				assign(".Random.seed", old_seed, envir = .GlobalEnv)
+			} else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+				rm(".Random.seed", envir = .GlobalEnv)
+			}
+		}, add = TRUE)
+		if (!is.null(base_seed)) set.seed(base_seed)
+		# icenReg::ic_sp(): seeds = as.integer(runif(bs_samples, 0, 2^31)); per seed, set.seed(seed)
+		# and bs_sampleData(): sample(1:n, ceiling(sum(weights)), replace = TRUE, prob = weights).
+		seeds = as.integer(stats::runif(bs_samples, 0, 2^31))
+		wts = rep(1, n)
+		counts = vapply(seeds, function(s) {
+			set.seed(s)
+			tabulate(sample(1:n, ceiling(sum(wts)), replace = TRUE, prob = wts), nbins = n)
+		}, integer(n))
+		counts = matrix(as.integer(counts), nrow = n)
+	} else if (bs_samples > 0L) {
+		seed_num = as.numeric(if (is.null(base_seed)) .icsp_default_base_seed else base_seed)
+		if (length(seed_num) != 1L || !is.finite(seed_num)) stop(".fit_icsp_ph: base_seed must be one finite number.")
+		seed_num = abs(round(seed_num))
+	}
+	res = icsp_ph_fit_cpp(L, R, X, counts, if (rng == "edi") bs_samples else 0L, seed_num, as.integer(num_threads))
+	if (!identical(as.integer(res$status), 0L)) return(NULL)
+	nms = colnames(X)
+	if (is.null(nms)) nms = paste0("x", seq_len(ncol(X)))
+	names(res$coefficients) = nms
+	if (!is.null(res$var)) dimnames(res$var) = list(nms, nms)
+	if (length(res$bs_coef)) colnames(res$bs_coef) = nms
+	res
 }

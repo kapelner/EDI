@@ -1436,8 +1436,7 @@ EDI_INFERENCE_OPTIONAL_PATH_PACKAGES = list(
 	VGAM = "alternative fits in InferenceOrdinalPartialProportionalOdds",
 	betareg = "fallback after the Rcpp beta-regression kernel fails (beta and zero-one-inflated beta regression)",
 	glmnet = "fast_coxph_regression(use_rcpp = FALSE)",
-	interval = "interval-censored responses in the log-rank, KM-difference, RMST and Turnbull-based paths",
-	icenReg = "interval-censored responses in InferenceSurvivalCoxPHRegr"
+	interval = "interval-censored responses in the log-rank, KM-difference, RMST and Turnbull-based paths"
 )
 
 infer_inference_required_packages = function(name) {

@@ -154,12 +154,10 @@ InferenceCountNegBin = define_inference_class(
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}) via
 		#'   \code{\link{fast_neg_bin_weighted_cpp}}, and returns the reweighted
 		#'   log-rate-ratio estimate \eqn{\hat\beta_T^{(w)}}. If the weighted
-		#'   negative-binomial fit fails to converge, falls back to a weighted
-		#'   Poisson GLM (\code{stats::glm(family = poisson())}) as an
-		#'   estimating-equation-consistent point estimate of the same mean
-		#'   structure (this fallback does not itself estimate \eqn{\theta}, so no
-		#'   standard error is computed in that path); no standard error is computed
-		#'   in either path (\code{s_beta_hat_T} is always \code{NA}).
+		#'   negative-binomial fit fails to converge (also after dropping
+		#'   covariates), the draw's estimate is \code{NA}: there is
+		#'   no fallback to another model. No standard error is computed
+		#'   (\code{s_beta_hat_T} is always \code{NA}).
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
 		#' @template return-estimate-with-bootstrap-weights
@@ -202,37 +200,13 @@ InferenceCountNegBin = define_inference_class(
 				}
 			)
 			private$cached_mod = attempt$fit
+			# v1.1.0-TODO-321: no weighted stats::glm(family = poisson()) fallback (a different model, with no
+			# dispersion) when the weighted negative-binomial fit fails; the draw's estimate is NA.
 			if (is.null(attempt$fit) || is.null(attempt$fit$b) || length(attempt$fit$b) < 2L || !is.finite(attempt$fit$b[2L])) {
-				fallback = tryCatch(
-					{
-						df_fb = as.data.frame(X_full[, -1, drop = FALSE])
-						df_fb$y = as.numeric(private$y)
-						fit_fb = stats::glm(
-							y ~ .,
-							data = df_fb,
-							family = stats::poisson(link = "log"),
-							weights = row_weights
-						)
-						list(
-							b = as.numeric(stats::coef(fit_fb)[colnames(X_full)]),
-							fisher_information = tryCatch(solve(stats::vcov(fit_fb)), error = function(e) NULL)
-						)
-					},
-					error = function(e) NULL
-				)
-				if (is.null(fallback) || is.null(fallback$b) || length(fallback$b) < 2L || !is.finite(fallback$b[2L])) {
-					private$cached_values$beta_hat_T = NA_real_
-					private$cached_values$s_beta_hat_T = NA_real_
-					private$cached_values$df = NA_real_
-					return(NA_real_)
-				}
-				private$cached_mod = fallback
-				private$clear_nonestimable_state()
-				private$cached_values$beta_hat_T = as.numeric(fallback$b[2L])
+				private$cached_values$beta_hat_T = NA_real_
 				private$cached_values$s_beta_hat_T = NA_real_
 				private$cached_values$df = NA_real_
-				private$set_fit_warm_start(as.numeric(fallback$b), "beta", fisher = fallback$fisher_information, force_pd = TRUE)
-				return(private$cached_values$beta_hat_T)
+				return(NA_real_)
 			}
 			private$clear_nonestimable_state()
 			private$cached_values$beta_hat_T = as.numeric(attempt$fit$b[2L])

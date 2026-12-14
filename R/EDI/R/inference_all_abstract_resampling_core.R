@@ -101,7 +101,7 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 			if (any(abs(theta) > max_abs)) return(TRUE)
 			scale_ref = max(1, abs(as.numeric(est)[1L]), stats::median(abs(theta)), na.rm = TRUE)
 			if (!is.finite(scale_ref) || scale_ref <= 0) scale_ref = 1
-			theta_width = diff(stats::quantile(theta, probs = c(0.025, 0.975), names = FALSE, type = 8))
+			theta_width = diff(edi_quantile(theta, probs = c(0.025, 0.975), names = FALSE, type = 8))
 			is.finite(theta_width) && theta_width > max_abs * scale_ref
 		},
 		# Default of the reusable bootstrap-worker hook (moved from

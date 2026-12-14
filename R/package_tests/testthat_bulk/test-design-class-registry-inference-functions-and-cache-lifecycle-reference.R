@@ -38,7 +38,9 @@ test_that("small classifiers: abstractness, seed reproducibility, single-thread 
 	expect_false(bp("NoSuchDesign"))
 	rp <- Z("infer_design_required_packages")
 	expect_identical(rp("DesignFixedBernoulli"), character())
-	expect_true(all(c("anticlust", "blockTools", "ompr") %in% rp("DesignFixedOptimalBlocks")))
+	expect_true(all(c("blockTools", "ompr") %in% rp("DesignFixedOptimalBlocks")))
+	# K-way balanced clustering is native (no anticlust dependency)
+	expect_false("anticlust" %in% rp("DesignFixedOptimalBlocks"))
 	expect_identical(rp("NoSuchDesign"), character())
 })
 

@@ -10,8 +10,10 @@ and, optionally, all recorded covariates as predictors, by maximizing the
 \strong{Breslow-tie-corrected partial likelihood}. For exact/right-censored
 data, fitting uses this package's internal Newton-Raphson C++ solver
 (\code{fast_coxph_regression_prebuilt_cpp}) by default (\code{use_rcpp =
-TRUE}), falling back to \code{survival::coxph.fit()}/\code{survival::coxph()}
-if that fails to converge or \code{use_rcpp = FALSE}. For \strong{left- or
+TRUE}), or \code{survival::coxph()} when \code{use_rcpp = FALSE}. There is no
+fallback to another fitter: if the native fit does not converge (also after a
+restart from zero), the estimate is reported as not estimable (\code{NA},
+reason \code{coxph_fit_failed}) with a warning. For \strong{left- or
 interval-censored} data (a genuinely different likelihood, with no
 closed-form partial-likelihood score/information), fitting instead dispatches
 to \code{icenReg::ic_sp(model = "ph")}, a semiparametric NPMLE Cox fit whose

@@ -2,10 +2,9 @@ library(testthat)
 library(EDI)
 skip_if_not_installed("survival")
 
-# InferenceSurvivalKKWeibullMarginal private fits: fit_weibull_marginal_cpp(X, robust, cluster_ids) (C++ pooled Weibull AFT; cluster-robust SE
-# from per-subject scores) and fit_weibull_marginal_survreg(X, robust, cluster_ids) (survival::survreg fallback). Reference: survreg with
-# cluster = pair id, robust = TRUE. X for the C++ path carries "(Intercept)" + "treatment"; the survreg path's formula uses the supplied
-# column names, so the intercept column is left out there (survreg adds its own).
+# InferenceSurvivalKKWeibullMarginal private fit: fit_weibull_marginal_cpp(X, robust, cluster_ids) (C++ pooled Weibull AFT; cluster-robust SE
+# from per-subject scores). Reference: survreg with cluster = pair id, robust = TRUE. X carries "(Intercept)" + "treatment".
+# The class's survival::survreg fallback fit was removed (v1.1.0-TODO-321); survreg is only the reference here.
 
 set.seed(8); n <- 80L
 des <- DesignSeqOneByOneKK14$new(n = n, response_type = "survival", verbose = FALSE)
@@ -41,25 +40,4 @@ test_that("C++ fit needs a treatment column and finite data; otherwise it declin
 	expect_null(mk()$p$fit_weibull_marginal_cpp(X[, -2, drop = FALSE]))
 	Xna <- X; Xna[3, 3] <- NA
 	expect_no_error(r <- mk()$p$fit_weibull_marginal_cpp(Xna)); expect_true(is.null(r) || is.list(r))
-})
-
-test_that("survreg fallback: same coefficient; robust SE only when clusters are supplied", {
-	Xs <- X[, -1]
-	r <- mk()$p$fit_weibull_marginal_survreg(Xs, robust = TRUE, cluster_ids = cl)
-	expect_equal(r$beta_T, unname(coef(ref)["treatment"]), tolerance = 1e-6)
-	expect_equal(r$se_T, unname(sqrt(vcov(ref)["treatment", "treatment"])), tolerance = 1e-6)
-	p <- mk()$p$fit_weibull_marginal_survreg(Xs, robust = FALSE)
-	expect_equal(p$beta_T, unname(coef(ref_plain)["treatment"]), tolerance = 1e-6); expect_true(is.na(p$se_T))
-	q <- mk()$p$fit_weibull_marginal_survreg(Xs, robust = TRUE)                                # robust requested but no clusters
-	expect_true(is.na(q$se_T)); expect_s3_class(r$fit_obj, "survreg")
-})
-
-test_that("survreg fallback declines when the treatment column is missing", {
-	expect_null(mk()$p$fit_weibull_marginal_survreg(X[, c("x1"), drop = FALSE]))
-})
-
-test_that("both backends agree on the treatment coefficient and (with clusters) on the robust SE", {
-	a <- mk()$p$fit_weibull_marginal_cpp(X, robust = TRUE, cluster_ids = cl)
-	b <- mk()$p$fit_weibull_marginal_survreg(X[, -1], robust = TRUE, cluster_ids = cl)
-	expect_equal(a$beta_T, b$beta_T, tolerance = 1e-4); expect_equal(a$se_T, b$se_T, tolerance = 1e-3)
 })

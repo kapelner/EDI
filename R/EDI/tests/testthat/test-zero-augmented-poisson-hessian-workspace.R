@@ -66,6 +66,7 @@ zap_workspace_neg_loglik <- function(params, X, y, Xzi, is_hurdle) {
 }
 
 test_that("zero-augmented Poisson Hessian workspace matches independent finite differences", {
+  skip_if_not_installed("numDeriv")
   for (is_hurdle in c(FALSE, TRUE)) {
     d <- make_zap_workspace_data(is_hurdle)
     hessian_cpp <- EDI:::get_zero_augmented_poisson_hessian_cpp(

@@ -27,7 +27,7 @@ edi_na_ci = function(alpha) {
 bootstrap_ci_from_distribution = function(boot_distr, alpha, type, est = NULL){
 	type = tolower(type)
 	if (identical(type, "percentile")) {
-		return(stats::quantile(
+		return(edi_quantile(
 			boot_distr,
 			probs = c(alpha / 2, 1 - alpha / 2),
 			names = FALSE,
@@ -35,7 +35,7 @@ bootstrap_ci_from_distribution = function(boot_distr, alpha, type, est = NULL){
 		))
 	}
 	if (is.null(est)) stop("Basic bootstrap confidence intervals require an estimate.")
-	2 * est - stats::quantile(
+	2 * est - edi_quantile(
 		boot_distr,
 		probs = c(1 - alpha / 2, alpha / 2),
 		names = FALSE,
@@ -47,7 +47,7 @@ bootstrap_studentized_interval_scale_unstable = function(theta, ci = NULL, se_ha
 	theta = as.numeric(theta)
 	theta = theta[is.finite(theta)]
 	if (length(theta) < 5L) return(FALSE)
-	theta_width = diff(stats::quantile(theta, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8))
+	theta_width = diff(edi_quantile(theta, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8))
 	scale_ref = max(as.numeric(theta_width), 1e-8, 1e-3 * max(1, abs(as.numeric(est)[1L])), na.rm = TRUE)
 	if (!is.finite(scale_ref) || scale_ref <= 0) return(FALSE)
 	if (!is.null(ci)) {
@@ -59,7 +59,7 @@ bootstrap_studentized_interval_scale_unstable = function(theta, ci = NULL, se_ha
 		pivots = as.numeric(pivots)
 		pivots = pivots[is.finite(pivots)]
 		if (length(pivots) < 5L) return(FALSE)
-		width = 2 * stats::quantile(abs(pivots), probs = 1 - alpha / 2, names = FALSE, type = 8) * as.numeric(se_hat)[1L]
+		width = 2 * edi_quantile(abs(pivots), probs = 1 - alpha / 2, names = FALSE, type = 8) * as.numeric(se_hat)[1L]
 	}
 	is.finite(width) && width > max_width_ratio * scale_ref
 }
@@ -81,7 +81,7 @@ bootstrap_studentized_pivots = function(theta, se, est, se_hat, min_number_usabl
 	if (length(pivots) < min_number_usable_samples) {
 		stop("Studentized bootstrap returned too few stable standard errors.")
 	}
-	if (stats::quantile(abs(pivots), probs = 0.975, names = FALSE, type = 8) > 50) {
+	if (edi_quantile(abs(pivots), probs = 0.975, names = FALSE, type = 8) > 50) {
 		stop("Studentized bootstrap pivots are numerically unstable.")
 	}
 	pivots
@@ -95,7 +95,7 @@ bootstrap_ci_studentized = function(boot_stats, alpha, est, se_hat, min_number_u
 		se_hat = se_hat,
 		min_number_usable_samples = min_number_usable_samples
 	)
-	q = stats::quantile(pivots, probs = c(1 - alpha / 2, alpha / 2), names = FALSE, type = 8)
+	q = edi_quantile(pivots, probs = c(1 - alpha / 2, alpha / 2), names = FALSE, type = 8)
 	c(est - q[1L] * se_hat, est - q[2L] * se_hat)
 }
 
@@ -108,6 +108,6 @@ bootstrap_ci_symmetric_studentized = function(boot_stats, alpha, est, se_hat, mi
 		min_number_usable_samples = min_number_usable_samples,
 		symmetric = TRUE
 	)
-	q = stats::quantile(pivots, probs = 1 - alpha, names = FALSE, type = 8)
+	q = edi_quantile(pivots, probs = 1 - alpha, names = FALSE, type = 8)
 	c(est - q[1L] * se_hat, est + q[1L] * se_hat)
 }

@@ -303,7 +303,6 @@ test_that("Cox partial-likelihood components expose extracted helper contracts",
 	expect_setequal(
 		EDI:::component_private_names(cox_component),
 		c(
-			"fit_survival_coxph_kernel",
 			"fit_survival_coxph_fixed_kernel",
 			"cox_neg_loglik_breslow_r",
 			"cox_score_breslow_fd_r",
@@ -322,8 +321,7 @@ test_that("Cox partial-likelihood components expose extracted helper contracts",
 			"cox_partial_likelihood_strata_info",
 			"cox_partial_likelihood_reduce_covariates",
 			"cox_partial_likelihood_informative_rows",
-			"cox_partial_likelihood_fit_with_formula",
-			"cox_partial_likelihood_fit_estimate_only_fast"
+			"cox_partial_likelihood_fit_with_formula"
 		)
 	)
 })

@@ -175,7 +175,7 @@ SimulationFrameworkReport = R6::R6Class("SimulationFrameworkReport",
             ci_length = if (any(ci_fin)) mean(upper[ci_fin] - lower[ci_fin]) else NA_real_,
             # Exact two-sided binomial test of H0: true coverage = 1 - ci_alpha,
             # the CI analogue of size_pval below
-            coverage_pval = if (any(ci_fin)) stats::binom.test(sum(hit), sum(ci_fin), p = 1 - ci_alpha)$p.value else NA_real_
+            coverage_pval = if (any(ci_fin)) edi_binom_test(sum(hit), sum(ci_fin), p = 1 - ci_alpha)$p.value else NA_real_
           )
         }, by = by_cols]
         if (!nrow(cov)) cov = data.table::data.table(coverage = numeric(), n_cov = integer(), ci_length = numeric(), coverage_pval = numeric())[, (by_cols) := lapply(ref_grid[, by_cols, with = FALSE], function(x) x[0L])]
@@ -202,7 +202,7 @@ SimulationFrameworkReport = R6::R6Class("SimulationFrameworkReport",
             n_size = sum(pv_fin_zero),
             # Exact two-sided binomial test of H0: true size = alpha, so users
             # can flag miscalibrated tests across settings (e.g. with Bonferroni)
-            size_pval = if (any(pv_fin_zero)) stats::binom.test(sum(value[pv_fin_zero] < test_alpha), sum(pv_fin_zero), p = test_alpha)$p.value else NA_real_
+            size_pval = if (any(pv_fin_zero)) edi_binom_test(sum(value[pv_fin_zero] < test_alpha), sum(pv_fin_zero), p = test_alpha)$p.value else NA_real_
           )
         }, by = by_cols]
         if (!nrow(pw)) pw = data.table::data.table(power = numeric(), n_pow = integer(), size = numeric(), n_size = integer(), size_pval = numeric())[, (by_cols) := lapply(ref_grid[, by_cols, with = FALSE], function(x) x[0L])]

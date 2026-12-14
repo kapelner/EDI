@@ -11,7 +11,7 @@ package_cache = new.env(parent = emptyenv())
 #' for the same package within an R session pay the namespace-lookup cost
 #' only once. EDI uses this to guard optional code paths that depend on
 #' Suggests-only packages (e.g. \pkg{quantreg}, \pkg{betareg},
-#' \pkg{nbpMatching}, \pkg{geepack}, \pkg{icenReg}) that are not installed
+#' \pkg{nbpMatching}, \pkg{geepack}, \pkg{interval}) that are not installed
 #' automatically with the package, issuing an informative
 #' \code{stop()}/\code{warning()} and falling back to an internal
 #' implementation when the dependency is absent, rather than failing with an
@@ -82,32 +82,5 @@ assert_optimal_blocks_libraries_installed = function(caller) {
 assert_blocktools_installed = function(caller) {
 	if (!check_package_installed("blockTools"))
 		stop("Package 'blockTools' is required for ", caller, ".")
-}
-
-assert_anticlust_installed = function(caller) {
-	if (!check_package_installed("anticlust"))
-		stop("Package 'anticlust' is required for ", caller, ".")
-}
-
-assert_icenreg_installed = function(caller) {
-	if (!check_package_installed("icenReg"))
-		stop("Package 'icenReg' is required for ", caller, ". Please install it with install.packages(\"icenReg\").")
-}
-
-# 'interval' depends on Bioconductor's 'Icens', which install.packages()
-# cannot resolve on its own -- it must be installed via BiocManager first,
-# or install.packages("interval") fails with "dependency 'Icens' is not
-# available for package 'interval'".
-assert_interval_installed = function(caller) {
-	if (!check_package_installed("interval")) {
-		stop(
-			"Package 'interval' is required for ", caller, ". It depends on ",
-			"Bioconductor's 'Icens' package, which install.packages() cannot ",
-			"resolve directly. Please install it with:\n",
-			"  if (!requireNamespace(\"BiocManager\", quietly = TRUE)) install.packages(\"BiocManager\")\n",
-			"  BiocManager::install(\"Icens\")\n",
-			"  install.packages(\"interval\")"
-		)
-	}
 }
 

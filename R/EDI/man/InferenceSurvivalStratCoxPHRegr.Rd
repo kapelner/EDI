@@ -16,9 +16,11 @@ the recorded low-cardinality (categorical-like) covariates
 specified explicitly by the caller. If no suitable stratification covariates
 are found, the fit falls back to the corresponding standard (unstratified)
 Cox PH model. Fitting uses the package's native C++ (stratified) Cox
-partial-likelihood optimizer, with \code{survival::coxph.fit()}/\code{survival::coxph()}
-(\code{strata} passed through when applicable) as the fallback when the native
-fit fails or \code{use_rcpp = FALSE}. This is a partial-likelihood
+partial-likelihood optimizer (\code{survival::coxph()} when \code{use_rcpp = FALSE}).
+There is no fallback to another fitter. If the stratified fit fails, the
+native unstratified fit is tried, then the native treatment-only fit; if all
+fail, the estimate is reported as not estimable (\code{NA}, reason
+\code{strat_cox_fit_unavailable}) with a warning. This is a partial-likelihood
 class (\code{likelihood_tier = "partial"}) supporting Wald, score, gradient,
 and likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 calibration. Randomization confidence intervals are not supported (the
@@ -294,12 +296,12 @@ inf$compute_estimate()
 covariates from the design object are included. Use \code{~ 1} for univariate.}
       \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), fit with the internal C++ Cox
 partial-likelihood optimizer and enable its score/information helpers for likelihood
-inference; \pkg{survival}'s \code{coxph.fit()} is used only as a fallback when the
-native fit fails. If \code{FALSE}, fit with \pkg{survival}.}
+inference, with no fallback to \pkg{survival} when the native fit fails. If \code{FALSE},
+fit with \pkg{survival}.}
       \item{\code{optimization_alg}}{Optimizer for the native Cox partial-likelihood fits:
 \code{"newton_raphson"} or \code{"lbfgs"}. If \code{NULL} (default), it is chosen by
 the package's optimization dispatch policy, which selects \code{"newton_raphson"}
-for this class. The \pkg{survival} fallback fits ignore it.}
+for this class. The \pkg{survival} fits of \code{use_rcpp = FALSE} ignore it.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }

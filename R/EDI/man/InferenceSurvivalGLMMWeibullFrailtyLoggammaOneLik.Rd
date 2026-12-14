@@ -33,7 +33,12 @@ survival contribution (density for observed failures, survival function
 for censored times). \code{likelihood_tier = "full"}, so a parametric
 likelihood bootstrap (\code{simulate_under_lik_null}, which draws new
 pair times from the fitted Clayton copula and new singleton times from
-the marginal Weibull) is available alongside Wald inference.
+the marginal Weibull) is available alongside Wald inference. The fit is a
+C++ multistart over the dependence parameter, with no fallback to another
+optimizer: covariate sets are tried from the full one down to treatment only,
+and if no start converges for any of them the estimate is reported as not
+estimable (\code{NA}, reason \code{kk_weibull_frailty_loggamma_fit_failed})
+with a warning.
 
 \strong{Small samples.} The score test rejects somewhat too often
 in moderate samples, even when the model is correct (about 6.3\% at a

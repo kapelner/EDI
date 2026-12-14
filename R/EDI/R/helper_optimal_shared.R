@@ -7,6 +7,23 @@
 # (golden-locked in tests/testthat/test-design-optimal-shared-golden.R);
 # behavior changes here require updating both design classes' documentation.
 
+# Moore-Penrose pseudoinverse of a real matrix by base-R SVD. Same rule and
+# arithmetic as MASS::ginv(): singular values at or below
+# tol * (largest singular value) are treated as zero, so results are
+# bit-identical to MASS::ginv() on the same input.
+optimal_design_pseudo_inverse = function(X, tol = sqrt(.Machine$double.eps)){
+	if (!is.matrix(X)) X = as.matrix(X)
+	X_svd = svd(X)
+	positive = X_svd$d > max(tol * X_svd$d[1L], 0)
+	if (all(positive)) {
+		X_svd$v %*% (1 / X_svd$d * t(X_svd$u))
+	} else if (!any(positive)) {
+		array(0, dim(X)[2L:1L])
+	} else {
+		X_svd$v[, positive, drop = FALSE] %*% ((1 / X_svd$d[positive]) * t(X_svd$u[, positive, drop = FALSE]))
+	}
+}
+
 # Validate the shared constructor surface and resolve `interest` into its kind.
 # `allowed_objectives` is the caller's own closed set (the two classes' sets
 # differ); `objective_error_message` lets a caller keep its bespoke wording.
@@ -121,9 +138,9 @@ build_optimal_design_P_H = function(X, interest, prior_precision, standardize_co
 			# Z0's own column order (a no-op when no column was pivoted).
 			R = R[, order(Z0_qr$pivot), drop = FALSE]
 			M = if (rank_deficient) {
-				MASS::ginv(t(R) %*% R)
+				optimal_design_pseudo_inverse(t(R) %*% R)
 			} else {
-				tryCatch(solve(t(R) %*% R), error = function(e) MASS::ginv(t(R) %*% R))
+				tryCatch(solve(t(R) %*% R), error = function(e) optimal_design_pseudo_inverse(t(R) %*% R))
 			}
 			if (subset_interest) {
 				# A_s: H_S = (Z0 V S)(Z0 V S)' over the selected columns

@@ -151,7 +151,8 @@ ExactFisherIncidenceSource = list(
 			fisher_tables = private$get_exact_fisher_tables()
 			conf_level = 1 - alpha
 			result = if (fisher_tables$n_strata == 1L) {
-				stats::fisher.test(
+				# Native fisher.test() (same p-value, conditional MLE and interval to rounding).
+				edi_fisher_exact_test(
 					fisher_tables$table,
 					alternative = alternative,
 					or = exp(delta_0),
@@ -166,10 +167,10 @@ ExactFisherIncidenceSource = list(
 						label = "stratified exact inference at a nonzero delta",
 						alternative = "Test delta = 0, or use an unstratified design.")
 				}
-				stats::mantelhaen.test(
+				# Native mantelhaen.test(exact = TRUE) (same p-value, conditional MLE and interval to rounding).
+				edi_fisher_exact_test(
 					fisher_tables$array,
 					alternative = alternative,
-					exact = TRUE,
 					conf.level = conf_level
 				)
 			}
@@ -346,3 +347,38 @@ NULL
 #'   warning, when that estimate is infinite (a separated table); the exact p-value and
 #'   confidence interval remain available.
 NULL
+
+# Native exact conditional odds-ratio test, returning the "htest" fields EDI reads from stats::fisher.test()
+# (x a 2x2 matrix) or stats::mantelhaen.test(exact = TRUE) (x a 2x2xK array): p.value, estimate (conditional
+# MLE of the odds ratio), conf.int and null.value. Same conditional distribution, p-value rules and root-finding
+# scale as R; with the default tol (stats::uniroot()'s) the estimate and limits reproduce R's to rounding, and a
+# small tol (e.g. 1e-300) solves them to full precision. Numerics in src/edi_fisher_exact.h.
+edi_fisher_exact_test = function(x, or = 1, alternative = "two.sided", conf.level = 0.95, conf.int = TRUE,
+		estimate = TRUE, tol = .Machine$double.eps^0.25, maxit = 1000L){
+	stratified = length(dim(x)) == 3L
+	cells = if (stratified) list(x[1L, 1L, ], x[1L, 2L, ], x[2L, 1L, ], x[2L, 2L, ]) else list(x[1L, 1L], x[1L, 2L], x[2L, 1L], x[2L, 2L])
+	cells = lapply(cells, function(v) as.integer(round(v)))
+	alt = match(alternative, c("two.sided", "less", "greater")) - 1L
+	if (is.na(alt)) stop("alternative must be \"two.sided\", \"less\" or \"greater\".")
+	res = edi_fisher_exact_cpp(cells[[1L]], cells[[2L]], cells[[3L]], cells[[4L]], stratified, as.numeric(or), alt,
+		as.numeric(conf.level), isTRUE(conf.int), isTRUE(estimate), as.numeric(tol), as.integer(maxit))
+	if (res$status == 3L) stop("Invalid table, odds ratio or confidence level for the exact conditional test.")
+	if (res$status == 1L) stop("The exact conditional test could not bracket the root of a tail or score equation.")
+	if (res$status == 2L) warning("The exact conditional test's root finder did not converge in maxit iterations.")
+	or_name = if (stratified) "common odds ratio" else "odds ratio"
+	ci = NULL
+	if (isTRUE(conf.int)) {
+		ci = c(res$conf_low, res$conf_high)
+		attr(ci, "conf.level") = conf.level
+	}
+	structure(list(
+		statistic = if (stratified) c(S = res$statistic) else NULL,
+		p.value = res$p_value,
+		conf.int = ci,
+		estimate = if (isTRUE(estimate)) stats::setNames(res$estimate, or_name),
+		null.value = stats::setNames(as.numeric(or), or_name),
+		alternative = alternative,
+		method = if (stratified) "Exact conditional test of independence in 2 x 2 x k tables" else "Fisher's Exact Test for Count Data",
+		data.name = "x"
+	), class = "htest")
+}

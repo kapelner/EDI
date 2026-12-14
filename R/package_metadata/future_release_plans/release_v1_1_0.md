@@ -4398,6 +4398,10 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     per draw. The zero-augmented count classes and `InferenceCountHurdleNegBin` use glmmTMB, and
     `InferenceCountKKCondPoissonOneLik` uses `stats::optim` BFGS, even with the default `use_rcpp = TRUE`. Related:
     v1.1.0-TODO-202 (native weighted kernels for the same-model polr surrogates).
+  - Added 2026-12-14 (owner request): the Cox and Weibull classes' weighted refits also go through
+    `survival::coxph` / `survreg` (`weighted_cox_bootstrap_surrogate_fit` / `weighted_weibull_bootstrap_surrogate_fit`,
+    `globals.R`). Moving them to EDI's own weighted Cox / Weibull kernels is in progress; this is the same model, so no
+    owner decision is needed for that part.
   - Owner decision pending: [DECISION-v1.1.0-TODO-320](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-320) (fix (own model, native kernel), document the working model, or refuse the Bayesian bootstrap there?).
   - Done when: each listed class's weighted refit is its own model in its own kernel, or the decision's alternative
     is applied and documented.
@@ -4429,7 +4433,23 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     odds; interval censoring; `nbpMatching`); Bayesian-bootstrap engines (v1.1.0-TODO-320); the Cox likelihood-test
     null refits through `coxph.fit` (not a fallback, the main path: move them to the C++ kernel with `fixed_idx`,
     tracked here as a related item).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-321](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-321) (keep the `use_rcpp = FALSE` R-package paths as explicit reference engines, or remove them too?).
+  - Decided 2026-12-14 (owner): remove `use_rcpp` and the R engines everywhere, no deprecation; packages kept in Suggests only for golden tests; see [DECISION-v1.1.0-TODO-321](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321).
+  - Progress 2026-12-14: all listed fallbacks removed (R only, no C++ change) and the Cox likelihood-test null refits moved to
+    the C++ kernel with `fixed_idx`. Measured on 1,000 seeded fits per response type from the v1.1.0-TODO-288 stress
+    generators (KK14, n 12-100; the comprehensive-test datasets were not included):
+    - **CoxPH:** NAs rose 132 to 149; all 17 lost cases were 0 or |b| 10-16 with SE in the thousands.
+    - **StratCox:** C++ rungs reproduce all 59 former fallbacks.
+    - **KKWeibullMarginal:** `survreg` had not converged in 62 of 65 rescues, and all 71 are now fitted natively.
+    - **Loggamma:** finite estimates went 152 to 150, the 2 lost ones unusable; mean fit 1.03 to 0.23 s.
+    - **NegBin and KKCondPoisson:** the fallback never fired, results identical.
+    - **IncidGComp RD / RR:** 322 / 297 of 1,000 differ (mostly n <= 20, separation: glm.fit returned the stopped fit,
+      the C++ path drops covariates).
+    - **Old Cox null refits were wrong:** zero information rows for the fixed coefficient, so score CIs were NA with
+      factor covariates. The new LR / score CIs are exact and faster.
+
+    Test `test-native-fit-failure-is-nonestimable-without-r-fallback.R`. About 180 other test files mentioning these
+    classes were not run.
+  - Decided 2026-12-14 (owner): StratCox reports nonestimable instead of falling back to an unstratified model; see [DECISION-v1.1.0-TODO-321b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321b).
   - Done when: none of the listed fallbacks remain; each removal is backed by a stress run (at least 1,000 seeded
     fits per class over the comprehensive-test datasets and the v1.1.0-TODO-288 stress cells) showing the native
     failure rate is no higher than the old native-plus-fallback rate, or the remaining failures are reported

@@ -2047,4 +2047,334 @@ inline LikelihoodFitResult optimize_likelihood(LikelihoodFunctor& fun,
     return optimize_likelihood_newton_then_lbfgs(fun, params, maxit, tol, max_linesearch, warm_start_hessian);
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// One-dimensional root finding and minimization (Brent). Written from the algorithm descriptions in R. P. Brent,
+// "Algorithms for Minimization without Derivatives", Prentice-Hall (1973): procedure `zero` (ch. 4) and procedure
+// `localmin` (ch. 5). Tolerance conventions follow Forsythe, Malcolm & Moler (1977) `zeroin`/`fmin`, the convention
+// R's uniroot() and optimize() use, so results agree with them to within `tol`:
+//   root:     stop when |c - b| / 2 <= 2 * DBL_EPSILON * |b| + tol / 2, or f(b) == 0;
+//   minimum:  stop when |x - m| <= 2 * tol1 - (b - a) / 2, tol1 = sqrt(DBL_EPSILON) * |x| + tol / 3.
+// No exceptions: failures are reported via `status` (the caller decides whether to stop/warn). As in R, f = +Inf is
+// replaced by DBL_MAX and f = -Inf by -DBL_MAX (counted in n_nonfinite_replaced); f = NaN stops the search with
+// status EDI_BRENT_NONFINITE (R errors with "invalid function value"). `iterations` counts evaluations of f made
+// after the initial one(s), which is what uniroot()'s `iter` reports.
+// ---------------------------------------------------------------------------------------------------------------
+enum EdiBrentStatus : int {
+    EDI_BRENT_CONVERGED = 0,
+    EDI_BRENT_MAXIT = 1,           // maxit evaluations used without meeting the tolerance
+    EDI_BRENT_NO_SIGN_CHANGE = 2,  // root: f(a), f(b) both nonzero with the same sign
+    EDI_BRENT_NONFINITE = 3,       // f returned NaN
+    EDI_BRENT_BAD_INPUT = 4        // non-finite a/b, tol <= 0 or maxit < 0
+};
+
+struct EdiBrentRootResult {
+    double root = std::numeric_limits<double>::quiet_NaN();
+    double f_root = std::numeric_limits<double>::quiet_NaN();
+    int iterations = 0;
+    bool converged = false;
+    double estim_prec = std::numeric_limits<double>::quiet_NaN(); // width |c - b| of the final bracket
+    // Other end c of the final bracket [root, bracket_other] (f_root, f_other of opposite sign, or f_root == 0), so
+    // a caller can return the conservative side, or after EDI_BRENT_NONFINITE probe the bracket and restart.
+    double bracket_other = std::numeric_limits<double>::quiet_NaN();
+    double f_other = std::numeric_limits<double>::quiet_NaN();
+    int status = EDI_BRENT_BAD_INPUT;
+    int n_nonfinite_replaced = 0;
+};
+
+struct EdiBrentMinResult {
+    double xmin = std::numeric_limits<double>::quiet_NaN();
+    double fmin = std::numeric_limits<double>::quiet_NaN();
+    int iterations = 0;
+    bool converged = false;
+    int status = EDI_BRENT_BAD_INPUT;
+    int n_nonfinite_replaced = 0;
+};
+
+// R's replacement rule for non-finite objective values; returns false on NaN.
+inline bool edi_brent_sanitize(double& v, int& n_replaced) {
+    if (std::isfinite(v)) return true;
+    if (std::isnan(v)) return false;
+    v = v > 0 ? std::numeric_limits<double>::max() : -std::numeric_limits<double>::max();
+    ++n_replaced;
+    return true;
+}
+
+inline double edi_brent_default_tol() { return std::pow(std::numeric_limits<double>::epsilon(), 0.25); }
+
+// Root of f in [a, b] (either order) given f(a) = fa and f(b) = fb, which must not have the same strict sign.
+// bisection_only = true takes a midpoint step every iteration (same bracket bookkeeping and stopping rule).
+template <typename F>
+inline EdiBrentRootResult edi_brent_root(F&& f, double a, double b, double fa, double fb,
+                                         double tol = edi_brent_default_tol(), int maxit = 1000,
+                                         bool bisection_only = false) {
+    EdiBrentRootResult res;
+    if (!std::isfinite(a) || !std::isfinite(b) || !(tol > 0) || maxit < 0) return res;
+    if (!edi_brent_sanitize(fa, res.n_nonfinite_replaced) || !edi_brent_sanitize(fb, res.n_nonfinite_replaced)) {
+        res.status = EDI_BRENT_NONFINITE;
+        return res;
+    }
+    const double eps = std::numeric_limits<double>::epsilon();
+    if (fa == 0.0 || fb == 0.0) {
+        res.root = res.bracket_other = fa == 0.0 ? a : b;
+        res.f_root = res.f_other = 0.0;
+        res.estim_prec = 0.0;
+        res.converged = true;
+        res.status = EDI_BRENT_CONVERGED;
+        return res;
+    }
+    if ((fa > 0) == (fb > 0)) {
+        res.status = EDI_BRENT_NO_SIGN_CHANGE;
+        return res;
+    }
+    // b is the best estimate, c the contrapoint (f(b), f(c) of opposite sign), a the previous b.
+    double c = a, fc = fa, d = b - a, e = d;
+    for (;;) {
+        if (std::fabs(fc) < std::fabs(fb)) {
+            a = b; b = c; c = a;
+            fa = fb; fb = fc; fc = fa;
+        }
+        const double tol1 = 2.0 * eps * std::fabs(b) + 0.5 * tol;
+        const double m = 0.5 * (c - b);
+        res.root = b;
+        res.f_root = fb;
+        res.estim_prec = std::fabs(c - b);
+        res.bracket_other = c;
+        res.f_other = fc;
+        if (std::fabs(m) <= tol1 || fb == 0.0) {
+            res.converged = true;
+            res.status = EDI_BRENT_CONVERGED;
+            return res;
+        }
+        if (res.iterations >= maxit) {
+            res.status = EDI_BRENT_MAXIT;
+            return res;
+        }
+        if (bisection_only || std::fabs(e) < tol1 || std::fabs(fa) <= std::fabs(fb)) {
+            d = e = m; // bisection
+        } else {
+            // Secant (a == c) or inverse quadratic interpolation through (a, fa), (b, fb), (c, fc).
+            double p, q, s = fb / fa;
+            if (a == c) {
+                p = 2.0 * m * s;
+                q = 1.0 - s;
+            } else {
+                const double qq = fa / fc, r = fb / fc;
+                p = s * (2.0 * m * qq * (qq - r) - (b - a) * (r - 1.0));
+                q = (qq - 1.0) * (r - 1.0) * (s - 1.0);
+            }
+            if (p > 0) q = -q; else p = -p;
+            s = e;
+            e = d;
+            if (2.0 * p < 3.0 * m * q - std::fabs(tol1 * q) && p < std::fabs(0.5 * s * q)) {
+                d = p / q;
+            } else {
+                d = e = m;
+            }
+        }
+        a = b;
+        fa = fb;
+        b += std::fabs(d) > tol1 ? d : (m > 0 ? tol1 : -tol1);
+        fb = f(b);
+        ++res.iterations;
+        if (!edi_brent_sanitize(fb, res.n_nonfinite_replaced)) {
+            res.status = EDI_BRENT_NONFINITE; // root/f_root keep the last finite best estimate
+            return res;
+        }
+        if ((fb > 0) == (fc > 0)) {
+            c = a; fc = fa;
+            d = e = b - a;
+        }
+    }
+}
+
+// Same, evaluating f at both endpoints first (as uniroot() does).
+template <typename F>
+inline EdiBrentRootResult edi_brent_root(F&& f, double a, double b,
+                                         double tol = edi_brent_default_tol(), int maxit = 1000) {
+    if (!std::isfinite(a) || !std::isfinite(b)) return EdiBrentRootResult{};
+    const double fa = f(a), fb = f(b);
+    return edi_brent_root(f, a, b, fa, fb, tol, maxit);
+}
+
+// ITP (Interpolate, Truncate, Project) root finder: I. F. D. Oliveira and R. H. C. Takahashi (2020), "An Enhancement
+// of the Bisection Method Average Performance Preserving Minmax Optimality", ACM Trans. Math. Softw. 47(1), Article 5.
+// Each step takes the regula falsi point, truncates it toward the midpoint by kappa1 * |b - a|^kappa2, and projects it
+// onto the ball around the midpoint that still guarantees at most n_{1/2} + n0 evaluations (n_{1/2} = bisection's
+// count). Defaults kappa1 = 0.2 / (b0 - a0), kappa2 = 2, n0 = 1, the commonly quoted recommendation: kappa2 = 2 is
+// inside the paper's [1, 1 + golden ratio) and gives order sqrt(2) on smooth simple roots; n0 = 1 is the smallest slack
+// that keeps superlinear convergence and costs at most one evaluation over bisection; kappa1 scaled by the initial
+// width makes the truncation scale-free. Same calling convention and result struct as edi_brent_root. Tolerance: ITP's
+// epsilon is tol / 2 + 2 * DBL_EPSILON * max(|a0|, |b0|) and the search stops when the bracket [root, bracket_other] is
+// at most 2 * epsilon (+ a few ulps) wide, i.e. no wider than tol + rounding, as for edi_brent_root; root is the end
+// with the smaller |f|. In cpp_tests/brent it needs more evaluations than Brent on smooth roots (it wins on flat and
+// near-tangent ones), for every kappa1 / kappa2 / n0 setting tried, so it is not the edi_root_1d default.
+template <typename F>
+inline EdiBrentRootResult edi_itp_root(F&& f, double a, double b, double fa, double fb,
+                                       double tol = edi_brent_default_tol(), int maxit = 1000,
+                                       double kappa1 = -1.0, double kappa2 = 2.0, int n0 = 1) {
+    EdiBrentRootResult res;
+    if (!std::isfinite(a) || !std::isfinite(b) || !(tol > 0) || maxit < 0) return res;
+    if (!edi_brent_sanitize(fa, res.n_nonfinite_replaced) || !edi_brent_sanitize(fb, res.n_nonfinite_replaced)) {
+        res.status = EDI_BRENT_NONFINITE;
+        return res;
+    }
+    if (fa == 0.0 || fb == 0.0) {
+        res.root = res.bracket_other = fa == 0.0 ? a : b;
+        res.f_root = res.f_other = 0.0;
+        res.estim_prec = 0.0;
+        res.converged = true;
+        res.status = EDI_BRENT_CONVERGED;
+        return res;
+    }
+    if ((fa > 0) == (fb > 0)) {
+        res.status = EDI_BRENT_NO_SIGN_CHANGE;
+        return res;
+    }
+    if (a > b) { std::swap(a, b); std::swap(fa, fb); }
+    const double macheps = std::numeric_limits<double>::epsilon();
+    const double eps_itp = 0.5 * tol + 2.0 * macheps * std::max(std::fabs(a), std::fabs(b));
+    if (!(kappa1 > 0)) kappa1 = 0.2 / (b - a);
+    const double n_half = std::max(0.0, std::ceil(std::log2((b - a) / (2.0 * eps_itp))));
+    const double n_max = n_half + n0;
+    for (int j = 0;; ++j) {
+        const bool a_best = std::fabs(fa) <= std::fabs(fb);
+        res.root = a_best ? a : b;
+        res.f_root = a_best ? fa : fb;
+        res.bracket_other = a_best ? b : a;
+        res.f_other = a_best ? fb : fa;
+        res.estim_prec = b - a;
+        // A few ulps of slack: the projection makes the bracket exactly 2 * eps_itp, up to the rounding of mid +- r.
+        if (b - a <= 2.0 * eps_itp + 4.0 * macheps * std::max(std::fabs(a), std::fabs(b))) {
+            res.converged = true;
+            res.status = EDI_BRENT_CONVERGED;
+            return res;
+        }
+        if (res.iterations >= maxit) {
+            res.status = EDI_BRENT_MAXIT;
+            return res;
+        }
+        const double half = 0.5 * (b - a), mid = a + half;
+        const double r = std::max(0.0, eps_itp * std::ldexp(1.0, static_cast<int>(n_max) - j) - half);
+        const double delta = kappa1 * std::pow(b - a, kappa2);
+        double xf = a + (b - a) * (fa / (fa - fb));           // interpolation (regula falsi)
+        if (!std::isfinite(xf)) xf = mid;
+        const double sigma = mid >= xf ? 1.0 : -1.0;
+        const double xt = delta <= std::fabs(mid - xf) ? xf + sigma * delta : mid; // truncation
+        double x = std::fabs(xt - mid) <= r ? xt : mid - sigma * r;                // projection
+        if (!(x > a && x < b)) x = mid;                                             // rounding guard
+        double fx = f(x);
+        ++res.iterations;
+        if (!edi_brent_sanitize(fx, res.n_nonfinite_replaced)) {
+            res.status = EDI_BRENT_NONFINITE; // root/f_root/bracket_other keep the last finite bracket
+            return res;
+        }
+        if (fx == 0.0) {
+            res.root = res.bracket_other = x;
+            res.f_root = res.f_other = 0.0;
+            res.estim_prec = 0.0;
+            res.converged = true;
+            res.status = EDI_BRENT_CONVERGED;
+            return res;
+        }
+        if ((fx > 0) == (fa > 0)) { a = x; fa = fx; } else { b = x; fb = fx; }
+    }
+}
+
+template <typename F>
+inline EdiBrentRootResult edi_itp_root(F&& f, double a, double b,
+                                       double tol = edi_brent_default_tol(), int maxit = 1000) {
+    if (!std::isfinite(a) || !std::isfinite(b)) return EdiBrentRootResult{};
+    const double fa = f(a), fb = f(b);
+    return edi_itp_root(f, a, b, fa, fb, tol, maxit);
+}
+
+// Single entry point for bracketed 1-D root finding. Default Brent: on the owner's 2026-12-14 rule ITP had to match
+// Brent's accuracy and use no more evaluations per case; it used more on most smooth cases (cpp_tests/brent). Takes
+// known f(a), f(b) only (no endpoint-evaluating overload), so a double maxit can never be read as an endpoint value.
+enum EdiRootMethod : int { EDI_ROOT_BRENT = 0, EDI_ROOT_ITP = 1, EDI_ROOT_BISECTION = 2 };
+
+template <typename F>
+inline EdiBrentRootResult edi_root_1d(F&& f, double a, double b, double fa, double fb,
+                                      double tol = edi_brent_default_tol(), int maxit = 1000,
+                                      EdiRootMethod method = EDI_ROOT_BRENT) {
+    if (method == EDI_ROOT_ITP) return edi_itp_root(f, a, b, fa, fb, tol, maxit);
+    return edi_brent_root(f, a, b, fa, fb, tol, maxit, method == EDI_ROOT_BISECTION);
+}
+
+// Local minimum of f on [a, b] (either order) by golden section + successive parabolic interpolation. If f is not
+// unimodal on [a, b] this finds a local minimum: the same one optimize() finds, since the evaluation sequence is the same.
+template <typename F>
+inline EdiBrentMinResult edi_brent_minimize(F&& f, double a, double b,
+                                            double tol = edi_brent_default_tol(), int maxit = 1000) {
+    EdiBrentMinResult res;
+    if (!std::isfinite(a) || !std::isfinite(b) || !(tol > 0) || maxit < 0) return res;
+    if (a > b) std::swap(a, b);
+    const double golden = 0.5 * (3.0 - std::sqrt(5.0)); // squared inverse of the golden ratio
+    const double eps = std::sqrt(std::numeric_limits<double>::epsilon());
+    const double tol3 = tol / 3.0;
+    double x = a + golden * (b - a), w = x, v = x, d = 0.0, e = 0.0;
+    double fx = f(x);
+    if (!edi_brent_sanitize(fx, res.n_nonfinite_replaced)) {
+        res.xmin = x;
+        res.fmin = fx;
+        res.status = EDI_BRENT_NONFINITE;
+        return res;
+    }
+    double fw = fx, fv = fx;
+    for (;;) {
+        const double m = 0.5 * (a + b);
+        const double tol1 = eps * std::fabs(x) + tol3, t2 = 2.0 * tol1;
+        res.xmin = x;
+        res.fmin = fx;
+        if (std::fabs(x - m) <= t2 - 0.5 * (b - a)) {
+            res.converged = true;
+            res.status = EDI_BRENT_CONVERGED;
+            return res;
+        }
+        if (res.iterations >= maxit) {
+            res.status = EDI_BRENT_MAXIT;
+            return res;
+        }
+        double p = 0.0, q = 0.0, r = 0.0;
+        if (std::fabs(e) > tol1) { // fit a parabola through x, w, v
+            r = (x - w) * (fx - fv);
+            q = (x - v) * (fx - fw);
+            p = (x - v) * q - (x - w) * r;
+            q = 2.0 * (q - r);
+            if (q > 0) p = -p; else q = -q;
+            r = e;
+            e = d;
+        }
+        if (std::fabs(p) < std::fabs(0.5 * q * r) && p > q * (a - x) && p < q * (b - x)) {
+            d = p / q; // parabolic step, kept at least t2 inside [a, b]
+            const double u = x + d;
+            if (u - a < t2 || b - u < t2) d = x < m ? tol1 : -tol1;
+        } else {
+            e = (x < m ? b : a) - x; // golden-section step into the larger part
+            d = golden * e;
+        }
+        const double u = x + (std::fabs(d) >= tol1 ? d : (d > 0 ? tol1 : -tol1));
+        double fu = f(u);
+        ++res.iterations;
+        if (!edi_brent_sanitize(fu, res.n_nonfinite_replaced)) {
+            res.status = EDI_BRENT_NONFINITE; // xmin/fmin keep the best point so far
+            return res;
+        }
+        if (fu <= fx) {
+            if (u < x) b = x; else a = x;
+            v = w; fv = fw;
+            w = x; fw = fx;
+            x = u; fx = fu;
+        } else {
+            if (u < x) a = u; else b = u;
+            if (fu <= fw || w == x) {
+                v = w; fv = fw;
+                w = u; fw = fu;
+            } else if (fu <= fv || v == x || v == w) {
+                v = u; fv = fu;
+            }
+        }
+    }
+}
+
 #endif

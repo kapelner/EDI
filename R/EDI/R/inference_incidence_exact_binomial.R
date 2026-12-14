@@ -133,7 +133,7 @@ ExactBinomialIncidenceSource = list(
 				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
-			ci_prob = stats::binom.test(stats$d_plus, d_total, conf.level = 1 - alpha)$conf.int
+			ci_prob = edi_binom_test(stats$d_plus, d_total, conf.level = 1 - alpha)$conf.int
 			ci = stats::qlogis(ci_prob)
 			names(ci) = edi_ci_names(alpha)
 			ci

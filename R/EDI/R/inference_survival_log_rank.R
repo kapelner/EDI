@@ -5,14 +5,15 @@
 #' estimate is the difference in mean martingale residuals between the treatment and
 #' control groups under the pooled null hazard. The p-value uses the classic
 #' log-rank score statistic with its hypergeometric tie-adjusted variance. For
-#' left- or interval-censored data, this class dispatches instead to
-#' \code{interval::ictest(..., scores = "logrank1")} (Sun's-scores interval-censored
+#' left- or interval-censored data, this class dispatches instead to the
+#' interval-censored score test with Sun's log-rank scores (Fay and Shaw 2010; EDI's
+#' native port of \code{interval::ictest(..., scores = "logrank1")}, the interval-censored
 #' generalization of the log-rank test) for both the point estimate and testing.
 #' The Bayesian bootstrap
 #' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
 #' \code{$compute_ci()}, \code{$compute_pval()} and
 #' \code{$compute_se()}) stops
-#' with an error on left- or interval-censored data, because \code{interval::ictest()} takes no case weights; use the
+#' with an error on left- or interval-censored data, because the interval-censored score test takes no case weights; use the
 #' nonparametric bootstrap there instead. On right-censored data it is
 #' unaffected.
 #'
@@ -72,11 +73,8 @@
 #'   verbose = FALSE
 #' )
 #' infer
-#' # the interval-censored path uses the interval package (Suggests)
-#' if (requireNamespace("interval", quietly = TRUE)) {
-#'   infer$compute_estimate()
-#'   infer$compute_pval(procedure = edi_asymp(test = "log_rank"))
-#' }
+#' infer$compute_estimate()
+#' infer$compute_pval(procedure = edi_asymp(test = "log_rank"))
 #'
 InferenceSurvivalLogRank = define_inference_class(
 	classname = "InferenceSurvivalLogRank",
@@ -105,7 +103,7 @@ InferenceSurvivalLogRank = define_inference_class(
 		},
 		#' @description Computes the treatment-effect estimate on the martingale-residual mean-difference scale.
 		#'   Under left-/interval-censored data, dispatched instead through
-		#'   \code{interval::ictest()}'s Sun's-scores log-rank test; its \code{estimate} field
+		#'   the interval-censored Sun's-scores log-rank score test (Fay and Shaw 2010); its \code{estimate} field
 		#'   (mean score difference between groups) is on the same "difference of
 		#'   group-mean scores" scale as the right-censored martingale-residual
 		#'   difference this method otherwise returns.
@@ -184,7 +182,8 @@ InferenceSurvivalLogRank = define_inference_class(
 			# Shared with InferenceSurvivalGehanWilcox (v1.0.7-TODO-54).
 			survival_null_martingale_mean_difference(private$y, private$dead, private$w, row_weights, peto_prentice = FALSE)
 		},
-		# interval::ictest() dispatch for left-/interval-censored data (TODO-7,
+		# Interval-censored score-test dispatch (native port of interval::ictest(),
+		# v1.2.0-TODO-282) for left-/interval-censored data (TODO-7,
 		# interval_censored_survival_response.md). Sun's-scores log-rank test
 		# (scores = "logrank1"), the interval-censored generalization of the
 		# right-censored log-rank test above. Exact rows (private$y non-NA)
@@ -233,7 +232,11 @@ InferenceSurvivalLogRank = define_inference_class(
 			}
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
-		# @description Computes a Wald-style 2-sided p-value by inverting the confidence interval.
+		# @description Computes the Wald 2-sided p-value that inverts the confidence interval
+		#   above: the CI is the symmetric z (or t) interval, so the alpha at which \code{delta}
+		#   is on its boundary is the z (or t) p-value in closed form, with no root search.
+		#   When the standard error is unavailable the p-value is \code{NA}, with the same
+		#   reason and warning as the interval.
 		#
 		# @param delta The null difference to test against. Default is 0.
 		#
@@ -243,7 +246,14 @@ InferenceSurvivalLogRank = define_inference_class(
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
-			private$invert_ci_to_find_two_sided_pval_for_treatment_effect(delta = delta)
+			est = self$compute_estimate()
+			if (!is.finite(est)) return(NA_real_)
+			private$compute_shared()
+			s_beta_hat_T = private$cached_values$s_beta_hat_T
+			if (length(s_beta_hat_T) != 1L || !is.finite(s_beta_hat_T) || s_beta_hat_T <= 0){
+				return(edi_wald_unavailable_na(self, private))
+			}
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		# @description Computes the standard two-sided log-rank p-value for a zero treatment effect.
 		#   Under left-/interval-censored data, this is \code{interval::ictest()}'s
@@ -256,7 +266,7 @@ InferenceSurvivalLogRank = define_inference_class(
 		#   for one).
 		# @param delta Null treatment effect to test against. Only \code{0} is supported.
 		# @return A numeric scalar two-sided log-rank p-value in \eqn{[0, 1]} (the chi-squared p-value with
-		#   one degree of freedom, or \code{interval::ictest()}'s p-value under left- or interval-censoring),
+		#   one degree of freedom, or the interval-censored score test's p-value under left- or interval-censoring),
 		#   or \code{NA_real_} when the null variance or p-value is unavailable. A non-zero
 		#   \code{delta} raises an error.
 		compute_asymp_log_rank_two_sided_pval_for_treatment_effect_private = function(delta = 0){
@@ -312,7 +322,7 @@ InferenceSurvivalLogRank = define_inference_class(
 	metadata = list(likelihood_tier = "none")
 )
 
-# interval::ictest() turns a two-level group into character and orders the
+# interval::ictest() (and edi_ictest(), which reproduces it) turns a two-level group into character and orders the
 # groups by first appearance (unique()), so its two-sample estimate and Z are
 # "mean score of the arm that appears first minus the other arm". Which arm
 # comes first depends on row order, so on a bootstrap or randomization draw it
@@ -347,61 +357,68 @@ ictest_treatment_minus_control_sign = function(fit) {
 #' @keywords internal
 #' @noRd
 survival_null_martingale_mean_difference = function(y, dead, w, row_weights, peto_prentice = FALSE) {
-	keep = is.finite(y) & is.finite(dead) & is.finite(row_weights) & row_weights > 0
-	if (!any(keep)) return(NA_real_)
-	y = y[keep]
-	dead = dead[keep]
-	w = w[keep]
-	row_weights = as.numeric(row_weights[keep])
-	surv_obj = survival::Surv(y, dead)
-	cox_null = tryCatch(
-		survival::coxph(surv_obj ~ 1, weights = row_weights, method = "breslow"),
-		error = function(e) NULL
+	# Native (survival_km.h): Breslow / Nelson-Aalen null martingale residuals on the weighted
+	# counts (what coxph(~ 1, weights, method = "breslow") gives) times, with peto_prentice,
+	# the pooled weighted KM S(y_i-); same filtering (non-finite rows and weights <= 0 dropped)
+	# and NA when an arm has no positive weight. Golden test against coxph()/survfit():
+	# test-native-kaplan-meier-survfit-golden.R.
+	survival_null_martingale_mean_difference_cpp(
+		as.numeric(y), as.integer(dead), as.integer(w), as.numeric(row_weights), isTRUE(peto_prentice)
 	)
-	if (is.null(cox_null)) return(NA_real_)
-	M = tryCatch(
-		as.numeric(stats::residuals(cox_null, type = "martingale")),
-		error = function(e) NULL
-	)
-	if (is.null(M) || length(M) != length(y) || !all(is.finite(M))) return(NA_real_)
-	if (peto_prentice) {
-		km_all = tryCatch(
-			survival::survfit(surv_obj ~ 1, weights = row_weights),
-			error = function(e) NULL
-		)
-		if (is.null(km_all)) return(NA_real_)
-		idx = findInterval(y, km_all$time, left.open = TRUE)
-		peto_weights = c(1.0, km_all$surv)[idx + 1L]
-		M = peto_weights * M
-	}
-	idx_t = w == 1
-	idx_c = w == 0
-	if (!any(idx_t) || !any(idx_c)) return(NA_real_)
-	wt_t = row_weights[idx_t]
-	wt_c = row_weights[idx_c]
-	if (sum(wt_t) <= 0 || sum(wt_c) <= 0) return(NA_real_)
-	mean_t = sum(wt_t * M[idx_t]) / sum(wt_t)
-	mean_c = sum(wt_c * M[idx_c]) / sum(wt_c)
-	as.numeric(mean_t - mean_c)
 }
 
-# compute_shared_icen() body: interval::ictest() with the given scores on
+# Two-arm G(rho) weighted log-rank test, natively (survival_survdiff.h), with
+# survival::survdiff(Surv(y, dead) ~ w, rho = rho)'s outputs: obs / exp per arm (w = 0, w = 1),
+# the 2 x 2 var, chisq, df, pvalue, plus `singular` where survdiff() would stop on a zero
+# variance (chisq / pvalue NA then). Rows with a missing y, dead or w are dropped, as
+# survdiff()'s model frame does. Golden test: test-native-survdiff-log-rank-g-rho-golden.R.
+#' @keywords internal
+#' @noRd
+edi_survdiff_two_group = function(y, dead, w, rho = 0) {
+	keep = !is.na(y) & !is.na(dead) & !is.na(w)
+	survdiff_two_group_cpp(as.numeric(y[keep]), as.integer(dead[keep]), as.integer(w[keep]), as.numeric(rho))
+}
+
+# Native interval-censored two-sample score test (survival_turnbull_npmle.h,
+# v1.2.0-TODO-282): a port of interval::ictest(L, R, group, scores) at its defaults (Fay
+# and Shaw 2010), golden-tested in test-native-interval-censored-score-test-ictest-golden.R.
+# Returns ictest()'s fields as EDI reads them: estimate and statistic for the group that
+# appears first in `group` (NULL statistic on the exact n <= 20 network path, NULL estimate
+# and statistic when every score is 0, as ictest() gives), p.value, and U named by the group
+# labels in order of appearance (what ictest_treatment_minus_control_sign() reads).
+#' @keywords internal
+#' @noRd
+edi_ictest = function(L, R, group, scores = c("logrank1", "wmw")) {
+	scores = match.arg(scores)
+	if (is.logical(group)) group = as.integer(group)
+	if (!is.numeric(group) || any(is.na(group)) || any(group != round(group))) {
+		stop("edi_ictest: group must be integer-valued with two levels.")
+	}
+	r = ictest_two_sample_cpp(as.numeric(L), as.numeric(R), as.integer(group), scores)
+	U = r$U
+	names(U) = as.character(c(r$first_group, r$second_group))
+	list(
+		estimate = if (isTRUE(r$all_scores_zero)) NULL else r$estimate,
+		statistic = if (isTRUE(r$all_scores_zero) || isTRUE(r$exact)) NULL else r$statistic,
+		p.value = r$p.value, U = U, N = r$N, scores = r$scores,
+		algorithm = if (isTRUE(r$exact)) "exact.network" else "pclt"
+	)
+}
+
+# compute_shared_icen() body: the interval-censored score test with the given scores on
 # left-/interval-censored data, cached into private$cached_values under the
 # class's score/variance keys. Exact rows (private$y non-NA) become a zero-width
 # [y, y] interval; censored rows use y_L/y_R directly (right-censored y_R = Inf
 # and left-censored y_L = 0 both fit the (L, R) shape ictest() expects).
+# class_name is unused since the 'interval' guard went (v1.2.0-TODO-282).
 #' @keywords internal
 #' @noRd
 survival_ictest_compute_shared = function(private, class_name, estimate_only, scores, score_key, var_key) {
 	if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 	if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-	assert_interval_installed(class_name)
 	L = ifelse(is.na(private$y), private$y_L, private$y)
 	R = ifelse(is.na(private$y), private$y_R, private$y)
-	fit = tryCatch(
-		suppressWarnings(interval::ictest(L, R, private$w, scores = scores)),
-		error = function(e) NULL
-	)
+	fit = tryCatch(edi_ictest(L, R, private$w, scores = scores), error = function(e) NULL)
 	if (is.null(fit)) {
 		private$cached_values$beta_hat_T = NA_real_
 		if (estimate_only) return(invisible(NULL))

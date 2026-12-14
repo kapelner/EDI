@@ -15,9 +15,9 @@ time \eqn{t_i}. These weights downweight late events, analogously to the
 Wilcoxon rank-sum test for uncensored data (which also weights early observations
 more heavily via their larger rank denominator).
 
-The p-value uses \code{survival::survdiff(rho = 1)} (Peto-Prentice / Fleming-Harrington
-p=1, q=0), which is distinct from the log-rank test (\code{rho = 0}) used in
-\code{InferenceSurvivalKMDiff}.
+The p-value is the Peto-Prentice / Harrington-Fleming \eqn{G^\rho} test with \eqn{\rho = 1}
+(the statistic of \code{survival::survdiff(rho = 1)}, computed natively), which is distinct
+from the log-rank test (\eqn{\rho = 0}) used in \code{InferenceSurvivalKMDiff}.
 
 The Bayesian bootstrap
 (\code{procedure = edi_bootstrap(weights = "bayesian")} in

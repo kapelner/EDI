@@ -16,7 +16,9 @@ fast_weibull_regression_cpp(
   fixed_idx = NULL,
   fixed_values = NULL,
   optimization_alg = "lbfgs",
-  warm_start_fisher_info = NULL
+  warm_start_fisher_info = NULL,
+  weights = NULL,
+  cluster = NULL
 )
 }
 \arguments{

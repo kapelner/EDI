@@ -1,4 +1,5 @@
 #include <Rcpp.h>
+#include "edi_balanced_clustering.h"
 using namespace Rcpp;
 
 namespace {
@@ -243,4 +244,27 @@ NumericMatrix optimal_blocks_distance_matrix_cpp(const NumericMatrix& X,
     }
     return distance_matrix_custom_cpp_impl(X, as<Function>(dist_fn));
   }
+}
+
+// Balanced (equal-size) clustering for DesignFixedOptimalBlocks(method =
+// "K-way"): a native port of anticlust::balanced_clustering(X, K) that returns
+// the same labels 1..K. The numerics live in edi_balanced_clustering.h (see
+// there for the anticlust / ANN provenance and licences).
+// [[Rcpp::export]]
+IntegerVector optimal_blocks_balanced_clustering_cpp(const NumericMatrix& X, const int K) {
+  const int n = X.nrow();
+  const int p = X.ncol();
+  if (n < 1 || p < 1) {
+    stop("Balanced clustering needs at least one row and one column.");
+  }
+  if (K < 1 || n % K != 0) {
+    stop("Balanced clustering needs the number of rows to be a multiple of K.");
+  }
+  for (R_xlen_t i = 0; i < X.size(); ++i) {
+    if (!R_finite(X[i])) {
+      stop("Balanced clustering needs finite covariate values.");
+    }
+  }
+  const std::vector<int> labels = edi_balanced_clustering::balanced_clustering(X.begin(), n, p, K);
+  return IntegerVector(labels.begin(), labels.end());
 }

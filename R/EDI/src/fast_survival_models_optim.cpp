@@ -11,6 +11,7 @@
 #include <string>
 #include <limits>
 #include <stdexcept>
+#include <vector>
 
 // [[Rcpp::depends(RcppEigen)]]
 
@@ -798,6 +799,206 @@ edi::ResultMap fast_dep_cens_transform_optim_internal(
     return out;
 }
 
+// -----------------------------------------------------------------------------
+// Dependent-censoring unbounded-likelihood pre-check and OLS start
+// -----------------------------------------------------------------------------
+// v1.0.7-TODO-252 (DECISION (b)) check, moved from R (svd + stats::optim BFGS) to C++ under v1.1.0-TODO-321.
+// For status s in {0 (censoring model), 1 (event model)}: the likelihood has no maximum when (i) X fits the
+// log-times of the rows with status s exactly and (ii) some coefficient vector doing so puts every other row's
+// log-time on or below that model's line, X_other beta >= log y_other. Proof and an example (Sleuth3::ex0431)
+// are in InferenceSurvivalDepCensTransformRegr's R code. Returns 0 (no verdict), 1 (status 0 fits exactly:
+// "dep_cens_censoring_times_fit_exactly") or 2 (status 1: "dep_cens_event_times_fit_exactly").
+
+namespace {
+
+// Squared hinge f(z) = sum(max(0, s - M z)^2): convex and 0 exactly when M z >= s is feasible.
+class DepCensSquaredHingeObjective {
+    const Eigen::MatrixXd& m_M;
+    const Eigen::VectorXd& m_s;
+
+public:
+    DepCensSquaredHingeObjective(const Eigen::MatrixXd& M, const Eigen::VectorXd& s) : m_M(M), m_s(s) {}
+
+    double operator()(const Eigen::VectorXd& z, Eigen::VectorXd& grad) {
+        const Eigen::VectorXd h = (m_s - m_M * z).cwiseMax(0.0);
+        grad.noalias() = -2.0 * (m_M.transpose() * h);
+        return h.squaredNorm();
+    }
+
+    double value(const Eigen::VectorXd& z) const {
+        return (m_s - m_M * z).cwiseMax(0.0).squaredNorm();
+    }
+
+    // Generalized Hessian 2 M_S' M_S over the active rows S = {i : s_i - (M z)_i > 0}.
+    Eigen::MatrixXd hessian(const Eigen::VectorXd& z) {
+        const Eigen::VectorXd r = m_s - m_M * z;
+        Eigen::MatrixXd H = Eigen::MatrixXd::Zero(m_M.cols(), m_M.cols());
+        for (Eigen::Index i = 0; i < r.size(); ++i) {
+            if (r[i] > 0.0) H.noalias() += m_M.row(i).transpose() * m_M.row(i);
+        }
+        return 2.0 * H;
+    }
+};
+
+// Finite Newton polish of the squared hinge (Mangasarian 2002): on the current active set the objective is the
+// quadratic ||M_S z - s_S||^2, so the Newton step is its minimum-norm least-squares step; backtracking keeps the
+// descent. A piecewise quadratic is minimized exactly in finitely many such steps. L-BFGS's relative-decrease
+// stop is absolute once f < 1 (max(|f|, 1) in LBFGSpp), so near a zero minimum it can stop with residual
+// violations near sqrt(f); stats::optim's reltol (relative to |f|) kept going. The polish closes that gap.
+inline Eigen::VectorXd dep_cens_squared_hinge_polish(const DepCensSquaredHingeObjective& obj,
+                                                     const Eigen::MatrixXd& M,
+                                                     const Eigen::VectorXd& s,
+                                                     Eigen::VectorXd z,
+                                                     int max_steps) {
+    double f = obj.value(z);
+    for (int it = 0; it < max_steps && std::isfinite(f) && f > 0.0; ++it) {
+        const Eigen::VectorXd r = s - M * z;
+        std::vector<Eigen::Index> active;
+        for (Eigen::Index i = 0; i < r.size(); ++i) if (r[i] > 0.0) active.push_back(i);
+        if (active.empty()) break;
+        Eigen::MatrixXd M_S(static_cast<Eigen::Index>(active.size()), M.cols());
+        Eigen::VectorXd r_S(static_cast<Eigen::Index>(active.size()));
+        for (std::size_t k = 0; k < active.size(); ++k) {
+            M_S.row(static_cast<Eigen::Index>(k)) = M.row(active[k]);
+            r_S[static_cast<Eigen::Index>(k)] = r[active[k]];
+        }
+        const Eigen::VectorXd dz = Eigen::CompleteOrthogonalDecomposition<Eigen::MatrixXd>(M_S).solve(r_S);
+        if (!dz.allFinite()) break;
+        bool accepted = false;
+        for (double t = 1.0; t > 1e-12; t *= 0.5) {
+            const Eigen::VectorXd cand = z + t * dz;
+            const double f_c = obj.value(cand);
+            if (std::isfinite(f_c) && f_c < f) {
+                z = cand;
+                f = f_c;
+                accepted = true;
+                break;
+            }
+        }
+        if (!accepted) break;
+    }
+    return z;
+}
+
+} // namespace
+
+inline int dep_cens_unbounded_likelihood_code_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                                       const Eigen::Ref<const Eigen::VectorXd>& y,
+                                                       const Eigen::Ref<const Eigen::VectorXd>& dead) {
+    const Eigen::Index n = X.rows();
+    const Eigen::Index p = X.cols();
+    if (y.size() != n || dead.size() != n) {
+        throw std::invalid_argument("dep_cens_unbounded_likelihood_code: X, y and dead must have matching rows");
+    }
+    const Eigen::VectorXd log_y = y.array().log().matrix();
+    if (!log_y.allFinite() || !X.allFinite()) return 0;
+    constexpr double eps = std::numeric_limits<double>::epsilon();
+    for (int status = 0; status <= 1; ++status) {
+        std::vector<Eigen::Index> rows, other;
+        for (Eigen::Index i = 0; i < n; ++i) {
+            if (dead[i] == static_cast<double>(status)) rows.push_back(i); else other.push_back(i);
+        }
+        if (rows.empty() || p == 0) continue;
+        const Eigen::Index n_s = static_cast<Eigen::Index>(rows.size());
+        Eigen::MatrixXd X_s(n_s, p);
+        Eigen::VectorXd b_s(n_s);
+        for (Eigen::Index k = 0; k < n_s; ++k) {
+            X_s.row(k) = X.row(rows[k]);
+            b_s[k] = log_y[rows[k]];
+        }
+        // Same rank rule as the R code: d > max(dim) * eps * max(d) * 1e3.
+        Eigen::JacobiSVD<Eigen::MatrixXd> svd(X_s, Eigen::ComputeFullV);
+        const Eigen::VectorXd& d = svd.singularValues();
+        const double d_max = d.size() ? std::max(d.maxCoeff(), 0.0) : 0.0;
+        const double rank_tol = static_cast<double>(std::max(n_s, p)) * eps * d_max * 1e3;
+        Eigen::Index r = 0;
+        for (Eigen::Index k = 0; k < d.size(); ++k) if (d[k] > rank_tol) ++r;
+        if (r == 0) continue;
+        const Eigen::MatrixXd& V = svd.matrixV();
+        const Eigen::MatrixXd V_r = V.leftCols(r);
+        // Minimum-norm least-squares fit: beta0 = V_r diag(1 / d^2) V_r' X_s' b_s.
+        const Eigen::VectorXd Xtb = X_s.transpose() * b_s;
+        const Eigen::VectorXd proj = (V_r.transpose() * Xtb).cwiseQuotient(d.head(r).cwiseAbs2());
+        const Eigen::VectorXd beta0 = V_r * proj;
+        const Eigen::VectorXd resid = b_s - X_s * beta0;
+        const double b_scale = std::max(1.0, b_s.cwiseAbs().maxCoeff());
+        if (!resid.allFinite() || resid.cwiseAbs().maxCoeff() > 1e-8 * b_scale) continue;
+        const int code = status + 1;
+        if (other.empty()) return code;
+        const Eigen::Index n_o = static_cast<Eigen::Index>(other.size());
+        Eigen::MatrixXd A(n_o, p);
+        Eigen::VectorXd b(n_o);
+        for (Eigen::Index k = 0; k < n_o; ++k) {
+            A.row(k) = X.row(other[k]);
+            b[k] = log_y[other[k]];
+        }
+        const double tol = 1e-7 * std::max(1.0, b.cwiseAbs().maxCoeff());
+        const Eigen::VectorXd slack0 = b - A * beta0;
+        if (r == p) {
+            if ((slack0.array() <= tol).all()) return code;
+            continue;
+        }
+        // Feasibility of A (beta0 + N z) >= b over z, N the null-space basis of X_s.
+        Eigen::MatrixXd AN = A * V.rightCols(p - r);
+        // A row of A that lies in the row space of X_s has A_i N = 0 exactly, but the product carries rounding
+        // of order eps * |A_i| (N has orthonormal columns). Left in, the minimum-norm Newton step of the polish
+        // divides by it and "satisfies" that row with a huge z (a roundoff artifact, not feasibility; BFGS in
+        // the R version never moved along such a direction because its gradient is ~1e-17). Zero entries below
+        // the rounding level, using the same 1e3 * max(dim) * eps factor as the rank rule.
+        for (Eigen::Index i = 0; i < AN.rows(); ++i) {
+            const double cut = static_cast<double>(std::max(n_s, p)) * eps * 1e3 * A.row(i).cwiseAbs().maxCoeff();
+            for (Eigen::Index j = 0; j < AN.cols(); ++j) if (std::abs(AN(i, j)) <= cut) AN(i, j) = 0.0;
+        }
+        DepCensSquaredHingeObjective obj(AN, slack0);
+        Eigen::VectorXd z = Eigen::VectorXd::Zero(p - r);
+        try {
+            const FixedParamSpec no_fixed = make_fixed_param_spec(p - r, std::nullopt, std::nullopt);
+            LikelihoodFitResult fit = optimize_fixed_likelihood(obj, z, no_fixed, 2000, 1e-16, "lbfgs", "lbfgs");
+            if (fit.params.size() == z.size() && fit.params.allFinite() && obj.value(fit.params) <= obj.value(z)) {
+                z = fit.params;
+            }
+#ifndef EDI_CORE_ONLY
+        } catch (Rcpp::internal::InterruptedException&) {
+            throw;
+#endif
+        } catch (...) {
+            // L-BFGS failed (e.g. a line-search failure on a kink): the polish below starts from z = 0.
+        }
+        z = dep_cens_squared_hinge_polish(obj, AN, slack0, z, 200);
+        if (((slack0 - AN * z).array() <= tol).all()) return code;
+    }
+    return 0;
+}
+
+// OLS start on log(y) for the dep-cens retry ladder and multistart, replacing stats::lm.fit(X, log(y)). Like
+// lm.fit (LINPACK dqrdc2, tol = 1e-7) a column is aliased when its norm after projecting out the earlier kept
+// columns is below 1e-7 times its own norm; lm.fit returns NA for aliased columns and the R caller then falls
+// back to a zero start, so any aliased column (or a non-finite log(y) / X, where lm.fit errors) returns all NA.
+// Otherwise a Householder QR solve, as in lm.fit.
+inline Eigen::VectorXd dep_cens_log_time_ols_start_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                                            const Eigen::Ref<const Eigen::VectorXd>& y) {
+    const Eigen::Index n = X.rows();
+    const Eigen::Index p = X.cols();
+    const Eigen::VectorXd na = Eigen::VectorXd::Constant(p, std::numeric_limits<double>::quiet_NaN());
+    if (y.size() != n) throw std::invalid_argument("dep_cens_log_time_ols_start: X and y must have matching rows");
+    const Eigen::VectorXd log_y = y.array().log().matrix();
+    if (p == 0 || n < p || !log_y.allFinite() || !X.allFinite()) return na;
+    Eigen::MatrixXd Q(n, p);
+    Eigen::Index kept = 0;
+    for (Eigen::Index j = 0; j < p; ++j) {
+        const double norm_j = X.col(j).norm();
+        Eigen::VectorXd v = X.col(j);
+        for (int pass = 0; pass < 2; ++pass) {
+            if (kept > 0) v.noalias() -= Q.leftCols(kept) * (Q.leftCols(kept).transpose() * v);
+        }
+        const double res_norm = v.norm();
+        if (!(norm_j > 0.0) || res_norm < 1e-7 * norm_j) return na;
+        Q.col(kept++) = v / res_norm;
+    }
+    const Eigen::VectorXd beta = Eigen::HouseholderQR<Eigen::MatrixXd>(X).solve(log_y);
+    return beta.allFinite() ? beta : na;
+}
+
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
 List fast_clayton_weibull_aft_optim_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::MatrixXi>& pair_idx, const Eigen::Map<Eigen::VectorXi>& singleton_rows, const Eigen::Map<Eigen::VectorXd>& warm_start_params, bool estimate_only = false, int maxit = 2000, double reltol = 1e-9, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
@@ -848,5 +1049,18 @@ List fast_dep_cens_transform_optim_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
     return edi::to_rcpp_list(out);
+}
+
+// [[Rcpp::export]]
+int dep_cens_unbounded_likelihood_code_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead) {
+    NumericVector y_r(y); Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
+    NumericVector dead_r(dead); Eigen::Map<const Eigen::VectorXd> dead_vec(dead_r.begin(), dead_r.size());
+    return dep_cens_unbounded_likelihood_code_internal(X, y_vec, dead_vec);
+}
+
+// [[Rcpp::export]]
+Eigen::VectorXd dep_cens_log_time_ols_start_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y) {
+    NumericVector y_r(y); Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
+    return dep_cens_log_time_ols_start_internal(X, y_vec);
 }
 #endif // EDI_CORE_ONLY

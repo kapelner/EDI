@@ -72,7 +72,6 @@ test_that("observational matching preserves pairs under overwritten exposure", {
 })
 
 test_that("optimal blocks checks minimum feasible block sizes", {
-  skip_if_not_installed("anticlust")
   expect_error(DesignFixedOptimalBlocks$new(B = 4, response_type = "continuous", n = 6),
                "block|size")
 })

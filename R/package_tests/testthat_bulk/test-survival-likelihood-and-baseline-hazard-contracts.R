@@ -24,22 +24,7 @@ test_that("Cox PH and Weibull classes expose finite likelihood inference", {
 	}
 })
 
-test_that("Weibull AFT margin terms match their analytic definition", {
-	y <- c(1, 2, 4)
-	eta <- c(0.1, -0.2, 0.3)
-	sigma <- 0.8
-	out <- EDI:::.weibull_aft_margin_terms(y, eta, sigma)
-	log_H <- (log(y) - eta) / sigma
-	expect_equal(out$H, exp(log_H))
-	expect_equal(out$log_f, log_H - log(sigma) - log(y) - exp(log_H))
-})
-
-test_that("Clayton copula helper is stable and symmetric", {
-	a <- EDI:::.clayton_copula_logA(c(0.2, 2), c(0.5, 3), theta = 1.7)
-	b <- EDI:::.clayton_copula_logA(c(0.5, 3), c(0.2, 2), theta = 1.7)
-	expect_equal(a, b)
-	expect_true(all(is.finite(a)))
-})
+# v1.1.0-TODO-321: the R Weibull-margin and Clayton helpers were deleted (no production callers).
 
 test_that("Weibull frailty design keeps treatment, intercept, and unique covariates", {
 	w <- c(0, 1, 0, 1)

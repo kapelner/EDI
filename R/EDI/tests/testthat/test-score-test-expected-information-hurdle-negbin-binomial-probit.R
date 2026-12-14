@@ -123,6 +123,7 @@ test_that("identity binomial: at a boundary (Kuhn-Tucker) null fit the expected 
 })
 
 test_that("InferenceIncidProbitRegr: the observed information is the Hessian with y; the score test does not move", {
+	skip_if_not_installed("numDeriv")
 	skip_on_cran()
 	set.seed(3113)
 	X = cbind(1, rep(0:1, 24), stats::rnorm(48))
@@ -148,6 +149,7 @@ test_that("InferenceIncidProbitRegr: the observed information is the Hessian wit
 # DECISION-v1.1.0-TODO-311e (and its 2026-12-12 addendum): the probit class SE, and the weighted refit's SE, invert the
 # observed information, so the reported SE, the Wald CI and the p-value agree.
 test_that("InferenceIncidProbitRegr: the class SE and the weighted-refit information are the observed information", {
+	skip_if_not_installed("numDeriv")
 	skip_on_cran()
 	set.seed(3114)
 	X = cbind(1, rep(0:1, 30), stats::rnorm(60))

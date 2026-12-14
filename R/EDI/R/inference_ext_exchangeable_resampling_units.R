@@ -516,7 +516,7 @@ InferenceExtExchangeableResamplingUnits = list(
 			centered_scaled = centered_scaled[is.finite(centered_scaled)]
 			if (!length(centered_scaled)) return(edi_na_ci(alpha))
 			tau_n = private$resampling_scaling_factor(n_units, scaling)
-			q = stats::quantile(centered_scaled, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8)
+			q = edi_quantile(centered_scaled, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8)
 			ci = c(est - q[2L] / tau_n, est - q[1L] / tau_n)
 			names(ci) = edi_ci_names(alpha)
 			ci

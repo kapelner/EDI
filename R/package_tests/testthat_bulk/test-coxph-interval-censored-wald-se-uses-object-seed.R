@@ -19,7 +19,7 @@ coxph_ic_design = function() {
 }
 
 test_that("interval-censored Cox Wald results depend on the object seed, not the global RNG state", {
-	skip_if_not_installed("icenReg")
+	skip_if_no_icsp_native()
 	des = coxph_ic_design()
 	run = function(object_seed, global_seed) {
 		inf = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)

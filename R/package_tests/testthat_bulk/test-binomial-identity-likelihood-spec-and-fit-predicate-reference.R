@@ -27,6 +27,7 @@ ref_loglik <- function(b, X, y) {
 }
 
 test_that("get_likelihood_test_spec()'s neg_loglik/score/information match independent numeric references", {
+	skip_if_not_installed("numDeriv")
 	f <- make_binid_fixture()
 	sp <- f$priv$get_likelihood_test_spec()
 	expect_equal(sp$j, 2L)

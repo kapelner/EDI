@@ -2,9 +2,10 @@ library(testthat)
 library(EDI)
 library(survival)
 
-# helper_survival_fits.R: .extract_survreg_start() (Weibull warm start), .extract_lognormal_start()
-# and .fit_standard_weibull_aft_from_matrix() (treatment coefficient and variance), against
-# survival::survreg references, plus their guard / fallback branches.
+# helper_survival_fits.R: .extract_survreg_start() (Weibull warm start) and
+# .fit_standard_weibull_aft_from_matrix() (treatment coefficient and variance; C++ only since
+# v1.1.0-TODO-321, which also deleted .extract_lognormal_start()), against survival::survreg references,
+# plus their guard branches.
 
 Z <- function(x) get(x, envir = asNamespace("EDI"))
 
@@ -24,25 +25,11 @@ test_that("Weibull start values equal the survreg coefficients and log scale, na
 	expect_equal(unname(st$log_sigma), log(ref$scale), tolerance = 1e-3)
 })
 
-test_that("lognormal start values equal survreg(dist = 'lognormal') and use the supplied event indicator", {
-	s <- surv_data()
-	st <- Z(".extract_lognormal_start")(s$y, s$d, s$X, s$d)
-	ref <- survreg(Surv(s$y, s$d) ~ s$w + s$x, dist = "lognormal")
-	expect_equal(names(st$beta), c("(Intercept)", "w", "x"))
-	expect_equal(unname(st$beta), unname(coef(ref)), tolerance = 1e-4)
-	expect_equal(unname(st$log_sigma), log(ref$scale), tolerance = 1e-4)
-	# A different event indicator changes the fit (it is not silently replaced by `dead`).
-	all_events <- Z(".extract_lognormal_start")(s$y, s$d, rep(1L, length(s$y)), X = s$X)
-	expect_false(isTRUE(all.equal(unname(all_events$beta), unname(st$beta), tolerance = 1e-6)))
-})
-
 test_that("start extractors return zero starts when no model can be fit", {
 	zero_w <- Z(".extract_survreg_start")(c(1, 2, 3), c(0L, 0L, 0L), cbind(w = c(0, 1, 0)))
 	expect_equal(names(zero_w$beta), c("(Intercept)", "w"))
 	expect_true(all(is.finite(zero_w$beta)))
 	expect_true(is.finite(zero_w$log_sigma))
-	ln <- Z(".extract_lognormal_start")(c(1, 2), c(0L, 0L), cbind(w = c(0, 1)), c(0L, 0L))
-	expect_equal(unname(ln$beta), c(0, 0)); expect_equal(ln$log_sigma, 0)
 })
 
 test_that("standard Weibull AFT: treatment coefficient and its variance equal survreg's; estimate_only omits the variance", {

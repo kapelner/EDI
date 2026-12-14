@@ -54,7 +54,7 @@ test_that("compute_weight_KK21_incidence matches an independent glm() logistic t
 	expect_equal(actual, ref, tolerance = 1e-3)
 })
 
-test_that("compute_weight_KK21_count's non-speedup path is close to an independent MASS::glm.nb() reference", {
+test_that("compute_weight_KK21_count's non-speedup path matches an independent MASS::glm.nb() reference", {
 	set.seed(3)
 	n <- 50L
 	X <- cbind(x1 = rnorm(n))
@@ -67,11 +67,8 @@ test_that("compute_weight_KK21_count's non-speedup path is close to an independe
 	ref_m <- suppressWarnings(MASS::glm.nb(y ~ x, data = data.frame(x = X[, 1], y = y)))
 	ref <- abs(coef(summary(ref_m))[2, 3])
 
-	# Wider tolerance: glm.nb's internal theta (dispersion) re-estimation and
-	# the package's own summary_glm_lean() helper can land on very slightly
-	# different theta/SE values run-to-run even on identical data; both are
-	# legitimate MLE fits of the same model, not a source-level discrepancy.
-	expect_equal(actual, ref, tolerance = 0.05)
+	# The native NB fit returns the model-based |z| (dispersion 1), as summary(glm.nb()) does.
+	expect_equal(actual, ref, tolerance = 1e-5)
 })
 
 test_that("compute_weight_KK21_proportion's beta-regression success path matches an independent betareg() reference", {

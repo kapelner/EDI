@@ -51,18 +51,14 @@ test_that("check_package_installed() correctly reports a genuinely installed pac
 	expect_true(requireNamespace(real_pkg, quietly = TRUE))
 })
 
-test_that("assert_blocktools_installed/assert_anticlust_installed/assert_icenreg_installed/assert_interval_installed succeed silently when their package is installed", {
+test_that("assert_blocktools_installed/assert_interval_installed succeed silently when their package is installed", {
 	expect_silent(EDI:::assert_blocktools_installed("test caller"))
-	expect_silent(EDI:::assert_anticlust_installed("test caller"))
-	expect_silent(EDI:::assert_icenreg_installed("test caller"))
 	expect_silent(EDI:::assert_interval_installed("test caller"))
 })
 
-test_that("assert_blocktools_installed/assert_anticlust_installed/assert_icenreg_installed each stop() with the caller name when the cache reports the package missing", {
+test_that("assert_blocktools_installed stops with the caller name when the cache reports the package missing", {
 	for (spec in list(
-		list(pkg = "blockTools", fn = EDI:::assert_blocktools_installed),
-		list(pkg = "anticlust", fn = EDI:::assert_anticlust_installed),
-		list(pkg = "icenReg", fn = EDI:::assert_icenreg_installed)
+		list(pkg = "blockTools", fn = EDI:::assert_blocktools_installed)
 	)) {
 		had_key <- exists(spec$pkg, envir = cache_env(), inherits = FALSE)
 		old_val <- if (had_key) get(spec$pkg, envir = cache_env(), inherits = FALSE) else NULL
@@ -78,21 +74,6 @@ test_that("assert_blocktools_installed/assert_anticlust_installed/assert_icenreg
 		if (had_key) assign(spec$pkg, old_val, envir = cache_env())
 		else if (exists(spec$pkg, envir = cache_env(), inherits = FALSE)) rm(list = spec$pkg, envir = cache_env())
 	}
-})
-
-test_that("assert_interval_installed's missing-package message includes the BiocManager/Icens install instructions", {
-	had_key <- exists("interval", envir = cache_env(), inherits = FALSE)
-	old_val <- if (had_key) get("interval", envir = cache_env(), inherits = FALSE) else NULL
-	assign("interval", FALSE, envir = cache_env())
-	on.exit({
-		if (had_key) assign("interval", old_val, envir = cache_env())
-		else rm(list = "interval", envir = cache_env())
-	}, add = TRUE)
-
-	expect_error(
-		EDI:::assert_interval_installed("MyCaller"),
-		"BiocManager::install\\(\"Icens\"\\)"
-	)
 })
 
 test_that("assert_optimal_blocks_libraries_installed succeeds when all four required packages are installed, and reports every missing package together when several are absent", {

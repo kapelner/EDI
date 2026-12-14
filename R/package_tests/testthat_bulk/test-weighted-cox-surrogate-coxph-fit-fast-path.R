@@ -23,7 +23,7 @@ test_that("weighted_cox_bootstrap_surrogate_fit fast path matches the coxph() fo
   expect_equal(fn(time, dead, X, w0)$beta_hat, unname(coef(ref0)[["treatment"]]), tolerance = 1e-8)
 })
 
-test_that("stratified fit still takes the formula path", {
+test_that("stratified fit runs on the native stratified kernel (v1.1.0-TODO-320)", {
   fn = get("weighted_cox_bootstrap_surrogate_fit", envir = asNamespace("EDI"))
   set.seed(8)
   n = 100
@@ -32,5 +32,8 @@ test_that("stratified fit still takes the formula path", {
   st = rep(1:2, length.out = n)
   r = fn(time, dead, X, w, strata = st)
   expect_true(is.finite(r$beta_hat))
-  expect_s3_class(r$fit, "coxph")
+  ref = suppressWarnings(survival::coxph(
+    survival::Surv(time, dead) ~ treatment + x1 + strata(st),
+    data = as.data.frame(X), weights = w, ties = "breslow"))
+  expect_equal(unname(r$coefficients), unname(coef(ref)), tolerance = 1e-8)
 })

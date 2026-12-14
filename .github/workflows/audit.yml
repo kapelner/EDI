@@ -41,9 +41,16 @@ on:
         type: number
         default: 0
       scope:
-        description: auto (changed + rotation), all (full pass), none (mechanical checks only)
+        description: auto (changed + rotation), changed (new or changed units only), all (full pass), none (mechanical checks only)
         type: string
         default: auto
+      offweek_scope:
+        description: >-
+          For an audit with nth set: also run on the other weeks of the weekly cron, in this scope
+          (normally "changed"), instead of skipping them. An off-week run proposes nothing while the
+          audit's PR is open, and skips finish when it chose no unit. Empty = skip the other weeks.
+        type: string
+        default: ''
       setup_r:
         description: Install R and the package's dependencies
         type: boolean
@@ -102,6 +109,7 @@ jobs:
       run: ${{ steps.gate.outputs.run }}
       batches: ${{ steps.prepare.outputs.batches }}
       claude: ${{ steps.prepare.outputs.claude }}
+      finish: ${{ steps.prepare.outputs.finish }}
     env:
       EDI_PORTABLE: 1
       GH_TOKEN: ${{ github.token }}
@@ -111,7 +119,9 @@ jobs:
           fetch-depth: 0
       - name: Is it this audit's week?
         id: gate
-        run: python3 .github/scripts/audit_run.py gate --audit "${{ inputs.audit }}" --nth "${{ inputs.nth }}"
+        run: |
+          python3 .github/scripts/audit_run.py gate --audit "${{ inputs.audit }}" --nth "${{ inputs.nth }}" \
+            --scope "${{ inputs.scope }}" --offweek-scope "${{ inputs.offweek_scope }}"
       - name: System packages
         if: steps.gate.outputs.run == 'true' && inputs.apt_packages != ''
         run: sudo apt-get update -q && sudo apt-get install -y -q ${{ inputs.apt_packages }}
@@ -158,7 +168,7 @@ jobs:
         run: |
           cd .github/scripts
           python3 audit_run.py prepare --audit "${{ inputs.audit }}" --repo "$GITHUB_WORKSPACE" \
-            --notes "$RUNNER_TEMP/notes" --work "$RUNNER_TEMP/work" --scope "${{ inputs.scope }}"
+            --notes "$RUNNER_TEMP/notes" --work "$RUNNER_TEMP/work" --scope "${{ steps.gate.outputs.scope }}"
       - uses: actions/upload-artifact@v7
         if: steps.gate.outputs.run == 'true'
         with:
@@ -298,7 +308,7 @@ jobs:
 
   finish:
     needs: [prepare, claude]
-    if: ${{ !cancelled() && needs.prepare.outputs.run == 'true' }}
+    if: ${{ !cancelled() && needs.prepare.outputs.run == 'true' && needs.prepare.outputs.finish != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.finish_timeout }}
     permissions:

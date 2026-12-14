@@ -63,7 +63,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-1"></a>
 <!-- pre-split-id: 1.0.6/1; 2026-11-25 -->
 
-- [ ] TODO-1 (moved 2026-11-10 from `release_v1_1_0.md → TODO-74`, owner approval of the v1.0.6 triage; originally added 2026-10-23, user decision; moved here first because
+- [x] TODO-1 (moved 2026-11-10 from `release_v1_1_0.md → TODO-74`, owner approval of the v1.0.6 triage; originally added 2026-10-23, user decision; moved here first because
   v1.0.5 is closed; split out of `release_v1_0_5.md → TODO-128`):
   **The Bayesian jackknife depends on call history.** *(reproducibility
   fix; small numeric change)*
@@ -110,10 +110,17 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     the four prior procedures above. Added the focused history and finite BCa acceleration
     regression (24 expectations passed) and enabled the Bayesian jackknife cache in the
     serial comprehensive path. The full cold/reuse harness comparison remains open.
-  - Status 2026-12-03 (agent, second pass): nothing further changed. The only step left is Work item 4's harness
-    identity check, which is a comprehensive_tests run and outside what agents may launch. Owner to run, e.g. the
-    incidence slice twice with `fork=FALSE` (`COMPREHENSIVE_REUSE_RESAMPLING_DRAWS=0` then `=1`, same seed and
-    Nrep) and diff the Bayesian BCa / jackknife columns; tick this when the two agree.
+  - Verified 2026-12-14 on installed EDI 1.0.6. The call-history regression passed for `~1` and `~.`.
+    The serial `cars` incidence slice for `InferenceIncidLogBinomial` (`FixedBernoulli`, `prob_T = 0.5`,
+    null effect, replicate 1, treatment-only inference under both design formulas) matched all 26 Bayesian
+    bootstrap and jackknife rows with `COMPREHENSIVE_REUSE_RESAMPLING_DRAWS=0` and `=1`, including the
+    full stored results, statuses, and error annotations. The broader slice reached its time limit in the
+    covariate-adjusted Bayesian bootstrap.
+  - Seeded public calls restore their internal caches before the harness can retain them. To exercise the
+    cache restore directly, ran the BCa helpers through the same serial `safe_call()` on the 100-subject
+    call-history fixture, using its fixed bootstrap distribution. The Bayesian jackknife cache survived
+    only with reuse enabled. The BCa interval, BCa p-value, jackknife estimate, and jackknife-based Wald
+    interval were finite and identical in both modes for `~1` and `~.` (maximum absolute difference 0).
 
 <a id="todo-2"></a>
 <!-- pre-split-id: 1.0.6/2; 2026-11-25 -->
@@ -188,11 +195,11 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-4"></a>
 <!-- pre-split-id: 1.0.6/5; 2026-11-25 -->
 
-- [ ] TODO-4 (moved 2026-11-10 from `release_v1_1_0.md → TODO-165`, owner approval of the v1.0.6 triage; originally added 2026-11-08, owner; follow-up of v1.0.5 TODO-190; v1.1.0-TODO-178 folded in 2026-12-04, owner confirmation): **`InferenceIncidLogBinomial`: tighten the full-data fit when a subject sits at fitted probability exp(X b) = 1.**
+- [x] TODO-4 (moved 2026-11-10 from `release_v1_1_0.md → TODO-165`, owner approval of the v1.0.6 triage; originally added 2026-11-08, owner; follow-up of v1.0.5 TODO-190; v1.1.0-TODO-178 folded in 2026-12-04, owner confirmation): **`InferenceIncidLogBinomial`: tighten the full-data fit when a subject sits at fitted probability exp(X b) = 1.**
   - Found by: the v1.0.5 TODO-190 agent (2026-11-08). In 4 of 1600 calibration fits (all n = 50, `~.`), the C++ fit (`src/fast_log_binomial_regression.cpp`, TODO-128 active-set / KKT gate) stops with the nuisance score off zero: rep 31 at prob_T 0.5 has x2 score 0.037, and Nelder-Mead reaches the same log-likelihood at x2 = 0.46476 vs the kernel's 0.46442. The KKT check in `edi_log_binomial_kkt_terms()` then rejects the null fit near the estimate, the gradient p-value there is `NA`, gradient CI inversion cannot start, and v1.0.5 substitutes the LR interval (with the `edi_lik_ci_lik_ratio_fallback` warning).
   - Related: the same KKT gate also passed a non-optimal warm-started null fit where the binding set changes (v1.0.5 TODO-181 leftover, worked around by a cold refit in `fit_null`).
-  - Fix: tighter boundary convergence in the kernel (for example a KKT-residual stopping rule in the free directions), verified per-file (no full build). Then drop or keep the v1.0.5 LR substitution in `compute_gradient_confidence_interval_impl()`.
-  - Done when: on the TODO-190 study grid (200 reps x n 50 / 200 x prob_T 0.5 / 0.2 x `~1` / `~.`), no LR substitution fires and the full fit's nuisance score is 0 to 1e-6 at boundary MLEs.
+  - Fix: tighten boundary convergence in the kernel with a KKT score check along the binding face, verified per translation unit.
+  - Completion criterion (owner approved 2026-12-14): the full-data KKT score residual is at most `1e-6` at boundary MLEs on the v1.0.5-TODO-190 study grid (200 reps x n 50 / 200 x prob_T 0.5 / 0.2 x `~1` / `~.`), and the four original substitution fixtures produce gradient intervals. The remaining gradient endpoint case is tracked in [v1.0.7-TODO-7](#todo-7).
   - 2026-12-01 (agent, v1.0.7-TODO-10 triage): v1.1.0-TODO-178's remaining score excess comes from these boundary fits. In fast-tier run 43312471393 (`~.`, a NA Wald marking a boundary MLE), score size is 0.17-0.19 at boundary fits and 0.04-0.06 at interior fits at n = 50, and 0.10 vs 0.04-0.05 at n = 200. By the triage rule it is placed with this TODO; recheck the TODO-178 cells once this fix lands.
   - **Folded in 2026-12-04 from v1.1.0-TODO-178** (owner confirmed the v1.0.7-TODO-10 triage placement): `InferenceIncidLogBinomial` score / gradient / LR miscalibrated at prob_T = 0.2, n = 50. Its original entry, kept as written:
     - Why: accepted rows score ~. size 0.255, gradient ~. coverage 0.88, lik_ratio ~. coverage 0.895, n = 50 prob_T 0.2; unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run (before the v1.0.5 TODO-181 KKT boundary score). Re-run 2026-11-10 (installed build with the KKT score, 1000 reps, n = 50): score ~. size 0.106 / coverage 0.906 at prob_T 0.2 and 0.087 / 0.918 at prob_T 0.5 (still above nominal; size row tightened 0.255 -> 0.13); gradient and LR are now nominal (0.053-0.060), and their 3 coverage rows were pruned; `~1` score 0.071 at prob_T 0.2 (passes). What is left is the score test at n = 50. Documented in the class's roxygen ("Small samples") for now.
@@ -248,6 +255,21 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     (`test-log-binomial-gradient-ci-lik-ratio-substitution-warning.R` 19 pass / 3 skip). Not done here: the native
     TODO-190 grid (its script is not in the repository), the score-residual tightening, the former v1.1.0-TODO-178
     cells and the 7 accepted rows.
+  - Verified 2026-12-14 with a separately compiled log-binomial translation unit (`EDI_UNITY=0`) loaded over
+    installed EDI. The full-data log-binomial kernel now checks the score along the binding face before
+    reporting convergence. On the 1,600-fit grid, all 294 public boundary fits had a nonnegative KKT
+    certificate with maximum residual `9.04e-7`. The raw kernel had the same convergence count as the
+    installed baseline, and the coefficients of interior fits agreed within `1.02e-10`.
+    The four historical gradient interval fixtures and the constrained-MLE reference passed.
+  - The public grid had two non-estimable fits from the same no-events arm. The one pre-existing gradient-to-LR
+    substitution in rep 140 is documented in [v1.0.7-TODO-7](#todo-7), part (d).
+  - In 1,000 fast-tier null replicates per cell, the adjusted score test rejected `46/965` and `49/996`
+    at `n = 50` and `38/1000` and `55/1000` at `n = 200` (`prob_T = 0.2` and `0.5`, respectively).
+    The accepted `n = 50`, `prob_T = 0.2` score interval covered in `911/954` finite intervals.
+    Both accepted metrics passed the nominal fast-tier tests. The five corresponding calibration-study
+    size cells (`n = 50`, `prob_T = 0.2`, 1,000 null replicates per design) were below the study's `0.10`
+    size gate. Rejections over finite p-values were `77/953` for Bernoulli, `82/967` for Blocking,
+    `81/968` for SPBR, `76/971` for Optimal, and `81/969` for iBCRD. Removed the seven accepted rows.
 
 <a id="todo-5"></a>
 <!-- pre-split-id: 1.0.6/6; 2026-11-25 -->
@@ -297,14 +319,25 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-7"></a>
 <!-- pre-split-id: 1.0.6/9; 2026-11-25 -->
 
-- [ ] TODO-7 (moved 2026-11-10 from `release_v1_1_0.md → TODO-189`, owner approval of the v1.0.6 triage; originally added 2026-11-09, owner; follow-up of v1.0.5 TODO-179): **Boundary MLEs of the constrained binomial classes: what is left after Wald became NA for `InferenceIncidLogBinomial`.**
+- [x] TODO-7 (moved 2026-11-10 from `release_v1_1_0.md → TODO-189`, owner approval of the v1.0.6 triage; originally added 2026-11-09, owner; follow-up of v1.0.5 TODO-179): **Boundary MLEs of the constrained binomial classes: what is left after Wald became NA for `InferenceIncidLogBinomial`.**
   - Done in v1.0.5 TODO-179 (2026-11-09, the "make Wald NA at the boundary (with LR suggested)" idea): `InferenceIncidLogBinomial` returns NA for the Wald p-value and CI when the full-data MLE has a linear predictor within 1e-8 + 1e-6 of 0, with warning class `edi_wald_mle_boundary_unavailable` and `procedure_failure_reason[["wald"]]`; `fit_null` got a strictly feasible last-resort start, so the LR interval at those fits no longer falls back to Wald (526 -> 75 of 1000 at n = 50). Study cell (Bernoulli, `~.`, p = 5, 1000 null reps): Wald NA in 68% (n = 50) / 66% (n = 200) of reps; Wald size over the rest 0.041 / 0.047, coverage 0.959 / 0.953.
   - (a) LR is still oversized at boundary MLEs: size 0.085 (n = 50) / 0.078 (n = 200) in boundary reps vs 0.048 / 0.044 interior; LR coverage 0.924 / 0.934. Candidates: parametric-bootstrap-calibrated LR (`compute_lik_ratio_bootstrap_*`, already supported) as the recommended boundary procedure, or a chi-bar-squared reference.
   - (b) 75 of 1000 LR CIs at n = 50 (7 at n = 200) still fall back to Wald: one null refit at a single delta fails (non-converged) while neighbouring deltas succeed. Overlaps TODO-165 (kernel boundary convergence). Either fix the kernel or let the root search step past one failed refit; and decide whether a Wald fallback under the LR label should itself be NA at a boundary MLE.
   - (c) `InferenceIncidBinomialIdentityRiskDiff` (identity link, bounds at mu = 0 and 1, same TODO-128 warning and `edi_binomial_bound_kkt_core()`) was NOT changed: its Wald path is the generic `StandardModelCache` one, and the identity-link boundary needs its own decision (two-sided bounds; `~1` boundary is a 0% or 100% arm, where the SE is already 0). Measure its boundary share and Wald size in the study cell first. `InferenceIncidRiskDiff` (unpooled Wald, v1.1 TODO-179) does not have this boundary.
+  - (d) Gradient interval at a change in the binding constraints (owner moved this from [v1.0.7-TODO-4](#todo-4) on
+    2026-12-14). Reproduce with the v1.0.5-TODO-190 fixture in
+    `test-log-binomial-gradient-ci-lik-ratio-substitution-warning.R`, using `n = 50`, `prob_T = 0.5`, rep 140,
+    and `~.`. The full-data KKT residual was `3.73e-10`. A nearby-start retry recovered the null fit at
+    `delta ≈ 0.002299`, and the gradient p-value still dropped from about `0.08457` to `0.04167` across the
+    active-set change. Under [DECISION-v1.1.0-TODO-311h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-311h), a
+    collapsed deterministic bracket must supply an endpoint with a finite p-value within `1e-3` of alpha.
+    If a jump leaves the upper endpoint outside that tolerance, gradient inversion reports it unavailable.
+    Log-binomial inference returns the classed LR substitution when LR inversion produces finite bounds.
+    The rep 140 regression checks the warning and the LR profile statistic at both substituted bounds.
+    The smooth rep 2 fixture checks that the gradient p-values at both returned bounds are within `1e-3` of alpha.
   - Accepted rows (2026-11-12): the 2 `InferenceIncidLogBinomial` score `~.` n = 50 prob_T 0.5 rows (size 0.09, coverage 0.915; boundary MLEs) that cited a bare `TODO-179` now cite this TODO.
-  - Done when: (b) and (c) are each fixed or ruled honest by the owner, and the LogBinomial / BinomialIdentity accepted calibration rows say which; part (a) closes under v1.0.7-TODO-13 / v1.1.0-TODO-189.
-  - **Scope in v1.0.7:** parts (b) and (c) only. Part (a) is triaged in TODO-13; its fix, if any, stays in `release_v1_1_0.md → TODO-189`.
+  - Done when: (b) and (c) are each fixed or ruled honest by the owner, the LogBinomial / BinomialIdentity accepted calibration rows say which, and part (d) has a documented and tested inversion rule. Part (a) closes under v1.0.7-TODO-13 / v1.1.0-TODO-189.
+  - **Scope in v1.0.7:** parts (b), (c), and (d). Part (a) is triaged in v1.0.7-TODO-13. Its fix, if any, stays in v1.1.0-TODO-189.
   - 2026-12-03: the native LR root search now tries quarter points when the midpoint refit fails, keeping
     the bracket from successful fits. The quadratic-profile regression returns NA bounds on the old build;
     native verification on the new source remains.
@@ -316,7 +349,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     warned Wald fallback intervals in 64/321 and 3/270 boundary fits, even though Wald p-values were NA.
   - Decided 2026-12-06 (owner): (b) withhold the LR interval (NA, reason) instead of the Wald fallback at a boundary
     MLE; see [DECISION-v1.0.7-TODO-7a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7a).
-  - Decided 2026-12-06 (owner): (b) NA at a boundary MLE, covered by DECISION-v1.1.0-TODO-294l and folded into the HC
+  - Decided 2026-12-06 (owner): (c) NA at a boundary MLE, covered by DECISION-v1.1.0-TODO-294l and folded into the HC
     plan; see [DECISION-v1.0.7-TODO-7b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7b).
   - Checked 2026-12-07 (agent), `EDI_UNITY=0` build of 3b40f987: both rulings are in the code (LR interval NA with
     reason `lik_ratio_ci_inversion_failed_at_boundary_mle`; identity Wald NA at a boundary MLE with covariates) and
@@ -325,6 +358,15 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     93, `test-log-binomial-boundary-mle-warning.R` 25, `test-binomial-identity-lik-ratio-ci-root-finding-failure-fallback-reference.R`
     7. `test-log-binomial-wald-na-at-boundary-mle.R` still fails 1 expectation (v1.0.7-TODO-228). Left: the
     accepted calibration rows must say which ruling covers them (done-when).
+  - Verified 2026-12-14. The log-binomial LR boundary refusal, identity-binomial Wald boundary refusals,
+    likelihood-ratio inversion references, and both gradient interval cases passed their focused tests.
+    The adjusted identity-binomial Wald fast-tier cell (`n = 50`, `prob_T = 0.2`) rejected `29/600` finite
+    p-values and covered `571/600` finite intervals over 1,000 null replicates. Both nominal checks passed and
+    the two adjusted fast-tier exceptions were removed. The adjusted Wald study rows record the boundary
+    ruling and retain their existing v1.1.0-TODO-175 follow-up.
+    The adjusted log-binomial score fast-tier cell (`n = 50`, `prob_T = 0.5`) rejected `49/996` finite p-values
+    and covered `946/993` finite intervals over 1,000 null replicates. Both nominal checks passed and the two
+    historical score exceptions for this TODO were removed.
 
 <a id="todo-8"></a>
 <!-- pre-split-id: 1.0.6/10; 2026-11-25 -->
@@ -7257,3 +7299,88 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Resolved 2026-12-12: evidence supports an oscillatory coverage term for specific lattice statistics.
     Retain the current registry and gate defaults across incidence, count and ordinal classes.
     See [DECISION-v1.0.7-TODO-261](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-261).
+
+### Compiled-code audit detector findings, run 46159677888, 2026-12-14
+
+Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_plans/v1_0_6/audit_jobs_framework.md` TODO-14), 2026-12-14: one TODO per kept detector finding; the rest are in `audits/DISMISSED_DECISIONS.md`. Each TODO cites its decision id as of that run and the id the next run gives it (the unit-naming fix renamed several units), so the audit's decisions issue counts it as cited. Shares are of EDI.so samples in that run's profile.
+
+<a id="todo-262"></a>
+
+- [ ] TODO-262 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Probit IRLS: remove the 6 heap allocations inside the loop of `fast_probit_regression_internal`.**
+  - Where: `R/EDI/src/fast_probit_regression.cpp:109`, 7.07% of EDI.so samples (the second-hottest EDI function). Detectors: allocation_in_loop malloc x6; also libm (erfc, exp, log1p, log), missed vectorization (6 remarks) and missed inlining (30+).
+  - What: Top priority of this batch. Find which Eigen temporaries or vectors are allocated per iteration (the loop disassembly in the audit's work artifact names the call sites) and move them into preallocated workspace, as the robust-regression change in compiled-code PR #59 did.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-d7104560b`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-263"></a>
+
+- [ ] TODO-263 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Cox gradient/Hessian: let the per-subject `S1`, `S2` and `sum_x_dk` updates vectorize.**
+  - Where: `compute_cox_ll_grad_hess_fast`, `R/EDI/src/fast_coxph_regression.cpp:151`, 6.12% of samples; 19 missed-vectorization remarks.
+  - What: The updates `r_x_exp_ptr[q] += wi * xi[q]`, the `S2` inner loop over `q2` and the `sum_x_dk` loop are element-wise over q (no cross-element sum), so vectorizing them leaves every result bit-identical. Likely blocker (read on 2026-12-14, not yet confirmed from the remarks): GCC cannot prove the output pointers and `xi` do not alias, and at -O2 its very-cheap cost model will not add a runtime alias check. Try `__restrict` locals, then check the remarks and timing. The backward running sum `S0` is serial by nature and stays as is (the sibling `compute_cox_neg_ll_only` finding was dismissed for that reason).
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-d8c56ea6d`, `compiled-code-d664613b8`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-264"></a>
+
+- [ ] TODO-264 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Beta regression likelihood: replace the per-observation `Rf_digamma` calls and the allocation in `BetaRegression::operator()`.**
+  - Where: `R/EDI/src/fast_beta_regression.cpp:50`, 5.21% of samples. Detectors: r_api_in_loop Rf_digamma x3, allocation_in_loop malloc x1; libm lgamma x2, log x15; missed vectorization (7).
+  - What: `Rf_digamma` is a call into R's API on every observation and blocks inlining. Check whether the digamma arguments repeat across observations (e.g. phi-only terms) so they can be computed once per evaluation; otherwise a native digamma must match R's to the bit or the change is out. Move the allocation out of the loop.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-d4539cfec`, `compiled-code-d6716b264`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-265"></a>
+
+- [ ] TODO-265 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Negative-binomial likelihood: remove the 2 allocations and per-observation `Rf_digamma` calls in `NBLogLik::operator()`.**
+  - Where: `R/EDI/src/fast_negbin_regression.cpp:92`, 3.2% of samples. Detectors: allocation_in_loop malloc x2, r_api_in_loop Rf_digamma x2; libm lgamma x2, log x4, exp x2; missed vectorization (13).
+  - What: As v1.0.7-TODO-264 for beta regression: hoist digamma terms that depend only on theta out of the observation loop where possible, and preallocate the temporaries.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-dbe74f63a`, `compiled-code-de3a75efa`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-266"></a>
+
+- [ ] TODO-266 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Ordinal logit and probit likelihood: fuse the CDF and PDF so `exp` is not computed twice per cutpoint.**
+  - Where: `edi_ordinal::FixedOrdinalRegression::operator()`, `R/EDI/src/ordinal_fixed_link_helpers.h:264`, 2.93% of samples; libm exp x10, missed vectorization (8).
+  - What: `cdf_and_pdf()` (line 132) fuses only cloglog. For logit it calls `cdf()` (one exp) and then `pdf()`, which calls `cdf()` again (a second exp); probit calls `pnorm_fast` and `dnorm_fast` separately. Compute `f = F * (1 - F)` from the same `F` for logit (bit-identical) and share the Gaussian exponent for probit if the two use the same one. Also: `level_index()` does a linear search over the levels for every observation on every evaluation; map `m_y` to level indices once in the constructor.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-d8a386e6c`, `compiled-code-da38c7650`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-267"></a>
+
+- [ ] TODO-267 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Adjacent-category logit likelihood: remove the 4 allocations inside the loop of `AdjacentCategoryLogitNegLogLik::operator()`.**
+  - Where: `R/EDI/src/fast_adjacent_category_logit.cpp:35`, 2.92% of samples. Detectors: allocation_in_loop _Znwm x3, malloc x1; missed vectorization (18); libm exp, log.
+  - What: The exp recomputation in this function was already fixed by compiled-code PR #29; what is left is the per-row `operator new` and malloc calls. Preallocate the per-row vectors in the functor.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-db80dbf90`, `compiled-code-d4c1a9d49`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-268"></a>
+
+- [ ] TODO-268 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Robust regression IRLS: remove the remaining 13 heap allocations in `fast_robust_regression_internal`.**
+  - Where: `R/EDI/src/fast_robust_regression.cpp:60`, 2.69% of samples. Detectors: allocation_in_loop malloc x13; missed vectorization (13), missed inlining (30+).
+  - What: Compiled-code PR #59 removed the materialized weight arrays (`u`, `abs_u`, `tmp`); 13 malloc call sites inside loops remain in the 2026-11-28 build. Identify them and move them into workspace reused across iterations.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-de3442094`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-269"></a>
+
+- [ ] TODO-269 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Ordinal Hessian: remove the 3 allocations in the loop and fuse the logit CDF/PDF/PDF-derivative in `FixedOrdinalRegression::hessian`.**
+  - Where: `R/EDI/src/ordinal_fixed_link_helpers.h:302`, 1.97% of samples. Detectors: allocation_in_loop _Znwm x3; libm exp x16; missed vectorization (27).
+  - What: `cdf_pdf_fpdf()` (line 147) fuses only cloglog: for logit it computes the same exp three times (cdf, then pdf and pdf_derivative each call cdf again). Fuse it as in v1.0.7-TODO-266 and preallocate the per-observation temporaries. Do it with v1.0.7-TODO-266.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-dbe5ec6b8`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-270"></a>
+
+- [ ] TODO-270 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Constrained binomial IRLS: remove the allocation inside the loop of `fit_constrained_binomial_cpp_impl` (low priority).**
+  - Where: `R/EDI/src/fast_log_binomial_regression.cpp:518`, 1.9% of samples. Detectors: allocation_in_loop malloc x1; libm exp x3, log1p x6, log x5. (Its R_ToplevelExec hits are the interrupt check and no longer count.)
+  - What: Low priority: one allocation in a 1.9% function. Compiled-code PR #38 already removed the duplicated log terms here.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-d6e5ad019`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.

@@ -5,6 +5,12 @@ run_selected_tests = function(root, shard_file, tier, timing_file) {
 	timings = data.frame(test_file = character(), runtime_tier = character(),
 		elapsed_seconds = numeric(), status = character())
 	failed = FALSE
+	# One line per test file with a failed expectation or an error. timings.csv keeps "complete" for a
+	# file whose tests ran to the end even when one failed (test_suite_health.py and refresh_manifest.py
+	# read it that way), so callers that need the failing files (the compiled-code audit's benchmark
+	# check, .github/scripts/compiled_code_verify.py) read this file instead.
+	failed_file = file.path(dirname(timing_file), "failed_files.txt")
+	writeLines(character(), failed_file)
 	for (file in shard$test_files) {
 		cat(sprintf("\n[%s] %s\n", tier, file))
 		# Record an in-progress row before execution so a timeout identifies its culprit.
@@ -18,10 +24,13 @@ run_selected_tests = function(root, shard_file, tier, timing_file) {
 				reporter = Sys.getenv("EDI_BULK_TESTS_REPORTER", "summary"), stop_on_failure = FALSE)
 			df = as.data.frame(results)
 			if (!nrow(df)) stop("Selected file produced no tests: ", file)
-			failed = failed || any(df$failed > 0 | df$error, na.rm = TRUE)
+			file_failed = any(df$failed > 0 | df$error, na.rm = TRUE)
+			if (file_failed) cat(file, "\n", sep = "", file = failed_file, append = TRUE)
+			failed = failed || file_failed
 			row$status = "complete"
 		}, error = function(e) {
 			message(conditionMessage(e))
+			cat(file, "\n", sep = "", file = failed_file, append = TRUE)
 			failed <<- TRUE
 			row$status <<- "error"
 		})

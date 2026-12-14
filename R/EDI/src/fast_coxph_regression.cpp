@@ -31,12 +31,21 @@ struct CoxData {
     RowMajorMatrixXd X;
     std::vector<double> unique_event_times;
     std::vector<int> event_counts;
+    // Case weights (v1.1.0-TODO-320, Bayesian-bootstrap refits): `wt` is empty
+    // for an unweighted fit (every weight 1). `event_wsum[k]` is the weighted
+    // number of events at unique_event_times[k] (== event_counts[k] when
+    // unweighted), the Breslow d_k of survival::coxph(weights =, ties = "breslow").
+    Eigen::VectorXd wt;
+    std::vector<double> event_wsum;
     std::vector<int> input_idx;
     int n;
     int p;
 
+    inline double weight(int i) const { return wt.size() ? wt[i] : 1.0; }
+
     template<typename Derived>
-    CoxData(const Eigen::VectorXd& y_in, const Eigen::VectorXd& dead_in, const Eigen::MatrixBase<Derived>& X_in) :
+    CoxData(const Eigen::VectorXd& y_in, const Eigen::VectorXd& dead_in, const Eigen::MatrixBase<Derived>& X_in,
+            const Eigen::VectorXd* w_in = nullptr) :
         n((int)y_in.size()), p((int)X_in.cols()) {
 
         input_idx.resize(n);
@@ -56,6 +65,10 @@ struct CoxData {
             dead[i] = dead_in[id];
             X.row(i) = X_in.row(id);
         }
+        if (w_in != nullptr) {
+            wt.resize(n);
+            for (int i = 0; i < n; ++i) wt[i] = (*w_in)[input_idx[i]];
+        }
 
         for (int i = 0; i < n; ++i) {
             if (dead[i] > 0.5) {
@@ -72,6 +85,17 @@ struct CoxData {
                 k++;
             if (k >= 0 && y[i] == unique_event_times[k] && dead[i] > 0.5)
                 event_counts[k]++;
+        }
+        event_wsum.assign(event_counts.begin(), event_counts.end());
+        if (wt.size()) {
+            std::fill(event_wsum.begin(), event_wsum.end(), 0.0);
+            k = -1;
+            for (int i = 0; i < n; ++i) {
+                if (k + 1 < (int)unique_event_times.size() && y[i] == unique_event_times[k+1])
+                    k++;
+                if (k >= 0 && y[i] == unique_event_times[k] && dead[i] > 0.5)
+                    event_wsum[k] += wt[i];
+            }
         }
     }
 
@@ -125,17 +149,18 @@ double compute_cox_neg_ll_only(const CoxData& data, const std::vector<double>& b
     for (int k = (int)data.unique_event_times.size() - 1; k >= 0; --k) {
         const double tk = data.unique_event_times[k];
         while (data_idx >= 0 && data.y[data_idx] >= tk) {
-            S0 += workspace.exp_eta[data_idx];
+            S0 += data.weight(data_idx) * workspace.exp_eta[data_idx];
             --data_idx;
         }
         double sum_eta_dk = 0.0;
         const int count_dk = data.event_counts[k];
+        const double wsum_dk = data.event_wsum[k];
         for (int m = data_idx + 1; m < n && data.y[m] == tk; ++m) {
-            if (data.dead[m] > 0.5) sum_eta_dk += workspace.eta[m];
+            if (data.dead[m] > 0.5) sum_eta_dk += data.weight(m) * workspace.eta[m];
         }
         if (count_dk > 0 && S0 > 0) {
             const double safe_r = std::max(S0, 1e-100);
-            neg_ll -= (sum_eta_dk - count_dk * (std::log(safe_r) + max_eta));
+            neg_ll -= (sum_eta_dk - wsum_dk * (std::log(safe_r) + max_eta));
         }
     }
     return neg_ll;
@@ -179,11 +204,12 @@ double compute_cox_ll_grad_hess_fast(
     for (int k = (int)data.unique_event_times.size() - 1; k >= 0; --k) {
         double tk = data.unique_event_times[k];
         int dk = data.event_counts[k];
+        const double dk_w = data.event_wsum[k];
 
         int start_idx_for_tk = data_idx;
         while (data_idx >= 0 && data.y[data_idx] >= tk) {
             int id = data_idx;
-            const double wi = workspace.exp_eta[id];
+            const double wi = data.weight(id) * workspace.exp_eta[id];
             const double* xi = data.row(id);
             
             S0 += wi;
@@ -209,10 +235,11 @@ double compute_cox_ll_grad_hess_fast(
         
         for (int id = data_idx + 1; id <= start_idx_for_tk; ++id) {
             if (data.dead[id] > 0.5) {
-                sum_eta_dk += workspace.eta[id];
+                const double cw = data.weight(id);
+                sum_eta_dk += cw * workspace.eta[id];
                 const double* xi = data.row(id);
                 for (int q = 0; q < p; ++q) {
-                    sum_x_dk_ptr[q] += xi[q];
+                    sum_x_dk_ptr[q] += cw * xi[q];
                 }
             }
         }
@@ -220,15 +247,15 @@ double compute_cox_ll_grad_hess_fast(
         if (dk > 0 && S0 > 0) {
             double safe_r = std::max(S0, 1e-100);
             double inv_r = 1.0 / safe_r;
-            neg_ll -= (sum_eta_dk - dk * (std::log(safe_r) + max_eta));
+            neg_ll -= (sum_eta_dk - dk_w * (std::log(safe_r) + max_eta));
             
             workspace.e_z.noalias() = workspace.S1 * inv_r;
-            grad.noalias() -= (workspace.sum_x_dk - dk * workspace.e_z);
+            grad.noalias() -= (workspace.sum_x_dk - dk_w * workspace.e_z);
             if (!estimate_only) {
                 for (int q1 = 0; q1 < p; ++q1) {
                     const double ez_q1 = workspace.e_z[q1];
                     for (int q2 = q1; q2 < p; ++q2) {
-                        const double contribution = dk * (
+                        const double contribution = dk_w * (
                             workspace.S2(q2, q1) * inv_r - workspace.e_z[q2] * ez_q1
                         );
                         hess(q2, q1) += contribution;
@@ -625,14 +652,14 @@ Eigen::MatrixXd compute_robust_vcov(
                     r_x_exp *= rescale;
                     max_eta = eta[j];
                 }
-                double weight = std::exp(eta[j] - max_eta);
+                double weight = sd.weight(j) * std::exp(eta[j] - max_eta);
                 r_exp += weight;
                 r_x_exp += weight * sd.X.row(j).transpose();
                 --j;
             }
             risk_max[k] = max_eta;
             ek.col(k) = r_x_exp / r_exp;
-            cum_A[k] = static_cast<double>(sd.event_counts[k]) / r_exp;
+            cum_A[k] = sd.event_wsum[k] / r_exp;
             cum_B.col(k) = cum_A[k] * ek.col(k);
         }
 
@@ -659,11 +686,14 @@ Eigen::MatrixXd compute_robust_vcov(
             }
             double ei = (k_last >= 0) ? std::exp(eta[i] - risk_max[k_last]) : 0.0;
             double A_i = (k_last >= 0) ? cum_A[k_last] : 0.0;
+            // Weighted fits: the subject's score residual times its case weight,
+            // as survival::residuals.coxph(type = "dfbeta", weighted = TRUE).
+            const double wi = sd.weight(i);
             for (int q = 0; q < p; ++q) {
                 double B_iq    = (k_last >= 0) ? cum_B(q, k_last) : 0.0;
                 double e_yi_q  = (di > 0.5 && k_last >= 0) ? ek(q, k_last) : 0.0;
                 U(row_offset + sd.input_idx[i], q) =
-                    (sd.X(i, q) - e_yi_q) * di - ei * (sd.X(i, q) * A_i - B_iq);
+                    wi * ((sd.X(i, q) - e_yi_q) * di - ei * (sd.X(i, q) * A_i - B_iq));
             }
         }
         row_offset += ns;
@@ -813,6 +843,20 @@ edi::ResultMap fast_stratified_coxph_regression_internal(
 }
 
 #ifndef EDI_CORE_ONLY
+// Case weights for the R-facing fitters (v1.1.0-TODO-320): NULL = unweighted.
+// Weights must be finite and non-negative, one per row.
+static std::optional<Eigen::VectorXd> cox_case_weights_or_null(Nullable<NumericVector> weights, int n) {
+    if (weights.isNull()) return std::nullopt;
+    NumericVector w_r(weights);
+    if ((int)w_r.size() != n) Rcpp::stop("weights must have one entry per row of X.");
+    Eigen::VectorXd w(n);
+    for (int i = 0; i < n; ++i) {
+        if (!std::isfinite(w_r[i]) || w_r[i] < 0.0) Rcpp::stop("weights must be finite and non-negative.");
+        w[i] = w_r[i];
+    }
+    return w;
+}
+
 // [[Rcpp::export]]
 SEXP build_cox_data_cache_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead) {
     // unique_ptr until XPtr owns it: a throw while filling it must not leak (v1.1.0-TODO-275).
@@ -910,14 +954,19 @@ List fast_coxph_regression_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& 
                                Nullable<IntegerVector> fixed_idx = R_NilValue,
                                Nullable<NumericVector> fixed_values = R_NilValue,
                                std::string optimization_alg = "newton_raphson",
-                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+                               Nullable<NumericVector> weights = R_NilValue) {
     int p = (int)X.cols();
     FixedParamSpec fixed_spec = make_fixed_param_spec(
         p,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values));
+    // `weights` (v1.1.0-TODO-320): case weights, as survival::coxph(weights =,
+    // ties = "breslow"); with `cluster` the robust vcov is the weighted
+    // (dfbeta, weighted = TRUE) sandwich.
+    const std::optional<Eigen::VectorXd> case_w = cox_case_weights_or_null(weights, (int)y.size());
     std::vector<CoxData> strata_data;
-    strata_data.emplace_back(y, dead, X);
+    strata_data.emplace_back(y, dead, X, case_w.has_value() ? &(*case_w) : nullptr);
     CoxFitResult fit = cox_fit(
         strata_data,
         nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
@@ -962,7 +1011,8 @@ List fast_stratified_coxph_regression_cpp(
     Nullable<IntegerVector> fixed_idx = R_NilValue,
     Nullable<NumericVector> fixed_values = R_NilValue,
     std::string optimization_alg = "newton_raphson",
-    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)
+    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+    Nullable<NumericVector> weights = R_NilValue)
 {
     const int n = (int)y.size();
     const int p = (int)X.cols();
@@ -970,6 +1020,8 @@ List fast_stratified_coxph_regression_cpp(
         p,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values));
+    // Case weights (v1.1.0-TODO-320), as survival::coxph(weights =, ties = "breslow") with strata().
+    const std::optional<Eigen::VectorXd> case_w = cox_case_weights_or_null(weights, n);
 
     // Efficiently group by strata
     std::map<int, std::vector<int>> strata_map;
@@ -980,13 +1032,15 @@ List fast_stratified_coxph_regression_cpp(
     strata_data.reserve(strata_map.size());
     for (auto const& [sid, idx] : strata_map) {
         const int ns = (int)idx.size();
-        Eigen::VectorXd y_s(ns), dead_s(ns);
+        Eigen::VectorXd y_s(ns), dead_s(ns), w_s;
         RowMajorMatrixXd X_s(ns, p);
+        if (case_w.has_value()) w_s.resize(ns);
         for (int ii = 0; ii < ns; ++ii) {
             int id = idx[ii];
             y_s[ii] = y[id]; dead_s[ii] = dead[id]; X_s.row(ii) = X_rm.row(id);
+            if (case_w.has_value()) w_s[ii] = (*case_w)[id];
         }
-        strata_data.emplace_back(y_s, dead_s, X_s);
+        strata_data.emplace_back(y_s, dead_s, X_s, case_w.has_value() ? &w_s : nullptr);
     }
 
     CoxFitResult fit = cox_fit(

@@ -317,11 +317,8 @@ design's imputed covariates.}
 \subsection{\code{InferencePropFractionalLogit$compute_estimate()}}{
   Fits the fractional logit model by maximizing the Bernoulli
   quasi-log-likelihood on the fractional response and returns the
-  log-odds-ratio estimate \eqn{\hat\beta_T}. When \code{estimate_only =
-  TRUE} and hardening is disabled (\code{harden = FALSE}), uses a fast
-  path via base R's \code{glm.fit(family = quasibinomial())} instead of
-  the package's own fitting routine; otherwise dispatches through the
-  shared hardened-fit path.
+  log-odds-ratio estimate \eqn{\hat\beta_T}, with the package's C++
+  fitting routine in every mode (with or without hardening).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferencePropFractionalLogit$compute_estimate(estimate_only = FALSE)}
@@ -330,9 +327,7 @@ design's imputed covariates.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{estimate_only}}{If TRUE, skip variance component calculations; when
-combined with \code{harden = FALSE}, also switches to the
-\code{quasibinomial()} fast path.}
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
   }

@@ -8,8 +8,8 @@ Fits a non-parametric treatment-effect estimator for censored survival
 responses: the difference in Kaplan-Meier \strong{median} survival times
 between the treated and control arms, \eqn{d = \hat m_T - \hat m_C}. The
 confidence interval combines each arm's own Brookmeyer-Crowley confidence
-interval \eqn{[l_i, u_i]} for its median (via \code{survival::survfit}'s
-default log-transformed interval) by the method of variance estimates
+interval \eqn{[l_i, u_i]} for its median (the log-transformed interval,
+\code{survival::survfit}'s default, computed natively) by the method of variance estimates
 recovery (MOVER; Zou and Donner, 2008), keeping each side's half-width
 separately because a median's interval is often lopsided (a flat
 Kaplan-Meier curve near 0.5 with few events gives a long upper tail):

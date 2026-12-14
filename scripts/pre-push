@@ -302,8 +302,24 @@ if [ "$roxygen_touched" = "1" ]; then
 	# catch). Runs before the install below so a changed Rcpp::export
 	# signature gets a freshly regenerated RcppExports.cpp before compiling
 	# against it, rather than compiling against a stale one.
+	#
+	# The comparison below is against HEAD, so the docs must come from HEAD's
+	# sources. In a shared checkout another session's uncommitted edit to a
+	# roxygen block or an Rcpp::export would otherwise show up here as "stale
+	# docs" in a commit that never touched it (2026-12-14). So when any doc input
+	# or generated file has uncommitted changes, roxygenize a `git archive` of
+	# HEAD in a temp folder instead, and leave the working tree alone.
+	generated_paths=(R/EDI/man R/EDI/NAMESPACE R/EDI/R/RcppExports.R R/EDI/src/RcppExports.cpp)
+	roxy_dirty="$(git status --porcelain -- R/EDI/R R/EDI/src R/EDI/DESCRIPTION R/fast_roxygenize.R R/r6_method_link_rules.R "${generated_paths[@]}")"
+	roxy_root="."
+	if [ -n "$roxy_dirty" ]; then
+		roxy_root="$(mktemp -d)"
+		echo "pre-push: uncommitted doc inputs in the working tree -- roxygenizing a snapshot of HEAD in $roxy_root"
+		git archive HEAD R/EDI R/fast_roxygenize.R R/r6_method_link_rules.R .github/workflows/audit.yml | tar -x -C "$roxy_root"
+		(cd "$roxy_root" && git init -q && git add -A && git -c user.name=pre-push -c user.email=pre-push@localhost commit -qm snapshot)
+	fi
 	roxy_out="$(mktemp)"
-	(cd R && Rscript fast_roxygenize.R) > "$roxy_out" 2>&1
+	(cd "$roxy_root/R" && Rscript fast_roxygenize.R) > "$roxy_out" 2>&1
 	roxy_status=$?
 	cat "$roxy_out"
 	if [ "$roxy_status" != "0" ]; then
@@ -326,9 +342,9 @@ if [ "$roxygen_touched" = "1" ]; then
 	# commit being pushed carries stale docs/exports: stop and have them
 	# committed, rather than auto-committing generated docs or exports
 	# (2026-10-23).
-	generated_paths=(R/EDI/man R/EDI/NAMESPACE R/EDI/R/RcppExports.R R/EDI/src/RcppExports.cpp)
-	stale_generated="$(git diff --name-only HEAD -- "${generated_paths[@]}")"
-	new_rd="$(git ls-files --others --exclude-standard -- R/EDI/man)"
+	stale_generated="$(git -C "$roxy_root" diff --name-only HEAD -- "${generated_paths[@]}")"
+	new_rd="$(git -C "$roxy_root" ls-files --others --exclude-standard -- R/EDI/man)"
+	[ "$roxy_root" != "." ] && rm -rf "$roxy_root"
 	if [ -n "$stale_generated" ] || [ -n "$new_rd" ]; then
 		echo "pre-push: regenerated docs/exports are not committed:" >&2
 		[ -n "$stale_generated" ] && printf '  modified:  %s\n' $stale_generated >&2

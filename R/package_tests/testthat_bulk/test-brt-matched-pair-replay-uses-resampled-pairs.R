@@ -258,8 +258,8 @@ test_that("a failed replay re-solve makes that draw a recorded failure, not a cr
 	inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 	set.seed(3)
 	draws = with_mocked_bindings(
-		balanced_clustering = function(...) stop("solver failed"),
-		.package = "anticlust",
+		optimal_blocks_balanced_clustering_cpp = function(...) stop("solver failed"),
+		.package = "EDI",
 		code = inf$.__enclos_env__$private$generate_rand_bootstrap_draws(4L, materialize_w = TRUE)
 	)
 	expect_true(all(vapply(draws, function(d) is.null(d$w_b), logical(1L))))
@@ -270,8 +270,8 @@ test_that("a failed replay re-solve makes that draw a recorded failure, not a cr
 	sub_des = optimal_blocks_replay_subdesign(des, i_b)
 	sp = sub_des$.__enclos_env__$private
 	with_mocked_bindings(
-		balanced_clustering = function(...) stop("solver failed"),
-		.package = "anticlust",
+		optimal_blocks_balanced_clustering_cpp = function(...) stop("solver failed"),
+		.package = "EDI",
 		code = expect_error(sub_des$draw_ws_according_to_design(1L), "solver failed")
 	)
 	expect_null(sp$block_ids)
@@ -281,8 +281,8 @@ test_that("a failed replay re-solve makes that draw a recorded failure, not a cr
 	# the null distribution records failed re-solves as NA instead of erroring
 	set.seed(4)
 	t0 = with_mocked_bindings(
-		balanced_clustering = function(...) stop("solver failed"),
-		.package = "anticlust",
+		optimal_blocks_balanced_clustering_cpp = function(...) stop("solver failed"),
+		.package = "EDI",
 		code = resampled_draws(inf$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 5L), control = edi_control(show_progress = FALSE)))
 	)
 	expect_true(all(is.na(t0)))

@@ -33,6 +33,16 @@ see the \href{https://github.com/kapelner/EDI/blob/main/R/benchmark/benchmark_mo
 / Math Kernel Performance"} section of the benchmark report for the full
 methodology and current measured multiple.
 }
+\details{
+\strong{Warning: approximate, not for reported results.} The roughly
+\eqn{1.2 \times 10^{-9}} relative error is about seven significant digits
+short of double precision. Use this function only for starting values,
+heuristics and other quantities that are refined or discarded afterwards;
+never for a p-value, a critical value such as \eqn{z_{1-\alpha/2}}, a
+confidence interval bound or any other reported number. Use base R's
+\code{\link[stats]{qnorm}} for those (EDI's own C++ uses a full-precision
+quantile for them).
+}
 \seealso{
 \code{\link{fast_log_pnorm_vec_cpp}} and \code{\link{fast_log_dnorm_vec_cpp}}
   for the corresponding forward (CDF/density) kernels.

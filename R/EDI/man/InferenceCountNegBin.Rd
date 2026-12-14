@@ -334,12 +334,10 @@ design's imputed covariates.}
   \code{private$expand_subject_or_block_weights_to_row_weights()}) via
   \code{\link{fast_neg_bin_weighted_cpp}}, and returns the reweighted
   log-rate-ratio estimate \eqn{\hat\beta_T^{(w)}}. If the weighted
-  negative-binomial fit fails to converge, falls back to a weighted
-  Poisson GLM (\code{stats::glm(family = poisson())}) as an
-  estimating-equation-consistent point estimate of the same mean
-  structure (this fallback does not itself estimate \eqn{\theta}, so no
-  standard error is computed in that path); no standard error is computed
-  in either path (\code{s_beta_hat_T} is always \code{NA}).
+  negative-binomial fit fails to converge (also after dropping
+  covariates), the draw's estimate is \code{NA}: there is
+  no fallback to another model. No standard error is computed
+  (\code{s_beta_hat_T} is always \code{NA}).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountNegBin$compute_estimate_with_bootstrap_weights(

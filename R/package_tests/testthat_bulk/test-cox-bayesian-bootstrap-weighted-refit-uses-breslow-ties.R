@@ -44,10 +44,10 @@ test_that("weighted_cox_bootstrap_surrogate_fit() fits Breslow ties on every pat
 		f <- stats::as.formula(paste("survival::Surv(y, dead) ~ w + x1", if (!is.null(extra)) paste("+", extra)))
 		as.numeric(coef(suppressWarnings(survival::coxph(f, data = dat, weights = rw, ties = "breslow")))[1])
 	}
-	# unstratified, unclustered: the coxph.fit() fast path
+	# unstratified, unclustered
 	fit <- EDI:::weighted_cox_bootstrap_surrogate_fit(fx$y, fx$dead, Xm, rw)
 	expect_equal(fit$beta_hat, ref(), tolerance = 1e-7)
-	# stratified and clustered: the formula path
+	# stratified and clustered
 	fit_s <- EDI:::weighted_cox_bootstrap_surrogate_fit(fx$y, fx$dead, Xm, rw, strata = strata)
 	expect_equal(fit_s$beta_hat, ref("strata(s)"), tolerance = 1e-7)
 	fit_c <- EDI:::weighted_cox_bootstrap_surrogate_fit(fx$y, fx$dead, Xm, rw, cluster = cluster)
@@ -56,11 +56,9 @@ test_that("weighted_cox_bootstrap_surrogate_fit() fits Breslow ties on every pat
 	cpp <- EDI:::fast_coxph_regression_cpp(Xm, fx$y, fx$dead, estimate_only = TRUE)
 	fit_1 <- EDI:::weighted_cox_bootstrap_surrogate_fit(fx$y, fx$dead, Xm, rep(1, fx$n))
 	expect_equal(fit_1$beta_hat, as.numeric(cpp$coefficients[1]), tolerance = 1e-6)
-	# Efron is still reachable explicitly (InferenceSurvivalDepCensTransformRegr's surrogate)
-	fit_e <- EDI:::weighted_cox_bootstrap_surrogate_fit(fx$y, fx$dead, Xm, rw, ties = "efron")
-	expect_equal(fit_e$beta_hat,
-		as.numeric(coef(suppressWarnings(survival::coxph(survival::Surv(fx$y, fx$dead) ~ fx$w + fx$X$x1,
-			weights = rw, ties = "efron")))[1]), tolerance = 1e-7)
+	# v1.1.0-TODO-320: the refit runs on the native Breslow kernels; no caller asks for Efron ties,
+	# and an explicit request is refused rather than sent to survival::coxph().
+	expect_error(EDI:::weighted_cox_bootstrap_surrogate_fit(fx$y, fx$dead, Xm, rw, ties = "efron"), "Breslow")
 })
 
 test_that("kk_ivwc_weighted_cox_half() fits Breslow ties with the model-based variance", {

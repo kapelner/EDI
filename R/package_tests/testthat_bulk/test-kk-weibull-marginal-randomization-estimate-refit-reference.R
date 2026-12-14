@@ -6,8 +6,8 @@ library(EDI)
 # compute_rand_bootstrap_two_sided_pval() is exercised elsewhere (test-rand-bootstrap.R's "Weibull
 # marginal BRT fast kernel" tests), which indirectly calls this method internally, but no test
 # asserts on this method's own specific branches -- the fixed-VC fast path
-# (fast_weibull_regression_cpp with fixed_idx/fixed_values), the two-backend fallback
-# (fit_weibull_marginal_cpp then fit_weibull_marginal_survreg), or fit-failure -> NA.
+# (fast_weibull_regression_cpp with fixed_idx/fixed_values), the C++ refit
+# (fit_weibull_marginal_cpp; no survreg fallback since v1.1.0-TODO-321), or fit-failure -> NA.
 #   1. On the same w it matches compute_estimate()'s own value (both call chains independently
 #      assemble the design and call the same underlying fitters); on a permuted w it differs and
 #      stays finite -- confirmed via a standalone probe that, unlike InferenceOrdinalKKGEE's
@@ -15,9 +15,8 @@ library(EDI)
 #      directly from private$w on every call with no design-matrix memoization gotcha to work around.
 #   2. A finite cached_vc_params[1] takes the fast fixed-dispersion path: fixed_idx/fixed_values are
 #      passed, and a converged finite result short-circuits without calling either fallback fitter.
-#   3. Without a usable cached_vc_params, both fallback fitters are attempted in order
-#      (fit_weibull_marginal_cpp first, then fit_weibull_marginal_survreg if the first returns NULL).
-#   4. Both fallback fitters failing (or a non-finite beta_T) returns NA.
+#   3. Without a usable cached_vc_params, fit_weibull_marginal_cpp is the refit.
+#   4. That refit failing (or a non-finite beta_T) returns NA.
 
 weibull_marginal_fixture <- function(seed = 2L, n = 60L) {
 	set.seed(seed)
@@ -73,33 +72,29 @@ test_that("a finite cached_vc_params[1] takes the fixed-dispersion fast path and
 	expect_false(fallback_called)
 })
 
-test_that("without a usable cached_vc_params, the two-backend fallback is attempted (cpp first, then survreg)", {
+test_that("without a usable cached_vc_params, the C++ refit supplies the estimate", {
 	f <- weibull_marginal_fixture(seed = 4L)
 	f$inf$compute_estimate()
 	p <- f$priv
 	p$cached_vc_params <- NA_real_
 
 	unlockBinding("fit_weibull_marginal_cpp", p)
-	unlockBinding("fit_weibull_marginal_survreg", p)
-	p$fit_weibull_marginal_cpp <- function(...) NULL
-	p$fit_weibull_marginal_survreg <- function(...) list(beta_T = -0.42)
+	p$fit_weibull_marginal_cpp <- function(...) list(beta_T = -0.42)
 
 	res <- p$compute_treatment_estimate_during_randomization_inference()
 	expect_equal(res, -0.42)
 })
 
-test_that("both fallback fitters failing (or a non-finite beta_T) returns NA", {
+test_that("a failed C++ refit (or a non-finite beta_T) returns NA, with no survreg fallback", {
 	f <- weibull_marginal_fixture(seed = 5L)
 	f$inf$compute_estimate()
 	p <- f$priv
 	p$cached_vc_params <- NA_real_
 
 	unlockBinding("fit_weibull_marginal_cpp", p)
-	unlockBinding("fit_weibull_marginal_survreg", p)
 	p$fit_weibull_marginal_cpp <- function(...) NULL
-	p$fit_weibull_marginal_survreg <- function(...) NULL
 	expect_true(is.na(p$compute_treatment_estimate_during_randomization_inference()))
 
-	p$fit_weibull_marginal_survreg <- function(...) list(beta_T = NA_real_)
+	p$fit_weibull_marginal_cpp <- function(...) list(beta_T = NA_real_)
 	expect_true(is.na(p$compute_treatment_estimate_during_randomization_inference()))
 })

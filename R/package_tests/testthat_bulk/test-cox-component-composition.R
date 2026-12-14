@@ -100,6 +100,7 @@ test_that("InferenceSurvivalKMDiff Bayesian bootstrap is unchanged after randomi
 })
 
 test_that("Cox's TODO-6 icenReg dispatch is unaffected by the component-composition fix", {
+	skip_if_no_icsp_native()
 	skip_if_not_installed("icenReg")
 	set.seed(5002L)
 	n = 100L

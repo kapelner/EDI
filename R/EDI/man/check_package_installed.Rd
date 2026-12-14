@@ -21,7 +21,7 @@ package-level environment (\code{package_cache}), so that repeated checks
 for the same package within an R session pay the namespace-lookup cost
 only once. EDI uses this to guard optional code paths that depend on
 Suggests-only packages (e.g. \pkg{quantreg}, \pkg{betareg},
-\pkg{nbpMatching}, \pkg{geepack}, \pkg{icenReg}) that are not installed
+\pkg{nbpMatching}, \pkg{geepack}, \pkg{interval}) that are not installed
 automatically with the package, issuing an informative
 \code{stop()}/\code{warning()} and falling back to an internal
 implementation when the dependency is absent, rather than failing with an

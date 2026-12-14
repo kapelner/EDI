@@ -106,11 +106,45 @@ test_that("when the LR inversion itself fell back to Wald, the substitute is rep
 
 test_that("an ordinary fit (n = 200 rep 2) inverts the gradient test itself: no substitution", {
 	o <- cal_incidence_rep(200L, 2L)
-	expect_no_warning(ci <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient")))), class = "edi_lik_ci_lik_ratio_fallback")
+	gradient <- edi_asymp(test = "gradient")
+	expect_no_warning(ci <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = gradient))), class = "edi_lik_ci_lik_ratio_fallback")
 	expect_true(all(is.finite(ci)))
 	expect_false("gradient" %in% names(cv(o)$ci_fallback_reason))
+	check <- cal_incidence_rep(200L, 2L)
+	p <- vapply(ci, function(delta) as.numeric(quiet_boundary(check$compute_pval(delta = delta, procedure = gradient))), numeric(1))
+	expect_lte(max(abs(p - 0.05)), 1e-3)
 	lr <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "lik_ratio"))))
 	expect_false(isTRUE(all.equal(unname(ci), unname(lr), tolerance = 1e-6)))
+})
+
+test_that("rep 140 uses a warned LR interval when the gradient crossing cannot be verified", {
+	# v1.0.7-TODO-7: the gradient test is defined at the estimate, but the
+	# upper search encounters a jump near a change in the binding rows.
+	# Reproduce the original bisection path when the kernel offers choices.
+	invert <- EDI:::pval_invert_ci_cpp
+	if ("method" %in% names(formals(invert))) {
+		testthat::local_mocked_bindings(pval_invert_ci_cpp = function(...) invert(..., method = "bisection"), .package = "EDI")
+	}
+	o <- cal_incidence_rep(50L, 140L)
+	gradient <- edi_asymp(test = "gradient")
+	est <- as.numeric(quiet_boundary(o$compute_estimate()))
+	p <- as.numeric(quiet_boundary(o$compute_pval(delta = est, procedure = gradient)))
+	expect_gt(p, 0.05)
+	w <- NULL
+	ci <- withCallingHandlers(quiet_boundary(edi_result_strip(o$compute_ci(procedure = gradient))),
+		edi_lik_ci_wald_fallback_withheld = function(cnd) invokeRestart("muffleWarning"),
+		edi_lik_ci_lik_ratio_fallback = function(cnd) { w <<- cnd; invokeRestart("muffleWarning") })
+	expect_s3_class(w, "edi_lik_ci_lik_ratio_fallback")
+	expect_identical(w$substitute, "lik_ratio")
+	expect_match(cv(o)$ci_fallback_reason[["gradient"]], "likelihood-ratio interval was returned", fixed = TRUE)
+	expect_true(all(is.finite(ci)))
+
+	# Check the substituted bounds against the profile likelihood itself.
+	spec <- o$.__enclos_env__$private$get_likelihood_test_spec()
+	lr_stat <- vapply(ci, function(delta) {
+		2 * (spec$neg_loglik(spec$fit_null(delta)) - spec$neg_loglik(spec$full_fit))
+	}, numeric(1))
+	expect_equal(unname(lr_stat), rep(stats::qchisq(0.95, 1), 2L), tolerance = 1e-3)
 })
 
 test_that("v1.0.7-TODO-4: the four former substitution reps now invert the gradient test itself", {
@@ -120,5 +154,17 @@ test_that("v1.0.7-TODO-4: the four former substitution reps now invert the gradi
 		expect_no_warning(ci <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient")))), class = "edi_lik_ci_lik_ratio_fallback")
 		expect_true(all(is.finite(ci)), info = paste(spec, collapse = "@"))
 		expect_false("gradient" %in% names(cv(o)$ci_fallback_reason), info = paste(spec, collapse = "@"))
+
+		# The binomial score must be orthogonal to the binding face. Compute
+		# it from the likelihood and use QR so duplicate bound rows are safe.
+		priv <- o$.__enclos_env__$private
+		quiet_boundary(o$compute_estimate())
+		X <- priv$build_design_matrix()
+		eta <- drop(X %*% priv$cached_mod$b)
+		active <- eta >= -1.01e-6
+		expect_true(any(active))
+		score <- drop(crossprod(X, ifelse(priv$y == 1, 1, exp(eta) / expm1(eta))))
+		residual <- qr.resid(qr(t(X[active, , drop = FALSE])), score)
+		expect_lte(max(abs(residual)), 1e-6)
 	}
 })

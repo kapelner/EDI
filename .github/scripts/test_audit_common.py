@@ -73,6 +73,14 @@ class Selection(unittest.TestCase):
         self.assertEqual(len(ac.select_units(self.units(), self.manifest(), "all", 8, NOW)[0]), 6)
         self.assertEqual(ac.select_units(self.units(), {}, "none", 8, NOW)[0], [])
 
+    def test_changed_scope_rereads_only_changed_units(self):
+        # off-week runs of a monthly audit: no new units, open findings or rotation
+        m = self.manifest(b={"hash": "old"}, c={"deps": "old"}, d={"open_findings": 2})
+        del m["units"]["a"]
+        chosen, reasons, _ = ac.select_units(self.units(), m, "changed", 1, NOW)
+        self.assertEqual(sorted(chosen), ["b", "c"])
+        self.assertEqual(reasons["b"], "changed")
+
     def test_cap_rolls_oldest_last(self):
         chosen, _, rolled = ac.select_units(self.units(), {}, "auto", 8, NOW, max_units=4)
         self.assertEqual(len(chosen), 4)
@@ -216,6 +224,33 @@ class EndToEnd(unittest.TestCase):
         audit_run.main(self.args("finish", "--results", str(res2)))
         hist = ac.Notes(self.tmp / "notes", "demo").findings()
         self.assertEqual(sum(1 for h in hist if h["text"].lower().startswith("add a")), 1)  # not re-recorded
+
+    def test_offweek_run(self):
+        """Scope "changed": re-reads only audited units whose hash changed, proposes nothing while the
+        audit's PR is open, and skips finish when it chose nothing."""
+        notes = ac.Notes(self.tmp / "notes", "demo")
+        now = "2026-12-01T00:00:00+00:00"
+        notes.save_manifest({"units": {f: {"hash": ac.file_hash(self.repo / f), "audited_at": now}
+                                       for f in ("a.txt", "b.txt")}})
+        audit_run.main(self.args("prepare", "--no-harvest", "--scope", "changed"))
+        self.assertEqual(self.outputs()["claude"], "false")
+        self.assertEqual(self.outputs()["finish"], "false")        # nothing chosen: post nothing
+        self.assertEqual(json.loads((self.tmp / "work/plan.json").read_text())["chosen"], [])  # c.txt is new: waits
+
+        (self.repo / "b.txt").write_text("changed\n")
+        self.out.write_text("")
+        audit_run.main(self.args("prepare", "--no-harvest", "--scope", "changed"))
+        self.assertEqual(json.loads((self.tmp / "work/plan.json").read_text())["chosen"], ["b.txt"])
+        self.assertEqual(self.outputs()["finish"], "true")
+
+        m = notes.manifest(); m["open_pr"] = 7; notes.save_manifest(m)
+        self.out.write_text("")
+        audit_run.main(self.args("prepare", "--no-harvest", "--scope", "changed"))
+        self.assertEqual(json.loads((self.tmp / "work/plan.json").read_text())["chosen"], [])
+        self.assertEqual(self.outputs()["finish"], "false")
+        self.out.write_text("")
+        audit_run.main(self.args("prepare", "--no-harvest"))        # the full run is not held back
+        self.assertIn("b.txt", json.loads((self.tmp / "work/plan.json").read_text())["chosen"])
 
     def test_mechanical_only_audit(self):
         (self.tmp / "mods/audits/demo.py").write_text(
@@ -481,6 +516,30 @@ class Decisions(unittest.TestCase):
         cut = ac.fit_body(md, "", limit=4000)
         self.assertEqual(cut.count("<details>"), cut.count("</details>"))
         self.assertIn("### Coverage", cut)
+
+
+class Gate(unittest.TestCase):
+    def run_gate(self, *args):
+        import audit_run
+        out = Path(tempfile.mkdtemp()) / "o.txt"
+        audit_run.main(["gate", "--audit", "compiled-code", "--github-output", str(out), *args])
+        return dict(l.split("=", 1) for l in out.read_text().splitlines())
+
+    def test_offweek_scope(self):
+        from unittest import mock
+        third = dt.datetime(2026, 12, 19, 6, tzinfo=dt.timezone.utc)    # third Saturday
+        fourth = dt.datetime(2026, 12, 26, 6, tzinfo=dt.timezone.utc)
+        with mock.patch.object(ac, "now_utc", return_value=third):
+            self.assertEqual(self.run_gate("--nth", "4", "--event", "schedule"), {"run": "false", "scope": "auto"})
+            self.assertEqual(self.run_gate("--nth", "4", "--event", "schedule", "--offweek-scope", "changed"),
+                             {"run": "true", "scope": "changed"})
+            # a manual run is always the full run, in the scope asked for
+            self.assertEqual(self.run_gate("--nth", "4", "--event", "workflow_dispatch", "--scope", "all",
+                                           "--offweek-scope", "changed"), {"run": "true", "scope": "all"})
+        with mock.patch.object(ac, "now_utc", return_value=fourth):
+            self.assertEqual(self.run_gate("--nth", "4", "--event", "schedule", "--offweek-scope", "changed"),
+                             {"run": "true", "scope": "auto"})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

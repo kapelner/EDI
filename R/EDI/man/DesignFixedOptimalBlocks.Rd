@@ -25,9 +25,10 @@ within-block sample size).
 \strong{Block-formation algorithms.} \code{method} selects among three block
 construction strategies with different exactness/scalability trade-offs (see the
 \code{new()} argument documentation for details): \code{"K-way"} (default, balanced
-k-means-style anticlustering via \pkg{anticlust}, fast and empirically close to
-optimal), \code{"greedy"} (nearest-neighbor greedy matching via \pkg{blockTools},
-fast even for large \eqn{n}), and \code{"ompr"} (an exact mixed-integer program
+k-means-style clustering into equal-sized groups, a native port of the
+\pkg{anticlust} algorithm, fast and empirically close to optimal), \code{"greedy"}
+(nearest-neighbor greedy matching via \pkg{blockTools}, fast even for large
+\eqn{n}), and \code{"ompr"} (an exact mixed-integer program
 solved with GLPK via \pkg{ompr}/\pkg{ompr.roi}, globally optimal but scaling as
 \eqn{O(n^2 B)} in the number of decision variables — practical only for small
 \eqn{n}). Block membership is computed lazily (on first draw, via
@@ -38,9 +39,9 @@ across replicates.
 pairwise distance \eqn{D(x_i, x_j)} the exact solver minimizes:
 \code{"euclidean"}, \code{"sum_abs_diff"} (sum of absolute coordinate differences),
 \code{"mahal"} (default, Mahalanobis distance accounting for covariate
-correlation/scale), or a user-supplied distance function. The \code{"K-way"} and
-\code{"greedy"} methods use their own respective packages' built-in distance
-conventions and do not consult \code{dist}.
+correlation/scale), or a user-supplied distance function. The \code{"K-way"}
+method uses Euclidean distance on the covariates and \code{"greedy"} uses
+\pkg{blockTools}' built-in distance convention; neither consults \code{dist}.
 
 \strong{No-covariate fallback.} If the covariate matrix has zero columns, block
 membership is assigned by simple round-robin (\code{rep(seq_len(B), length.out = n)})
@@ -148,11 +149,9 @@ inference is needed, prefer a heuristic method (\code{"K-way"} or
 replicates.
 }
 \examples{
-if (requireNamespace("anticlust", quietly = TRUE)) {
 des = DesignFixedOptimalBlocks$new(n = 9, response_type = 'continuous')
 des$add_all_subjects_to_experiment(data.frame(x = rnorm(9)))
 des$assign_w_to_all_subjects()
-}
 }
 \references{
 Higgins, M. J., Sävje, F., and Sekhon, J. S. (2016). "Improving massive
@@ -254,7 +253,7 @@ Higgins, M. J., Sävje, F., and Sekhon, J. S. (2016). "Improving massive
 \subsection{\code{DesignFixedOptimalBlocks$supports_batch_w_pregeneration()}}{
   Returns \code{TRUE} so the calling framework pre-generates
   all replicate \code{w} vectors for a simulation cell in one batch,
-  paying the one-time block-formation cost (K-way anticlustering,
+  paying the one-time block-formation cost (K-way balanced clustering,
   greedy matching, or the exact \pkg{ompr}/GLPK solve) once per cell and
   reusing the resulting block assignment across replicates, rather than
   recomputing it per replicate.
@@ -303,9 +302,13 @@ Higgins, M. J., Sävje, F., and Sekhon, J. S. (2016). "Improving massive
 defaults to \code{floor(sqrt(n))}, with a minimum of 1.}
       \item{\code{method}}{Algorithm used to partition subjects into blocks.
 \describe{
-  \item{\code{"K-way"} (default)}{Balanced k-means anticlustering via
-    \code{anticlust::balanced_clustering}.  Requires the
-    \pkg{anticlust} package.  Produces well-spread blocks and is
+  \item{\code{"K-way"} (default)}{Balanced (equal-size) k-means-style
+    clustering, computed natively in C++.  It reproduces the
+    centroid algorithm of \code{anticlust::balanced_clustering}
+    (Papenberg, \pkg{anticlust}) exactly, without needing that
+    package: the unit farthest from the covariate centroid is
+    grouped with its nearest neighbours, and this repeats on the
+    remaining units.  Produces well-spread blocks and is
     significantly faster than \code{"greedy"} (e.g., ~10x faster
     for \eqn{n=200, p=10, B=10}) while achieving a better
     within-block distance objective (e.g., ~4\% lower).}

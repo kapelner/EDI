@@ -570,7 +570,7 @@ zhang_compute_exact_one_sided_pval_reservoir = function(inf_obj, delta_0, altern
 	if (exact_stats$nRT == 0L || exact_stats$nRC == 0L) return(NA_real_)
 	if (exact_stats$n11 + exact_stats$n01 == 0L || exact_stats$n10 + exact_stats$n00 == 0L) return(NA_real_)
 	tab = matrix(c(exact_stats$n11, exact_stats$n01, exact_stats$n10, exact_stats$n00), nrow = 2L)
-	as.numeric(stats::fisher.test(tab, or = exp(delta_0), alternative = alternative)$p.value)
+	as.numeric(edi_fisher_exact_test(tab, or = exp(delta_0), alternative = alternative, conf.int = FALSE, estimate = FALSE)$p.value)
 }
 
 zhang_combine_exact_one_sided_pvals = function(p_M, p_R, m, nRT, nRC, method){
@@ -637,11 +637,19 @@ zhang_compute_ci_bounds_parallel = function(inf_obj, inside, lo_bound, hi_bound,
 # Candidates: the reservoir estimate, the matched-pairs conditional MLE and their
 # inverse-variance combination; if none is accepted, the maximiser of the combined
 # p-value over the search range; if that is rejected too, a dense grid search with
-# local refinement (zhang_ci_inside_point_grid()). If no accepted point is found the
-# confidence set is empty and NA_real_ is returned, with the largest combined p-value
-# found as attribute "max_pval" (v1.0.6-TODO-157: before, the rejected maximiser was
-# returned and both bisections collapsed onto it, giving a "CI" of width ~1e-6).
-zhang_ci_inside_point = function(p_fn, exact_stats, lo_bound, hi_bound, alpha){
+# local refinement. If no accepted point is found the confidence set is empty and
+# NA_real_ is returned, with the largest combined p-value found as attribute
+# "max_pval" (v1.0.6-TODO-157: before, the rejected maximiser was returned and both
+# bisections collapsed onto it, giving a "CI" of width ~1e-6).
+# The fallback searches run in zhang_ci_inside_point_search_cpp(): the same combined
+# p-value as `p_fn` (the scalar exact kernels, combined by `combination_method`) and
+# the same Brent local maximiser stats::optimize() used, so the point, and the CI
+# found from it, is unchanged. The combined p-value is a product of two discrete,
+# non-smooth exact p-values whose modes sit near the reservoir and matched-pair
+# estimates, so the local maximiser can stop at a local maximum; the grid (2001
+# points, one unit beyond the search range) and the local searches around its five
+# best points cover that case.
+zhang_ci_inside_point = function(p_fn, exact_stats, lo_bound, hi_bound, alpha, combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION){
 	p_at = function(delta){
 		p = tryCatch(p_fn(delta), error = function(e) NA_real_)
 		if (is.na(p) || !is.finite(p)) 0 else p
@@ -661,32 +669,13 @@ zhang_ci_inside_point = function(p_fn, exact_stats, lo_bound, hi_bound, alpha){
 	p_c = vapply(cands, p_at, numeric(1))
 	if (max(p_c) > alpha) return(cands[which.max(p_c)])
 	rng = range(c(lo_bound, hi_bound, cands))
-	opt = stats::optimize(function(d) -p_at(d), interval = rng)
-	if (-opt$objective > alpha) return(opt$minimum)
-	zhang_ci_inside_point_grid(p_at, c(rng, opt$minimum), alpha, max(-opt$objective, p_c))
-}
-
-# Last-resort search for a point the combined test accepts, used only when the
-# candidates and optimize() over the search range are all rejected. The combined
-# p-value is a product of two discrete, non-smooth exact p-values whose modes sit
-# near the reservoir and matched-pair estimates, so optimize() can stop at a local
-# maximum; scan a dense grid one unit beyond the search range, then refine around
-# the best grid points. Returns an accepted point, or NA_real_ (attribute
-# "max_pval": the largest p-value seen) when the acceptance set is empty.
-zhang_ci_inside_point_grid = function(p_at, pts, alpha, p_best, n_grid = 2001L, n_refine = 5L){
-	rng = range(pts) + c(-1, 1)
-	grid = seq(rng[1L], rng[2L], length.out = n_grid)
-	p_grid = vapply(grid, p_at, numeric(1))
-	i_max = which.max(p_grid)
-	if (p_grid[i_max] > alpha) return(grid[i_max])
-	p_best = max(p_best, p_grid[i_max])
-	step = grid[2L] - grid[1L]
-	for (i in utils::head(order(p_grid, decreasing = TRUE), n_refine)){
-		opt = stats::optimize(function(d) -p_at(d), interval = grid[i] + c(-1, 1) * step)
-		if (-opt$objective > alpha) return(opt$minimum)
-		p_best = max(p_best, -opt$objective)
-	}
-	structure(NA_real_, max_pval = p_best)
+	res = zhang_ci_inside_point_search_cpp(
+		as.integer(exact_stats$m), as.integer(exact_stats$d_plus), as.integer(exact_stats$d_minus),
+		as.integer(exact_stats$nRT), as.integer(exact_stats$nRC),
+		as.integer(exact_stats$n11), as.integer(exact_stats$n10), as.integer(exact_stats$n01), as.integer(exact_stats$n00),
+		zhang_combination_method_code(combination_method), rng[1L], rng[2L], alpha, max(p_c), 2001L, 5L)
+	if (is.finite(res$point)) return(res$point)
+	structure(NA_real_, max_pval = res$max_pval)
 }
 
 zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION){
@@ -711,7 +700,7 @@ zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_met
 		p_R = if (exact_stats$nRT > 0 && exact_stats$nRC > 0) zhang_compute_exact_pval_reservoir(inf_obj, delta_0) else NA_real_
 		zhang_combine_exact_pvals(p_M, p_R, exact_stats$m, exact_stats$nRT, exact_stats$nRC, combination_method)
 	}
-	inside = zhang_ci_inside_point(p_fn, exact_stats, lo_bound, hi_bound, alpha)
+	inside = zhang_ci_inside_point(p_fn, exact_stats, lo_bound, hi_bound, alpha, combination_method)
 	procedure = "compute_exact_confidence_interval"
 	if (is.na(inside)) {
 		# v1.0.6-TODO-157: the combined test rejects every log odds ratio, so the

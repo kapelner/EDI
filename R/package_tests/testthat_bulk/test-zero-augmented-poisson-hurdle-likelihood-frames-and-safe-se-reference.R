@@ -40,6 +40,7 @@ test_that("hurdle negative log-likelihood equals the zero-mass + zero-truncated 
 })
 
 test_that("its minimiser reproduces the class's conditional treatment estimate", {
+	skip_if_not_installed("numDeriv")
 	f <- hz_fx()
 	Xc <- cbind(1, f$w, f$x); Xz <- cbind(1, f$w)
 	opt <- optim(c(0.4, 0.3, 0.2, -0.3, -0.5), function(b) f$p$hurdle_poisson_neg_loglik(b, Xc, Xz), method = "BFGS", control = list(reltol = 1e-12, maxit = 500))

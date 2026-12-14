@@ -186,7 +186,7 @@ test_that("required_packages matches the known Suggests-only dependencies", {
 	expect_setequal(registry$DesignFixedBlocking$required_packages, "randomizr")
 	expect_setequal(
 		registry$DesignFixedOptimalBlocks$required_packages,
-		c("anticlust", "blockTools", "ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
+		c("blockTools", "ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
 	)
 	expect_identical(registry$DesignFixedBernoulli$required_packages, character())
 })

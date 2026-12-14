@@ -39,6 +39,7 @@ test_that("fast_zero_one_inflated_beta_cpp factors into betareg and multinom sub
 })
 
 test_that("zero-one-inflated beta likelihood matches gamlss.dist::dBEINF", {
+	skip_if_not_installed("numDeriv")
 	skip_if_not_installed("gamlss.dist")
 	set.seed(2006)
 	n = 32L
@@ -203,6 +204,7 @@ test_that("fast_clayton_weibull_aft_optim_cpp singleton-only model matches survr
 })
 
 test_that("Clayton Weibull AFT pair score matches copula package reference likelihood", {
+	skip_if_not_installed("numDeriv")
 	skip_if_not_installed("copula")
 	set.seed(2007)
 	n = 8L

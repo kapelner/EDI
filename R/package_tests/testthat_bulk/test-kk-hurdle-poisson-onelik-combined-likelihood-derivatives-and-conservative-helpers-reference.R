@@ -41,6 +41,7 @@ test_that("model matrix and combined data split matched pairs from reservoir sub
 })
 
 test_that("score and Hessian are the derivatives of the log-likelihood (negatives of the neg-loglik derivatives)", {
+	skip_if_not_installed("numDeriv")
 	f <- hurdle_fx()
 	nl <- function(b) f$p$combined_hurdle_neg_loglik(b, f$dat)
 	expect_equal(f$p$combined_hurdle_score(par0, f$dat), -numDeriv::grad(nl, par0), tolerance = 1e-5)

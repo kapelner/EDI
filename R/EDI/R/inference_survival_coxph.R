@@ -1,112 +1,49 @@
-# Internal survival::coxph.fit adapters used by Cox inference classes.
+# Native (C++) Cox fitting helpers used by the Cox inference classes. v1.1.0-TODO-321: the survival::coxph.fit()
+# adapters (.edi_coxph_fit_with_convergence(), .fit_survival_coxph_kernel()) were deleted with the fallbacks
+# and null refits that used them.
 
-.edi_coxph_fit_with_convergence = function(expr, iter_max, quiet = FALSE){
-	ran_out = FALSE
+# Cox partial-likelihood fit with one coefficient held at fixed_value: the null refit of the score,
+# likelihood-ratio and gradient tests. v1.1.0-TODO-321: on the C++ kernels (fixed_idx / fixed_values),
+# no longer survival::coxph.fit() with an offset. With a single column there is no free coefficient,
+# and the kernel needs one, so a constant column is appended: it cancels from every risk-set ratio, so
+# the partial likelihood (and the information of the real column) is unchanged and the kernel returns
+# the partial log-likelihood at fixed_value. The returned information is the full p x p matrix at the
+# null fit, the fixed coefficient's row and column included.
+.fit_survival_coxph_fixed_kernel = function(X, y, dead, strata = NULL, fixed_idx = 1L, fixed_value = 0, optimization_alg = "newton_raphson"){
+	X = as.matrix(X)
+	p = ncol(X)
+	optimization_alg = optimization_alg %||% "newton_raphson"
+	if (p < 1L || fixed_idx < 1L || fixed_idx > p) return(NULL)
+	if (is.null(colnames(X))) colnames(X) = paste0("x", seq_len(p))
+	y = as.numeric(y)
+	dead = as.numeric(dead)
+	if (length(y) != nrow(X) || length(dead) != nrow(X)) return(NULL)
+	fixed_idx = as.integer(fixed_idx)
+	fixed_value = as.numeric(fixed_value)[1L]
+	if (!is.finite(fixed_value)) return(NULL)
+	X_fit = if (p == 1L) cbind(X, .edi_cox_constant = 1) else X
 	fit = tryCatch(
-		withCallingHandlers(expr, warning = function(w) {
-			if (grepl("Ran out of iterations", conditionMessage(w), fixed = TRUE)) ran_out <<- TRUE
-			if (quiet) invokeRestart("muffleWarning")
-		}),
+		if (is.null(strata)) {
+			fast_coxph_regression_cpp(X_fit, y, dead, smart_cold_start = FALSE, estimate_only = FALSE,
+				fixed_idx = fixed_idx, fixed_values = fixed_value, optimization_alg = optimization_alg)
+		} else {
+			fast_stratified_coxph_regression_cpp(X_fit, y, dead, strata = as.integer(strata), smart_cold_start = FALSE,
+				estimate_only = FALSE, fixed_idx = fixed_idx, fixed_values = fixed_value, optimization_alg = optimization_alg)
+		},
 		error = function(e) NULL
 	)
 	if (is.null(fit)) return(NULL)
-	# Null models use no iterations. coxph.fit can omit the warning at low caps.
-	fit$converged = !ran_out && ("coxph.null" %in% fit[["class"]] ||
-		isTRUE(length(fit$iter) == 1L && fit$iter < iter_max))
-	fit
-}
-.fit_survival_coxph_kernel = function(X, y, dead, strata = NULL, offset = NULL, estimate_only = FALSE){
-	X = as.matrix(X)
-	y = as.numeric(y)
-	dead = as.numeric(dead)
-	# ncol(X) == 0L guard: paste0() does not special-case a zero-length
-	# seq_len(0) the way most vectorized functions do -- paste0("x", integer(0))
-	# returns "x" (length 1, not character(0)), since paste0() silently drops
-	# zero-length arguments rather than recycling to zero length when mixed
-	# with a non-empty one. Assigning that single "x" name to a 0-column
-	# matrix's colnames<- then errors ("length of 'dimnames' [2] not equal to
-	# array extent"). This X is 0-column whenever a null-model refit fixes the
-	# only free covariate (e.g. compute_lik_ratio/score/gradient_two_sided_pval
-	# on a model_formula = ~1 fit) -- survival::coxph.fit() itself handles a
-	# 0-column x with an offset fine (returns a coxph.null fit), so this
-	# colnames assignment is the only thing that needs the guard.
-	if (is.null(colnames(X)) && ncol(X) > 0L) colnames(X) = paste0("x", seq_len(ncol(X)))
-	strata_arg = if (is.null(strata)) NULL else as.integer(strata)
-	offset_arg = if (is.null(offset)) NULL else as.numeric(offset)
-	control = survival::coxph.control()
-	fit = .edi_coxph_fit_with_convergence(
-		survival::coxph.fit(
-			x = X,
-			y = survival::Surv(y, dead),
-			strata = strata_arg,
-			offset = offset_arg,
-			init = NULL,
-			control = control,
-			weights = NULL,
-			method = "breslow",
-			rownames = as.character(seq_along(y)),
-			resid = FALSE
-		),
-		iter_max = control$iter.max, quiet = TRUE
-	)
-	if (is.null(fit)) return(NULL)
-	b = as.numeric(fit$coefficients %||% numeric(0))
-	if (ncol(X) > 0L) {
-		if (length(b) != ncol(X) || !all(is.finite(b))) return(NULL)
-		names(b) = colnames(X)
-	}
-	if (estimate_only) {
-		return(list(b = b, coefficients = b, vcov = NULL, var = NULL,
-			neg_ll = NA_real_, neg_loglik = NA_real_, neg_log_lik = NA_real_,
-			fisher_information = NULL, converged = fit$converged))
-	}
-	vcov = if (ncol(X) > 0L) {
-		v = as.matrix(fit$var)
-		dimnames(v) = list(colnames(X), colnames(X))
-		v
-	} else {
-		matrix(numeric(0), 0L, 0L)
-	}
-	neg_ll = -as.numeric(utils::tail(fit$loglik, 1L))
-	if (!is.finite(neg_ll)) return(NULL)
-	fisher = if (ncol(vcov) > 0L) {
-		tryCatch(solve(vcov), error = function(e) NULL)
-	} else {
-		matrix(numeric(0), 0L, 0L)
-	}
-	list(
-		b = b,
-		coefficients = b,
-		vcov = vcov,
-		var = vcov,
-		neg_ll = neg_ll,
-		neg_loglik = neg_ll,
-		neg_log_lik = neg_ll,
-		fisher_information = fisher,
-		converged = fit$converged
-	)
-}
-
-.fit_survival_coxph_fixed_kernel = function(X, y, dead, strata = NULL, fixed_idx = 1L, fixed_value = 0){
-	X = as.matrix(X)
-	p = ncol(X)
-	if (p < 1L || fixed_idx < 1L || fixed_idx > p) return(NULL)
-	if (is.null(colnames(X))) colnames(X) = paste0("x", seq_len(p))
-	fixed_idx = as.integer(fixed_idx)
-	X_fixed = X[, fixed_idx, drop = TRUE]
-	free_idx = setdiff(seq_len(p), fixed_idx)
-	X_free = X[, free_idx, drop = FALSE]
-	offset = as.numeric(fixed_value) * as.numeric(X_fixed)
-	fit = .fit_survival_coxph_kernel(X_free, y, dead, strata = strata, offset = offset)
-	if (is.null(fit)) return(NULL)
-	b = numeric(p)
-	b[fixed_idx] = as.numeric(fixed_value)
-	if (length(free_idx) > 0L) b[free_idx] = as.numeric(fit$b)
+	b = as.numeric(fit$coefficients)[seq_len(p)]
+	if (length(b) != p || !all(is.finite(b))) return(NULL)
+	b[fixed_idx] = fixed_value
 	names(b) = colnames(X)
-	fisher = if (!is.null(fit$fisher_information) && length(free_idx) > 0L) {
-		full = matrix(0, p, p, dimnames = list(colnames(X), colnames(X)))
-		full[free_idx, free_idx] = fit$fisher_information
-		full
+	neg_ll = as.numeric(fit$neg_ll)
+	if (!is.finite(neg_ll)) return(NULL)
+	fisher = fit$fisher_information
+	fisher = if (!is.null(fisher) && all(dim(as.matrix(fisher)) >= p)) {
+		f = as.matrix(fisher)[seq_len(p), seq_len(p), drop = FALSE]
+		dimnames(f) = list(colnames(X), colnames(X))
+		f
 	} else {
 		NULL
 	}
@@ -115,11 +52,11 @@
 		coefficients = b,
 		vcov = NULL,
 		var = NULL,
-		neg_ll = fit$neg_ll,
-		neg_loglik = fit$neg_loglik,
-		neg_log_lik = fit$neg_log_lik,
+		neg_ll = neg_ll,
+		neg_loglik = neg_ll,
+		neg_log_lik = neg_ll,
 		fisher_information = fisher,
-		converged = fit$converged
+		converged = isTRUE(fit$converged)
 	)
 }
 
@@ -264,11 +201,9 @@ cox_partial_likelihood_treatment_variance_generalized = function(information, tr
 CoxPartialLikelihoodSource = list(
 	public = list(),
 	private = list(
-		fit_survival_coxph_kernel = function(X, y, dead, strata = NULL, offset = NULL, estimate_only = FALSE) {
-			.fit_survival_coxph_kernel(X, y, dead, strata = strata, offset = offset, estimate_only = estimate_only)
-		},
 		fit_survival_coxph_fixed_kernel = function(X, y, dead, strata = NULL, fixed_idx = 1L, fixed_value = 0) {
-			.fit_survival_coxph_fixed_kernel(X, y, dead, strata = strata, fixed_idx = fixed_idx, fixed_value = fixed_value)
+			.fit_survival_coxph_fixed_kernel(X, y, dead, strata = strata, fixed_idx = fixed_idx, fixed_value = fixed_value,
+				optimization_alg = private$optimization_alg)
 		},
 		cox_neg_loglik_breslow_r = function(X, y, dead, beta, strata = NULL) {
 			.cox_neg_loglik_breslow_r(X, y, dead, beta, strata = strata)
@@ -293,8 +228,10 @@ CoxPartialLikelihoodSource = list(
 #' \strong{Breslow-tie-corrected partial likelihood}. For exact/right-censored
 #' data, fitting uses this package's internal Newton-Raphson C++ solver
 #' (\code{fast_coxph_regression_prebuilt_cpp}) by default (\code{use_rcpp =
-#' TRUE}), falling back to \code{survival::coxph.fit()}/\code{survival::coxph()}
-#' if that fails to converge or \code{use_rcpp = FALSE}. For \strong{left- or
+#' TRUE}), or \code{survival::coxph()} when \code{use_rcpp = FALSE}. There is no
+#' fallback to another fitter: if the native fit does not converge (also after a
+#' restart from zero), the estimate is reported as not estimable (\code{NA},
+#' reason \code{coxph_fit_failed}) with a warning. For \strong{left- or
 #' interval-censored} data (a genuinely different likelihood, with no
 #' closed-form partial-likelihood score/information), fitting instead dispatches
 #' to \code{icenReg::ic_sp(model = "ph")}, a semiparametric NPMLE Cox fit whose
@@ -535,7 +472,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 					which_cols, ": the partial likelihood is monotone in it, typically because the events in one arm ",
 					"all precede (or all follow) those in the other, so its maximum is not finite.")
 			} else {
-				"The Cox partial-likelihood fit failed (neither the C++ kernel nor the R fallback converged)."
+				"The Cox partial-likelihood fit did not converge."
 			}
 			edi_estimate_unavailable_na(self, private, reason = reason,
 				detail = paste(detail, "Results on this object that need the estimate are NA as well."))
@@ -694,13 +631,16 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			y_sim = sim$y_sim; dead_sim = sim$dead_sim
 			if (!all(is.finite(y_sim)) || any(y_sim <= 0)) return(NULL)
 			j = spec$j
-			full_res = .fit_survival_coxph_kernel(X_fit, y_sim, dead_sim)
+			# v1.1.0-TODO-321: the full refit of a simulated data set runs on the C++ kernel, as the class's own fit
+			# does (it was survival::coxph.fit()).
+			full_res = tryCatch(fast_coxph_regression_cpp(as.matrix(X_fit), as.numeric(y_sim), as.numeric(dead_sim), estimate_only = TRUE),
+				error = function(e) NULL)
 			if (is.null(full_res) || !isTRUE(full_res$converged) || !is.finite(full_res$coefficients[j])) return(NULL)
 			full_fit_boot = list(b = as.numeric(full_res$coefficients), neg_loglik = as.numeric(full_res$neg_ll))
 			list(
 				full_fit = full_fit_boot,
 				fit_null = function(d, start = NULL){
-					res = .fit_survival_coxph_fixed_kernel(X_fit, y_sim, dead_sim, fixed_idx = j, fixed_value = d)
+					res = .fit_survival_coxph_fixed_kernel(X_fit, y_sim, dead_sim, fixed_idx = j, fixed_value = d, optimization_alg = private$optimization_alg)
 					if (is.null(res) || !isTRUE(res$converged)) return(NULL)
 					list(b = as.numeric(res$coefficients), neg_loglik = as.numeric(res$neg_ll))
 				},
@@ -720,7 +660,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				X = X, y = y, j = 1L,
 				full_fit = full_fit,
 				fit_null = function(delta, start = NULL){
-					res = .fit_survival_coxph_fixed_kernel(X, y, dead, fixed_idx = 1L, fixed_value = delta)
+					res = .fit_survival_coxph_fixed_kernel(X, y, dead, fixed_idx = 1L, fixed_value = delta, optimization_alg = private$optimization_alg)
 					if (is.null(res) || !isTRUE(res$converged)) return(NULL)
 					list(b = as.numeric(res$coefficients), neg_loglik = as.numeric(res$neg_ll), fisher_information = res$fisher_information)
 				},
@@ -793,15 +733,33 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 					error = function(e) NULL
 				)
 
+				# v1.1.0-TODO-321: no survival::coxph.fit() fallback. A Newton fit that fails is retried once on the
+				# same C++ kernel from beta = 0 (the partial likelihood is concave, so a failure from a far-off warm
+				# or smart start is not a failure of the model); a fit that still fails is nonestimable.
 				if (is.null(fit) || !isTRUE(fit$converged)) {
-					# Fallback to R if C++ fails
-					fit = .fit_survival_coxph_kernel(X_fit, private$y, private$dead, estimate_only = estimate_only)
+					fit = tryCatch(
+						fast_coxph_regression_prebuilt_cpp(
+							private$cox_data_cache,
+							estimate_only = estimate_only,
+							smart_cold_start = FALSE,
+							optimization_alg = "newton_raphson"
+						),
+						error = function(e) NULL
+					)
+				}
+				# An unconverged fit is kept only when its treatment coefficient diverged (a monotone partial
+				# likelihood): the extreme-coefficient branch below then names the cause.
+				if (!is.null(fit) && !isTRUE(fit$converged)) {
+					b_T = as.numeric(fit$coefficients %||% fit$b)[1L]
+					if (!(isTRUE(is.finite(b_T)) && private$cox_coefficients_extreme(b_T))) fit = NULL
 				}
 
 				if (is.null(fit)) {
 					private$cached_values$likelihood_test_context = NULL
 					private$warn_coxph_nonestimable("coxph_fit_failed")
-					return(list(b = rep(NA_real_, ncol(X_fit) + 1L), vcov = matrix(NA_real_, ncol(X_fit) + 1L, ncol(X_fit) + 1L)))
+					# v1.1.0-TODO-321: a NULL model with this reason, so the shared fit path records coxph_fit_failed.
+					private$cached_values$generate_mod_nonestimable_reason = "coxph_fit_failed"
+					return(NULL)
 				}
 
 				private$cached_mod = fit
@@ -897,8 +855,9 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				)
 			})
 		},
-		# icenReg::ic_sp() dispatch for left-/interval-censored data (TODO-6,
-		# interval_censored_survival_response.md). Reshapes the fit into the
+		# Semiparametric interval-censored Cox fit for left-/interval-censored data (TODO-6,
+		# interval_censored_survival_response.md): .fit_icsp_ph(), EDI's C++ port of
+		# icenReg::ic_sp(model = "ph") (v1.2.0-TODO-282). Reshapes the fit into the
 		# same list(beta_hat_T=, ssq_b_2=, b=, vcov=, neg_log_lik=) shape
 		# generate_mod()'s existing branches return, so compute_estimate()
 		# and the "wald" testing_type path (compute_asymp_confidence_interval()/
@@ -910,7 +869,6 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		# -- those are explicitly blocked elsewhere rather than silently
 		# misapplied to it.
 		generate_mod_icen = function(estimate_only = FALSE){
-			assert_icenreg_installed(class(self)[1L])
 			X_cov = private$get_X()
 			X_fit = if (!is.null(X_cov) && ncol(X_cov) > 0){
 				cbind(treatment = private$w, X_cov)
@@ -929,38 +887,22 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			# Exact rows (private$y non-NA) become a zero-width interval
 			# [y, y]; censored rows use their stored y_L/y_R directly --
 			# right-censored (y_R = Inf) and left-censored (y_L = 0) both
-			# fall out of the same cbind(L, R) shape icenReg expects.
+			# fall out of the same (L, R) interval shape.
 			L = ifelse(is.na(private$y), private$y_L, private$y)
 			R = ifelse(is.na(private$y), private$y_R, private$y)
-			dat = as.data.frame(X_fit)
-			dat$.icen_L = L
-			dat$.icen_R = R
-			fmla = stats::as.formula(paste0(
-				"cbind(.icen_L, .icen_R) ~ ", paste(covariate_names, collapse = " + ")
-			))
 			bs_samples = if (isTRUE(estimate_only)) 0L else private$icen_bs_samples
-			# ic_sp()'s covariance is a bootstrap drawn from the session RNG. With an object seed,
-			# draw it under a seed derived from it and restore the session stream afterwards, so
-			# the Wald SE does not depend on the global RNG state (v1.0.6-TODO-195).
-			fit_ic_sp = function() tryCatch(
-				suppressWarnings(icenReg::ic_sp(fmla, data = dat, model = "ph", bs_samples = bs_samples)),
+			# The covariance is a bootstrap. Replicate b draws its resample from its own stream seeded
+			# from (base seed, b) in C++ (seed per draw index, never per thread), so it neither reads
+			# nor advances the session RNG and does not depend on the thread count (owner decision
+			# 2026-12-14, v1.2.0-TODO-282; v1.0.6-TODO-195 for the object-seed rule). The base seed
+			# is the inference seed (set_seed()), else the design's seed, keyed for this draw; unseeded
+			# objects use .fit_icsp_ph()'s fixed default base seed.
+			draw_seed = private$effective_draw_seed()
+			base_seed = if (is.null(draw_seed)) NULL else seq_design_draw_seed(draw_seed, "coxph_ic_sp_bootstrap")
+			fit = tryCatch(
+				suppressWarnings(.fit_icsp_ph(L, R, X_fit, bs_samples = bs_samples, base_seed = base_seed)),
 				error = function(e) NULL
 			)
-			fit = if (bs_samples > 0L && !is.null(private$seed)) {
-				had_seed = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-				on.exit({
-					if (had_seed) {
-						assign(".Random.seed", old_seed, envir = .GlobalEnv)
-					} else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
-						rm(".Random.seed", envir = .GlobalEnv)
-					}
-				}, add = TRUE)
-				set.seed(seq_design_draw_seed(private$seed, "coxph_icenreg_ic_sp_bootstrap"))
-				fit_ic_sp()
-			} else {
-				fit_ic_sp()
-			}
 			if (is.null(fit)) {
 				private$cached_values$likelihood_test_context = NULL
 				return(na_result)
@@ -1072,7 +1014,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#   GehanWilcox/KMDiff/RestrictedMeanDiff).
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
 		# @description Checks the testing type of a call (v1.1.0-TODO-299; the call-scoped context).
-		#   For left- or interval-censored data (fitted by \code{icenReg::ic_sp()})
+		#   For left- or interval-censored data (fitted by EDI's port of \code{icenReg::ic_sp()})
 		#   only \code{"wald"} is available; any other type raises an error here.
 		#
 		# @param testing_type One of \code{"wald"}, \code{"score"}, \code{"gradient"},

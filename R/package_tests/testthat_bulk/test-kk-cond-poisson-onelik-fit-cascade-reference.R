@@ -16,8 +16,8 @@ library(EDI)
 #      glm(y ~ w + X, family=poisson()) exactly -- including its own QR-rank-deficiency reduction
 #      when a covariate is exactly collinear with another (the reduced fit matches glm() on only the
 #      surviving covariates).
-#   4. When try_combined_fit() fails, the cascade falls back to try_pairs_only() (still matching the
-#      isolated try_pairs_only() reference above).
+#   4. When try_combined_fit() fails with both halves present, the estimate is nonestimable (the
+#      pairs-only / reservoir-only refits were removed as fallbacks in v1.1.0-TODO-321).
 #   5. Both try_pairs_only() and try_reservoir_only() return FALSE (not an error) on empty input, the
 #      exact condition under which the cascade's final "neither fallback worked" guard fires.
 
@@ -90,20 +90,21 @@ test_that("try_reservoir_only(), in isolation, matches an independent glm(poisso
 	expect_equal(f$priv$cached_values$beta_hat_T, unname(coef(ref_reduced)["w_r_v"]), tolerance = 1e-6)
 })
 
-test_that("when try_combined_fit() fails, the cascade falls back to try_pairs_only(), matching that isolated reference", {
+# v1.1.0-TODO-321: a failed combined fit is nonestimable; it is no longer refit on only the pairs.
+test_that("when try_combined_fit() fails with both pairs and reservoir, the estimate is nonestimable (no pairs-only refit)", {
 	f <- cond_pois_fixture(4L)
-	inputs <- cond_pois_cascade_inputs(f$priv)
-	y_prop <- inputs$yT_v / inputs$n_k_v
-	X <- cbind(1, inputs$X_diff_v)
-	ref <- glm(y_prop ~ X - 1, family = binomial(), weights = inputs$n_k_v)
-
 	unlockBinding("try_combined_fit", f$priv)
 	f$priv$try_combined_fit <- function(...) FALSE                                 # force the combined attempt to fail
+	unlockBinding("try_pairs_only", f$priv)
+	pairs_called <- FALSE
+	f$priv$try_pairs_only <- function(...) { pairs_called <<- TRUE; TRUE }
 	f$priv$cached_values$beta_hat_T <- NULL
 	f$priv$cached_values$combined_cov_keep <- NULL
 
-	f$priv$shared_combined_cpoisson(estimate_only = TRUE)
-	expect_equal(f$priv$cached_values$beta_hat_T, unname(coef(ref)[1]), tolerance = 1e-6)
+	suppressWarnings(f$priv$shared_combined_cpoisson(estimate_only = TRUE))
+	expect_true(is.na(f$priv$cached_values$beta_hat_T))
+	expect_false(pairs_called)
+	expect_identical(f$inf$get_nonestimable_reason(), "kk_cpoisson_onelik_combined_fit_failed")
 })
 
 test_that("both try_pairs_only() and try_reservoir_only() return FALSE (not an error) on empty input", {

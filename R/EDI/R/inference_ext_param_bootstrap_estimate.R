@@ -61,7 +61,7 @@ InferenceExtParamBootstrapEstimate = list(
 			if (any(abs(theta) > max_abs)) return(TRUE)
 			scale_ref = max(1, abs(as.numeric(est)[1L]), stats::median(abs(theta)), na.rm = TRUE)
 			if (!is.finite(scale_ref) || scale_ref <= 0) scale_ref = 1
-			theta_width = diff(stats::quantile(theta, probs = c(0.025, 0.975), names = FALSE, type = 8))
+			theta_width = diff(edi_quantile(theta, probs = c(0.025, 0.975), names = FALSE, type = 8))
 			is.finite(theta_width) && theta_width > max_abs * scale_ref
 		},
 		param_bootstrap_confidence_interval_extreme = function(ci, est = NA_real_, max_abs = private$param_bootstrap_estimate_threshold()){

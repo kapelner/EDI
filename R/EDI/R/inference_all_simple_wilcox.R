@@ -204,7 +204,7 @@ SimpleWilcoxSource = list(
 			if (length(yT) == 0L || length(yC) == 0L) return(list(value = NA_real_, statistic = NULL))
 			# compute_asymp_two_sided_pval()'s rank-sum test (normal approximation with continuity and tie
 			# corrections), in the requested tail: "greater" = yT shifted above yC + delta.
-			mod = tryCatch(stats::wilcox.test(yT, yC, mu = delta, exact = FALSE, alternative = alternative),
+			mod = tryCatch(edi_wilcox_test(yT, yC, mu = delta, exact = FALSE, alternative = alternative),
 				error = function(e) {
 					if (is_edi_control_condition(e)) stop(e)
 					NULL
@@ -329,7 +329,7 @@ SimpleWilcoxSource = list(
 			each_arm_constant = wilcox_each_arm_constant(yT, yC)
 			mod = tryCatch(
 				withCallingHandlers(
-					stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE),
+					edi_wilcox_test(yT, yC, conf.int = TRUE, exact = FALSE),
 					warning = function(wn) {
 						# With each arm constant, stats warns "cannot compute confidence interval
 						# when all observations are tied" (twice) and then errors; the classed
@@ -351,7 +351,7 @@ SimpleWilcoxSource = list(
 				# Keep the estimate and p-value; report the CI (and its back-solved SE) as
 				# unavailable, recorded as a procedure failure, not a nonestimable fit.
 				mod = tryCatch(
-					stats::wilcox.test(yT, yC, exact = FALSE),
+					edi_wilcox_test(yT, yC, exact = FALSE),
 					error = function(e) {
 						if (is_edi_control_condition(e)) stop(e)
 						NULL
@@ -420,7 +420,7 @@ SimpleWilcoxSource = list(
 				return(private$cached_values$wilcox_asymp_pval)
 			}
 				pv = tryCatch(
-					stats::wilcox.test(yT, yC, mu = delta, exact = FALSE)$p.value,
+					edi_wilcox_test(yT, yC, mu = delta, exact = FALSE)$p.value,
 					error = function(e) {
 						if (is_edi_control_condition(e)) stop(e)
 						NA_real_
@@ -456,7 +456,7 @@ SimpleWilcoxSource = list(
 				return(edi_na_ci(alpha))
 			}
 			mod = tryCatch(
-				stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE, conf.level = 1 - alpha),
+				edi_wilcox_test(yT, yC, conf.int = TRUE, exact = FALSE, conf.level = 1 - alpha),
 				error = function(e) {
 					if (is_edi_control_condition(e)) stop(e)
 					NULL

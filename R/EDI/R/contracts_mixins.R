@@ -1041,7 +1041,6 @@ EDI_COMPONENT_SPECS = list(
 		dependencies = "StandardModelCache",
 		provides_public_methods = character(),
 		provides_private_methods = c(
-			"fit_survival_coxph_kernel",
 			"fit_survival_coxph_fixed_kernel",
 			"cox_neg_loglik_breslow_r",
 			"cox_score_breslow_fd_r",
@@ -1063,8 +1062,7 @@ EDI_COMPONENT_SPECS = list(
 			"cox_partial_likelihood_strata_info",
 			"cox_partial_likelihood_reduce_covariates",
 			"cox_partial_likelihood_informative_rows",
-			"cox_partial_likelihood_fit_with_formula",
-			"cox_partial_likelihood_fit_estimate_only_fast"
+			"cox_partial_likelihood_fit_with_formula"
 		),
 		provides_capabilities = character(),
 		allowed_likelihood_tiers = "partial",
@@ -2179,7 +2177,7 @@ EDI_COMPONENT_SPECS = list(
 						"compute_asymp_confidence_interval_private",
 						"compute_basic_match_data", "treatment_arms_have_events",
 						"supports_likelihood_tests", "get_cluster_ids",
-						"fit_weibull_marginal_cpp", "fit_weibull_marginal_survreg", "shared",
+						"fit_weibull_marginal_cpp", "shared",
  "get_standard_error", "get_degrees_of_freedom",
 						"compute_treatment_estimate_during_randomization_inference",
 						"compute_fast_rand_bootstrap_distr",

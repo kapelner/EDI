@@ -135,7 +135,9 @@
 # likelihood context, so get_likelihood_test_spec() returned NULL and score / LR
 # were silently served by the Wald path. Pairs-only is the conditional
 # (binomial-logit) likelihood with beta_T as the intercept; reservoir-only is an
-# ordinary Poisson-log likelihood. Both are fit / refit-under-null with glm.fit.
+# ordinary Poisson-log likelihood. Both are fit / refit-under-null on the C++ kernels (v1.1.0-TODO-321).
+# Since v1.1.0-TODO-321 these fits are used only when the other half is absent (no pairs with events, or
+# no two-arm reservoir); a failed combined fit is nonestimable instead.
 kk_cpoisson_glm_fallback_spec = function(ctx){
 	Z = as.matrix(ctx$Z)
 	y = as.numeric(ctx$y)
@@ -156,31 +158,35 @@ kk_cpoisson_glm_fallback_spec = function(ctx){
 		else { mu = exp(eta); list(res = y - mu, w = mu) }
 	}
 	make_fit = function(b) list(b = b, params = b, converged = TRUE, neg_loglik = nll(b))
+	# v1.1.0-TODO-321: full and null fits on the C++ kernels (weighted logistic for the pairs' conditional
+	# binomial likelihood, Poisson for the reservoir), the null with fixed_idx / fixed_values; they were
+	# stats::glm.fit() (the null with an offset).
+	fit_kernel = function(fixed = NULL) {
+		args = list(X = Z, fixed_idx = if (is.null(fixed)) NULL else j, fixed_values = fixed)
+		g = tryCatch(suppressWarnings(if (binom) {
+			do.call(fast_logistic_regression_weighted_cpp, c(args, list(y = y / size, weights = size)))
+		} else {
+			do.call(fast_poisson_regression_cpp, c(args, list(y = y)))
+		}), error = function(e) NULL)
+		b = as.numeric(g$b)
+		if (is.null(g) || identical(g$converged, FALSE) || length(b) != ncol(Z) || !all(is.finite(b))) return(NULL)
+		b
+	}
 	fit_with_fixed = function(delta){
 		delta = as.numeric(delta)[1L]
 		if (!is.finite(delta)) return(NULL)
 		if (ncol(Z) == 1L) return(make_fit(delta))
-		g = tryCatch(suppressWarnings(stats::glm.fit(
-			x = Z[, -j, drop = FALSE],
-			y = if (binom) y / size else y,
-			weights = if (binom) size else rep(1, length(y)),
-			offset = delta * Z[, j],
-			family = if (binom) stats::binomial() else stats::poisson()
-		)), error = function(e) NULL)
-		if (is.null(g) || !isTRUE(g$converged) || !all(is.finite(g$coefficients))) return(NULL)
-		b = numeric(ncol(Z)); b[j] = delta; b[-j] = g$coefficients
+		b = fit_kernel(delta)
+		if (is.null(b)) return(NULL)
+		b[j] = delta
 		make_fit(b)
 	}
-	full = tryCatch(suppressWarnings(stats::glm.fit(
-		x = Z, y = if (binom) y / size else y,
-		weights = if (binom) size else rep(1, length(y)),
-		family = if (binom) stats::binomial() else stats::poisson()
-	)), error = function(e) NULL)
-	if (is.null(full) || !isTRUE(full$converged) || !all(is.finite(full$coefficients))) return(NULL)
+	full_b = fit_kernel()
+	if (is.null(full_b)) return(NULL)
 	info = function(fit) crossprod(Z, Z * weights_at(as.numeric(fit$b))$w)
 	list(
 		dat = NULL, fallback = ctx$fallback, X = Z, y = y, j = j,
-		full_fit = make_fit(as.numeric(full$coefficients)),
+		full_fit = make_fit(full_b),
 		fit_null = function(delta, start = NULL) fit_with_fixed(delta),
 		extract_start = function(fit) as.numeric(fit$params %||% fit$b),
 		score = function(fit) as.numeric(crossprod(Z, weights_at(as.numeric(fit$b))$res)),
@@ -2347,25 +2353,25 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 					X_r_v = matrix(nrow = nrow(X_r_v), ncol = 0L)
 				}
 			}
-			success = FALSE
-			if (has_pairs && has_reservoir){
-				success = private$try_combined_fit(estimate_only, yT_v, n_k_v, X_diff_v, y_r_v, w_r_v, X_r_v)
-			}
-			if (!success){
-				fallback_success = FALSE
-				if (has_pairs){
-					fallback_success = private$try_pairs_only(estimate_only, yT_v, n_k_v, X_diff_v)
-				}
-				if (!fallback_success && has_reservoir){
-					fallback_success = private$try_reservoir_only(estimate_only, y_r_v, w_r_v, X_r_v)
-				}
-				if (!fallback_success){
-					private$set_failed_combined_cache()
-				} else {
-					private$clear_nonestimable_state()
-				}
+			# v1.1.0-TODO-321: with both pairs and reservoir the model is the combined likelihood. When that fit
+			# fails the estimate is nonestimable; it is no longer refit on only the pairs or only the reservoir
+			# (a smaller model that silently dropped data). The pairs-only and reservoir-only fits remain the
+			# model itself when the other half is absent.
+			success = if (has_pairs && has_reservoir) {
+				private$try_combined_fit(estimate_only, yT_v, n_k_v, X_diff_v, y_r_v, w_r_v, X_r_v)
+			} else if (has_pairs) {
+				private$try_pairs_only(estimate_only, yT_v, n_k_v, X_diff_v)
 			} else {
+				private$try_reservoir_only(estimate_only, y_r_v, w_r_v, X_r_v)
+			}
+			if (success) {
 				private$clear_nonestimable_state()
+			} else if (has_pairs && has_reservoir) {
+				private$cached_values$beta_hat_T = NA_real_
+				private$cached_values$s_beta_hat_T = NA_real_
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_cpoisson_onelik_combined_fit_failed")
+			} else {
+				private$set_failed_combined_cache()
 			}
 			if (!estimate_only) {
 				.inflate_kk_onelik_standard_error_with_jackknife(private, self)

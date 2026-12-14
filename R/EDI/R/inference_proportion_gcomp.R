@@ -832,22 +832,8 @@ InferencePropGCompMeanDiff = define_inference_class(
 		},
 		shared = function(estimate_only = FALSE){
 			if (!is.null(private$cached_values$md) && (estimate_only || !is.null(private$cached_values$summary_table))) return(invisible(NULL))
-			if (estimate_only && isFALSE(private$harden)) {
-				X = private$build_design_matrix()
-				b = glm.fit(x = X, y = as.numeric(private$y), family = quasibinomial())$coefficients
-				if (length(b) >= 2L && all(is.finite(b))) {
-					eta_base = drop(X %*% b) - X[, 2L] * b[2L]
-					mean1 = mean(plogis(eta_base + b[2L]))
-					mean0 = mean(plogis(eta_base))
-					private$gcomp_design_colnames = setdiff(colnames(X), c("(Intercept)", "treatment"))
-					private$gcomp_design_j_treat = 2L
-					private$cached_values$mean1 = mean1
-					private$cached_values$mean0 = mean0
-					private$cached_values$md = as.numeric(mean1 - mean0)
-					private$cached_values$se_md = NA_real_
-					return(invisible(NULL))
-				}
-			}
+			# v1.1.0-TODO-321: the harden = FALSE estimate-only shortcut through stats::glm.fit() is gone; every
+			# mode fits the working model with the C++ kernel below.
 			X_full = private$build_named_design_matrix()
 			fit = private$fit_fractional_logit_with_sandwich(X_full, estimate_only = estimate_only)
 			effects = if (!is.null(fit)) private$compute_standardized_effects(fit) else NULL

@@ -33,12 +33,14 @@ the caller workflow). apply() puts every proposal whose old code occurs exactly 
 tree, so the framework opens a draft PR (spec `pr_draft`), and writes followup/proposals.json
 (uploaded as the `audit-compiled-code-followup` artifact). The verify jobs then build the run's
 commit and, separately, the commit plus each proposal; run the tests related to the changed file
-on each proposal's build; check that the proposal's bench code (written by the agent) gives the
-same results under the D2 closed-form tier; and time it in ABBA blocks against the unchanged
-build. Proposals that fail, change results, or are not clearly faster are dropped; the PR branch
-is rebuilt with the kept ones and marked ready, or the PR is closed when none is kept (the next
-run's harvest then records them as rejected, so they are not proposed again). Detector findings
-are listed once and again only when they change.
+on each proposal's build and the union of those tests on the base build (a test that also fails
+on base is not counted); check that the proposal's bench code (written by the agent) gives the
+same results under the D2 closed-form tier; time it in ABBA blocks against the unchanged build;
+and rerun the disassembly detectors on the changed function in both builds, so the report says
+whether the finding is gone (reported, not a gate). Proposals that fail, change results, or are
+not clearly faster are dropped; the PR branch is rebuilt with the kept ones and marked ready, or
+the PR is closed when none is kept (the next run's harvest then records them as rejected, so they
+are not proposed again). Detector findings are listed once and again only when they change.
 """
 import concurrent.futures as cf
 import glob
@@ -84,7 +86,7 @@ PROFILE_RUNS = [
     ("procedures", None, None, 600),
 ]
 HOT_SHARE = 0.90
-MAX_HOT = 20
+MAX_HOT = 30            # owner 2026-12-14 (was 20, which stopped the profile near 82%)
 MIN_SAMPLES = 20
 LIBRARY_PREFIXES = ("Eigen::", "std::", "Rcpp::", "__gnu_cxx::", "tinyformat::", "boost::")
 WORK_SUB = "compiled_code"
@@ -184,6 +186,9 @@ def in_loop(addr, ranges):
 
 ALLOC = re.compile(r"^(_Znwm|_Znam|_ZnwmSt11align_val_t|_ZnamSt11align_val_t|malloc|calloc|realloc|"
                    r"posix_memalign|aligned_alloc|R_alloc|Rf_allocVector\w*)(@plt)?$")
+# R_ToplevelExec is EDI's own interrupt check (edi_check_R_user_interrupt_every() in
+# _helper_functions_core.h, every 16th iteration by design): not a finding (owner, 2026-12-14).
+RAPI_EXEMPT = ("R_ToplevelExec",)
 RAPI = re.compile(r"^(Rf_\w+|R_CheckUserInterrupt|R_\w+|Rcpp\w*|_ZN4Rcpp\w*)(@plt)?$")
 ASSERT = re.compile(r"^(__assert_fail|__assert_perror_fail|_ZN5Eigen\w*assert\w*)(@plt)?$")
 LIBM = re.compile(r"^(__)?(exp|exp2|expm1|log|log2|log10|log1p|pow|sqrt|cbrt|lgamma|tgamma|lgamma_r|erf|erfc|"
@@ -220,7 +225,7 @@ def detect(insns):
                 hit("assert_reachable_in_loop", s)
             elif LIBM.match(s):
                 hit("libm_in_loop", s)
-            elif RAPI.match(s):
+            elif RAPI.match(s) and re.sub(r"@plt$", "", s) not in RAPI_EXEMPT:
                 hit("r_api_in_loop", s)
         elif m.startswith("j") and i["target"] is not None and i["target"] in by_addr:
             # a branch out of the loop to a block that calls __assert_fail within a few instructions
@@ -344,10 +349,15 @@ def demangle(names):
     return {n: n for n in names}
 
 
+ANON = "(anonymous namespace)"
+
+
 def short_name(demangled):
-    """`ret ns::f(args) const` -> `ns::f`; keeps templates' outer name."""
-    s = demangled
-    depth, cut = 0, None
+    """`ret ns::f(args) const` -> `ns::f`; keeps templates' outer name. `(anonymous namespace)`
+    and `operator()` are kept whole: cutting at their parenthesis gave an empty name (two hot
+    functions of fast_coxph_regression.cpp then shared one unit) or a bare `operator`."""
+    s = demangled.replace(ANON, "\x01").replace("operator()", "operator\x02")
+    depth, cut, space = 0, None, None
     for k, c in enumerate(s):
         if c == "<":
             depth += 1
@@ -356,8 +366,29 @@ def short_name(demangled):
         elif c == "(" and depth == 0:
             cut = k
             break
+        elif c == " " and depth == 0:
+            space = k          # the last top-level space before the name ends the return type
     head = s[:cut] if cut is not None else s
-    return head.strip()
+    if space is not None and space < len(head):
+        head = head[space + 1:]
+    return head.strip().replace("\x01", ANON).replace("\x02", "()")
+
+
+# libm calls in loops are the math of a likelihood: kept in the detector output as context for the
+# agent, but on its own it is not a finding: no Claude unit and no decision (owner, 2026-12-14).
+CONTEXT_ONLY = ("libm_in_loop",)
+
+
+def actionable(detectors):
+    """True when a function has a detector finding besides the context-only ones."""
+    return any(v for k, v in (detectors or {}).items() if k not in CONTEXT_ONLY)
+
+
+def is_library(demangled):
+    """Eigen, std, Rcpp and other library code: counted in the profile, never audited (owner,
+    2026-12-14: Eigen code is not audited). By the short name, so a template function whose
+    demangled name starts with its return type (`void Eigen::internal::...`) is caught."""
+    return short_name(demangled).startswith(LIBRARY_PREFIXES)
 
 
 def unit_id(source_rel, demangled):
@@ -497,9 +528,10 @@ def stage12(ctx):
         return res
     names = demangle(list(samples))
     total = sum(samples.values())
-    lib_n = sum(n for s, n in samples.items() if names.get(s, s).startswith(LIBRARY_PREFIXES))
+    is_lib = lambda s: is_library(names.get(s, s))
+    lib_n = sum(n for s, n in samples.items() if is_lib(s))
     res["library_share"] = round(100.0 * lib_n / total, 1)
-    own = {s: n for s, n in samples.items() if not names.get(s, s).startswith(LIBRARY_PREFIXES)}
+    own = {s: n for s, n in samples.items() if not is_lib(s)}
     hot = hot_set(own)       # the top 90% of the samples in EDI's own functions
     for h in hot:            # shares reported relative to all EDI.so samples
         h["share"] = round(100.0 * h["samples"] / total, 2)
@@ -517,6 +549,9 @@ def stage12(ctx):
         source_rel = f"R/EDI/src/{cpp.name}"
         if f and Path(f).name != cpp.name and Path(f).suffix in (".h", ".hpp"):
             source_rel = f"R/EDI/src/{Path(f).name}"
+        if not ctx.path(source_rel).is_file():
+            # e.g. Eigen's AssignEvaluator.h or Householder.h, inlined into an EDI object
+            return {**h, "function": dm, "skip": f"{Path(source_rel).name} is not a file under R/EDI/src"}
         src_lines = (ctx.read(source_rel) or "").splitlines()
         start = line or 1
         if not line:
@@ -594,8 +629,10 @@ def units(ctx):
     pending = {h.get("unit") for h in ctx.notes.findings() if h.get("status") == "proposed"}
     out = {}
     for h in res["hot"]:
-        if h.get("skip") or not h.get("asm_hash") or not h.get("detectors"):
+        if h.get("skip") or not h.get("asm_hash") or not actionable(h.get("detectors")):
             continue
+        if is_library(h["function"]) or not ctx.path(h["source_file"]).is_file():
+            continue          # library code (Eigen, std, Rcpp): never audited
         uid = unit_id(h["source_file"], h["function"])
         if uid in pending:
             continue
@@ -654,6 +691,10 @@ def apply(ctx, results, mech):
             marker = applied_marker(old, new, text)
             h = hot_by_unit.get(f.get("unit"), {})
             followup.append({"id": pid, "unit": f.get("unit"), "function": h.get("function", f.get("unit")),
+                             # for the verify jobs' assembly and compiler-remark rechecks
+                             "symbol": h.get("symbol"), "object": h.get("object"),
+                             "source_file": h.get("source_file"), "start_line": h.get("start_line"),
+                             "end_line": h.get("end_line"),
                              "share": h.get("share"), "file": rel, "old_code": old, "new_code": new,
                              "bench_code": f.get("bench_code", ""),
                              **{k: f.get(k, "") for k in ("text", "removes", "expected_effect", "risk_to_results")}})
@@ -671,7 +712,7 @@ def apply(ctx, results, mech):
     # 2026-11-19), keyed on the function, so it reaches the audit-decisions issue and stays until the
     # detectors no longer fire, an open release TODO cites its id, or DISMISSED_DECISIONS.md lists it.
     for h in res.get("hot", []):
-        if h.get("skip") or not h.get("detectors"):
+        if h.get("skip") or not actionable(h.get("detectors")) or is_library(h.get("function", "")):
             continue
         uid = unit_id(h["source_file"], h["function"])
         if uid in proposals_for:
@@ -685,7 +726,7 @@ def apply(ctx, results, mech):
     hot = res.get("hot", [])
     summary = (f"{len(hot)} hot function(s) cover {round(sum(h['share'] for h in hot), 1)}% of the EDI.so "
                f"samples ({res.get('library_share', 0)}% more is Eigen/std/Rcpp template code, not audited); "
-               f"{sum(1 for h in hot if h.get('detectors'))} have detector findings; {n_prop} proposal(s). "
+               f"{sum(1 for h in hot if actionable(h.get('detectors')))} have detector findings (libm calls alone do not count); {n_prop} proposal(s). "
                f"{len(followup)} applied to this draft PR for the benchmark check, which drops the ones that "
                "are not clearly faster or change results, then marks the PR ready (or closes it).")
     if res.get("notes"):

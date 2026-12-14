@@ -5,8 +5,8 @@
 #' responses: the difference in Kaplan-Meier \strong{median} survival times
 #' between the treated and control arms, \eqn{d = \hat m_T - \hat m_C}. The
 #' confidence interval combines each arm's own Brookmeyer-Crowley confidence
-#' interval \eqn{[l_i, u_i]} for its median (via \code{survival::survfit}'s
-#' default log-transformed interval) by the method of variance estimates
+#' interval \eqn{[l_i, u_i]} for its median (the log-transformed interval,
+#' \code{survival::survfit}'s default, computed natively) by the method of variance estimates
 #' recovery (MOVER; Zou and Donner, 2008), keeping each side's half-width
 #' separately because a median's interval is often lopsided (a flat
 #' Kaplan-Meier curve near 0.5 with few events gives a long upper tail):
@@ -38,7 +38,7 @@
 #' \code{edi_wald()} for a p-value dual to its interval at every level
 #' For
 #' \strong{left- or interval-censored} data, the point estimate instead comes
-#' from a Turnbull NPMLE median contrast (\code{interval::icfit()}, via
+#' from a Turnbull NPMLE median contrast (EDI's native port of \code{interval::icfit()}, via
 #' \code{turnbull_npmle_stat_diff()}; exact events are folded in as degenerate
 #' intervals \eqn{[y, y]} rather than dropped, and unusable rows are excluded
 #' with a warning), which has no closed-form standard error —
@@ -49,7 +49,7 @@
 #' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
 #' \code{$compute_ci()}, \code{$compute_pval()} and
 #' \code{$compute_se()}) stops
-#' with an error on left- or interval-censored data, because \code{interval::icfit()} has no weights argument; use the
+#' with an error on left- or interval-censored data, because the Turnbull NPMLE re-estimate under bootstrap weights is not enabled; use the
 #' nonparametric bootstrap there instead. On right-censored data it is
 #' unaffected.
 #' Randomization confidence intervals are not supported (the median
@@ -159,8 +159,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
 					"Bayesian bootstrap is not yet supported for left-/interval-censored survival data ",
-					"(interval::icfit() has no weights argument, so weighted_survival_stat_diff() cannot ",
-					"be generalized to this case)."
+					"(the Turnbull NPMLE re-estimate under bootstrap weights is not enabled for this class)."
 				)
 			}
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
@@ -178,10 +177,11 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (identical(test, "log_rank")) {
 				edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
 				if (isTRUE(private$has_general_censoring)) {
-					edi_unified_refuse_one_sided(self, "asymp", "the log-rank test of InferenceSurvivalKMDiff needs right-censored data (survival::survdiff())")
+					edi_unified_refuse_one_sided(self, "asymp", "the log-rank test of InferenceSurvivalKMDiff needs right-censored data")
 				}
-				sd = survival::survdiff(survival::Surv(private$y, private$dead) ~ private$w)
-				v = if (is.matrix(sd$var)) sd$var[2L, 2L] else NA_real_
+				# Native two-arm log-rank (survdiff()'s O, E and hypergeometric V; see edi_survdiff_two_group()).
+				sd = edi_survdiff_two_group(private$y, private$dead, private$w, rho = 0)
+				v = sd$var[2L, 2L]
 				# E - O of the treatment arm: positive when the treated survive longer, the sign of the median difference.
 				out = edi_unified_score_pval(sd$exp[2L] - sd$obs[2L], v, alternative)
 				if (is.null(out)) return(list(value = NA_real_, statistic = NULL))
@@ -339,15 +339,14 @@ InferenceSurvivalKMDiff = define_inference_class(
 
 			if (isTRUE(private$has_general_censoring)) {
 				# Turnbull-NPMLE median contrast (TODO-8,
-				# interval_censored_survival_response.md) via interval::icfit()
-				# -- see helper_inference_survival_turnbull.R for the
+				# interval_censored_survival_response.md) via EDI's native Turnbull NPMLE
+				# (port of interval::icfit(), v1.2.0-TODO-282) -- see helper_inference_survival_turnbull.R for the
 				# interval-identifiability convention. No analytic SE exists for
-				# this derived quantity (icfit() gives no closed-form variance
+				# this derived quantity (the NPMLE gives no closed-form variance
 				# for a median contrast), so s_beta_hat_T is left NA here --
 				# compute_asymp_confidence_interval()/compute_asymp_two_sided_pval()
 				# return the nonparametric bootstrap on this path, the variance
 				# strategy TODO-8 asks for (explicitly since v1.0.6-TODO-225).
-				assert_interval_installed(class(self)[1L])
 				private$cached_values$beta_hat_T = turnbull_npmle_stat_diff(private$y_L, private$y_R, private$w, "median", y = private$y)
 				private$cached_values$s_beta_hat_T = NA_real_
 				# v1.0.6-TODO-96: this branch returned before the not-reached warning below.
@@ -365,51 +364,18 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (!is.finite(private$cached_values$beta_hat_T)) private$warn_km_median_not_reached_once()
 			if (estimate_only) return(invisible(NULL))
 
-			# Variance components via survfit (Brookmeyer-Crowley back-calculation)
-			y    = private$y
-			dead = private$dead
-			w    = private$w
+			# Variance components: each arm's Kaplan-Meier median and Brookmeyer-Crowley
+			# limits (log band, survfit()'s default), computed natively with
+			# quantile.survfit()'s conventions (km_median_bc_arms()).
 			alpha = 0.05 # standard anchor for SE back-calculation
-
-			# Use a single grouped survfit call to match canonical R performance path
-			fit = tryCatch(survival::survfit(survival::Surv(y, dead) ~ w, conf.int = 1 - alpha), error = function(e) NULL)
-
-			if (is.null(fit)){
+			arms_95 = private$km_median_bc_arms(alpha)
+			if (is.null(arms_95) || !all(is.finite(arms_95))) {
 				private$cached_values$s_beta_hat_T = NA_real_
 				return(invisible(NULL))
 			}
-
-			q = stats::quantile(fit, 0.5)
-			strata_names = rownames(q$lower)
-
-			# Extract bounds for treatment (w=1) and control (w=0)
-			idx_T = which(strata_names == "w=1")
-			idx_C = which(strata_names == "w=0")
-
-			if (length(idx_T) != 1L || length(idx_C) != 1L) {
-				private$cached_values$s_beta_hat_T = NA_real_
-				return(invisible(NULL))
-			}
-
-			lo_T = as.numeric(q$lower[idx_T, 1])
-			hi_T = as.numeric(q$upper[idx_T, 1])
-			lo_C = as.numeric(q$lower[idx_C, 1])
-			hi_C = as.numeric(q$upper[idx_C, 1])
-
-			if (!is.finite(lo_T) || !is.finite(hi_T) || !is.finite(lo_C) || !is.finite(hi_C)){
-				private$cached_values$s_beta_hat_T = NA_real_
-				return(invisible(NULL))
-			}
-
+			lo_T = arms_95[["l_T"]]; hi_T = arms_95[["u_T"]]
+			lo_C = arms_95[["l_C"]]; hi_C = arms_95[["u_C"]]
 			z = stats::qnorm(1 - alpha / 2)
-			arms_95 = c(
-				m_T = as.numeric(q$quantile[idx_T, 1]), l_T = lo_T, u_T = hi_T,
-				m_C = as.numeric(q$quantile[idx_C, 1]), l_C = lo_C, u_C = hi_C
-			)
-			if (!all(is.finite(arms_95))) {
-				private$cached_values$s_beta_hat_T = NA_real_
-				return(invisible(NULL))
-			}
 			private$cached_values$km_median_arms_95 = arms_95
 			# Symmetric summary SE (average of each arm's two half-widths). It is not
 			# what the CI or p-value use (they keep each side's half-width, see
@@ -444,8 +410,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 				idx = which(private$w == w_val & is.finite(private$y))
 				if (!length(idx)) return(paste0("the ", label, " arm has no subjects with a usable response"))
 				dead = private$dead[idx]
-				fit = tryCatch(survival::survfit(survival::Surv(private$y[idx], dead) ~ 1), error = function(e) NULL)
-				min_surv = if (is.null(fit) || !length(fit$surv)) 1 else min(fit$surv)
+				min_surv = km_weighted_stat_cpp(as.numeric(private$y[idx]), as.integer(dead), NULL, "min_surv")
 				if (min_surv <= 0.5) return(NULL)
 				paste0(
 					"the ", label, " arm's Kaplan-Meier curve never falls to 0.5 (lowest survival ",
@@ -470,34 +435,29 @@ InferenceSurvivalKMDiff = define_inference_class(
 			invisible(TRUE)
 		},
 		# Each arm's Kaplan-Meier median and its Brookmeyer-Crowley bounds at level
-		# 1 - alpha (named m_T, l_T, u_T, m_C, l_C, u_C), or NULL when survfit fails
+		# 1 - alpha (named m_T, l_T, u_T, m_C, l_C, u_C), or NULL when an arm is empty
 		# or a bound is non-finite at that level. alpha = 0.05 reuses shared()'s fit.
 		km_median_arm_bounds = function(alpha){
 			if (isTRUE(all.equal(alpha, 0.05))) return(private$cached_values$km_median_arms_95)
 			key = format(alpha, digits = 15L)
 			memo = private$cached_values$km_median_arms_by_alpha %||% list()
 			if (!is.null(memo[[key]])) return(if (isFALSE(memo[[key]])) NULL else memo[[key]])
-			y = private$y
-			dead = private$dead
-			w = private$w
-			fit = tryCatch(survival::survfit(survival::Surv(y, dead) ~ w, conf.int = 1 - alpha), error = function(e) NULL)
-			out = NULL
-			if (!is.null(fit)) {
-				q = stats::quantile(fit, 0.5)
-				strata = rownames(q$lower)
-				idx_T = which(strata == "w=1")
-				idx_C = which(strata == "w=0")
-				if (length(idx_T) == 1L && length(idx_C) == 1L) {
-					out = c(
-						m_T = as.numeric(q$quantile[idx_T, 1]), l_T = as.numeric(q$lower[idx_T, 1]), u_T = as.numeric(q$upper[idx_T, 1]),
-						m_C = as.numeric(q$quantile[idx_C, 1]), l_C = as.numeric(q$lower[idx_C, 1]), u_C = as.numeric(q$upper[idx_C, 1])
-					)
-					if (!all(is.finite(out))) out = NULL
-				}
-			}
+			out = private$km_median_bc_arms(alpha)
+			if (!is.null(out) && !all(is.finite(out))) out = NULL
 			memo[[key]] = if (is.null(out)) FALSE else out
 			private$cached_values$km_median_arms_by_alpha = memo
 			out
+		},
+		# Each arm's Kaplan-Meier median and Brookmeyer-Crowley limits at level 1 - alpha
+		# (named m_T, l_T, u_T, m_C, l_C, u_C; NA where not reached or the arm is empty),
+		# natively (km_median_ci_by_arm_cpp(), survival_km.h). Same values as
+		# quantile(survfit(Surv(y, dead) ~ w, conf.int = 1 - alpha), 0.5) (golden test:
+		# test-native-kaplan-meier-survfit-golden.R). Rows with a missing y, dead or w are
+		# dropped, as survfit()'s model frame does.
+		km_median_bc_arms = function(alpha){
+			keep = !is.na(private$y) & !is.na(private$dead) & !is.na(private$w)
+			km_median_ci_by_arm_cpp(as.numeric(private$y[keep]), as.integer(private$dead[keep]),
+				as.integer(private$w[keep]), 1 - alpha)
 		},
 		# MOVER (Zou and Donner 2008) half-widths for m_T - m_C from each arm's own
 		# asymmetric median CI: the lower side combines the treated arm's lower
@@ -519,26 +479,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (requested_stat == "median") {
 				return(private$weighted_km_median(y, dead, row_weights))
 			}
-			fit = tryCatch(
-				survival::survfit(
-					survival::Surv(y, dead) ~ 1,
-					weights = row_weights
-				),
-				error = function(e) NULL
-			)
-			if (is.null(fit)) return(NA_real_)
-			tau = max(y)
-			times = c(0, fit$time)
-			surv_vals = c(1, fit$surv)
-			if (!length(times) || !length(surv_vals)) return(NA_real_)
-			area = 0
-			for (i in seq_len(length(times) - 1L)) {
-				area = area + surv_vals[i] * (times[i + 1L] - times[i])
-			}
-			if (length(times) >= 1L) {
-				area = area + surv_vals[length(surv_vals)] * (tau - times[length(times)])
-			}
-			as.numeric(area)
+			# Area under the weighted KM curve on [0, max(y)] (native, survival_km.h).
+			km_weighted_stat_cpp(as.numeric(y), as.integer(dead), row_weights, "restricted_mean", max(y))
 		},
 		weighted_survival_stat_diff = function(row_weights, requested_stat = c("median", "restricted_mean")){
 			requested_stat = match.arg(requested_stat)
@@ -554,44 +496,12 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (!is.finite(stat_t) || !is.finite(stat_c)) return(NA_real_)
 			as.numeric(stat_t - stat_c)
 		},
+		# Weighted Kaplan-Meier median with quantile(survfit(weights =), 0.5)'s conventions
+		# (native, survival_km.h): the first time S(t) <= 0.5 (within sqrt(eps)); the midpoint
+		# of the stretch when S sits at 0.5, ending at the next event time or, when none
+		# follows, at the last observed time. NA when the curve never reaches 0.5.
 		weighted_km_median = function(y, dead, row_weights){
-			ord = order(y)
-			y = as.numeric(y[ord])
-			dead = as.integer(dead[ord])
-			row_weights = as.numeric(row_weights[ord])
-			survival_prob = 1.0
-			unique_times = 0
-			survival_probs = 1
-			i = 1L
-			n = length(y)
-			while (i <= n) {
-				current_time = y[i]
-				j = i
-				event_weight = 0
-				at_risk_weight = sum(row_weights[i:n])
-				while (j <= n && y[j] == current_time) {
-					if (dead[j] == 1L) {
-						event_weight = event_weight + row_weights[j]
-					}
-					j = j + 1L
-				}
-				if (event_weight > 0 && at_risk_weight > 0) {
-					survival_prob = survival_prob * (1 - event_weight / at_risk_weight)
-					unique_times = c(unique_times, current_time)
-					survival_probs = c(survival_probs, survival_prob)
-				}
-				i = j
-			}
-			tol = sqrt(.Machine$double.eps)
-			for (k in seq_along(survival_probs)) {
-				if (survival_probs[k] <= 0.5) {
-					if (abs(survival_probs[k] - 0.5) < tol && k < length(unique_times)) {
-						return(as.numeric(0.5 * (unique_times[k] + unique_times[k + 1L])))
-					}
-					return(as.numeric(unique_times[k]))
-				}
-			}
-			NA_real_
+			km_weighted_stat_cpp(as.numeric(y), as.integer(dead), as.numeric(row_weights), "median")
 		},
 		# @description Uses the shared randomization two-sided p-value contract; see
 		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
@@ -662,7 +572,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
 					class(self)[1L], ": the Bayesian bootstrap is not supported for left-/interval-censored survival data ",
-					"(interval::icfit() has no weights argument). Use compute_pval(procedure = edi_bootstrap()) instead."
+					"(the Turnbull NPMLE re-estimate under bootstrap weights is not enabled for this class). Use compute_pval(procedure = edi_bootstrap()) instead."
 				)
 			}
 			private$bayesian_boot_compute_two_sided_pval(
@@ -681,8 +591,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 		# median survival times (treatment minus control).
 		#
 		# The Brookmeyer-Crowley confidence interval \eqn{[l_i, u_i]} at level
-		# \code{1 - alpha} is obtained for each group's median separately via
-		# \code{survival::survfit} (log-transformed, survfit's default). The two
+		# \code{1 - alpha} is obtained for each group's median separately (log-transformed
+		# band, survival::survfit's default; computed natively with its conventions). The two
 		# groups are independent by design, and the intervals are combined by MOVER
 		# (Zou and Donner, 2008), which keeps each side's half-width rather than
 		# forcing a symmetric interval:
@@ -806,13 +716,19 @@ InferenceSurvivalKMDiff = define_inference_class(
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
 					"The log-rank p-value convenience method is not supported for left-/interval-censored ",
-					"survival data on InferenceSurvivalKMDiff (survival::survdiff() assumes ordinary ",
+					"survival data on InferenceSurvivalKMDiff (the log-rank test here assumes ordinary ",
 					"right-censoring); use InferenceSurvivalLogRank instead, which dispatches through ",
-					"interval::ictest() for this case."
+					"an interval-censored score test (Fay and Shaw 2010) for this case."
 				)
 			}
-			survival_obj = survival::Surv(private$y, private$dead)
-			surv_diff = survival::survdiff(survival_obj ~ private$w)
+			# Native two-arm log-rank test with survdiff()'s conventions (p = 1 when only one arm
+			# has expected events). Where survdiff() stopped (zero variance with both arms
+			# expecting events) or gave NaN (no events at all) the p-value is NA with a reason.
+			surv_diff = edi_survdiff_two_group(private$y, private$dead, private$w, rho = 0)
+			if (!is.finite(surv_diff$pvalue)) {
+				return(edi_rank_test_unavailable_na(self, private,
+					reason = if (isTRUE(surv_diff$singular)) "log_rank_null_variance_zero" else "log_rank_no_events"))
+			}
 			surv_diff$pvalue
 		},
 		# @description Uses the shared randomization confidence-interval contract; see

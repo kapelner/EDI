@@ -121,6 +121,12 @@ class Parsers(unittest.TestCase):
         self.assertEqual(d["libm_in_loop"], {"exp@plt": 1, "log": 1})          # PLT and GOT call forms
         self.assertEqual(d["indirect_call_in_loop"], {"call *%rax": 1})
         self.assertEqual(d["r_api_in_loop"], {"R_CheckUserInterrupt@plt": 1})
+        # R_ToplevelExec is EDI's own interrupt check: not reported (owner 2026-12-14)
+        swapped = cc.parse_objdump(OBJDUMP.replace("R_CheckUserInterrupt", "R_ToplevelExec"))
+        self.assertNotIn("r_api_in_loop", cc.detect(swapped))
+        self.assertFalse(cc.actionable({"libm_in_loop": {"exp@plt": 4}}))
+        self.assertTrue(cc.actionable({"libm_in_loop": {"exp@plt": 4}, "allocation_in_loop": {"malloc@plt": 1}}))
+        self.assertFalse(cc.actionable({"r_api_in_loop": {}}))
         self.assertEqual(d["assert_reachable_in_loop"], {"__assert_fail@plt": 1})  # via the jne to 1300
         self.assertNotIn("free@plt", json.dumps(d))                             # after the loop
 
@@ -163,7 +169,25 @@ class Parsers(unittest.TestCase):
     def test_brace_end_and_names(self):
         self.assertEqual(cc.brace_end(SRC.splitlines(), 4), 11)     # the "}" in a string does not count
         self.assertEqual(cc.short_name("double ns::work<std::vector<int> >(const double*, int) const"),
-                         "double ns::work<std::vector<int> >")
+                         "ns::work<std::vector<int> >")
+        # run 46159677888: anonymous-namespace functions got an empty name, so two Cox functions
+        # shared the unit "fast_coxph_regression.cpp::"; operator() was cut to "operator"
+        self.assertEqual(cc.short_name("(anonymous namespace)::compute_cox_neg_ll_only((anonymous namespace)::CoxData "
+                                       "const&) [clone .isra.0]"), "(anonymous namespace)::compute_cox_neg_ll_only")
+        self.assertEqual(cc.short_name("(anonymous namespace)::BetaRegression::operator()(Eigen::Matrix<double, -1, 1, "
+                                       "0, -1, 1> const&)"), "(anonymous namespace)::BetaRegression::operator()")
+        self.assertEqual(cc.short_name("edi_ordinal::FixedOrdinalRegression::operator()(int) const"),
+                         "edi_ordinal::FixedOrdinalRegression::operator()")
+        self.assertNotEqual(cc.unit_id("R/EDI/src/c.cpp", "(anonymous namespace)::a(int)"),
+                            cc.unit_id("R/EDI/src/c.cpp", "(anonymous namespace)::b(int)"))
+        # Eigen code is never audited (owner 2026-12-14); EDI templates instantiated on Eigen types are
+        self.assertTrue(cc.is_library("void Eigen::internal::call_dense_assignment_loop<Eigen::Matrix<double, -1, 1> >(A&)"))
+        self.assertTrue(cc.is_library("Eigen::MatrixBase<X>::makeHouseholder<Y>(Z&) const"))
+        self.assertFalse(cc.is_library("void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1> >(A&)"))
+        self.assertFalse(cc.is_library("(anonymous namespace)::NBLogLik::operator()(Eigen::Matrix<double, -1, 1> const&)"))
+        # a template function's return type no longer hides that it is Eigen's
+        self.assertTrue(cc.short_name("void Eigen::internal::call_dense_assignment_loop<Eigen::Matrix<double, -1, 1> "
+                                      ">(A&)").startswith(cc.LIBRARY_PREFIXES))
         long = "R/EDI/src/x.cpp::" + "a" * 300
         self.assertLessEqual(len(cc.unit_id("R/EDI/src/x.cpp", "a" * 300 + "(int)")), 160)
         self.assertNotEqual(cc.unit_id("R/EDI/src/x.cpp", "a" * 300 + "b(int)"),
@@ -173,7 +197,8 @@ class Parsers(unittest.TestCase):
 HOT = {"hot": [
     {"symbol": "_Z4workPKdii", "samples": 32, "share": 58.2, "function": "work(double const*, int, int)",
      "source_file": "R/EDI/src/fast_work.cpp", "start_line": 4, "end_line": 11, "object": "fast_work.o",
-     "n_instructions": 21, "n_loops": 2, "asm_hash": "abc", "detectors": {"libm_in_loop": {"exp@plt": 1}},
+     "n_instructions": 21, "n_loops": 2, "asm_hash": "abc",
+     "detectors": {"libm_in_loop": {"exp@plt": 1}, "loop_not_vectorized": {"compiler remarks": 1}},
      "vec_missed": ["fast_work.cpp:6: missed: couldn't vectorize loop"], "inline_missed": [],
      "loop_disassembly": ["11f0: movsd 0x0(%r13),%xmm1"], "compiler": "g++ 14"},
     {"symbol": "_Z5cleanv", "samples": 10, "share": 18.0, "function": "clean()",
@@ -181,6 +206,11 @@ HOT = {"hot": [
      "n_instructions": 5, "n_loops": 0, "asm_hash": "def", "detectors": {}, "vec_missed": [],
      "inline_missed": [], "loop_disassembly": [], "compiler": "g++ 14"},
     {"symbol": "_Z4lostv", "samples": 5, "share": 9.0, "function": "lost()", "skip": "no object file"},
+    # libm calls alone: context, not a finding (owner 2026-12-14)
+    {"symbol": "_Z3likv", "samples": 4, "share": 7.0, "function": "lik()",
+     "source_file": "R/EDI/src/fast_work.cpp", "start_line": 20, "end_line": 30, "object": "fast_work.o",
+     "n_instructions": 9, "n_loops": 1, "asm_hash": "ghi", "detectors": {"libm_in_loop": {"log@plt": 3}},
+     "vec_missed": [], "inline_missed": [], "loop_disassembly": [], "compiler": "g++ 14"},
 ], "notes": ["models --families=continuous --shard=1/2: 40 EDI.so samples"], "errors": [], "library_share": 12.5}
 
 
@@ -205,7 +235,7 @@ class Stages(unittest.TestCase):
 
     def test_units_only_flagged_and_never_rotated(self):
         u = cc.units(self.ctx)
-        self.assertEqual(list(u), ["R/EDI/src/fast_work.cpp::work"])
+        self.assertEqual(list(u), ["R/EDI/src/fast_work.cpp::work"])     # lik(): libm calls alone
         self.assertEqual(u["R/EDI/src/fast_work.cpp::work"]["hash"], "abc")
         manifest = {"units": {"R/EDI/src/fast_work.cpp::work": {"hash": "abc"}}}
         for w in range(12):   # an unchanged assembly is never re-read
@@ -224,7 +254,7 @@ class Stages(unittest.TestCase):
             cc.stage12 = lambda ctx: HOT
             out = cc.mechanical(self.ctx)
             self.assertEqual(sorted(f["unit"] for f in out if f["kind"] == "became_hot"),
-                             ["lost()", "work(double const*, int, int)"])
+                             ["lik()", "lost()", "work(double const*, int, int)"])
             self.assertIn("work(double const*, int, int)",
                           json.loads((self.notes.dir / "profile.json").read_text())["shares"])
         finally:
@@ -256,6 +286,7 @@ class Stages(unittest.TestCase):
         self.assertEqual([x["id"] for x in fu], ["p1"])
         self.assertEqual(fu[0]["old_code"], "s += std::exp(x[i]);")
         self.assertIn("bench_run", fu[0]["bench_code"])
+        self.assertEqual(fu[0]["symbol"], "_Z4workPKdii")   # the verify jobs' assembly check needs it
         self.assertTrue(cc.SPEC["pr_draft"])
 
     def test_unit_with_a_pending_proposal_is_not_reread(self):
@@ -274,7 +305,8 @@ class Stages(unittest.TestCase):
         self.assertEqual(parts["info"], [])
         self.assertEqual(len(parts["human"]), 1)                   # a decision: citable, dismissable
         d = parts["human"][0]
-        self.assertIn("Detector findings in `work`", d["text"])
+        self.assertIn("Detector findings in `work`", d["text"])          # none for lik(): libm alone
+        self.assertIn("libm_in_loop", d["text"])                          # still listed as context
         self.assertEqual((d["unit"], d["key"]), ("R/EDI/src/fast_work.cpp::work", "detectors"))
         self.assertEqual(len(cc.apply(self.ctx, [], [])["human"]), 1)  # unchanged: still listed
         self.assertIn("became_hot", cc.SPEC["mechanical_sticky_kinds"])

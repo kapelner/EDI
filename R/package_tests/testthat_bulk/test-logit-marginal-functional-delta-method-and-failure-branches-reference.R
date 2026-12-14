@@ -43,6 +43,7 @@ test_that("marginal functional: RD is mu1 - mu0, RR is log(mu1 / mu0), averaged 
 })
 
 test_that("marginal RD / log RR estimates and delta-method SEs match glm() and a hand-rolled gradient", {
+	skip_if_not_installed("numDeriv")
 	for (est in c("marginal_mean_diff", "marginal_ratio")) {
 		f <- lg_fx()
 		edi_test_set_estimand(f$inf, est)

@@ -2,7 +2,7 @@
 # called at the top of every public Bayesian-bootstrap entry point. Every class
 # that accepts general censoring (KMDiff, RestrictedMeanDiff, GehanWilcox,
 # LogRank, WeibullRegr) fits that case with a routine that takes no case weights
-# (interval::icfit(), the interval-censored score tests, survreg's interval
+# (the Turnbull NPMLE, the interval-censored score tests, survreg's interval
 # path), so each Dirichlet-weighted draw errored inside the loop and the result
 # came back as an NA with a misleading "too few finite draws"/"non-finite
 # replicates" reason (or, for RestrictedMeanDiff's p-value, a silent NA). A

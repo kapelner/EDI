@@ -378,7 +378,11 @@ keeps the other gates honest, and it needs the TODO audit), then the rest.
 ## Part 5: the compiled-code audit
 
 **Frequency: monthly, 4th Saturday 06:07 UTC, and whenever the assembly of a hot function changes** (checked
-weekly by hash; the Claude stage runs only for the changed functions).
+weekly by hash; the Claude stage runs only for the changed functions). Built 2026-12-14: the other Saturdays
+run in scope `changed` (`offweek_scope` in `audit.yml`), which re-reads only functions already audited whose
+assembly hash changed (new functions and the cap's backlog wait for the monthly run), proposes nothing while
+the audit's PR is open (the PR branch is rebuilt from `main` on publish, which would drop its changes), and
+skips finish when it chose nothing.
 
 It asks "is this algorithm compiled well?". The algorithm audit asks "is there a better algorithm?". Findings
 that survive go to the PR and to `audits/further_optimizations.md`.
@@ -420,17 +424,26 @@ that survive go to the PR and to `audits/further_optimizations.md`.
    - build the run's commit and, in parallel, the commit plus each proposal alone (the default unity,
      portable build, the same for all);
    - on each proposal's build, run the tests related to the changed file (`select_pr_coverage_tests.py`,
-     900 s budget);
+     900 s budget); on the base build, run the union of those selections, so a test that already fails on
+     the run's commit is known (added 2026-12-14: the first full run, 46159677888, dropped two C++ proposals
+     for an R-source guardrail test that failed on main);
    - run the bench code on both builds: results must agree under the D2 closed-form tier (integers,
      logicals, strings exact; doubles within `1e-10 * max(1, |base|)`);
    - time it in 20 ABBA blocks of fresh processes on one runner (`compiled_code_bench.R`); the estimate is
-     the median block log-ratio, with a seeded bootstrap 95% interval.
+     the median block log-ratio, with a seeded bootstrap 95% interval;
+   - rerun the disassembly detectors (allocation, R API, assert, libm, indirect calls inside loops) on the
+     changed function in both builds' `EDI.so` and report whether the detector the proposal names is gone
+     (added 2026-12-14). Reported, not a gate. The compiler-remark detectors (missed vectorization or
+     inlining) are rechecked too: each build recompiles the changed function's source file alone with
+     its own compile command (from its install log) plus `-fopt-info-vec-inline-missed`, and counts the
+     remarks inside the function's lines.
 
-   A proposal is kept only if its tests pass, its results agree, and the interval's upper end is at least 2%
-   faster. The PR branch is rebuilt with the kept proposals, the result table goes into the PR body and the
+   A proposal is kept only if no related test fails that passes on base, its results agree, and the
+   interval's upper end is at least 2% faster. The PR branch is rebuilt with the kept proposals, the result table goes into the PR body and the
    PR is marked ready; with none kept the PR is closed. The next run's harvest records each dropped proposal
    as rejected, so it lands in `decisions.md` and is not proposed again. A function with a proposal still in a
-   PR is not re-read. Not done: confirming that the detector finding is gone from the new assembly.
+   PR is not re-read. Kept changes get a row in `audits/further_optimizations.md` (section "Compiled-code
+   audit: kept changes"), in the same PR commit (added 2026-12-14).
 
 ### Cache
 
@@ -477,10 +490,51 @@ removes. Unverified ideas never appear as changes. Detector findings with no kep
 - [x] TODO-11: generated-file drift; NEWS and version consistency. *(ticked by the TODO audit 2026-11-19: .github/scripts/audits/generated_drift.py:1; .github/workflows/audit-generated-drift.yml:16; test_audit_generated_drift.py; .github/scripts/audits/news_version.py:1; .github/workflows/audit-news-version.yml:15; test_audit_news_version.py)*
 - [x] TODO-12: CI self-check; Python dependency vulnerabilities. *(ticked by the TODO audit 2026-11-19: .github/scripts/audits/ci_self_check.py:1; .github/workflows/audit-ci-self-check.yml:14; test_audit_ci_self_check.py; .github/scripts/audits/python_vulns.py:1; .github/workflows/audit-python-vulns.yml:13; test_audit_python_vulns.py)*
 - [x] TODO-13: dead code; reference check. *(ticked by the TODO audit 2026-11-19: .github/scripts/audits/dead_code.py:1; .github/workflows/audit-dead-code.yml:19; test_audit_dead_code.py; .github/scripts/audits/reference_check.py:1; .github/workflows/audit-reference-check.yml:18; test_audit_reference_check.py)*
-- [ ] TODO-14: compiled-code audit, stages 1-2 (hot-function profile, detectors, assembly-hash cache). Run
+- [x] TODO-14: compiled-code audit, stages 1-2 (hot-function profile, detectors, assembly-hash cache). Run
   it once and review the detector output before building stages 3-4.
+  - Built and run (stages 3-4 were built too); what is left is the owner's review. Material prepared
+    2026-12-14 (Claude) from the last full run, 46159677888 (2026-11-28, commit 4adb1f1d; `audit-notes`
+    branch, `compiled-code/`):
+    - Profile: 20 hot functions = 60.7% of EDI.so samples, plus 21.5% Eigen/std/Rcpp template code (not
+      audited). MAX_HOT = 20 binds before HOT_SHARE = 90% does (about 82% covered). Largest:
+      generate_permutations_ibcrd_internal 8.4%, fast_probit_regression_internal 7.1%, the Cox
+      gradient/Hessian 6.1%, BetaRegression::operator() 5.2%, NBLogLik::operator() 3.2%.
+    - 15 functions have detector findings (open decisions `compiled-code-d...` on the audit-decisions issue).
+      The common ones are libm calls in loops (exp/log in every likelihood) and missed vectorization (the
+      Cox and ordinal loops: 19 and 27 remarks); allocations in loops in fast_robust_regression_internal
+      (13 malloc) and fast_probit_regression_internal (6); R_ToplevelExec in the IRLS loops (the
+      interrupt check, by design); Rf_digamma in the beta and negative-binomial likelihoods.
+    - Proposals so far: 5 merged (PRs #29, #38, #48 and two in #59), 3 closed in
+      #92 (p2 did not compile; p1 and p3 were false drops, see TODO-15). The next run's harvest records all
+      three as rejected; strike p1 (`score_weighted_crossprod_colwise_assign`) and p3
+      (`generate_permutations_ibcrd_internal`) from `compiled-code/decisions.md` if they should be proposed
+      again.
+    - Defects found in this review and fixed 2026-12-14: (1) `short_name()` cut `(anonymous namespace)::f`
+      to an empty name and `operator()` to `operator`, so two Cox functions shared the unit
+      `fast_coxph_regression.cpp::` (one hash for both); (2) a template function whose demangled name
+      starts with its return type (`void Eigen::internal::call_dense_assignment_loop<...>`) passed the
+      library filter and was audited as `R/EDI/src/AssignEvaluator.h`, a file EDI does not have (also
+      `Householder.h`); now skipped. Owner ruling 2026-12-14: Eigen code is not audited (`is_library()`
+      filters it from units and decisions; the prompt says so; its two open decisions are dismissed). Fix (1) renames those units, so the next run re-reads them once as
+      new (cap 3) and their old open decisions drop off when not re-raised.
+    - Owner rulings 2026-12-14: (1) detectors: `R_ToplevelExec` (EDI's rate-limited interrupt check) is
+      no longer reported by `r_api_in_loop`; `libm_in_loop` stays in the detector output as context for the
+      agent, but a function whose only finding it is gets no Claude unit and no decision (`actionable()`
+      in `audits/compiled_code.py`); the other detectors are unchanged. (2) MAX_HOT raised from 20 to 30.
+      (3) Eigen code is not audited (above).
+    - (4) The 13 detector decisions on EDI code: 9 became v1.0.7-TODO-262..270 (probit, Cox gradient/Hessian,
+      beta, negative binomial, ordinal likelihood, adjacent-category, robust, ordinal Hessian, constrained
+      binomial); 4 dismissed in `audits/DISMISSED_DECISIONS.md` (Poisson, Cox log-likelihood only,
+      `edi_ordinal::cdf`, simple mean diff). Each is listed under its id from that run and the id the naming
+      fix gives it. Reading the code changed two calls: the Cox gradient/Hessian has element-wise loops that
+      can vectorize bit-identically (kept), and the ordinal logit likelihood computes `exp` twice per
+      cutpoint (kept).
+    - Done 2026-12-14 (owner review complete).
 - [x] TODO-15: compiled-code audit, stages 3-4 (Claude proposals, benchmark and results verification, PR).
-  Stage 4 done 2026-11-17 as above; it has not run on GitHub yet.
+  Stage 4 done 2026-11-17 as above. 2026-12-14: weekly hash check (off-week runs in scope `changed`),
+  kept changes recorded in `audits/further_optimizations.md`, compiler-remark recheck added. First full GitHub run 2026-11-28 (46159677888, PR #92): 0 of 3 kept, p2
+  did not compile, p1 and p3 were dropped for a test that already failed on main. Fixed 2026-12-14 (base runs
+  the related tests too; failing files named via `failed_files.txt`), and the assembly check was added.
 - [x] TODO-16: the remaining Part 4 audits: privacy check, README / vignette drift, test-suite health, docs *(ticked by the TODO audit 2026-11-19: .github/scripts/audits/privacy.py:1; .github/workflows/audit-privacy.yml:16; test_audit_privacy.py; .github/scripts/audits/readme_drift.py:1; .github/workflows/audit-readme-drift.yml:18; test_audit_readme_drift.py; .github/scripts/audits/test_suite_health.py:1; .github/workflows/audit-test-suite-...)*
   claims vs behaviour, R ↔ Python parity, dependency and license drift.
 - [ ] TODO-17: results freshness (manifest per results file; needs the class → files rules shared with

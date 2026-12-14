@@ -18,12 +18,14 @@ ll <- function(pr, dat = NULL) {
 }
 
 test_that("score equals the numerical gradient of the log-likelihood at several parameter points", {
+	skip_if_not_installed("numDeriv")
 	for (p in list(c(0.2, 0.1, -0.1, -0.2), c(0, 0, 0, 0), c(-0.5, 0.4, 0.3, 0.5))) {
 		expect_equal(as.numeric(S(X, y, as.numeric(dead), p)), numDeriv::grad(ll, p), tolerance = 1e-6)
 	}
 })
 
 test_that("Hessian equals the numerical Hessian of the log-likelihood and is symmetric", {
+	skip_if_not_installed("numDeriv")
 	for (p in list(c(0.2, 0.1, -0.1, -0.2), c(-0.5, 0.4, 0.3, 0.5))) {
 		h <- H(X, y, as.numeric(dead), p)
 		expect_equal(h, numDeriv::hessian(ll, p), tolerance = 1e-5)

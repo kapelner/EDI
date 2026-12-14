@@ -40,7 +40,6 @@ test_that("DesignFixedBlocking blocking behavior is correct", {
 })
 
 test_that("DesignFixedOptimalBlocks blocking behavior is correct", {
-	skip_if_not_installed("anticlust")
 	set.seed(2)
 	des = DesignFixedOptimalBlocks$new(n = 12, response_type = "continuous", seed = 2)
 	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(12)))

@@ -54,6 +54,7 @@ test_that("Weibull Frailty Inference works for KK designs", {
 })
 
 test_that("weibull frailty analytic score matches numerical gradient of its neg-loglik", {
+	skip_if_not_installed("numDeriv")
 	set.seed(10)
 	n_pairs <- 15
 	n <- 2 * n_pairs

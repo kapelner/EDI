@@ -34,7 +34,7 @@ test_that("exact and right-censored Cox fits still offer and run all four tests"
 })
 
 test_that("interval-censored Wald inference remains available", {
-	skip_if_not_installed("icenReg")
+	skip_if_no_icsp_native()
 	inf <- InferenceSurvivalCoxPHRegr$new(ic_fx(), verbose = FALSE)
 	inf$set_seed(79L)
 	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))

@@ -21,9 +21,10 @@
 #' \strong{Block-formation algorithms.} \code{method} selects among three block
 #' construction strategies with different exactness/scalability trade-offs (see the
 #' \code{new()} argument documentation for details): \code{"K-way"} (default, balanced
-#' k-means-style anticlustering via \pkg{anticlust}, fast and empirically close to
-#' optimal), \code{"greedy"} (nearest-neighbor greedy matching via \pkg{blockTools},
-#' fast even for large \eqn{n}), and \code{"ompr"} (an exact mixed-integer program
+#' k-means-style clustering into equal-sized groups, a native port of the
+#' \pkg{anticlust} algorithm, fast and empirically close to optimal), \code{"greedy"}
+#' (nearest-neighbor greedy matching via \pkg{blockTools}, fast even for large
+#' \eqn{n}), and \code{"ompr"} (an exact mixed-integer program
 #' solved with GLPK via \pkg{ompr}/\pkg{ompr.roi}, globally optimal but scaling as
 #' \eqn{O(n^2 B)} in the number of decision variables — practical only for small
 #' \eqn{n}). Block membership is computed lazily (on first draw, via
@@ -34,9 +35,9 @@
 #' pairwise distance \eqn{D(x_i, x_j)} the exact solver minimizes:
 #' \code{"euclidean"}, \code{"sum_abs_diff"} (sum of absolute coordinate differences),
 #' \code{"mahal"} (default, Mahalanobis distance accounting for covariate
-#' correlation/scale), or a user-supplied distance function. The \code{"K-way"} and
-#' \code{"greedy"} methods use their own respective packages' built-in distance
-#' conventions and do not consult \code{dist}.
+#' correlation/scale), or a user-supplied distance function. The \code{"K-way"}
+#' method uses Euclidean distance on the covariates and \code{"greedy"} uses
+#' \pkg{blockTools}' built-in distance convention; neither consults \code{dist}.
 #'
 #' \strong{No-covariate fallback.} If the covariate matrix has zero columns, block
 #' membership is assigned by simple round-robin (\code{rep(seq_len(B), length.out = n)})
@@ -152,11 +153,9 @@
 #'   \href{https://en.wikipedia.org/wiki/Mahalanobis_distance}{Mahalanobis distance} for
 #'   the default \code{"ompr"} distance.
 #' @examples
-#' if (requireNamespace("anticlust", quietly = TRUE)) {
 #' des = DesignFixedOptimalBlocks$new(n = 9, response_type = 'continuous')
 #' des$add_all_subjects_to_experiment(data.frame(x = rnorm(9)))
 #' des$assign_w_to_all_subjects()
-#' }
 #' @export
 DesignFixedOptimalBlocks = define_design_class(
 	classname = "DesignFixedOptimalBlocks",
@@ -165,7 +164,7 @@ DesignFixedOptimalBlocks = define_design_class(
 	public = list(
 			#' @description Returns \code{TRUE} so the calling framework pre-generates
 			#'   all replicate \code{w} vectors for a simulation cell in one batch,
-			#'   paying the one-time block-formation cost (K-way anticlustering,
+			#'   paying the one-time block-formation cost (K-way balanced clustering,
 			#'   greedy matching, or the exact \pkg{ompr}/GLPK solve) once per cell and
 			#'   reusing the resulting block assignment across replicates, rather than
 			#'   recomputing it per replicate.
@@ -182,9 +181,13 @@ DesignFixedOptimalBlocks = define_design_class(
 			#'   defaults to \code{floor(sqrt(n))}, with a minimum of 1.
 			#' @param method Algorithm used to partition subjects into blocks.
 			#'   \describe{
-			#'     \item{\code{"K-way"} (default)}{Balanced k-means anticlustering via
-			#'       \code{anticlust::balanced_clustering}.  Requires the
-			#'       \pkg{anticlust} package.  Produces well-spread blocks and is
+			#'     \item{\code{"K-way"} (default)}{Balanced (equal-size) k-means-style
+			#'       clustering, computed natively in C++.  It reproduces the
+			#'       centroid algorithm of \code{anticlust::balanced_clustering}
+			#'       (Papenberg, \pkg{anticlust}) exactly, without needing that
+			#'       package: the unit farthest from the covariate centroid is
+			#'       grouped with its nearest neighbours, and this repeats on the
+			#'       remaining units.  Produces well-spread blocks and is
 			#'       significantly faster than \code{"greedy"} (e.g., ~10x faster
 			#'       for \eqn{n=200, p=10, B=10}) while achieving a better
 			#'       within-block distance objective (e.g., ~4\% lower).}
@@ -239,8 +242,6 @@ DesignFixedOptimalBlocks = define_design_class(
 						assert_optimal_blocks_libraries_installed("DesignFixedOptimalBlocks with method='ompr'")
 					} else if (method == "greedy") {
 						assert_blocktools_installed("DesignFixedOptimalBlocks with method='greedy'")
-					} else {
-						assert_anticlust_installed("DesignFixedOptimalBlocks with method='K-way'")
 					}
 				}
 				if (is.null(B)) {
@@ -465,20 +466,21 @@ DesignFixedOptimalBlocks = define_design_class(
 		solve_kway_blocks = function(X) {
 			n = nrow(X)
 			B = private$B
-			# balanced_clustering() needs equal-sized groups: hold out the r = n mod B subjects
+			# Balanced clustering (a native port of anticlust::balanced_clustering(),
+			# same labels) needs equal-sized groups: hold out the r = n mod B subjects
 			# that sit farthest from their (deterministic Ward) cluster centroid, cluster the rest
 			# in equal groups, then attach each held-out subject to the nearest group centroid.
 			r = n %% B
 			assignments = integer(n)
 			if (r == 0L) {
-				assignments[] = anticlust::balanced_clustering(X, K = B)
+				assignments[] = optimal_blocks_balanced_clustering_cpp(X, B)
 			} else {
 				rough = stats::cutree(stats::hclust(stats::dist(X), method = "ward.D2"), k = B)
 				rough_cen = do.call(rbind, lapply(seq_len(B), function(k) colMeans(X[rough == k, , drop = FALSE])))
 				d_own = rowSums((X - rough_cen[rough, , drop = FALSE])^2)
 				held = order(d_own, decreasing = TRUE)[seq_len(r)]
 				keep = setdiff(seq_len(n), held)
-				assignments[keep] = anticlust::balanced_clustering(X[keep, , drop = FALSE], K = B)
+				assignments[keep] = optimal_blocks_balanced_clustering_cpp(X[keep, , drop = FALSE], B)
 				centroids = do.call(rbind, lapply(seq_len(B), function(k) colMeans(X[keep[assignments[keep] == k], , drop = FALSE])))
 				for (i in held) {
 					assignments[i] = which.min(rowSums(sweep(centroids, 2, X[i, ])^2))

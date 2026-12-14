@@ -105,16 +105,28 @@ inline double fast_log_pnorm(double x) {
     return fast_log_dnorm(x) - std::log(-x) + std::log(mills_correction);
 }
 
-// Standard normal quantile function (inverse CDF), i.e. R::qnorm5(p, 0, 1, 1, 0).
-// Peter Acklam's rational approximation, accurate to ~1.2e-9 relative error
-// across the full (0, 1) range including the extreme tails. A Halley
-// refinement step (using pnorm_fast/dnorm_fast) was tried to push this
-// closer to machine precision, but cost more than R::qnorm5's own AS
-// 241-based implementation while both real call sites (cold-start/
-// warm-start heuristics in fast_probit_regression.cpp and
-// fast_ordinal_probit_regression.cpp, refined further by the optimizer
-// regardless) have no need for better than ~1e-9 — so the refinement was
-// dropped in favor of the ~2x faster unrefined approximation.
+// Standard normal quantile function (inverse CDF), approximating R::qnorm5(p, 0, 1, 1, 0).
+//
+// WARNING: approximate. Peter Acklam's rational approximation, accurate only to
+// ~1.2e-9 relative error across (0, 1) (including the extreme tails), i.e. about
+// 7 significant digits short of double precision. Use it ONLY for starting
+// values and heuristics that an optimizer refines afterwards. NEVER use it for a
+// reported quantity: p-values, critical values (e.g. z_{1-alpha/2}), confidence
+// interval bounds or anything returned to the user. For those use edi_qnorm()
+// in edi_distributions.h (Wichura's AS 241, full double precision). The name is
+// kept because it is bound publicly (R: fast_qnorm_vec_cpp; Python:
+// edi_kernels.fast_qnorm).
+//
+// A Halley refinement step (using pnorm_fast/dnorm_fast) was tried to push
+// this closer to machine precision, but cost more than R::qnorm5's own AS
+// 241-based implementation while every C++ call site is a starting-value
+// heuristic refined by an optimizer afterwards (fast_probit_regression.cpp,
+// fast_ordinal_probit_regression.cpp, rand_score_ordinal.cpp's null-model
+// default start, ordinal_link_quantile() in _helper_functions_core.h), so the
+// refinement was dropped in favor of the ~2x faster unrefined approximation.
+// (newcombe_speedups.cpp's critical value z_{1-alpha/2} used to call this; it
+// now uses edi_qnorm.) Note pnorm_fast below is likewise not full precision
+// (clamped at +-8); use edi_pnorm for reported values.
 inline double fast_qnorm(double p) {
     if (!(p > 0.0) || !(p < 1.0)) {
         if (p == 0.0) return -HUGE_VAL;

@@ -7,6 +7,7 @@ using namespace Rcpp;
 #include <cmath>
 #include <algorithm>
 #include "fast_erfc.h"
+#include "edi_distributions.h"
 
 struct WilsonCIBounds {
     double lower;
@@ -20,7 +21,7 @@ struct WilsonCIBounds {
 WilsonCIBounds wilson_score_interval_internal(double x, double n, double alpha) {
     if (n <= 0) return WilsonCIBounds{NA_REAL, NA_REAL};
     double p = x / n;
-    double z = fast_qnorm(1.0 - alpha / 2.0);
+    double z = edi_qnorm(1.0 - alpha / 2.0);
     double z2 = z * z;
 
     double denom = 2.0 * (n + z2);
@@ -183,7 +184,7 @@ static inline NewcombeCIBounds newcombe_independent_ci_at_z(double x1, double n1
 //' @keywords internal
 // [[Rcpp::export]]
 NumericVector newcombe_paired_ci_cpp(double a, double b, double c, double d, double alpha) {
-    NewcombeCIBounds r = newcombe_paired_ci_at_z(a, b, c, d, fast_qnorm(1.0 - alpha / 2.0));
+    NewcombeCIBounds r = newcombe_paired_ci_at_z(a, b, c, d, edi_qnorm(1.0 - alpha / 2.0));
     return NumericVector::create(r.lower, r.upper);
 }
 #endif
@@ -285,7 +286,7 @@ List kk_newcombe_mover_cpp(double a, double b, double c, double d,
         if (P.ok_r) v += (1.0 - P.w_m) * (1.0 - P.w_m) * P.var_r;
         se = std::sqrt(v);
     }
-    NewcombeCIBounds ci = kk_newcombe_mover_ci_at_z(P, a, b, c, d, xT, nT, xC, nC, fast_qnorm(1.0 - alpha / 2.0));
+    NewcombeCIBounds ci = kk_newcombe_mover_ci_at_z(P, a, b, c, d, xT, nT, xC, nC, edi_qnorm(1.0 - alpha / 2.0));
     return List::create(
         _["estimate"] = est, _["se"] = se, _["lower"] = ci.lower, _["upper"] = ci.upper,
         _["weight_matched"] = P.w_m, _["estimate_matched"] = P.theta_m, _["estimate_reservoir"] = P.theta_r,
@@ -344,5 +345,76 @@ NumericVector kk_newcombe_mover_pval_cpp(double a, double b, double c, double d,
     out["less"] = below ? p_away : p_toward;
     out["z"] = below ? z_star : -z_star;
     return out;
+}
+#endif
+
+#ifndef EDI_CORE_ONLY
+#include "_helper_functions_core.h" // edi_root_1d
+
+// Wilson score bounds at significance level alpha in the form that stays finite for the tiny alpha the p-value
+// inversion below needs: the upper-tail quantile z = qnorm(alpha / 2, upper) is asked for directly (1 - alpha / 2
+// rounds to one there). Same arithmetic as the R helper this replaced.
+static inline WilsonCIBounds newcombe_univ_wilson_stable(double x, double n, double z) {
+    const double p = x / n;
+    const double z2 = z * z;
+    const double denom = 1.0 + z2 / n;
+    const double center = p + z2 / (2.0 * n);
+    const double adj = z * std::sqrt(p * (1.0 - p) / n + z2 / (4.0 * (n * n)));
+    return WilsonCIBounds{std::max(0.0, std::min(1.0, (center - adj) / denom)),
+                          std::max(0.0, std::min(1.0, (center + adj) / denom))};
+}
+
+static inline NewcombeCIBounds newcombe_univ_ci_stable(double x_t, double n_t, double x_c, double n_c, double alpha) {
+    const double z = edi_qnorm(alpha / 2.0, false);
+    const double p_t = x_t / n_t, p_c = x_c / n_c;
+    const WilsonCIBounds ci_t = newcombe_univ_wilson_stable(x_t, n_t, z);
+    const WilsonCIBounds ci_c = newcombe_univ_wilson_stable(x_c, n_c, z);
+    const double diff = p_t - p_c;
+    const double lt = p_t - ci_t.lower, uc = ci_c.upper - p_c, ut = ci_t.upper - p_t, lc = p_c - ci_c.lower;
+    return NewcombeCIBounds{std::max(-1.0, diff - std::sqrt(lt * lt + uc * uc)),
+                            std::min(1.0, diff + std::sqrt(ut * ut + lc * lc))};
+}
+
+//' Two-Sided P-Value by Inverting the Newcombe Hybrid Score Interval
+//'
+//' The p-value of \eqn{H_0: p_T - p_C = \delta} for
+//' \code{\link[EDI:InferenceIncidNewcombeRiskDiff]{InferenceIncidNewcombeRiskDiff}}: the
+//' significance level \eqn{\alpha} at which \eqn{\delta} lies exactly on the bound of the
+//' \eqn{1-\alpha} Newcombe interval on its side (lower bound when \eqn{\delta} is below the
+//' estimate, else upper). The root in \eqn{\log\alpha} is found by EDI's native bracketed
+//' root finder (tolerance \code{1e-12} on the log scale, so small p-values are resolved to a
+//' relative \code{1e-12}). If \eqn{\delta} is already outside the interval at
+//' \eqn{\alpha = 10^{-300}} that floor is returned; if it is still inside as \eqn{\alpha \to 1},
+//' 1 is returned.
+//'
+//' @param x_t,n_t Events and subjects in the treatment arm.
+//' @param x_c,n_c Events and subjects in the control arm.
+//' @param delta The null risk difference.
+//' @return A numeric scalar in \eqn{[10^{-300}, 1]}, or \code{NA} when an arm is empty, the
+//'   interval is not finite at the search limits or the root search fails.
+//' @keywords internal
+// [[Rcpp::export]]
+double newcombe_independent_pval_cpp(double x_t, double n_t, double x_c, double n_c, double delta) {
+    if (!(n_t > 0) || !(n_c > 0) || !std::isfinite(delta)) return NA_REAL;
+    const double est = x_t / n_t - x_c / n_c;
+    const bool is_lower_boundary = delta < est;
+    auto gap = [&](double alpha) {
+        NewcombeCIBounds ci = newcombe_univ_ci_stable(x_t, n_t, x_c, n_c, alpha);
+        return is_lower_boundary ? ci.lower - delta : ci.upper - delta;
+    };
+    const double alpha_floor = 1e-300;
+    const double alpha_ceiling = 1.0 - std::numeric_limits<double>::epsilon();
+    const double at_floor = gap(alpha_floor), at_ceiling = gap(alpha_ceiling);
+    if (!std::isfinite(at_floor) || !std::isfinite(at_ceiling)) return NA_REAL;
+    if (is_lower_boundary ? at_floor > 0 : at_floor < 0) return alpha_floor;
+    if (is_lower_boundary ? at_ceiling <= 0 : at_ceiling >= 0) return 1.0;
+    auto f = [&](double log_alpha) { return gap(std::exp(log_alpha)); };
+    const double a = std::log(alpha_floor), b = std::log(alpha_ceiling);
+    EdiBrentRootResult r = edi_root_1d(f, a, b, f(a), f(b), 1e-12, 1000);
+    // A search that ran out of evaluations still returns its best estimate (as uniroot() did, with a warning);
+    // a sign problem or a non-finite value means there is no p-value.
+    if (r.status != EDI_BRENT_CONVERGED && r.status != EDI_BRENT_MAXIT) return NA_REAL;
+    if (!std::isfinite(r.root)) return NA_REAL;
+    return std::exp(r.root);
 }
 #endif

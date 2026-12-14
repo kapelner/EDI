@@ -1,13 +1,21 @@
-# Compiled-code audit (monthly, fourth Saturday 06:07 UTC). Stage 1 builds EDI from this commit
+# Compiled-code audit (monthly, fourth Saturday 06:07 UTC, full run; the other Saturdays run
+# Stages 1-2 and re-read only hot functions whose assembly is new or changed, unless the audit's
+# PR is open, and post nothing when there is none). Stage 1 builds EDI from this commit
 # (EDI_UNITY=0, portable, -g -O2, into a temp library) and profiles short runs of the benchmark
 # sections under `perf record`; the functions that make up the top 90% of the EDI.so samples are
 # the hot functions. Stage 2 runs detectors on them: GCC missed-vectorization and missed-inlining
 # remarks, and, from the disassembly, allocation, R API calls, asserts, libm calls and indirect
 # calls inside loop bodies. Stage 3: Claude (Opus, one agent per flagged function, at most 3 a
-# run) proposes one source change per function. Stage 4 (benchmark and D2 numerical-equivalence
-# verification) is not implemented yet, so nothing is applied: proposals are reported as NOT
-# VERIFIED and kept on the audit-notes branch. With no file change there is no PR; the framework
-# reports the findings in the audit's issue instead (label `audit-compiled-code`).
+# run) proposes one source change per function, applied to a draft PR. Stage 4 (the verify-* jobs
+# below, no Claude; driver .github/scripts/compiled_code_verify.py) builds the run's commit and
+# the commit plus each proposal alone, runs the related tests on each (base runs their union, so
+# a failure already on main does not drop a proposal), checks equal results under the D2
+# closed-form tier, times the proposal's bench code in 20 ABBA blocks, and reruns the disassembly
+# detectors and the compiler's missed-vectorization/inlining remarks on the changed function in
+# both builds (reported, not a gate). Kept changes also get a row in
+# R/package_metadata/audits/further_optimizations.md, in the PR. A proposal is kept only
+# if no test newly fails, its results agree and the 95% interval's upper end is at least 2% faster;
+# the PR is rebuilt with the kept ones and marked ready, or closed when none is kept.
 # The units are keyed by a hash of each function's normalised disassembly, so an unchanged
 # function is not re-read; a compiler upgrade re-audits it.
 # Module: .github/scripts/audits/compiled_code.py
@@ -23,7 +31,7 @@ on:
       scope:
         description: auto (new or changed assembly), all (every flagged hot function), none (profile and detectors only)
         type: choice
-        options: [auto, all, none]
+        options: [auto, changed, all, none]
         default: auto
 
 permissions:
@@ -41,6 +49,8 @@ jobs:
       audit: compiled-code
       nth: 4
       scope: ${{ inputs.scope || 'auto' }}
+      # The other Saturdays: the plan's weekly hash check (Part 5).
+      offweek_scope: changed
       # The module builds EDI itself (EDI_UNITY=0, the plan's flags); install_edi would build
       # the unity default as well.
       setup_r: true
@@ -137,33 +147,32 @@ jobs:
       # compares what users install.
       - name: Build and install EDI
         run: |
+          set -o pipefail
           mkdir -p "$RUNNER_TEMP/lib"
-          R CMD INSTALL --no-test-load --library="$RUNNER_TEMP/lib" R/EDI
-      - name: Run the tests related to the changed file
-        if: matrix.build != 'base'
+          R CMD INSTALL --no-test-load --library="$RUNNER_TEMP/lib" R/EDI 2>&1 | tee "$RUNNER_TEMP/install.log"
+      # Recompile the changed function's source file alone with this build's own compile command
+      # plus -fopt-info, and count the missed-vectorization and missed-inlining remarks inside the
+      # function (base: every proposal's function, unchanged). verify-bench compares the counts.
+      - name: Compiler remarks for the changed function
+        continue-on-error: true    # reported, not a gate: a failure here leaves "not checked"
         run: |
-          python3 - <<'PY'
-          import json, os
-          props = {p["id"]: p for p in json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "followup/proposals.json")))}
-          open("changed.txt", "w").write(props["${{ matrix.build }}"]["file"] + "\n")
-          PY
-          python3 R/package_tests/ci/select_pr_coverage_tests.py --changed-files-from changed.txt \
-            --output "$RUNNER_TEMP/shard" --budget-seconds 900
+          python3 .github/scripts/compiled_code_verify.py remarks --proposals "$RUNNER_TEMP/followup/proposals.json" \
+            --build "${{ matrix.build }}" --repo "$GITHUB_WORKSPACE" --log "$RUNNER_TEMP/install.log" \
+            --work "$RUNNER_TEMP/remarks" --out "$RUNNER_TEMP/lib/remarks.json"
+      # A proposal's build runs the tests related to its changed file; base runs the union of
+      # every proposal's selection, so a test that already fails on the run's commit is known and
+      # does not drop a proposal (run 46159677888 dropped two C++ proposals for an R-source
+      # guardrail test that failed on main).
+      - name: Run the related tests
+        run: |
+          python3 .github/scripts/compiled_code_verify.py select --proposals "$RUNNER_TEMP/followup/proposals.json" \
+            --build "${{ matrix.build }}" --root "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/shard"
           set +e
           Rscript R/package_tests/ci/run_shard.R "$GITHUB_WORKSPACE" "$RUNNER_TEMP/shard/shard-0.json" correctness "$RUNNER_TEMP/tests"
           code=$?
           set -e
-          python3 - "$code" <<'PY'
-          import csv, json, os, sys
-          rt = os.environ["RUNNER_TEMP"]
-          rows = list(csv.DictReader(open(os.path.join(rt, "tests/timings.csv")))) if os.path.exists(os.path.join(rt, "tests/timings.csv")) else []
-          bad = [r["test_file"] for r in rows if r.get("status") != "complete"]
-          status = "pass" if sys.argv[1] == "0" and rows else ("fail" if rows else "none")
-          if sys.argv[1] != "0" and not bad:
-              bad = ["see the verify-build job log"]
-          json.dump({"status": status, "files": len(rows), "failed": bad}, open(os.path.join(rt, "lib/tests.json"), "w"))
-          print(status, len(rows), "files", bad[:5])
-          PY
+          python3 .github/scripts/compiled_code_verify.py tests-json --exit-code "$code" \
+            --results "$RUNNER_TEMP/tests" --out "$RUNNER_TEMP/lib/tests.json"
       - name: Pack the library
         run: tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/lib-${{ matrix.build }}.tgz" lib
       - uses: actions/upload-artifact@v7
@@ -215,12 +224,13 @@ jobs:
             if [ -n "$f" ]; then tar -C "$RUNNER_TEMP/b-$b" -xzf "$f"; fi
           done
           echo "tests=$RUNNER_TEMP/b-${{ matrix.proposal }}/lib/tests.json" >> "$GITHUB_OUTPUT"
+          echo "base_tests=$RUNNER_TEMP/b-base/lib/tests.json" >> "$GITHUB_OUTPUT"
       - name: Equal results, then ABBA timing
         run: |
           python3 .github/scripts/compiled_code_verify.py bench --proposals "$RUNNER_TEMP/followup/proposals.json" \
             --id "${{ matrix.proposal }}" --base-lib "$RUNNER_TEMP/b-base/lib" \
             --new-lib "$RUNNER_TEMP/b-${{ matrix.proposal }}/lib" --tests "${{ steps.libs.outputs.tests }}" \
-            --work "$RUNNER_TEMP/bench" --out "$RUNNER_TEMP/verdict-${{ matrix.proposal }}.json"
+            --base-tests "${{ steps.libs.outputs.base_tests }}" --work "$RUNNER_TEMP/bench" --out "$RUNNER_TEMP/verdict-${{ matrix.proposal }}.json"
       - uses: actions/upload-artifact@v7
         with:
           name: compiled-code-verdict-${{ matrix.proposal }}

@@ -199,7 +199,8 @@ def select_units(units, manifest, scope, cycle_weeks, now, max_units=None, perio
 
     units: id -> {"hash": str, "deps": str (optional), "cycle_weeks": int (optional)}
     Returns (chosen ids in priority order, {id: reason}, rolled-over ids).
-    Priority: new or changed, then open findings, then rotation. Inside a class a unit's own
+    Priority: new or changed, then open findings, then rotation. Scope "changed" (the off-week runs
+    of a monthly audit) keeps only units already audited whose hash or dependencies changed. Inside a class a unit's own
     "priority" (lower first, default 0) decides, then the unit audited longest ago, so a
     capped run never starves a unit and the units that matter most go first.
     """
@@ -213,11 +214,15 @@ def select_units(units, manifest, scope, cycle_weeks, now, max_units=None, perio
         if scope == "all":
             reasons[uid], rank[uid] = "full pass", 0
         elif prev is None:
+            if scope == "changed":
+                continue      # off-week runs re-read changed units only; new ones wait for the full run
             reasons[uid], rank[uid] = "new", 0
         elif prev.get("hash") != u.get("hash"):
             reasons[uid], rank[uid] = "changed", 0
         elif u.get("deps") is not None and prev.get("deps") != u.get("deps"):
             reasons[uid], rank[uid] = "something it depends on changed", 0
+        elif scope == "changed":
+            continue          # off-week runs: no open-finding or rotation re-reads
         elif prev.get("open_findings"):
             reasons[uid], rank[uid] = "open finding", 1
         elif in_rotation(uid, cyc, now, period):

@@ -168,31 +168,16 @@ InferencePropFractionalLogit = define_inference_class(
 		},
 		#' @description Fits the fractional logit model by maximizing the Bernoulli
 		#'   quasi-log-likelihood on the fractional response and returns the
-		#'   log-odds-ratio estimate \eqn{\hat\beta_T}. When \code{estimate_only =
-		#'   TRUE} and hardening is disabled (\code{harden = FALSE}), uses a fast
-		#'   path via base R's \code{glm.fit(family = quasibinomial())} instead of
-		#'   the package's own fitting routine; otherwise dispatches through the
-		#'   shared hardened-fit path.
-		#' @param estimate_only If TRUE, skip variance component calculations; when
-		#'   combined with \code{harden = FALSE}, also switches to the
-		#'   \code{quasibinomial()} fast path.
+		#'   log-odds-ratio estimate \eqn{\hat\beta_T}, with the package's C++
+		#'   fitting routine in every mode (with or without hardening).
+		#' @param estimate_only If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
-			if (estimate_only) {
-				if (!is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
-				if (isFALSE(private$harden)) {
-					X = private$build_design_matrix()
-					fit = glm.fit(x = X, y = as.numeric(private$y), family = quasibinomial())
-					b = fit$coefficients
-					private$cached_values$beta_hat_T = if (length(b) >= 2L && is.finite(b[2L])) {
-						private$best_X_colnames = setdiff(colnames(X), c("(Intercept)", "treatment"))
-						as.numeric(b[2L])
-					} else NA_real_
-					return(private$cached_values$beta_hat_T)
-				}
-			}
+			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
+			# v1.1.0-TODO-321: the harden = FALSE estimate-only shortcut through stats::glm.fit() is gone; every
+			# mode fits with the C++ kernel in generate_mod().
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},

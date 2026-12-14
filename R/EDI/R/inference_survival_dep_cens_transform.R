@@ -152,45 +152,15 @@ SurvivalDepCensTransformSource = list(
 		# design that has an MLE. Example: Sleuth3::ex0431, where the only censored
 		# subjects are 3 treated ones all censored at 122.
 		dep_cens_unbounded_likelihood_reason = function(X){
-			log_y = log(as.numeric(private$y))
-			dead = as.numeric(private$dead)
-			if (!all(is.finite(log_y)) || !all(is.finite(X))) return(NULL)
-			for (status in c(0, 1)) {
-				rows = which(dead == status)
-				other = which(dead != status)
-				if (!length(rows)) next
-				X_s = X[rows, , drop = FALSE]
-				b_s = log_y[rows]
-				sv = svd(X_s, nu = 0L, nv = ncol(X_s))
-				d = sv$d
-				r = sum(d > max(dim(X_s)) * .Machine$double.eps * max(c(d, 0)) * 1e3)
-				if (r == 0L) next
-				V_r = sv$v[, seq_len(r), drop = FALSE]
-				beta0 = as.numeric(V_r %*% (crossprod(V_r, crossprod(X_s, b_s)) / d[seq_len(r)]^2))
-				resid = b_s - as.numeric(X_s %*% beta0)
-				if (!all(is.finite(resid)) || max(abs(resid)) > 1e-8 * max(1, abs(b_s))) next
-				reason = if (status == 0) "dep_cens_censoring_times_fit_exactly" else "dep_cens_event_times_fit_exactly"
-				if (!length(other)) return(reason)
-				A = X[other, , drop = FALSE]
-				b = log_y[other]
-				tol = 1e-7 * max(1, abs(b))
-				N = if (r < ncol(X_s)) sv$v[, (r + 1L):ncol(X_s), drop = FALSE] else NULL
-				if (is.null(N)) {
-					if (all(as.numeric(A %*% beta0) >= b - tol)) return(reason)
-					next
-				}
-				# Feasibility of A (beta0 + N z) >= b over z: minimize the squared
-				# hinge (convex); it reaches 0 exactly when the system is feasible.
-				AN = A %*% N
-				slack0 = b - as.numeric(A %*% beta0)
-				f = function(z) sum(pmax(0, slack0 - as.numeric(AN %*% z))^2)
-				g = function(z) -2 * as.numeric(crossprod(AN, pmax(0, slack0 - as.numeric(AN %*% z))))
-				opt = tryCatch(stats::optim(rep(0, ncol(N)), f, g, method = "BFGS",
-					control = list(maxit = 2000L, reltol = 1e-16)), error = function(e) NULL)
-				if (is.null(opt)) next
-				if (all(slack0 - as.numeric(AN %*% opt$par) <= tol)) return(reason)
-			}
-			NULL
+			# v1.1.0-TODO-321: the numerics (SVD rank and exact-fit test, null space,
+			# feasibility of A (beta0 + N z) >= b) run in C++; see
+			# dep_cens_unbounded_likelihood_code_internal() in fast_survival_models_optim.cpp.
+			if (!is.double(X)) storage.mode(X) = "double"
+			code = dep_cens_unbounded_likelihood_code_cpp(X, as.numeric(private$y), as.numeric(private$dead))
+			switch(as.character(code),
+				"1" = "dep_cens_censoring_times_fit_exactly",
+				"2" = "dep_cens_event_times_fit_exactly",
+				NULL)
 		},
 		# Retry ladder for a non-converged dep-cens fit; see generate_mod().
 		dep_cens_fit_retry = function(X_fit, failed = NULL, estimate_only = FALSE){
@@ -203,7 +173,7 @@ SurvivalDepCensTransformSource = list(
 			drift = function(r) if (!is.null(r) && length(r$b) == n_params && is.finite(r$b[n_params])) r$b[n_params] else NA_real_
 			a = drift(failed); if (!is.finite(a)) a = drift(cold)
 			bound = if (is.finite(a) && a < 0) -3 else 3
-			b_ols = tryCatch(as.numeric(stats::lm.fit(X_fit, log(as.numeric(private$y)))$coefficients), error = function(e) NULL)
+			b_ols = tryCatch(as.numeric(dep_cens_log_time_ols_start_cpp(X_fit, as.numeric(private$y))), error = function(e) NULL)
 			if (is.null(b_ols) || length(b_ols) != ncol(X_fit) || !all(is.finite(b_ols))) b_ols = rep(0, ncol(X_fit))
 			res = fit(warm_start_params = c(b_ols, b_ols, 0, 0, bound), smart_cold_start = FALSE,
 				estimate_only = TRUE, fixed_idx = as.integer(n_params), fixed_values = bound)
@@ -344,7 +314,7 @@ SurvivalDepCensTransformSource = list(
 					flip[n_params] = -flip[n_params]
 					consider(fit(flip))
 				}
-				b_ols = tryCatch(as.numeric(stats::lm.fit(X_fit, log(as.numeric(private$y)))$coefficients), error = function(e) NULL)
+				b_ols = tryCatch(as.numeric(dep_cens_log_time_ols_start_cpp(X_fit, as.numeric(private$y))), error = function(e) NULL)
 				if (is.null(b_ols) || length(b_ols) != p || !all(is.finite(b_ols))) b_ols = rep(0, p)
 				for (a in c(-2, 2, -3, 3)) consider(fit(c(b_ols, b_ols, 0, 0, a)))
 				if (!is.null(best)) consider(fit(as.numeric(best$b)))

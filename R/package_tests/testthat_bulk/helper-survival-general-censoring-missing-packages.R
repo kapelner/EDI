@@ -1,6 +1,6 @@
 # v1.0.6-TODO-126: under left-/interval-censoring several survival classes fit through a
 # Suggests package (interval for KMDiff, RestrictedMeanDiff, LogRank and GehanWilcox;
-# icenReg for CoxPHRegr) and stop with "Package 'X' is required for <class>" when it is
+# CoxPHRegr used icenReg until v1.2.0-TODO-282 ported its fit into EDI) and stop with "Package 'X' is required for <class>" when it is
 # absent. The R-devel valgrind and ASAN/UBSAN runners install only EDI's hard
 # dependencies, so the randomization / rand-bootstrap slow-path-vs-worker tests on
 # interval-censored data got all-NA draws there and failed. The requirement depends on

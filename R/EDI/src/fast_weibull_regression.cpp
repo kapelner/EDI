@@ -8,6 +8,7 @@
 #include <RcppEigen.h>
 #include <Rmath.h>
 #endif
+#include <map>
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -423,6 +424,137 @@ LikelihoodFitResult fit_weibull_aft_with_column_scaling(
     return fit;
 }
 
+// Case-weighted exact/right-censored Weibull AFT negative log-likelihood
+// (v1.1.0-TODO-320, Bayesian-bootstrap refits): WeibullAFTLikelihood's
+// per-row log-likelihood, score and information each multiplied by the row's
+// case weight, the likelihood survival::survreg(dist = "weibull", weights =)
+// maximizes. Parameters are [beta, log(sigma)].
+class EdiCaseWeightedWeibullAFTLikelihood {
+private:
+    const Eigen::Ref<const Eigen::VectorXd> m_y;
+    const Eigen::Ref<const Eigen::VectorXd> m_dead;
+    const Eigen::Ref<const Eigen::MatrixXd> m_X;
+    const Eigen::Ref<const Eigen::VectorXd> m_wt;
+    const int m_n;
+    const int m_p;
+    const Eigen::VectorXd m_log_y;
+    Eigen::VectorXd m_eta;
+    Eigen::ArrayXd m_w;
+    Eigen::ArrayXd m_exp_w;
+    Eigen::VectorXd m_d_eta;
+    Eigen::VectorXd m_beta_weights;
+    Eigen::VectorXd m_cross_weights;
+
+public:
+    EdiCaseWeightedWeibullAFTLikelihood(const Eigen::Ref<const Eigen::VectorXd>& y,
+                                        const Eigen::Ref<const Eigen::VectorXd>& dead,
+                                        const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                        const Eigen::Ref<const Eigen::VectorXd>& wt) :
+        m_y(y), m_dead(dead), m_X(X), m_wt(wt), m_n(y.size()), m_p(X.cols()),
+        m_log_y(y.array().log().matrix()), m_eta(m_n), m_w(m_n),
+        m_exp_w(m_n), m_d_eta(m_n), m_beta_weights(m_n),
+        m_cross_weights(m_n) {}
+
+    double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
+        const auto beta = params.head(m_p);
+        const double log_sigma = params[m_p];
+        const double sigma = std::exp(log_sigma);
+        const auto wt = m_wt.array();
+
+        m_eta.noalias() = m_X * beta;
+        m_w = ((m_log_y - m_eta) / sigma).array().min(700.0);
+        m_exp_w = m_w.exp();
+        const auto dead = m_dead.array();
+        const double loglik = (wt * (dead * (m_w - log_sigma - m_log_y.array()) - m_exp_w)).sum();
+        m_d_eta = (wt * (m_exp_w - dead) / sigma).matrix();
+        const double d_ll_d_log_sigma = (wt * (m_exp_w * m_w - dead * (m_w + 1.0))).sum();
+
+        grad.setZero();
+        grad.head(m_p).noalias() = -m_X.transpose() * m_d_eta;
+        grad[m_p] = -d_ll_d_log_sigma;
+        return -loglik;
+    }
+
+    Eigen::MatrixXd hessian(const Eigen::VectorXd& params) {
+        const int total_p = params.size();
+        Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
+        const auto beta = params.head(m_p);
+        const double sigma = std::exp(params[m_p]);
+        const auto wt = m_wt.array();
+        m_eta.noalias() = m_X * beta;
+        m_w = ((m_log_y - m_eta) / sigma).array().min(700.0);
+        m_exp_w = m_w.exp();
+        m_beta_weights = (wt * m_exp_w / (sigma * sigma)).matrix();
+        m_cross_weights =
+            (wt * (m_exp_w * (m_w + 1.0) - m_dead.array()) / sigma).matrix();
+
+        H.topLeftCorner(m_p, m_p).noalias() = m_X.transpose() * m_beta_weights.asDiagonal() * m_X;
+        H.topRightCorner(m_p, 1).noalias() = m_X.transpose() * m_cross_weights;
+        H(m_p, m_p) = (wt * (m_exp_w * (m_w.square() + m_w) - m_dead.array() * m_w)).sum();
+        H.bottomLeftCorner(1, m_p) = H.topRightCorner(m_p, 1).transpose();
+        return H;
+    }
+
+    // Per-row score of the log-likelihood times the case weight (n x (p+1)),
+    // the rows survival::residuals.survreg(type = "dfbeta") is built from
+    // before the vcov multiply (weighted, as survreg(robust = TRUE) uses them).
+    Eigen::MatrixXd weighted_score_rows(const Eigen::VectorXd& params) {
+        const auto beta = params.head(m_p);
+        const double sigma = std::exp(params[m_p]);
+        const auto wt = m_wt.array();
+        m_eta.noalias() = m_X * beta;
+        m_w = ((m_log_y - m_eta) / sigma).array().min(700.0);
+        m_exp_w = m_w.exp();
+        const auto dead = m_dead.array();
+        const Eigen::ArrayXd s_eta = wt * (m_exp_w - dead) / sigma;
+        Eigen::MatrixXd U(m_n, m_p + 1);
+        U.leftCols(m_p) = m_X.array().colwise() * s_eta;
+        U.col(m_p) = (wt * (m_exp_w * m_w - dead * (m_w + 1.0))).matrix();
+        return U;
+    }
+};
+
+// Full Newton steps on the original scale until the free-parameter score norm
+// is below `gtol` (v1.1.0-TODO-320): the weighted refits are compared with
+// survreg's Newton optimum, so the L-BFGS stopping rule (relative objective
+// decrease) is not tight enough on its own. A step is taken only when the
+// free information block is positive definite and the step lowers the score
+// norm without raising the objective beyond rounding.
+template <typename Fun>
+void edi_weibull_newton_polish(Fun& fun, LikelihoodFitResult& fit, const FixedParamSpec& fixed_spec, double gtol, int max_steps = 25) {
+    if (!fit.params.allFinite()) return;
+    const int np = (int)fit.params.size();
+    const Eigen::VectorXi& free = fixed_spec.free_idx;
+    Eigen::VectorXd grad(np);
+    double value = fun(fit.params, grad);
+    double gnorm = subset_vector(grad, free).norm();
+    for (int it = 0; it < max_steps && std::isfinite(value) && std::isfinite(gnorm) && gnorm >= gtol; ++it) {
+        Eigen::LLT<Eigen::MatrixXd> llt(subset_matrix(fun.hessian(fit.params), free, free));
+        if (llt.info() != Eigen::Success) break;
+        const Eigen::VectorXd step = llt.solve(subset_vector(grad, free));
+        if (!step.allFinite()) break;
+        Eigen::VectorXd cand = fit.params;
+        for (int i = 0; i < free.size(); ++i) cand[free[i]] -= step[i];
+        Eigen::VectorXd cand_grad(np);
+        const double cand_value = fun(cand, cand_grad);
+        const double cand_gnorm = subset_vector(cand_grad, free).norm();
+        if (!std::isfinite(cand_value) || !std::isfinite(cand_gnorm) || cand_gnorm >= gnorm ||
+            cand_value > value + 1e-10 * std::max(1.0, std::abs(value))) break;
+        fit.params = cand;
+        grad = cand_grad;
+        value = cand_value;
+        gnorm = cand_gnorm;
+    }
+    if (std::isfinite(value)) fit.value = value;
+    if (std::isfinite(gnorm)) {
+        fit.gradient_norm = gnorm;
+        if (gnorm < gtol) {
+            fit.converged = true;
+            fit.hit_iteration_cap = false;
+        }
+    }
+}
+
 } // namespace
 
 template <typename WeibullLikelihood>
@@ -608,11 +740,74 @@ List fast_weibull_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
                                  Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
                                  Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
                                  std::string optimization_alg = "lbfgs",
-                                 Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+                                 Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+                                 Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
+                                 Rcpp::Nullable<Rcpp::IntegerVector> cluster = R_NilValue) {
     NumericVector y_r(y);
     NumericVector dead_r(dead);
     Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
     Eigen::Map<const Eigen::VectorXd> dead_vec(dead_r.begin(), dead_r.size());
+
+    if (weights.isNotNull() || cluster.isNotNull()) {
+        // Case-weighted fit and/or cluster-robust vcov (v1.1.0-TODO-320): the
+        // likelihood of survival::survreg(dist = "weibull", weights =), polished
+        // by Newton steps to a score norm below `tol`. With `cluster`, the
+        // result also carries `robust_vcov` = V B V, B = sum over clusters of
+        // the outer product of the summed weighted score rows (survreg(robust =
+        // TRUE, cluster =)); `vcov` stays the model-based inverse information.
+        const int n = (int)y_r.size();
+        const int p = (int)X.cols();
+        Eigen::VectorXd w = Eigen::VectorXd::Ones(n);
+        if (weights.isNotNull()) {
+            NumericVector w_r(weights);
+            if ((int)w_r.size() != n) Rcpp::stop("weights must have one entry per row of X.");
+            for (int i = 0; i < n; ++i) {
+                if (!std::isfinite(w_r[i]) || w_r[i] < 0.0) Rcpp::stop("weights must be finite and non-negative.");
+                w[i] = w_r[i];
+            }
+        }
+        std::vector<int> cl;
+        if (cluster.isNotNull()) {
+            IntegerVector cl_r(cluster);
+            if ((int)cl_r.size() != n) Rcpp::stop("cluster must have one entry per row of X.");
+            cl.assign(cl_r.begin(), cl_r.end());
+        }
+        const std::optional<Eigen::MatrixXd> info0 = nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info);
+        require_square_matrix(info0, p + 1, "warm_start_fisher_info");
+        FixedParamSpec fixed_spec = make_fixed_param_spec(
+            p + 1, nullable_to_optional<Eigen::VectorXi>(fixed_idx), nullable_to_optional<Eigen::VectorXd>(fixed_values));
+        EdiCaseWeightedWeibullAFTLikelihood fun(y_vec, dead_vec, X, w);
+        LikelihoodFitResult fit = fit_weibull_aft_with_column_scaling(
+            fun,
+            [&](const Eigen::MatrixXd& Xs) { return EdiCaseWeightedWeibullAFTLikelihood(y_vec, dead_vec, Xs, w); },
+            [&](const Eigen::MatrixXd& Xfit) {
+                WeibullStart legacy_start;
+                legacy_start.beta = Eigen::VectorXd::Zero(p);
+                legacy_start.log_sigma = 0.0;
+                WeibullStart start = smart_cold_start ? weibull_aft_start_or_legacy(Xfit, y_vec, dead_vec, legacy_start, fixed_spec) : legacy_start;
+                return weibull_start_to_params(start);
+            },
+            X, fixed_spec, nullable_to_optional<Eigen::VectorXd>(warm_start_params), maxit, tol, optimization_alg, info0);
+        edi_weibull_newton_polish(fun, fit, fixed_spec, tol);
+        edi::ResultMap res = weibull_aft_fit_result(fun, fit, fixed_spec, p, estimate_only);
+        if (!estimate_only && !cl.empty()) {
+            const Eigen::MatrixXd* V = res.get_if<Eigen::MatrixXd>("vcov");
+            Eigen::MatrixXd robust = Eigen::MatrixXd::Constant(p + 1, p + 1, std::numeric_limits<double>::quiet_NaN());
+            if (V != nullptr && V->allFinite() && fit.params.allFinite()) {
+                const Eigen::MatrixXd U = fun.weighted_score_rows(fit.params);
+                std::map<int, Eigen::VectorXd> per_cluster;
+                for (int i = 0; i < n; ++i) {
+                    auto [it, inserted] = per_cluster.try_emplace(cl[i], U.row(i).transpose());
+                    if (!inserted) it->second += U.row(i).transpose();
+                }
+                Eigen::MatrixXd B = Eigen::MatrixXd::Zero(p + 1, p + 1);
+                for (const auto& kv : per_cluster) B.noalias() += kv.second * kv.second.transpose();
+                robust = (*V) * B * (*V);
+            }
+            res.set("robust_vcov", robust);
+        }
+        return edi::to_rcpp_list(res);
+    }
 
     return edi::to_rcpp_list(fast_weibull_regression_internal(
         X, y_vec, dead_vec,

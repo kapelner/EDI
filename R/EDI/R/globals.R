@@ -10,17 +10,14 @@ edi_package_version = function(){
   edi_env$package_version
 }
 
-# .wgt__ is a data.table/formula column name used via non-standard evaluation
-# (e.g. `weights = .wgt__` inside a formula-fitting call), not a real object;
-# R CMD check's static analysis can't see that, so it must be declared here.
-# .cluster__ is the same pattern: weighted_weibull_bootstrap_surrogate_fit()
-# passes `cluster = .cluster__` to survival::survreg(), which resolves that
-# bare symbol against its own `data = dat` argument (dat$.cluster__) via NSE.
-# `id` is the same pattern: .kk_rank_regr_aftsrr_seeded() passes `id = id` to
-# aftgee::aftsrr(), which resolves it as the cluster column dat$id.
+# Column names used via non-standard evaluation, not real objects; R CMD check's
+# static analysis can't see that, so they are declared here.
+# `id`: .kk_rank_regr_aftsrr_seeded() passes `id = id` to aftgee::aftsrr(),
+# which resolves it as the cluster column dat$id. (.wgt__ / .cluster__ went
+# with the survival::survreg() weighted Weibull refit, v1.1.0-TODO-320.)
 # `wt__` likewise: the Bayesian-bootstrap case-weight column passed as `weights = wt__`
 # (v1.0.6-TODO-158), resolved by aftgee::aftsrr() against `data = dat`.
-utils::globalVariables(c(".wgt__", ".cluster__", "id", "wt__"))
+utils::globalVariables(c("id", "wt__"))
 
 # `i`, `j`, `tvar`, `y`, `w` are ompr MILP modeling-DSL symbols used via NSE
 # inside `ompr::add_variable()`/`ompr::add_constraint()`/`ompr::sum_expr()`
@@ -374,12 +371,41 @@ kk_ivwc_row_weights = function(w_info, n) {
   as.numeric(rw)
 }
 
-# `ties` defaults to "breslow", the rule of every EDI Cox point estimate (C++
-# fitter and the pinned R fallbacks), so a weighted replicate fits the same
-# partial likelihood as the estimate it resamples (v1.0.6-TODO-170). The
-# package-wide ties choice is v1.1.0-TODO-61.
+# Weighted Cox refit of one Bayesian-bootstrap draw on EDI's native Breslow
+# partial likelihood (v1.1.0-TODO-320): fast_coxph_regression_cpp() (with
+# `cluster`, the weighted Lin-Wei robust vcov) or, with `strata`,
+# fast_stratified_coxph_regression_cpp(), both given the draw's case weights.
+# This is the fit of survival::coxph(weights =, ties = "breslow", strata(),
+# cluster()), which the surrogate called before; there is no fallback to
+# survival:: (a failed or non-converged native fit returns NULL, the failed-draw
+# signal every caller already handles). `ties` stays an argument for the
+# callers' sake; only "breslow", the rule of every EDI Cox point estimate
+# (v1.0.6-TODO-170), is implemented natively. The package-wide ties choice is
+# v1.1.0-TODO-61.
+#
+# Returns list(beta_hat, coefficients, fit), where fit carries the fields the
+# callers read from the old coxph object: coefficients, var (robust when
+# `cluster` is given, else model-based), naive.var (model-based), loglik,
+# converged and iter.
+# Model-based Cox vcov from the kernel's information matrix (the kernel's vcov is
+# the robust one when it is given `cluster`); NULL when it is not invertible.
+cox_naive_var = function(info, nms) {
+  p = length(nms)
+  if (is.null(info) || length(info) != p * p) return(NULL)
+  V = tryCatch(solve(matrix(as.numeric(info), p, p)), error = function(e) NULL)
+  if (is.null(V)) return(NULL)
+  dimnames(V) = list(nms, nms)
+  V
+}
+
 weighted_cox_bootstrap_surrogate_fit = function(time, dead, X, row_weights, strata = NULL, cluster = NULL, warm_start_beta = NULL, ties = "breslow") {
   ties = match.arg(ties, c("breslow", "efron"))
+  if (ties != "breslow") {
+    stop("The weighted Cox refit implements Breslow ties only.", call. = FALSE)
+  }
+  if (!is.null(strata) && !is.null(cluster)) {
+    stop("The weighted Cox refit does not support strata and cluster together.", call. = FALSE)
+  }
   X = as.matrix(X)
   row_weights = as.numeric(row_weights)
   ok = is.finite(time) & is.finite(dead) & is.finite(row_weights) & row_weights > 0
@@ -387,85 +413,72 @@ weighted_cox_bootstrap_surrogate_fit = function(time, dead, X, row_weights, stra
   if (!is.null(cluster)) ok = ok & !is.na(cluster)
   if (!any(ok)) return(NULL)
   X_fit = X[ok, , drop = FALSE]
+  storage.mode(X_fit) = "double"
   if (is.null(colnames(X_fit))) colnames(X_fit) = paste0("x", seq_len(ncol(X_fit)))
   if (!("treatment" %in% colnames(X_fit)) && ncol(X_fit) >= 1L) colnames(X_fit)[1L] = "treatment"
-  dat = as.data.frame(X_fit, check.names = FALSE)
-  dat$.time__ = as.numeric(time[ok])
-  dat$.dead__ = as.numeric(dead[ok])
-  dat$.wgt__ = as.numeric(row_weights[ok])
-  rhs_terms = colnames(X_fit)
-  if (!is.null(strata)) {
-    dat$.strata__ = factor(as.integer(strata[ok]))
-    rhs_terms = c(rhs_terms, "strata(.strata__)")
-  }
-  if (!is.null(cluster)) {
-    dat$.cluster__ = factor(as.integer(cluster[ok]))
-    rhs_terms = c(rhs_terms, "cluster(.cluster__)")
-  }
+  y_fit = as.numeric(time[ok])
+  dead_fit = as.numeric(dead[ok])
+  w_fit = row_weights[ok]
+  strata_fit = if (is.null(strata)) NULL else as.integer(factor(strata[ok]))
+  cluster_fit = if (is.null(cluster)) NULL else as.integer(factor(cluster[ok]))
   warm_start_beta = as.numeric(warm_start_beta)
-  cox_init = if (length(warm_start_beta) == ncol(X_fit) && all(is.finite(warm_start_beta))) {
-    warm_start_beta
-  } else {
-    NULL
-  }
-  fit_cox = function(init = NULL) {
-    # survival::coxph() rejects an explicit init = NULL ("wrong length for
-    # init argument") -- the argument must be omitted entirely to use its
-    # default start, not passed as NULL.
-    args = list(
-      formula = stats::as.formula(paste0("survival::Surv(.time__, .dead__) ~ ", paste(rhs_terms, collapse = " + "))),
-      data = dat,
-      weights = dat$.wgt__,
-      ties = ties
-    )
-    if (!is.null(init)) args$init = init
-    tryCatch(
-      suppressWarnings(do.call(survival::coxph, args)),
+  cox_init = if (length(warm_start_beta) == ncol(X_fit) && all(is.finite(warm_start_beta))) warm_start_beta else NULL
+  # Newton-Raphson with step halving, stopped when the partial log-likelihood
+  # changes by less than 1e-10 (survival::coxph.control()'s default is a
+  # 1e-9 relative change).
+  fit_native = function(init) {
+    res = tryCatch(
+      if (is.null(strata_fit)) {
+        fast_coxph_regression_cpp(
+          X_fit, y_fit, dead_fit,
+          warm_start_beta = init, smart_cold_start = FALSE, estimate_only = FALSE,
+          maxit = 100L, tol = 1e-10, cluster = cluster_fit, weights = w_fit
+        )
+      } else {
+        fast_stratified_coxph_regression_cpp(
+          X_fit, y_fit, dead_fit, strata_fit,
+          warm_start_beta = init, smart_cold_start = FALSE, estimate_only = FALSE,
+          maxit = 100L, tol = 1e-10, weights = w_fit
+        )
+      },
       error = function(e) NULL
     )
+    if (is.null(res) || !isTRUE(res$converged)) return(NULL)
+    coef = as.numeric(res$coefficients)
+    if (length(coef) != ncol(X_fit) || !all(is.finite(coef))) return(NULL)
+    res
   }
-  # Interim fast path (bayesian_bootstrap_performance.md TODO-6.1): for the
-  # unstratified, unclustered fit call survival::coxph.fit() directly on the
-  # prebuilt matrix. This skips the per-draw formula/model-frame build and the
-  # unused concordance computation; it is the same partial likelihood (same
-  # `ties`) with the same default control as survival::coxph(). Any error,
-  # missing or non-finite treatment coefficient falls through to the original
-  # formula path below.
-  fit = NULL
-  if (is.null(strata) && is.null(cluster)) {
-    fit = tryCatch(
-      suppressWarnings(survival::coxph.fit(
-        x = X_fit,
-        y = survival::Surv(as.numeric(time[ok]), as.numeric(dead[ok])),
-        strata = NULL, offset = NULL,
-        init = if (is.null(cox_init)) rep(0, ncol(X_fit)) else cox_init,
-        control = survival::coxph.control(),
-        weights = as.numeric(row_weights[ok]),
-        method = ties,
-        rownames = NULL
-      )),
-      error = function(e) NULL
+  res = fit_native(cox_init)
+  if (is.null(res) && !is.null(cox_init)) res = fit_native(NULL)
+  if (is.null(res)) return(NULL)
+  coef_vec = stats::setNames(as.numeric(res$coefficients), colnames(X_fit))
+  V = res$vcov
+  if (!is.null(V)) V = matrix(as.numeric(V), ncol(X_fit), ncol(X_fit), dimnames = list(colnames(X_fit), colnames(X_fit)))
+  list(
+    beta_hat = as.numeric(coef_vec[["treatment"]]),
+    coefficients = coef_vec,
+    fit = list(
+      coefficients = coef_vec,
+      var = V,
+      naive.var = if (is.null(cluster_fit)) V else cox_naive_var(res$fisher_information, colnames(X_fit)),
+      loglik = -as.numeric(res$neg_ll),
+      converged = TRUE,
+      iter = as.integer(res$num_iter)
     )
-    fast_coef = if (is.null(fit)) NULL else fit$coefficients
-    if (is.null(fast_coef) || is.null(names(fast_coef)) ||
-        !("treatment" %in% names(fast_coef)) ||
-        !is.finite(fast_coef[["treatment"]])) {
-      fit = NULL
-    }
-  }
-  if (is.null(fit)) fit = tryCatch(
-    fit_cox(cox_init),
-    error = function(e) NULL
   )
-  if (is.null(fit) && !is.null(cox_init)) {
-    fit = fit_cox(NULL)
-  }
-  coef_vec = tryCatch(stats::coef(fit), error = function(e) NULL)
-  beta_hat = if (!is.null(coef_vec) && ("treatment" %in% names(coef_vec))) as.numeric(coef_vec[["treatment"]]) else NA_real_
-  if (!is.finite(beta_hat)) return(NULL)
-  list(beta_hat = beta_hat, coefficients = coef_vec, fit = fit)
 }
 
+# Weighted Weibull AFT refit of one Bayesian-bootstrap draw on EDI's native
+# kernel (v1.1.0-TODO-320): fast_weibull_regression_cpp() with the draw's case
+# weights, the likelihood of survival::survreg(dist = "weibull", weights =),
+# which the surrogate called before. With `cluster`, the standard error is the
+# weighted cluster-robust sandwich of survreg(robust = TRUE, cluster =). No
+# fallback to survival::: a failed or non-converged native fit returns NULL.
+#
+# Parameterization as survreg: coefficients c("(Intercept)", colnames(X)) on the
+# log-time scale, scale = exp(log_sigma), and vcov over (coefficients,
+# log(scale)). `warm_start_params` is [intercept, coefficients, log(scale)];
+# a vector one shorter (no log(scale)) starts log(scale) at 0.
 weighted_weibull_bootstrap_surrogate_fit = function(time, dead, X, row_weights, cluster = NULL, warm_start_params = NULL) {
   X = as.matrix(X)
   row_weights = as.numeric(row_weights)
@@ -475,61 +488,60 @@ weighted_weibull_bootstrap_surrogate_fit = function(time, dead, X, row_weights, 
   X_fit = X[ok, , drop = FALSE]
   if (is.null(colnames(X_fit))) colnames(X_fit) = paste0("x", seq_len(ncol(X_fit)))
   if (!("treatment" %in% colnames(X_fit)) && ncol(X_fit) >= 1L) colnames(X_fit)[1L] = "treatment"
-  dat = as.data.frame(X_fit, check.names = FALSE)
-  dat$.time__ = as.numeric(time[ok])
-  dat$.dead__ = as.numeric(dead[ok])
-  dat$.wgt__ = as.numeric(row_weights[ok])
-  rhs_terms = colnames(X_fit)
-  if (!is.null(cluster)) {
-    dat$.cluster__ = factor(as.integer(cluster[ok]))
-  }
+  coef_names = c("(Intercept)", colnames(X_fit))
+  X_int = cbind(1, X_fit)
+  storage.mode(X_int) = "double"
+  colnames(X_int) = coef_names
+  y_fit = as.numeric(time[ok])
+  dead_fit = as.numeric(dead[ok])
+  w_fit = row_weights[ok]
+  cluster_fit = if (is.null(cluster)) NULL else as.integer(factor(cluster[ok]))
+  n_par = ncol(X_int) + 1L
   warm_start_params = as.numeric(warm_start_params)
-  survreg_init = NULL
-  if (length(warm_start_params) >= ncol(X_fit) + 1L && all(is.finite(warm_start_params))) {
-    survreg_init = utils::head(warm_start_params, ncol(X_fit) + 1L)
-    names(survreg_init) = c("(Intercept)", colnames(X_fit))
+  init = NULL
+  if (length(warm_start_params) >= n_par - 1L && all(is.finite(warm_start_params))) {
+    init = if (length(warm_start_params) >= n_par) utils::head(warm_start_params, n_par) else c(warm_start_params, 0)
   }
-  fit_survreg = function(init = NULL) {
-    tryCatch(
-      suppressWarnings(
-        if (is.null(cluster)) {
-          survival::survreg(
-            stats::as.formula(paste0("survival::Surv(.time__, .dead__) ~ ", paste(rhs_terms, collapse = " + "))),
-            data = dat,
-            weights = .wgt__,
-            dist = "weibull",
-            init = init
-          )
-        } else {
-          survival::survreg(
-            stats::as.formula(paste0("survival::Surv(.time__, .dead__) ~ ", paste(rhs_terms, collapse = " + "))),
-            data = dat,
-            weights = .wgt__,
-            dist = "weibull",
-            init = init,
-            robust = TRUE,
-            cluster = .cluster__
-          )
-        }
+  # L-BFGS, then full Newton steps to a score norm below 1e-9.
+  fit_native = function(start) {
+    res = tryCatch(
+      fast_weibull_regression_cpp(
+        X_int, y_fit, dead_fit,
+        warm_start_params = start, smart_cold_start = TRUE, estimate_only = FALSE,
+        maxit = 200L, tol = 1e-9, weights = w_fit, cluster = cluster_fit
       ),
       error = function(e) NULL
     )
+    if (is.null(res) || !isTRUE(res$converged)) return(NULL)
+    params = as.numeric(res$params)
+    if (length(params) != n_par || !all(is.finite(params))) return(NULL)
+    res
   }
-  fit = fit_survreg(survreg_init)
-  if (is.null(fit) && !is.null(survreg_init)) {
-    fit = fit_survreg(NULL)
-  }
-  coef_vec = tryCatch(stats::coef(fit), error = function(e) NULL)
-  beta_hat = if (!is.null(coef_vec) && ("treatment" %in% names(coef_vec))) as.numeric(coef_vec[["treatment"]]) else NA_real_
-  if (!is.finite(beta_hat)) return(NULL)
-  vcov_mat = tryCatch(stats::vcov(fit), error = function(e) NULL)
-  se = if (!is.null(vcov_mat) && "treatment" %in% rownames(vcov_mat)) {
-    sqrt(as.numeric(vcov_mat["treatment", "treatment"]))
-  } else {
-    NA_real_
-  }
+  res = fit_native(init)
+  if (is.null(res) && !is.null(init)) res = fit_native(NULL)
+  if (is.null(res)) return(NULL)
+  params = as.numeric(res$params)
+  coef_vec = stats::setNames(params[seq_len(n_par - 1L)], coef_names)
+  par_names = c(coef_names, "Log(scale)")
+  shape_v = function(M) if (is.null(M)) NULL else matrix(as.numeric(M), n_par, n_par, dimnames = list(par_names, par_names))
+  naive_V = shape_v(res$vcov)
+  V = if (is.null(cluster_fit)) naive_V else shape_v(res$robust_vcov)
+  se = if (!is.null(V)) sqrt(as.numeric(V["treatment", "treatment"])) else NA_real_
   if (!is.finite(se) || se <= 0) se = NA_real_
-  list(beta_hat = beta_hat, se = se, coefficients = coef_vec, fit = fit)
+  list(
+    beta_hat = as.numeric(coef_vec[["treatment"]]),
+    se = se,
+    coefficients = coef_vec,
+    fit = list(
+      coefficients = coef_vec,
+      scale = exp(params[n_par]),
+      var = V,
+      naive.var = if (is.null(cluster_fit)) NULL else naive_V,
+      loglik = as.numeric(res$loglik),
+      converged = TRUE,
+      iter = as.integer(res$num_iter)
+    )
+  )
 }
 
 # Creates a fork cluster and caps OMP/BLAS threads on each worker to 1.

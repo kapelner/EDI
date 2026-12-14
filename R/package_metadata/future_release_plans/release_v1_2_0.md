@@ -1925,3 +1925,149 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
   - Python: add the kernel to the shared C++ core (`EDI_CORE_ONLY`) with a binding if the R / Python parity rules
     ask for one.
   - Done when: nbpMatching is no longer a dependency, the checks above pass, and NEWS notes the change.
+- [ ] TODO-281 (added 2026-12-14, Claude, owner request): **Native induced-smoothed Gehan rank regression: a new OneLik KK
+  rank-regression class, then the legacy IVWC class on the same kernel; drop `aftgee`.**
+  - Today `InferenceSurvivalKKRankRegrIVWC` (`inference_survival_KK_rank_regr.R`,
+    `inference_survival_KK_rank_regr_ivwc_abstract.R`) is EDI's only semiparametric AFT estimator and the only user of
+    `aftgee`. It fits `aftgee::aftsrr` twice, once clustered on the matched pairs and once independent on the
+    reservoir, and combines the two by inverse-variance weighting. Its SE is aftsrr's induced-smoothing multiplier
+    bootstrap (`se = "ISMB"`), which draws from R's RNG. The class is legacy IVWC (hidden from `InferenceSuite`,
+    outside the 88 public classes) and has no OneLik sibling.
+  - Step 1, kernel and new class: a C++ kernel for the induced-smoothed Gehan estimating equations of the AFT model
+    (Brown & Wang 2007; Jin, Lin, Wei & Ying 2003; Chiou, Kang & Yan 2014), solved by Newton through the shared
+    optimizer machinery. It has a closed-form sandwich variance: no multiplier bootstrap, no R RNG, pair clustering in
+    the meat. The matched pairs and the reservoir enter one stacked estimating equation, as the other OneLik classes
+    combine them. It supports `fixed_idx` (score / gradient tests and CI inversion), case weights (Bayesian bootstrap)
+    and the fields `edi_classify_fit()` reads. New class `InferenceSurvivalKKRankRegrOneLik`, registered like the other
+    KK OneLik survival classes. The class count for grants and talks becomes 89.
+  - Step 2, at no extra cost after step 1: `InferenceSurvivalKKRankRegrIVWC` keeps its IVWC combination, but its two
+    per-part fits use the new kernel instead of `aftsrr`. Remove `aftgee` from DESCRIPTION, the class registry
+    (`inference_class_registry.R`), `helper_package_checks.R` and the `globals.R` notes.
+  - Optional exact check: the unsmoothed Gehan estimate is an L1 problem, so the native quantile-regression LP solver
+    (v1.2.0-TODO-1) can compute it as a reference for the smoothed estimate.
+  - Check: on seeded KK fixtures (n in {50, 200, 1000}, censoring 0-60%, ties, with and without covariates), the
+    smoothed estimate equals `aftgee::aftsrr(se = "ISMB")`'s point estimate within 1e-6. The sandwich SE agrees with
+    aftsrr's ISMB SE within Monte Carlo error, with B large enough for that comparison. Coverage of the new class's
+    Wald CI is checked in a 1,000-replicate simulation. IVWC results move only by the documented engine difference.
+  - Done when: the kernel and the OneLik class ship with tests and docs, the IVWC class runs on the kernel, `aftgee`
+    is no longer a dependency, and NEWS notes the new class and the IVWC engine change.
+- [ ] TODO-282 (added 2026-12-14, Claude, owner request): **Native interval-censored survival: Turnbull NPMLE,
+  interval-censored rank tests and the semiparametric PH fit, replacing `interval` and `icenReg`.**
+  - Users: interval / left-censored data (`y_L` / `y_R`) in `InferenceSurvivalKMDiff`, `InferenceSurvivalRestrictedMeanDiff`,
+    `InferenceSurvivalLogRank`, `InferenceSurvivalGehanWilcox` (through `interval::icfit` / `interval::ictest`,
+    `helper_inference_survival_turnbull.R`, plus the Bayesian bootstrap in
+    `inference_all_abstract_bayesian_bootstrap.R`) and `InferenceSurvivalCoxPHRegr` (`icenReg::ic_sp(model = "ph")`
+    with bootstrap SE). Right-censored data is native already, or will be after the `survfit` / `survdiff` work.
+  - Owner direction: take existing open-source C++ wholesale where the license allows. Checked 2026-12-14:
+    - `icenReg` 2.0.16: LGPL (>= 2.0, < 3), with C++ (Rcpp / RcppEigen) for the semiparametric PH fit (`ic_sp`,
+      ICM / EM) and the NPMLE (`ic_np`, EMICM). LGPL-2.1 code may be combined into a GPL-3 package (LGPL-2.1 sec. 3
+      lets it be relicensed as GPL). Take its C++, keep its notices and authors (Clifford Anderson-Bergman) in the
+      source and `inst/COPYRIGHTS`, and adapt the inputs to EDI's data structures. It imports `MLEcens` (GPL >= 2, C):
+      check whether the paths EDI needs use it.
+    - `interval` 1.1-1.0: GPL (>= 2) but pure R (no compiled code). Its Turnbull EM goes through `Icens`
+      (Artistic-2.0, pure R). There is nothing native to take: implement the Turnbull NPMLE (self-consistency EM with an
+      ICM / EMICM acceleration, which `icenReg::ic_np` already provides in C++) and the interval-censored score tests
+      `ictest` provides (Fay & Shaw 2010: the `logrank1` / `wmw` scores EDI uses, asymptotic and permutation forms) from
+      the papers and icenReg's NPMLE.
+  - Then the median / RMST from the Turnbull curve, the rank-test statistics and variances, and the Cox-PH estimate
+    with its SE (keep `ic_sp`'s bootstrap SE, or adopt v1.2.0-TODO-204's profile-likelihood SE if that lands first) all
+    come from native code. Drop `interval`, `icenReg` (and `Icens` / `MLEcens` / `perm` if pulled in only by them) from
+    Suggests.
+  - Check: golden tests against `interval::icfit` / `ictest` and `icenReg::ic_sp` / `ic_np` on seeded interval-censored
+    fixtures (current status, mixed exact / interval / right / left censoring, ties in endpoints, n = 50 / 200 / 1000):
+    NPMLE masses and curves within 1e-8 (the EM tolerance), test statistics and p-values within 1e-8, PH coefficients
+    within 1e-6. Bayesian-bootstrap paths unchanged within solver tolerance.
+  - Done when: no interval-censored path calls `interval` or `icenReg`, the golden tests pass, and NEWS notes the
+    change.
+
+- [ ] TODO-283 (added 2026-12-14, Claude, owner request): **Native partial-proportional-odds kernel, replacing
+  `VGAM::vglm` / `ordinal::clm(nominal =)` / `MASS::polr` in `InferenceOrdinalPartialProportionalOddsRegr`.**
+  - Today the class uses EDI's proportional-odds kernel only when `nonparallel` is empty. With non-parallel terms it
+    calls `VGAM::vglm` (cumulative logit, `parallel = FALSE ~ <terms>`), then `ordinal::clm(nominal = )`, then `MASS::polr`
+    (`inference_ordinal_partial_proportional_odds.R` ~L393-760, including the weighted bootstrap). v1.2.0-TODO-222 only
+    weighs another R package (fastglm); this native kernel supersedes it.
+  - Owner direction: take existing open-source C++ where possible. Checked 2026-12-14: `VGAM` (GPL-3) and `ordinal` (GPL >= 2)
+    are license-compatible, but their fitting for this model is R code (VGAM's IRLS over its family objects; `clm`'s
+    Newton in R), with only small compiled helpers. There is no native partial-PO solver to lift, so extend EDI's
+    cumulative-logit kernel (`fast_ordinal_regression_cpp`, the `FixedOrdinalRegression` likelihood) with
+    category-specific slopes for the `nonparallel` columns. The treatment stays parallel. Analytic score and Hessian,
+    the shared optimizer, `fixed_idx` for likelihood tests, case weights for the bootstrap, and the
+    `edi_classify_fit()` fields. Handle the model's known issue: cumulative probabilities can cross for some x.
+    Detect it, and report nonestimable, or constrain as VGAM does (check what the current class does and keep it).
+  - Check: golden tests against `VGAM::vglm` and `ordinal::clm(nominal =)` on seeded fixtures (K = 3 / 5, 1-3
+    non-parallel covariates, n = 50 / 200 / 1000, weighted): coefficients within 1e-6, log-likelihood within 1e-8, SEs
+    within 1e-5. The class's results are unchanged within those tolerances.
+  - Done when: the class has no VGAM / clm / polr path, `VGAM` leaves Suggests (and `ordinal` if nothing else uses it,
+    subject to DECISION-v1.1.0-TODO-321), v1.2.0-TODO-222 is closed as superseded, and NEWS notes the change.
+- [ ] TODO-284 (added 2026-12-14, Claude, owner request): **Exact integer programming on vendored HiGHS, replacing
+  `ompr` + `ompr.roi` + `ROI.plugin.glpk` (GLPK).**
+  - Users: `DesignFixedOptimal` through `R/EDI/R/helper_optimal_milp_solvers.R`. That covers `milp_solve_l1` (min
+    sum |A w|), `milp_solve_quadratic` (min w'Qw by exact product linearization) and `milp_solve_A_dinkelbach`
+    (Dinkelbach over quadratic subproblems), all with binary w and sum(w) = n_T. Also `DesignFixedOptimalBlocks`
+    (`design_fixed_optimal_blocks.R` ~L510, `ompr::solve_model`). The `roi_solver` option lets users plug in
+    commercial backends (gurobi / cplex) through ROI. Annealing takes over above the n cutoff (20 by default, set
+    by the GLPK branch-and-bound cliff measured 2026-08-16: n = 20 in 3.5 s, n = 25 in 311 s).
+  - Why HiGHS: MIT license (GPL-3 compatible), modern C++ LP / MIP solver (Huangfu & Hall; ERGO-Code/HiGHS),
+    generally much faster than GLPK on MIPs, and already on CRAN as the `highs` package. A faster exact solver also
+    moves the exact-to-annealing cutoff up.
+  - Plan:
+    1. Vendor the HiGHS sources needed for LP + MIP (keep its LICENSE and authors in `inst/COPYRIGHTS`). Build it
+       inside EDI's build without CMake: check src/Makevars / unity grouping, compile flags, compiler warnings CRAN
+       rejects, and tarball size (CRAN notes over 5 MB). If vendoring is too heavy, the fallback is `LinkingTo` on a
+       CRAN package that ships HiGHS headers and library (check whether `highs` does). Measure what each adds to a
+       full build.
+    2. Build the three MILP formulations directly in HiGHS's C++ API (no modelling layer). This drops `ompr`,
+       `ompr.roi`, `ROI.plugin.glpk` and the `ROI` stack from Suggests.
+    3. Commercial solvers stay pluggable (owner ruling 2026-12-14) with no dependency in EDI. Build each MILP in a
+       solver-neutral list: objective, sparse constraint matrix, senses, right-hand sides, bounds, binary flags.
+       Accept an optional user function (`milp_solver = function(problem) -> list(solution, status)`) that replaces
+       the default HiGHS solve. Validate the returned solution's feasibility and objective. Document short recipes for
+       Gurobi (`gurobi::gurobi`) and CPLEX (`Rcplex`), and for calling ROI from inside the function. Also add
+       export of each MILP to an MPS file (through HiGHS's writer, e.g. a `write_milp(path)` method or a
+       `milp_export_path` option), which every commercial solver reads from its command line; document how to read a
+       solver's solution back into the design. `roi_solver` becomes a deprecated alias for one
+       release (it maps to a built-in ROI-calling function, used only if the user has ROI installed); ROI and its
+       plugins leave Suggests.
+  - Decided 2026-12-14 (owner): keep user-pluggable Gurobi / CPLEX, through a callback with no added dependencies; see
+    [DECISION-v1.2.0-TODO-284a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-284a).
+    4. Re-measure the branch-and-bound cliff with HiGHS and reset the default n cutoff.
+  - Check: the brute-force enumeration tests (`tests/testthat/test-design-optimal-milp-solvers.R`) pass with HiGHS
+    (same certified optimum for every objective). Assignments on the existing design fixtures are identical where
+    the optimum is unique. Ties may resolve differently: document the tie rule and make it deterministic. Timing
+    table GLPK vs HiGHS at n = 10 / 15 / 20 / 25 / 30 for each objective. Seeded and thread-count invariance.
+  - Related: the other `DesignFixedOptimalBlocks` dependencies (`anticlust::balanced_clustering`,
+    `blockTools::block`, `stats::hclust` / `cutree`; candidate native replacements fastcluster, BSD-2, and short
+    native heuristics) are not in this TODO.
+  - Done when: both designs solve their exact MILPs through native HiGHS, the enumeration tests pass, the ompr / ROI
+    packages are gone from DESCRIPTION, and NEWS notes the change.
+- [ ] TODO-285 (added 2026-12-14, Claude, owner request): **Native greedy blocking for `DesignFixedOptimalBlocks(method =
+  "greedy")`, replacing `blockTools::block`.**
+  - Today `solve_greedy_blocks` (`design_fixed_optimal_blocks.R` ~L411-460) calls `blockTools::block(data, n.tr =
+    floor(n / B), id.vars, block.vars)` with its defaults, `algorithm = "optGreedy"` and `distance = "mahalanobis"`, then
+    `blockTools::assignment()`. EDI post-processes the result: only complete rows become blocks 1..B, and leftover units
+    go to the nearest block with room (a capacity-limited fill, fixed 2026-10-23 for bootstrap resamples with duplicated
+    rows).
+  - Build a C++ greedy blocker that reproduces optGreedy exactly. Repeatedly take the closest remaining units on the
+    Mahalanobis distance (blockTools' covariance estimate and any scaling), form a block of n.tr, remove them and
+    repeat. Reproduce blockTools' tie-breaking and its incomplete final row, so EDI's post-processing sees the same
+    input. Read blockTools' R and C sources to pin the details. It is GPL (>= 2), compatible with EDI's GPL-3: port
+    with credit in the source and `inst/COPYRIGHTS`. Share the distance-matrix code with v1.2.0-TODO-280.
+  - Check: golden test, with block assignments `identical()` to `blockTools::block` + `assignment()` on thousands of
+    seeded inputs (n up to 500, n.tr in 2..10, p in 1..10, ties, duplicated rows, constant columns), plus a frozen
+    fixture so the test runs without blockTools. `DesignFixedOptimalBlocks(method = "greedy")` blocks and seeded
+    randomizations identical before and after. Speed vs blockTools.
+  - Done when: no blockTools call remains, it leaves DESCRIPTION / the registry / the package checks, and NEWS notes
+    the change.
+
+- [ ] TODO-286 (added 2026-12-14, Claude, owner request): **Remove `stats::hclust` / `cutree` from the K-way hold-out in
+  `DesignFixedOptimalBlocks`.**
+  - Today `solve_kway_blocks` (`design_fixed_optimal_blocks.R` ~L465-488), when n is not divisible by B, picks the
+    r = n mod B units to hold out using a Ward clustering: `cutree(hclust(dist(X), method = "ward.D2"), k = B)`. It
+    holds out the units farthest from their Ward cluster's centroid, runs balanced clustering on the rest (native after
+    the anticlust replacement, 2026-12-14), then attaches the held-out units to the nearest centroid.
+  - Owner decision pending: [DECISION-v1.2.0-TODO-286](PENDING_DECISIONS.md#DECISION-v1.2.0-TODO-286) (exact native
+    Ward with identical blocks, or drop the Ward step and pick the held-out units with the centroid heuristic?).
+  - Check (option a): held-out sets and K-way blocks `identical()` to the current R path on seeded fixtures with
+    n mod B != 0 (ties and duplicated rows included; Ward ties must merge in hclust's order). Option b: the new rule's
+    blocks documented, within-block distance compared to the current rule on fixtures, NEWS states the change.
+  - Done when: the K-way path calls no `stats::hclust` / `cutree` / `dist`, and the chosen option's check passes.

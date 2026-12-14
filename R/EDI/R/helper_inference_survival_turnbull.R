@@ -3,14 +3,13 @@
 # InferenceSurvivalKMDiff (median contrast) and
 # InferenceSurvivalRestrictedMeanDiff (restricted-mean contrast).
 #
-# interval::icfit() has no weights= argument (confirmed by reading its
-# signature before writing this dispatch, the same "confirm the input
-# contract, don't assume" discipline TODO-6/7 used) -- so unlike the
-# right-censored (y, dead) kernels these mirror, there is no weighted
-# variant here. That is why compute_estimate_with_bootstrap_weights()
-# (Bayesian-bootstrap re-estimation) is blocked outright for both classes
-# under general censoring rather than routed through these helpers: an
-# icfit() call ignoring weights would silently misuse them.
+# The NPMLE is EDI's native port (survival_turnbull_npmle.h, v1.2.0-TODO-282) of the
+# 'interval' package's icfit() (Fay and Shaw 2010; Turnbull 1976): same support, same
+# self-consistency EM and stopping rule, golden-tested against interval::icfit() in
+# test-native-turnbull-npmle-icfit-golden.R. The native kernel accepts case weights, but
+# the helpers below stay unweighted: compute_estimate_with_bootstrap_weights()
+# (Bayesian-bootstrap re-estimation) is still refused for both classes under general
+# censoring (enabling it is an owner decision, v1.2.0-TODO-282).
 #
 # Exact events (y finite, y_L/y_R NA in the design's storage) are folded in as
 # degenerate intervals [y, y] by turnbull_effective_interval(); passing only
@@ -28,6 +27,14 @@
 # step at each event time). This is a documented modeling decision, not
 # the only defensible one -- Turnbull literature also uses S_U (step at the
 # right endpoint) or the interval midpoint.
+
+# Native Turnbull NPMLE with interval::icfit()'s output fields (intmap: 2 x k matrix of
+# support intervals; pf: their masses). w: optional case weights (NULL = unweighted).
+#' @keywords internal
+#' @noRd
+edi_icfit = function(L, R, w = NULL) {
+	turnbull_npmle_cpp(as.numeric(L), as.numeric(R), if (is.null(w)) numeric(0) else as.numeric(w))
+}
 
 #' Fold exact events into the (y_L, y_R) interval representation as [y, y].
 #' @keywords internal
@@ -68,7 +75,7 @@ turnbull_npmle_group_stat = function(y_L, y_R, requested_stat = c("median", "res
 	y_L = y_L[keep]
 	y_R = y_R[keep]
 	if (is.null(tau)) tau = turnbull_arm_horizon(y_L, y_R)
-	fit = tryCatch(interval::icfit(y_L, y_R), error = function(e) NULL)
+	fit = tryCatch(edi_icfit(y_L, y_R), error = function(e) NULL)
 	if (is.null(fit) || is.null(fit$intmap) || is.null(fit$pf)) return(NA_real_)
 	intmap = fit$intmap
 	pf = as.numeric(fit$pf)
@@ -107,7 +114,7 @@ turnbull_npmle_group_stat = function(y_L, y_R, requested_stat = c("median", "res
 # last Turnbull interval with a finite right end; mass on an interval ending at Inf is
 # never "used up" at a finite time), the number of usable subjects and the number whose
 # event is bracketed by a finite interval (exact or finite y_R). The median rule in
-# turnbull_npmle_group_stat() is NA exactly when min_surv > 0.5. NULL when icfit()
+# turnbull_npmle_group_stat() is NA exactly when min_surv > 0.5. NULL when the NPMLE
 # fails or fewer than 2 rows are usable. Same row filter as turnbull_npmle_group_stat(),
 # without its warning (that function has already warned for the same rows).
 #' @keywords internal
@@ -117,7 +124,7 @@ turnbull_npmle_group_lowest_survival = function(y_L, y_R) {
 	if (sum(usable) < 2L) return(NULL)
 	y_L = y_L[usable]
 	y_R = y_R[usable]
-	fit = tryCatch(interval::icfit(y_L, y_R), error = function(e) NULL)
+	fit = tryCatch(edi_icfit(y_L, y_R), error = function(e) NULL)
 	if (is.null(fit) || is.null(fit$intmap) || is.null(fit$pf)) return(NULL)
 	ord = order(fit$intmap[1, ])
 	R_k = as.numeric(fit$intmap[2, ord])

@@ -2,7 +2,7 @@
 % Please edit documentation in R/RcppExports.R
 \name{pval_invert_ci_cpp}
 \alias{pval_invert_ci_cpp}
-\title{CI inversion by p-value bracket search + bisection (Rcpp implementation)}
+\title{CI inversion by p-value bracket search + Brent (default) or bisection (Rcpp implementation)}
 \usage{
 pval_invert_ci_cpp(
   pval_fn,
@@ -14,7 +14,8 @@ pval_invert_ci_cpp(
   p_cross_tol,
   max_bracket = 60L,
   max_bisect = 60L,
-  tol = 1e-06
+  tol = 1e-06,
+  method = "brent"
 )
 }
 \arguments{
@@ -36,21 +37,30 @@ bracket: small for a deterministic p-value, a wider band for a Monte Carlo one.}
 
 \item{max_bracket}{Maximum exponential bracket search iterations (default 60)}
 
-\item{max_bisect}{Maximum bisection iterations (default 60)}
+\item{max_bisect}{Maximum polishing iterations per bound, for either method (default 60)}
 
 \item{tol}{Bracket-width convergence tolerance in delta-space (default 1e-6)}
+
+\item{method}{\code{"brent"} (default), \code{"itp"} (the ITP method of Oliveira and Takahashi)
+or \code{"bisection"}}
 }
 \value{
 Unnamed numeric vector of length 2: \code{[lower_bound, upper_bound]}
 }
 \description{
 Used by \code{invert_test_pval_confidence_interval} (score CI and any other
-CI that inverts a scalar p-value function with no derivative available).
+CI that inverts a scalar p-value function with no derivative available)
+and by the gradient CI inverter.
 The Wald bounds are tried first as bracket candidates before falling back
-to exponential search.  Bisection then polishes to \code{tol} in delta-space.
+to exponential search. The bracket is then polished to \code{tol} in
+delta-space by Brent's method on \eqn{p(\delta) - \alpha} (the default) or by
+bisection (\code{method = "bisection"}). Both stop on a bracket narrower than
+\code{tol} and return its end where \eqn{p \le \alpha}, so the two bounds agree
+to within \code{tol}; Brent needs far fewer p-value evaluations on a smooth p.
 A delta whose p-value is \code{NA} does not end the search: other points
-inside the bracket are tried. A bound is returned only where the bracket has
-collapsed onto a crossing of \code{alpha} (the p-value at the bound within
-\code{p_cross_tol} of \code{alpha}); otherwise that bound is \code{NA}.
+inside the bracket are tried (and Brent restarts on the narrowed bracket). A
+bound is returned only where the bracket has collapsed onto a crossing of
+\code{alpha} (the p-value at the bound within \code{p_cross_tol} of
+\code{alpha}); otherwise that bound is \code{NA}.
 }
 \keyword{internal}

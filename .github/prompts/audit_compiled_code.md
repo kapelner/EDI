@@ -20,10 +20,12 @@ The batch file named in your task message (`.audit-work/batches/<id>.json`) has 
   - `loop_not_vectorized` (GCC `-fopt-info-vec-missed` remarks in `vec_missed`),
   - `call_not_inlined` (`-fopt-info-inline-missed` remarks in `inline_missed`),
   - `allocation_in_loop` (`operator new` / `malloc` called inside a loop body),
-  - `r_api_in_loop` (an `Rf_*`, `R_*` or Rcpp call, including `R_CheckUserInterrupt`, inside a
-    loop body),
+  - `r_api_in_loop` (an `Rf_*`, `R_*` or Rcpp call inside a loop body, including
+    `R_CheckUserInterrupt`; `R_ToplevelExec`, EDI's rate-limited interrupt check, is not reported),
   - `assert_reachable_in_loop` (`__assert_fail` reachable from a loop: assertions compiled in),
-  - `libm_in_loop` (a scalar `exp` / `log` / `pow` / ... call inside a loop body),
+  - `libm_in_loop` (a scalar `exp` / `log` / `pow` / ... call inside a loop body). Context, not a
+    finding on its own: a likelihood needs its `exp` and `log`. Act on it only when a value is
+    computed twice or is loop-invariant),
   - `indirect_call_in_loop` (`call *` inside a loop body: a virtual call or function pointer).
 - `loop_disassembly`: the instructions inside the function's loops (`objdump -d`, AT&T syntax),
   `n_loops`, `n_instructions`, and `compiler` (version).
@@ -33,6 +35,10 @@ The batch file named in your task message (`.audit-work/batches/<id>.json`) has 
 
 ## Rules for a proposal
 
+- Change only EDI's own code under `R/EDI/src`. Eigen, the standard library and Rcpp are not
+  audited (owner, 2026-12-14): never propose a change to their headers or work around their
+  internals. Eigen code inlined into your function is part of its assembly; you may change how EDI
+  calls Eigen (e.g. avoid a temporary), not Eigen itself.
 - EDI builds **portable** by default (`EDI_PORTABLE=1`, baseline x86-64, `-O2`). "This loop
   does not use AVX2 / FMA" is true of the assembly and is **not** a finding: fixing it needs
   run-time dispatch, a design decision. Do not propose `-march`, target attributes, pragmas

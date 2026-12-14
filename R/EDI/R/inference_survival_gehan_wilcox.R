@@ -11,9 +11,9 @@
 #' Wilcoxon rank-sum test for uncensored data (which also weights early observations
 #' more heavily via their larger rank denominator).
 #'
-#' The p-value uses \code{survival::survdiff(rho = 1)} (Peto-Prentice / Fleming-Harrington
-#' p=1, q=0), which is distinct from the log-rank test (\code{rho = 0}) used in
-#' \code{InferenceSurvivalKMDiff}.
+#' The p-value is the Peto-Prentice / Harrington-Fleming \eqn{G^\rho} test with \eqn{\rho = 1}
+#' (the statistic of \code{survival::survdiff(rho = 1)}, computed natively), which is distinct
+#' from the log-rank test (\eqn{\rho = 0}) used in \code{InferenceSurvivalKMDiff}.
 #'
 #' The Bayesian bootstrap
 #' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
@@ -75,8 +75,9 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' @description Returns the mean difference in Peto-Prentice weighted martingale residuals
 		#' between the treatment and control groups. Positive values indicate that treatment
 		#' subjects experienced more early events than expected (worse early survival).
-		#' For left- or interval-censored data, dispatches instead to \code{interval::ictest(...,
-		#' scores = "wmw")} (the Wilcoxon-Mann-Whitney interval-censored
+		#' For left- or interval-censored data, dispatches instead to the interval-censored score test with
+		#' Wilcoxon-Mann-Whitney scores (Fay and Shaw 2010; EDI's native port of \code{interval::ictest(...,
+		#' scores = "wmw")}; the Wilcoxon-Mann-Whitney interval-censored
 		#' generalization of the Peto-Prentice test) and returns its estimate.
 		#'
 		#' @return  A numeric scalar (the Peto-Prentice weighted score treatment effect estimate).
@@ -143,12 +144,10 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 			out = edi_unified_score_pval(private$cached_values$gw_score, private$cached_values$gw_var, alternative)
 			if (!is.null(out)) return(out)
 			if (isTRUE(private$has_general_censoring)) return(list(value = edi_rank_test_unavailable_na(self, private), statistic = NULL))
-			# compute_asymp_two_sided_pval()'s survdiff(rho = 1) fallback, signed: (O - E) of the treatment arm.
-			sd = survival::survdiff(survival::Surv(private$y, private$dead) ~ private$w, rho = 1)
-			v = if (is.matrix(sd$var)) sd$var[2L, 2L] else NA_real_
-			out = edi_unified_score_pval(sd$obs[2L] - sd$exp[2L], v, alternative)
-			if (is.null(out)) return(list(value = NA_real_, statistic = NULL))
-			out
+			# The kernel's variance is the G(1) hypergeometric variance itself, so it is NA only when
+			# that variance is 0 (no event with both arms at risk): no signed test exists. (A survdiff()
+			# fallback used to sit here; with a zero variance it returned NA too, or stopped.)
+			list(value = edi_rank_test_unavailable_na(self, private, reason = gehan_wilcox_zero_variance_reason(private)), statistic = NULL)
 		},
 		supports_interval_or_left_censored_data = function() TRUE,
 		weighted_peto_prentice_mean_difference = function(row_weights){
@@ -156,7 +155,8 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 			# KM weights are the only difference.
 			survival_null_martingale_mean_difference(private$y, private$dead, private$w, row_weights, peto_prentice = TRUE)
 		},
-		# interval::ictest() dispatch for left-/interval-censored data (TODO-7,
+		# Interval-censored score-test dispatch (native port of interval::ictest(),
+		# v1.2.0-TODO-282) for left-/interval-censored data (TODO-7,
 		# interval_censored_survival_response.md). Wilcoxon-Mann-Whitney scores
 		# (scores = "wmw"), the interval-censored generalization of the
 		# right-censored Peto-Prentice (Gehan-Wilcoxon) test above. Same
@@ -224,11 +224,11 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 			}
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
-		# @description Computes the Peto-Prentice (Gehan-Wilcoxon) two-sided p-value via
-		# \code{survival::survdiff(rho = 1)}, which puts greater weight on early events
+		# @description Computes the Peto-Prentice (Gehan-Wilcoxon) two-sided p-value of the
+		# \eqn{G^1} test (the statistic of \code{survival::survdiff(rho = 1)}, computed natively), which puts greater weight on early events
 		# relative to the standard log-rank test (\code{rho = 0}).
 		# For delta != 0, not yet implemented. On left- or interval-censored data
-		# this is \code{interval::ictest()}'s p-value; when that is unavailable the
+		# this is the interval-censored score test's p-value; when that is unavailable the
 		# p-value is \code{NA}, with the reason recorded under
 		# \code{procedure_failure_reason$rank_test} and an
 		# \code{edi_rank_test_unavailable_warning}; no bootstrap p-value is
@@ -270,9 +270,16 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 				return(pv)
 			}
 			if (!is.finite(private$cached_values$gw_var) || private$cached_values$gw_var <= 0){
-				surv_obj  = survival::Surv(private$y, private$dead)
-				surv_diff = survival::survdiff(surv_obj ~ private$w, rho = 1)
-				return(surv_diff$pvalue)
+				# The fused kernel's variance is NA exactly when the G(1) hypergeometric variance is 0:
+				# no event time has both arms at risk with a surviving subject (no events at all, every
+				# event in one arm's sole risk set, or every at-risk subject dying together). The native
+				# G(rho = 1) test keeps survdiff()'s convention p = 1 when only one arm has expected
+				# events (chi-square 0 on 0 df); otherwise there is no test, and the p-value is NA with
+				# the reason recorded. (This replaced a survival::survdiff(rho = 1) fallback, which
+				# gave the same p = 1, NaN, or stopped.)
+				surv_diff = edi_survdiff_two_group(private$y, private$dead, private$w, rho = 1)
+				if (is.finite(surv_diff$pvalue)) return(surv_diff$pvalue)
+				return(edi_rank_test_unavailable_na(self, private, reason = gehan_wilcox_zero_variance_reason(private)))
 			}
 			chisq_stat = private$cached_values$gw_score ^ 2 / private$cached_values$gw_var
 			stats::pchisq(chisq_stat, df = 1, lower.tail = FALSE)
@@ -310,3 +317,12 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "none")
 )
+
+# Why the Gehan-Wilcoxon (G(1)) null variance is 0 on right-censored data: no events at all, or
+# no event time at which both arms are at risk with someone surviving it.
+#' @keywords internal
+#' @noRd
+gehan_wilcox_zero_variance_reason = function(private) {
+	if (!any(private$dead == 1, na.rm = TRUE)) return("gehan_wilcox_no_events")
+	"gehan_wilcox_null_variance_zero"
+}

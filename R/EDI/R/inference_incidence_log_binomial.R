@@ -241,7 +241,9 @@ IncidenceLogBinomialLikelihoodSource = list(
 
 			# Log-binomial fixed-effect profiles can be infeasible on one side of
 			# the treatment coefficient, and the score at a boundary null fit can be
-			# undefined (edi_log_binomial_kkt_terms()).  Use the finite
+			# undefined (edi_log_binomial_kkt_terms()). A jump from above to below
+			# alpha also fails inversion if the endpoint misses the deterministic
+			# crossing tolerance (v1.0.7-TODO-7). Use the finite
 			# likelihood-ratio profile interval rather than returning an NA gradient
 			# CI -- visibly (TODO-190): classed warning + recorded reason.
 			ci_fallback = tryCatch(private$invert_lik_ratio_ci_newton(alpha), error = function(e) c(NA_real_, NA_real_))

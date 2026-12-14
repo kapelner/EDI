@@ -205,47 +205,6 @@ robust_survreg_with_surv_object = function(surv_object, cov_matrix_or_vector, di
 	return(NULL)
 }
 
-#' Robust Negative Binomial Regression with Backward Column-Dropping Fallback
-#'
-#' Fits a negative-binomial GLM via \code{\link[MASS]{glm.nb}} (log link, joint
-#' ML estimation of the regression coefficients and the dispersion parameter
-#' \eqn{\theta}), falling back to a smaller model when the fit throws an error
-#' (typically non-convergence of \eqn{\theta}, or a singular design). On each
-#' failure, the \strong{last} column of \code{data_obj} is dropped and the fit is
-#' retried against the same \code{form_obj} (which must resolve to \code{y ~ .}
-#' or similar so that its right-hand side tracks the shrinking column set); this
-#' repeats until a fit succeeds or every predictor column has been removed, at
-#' which point \code{NA} is returned. Because columns are dropped strictly from
-#' the right, callers should order \code{data_obj}'s columns from most to least
-#' important \emph{a priori}, or accept that this is a best-effort robustness
-#' measure rather than a principled model-selection procedure.
-#'
-#' @param  form_obj  The model formula, typically \code{y ~ .} so its right-hand side
-#'   automatically tracks \code{data_obj}'s shrinking column set across retries.
-#' @param  data_obj  The data frame to run negative-binomial regression on; its \strong{last}
-#'   column is dropped on each retry, in order, until a fit converges or no columns remain.
-#' @return  The fitted \code{\link[MASS]{glm.nb}} model object, or \code{NA} if no column subset
-#'   (down to and including the response alone) produced a successful fit.
-#' @details Deprecated. Use \code{\link{fast_negbin_regression_with_var}} for a
-#'   matrix-based fit. This helper's backward column-dropping retry remains
-#'   available until the helper is removed.
-#' @keywords internal
-#' @export
-robust_negbinreg = function(form_obj, data_obj){
-	.Deprecated("fast_negbin_regression_with_var")
-	repeat {
-		tryCatch({
-			mod = suppressWarnings(MASS::glm.nb(form_obj, data = data_obj))
-			return(mod)
-		}, error = function(e){})
-		data_obj = data_obj[, 1 : (ncol(data_obj) - 1), drop = FALSE] #chop off one column at a time until it works
-		if (ncol(data_obj) == 0){
-			break
-		}
-	}
-	NA
-}
-
 #' Lean GLM Summary (Skips Deviance Residual Quantiles)
 #'
 #' A drop-in replacement for \code{\link[stats]{summary.glm}} that produces the

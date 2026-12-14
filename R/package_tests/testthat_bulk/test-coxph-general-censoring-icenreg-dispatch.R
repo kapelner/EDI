@@ -2,7 +2,8 @@ library(testthat)
 library(EDI)
 
 # InferenceSurvivalCoxPHRegr$generate_mod_icen() (inference_survival_coxph.R)
-# is the icenReg::ic_sp()-backed dispatch used whenever the design has
+# is the interval-censored Cox dispatch (EDI's port of icenReg::ic_sp(model = "ph") since
+# v1.2.0-TODO-282; icenReg stays the independent reference here) used whenever the design has
 # left-/interval-censored data (has_general_censoring == TRUE), reshaping the
 # NPMLE fit into the same list(beta_hat_T=, ssq_b_2=, b=, vcov=, neg_log_lik=)
 # shape generate_mod()'s ordinary Breslow-partial-likelihood branches return.
@@ -38,6 +39,7 @@ icenreg_reference_fit <- function(des) {
 }
 
 test_that("general-censoring compute_estimate matches an independent icenReg::ic_sp fit", {
+  skip_if_no_icsp_native()
   skip_if_not_installed("icenReg")
   des <- general_censoring_design()
   # model_formula = ~1 keeps X_fit to just the treatment column, matching the
@@ -56,7 +58,7 @@ test_that("general-censoring compute_estimate matches an independent icenReg::ic
 })
 
 test_that("estimate_only=TRUE skips vcov/ssq_b_2 but still returns the same point estimate", {
-  skip_if_not_installed("icenReg")
+  skip_if_no_icsp_native()
   des <- general_censoring_design()
   inf <- InferenceSurvivalCoxPHRegr$new(des, model_formula = ~1, verbose = FALSE)
   est_only <- inf$compute_estimate(estimate_only = TRUE)
@@ -71,7 +73,7 @@ test_that("estimate_only=TRUE skips vcov/ssq_b_2 but still returns the same poin
 })
 
 test_that("compute_asymp_confidence_interval is self-consistent with the cached point estimate/SE (Wald formula)", {
-  skip_if_not_installed("icenReg")
+  skip_if_no_icsp_native()
   # icenReg's own variance estimate is bootstrap-based (bs_samples=200 by
   # default inside generate_mod_icen), so it isn't exactly reproducible via a
   # separately-called reference fit without hijacking its internal RNG draws.
@@ -92,7 +94,7 @@ test_that("compute_asymp_confidence_interval is self-consistent with the cached 
 })
 
 test_that("numerically extreme icenReg coefficients (driven by a collinear covariate) are rejected as NA, not returned raw", {
-  skip_if_not_installed("icenReg")
+  skip_if_no_icsp_native()
   # Reusing the SAME fixture but with the design's own "x" covariate left in
   # (model_formula = NULL, the default) reliably drives the tiny-n NPMLE fit
   # to a numerically extreme coefficient on this data -- confirmed directly

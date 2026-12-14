@@ -62,9 +62,9 @@ InferenceExtBcaBootstrapCI = list(
 				return(on_failure(paste0(reason_prefix, "adjustment_on_boundary")))
 			}
 			if (diff(adj) < prob_eps) {
-				return(stats::quantile(boot_distr, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8))
+				return(edi_quantile(boot_distr, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8))
 			}
-			stats::quantile(boot_distr, probs = adj, names = FALSE, type = 8)
+			edi_quantile(boot_distr, probs = adj, names = FALSE, type = 8)
 		},
 		# Shared BCa two-sided p-value math -- see bca_ci_core() above for the shared
 		# bias-correction (z0) / acceleration (a) derivation; this additionally maps a

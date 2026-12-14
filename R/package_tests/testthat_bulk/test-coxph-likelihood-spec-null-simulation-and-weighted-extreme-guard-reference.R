@@ -111,9 +111,9 @@ test_that("weighted estimate tracks coxph(weights=), drops the SE, and flags ext
 	expect_identical(g$p$last_weighted_refit$nonestimable_reason, "coxph_weighted_extreme_coefficients")
 })
 
-# docs-claims audit, finding docs-claims-dd3b297a7: when the internal Newton-Raphson solver does not
-# converge, the fit falls back to survival's Breslow Cox fit.
-test_that("a non-converged C++ Cox fit falls back to survival's Breslow fit", {
+# docs-claims audit, finding docs-claims-dd3b297a7, updated for v1.1.0-TODO-321: there is no survival::coxph.fit() fallback any more. A non-converged C++ fit is retried
+# once from beta = 0 on the same kernel, then reported nonestimable (coxph_fit_failed).
+test_that("a non-converged C++ Cox fit is retried on the C++ kernel, then nonestimable; survival is not used", {
 	calls <- 0L
 	local_mocked_bindings(
 		fast_coxph_regression_prebuilt_cpp = function(...) { calls <<- calls + 1L; list(converged = FALSE) },
@@ -121,12 +121,10 @@ test_that("a non-converged C++ Cox fit falls back to survival's Breslow fit", {
 	)
 	f <- cox_fx(seed = 5L)
 	expect_true(f$p$use_rcpp)
-	est <- f$inf$compute_estimate()
-	expect_gt(calls, 0L)
-	ref <- coxph(Surv(f$t, f$d) ~ f$w + f$x, ties = "breslow")
-	expect_equal(est, unname(coef(ref)[1]), tolerance = 1e-6)
-	f$inf$compute_ci(procedure = edi_wald())
-	expect_equal(f$p$cached_values$s_beta_hat_T, sqrt(vcov(ref)[1, 1]), tolerance = 1e-5)
+	expect_warning(est <- f$inf$compute_estimate(), class = "edi_estimate_unavailable_warning")
+	expect_identical(calls, 2L)
+	expect_true(is.na(est))
+	expect_identical(f$inf$get_nonestimable_reason(), "coxph_fit_failed")
 })
 
 # docs-claims audit, finding docs-claims-dd3b297a7: the parametric likelihood-ratio bootstrap runs only

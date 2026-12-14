@@ -853,8 +853,8 @@ Inference = R6::R6Class("Inference",
 		# Default FALSE -- most survival classes still only understand
 		# exact/right-censored data via get_effective_time()/
 		# get_effective_dead() (see design_abstract.R). A class that adds
-		# real support (e.g. InferenceSurvivalCoxPHRegr's icenReg::ic_sp()
-		# dispatch) overrides this to TRUE via define_inference_class()'s
+		# real support (e.g. InferenceSurvivalCoxPHRegr's native port of
+		# icenReg's ic_sp() fit, v1.2.0-TODO-282) overrides this to TRUE via define_inference_class()'s
 		# overrides$private mechanism. Checked once, centrally, in
 		# initialize() below -- see interval_censored_survival_response.md
 		# TODO-6.

@@ -5,7 +5,7 @@ library(EDI)
 # (R/EDI/tests/testthat/test-fixed-design-optimal-blocks.R) exercises only the
 # ompr solve's shape (length / balance), never blocks' membership against an
 # independent reference, and never the greedy (blockTools) or K-way
-# (anticlust) methods, the no-covariate round-robin fallback, the distance
+# (native balanced clustering, ported from anticlust) methods, the no-covariate round-robin fallback, the distance
 # matrix conventions, or the block-id / distance-matrix caches.
 
 blocks_fixture_X <- function() {
@@ -31,9 +31,8 @@ same_partition <- function(ids, truth) {
 
 two_cluster_truth <- c(1L, 1L, 1L, 1L, 2L, 2L, 2L, 2L)
 
-test_that("greedy (blockTools) and K-way (anticlust) recover two well-separated clusters and randomize within blocks", {
+test_that("greedy (blockTools) and K-way (native balanced clustering) recover two well-separated clusters and randomize within blocks", {
 	skip_if_not_installed("blockTools")
-	skip_if_not_installed("anticlust")
 	for (method in c("greedy", "K-way")) {
 		des <- make_blocks_design(method)
 		ids <- des$.__enclos_env__$private$get_or_compute_block_ids()
@@ -52,7 +51,6 @@ test_that("greedy (blockTools) and K-way (anticlust) recover two well-separated 
 })
 
 test_that("block ids are cached after the first computation", {
-	skip_if_not_installed("anticlust")
 	des <- make_blocks_design("K-way")
 	priv <- des$.__enclos_env__$private
 	first <- priv$get_or_compute_block_ids()
@@ -61,7 +59,6 @@ test_that("block ids are cached after the first computation", {
 })
 
 test_that("with no usable covariates the blocks fall back to round-robin labels", {
-	skip_if_not_installed("anticlust")
 	des <- make_blocks_design("K-way", B = 3L, X = data.frame(x = 1:9))
 	priv <- des$.__enclos_env__$private
 	# get_or_compute_block_ids() itself calls ensure_model_matrix_current()

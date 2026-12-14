@@ -28,6 +28,11 @@ BOT_NAME = "github-actions[bot]"
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 
+
+# auto: new or changed units, open findings, rotation; changed: new or changed units only (the
+# off-week runs of a monthly audit); all: every unit; none: mechanical checks only.
+SCOPES = ["auto", "changed", "all", "none"]
+
 def out(github_output, **kv):
     if not github_output:
         for k, v in kv.items():
@@ -63,9 +68,20 @@ def context(a, module=None):
 # ---------------------------------------------------------------- gate
 
 def cmd_gate(a):
+    """run=true|false and the scope prepare uses. A monthly audit with --offweek-scope also runs on
+    the other weeks of its weekly cron, in that (narrower) scope: the compiled-code audit re-reads a
+    hot function whose assembly changed within the week instead of at the next monthly run (plan
+    Part 5)."""
     due = ac.due_today(a.nth, ac.now_utc(), a.event)
-    out(a.github_output, run="true" if due else "false")
-    print("due today" if due else f"not the week of the month this job runs (nth={a.nth})")
+    if due:
+        out(a.github_output, run="true", scope=a.scope)
+        print("due today")
+    elif a.offweek_scope:
+        out(a.github_output, run="true", scope=a.offweek_scope)
+        print(f"not the week of the month for the full run (nth={a.nth}); running in scope {a.offweek_scope}")
+    else:
+        out(a.github_output, run="false", scope=a.scope)
+        print(f"not the week of the month this job runs (nth={a.nth})")
     return 0
 
 
@@ -150,6 +166,12 @@ def cmd_prepare(a):
     (work / "mechanical.json").write_text(json.dumps(mech, indent=1))
 
     units = module.units(ctx) if (spec["claude"] and hasattr(module, "units")) else {}
+    if ctx.scope == "changed" and ctx.manifest.get("open_pr"):
+        # An off-week run must not touch the audit's open PR: publish_pr rebuilds the branch from
+        # this commit, which would drop the PR's changes while they await the benchmark check or a
+        # merge. Its units wait for the next run after the PR is settled.
+        print(f"PR #{ctx.manifest['open_pr']} is open; an off-week run proposes nothing")
+        units = {}
     max_units = spec["max_batches"] * spec["batch_size"]
     chosen, reasons, rolled = ac.select_units(units, ctx.manifest, ctx.scope, spec["cycle_weeks"], ctx.now,
                                               max_units, spec["period"])
@@ -166,7 +188,11 @@ def cmd_prepare(a):
             "batches": [{"id": b["id"], "model": b["model"], "units": b["units"]} for b in batches]}
     (work / "plan.json").write_text(json.dumps(plan, indent=1))
     matrix = [{"id": b["id"], "model": b["model"]} for b in batches]
-    out(a.github_output, batches=json.dumps(matrix), claude="true" if matrix else "false")
+    # An off-week run (scope "changed") that chose nothing has nothing new to report: skip finish,
+    # so it posts nothing; the next full run reports the mechanical findings.
+    quiet = ctx.scope == "changed" and not matrix
+    out(a.github_output, batches=json.dumps(matrix), claude="true" if matrix else "false",
+        finish="false" if quiet else "true")
     print(f"{len(mech)} mechanical finding(s); {len(units)} unit(s), {len(chosen)} chosen in "
           f"{len(batches)} batch(es), {len(rolled)} rolled to the next run")
     return 0
@@ -555,10 +581,12 @@ def main(argv=None):
         if name == "gate":
             p.add_argument("--nth", type=int, default=0)
             p.add_argument("--event", default=os.environ.get("GITHUB_EVENT_NAME", "schedule"))
+            p.add_argument("--scope", default="auto", choices=SCOPES)
+            p.add_argument("--offweek-scope", default="", choices=["", *SCOPES])
             continue
         p.add_argument("--notes", required=True)
         p.add_argument("--work", required=True)
-        p.add_argument("--scope", default="auto", choices=["auto", "all", "none"])
+        p.add_argument("--scope", default="auto", choices=SCOPES)
         if name == "prepare":
             p.add_argument("--no-harvest", action="store_true")
         if name == "finish":

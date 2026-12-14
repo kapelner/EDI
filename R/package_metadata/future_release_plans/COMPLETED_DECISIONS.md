@@ -45,6 +45,7 @@ Last updated 2026-12-13.
 | [DECISION-v1.3.0-TODO-5b](#DECISION-v1.3.0-TODO-5b) | [v1.3.0-TODO-5](release_v1_3_0.md) | multiple testing: Holm-adjust the p-value checks within each (class × formula cell), compare each adjusted p with the check's own cutoffs; magnitude checks unadjusted | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a) | [v1.3.0-TODO-5](release_v1_3_0.md) | thresholds overridden only on the diagnostics run (`ModelDiagnostics$new(..., thresholds =)`, check-wide plus per-class keys); no global option; defaults in plan §2A (p-value checks 0.10 / 0.05) | 2026-11-27 |
 | [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | hybrid registry (shared check lists, per-class field, resolved per class); typed result row; Incidence GLM pilot approved; SolverDiagnostics' ok/warning/failure/NA scale; every threshold user-settable | 2026-11-27 |
+| [DECISION-v1.2.0-TODO-284a](#DECISION-v1.2.0-TODO-284a) | [v1.2.0-TODO-284](release_v1_2_0.md) | keep user-pluggable Gurobi / CPLEX for the exact MILPs, via a solver callback with no added dependencies | 2026-12-14 |
 | [DECISION-v1.2.0-TODO-269b](#DECISION-v1.2.0-TODO-269b) | [v1.2.0-TODO-269](release_v1_2_0.md) | (b) CR3-type one-step delete-one-pair jackknife, sigma-fixed fallback | 2026-12-03 |
 | [DECISION-v1.2.0-TODO-269a](#DECISION-v1.2.0-TODO-269a) | [v1.2.0-TODO-269](release_v1_2_0.md) | replace the delete-one jackknife SE floor of the KK count GLMM / hurdle classes with a pair-clustered sandwich (C++, no refits); variant open as -269b | 2026-12-02 |
 | [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
@@ -52,6 +53,8 @@ Last updated 2026-12-13.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-321b](#DECISION-v1.1.0-TODO-321b) | [v1.1.0-TODO-321](release_v1_1_0.md) | StratCox: no unstratified fallback; nonestimable when the stratified fits fail | 2026-12-14 |
+| [DECISION-v1.1.0-TODO-321](#DECISION-v1.1.0-TODO-321) | [v1.1.0-TODO-321](release_v1_1_0.md) | remove `use_rcpp` and the R engines from every class, no deprecation; packages stay in Suggests only for golden tests | 2026-12-14 |
 | [DECISION-v1.1.0-TODO-316a](#DECISION-v1.1.0-TODO-316a) | [v1.1.0-TODO-316](release_v1_1_0.md) | add descriptive own-SE names; keep the generic request permanently as `se = "native"` (`"class_default"` a deprecated alias) | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-314](#DECISION-v1.1.0-TODO-314) | [v1.1.0-TODO-314](release_v1_1_0.md) | compute the Poisson-family marginal-mean-difference sandwich with a new C++ gradient kernel | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-313b](#DECISION-v1.1.0-TODO-313b) | [v1.1.0-TODO-313](release_v1_1_0.md) | (a) `edi_wald(information = "fisher")` gives the Fisher-at-MLE Wald SE / CI / p-value as an opt-in; observed stays the default; amends 215a | 2026-12-12 |
@@ -913,6 +916,22 @@ Last updated 2026-12-13.
 
 ## v1.2.0
 
+<a id="DECISION-v1.2.0-TODO-284a"></a>
+### DECISION-v1.2.0-TODO-284a: After moving the exact MILPs to vendored HiGHS, can users still plug in Gurobi / CPLEX?
+
+- **TODO:** [v1.2.0-TODO-284](release_v1_2_0.md): **Exact integer programming on vendored HiGHS**
+- **Question:** today `roi_solver` lets users route `DesignFixedOptimal` / `DesignFixedOptimalBlocks` MILPs to
+  commercial solvers through ROI (`ROI` + `ROI.plugin.gurobi` / `.cplex` in Suggests). With HiGHS vendored, keep that
+  ability or drop it?
+- **Options on the table:** (a) keep it via ROI in Suggests; (b) keep it via a solver-neutral callback (EDI builds the
+  problem as plain matrices; the user supplies a function that calls their solver), so EDI ships no extra
+  dependency (Claude's recommendation); (c) drop commercial solvers.
+- **Ruling:** keep user-pluggable Gurobi / CPLEX, 2026-12-14, owner ("allow users to plug in Gurobi or CPLEX if they wish"),
+  without adding dependencies: option (b), with `roi_solver` kept for one release as a deprecated alias.
+- **Why:** owner's words above; no added dependencies.
+- **Rejected:** (c) dropping commercial solvers; (a) keeping ROI and its plugins in Suggests.
+- **Raised:** 2026-12-14, by Claude (v1.2.0-TODO-284).
+
 <a id="DECISION-v1.2.0-TODO-269b"></a>
 ### DECISION-v1.2.0-TODO-269b: Which pair-clustered sandwich replaces the jackknife SE floor of the KK count GLMM / hurdle classes?
 
@@ -1074,6 +1093,64 @@ Last updated 2026-12-13.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-321b"></a>
+### DECISION-v1.1.0-TODO-321b: `InferenceSurvivalStratCoxPHRegr`: keep the C++ fallback from the stratified to an unstratified Cox model (a different model), or report nonestimable?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** after the 2026-12-14 removal of the `coxph.fit` rungs, StratCox's fit ladder is entirely C++: prebuilt
+  stratified, then per-call stratified, then **unstratified**, then treatment-only. The unstratified rung is not a
+  smaller design of the same model; it drops the strata, so the hazard-ratio estimate changes meaning: one common
+  baseline instead of one per stratum. In the stress run all 59 former fallback cases were reproduced by the C++
+  rungs. How often the unstratified rung is the one that succeeds was not separately counted.
+- **Options on the table:**
+  - (a) Keep the unstratified rung (as built): an estimate in more cases, but sometimes of a different model, with a
+    warning.
+  - (b) Remove it: if no stratified fit works, report nonestimable with a reason (consistent with "no fallback to a
+    different model", as for KKCondPoissonOneLik).
+  - (c) Keep it but record it in the result (`fitted_model` / reason field) so users and diagnostics see which model
+    ran.
+- **Ruling:** (b) report nonestimable if the stratified fits fail; no fallback to the unstratified model.
+  2026-12-14, owner ("report nonestimable if it falls back").
+- **Why:** owner's words; consistent with removing silent switches to a different model.
+- **Rejected:** (a) keep the unstratified rung; (c) keep it and label the result.
+- **Raised:** 2026-12-14 by Claude (v1.1.0-TODO-321 agent's report).
+
+<a id="DECISION-v1.1.0-TODO-321"></a>
+### DECISION-v1.1.0-TODO-321: `use_rcpp = FALSE` R-package paths: keep them as explicit reference engines, or remove them like the silent fallbacks?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** v1.1.0-TODO-321 removes the fallbacks that run silently when a native fit fails. A separate group is
+  the `use_rcpp = FALSE` paths, which the user chooses explicitly:
+  - glmmTMB for the KK GLMM and zero-augmented count classes;
+  - `MASS::rlm` for the robust regressions;
+  - geepack for the KK GEE classes;
+  - `ordinal::clmm` / `clm` for the ordinal KK CLMM classes and KKGLMM;
+  - `survival::coxph` / `survreg` for the Cox and Weibull classes;
+  - glmmTMB for `InferenceContinKKGLMM`.
+  They are not silent, but:
+  - they can compute a different estimator under the same label (robust "MM" before v1.1.0-TODO-317; glmmTMB's
+    Laplace vs EDI's Gauss-Hermite quadrature);
+  - most likelihood tests and the score randomization statistic are unavailable on them;
+  - they keep R packages in Suggests;
+  - several are untested beyond smoke tests.
+  On some classes `use_rcpp` already does nothing (`InferenceCountKKHurdlePoissonOneLik`, DECISION-v1.1.0-TODO-318c).
+- **Options on the table:**
+  - (a) Keep them as explicit reference engines: document per class that they are for cross-checking, may differ
+    numerically, and support only Wald; add a parity test per class against the native fit.
+  - (b) Remove `use_rcpp` everywhere (deprecate for one release, then delete); the comparisons live in the test suite
+    and the benchmark reports, not in the user API.
+  - (c) Keep it only where the R package fits exactly the same model (e.g. `survival::coxph` with Breslow ties,
+    `MASS::rlm` now that "MM" agrees), and remove it where it is a different model or approximation (glmmTMB Laplace,
+    `ordinal::clmm`).
+- **Ruling:** (b), stricter: remove `use_rcpp` from every class, with no deprecation period, and remove the R-package
+  engines. The packages stay in Suggests only where a golden test compares EDI against them. 2026-12-14, owner ("Remove
+  use_rcpp everywhere. Don't deprecate. Remove dependencies. Keep dependencies in suggests only for golden test
+  evaluation").
+- **Why:** the owner's words; part of removing R dependencies.
+- **Rejected:** (a) keep all as reference engines; (c) keep the same-model engines; a one-release deprecation.
+- **Consequence:** a breaking API change. Passing `use_rcpp` now errors as an unused argument. NEWS must say so.
+- **Raised:** 2026-12-14 by Claude (owner question on fallbacks).
 
 <a id="DECISION-v1.1.0-TODO-316a"></a>
 ### DECISION-v1.1.0-TODO-316a: Descriptive names for each class's own SE: deprecate the generic `se = "class_default"`, or keep a generic request alongside the names?

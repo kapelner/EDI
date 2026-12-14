@@ -140,7 +140,8 @@ SurvivalKKWeibullMarginalSource = list(
 		# cluster-robust sandwich is built from per-subject dfbeta rows (score %*% vcov)
 		# summed within clusters and crossprod'ed -- the same estimator survreg computes
 		# from resid(fit, "dfbeta") under cluster= / robust=TRUE. Returns NULL on any
-		# failure so callers can fall back to the survreg path.
+		# failure; there is no survival::survreg fallback (v1.1.0-TODO-321), so the caller drops
+		# covariates (the hardened QR walk) or reports the estimate nonestimable.
 		fit_weibull_marginal_cpp = function(X_fit, robust = TRUE, cluster_ids = NULL){
 			y = private$y
 			dead = private$dead
@@ -192,47 +193,6 @@ SurvivalKKWeibullMarginalSource = list(
 			private$set_fit_warm_start(params, "params", fisher = res$information)
 			list(beta_T = beta_T, se_T = se_T, fit_obj = res)
 		},
-		# Fits a pooled Weibull AFT model on X_fit (first column must be "treatment").
-		# When robust=TRUE, computes a cluster-robust sandwich SE clustering on cluster_ids;
-		# when FALSE, skips the robust/cluster machinery entirely for a cheap point-estimate-only fit.
-		# Fallback path when the C++ backend fails to converge.
-		fit_weibull_marginal_survreg = function(X_fit, robust = TRUE, cluster_ids = NULL){
-			y = private$y
-			dead = private$dead
-			ok = is.finite(y) & is.finite(dead)
-			if (!any(ok)) return(NULL)
-			X_ok = X_fit[ok, , drop = FALSE]
-			dat = as.data.frame(X_ok, check.names = FALSE)
-			dat$.time__ = as.numeric(y[ok])
-			dat$.dead__ = as.numeric(dead[ok])
-			rhs = paste(colnames(X_ok), collapse = " + ")
-			fmla = stats::as.formula(paste0("survival::Surv(.time__, .dead__) ~ ", rhs))
-			fit = if (isTRUE(robust) && !is.null(cluster_ids)) {
-				dat$.cluster__ = cluster_ids[ok]
-				tryCatch(
-					suppressWarnings(survival::survreg(fmla, data = dat, dist = "weibull", cluster = .cluster__, robust = TRUE)),
-					error = function(e) NULL
-				)
-			} else {
-				tryCatch(
-					suppressWarnings(survival::survreg(fmla, data = dat, dist = "weibull")),
-					error = function(e) NULL
-				)
-			}
-			if (is.null(fit)) return(NULL)
-			coefs = tryCatch(stats::coef(fit), error = function(e) NULL)
-			if (is.null(coefs) || !("treatment" %in% names(coefs))) return(NULL)
-			beta_T = as.numeric(coefs[["treatment"]])
-			se_T = NA_real_
-			if (isTRUE(robust) && !is.null(cluster_ids)) {
-				vc = tryCatch(stats::vcov(fit), error = function(e) NULL)
-				if (!is.null(vc) && "treatment" %in% rownames(vc)) {
-					v = vc["treatment", "treatment"]
-					if (is.finite(v) && v > 0) se_T = sqrt(v)
-				}
-			}
-			list(beta_T = beta_T, se_T = se_T, fit_obj = fit)
-		},
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
@@ -258,11 +218,12 @@ SurvivalKKWeibullMarginalSource = list(
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
 				required_cols = 2L,
+				# v1.1.0-TODO-321: the C++ fit only. The survival::survreg fallback is gone: on the stress set
+				# it fired almost only where the Weibull MLE does not exist (scale -> 0 with few events per
+				# parameter; survreg itself did not converge in 62 of 65 such fits) and its answer was kept
+				# unchecked. A failed fit now drops covariates (the walk below) and is otherwise nonestimable.
 				fit_fun = function(X_fit){
-					fit = private$fit_weibull_marginal_cpp(X_fit, robust = !estimate_only, cluster_ids = cluster_ids)
-					if (!is.null(fit)) return(fit)
-					# survreg builds its own intercept from the formula, so drop the explicit column
-					private$fit_weibull_marginal_survreg(X_fit[, -1L, drop = FALSE], robust = !estimate_only, cluster_ids = cluster_ids)
+					private$fit_weibull_marginal_cpp(X_fit, robust = !estimate_only, cluster_ids = cluster_ids)
 				},
 				fit_ok = function(mod, X_fit, keep){
 					if (is.null(mod) || !is.finite(mod$beta_T) || abs(mod$beta_T) > private$max_abs_reasonable_coef) return(FALSE)
@@ -273,7 +234,7 @@ SurvivalKKWeibullMarginalSource = list(
 
 			fit = attempt$fit
 			if (is.null(fit)) {
-				private$cache_nonestimable_estimate("kk_weibull_marginal_fit_failed")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_weibull_marginal_fit_failed")
 				return(invisible(NULL))
 			}
 
@@ -344,10 +305,8 @@ SurvivalKKWeibullMarginalSource = list(
 					}
 				}
 			}
+			# v1.1.0-TODO-321: no survival::survreg fallback for a draw whose C++ fit fails.
 			fit = private$fit_weibull_marginal_cpp(X_fit, robust = FALSE, cluster_ids = NULL)
-			if (is.null(fit)) {
-				fit = private$fit_weibull_marginal_survreg(X_fit[, -1L, drop = FALSE], robust = FALSE, cluster_ids = NULL)
-			}
 			if (is.null(fit) || !is.finite(fit$beta_T)) return(NA_real_)
 			fit$beta_T
 		},
@@ -413,8 +372,11 @@ SurvivalKKWeibullMarginalSource = list(
 #' (\code{fast_weibull_regression_cpp}) and the cluster-robust sandwich is
 #' assembled from per-subject dfbeta contributions collapsed within clusters,
 #' which is numerically equivalent to
-#' \code{survival::survreg(..., cluster = ..., robust = TRUE)} (retained as a
-#' fallback if the C++ fit fails to converge).
+#' \code{survival::survreg(..., cluster = ..., robust = TRUE)}. There is no
+#' fallback to another fitter: if the C++ fit fails to converge, covariates are
+#' dropped (treatment is always kept), and if even the treatment-only fit fails
+#' the estimate is reported as not estimable (\code{NA}, reason
+#' \code{kk_weibull_marginal_fit_failed}) with a warning.
 #'
 #' \strong{Small samples.} With covariate adjustment at n = 50, the
 #' cluster-robust Wald test can reject a true null up to about 8.5\% of the

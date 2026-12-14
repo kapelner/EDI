@@ -390,7 +390,6 @@ reference:
   - check_package_installed
   - create_model_matrix_from_features
   - edi_build_info_cpp
-  - robust_negbinreg
   - robust_survreg
   - robust_survreg_with_surv_object
   - toggle_asserts

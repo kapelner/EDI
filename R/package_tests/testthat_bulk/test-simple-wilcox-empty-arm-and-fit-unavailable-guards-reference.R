@@ -37,7 +37,9 @@ test_that("a stats::wilcox.test() error is nonestimable ('wilcox_fit_unavailable
 	des$add_all_subject_responses(rnorm(n))
 
 	inf <- InferenceAllSimpleWilcox$new(des, verbose = FALSE)
-	local_mocked_bindings(`wilcox.test` = function(...) stop("forced failure"), .package = "stats")
+	# The class calls EDI's native edi_wilcox_test() (same results as stats::wilcox.test), so the
+	# forced failure is injected there.
+	local_mocked_bindings(edi_wilcox_test = function(...) stop("forced failure"), .package = "EDI")
 
 	res <- inf$compute_estimate()
 	expect_true(is.na(res))

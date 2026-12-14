@@ -9,6 +9,7 @@
 #endif
 #include "omp_policy.h"
 #include "zero_one_logit_transform.h"
+#include "edi_stats_routines.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -636,5 +637,44 @@ NumericVector compute_wilcox_hl_rand_bootstrap_parallel_cpp( const Eigen::Map<Ei
 
     check_user_interrupt();
     return wrap(results_vec);
+}
+// Native stats::wilcox.test (internal; algorithms and sources in
+// edi_stats_routines.h). y = NULL for the one-sample test. exact: -1 (NULL),
+// 0, 1; correct: R's internal coding (TRUE -> 0, FALSE -> -1, 0..3).
+// digits_zap = NA means digits.rank. The R wrapper edi_wilcox_test() in
+// R/helper_math.R turns status / warnings into R's conditions.
+// [[Rcpp::export]]
+List edi_wilcox_test_cpp(NumericVector x, Nullable<NumericVector> y, int alternative, double mu, bool paired,
+                         int exact, int correct, bool conf_int, double conf_level, double tol_root,
+                         double digits_rank, double digits_zap) {
+    edi_stats::WilcoxTestOptions opt;
+    opt.alternative = alternative;
+    opt.mu = mu;
+    opt.paired = paired;
+    opt.exact = exact;
+    opt.correct = correct;
+    opt.conf_int = conf_int;
+    opt.conf_level = conf_level;
+    opt.tol_root = tol_root;
+    opt.digits_rank = digits_rank;
+    opt.digits_zap = digits_zap;
+    edi_stats::WilcoxTestResult r;
+    if (y.isNotNull()) {
+        NumericVector yy(y.get());
+        r = edi_stats::wilcox_test(x.begin(), static_cast<std::size_t>(x.size()), yy.begin(),
+                                   static_cast<std::size_t>(yy.size()), true, opt);
+    } else {
+        r = edi_stats::wilcox_test(x.begin(), static_cast<std::size_t>(x.size()), nullptr, 0, false, opt);
+    }
+    return List::create(
+        _["statistic"] = r.statistic,
+        _["p_value"] = r.p_value,
+        _["conf_int"] = NumericVector::create(r.conf_low, r.conf_high),
+        _["conf_level"] = r.conf_level,
+        _["estimate"] = r.estimate,
+        _["exact"] = r.exact,
+        _["two_sample"] = r.two_sample,
+        _["warnings"] = r.warnings,
+        _["status"] = r.status);
 }
 #endif // EDI_CORE_ONLY

@@ -297,10 +297,10 @@ covariate features); recorded but not used.}
       \item{\code{num_boot}}{the number of bootstrap samples taken to approximate the subject-distance
 distribution. Default is 500.}
       \item{\code{count_use_speedup}}{Should we speed up the estimation of the weights in
-  the response = count case via a continuous regression on log(y + 1)
-                                                        instead of a negative binomial
-regression each time? This is at the expense of the weights being less accurate. Default is
-\code{TRUE}.}
+the response = count case via a continuous regression on log(y + 1)
+instead of fitting EDI's native negative-binomial regression (log link, dispersion
+estimated) for each covariate each time? This is at the expense of the weights being
+less accurate. Default is \code{TRUE}.}
       \item{\code{proportion_use_speedup}}{Should we speed up the estimation of the weights in the
   response = proportion case via a continuous regression on log(y / (1 - y))
                                                         instead of a beta regression each

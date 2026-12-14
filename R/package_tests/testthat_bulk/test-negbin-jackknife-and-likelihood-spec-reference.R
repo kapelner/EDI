@@ -41,6 +41,7 @@ test_that("every jackknife method refuses with the registry's classed error", {
 })
 
 test_that("likelihood spec's neg_loglik, score and information match independent numeric references", {
+	skip_if_not_installed("numDeriv")
 	f <- nb_fixture()
 	sp <- f$priv$get_likelihood_test_spec()
 	expect_equal(sp$j, 2L)

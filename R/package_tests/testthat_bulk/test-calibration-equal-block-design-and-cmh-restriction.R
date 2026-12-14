@@ -45,7 +45,6 @@ test_that("the equal-block count divides n into blocks with a whole number of tr
 
 test_that("the study's DesignFixedOptimalBlocks replicate has equal blocks with equal treated counts", {
 	skip_if_not(edi_ok, "EDI not installed")
-	skip_if_not(requireNamespace("anticlust", quietly = TRUE), "anticlust not installed")
 	for (n in c(50L, 200L)) {
 		des = env$cal_study_throwaway_design("incidence", "DesignFixedOptimalBlocks", n)
 		ids = des$get_block_ids()
@@ -56,7 +55,6 @@ test_that("the study's DesignFixedOptimalBlocks replicate has equal blocks with 
 
 test_that("InferenceIncidCMH runs only on the equal-block design; the truths class set keeps it", {
 	skip_if_not(edi_ok, "EDI not installed")
-	skip_if_not(requireNamespace("anticlust", quietly = TRUE), "anticlust not installed")
 	expect_true("InferenceIncidCMH" %in% env$cal_study_classes("incidence", "DesignFixedOptimalBlocks", 50L))
 	expect_true("InferenceIncidExtendedRobins" %in% env$cal_study_classes("incidence", "DesignFixedOptimalBlocks", 50L))
 	for (d in c("DesignFixedBernoulli", "DesignFixedGreedy", "DesignSeqOneByOneEfron"))

@@ -44,7 +44,9 @@ test_that("rep 4 `~.`: the null MLE at delta = 0 is a KKT boundary fit and the s
 	# 1e-5, not 1e-7: the fits stop at the kernel's convergence tolerance, and since
 	# v1.0.7-TODO-47 (2026-11-18) a different start path moved these by ~2e-6.
 	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio"))), 0.8243701533, tolerance = 1e-5)
-	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))), 0.8201867737, tolerance = 1e-5)
+	# v1.0.7-TODO-4 tightened the full fit. The reference uses nloptr's
+	# constrained MLE and a centered difference of its profile likelihood.
+	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))), 0.8201725056, tolerance = 1e-5)
 	expect_false(o$is_nonestimable())
 })
 

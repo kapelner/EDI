@@ -641,8 +641,8 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				return(ci)
 			}
 
-			lo = 2 * batch$raw_estimate - as.numeric(stats::quantile(batch$finite_reps, 1 - alpha / 2, names = FALSE))
-			hi = 2 * batch$raw_estimate - as.numeric(stats::quantile(batch$finite_reps, alpha / 2, names = FALSE))
+			lo = 2 * batch$raw_estimate - as.numeric(edi_quantile(batch$finite_reps, 1 - alpha / 2, names = FALSE))
+			hi = 2 * batch$raw_estimate - as.numeric(edi_quantile(batch$finite_reps, alpha / 2, names = FALSE))
 			ci = c(lo, hi)
 			names(ci) = ci_names
 			if (private$param_bootstrap_confidence_interval_extreme(ci, est = batch$raw_estimate)) {

@@ -842,12 +842,12 @@ fast_coxph_regression_prebuilt_cpp <- function(cox_data_xptr, warm_start_beta = 
     .Call(`_EDI_fast_coxph_regression_prebuilt_cpp`, cox_data_xptr, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
 }
 
-fast_coxph_regression_cpp <- function(X, y, dead, warm_start_beta = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-9, cluster = NULL, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_coxph_regression_cpp`, X, y, dead, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, cluster, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_coxph_regression_cpp <- function(X, y, dead, warm_start_beta = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-9, cluster = NULL, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, weights = NULL) {
+    .Call(`_EDI_fast_coxph_regression_cpp`, X, y, dead, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, cluster, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights)
 }
 
-fast_stratified_coxph_regression_cpp <- function(X, y, dead, strata, warm_start_beta = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-9, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_stratified_coxph_regression_cpp`, X, y, dead, strata, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_stratified_coxph_regression_cpp <- function(X, y, dead, strata, warm_start_beta = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-9, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, weights = NULL) {
+    .Call(`_EDI_fast_stratified_coxph_regression_cpp`, X, y, dead, strata, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights)
 }
 
 get_coxph_score_cpp <- function(X, y, dead, beta) {
@@ -1985,6 +1985,22 @@ compute_logrank_rand_bootstrap_parallel_cpp <- function(y0, dead, i_mat, w_mat, 
     .Call(`_EDI_compute_logrank_rand_bootstrap_parallel_cpp`, y0, dead, i_mat, w_mat, delta, noise_mat, num_cores)
 }
 
+#' Two-arm G(rho) weighted log-rank test with survdiff()'s outputs
+#'
+#' Native replacement for \code{survival::survdiff(Surv(y, dead) ~ w, rho = rho)} with
+#' two arms (see survival_survdiff.h for the definitions and conventions).
+#' @param y Numeric survival times (no NA).
+#' @param dead Integer event indicators (1 = event, 0 = censored).
+#' @param w Integer arm labels (0 = control, 1 = treatment).
+#' @param rho Weight exponent: 0 = log-rank, 1 = Peto-Peto / Prentice (G(1)).
+#' @return A list with \code{n}, \code{obs}, \code{exp} (arm order w = 0, w = 1), the
+#'   2 x 2 \code{var}, \code{chisq}, \code{df}, \code{pvalue} and \code{singular}
+#'   (TRUE where survdiff() stops on a zero variance; chisq and pvalue are NA then).
+#' @keywords internal
+survdiff_two_group_cpp <- function(y, dead, w, rho = 0.0) {
+    .Call(`_EDI_survdiff_two_group_cpp`, y, dead, w, rho)
+}
+
 #' Fast Digamma Function, Vectorized (C++ Backend)
 #'
 #' Computes the digamma function \eqn{\psi(x) = d/dx \log \Gamma(x)} elementwise
@@ -2193,6 +2209,15 @@ fast_dnbinom_mu_vec_cpp <- function(x, size, mu, return_log) {
 #' / Math Kernel Performance"} section of the benchmark report for the full
 #' methodology and current measured multiple.
 #'
+#' \strong{Warning: approximate, not for reported results.} The roughly
+#' \eqn{1.2 \times 10^{-9}} relative error is about seven significant digits
+#' short of double precision. Use this function only for starting values,
+#' heuristics and other quantities that are refined or discarded afterwards;
+#' never for a p-value, a critical value such as \eqn{z_{1-\alpha/2}}, a
+#' confidence interval bound or any other reported number. Use base R's
+#' \code{\link[stats]{qnorm}} for those (EDI's own C++ uses a full-precision
+#' quantile for them).
+#'
 #' @param p Numeric vector of probabilities in \verb{(0, 1)}; behavior at exactly
 #'   0, 1, or outside that range follows the underlying Acklam approximation's
 #'   boundary handling, not necessarily \code{-Inf}/\code{Inf}/\code{NaN} exactly
@@ -2259,6 +2284,22 @@ fast_log_pnorm_vec_cpp <- function(x) {
 #' @keywords internal
 fast_log_dnorm_vec_cpp <- function(x) {
     .Call(`_EDI_fast_log_dnorm_vec_cpp`, x)
+}
+
+edi_binom_test_cpp <- function(x, n, p, alternative, conf_level, central) {
+    .Call(`_EDI_edi_binom_test_cpp`, x, n, p, alternative, conf_level, central)
+}
+
+edi_pbeta_cpp <- function(q, a, b, lower_tail) {
+    .Call(`_EDI_edi_pbeta_cpp`, q, a, b, lower_tail)
+}
+
+edi_qbeta_cpp <- function(p, a, b) {
+    .Call(`_EDI_edi_qbeta_cpp`, p, a, b)
+}
+
+edi_quantile_cpp <- function(x, probs, type, na_rm) {
+    .Call(`_EDI_edi_quantile_cpp`, x, probs, type, na_rm)
 }
 
 matrix_rank_cpp <- function(A_r, tol = 1e-7) {
@@ -3993,6 +4034,14 @@ fast_dep_cens_transform_optim_cpp <- function(X, y, dead, warm_start_params = NU
     .Call(`_EDI_fast_dep_cens_transform_optim_cpp`, X, y, dead, warm_start_params, smart_cold_start, estimate_only, maxit, reltol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
 }
 
+dep_cens_unbounded_likelihood_code_cpp <- function(X, y, dead) {
+    .Call(`_EDI_dep_cens_unbounded_likelihood_code_cpp`, X, y, dead)
+}
+
+dep_cens_log_time_ols_start_cpp <- function(X, y) {
+    .Call(`_EDI_dep_cens_log_time_ols_start_cpp`, X, y)
+}
+
 #' Calculates the median or restricted mean survival time for a single group
 #'
 #' @param y Numeric vector of survival times.
@@ -4067,6 +4116,81 @@ compute_survival_stat_diff_rand_bootstrap_serial_cpp <- function(y0, dead, i_mat
     .Call(`_EDI_compute_survival_stat_diff_rand_bootstrap_serial_cpp`, y0, dead, i_mat, w_mat, delta, requested_stat)
 }
 
+#' Kaplan-Meier curve (survfit() layout) with Greenwood standard errors
+#'
+#' @param y Numeric survival times (no NA).
+#' @param dead Integer event indicators (1 = event, 0 = censored).
+#' @param weights Optional non-negative case weights (\code{NULL} = all 1).
+#' @return A list with \code{time}, \code{n_risk}, \code{n_event}, \code{n_censor},
+#'   \code{surv} and \code{std_err} (Greenwood SE of log S; with non-integer weights
+#'   survfit() reports an infinitesimal-jackknife SE instead).
+#' @keywords internal
+km_curve_cpp <- function(y, dead, weights = NULL) {
+    .Call(`_EDI_km_curve_cpp`, y, dead, weights)
+}
+
+#' Kaplan-Meier median and its Brookmeyer-Crowley interval (log band)
+#'
+#' Same values as \code{quantile(survfit(Surv(y, dead) ~ 1, conf.int = conf_level), 0.5)}.
+#' @inheritParams km_curve_cpp
+#' @param conf_level Confidence level of the interval.
+#' @return Numeric vector \code{c(median, lower, upper)}; \code{NA} where not reached.
+#' @keywords internal
+km_median_ci_cpp <- function(y, dead, weights = NULL, conf_level = 0.95) {
+    .Call(`_EDI_km_median_ci_cpp`, y, dead, weights, conf_level)
+}
+
+#' Per-arm Kaplan-Meier medians and Brookmeyer-Crowley limits
+#'
+#' @param y,dead,w Times, event indicators and 0/1 arm labels (no NA).
+#' @param conf_level Confidence level.
+#' @return Named numeric vector \code{m_T, l_T, u_T, m_C, l_C, u_C} (\code{NA} for an
+#'   empty arm or a limit that is not reached).
+#' @keywords internal
+km_median_ci_by_arm_cpp <- function(y, dead, w, conf_level = 0.95) {
+    .Call(`_EDI_km_median_ci_by_arm_cpp`, y, dead, w, conf_level)
+}
+
+#' Restricted mean survival time and its Greenwood-type standard error
+#'
+#' Same values as the \code{rmean} / \code{se(rmean)} columns of
+#' \code{print(survfit(Surv(y, dead) ~ 1), rmean = tau)}.
+#' @inheritParams km_curve_cpp
+#' @param tau Horizon (may exceed the last time; the curve is carried forward).
+#' @return Numeric vector \code{c(rmst, se)}.
+#' @keywords internal
+km_rmst_cpp <- function(y, dead, weights = NULL, tau = NA_real_) {
+    .Call(`_EDI_km_rmst_cpp`, y, dead, weights, tau)
+}
+
+#' One weighted Kaplan-Meier statistic for the Bayesian-bootstrap re-estimates
+#'
+#' @inheritParams km_curve_cpp
+#' @param requested_stat \code{"median"} (survfit()/quantile() convention),
+#'   \code{"restricted_mean"} (area under the curve on \code{[0, tau]}) or
+#'   \code{"min_surv"} (lowest value of the curve; 1 when there are no rows).
+#' @param tau Horizon for \code{"restricted_mean"}; \code{NA} = the last time. A
+#'   horizon past the last time is clamped to it.
+#' @return Numeric scalar (\code{NA} when a median is not reached or there are no rows).
+#' @keywords internal
+km_weighted_stat_cpp <- function(y, dead, weights, requested_stat, tau = NA_real_) {
+    .Call(`_EDI_km_weighted_stat_cpp`, y, dead, weights, requested_stat, tau)
+}
+
+#' Weighted difference in mean null-model (Breslow) martingale residuals
+#'
+#' Treatment minus control; the value \code{coxph(Surv(y, dead) ~ 1, weights,
+#' method = "breslow")} martingale residuals give, optionally multiplied by the pooled
+#' weighted Kaplan-Meier \eqn{S(y_i^-)} (Peto-Prentice weights).
+#' @param y,dead,w Times, event indicators and 0/1 arms.
+#' @param row_weights Case weights; rows with a non-finite value or weight <= 0 are dropped.
+#' @param peto_prentice Multiply each residual by \eqn{S(y_i^-)}.
+#' @return Numeric scalar, \code{NA} when an arm has no positive weight.
+#' @keywords internal
+survival_null_martingale_mean_difference_cpp <- function(y, dead, w, row_weights, peto_prentice = FALSE) {
+    .Call(`_EDI_survival_null_martingale_mean_difference_cpp`, y, dead, w, row_weights, peto_prentice)
+}
+
 get_weibull_frailty_neg_loglik_cpp <- function(X, y, dead, group_id, params, n_gh = 20L, max_abs_log_sigma = 8.0) {
     .Call(`_EDI_get_weibull_frailty_neg_loglik_cpp`, X, y, dead, group_id, params, n_gh, max_abs_log_sigma)
 }
@@ -4137,8 +4261,8 @@ get_weibull_regression_hessian_cpp <- function(X, y, dead, params) {
 #'   (\code{"observed"}) and \code{vcov} (the covariance matrix of \code{params}).
 #' @export
 #' @keywords internal
-fast_weibull_regression_cpp <- function(X, y, dead, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_weibull_regression_cpp`, X, y, dead, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_weibull_regression_cpp <- function(X, y, dead, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL, cluster = NULL) {
+    .Call(`_EDI_fast_weibull_regression_cpp`, X, y, dead, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights, cluster)
 }
 
 #' @title Compute Weibull Regression Score (General Censoring)
@@ -4251,6 +4375,10 @@ compute_wilcox_matching_ivwc_bootstrap_parallel_cpp <- function(w, y, m_vec, ind
 
 compute_wilcox_hl_rand_bootstrap_parallel_cpp <- function(y0, i_mat, w_mat, delta, transform_code, zero_one_logit_clamp, noise_mat, num_cores) {
     .Call(`_EDI_compute_wilcox_hl_rand_bootstrap_parallel_cpp`, y0, i_mat, w_mat, delta, transform_code, zero_one_logit_clamp, noise_mat, num_cores)
+}
+
+edi_wilcox_test_cpp <- function(x, y, alternative, mu, paired, exact, correct, conf_int, conf_level, tol_root, digits_rank, digits_zap) {
+    .Call(`_EDI_edi_wilcox_test_cpp`, x, y, alternative, mu, paired, exact, correct, conf_int, conf_level, tol_root, digits_rank, digits_zap)
 }
 
 get_zero_augmented_poisson_score_cpp <- function(X, y, Xzi, params, is_hurdle) {
@@ -4975,16 +5103,22 @@ lrt_ci_nr_cpp <- function(fit_null_fn, neg_loglik_fn, score_fn, est, full_neglog
     .Call(`_EDI_lrt_ci_nr_cpp`, fit_null_fn, neg_loglik_fn, score_fn, est, full_negloglik, alpha, step, lower_seed, upper_seed, j, p_cross_tol, max_bracket, max_nr_iter, tol_p, tol_bracket)
 }
 
-#' CI inversion by p-value bracket search + bisection (Rcpp implementation)
+#' CI inversion by p-value bracket search + Brent (default) or bisection (Rcpp implementation)
 #'
 #' Used by \code{invert_test_pval_confidence_interval} (score CI and any other
-#' CI that inverts a scalar p-value function with no derivative available).
+#' CI that inverts a scalar p-value function with no derivative available)
+#' and by the gradient CI inverter.
 #' The Wald bounds are tried first as bracket candidates before falling back
-#' to exponential search.  Bisection then polishes to \code{tol} in delta-space.
+#' to exponential search. The bracket is then polished to \code{tol} in
+#' delta-space by Brent's method on \eqn{p(\delta) - \alpha} (the default) or by
+#' bisection (\code{method = "bisection"}). Both stop on a bracket narrower than
+#' \code{tol} and return its end where \eqn{p \le \alpha}, so the two bounds agree
+#' to within \code{tol}; Brent needs far fewer p-value evaluations on a smooth p.
 #' A delta whose p-value is \code{NA} does not end the search: other points
-#' inside the bracket are tried. A bound is returned only where the bracket has
-#' collapsed onto a crossing of \code{alpha} (the p-value at the bound within
-#' \code{p_cross_tol} of \code{alpha}); otherwise that bound is \code{NA}.
+#' inside the bracket are tried (and Brent restarts on the narrowed bracket). A
+#' bound is returned only where the bracket has collapsed onto a crossing of
+#' \code{alpha} (the p-value at the bound within \code{p_cross_tol} of
+#' \code{alpha}); otherwise that bound is \code{NA}.
 #'
 #' @param pval_fn     R function \code{delta -> double} two-sided p-value
 #' @param est         Point estimate of the treatment effect
@@ -4996,14 +5130,16 @@ lrt_ci_nr_cpp <- function(fit_null_fn, neg_loglik_fn, score_fn, est, full_neglog
 #' @param p_cross_tol Largest \eqn{|p - \alpha|} accepted at the bound of the collapsed
 #'   bracket: small for a deterministic p-value, a wider band for a Monte Carlo one.
 #' @param max_bracket Maximum exponential bracket search iterations (default 60)
-#' @param max_bisect  Maximum bisection iterations (default 60)
+#' @param max_bisect  Maximum polishing iterations per bound, for either method (default 60)
 #' @param tol         Bracket-width convergence tolerance in delta-space (default 1e-6)
+#' @param method      \code{"brent"} (default), \code{"itp"} (the ITP method of Oliveira and Takahashi)
+#'   or \code{"bisection"}
 #'
 #' @return Unnamed numeric vector of length 2: \code{[lower_bound, upper_bound]}
 #' @keywords internal
 #'
-pval_invert_ci_cpp <- function(pval_fn, est, alpha, step, lower_seed, upper_seed, p_cross_tol, max_bracket = 60L, max_bisect = 60L, tol = 1e-6) {
-    .Call(`_EDI_pval_invert_ci_cpp`, pval_fn, est, alpha, step, lower_seed, upper_seed, p_cross_tol, max_bracket, max_bisect, tol)
+pval_invert_ci_cpp <- function(pval_fn, est, alpha, step, lower_seed, upper_seed, p_cross_tol, max_bracket = 60L, max_bisect = 60L, tol = 1e-6, method = "brent") {
+    .Call(`_EDI_pval_invert_ci_cpp`, pval_fn, est, alpha, step, lower_seed, upper_seed, p_cross_tol, max_bracket, max_bisect, tol, method)
 }
 
 match_diffs_cpp <- function(X, y, w, m_vec, m) {
@@ -5217,6 +5353,28 @@ kk_newcombe_mover_pval_cpp <- function(a, b, c, d, xT, nT, xC, nC, delta) {
     .Call(`_EDI_kk_newcombe_mover_pval_cpp`, a, b, c, d, xT, nT, xC, nC, delta)
 }
 
+#' Two-Sided P-Value by Inverting the Newcombe Hybrid Score Interval
+#'
+#' The p-value of \eqn{H_0: p_T - p_C = \delta} for
+#' \code{\link[EDI:InferenceIncidNewcombeRiskDiff]{InferenceIncidNewcombeRiskDiff}}: the
+#' significance level \eqn{\alpha} at which \eqn{\delta} lies exactly on the bound of the
+#' \eqn{1-\alpha} Newcombe interval on its side (lower bound when \eqn{\delta} is below the
+#' estimate, else upper). The root in \eqn{\log\alpha} is found by EDI's native bracketed
+#' root finder (tolerance \code{1e-12} on the log scale, so small p-values are resolved to a
+#' relative \code{1e-12}). If \eqn{\delta} is already outside the interval at
+#' \eqn{\alpha = 10^{-300}} that floor is returned; if it is still inside as \eqn{\alpha \to 1},
+#' 1 is returned.
+#'
+#' @param x_t,n_t Events and subjects in the treatment arm.
+#' @param x_c,n_c Events and subjects in the control arm.
+#' @param delta The null risk difference.
+#' @return A numeric scalar in \eqn{[10^{-300}, 1]}, or \code{NA} when an arm is empty, the
+#'   interval is not finite at the search limits or the root search fails.
+#' @keywords internal
+newcombe_independent_pval_cpp <- function(x_t, n_t, x_c, n_c, delta) {
+    .Call(`_EDI_newcombe_independent_pval_cpp`, x_t, n_t, x_c, n_c, delta)
+}
+
 compute_ols_distr_parallel_cpp <- function(X, y, w_mat, delta, num_cores) {
     .Call(`_EDI_compute_ols_distr_parallel_cpp`, X, y, w_mat, delta, num_cores)
 }
@@ -5272,6 +5430,10 @@ distance_matrix_mahal_cpp <- function(X) {
 
 optimal_blocks_distance_matrix_cpp <- function(X, dist_code, dist_fn = NULL) {
     .Call(`_EDI_optimal_blocks_distance_matrix_cpp`, X, dist_code, dist_fn)
+}
+
+optimal_blocks_balanced_clustering_cpp <- function(X, K) {
+    .Call(`_EDI_optimal_blocks_balanced_clustering_cpp`, X, K)
 }
 
 d_optimal_search_cpp <- function(P, nsim, n_T) {
@@ -5800,6 +5962,10 @@ compute_survival_strata_ids_cpp <- function(X, max_unique_per_col = 4L, max_stra
     .Call(`_EDI_compute_survival_strata_ids_cpp`, X, max_unique_per_col, max_strata_cols, min_count_per_level)
 }
 
+icsp_ph_fit_cpp <- function(y_L, y_R, X, bs_counts, n_boot, base_seed, num_threads) {
+    .Call(`_EDI_icsp_ph_fit_cpp`, y_L, y_R, X, bs_counts, n_boot, base_seed, num_threads)
+}
+
 test_ols_smart_cold_start_beta_cpp <- function(X, y) {
     .Call(`_EDI_test_ols_smart_cold_start_beta_cpp`, X, y)
 }
@@ -5866,5 +6032,13 @@ compute_zhang_match_data_cpp <- function(X, y, w, m_vec) {
 
 compute_matching_wy_stats_cpp <- function(w, y, m_vec) {
     .Call(`_EDI_compute_matching_wy_stats_cpp`, w, y, m_vec)
+}
+
+edi_fisher_exact_cpp <- function(a, b, c, d, stratified, odds_ratio, alternative, conf_level, conf_int, estimate, tol, maxit) {
+    .Call(`_EDI_edi_fisher_exact_cpp`, a, b, c, d, stratified, odds_ratio, alternative, conf_level, conf_int, estimate, tol, maxit)
+}
+
+zhang_ci_inside_point_search_cpp <- function(m, d_plus, d_minus, nRT, nRC, n11, n10, n01, n00, method, lo, hi, alpha, p_best, n_grid, n_refine) {
+    .Call(`_EDI_zhang_ci_inside_point_search_cpp`, m, d_plus, d_minus, nRT, nRC, n11, n10, n01, n00, method, lo, hi, alpha, p_best, n_grid, n_refine)
 }
 

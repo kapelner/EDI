@@ -1,11 +1,12 @@
 library(testthat)
 library(EDI)
 
-# DesignFixedOptimalBlocks$new() guards each non-"ompr" method choice on its own optional-package
-# dependency (helper_package_checks.R): method = "greedy" requires blockTools
-# (assert_blocktools_installed("DesignFixedOptimalBlocks with method='greedy'")) and method = "K-way"
-# requires anticlust (assert_anticlust_installed("DesignFixedOptimalBlocks with method='K-way'")). Both
-# fire at construction time, before any block-formation work. test-fixed-optimal-blocks-method-
+# DesignFixedOptimalBlocks$new() guards method = "greedy" on its optional-package dependency
+# (helper_package_checks.R): it requires blockTools
+# (assert_blocktools_installed("DesignFixedOptimalBlocks with method='greedy'")), checked at
+# construction time, before any block-formation work. method = "K-way" used to require anticlust the
+# same way; its balanced clustering is now native C++ (a port of anticlust::balanced_clustering), so
+# it needs no optional package and the last test below checks that no guard fires for it. test-fixed-optimal-blocks-method-
 # branches-reference.R already thoroughly covers both methods' actual block-formation arithmetic
 # against an independent reference, but always with skip_if_not_installed("blockTools")/
 # skip_if_not_installed("anticlust") -- a codebase-wide grep confirmed neither guard's own message had
@@ -28,16 +29,13 @@ test_that("method = 'greedy' errors with the documented message when blockTools 
 	)
 })
 
-test_that("method = 'K-way' errors with the documented message when anticlust is (mocked as) unavailable", {
+test_that("method = 'K-way' needs no optional package: it constructs with every package mocked as unavailable", {
 	with_mocked_bindings(
 		check_package_installed = function(...) FALSE,
 		.package = "EDI",
 		code = {
-			expect_error(
-				DesignFixedOptimalBlocks$new(response_type = "continuous", method = "K-way", B = 2L, n = 8L, verbose = FALSE),
-				"Package 'anticlust' is required for DesignFixedOptimalBlocks with method='K-way'.",
-				fixed = TRUE
-			)
+			des <- DesignFixedOptimalBlocks$new(response_type = "continuous", method = "K-way", B = 2L, n = 8L, verbose = FALSE)
+			expect_true(inherits(des, "DesignFixedOptimalBlocks"))
 		}
 	)
 })

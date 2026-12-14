@@ -3,6 +3,7 @@
 #include <cfloat>
 #include <cmath>
 #include <vector>
+#include "edi_distributions.h"
 
 using namespace Rcpp;
 
@@ -26,11 +27,11 @@ double binom_two_sided_pval(int x_obs, int n, double p) {
   }
 
   const double rel_tol_log = std::log1p(1e-7);
-  const double log_p_obs = R::dbinom(x_obs, n, p, true);
+  const double log_p_obs = edi_dbinom(x_obs, n, p, true);
   double pval = 0.0;
 
   for (int x = 0; x <= n; ++x) {
-    const double log_p_x = R::dbinom(x, n, p, true);
+    const double log_p_x = edi_dbinom(x, n, p, true);
     if (log_p_x <= log_p_obs + rel_tol_log) {
       pval += std::exp(log_p_x);
     }
@@ -268,21 +269,21 @@ double minlike_tail_bound(const NumericVector& cj, int x, double delta, int dire
   return std::min(1.0, b);
 }
 
-// zhang_combine_exact_pvals() in R, for the bounds below; same arithmetic (R's
-// pchisq/qnorm/pnorm, x^2 as x * x). A component is used when present, finite and
-// positive. method: 0 Fisher, 1 Stouffer, 2 min_p.
+// zhang_combine_exact_pvals() in R, for the bounds below; same arithmetic (x^2 as x * x),
+// with EDI's full-precision pchisq/qnorm/pnorm (edi_distributions.h) in place of R's. A
+// component is used when present, finite and positive. method: 0 Fisher, 1 Stouffer, 2 min_p.
 double combine_zhang_pvals(double p_M, bool present_M, double p_R, bool present_R, int method) {
   const bool has_M = present_M && R_finite(p_M) && p_M > 0.0;
   const bool has_R = present_R && R_finite(p_R) && p_R > 0.0;
   if (has_M && has_R) {
     switch (method) {
       case 0:
-        return R::pchisq(-2.0 * (std::log(p_M) + std::log(p_R)), 4.0, 0, 0);
+        return edi_pchisq_upper_df4(-2.0 * (std::log(p_M) + std::log(p_R)));
       case 1: {
-        const double z_M = R::qnorm(1.0 - p_M / 2.0, 0.0, 1.0, 1, 0);
-        const double z_R = R::qnorm(1.0 - p_R / 2.0, 0.0, 1.0, 1, 0);
+        const double z_M = edi_qnorm(1.0 - p_M / 2.0);
+        const double z_R = edi_qnorm(1.0 - p_R / 2.0);
         const double z_combined = (z_M + z_R) / std::sqrt(2.0);
-        return 2.0 * R::pnorm(-std::fabs(z_combined), 0.0, 1.0, 1, 0);
+        return 2.0 * edi_pnorm(-std::fabs(z_combined));
       }
       case 2: {
         const double q = 1.0 - std::min(p_M, p_R);
@@ -631,3 +632,156 @@ List compute_matching_wy_stats_cpp(const IntegerVector& w,
     _["n00"]             = n00
   );
 }
+
+// --- edi_fisher_exact_cpp: begin (exact conditional odds-ratio test; numerics in edi_fisher_exact.h) ---
+#include "edi_fisher_exact.h"
+
+// Exact conditional test for the odds ratio of a 2x2 table (stratified = FALSE, one stratum: what
+// stats::fisher.test() computes) or the common odds ratio of a 2x2xK table (stratified = TRUE: what
+// stats::mantelhaen.test(exact = TRUE) computes, extended to any null odds ratio). a, b, c, d are the cells
+// [1,1], [1,2], [2,1], [2,2] of each stratum. alternative: 0 two-sided, 1 less, 2 greater. tol / maxit: the
+// root finder's (tol = DBL_EPSILON^0.25 reproduces stats::uniroot()'s default precision). status: 0 ok,
+// 1 a root was not bracketed, 2 the root finder hit maxit, 3 invalid input.
+// [[Rcpp::export]]
+List edi_fisher_exact_cpp(const IntegerVector& a, const IntegerVector& b, const IntegerVector& c,
+                          const IntegerVector& d, bool stratified, double odds_ratio, int alternative,
+                          double conf_level, bool conf_int, bool estimate, double tol, int maxit) {
+  const R_xlen_t K = a.size();
+  if (b.size() != K || c.size() != K || d.size() != K) stop("a, b, c and d must have the same length.");
+  std::vector<long> va(K), vb(K), vc(K), vd(K);
+  for (R_xlen_t k = 0; k < K; ++k) {
+    if (a[k] == NA_INTEGER || b[k] == NA_INTEGER || c[k] == NA_INTEGER || d[k] == NA_INTEGER) {
+      stop("Table counts must not be NA.");
+    }
+    va[k] = a[k]; vb[k] = b[k]; vc[k] = c[k]; vd[k] = d[k];
+  }
+  const edi_fisher_exact::Result r = edi_fisher_exact::exact_test(
+    va.data(), vb.data(), vc.data(), vd.data(), static_cast<int>(K), stratified, odds_ratio, alternative,
+    conf_level, estimate, conf_int, tol, maxit);
+  return List::create(
+    _["p_value"]   = r.p_value,
+    _["estimate"]  = r.estimate,
+    _["conf_low"]  = r.conf_low,
+    _["conf_high"] = r.conf_high,
+    _["statistic"] = static_cast<double>(r.s),
+    _["lo"]        = static_cast<double>(r.lo),
+    _["hi"]        = static_cast<double>(r.hi),
+    _["status"]    = r.status
+  );
+}
+// --- edi_fisher_exact_cpp: end ---
+
+// --- zhang_ci_inside_point_search_cpp: begin ---
+#include "_helper_functions_core.h" // edi_brent_minimize
+
+namespace {
+
+// The combined two-sided exact p-value p_fn(delta) of zhang_ci_exact_combined() in R, mapped to 0 when not
+// finite as its p_at() does: the scalar component kernels above, combined as zhang_combine_exact_pvals() does.
+// The combination calls R's own pchisq/qnorm/pnorm (Rmath) on purpose: the search below must return the very
+// point stats::optimize() returned on the R closure, since the CI bisections start from it, and EDI's
+// full-precision distribution functions differ from R's in the last bit on a few percent of inputs.
+struct ZhangInsidePointObjective {
+  int m, d_plus, d_minus, nRT, nRC, n11, n10, n01, n00, method;
+  double operator()(double delta) const {
+    double p_M = NA_REAL, p_R = NA_REAL;
+    const int k = d_plus + d_minus;
+    if (m > 0 && k > 0 && d_plus >= 0 && d_minus >= 0 && R_finite(delta)) {
+      p_M = binom_two_sided_pval(d_plus, k, 1.0 / (1.0 + std::exp(-delta)));
+    }
+    if (nRT > 0 && nRC > 0 && n11 + n01 > 0 && n10 + n00 > 0) {
+      p_R = fisher_noncentral_two_sided_pval(n11, n10, n01, n00, delta);
+    }
+    const bool has_M = m > 0 && R_finite(p_M) && p_M >= 0.0;
+    const bool has_R = nRT > 0 && nRC > 0 && R_finite(p_R) && p_R >= 0.0;
+    double p = NA_REAL;
+    if (has_M && has_R) {
+      switch (method) {
+        case 0:
+          p = R::pchisq(-2.0 * (std::log(p_M) + std::log(p_R)), 4.0, 0, 0);
+          break;
+        case 1: {
+          const double z = (R::qnorm(1.0 - p_M / 2.0, 0.0, 1.0, 1, 0) +
+                            R::qnorm(1.0 - p_R / 2.0, 0.0, 1.0, 1, 0)) / std::sqrt(2.0);
+          p = 2.0 * R::pnorm(-std::fabs(z), 0.0, 1.0, 1, 0);
+          break;
+        }
+        case 2: {
+          const double q = 1.0 - std::min(p_M, p_R);
+          p = 1.0 - unfused(q * q);
+          break;
+        }
+        default:
+          break;
+      }
+    } else if (has_M) {
+      p = p_M;
+    } else if (has_R) {
+      p = p_R;
+    }
+    return R_finite(p) ? p : 0.0;
+  }
+};
+
+}  // namespace
+
+// The fallback of zhang_ci_inside_point() in R when none of its candidate starts is accepted: a point the
+// combined exact test accepts (p > alpha), searched for as before, now with the p-value and the 1-D searches in
+// native code. First the maximiser of the combined p-value over [lo, hi] (Brent's local minimiser of -p, the
+// evaluation sequence of stats::optimize() at its default tolerance); if that is rejected, an n_grid-point grid
+// over [lo - 1, hi + 1] (seq(length.out = n_grid)'s points), then the same local search within one grid step of
+// each of the n_refine best grid points, best first. Returns list(point, max_pval): point is NA when nothing is
+// accepted, and max_pval is the largest p-value seen (starting from p_best, the candidates' best).
+// method: 0 Fisher, 1 Stouffer, 2 min_p.
+// [[Rcpp::export]]
+List zhang_ci_inside_point_search_cpp(int m, int d_plus, int d_minus, int nRT, int nRC,
+                                      int n11, int n10, int n01, int n00, int method,
+                                      double lo, double hi, double alpha, double p_best,
+                                      int n_grid, int n_refine) {
+  const ZhangInsidePointObjective p_at{m, d_plus, d_minus, nRT, nRC, n11, n10, n01, n00, method};
+  auto neg_p = [&](double d) { return -p_at(d); };
+  auto found = [](double point, double max_pval) {
+    return List::create(_["point"] = point, _["max_pval"] = max_pval);
+  };
+  const double tol = edi_brent_default_tol();
+  const int maxit = 100000; // stats::optimize() has no evaluation cap; Brent's search ends long before this
+  EdiBrentMinResult opt = edi_brent_minimize(neg_p, lo, hi, tol, maxit);
+  // optimize() reports f at the returned point, re-evaluated (the same value).
+  double p_opt = p_at(opt.xmin);
+  if (p_opt > alpha) return found(opt.xmin, NA_REAL);
+  p_best = std::max(p_opt, p_best);
+
+  // Grid one unit beyond [lo, hi] (opt.xmin lies inside it).
+  const double from = std::min(std::min(lo, hi), opt.xmin) - 1.0;
+  const double to = std::max(std::max(lo, hi), opt.xmin) + 1.0;
+  if (n_grid < 3) n_grid = 3;
+  std::vector<double> grid(static_cast<std::size_t>(n_grid));
+  const int n1 = n_grid - 1;
+  grid[0] = from;
+  grid[static_cast<std::size_t>(n1)] = to;
+  const double by = (to - from) / n1;
+  for (int i = 1; i < n1; ++i) grid[static_cast<std::size_t>(i)] = from + unfused(i * by);
+  std::vector<double> p_grid(grid.size());
+  std::size_t i_max = 0;
+  for (std::size_t i = 0; i < grid.size(); ++i) {
+    p_grid[i] = p_at(grid[i]);
+    if (p_grid[i] > p_grid[i_max]) i_max = i; // first maximum, as which.max()
+  }
+  if (p_grid[i_max] > alpha) return found(grid[i_max], NA_REAL);
+  p_best = std::max(p_best, p_grid[i_max]);
+  const double step = grid[1] - grid[0];
+  std::vector<std::size_t> ord(grid.size());
+  for (std::size_t i = 0; i < ord.size(); ++i) ord[i] = i;
+  // order(p_grid, decreasing = TRUE): stable, so ties keep grid order.
+  std::stable_sort(ord.begin(), ord.end(), [&](std::size_t a, std::size_t b) { return p_grid[a] > p_grid[b]; });
+  const std::size_t n_ref = std::min(ord.size(), static_cast<std::size_t>(std::max(0, n_refine)));
+  for (std::size_t r = 0; r < n_ref; ++r) {
+    const double g = grid[ord[r]];
+    EdiBrentMinResult o = edi_brent_minimize(neg_p, g - step, g + step, tol, maxit);
+    const double p_o = p_at(o.xmin);
+    if (p_o > alpha) return found(o.xmin, NA_REAL);
+    p_best = std::max(p_best, p_o);
+  }
+  return found(NA_REAL, p_best);
+}
+// --- zhang_ci_inside_point_search_cpp: end ---

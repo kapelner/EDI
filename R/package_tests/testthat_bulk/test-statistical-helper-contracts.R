@@ -24,43 +24,15 @@ test_that("marginal delta method returns diagnostic NA for invalid inputs", {
   expect_true(is.na(bad_function$se))
 })
 
-test_that("ZOIB response and softmax helpers respect boundaries and normalization", {
+test_that("proportion response sanitizer respects boundaries", {
   expect_equal(EDI:::.sanitize_proportion_response(c(-1, 0.2, 2)), c(0, 0.2, 1))
   interior <- EDI:::.sanitize_proportion_response(c(0, 1), interior = TRUE)
   expect_true(all(interior > 0 & interior < 1))
   expect_length(EDI:::.sanitize_proportion_response(numeric()), 0L)
-
-  probs <- EDI:::.softmax_three_from_logits(1000, 999)
-  expect_true(all(is.finite(probs)))
-  expect_equal(sum(probs), 1, tolerance = 1e-14)
-  expect_true(all(probs >= 0 & probs <= 1))
 })
 
-test_that("ZOIB likelihood separates endpoint masses and beta interior", {
-  X <- cbind(1, c(-1, 0, 1))
-  y <- c(0.2, 0.5, 0.8)
-  par <- c(0.1, -0.2, log(6), log(0.2), log(0.3))
-  got <- EDI:::.neg_loglik_zoib(par, 2L, 1L, c(TRUE, FALSE, FALSE),
-                                c(FALSE, TRUE, FALSE), y, X, matrix(1, 3, 1L))
-  expect_true(is.finite(got))
-
-  expect_error(EDI:::.fit_zero_one_inflated_beta(c(0.2, 0.4), matrix(1, 3, 1)),
-               "matching row counts")
-  expect_error(EDI:::.fit_zero_one_inflated_beta(c(-0.1, 0.4), matrix(1, 2, 1)),
-               "y in \\[0, 1\\]")
-  expect_null(EDI:::.fit_zero_one_inflated_beta(c(0, 1), matrix(c(0, 1), 2, 1)))
-})
-
-test_that("survival math helpers remain finite at extreme times", {
-  terms <- EDI:::.weibull_aft_margin_terms(c(0, 1, 1e300), c(0, 0, 0), 1)
-  expect_true(all(is.finite(terms$H)))
-  expect_true(all(is.finite(terms$log_f)))
-  expect_equal(terms$H[2], 1)
-
-  log_a <- EDI:::.clayton_copula_logA(c(1, 1e100), c(2, 2e100), 2)
-  expect_true(all(is.finite(log_a)))
-  expect_equal(log_a[1], log(exp(2) + exp(4) - 1), tolerance = 1e-12)
-})
+# v1.1.0-TODO-321: .weibull_aft_margin_terms() and .clayton_copula_logA() were deleted with the R optim
+# fallback of .fit_clayton_weibull_aft().
 
 test_that("survival fit helpers reject uninformative and mismatched inputs", {
   X <- cbind(w = c(0, 1, 0))

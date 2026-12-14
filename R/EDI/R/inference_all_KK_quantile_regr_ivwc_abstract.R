@@ -89,21 +89,12 @@ kk_quantile_weighted_rows = function(weights, n_rows, rel_tol = 1e-10){
 # (weight w_i, cumulative weight S_i, total W) sits at probability
 # (S_i - w_i / 2 - w_1 / 2) / (W - w_1 / 2 - w_n / 2), which is (i - 1) / (n - 1) at
 # uniform weights, so the result equals stats::IQR() (type 7) there.
+# Native (src/edi_weighted_iqr.h): drops non-finite x/weights and non-positive
+# weights, sorts stably by x, and interpolates the 0.25/0.75 quantiles exactly as
+# stats::approx(p, x, ties = "ordered", rule = 2) does; NA when fewer than two
+# points remain or the total weight is degenerate.
 kk_quantile_weighted_iqr = function(x, weights){
-	ok = is.finite(x) & is.finite(weights) & weights > 0
-	x = x[ok]
-	weights = weights[ok]
-	n = length(x)
-	if (n < 2L) return(NA_real_)
-	o = order(x)
-	x = x[o]
-	weights = weights[o]
-	S = cumsum(weights)
-	denom = S[n] - weights[1L] / 2 - weights[n] / 2
-	if (!is.finite(denom) || denom <= 0) return(NA_real_)
-	p = (S - weights / 2 - weights[1L] / 2) / denom
-	q = stats::approx(p, x, xout = c(0.25, 0.75), ties = "ordered", rule = 2)$y
-	q[2L] - q[1L]
+	kk_quantile_weighted_iqr_cpp(as.double(x), as.double(weights))
 }
 
 #' KK inverse-variance-weighted-combined quantile-regression inference component source.

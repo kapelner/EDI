@@ -12,6 +12,7 @@ inline bool R_IsNA(double x) { return std::isnan(x); }
 // gets it transitively via _helper_functions_core.h, which this file does
 // not include.
 #include "omp_policy.h"
+#include "survival_km.h"
 #include <algorithm> // for std::sort
 #include <cmath>
 #include <limits>
@@ -85,18 +86,12 @@ inline double km_stat_inline(SurvEntry* grp, int ng, bool do_rmst,
         i = j;
     }
     if (!do_rmst) {
-        // Match survival::quantile.survfit median semantics: the KM curve is a
-        // step function. If it lands exactly on 0.5, average this event time
-        // with the next event time; otherwise use the first time S(t) < 0.5.
-        const int sz = (int)sprobs.size();
-        const double tol = std::sqrt(std::numeric_limits<double>::epsilon());
-        for (int i = 0; i < sz; ++i) {
-            if (sprobs[i] <= 0.5) {
-                if (std::abs(sprobs[i] - 0.5) < tol && i + 1 < sz) return 0.5 * (utimes[i] + utimes[i + 1]);
-                return utimes[i];
-            }
-        }
-        return NA_REAL;
+        // survival::quantile.survfit's median conventions (edi_km::km_step_quantile):
+        // the first time S(t) <= 0.5 + tol; when S sits at 0.5 (within tol) over a
+        // stretch, the midpoint of the stretch, which ends at the next event time or,
+        // when no event follows, at the last observed time grp[ng - 1].time.
+        const double q = edi_km::km_step_quantile(utimes, sprobs, 0.5, grp[ng - 1].time);
+        return std::isnan(q) ? NA_REAL : q;
     } else {
         const double tau = std::isfinite(rmst_tau)
             ? std::min(rmst_tau, grp[ng - 1].time)
@@ -164,16 +159,9 @@ static double get_survival_stat_for_group_result_at_tau(
     }
 
     if (stat == SurvivalStat::Median) {
-        const double tol = std::sqrt(std::numeric_limits<double>::epsilon());
-        for (size_t i = 0; i < survival_probs.size(); ++i) {
-            if (survival_probs[i] <= 0.5) {
-                if (std::abs(survival_probs[i] - 0.5) < tol && i + 1 < survival_probs.size()) {
-                    return 0.5 * (unique_times[i] + unique_times[i + 1]);
-                }
-                return unique_times[i];
-            }
-        }
-        return NA_REAL;
+        // survival::quantile.survfit's conventions; see km_stat_inline().
+        const double q = edi_km::km_step_quantile(unique_times, survival_probs, 0.5, subjects.back().time);
+        return std::isnan(q) ? NA_REAL : q;
     }
 
     const double tau = std::isfinite(rmst_tau)
@@ -305,16 +293,10 @@ double get_survival_stat_for_group(SEXP y, SEXP dead, std::string requested_stat
     }
 
     if (stat == SurvivalStat::Median) {
-        const double tol = std::sqrt(std::numeric_limits<double>::epsilon());
-        for (size_t i = 0; i < survival_probs.size(); ++i) {
-            if (survival_probs[i] <= 0.5) {
-                if (std::abs(survival_probs[i] - 0.5) < tol && i + 1 < survival_probs.size()) {
-                    return 0.5 * (unique_times[i] + unique_times[i + 1]);
-                }
-                return unique_times[i];
-            }
-        }
-        return NA_REAL; // Median is not estimable before the last observation time
+        // survival::quantile.survfit's conventions; see km_stat_inline(). NA when
+        // the curve never reaches 0.5.
+        const double q = edi_km::km_step_quantile(unique_times, survival_probs, 0.5, subjects.back().time);
+        return std::isnan(q) ? NA_REAL : q;
     }
 
     return rmst_from_km(unique_times, survival_probs, subjects.back().time);
@@ -722,5 +704,195 @@ NumericVector compute_survival_stat_diff_rand_bootstrap_serial_cpp(
   }
 
   return results;
+}
+#endif // EDI_CORE_ONLY
+
+#ifndef EDI_CORE_ONLY
+// ---------------------------------------------------------------------------
+// Native replacements for the survival::survfit() pieces the nonparametric
+// survival classes used (Kaplan-Meier curve, Greenwood SE, Brookmeyer-Crowley
+// median interval, restricted mean and variance, weighted KM statistics, the
+// Breslow null martingale contrast). Algorithms: survival_km.h. Golden tests
+// against survival: R/package_tests/testthat_bulk/test-native-kaplan-meier-*.R.
+// ---------------------------------------------------------------------------
+namespace {
+
+void km_fit_from_r(const NumericVector& y, const IntegerVector& dead,
+                   const Rcpp::Nullable<Rcpp::NumericVector>& weights,
+                   edi_km::KMCurve& km, const char* who) {
+  const int n = y.size();
+  if (dead.size() != n) Rcpp::stop("%s: y and dead must have the same length.", who);
+  if (any_nan_time(y.begin(), n)) {
+    Rcpp::stop("%s: y contains NA/NaN event times; survival kernels require finite (effective) times.", who);
+  }
+  if (weights.isNotNull()) {
+    NumericVector wt(weights);
+    if (wt.size() != n) Rcpp::stop("%s: weights must have the same length as y.", who);
+    for (int i = 0; i < n; ++i) {
+      if (!std::isfinite(wt[i]) || wt[i] < 0.0) Rcpp::stop("%s: weights must be finite and non-negative.", who);
+    }
+    edi_km::km_fit(y.begin(), dead.begin(), wt.begin(), n, km);
+  } else {
+    edi_km::km_fit(y.begin(), dead.begin(), nullptr, n, km);
+  }
+}
+
+double normal_quantile_for_level(double conf_level) {
+  if (!(conf_level > 0.0 && conf_level < 1.0)) Rcpp::stop("conf_level must lie strictly between 0 and 1.");
+  return R::qnorm(1.0 - (1.0 - conf_level) / 2.0, 0.0, 1.0, 1, 0);
+}
+
+} // namespace
+
+//' Kaplan-Meier curve (survfit() layout) with Greenwood standard errors
+//'
+//' @param y Numeric survival times (no NA).
+//' @param dead Integer event indicators (1 = event, 0 = censored).
+//' @param weights Optional non-negative case weights (\code{NULL} = all 1).
+//' @return A list with \code{time}, \code{n_risk}, \code{n_event}, \code{n_censor},
+//'   \code{surv} and \code{std_err} (Greenwood SE of log S; with non-integer weights
+//'   survfit() reports an infinitesimal-jackknife SE instead).
+//' @keywords internal
+// [[Rcpp::export]]
+List km_curve_cpp(const NumericVector& y, const IntegerVector& dead,
+                  Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+  edi_km::KMCurve km;
+  km_fit_from_r(y, dead, weights, km, "km_curve_cpp");
+  return List::create(
+    _["time"] = wrap(km.time), _["n_risk"] = wrap(km.n_risk),
+    _["n_event"] = wrap(km.n_event), _["n_censor"] = wrap(km.n_censor),
+    _["surv"] = wrap(km.surv), _["std_err"] = wrap(km.std_err));
+}
+
+//' Kaplan-Meier median and its Brookmeyer-Crowley interval (log band)
+//'
+//' Same values as \code{quantile(survfit(Surv(y, dead) ~ 1, conf.int = conf_level), 0.5)}.
+//' @inheritParams km_curve_cpp
+//' @param conf_level Confidence level of the interval.
+//' @return Numeric vector \code{c(median, lower, upper)}; \code{NA} where not reached.
+//' @keywords internal
+// [[Rcpp::export]]
+NumericVector km_median_ci_cpp(const NumericVector& y, const IntegerVector& dead,
+                               Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
+                               double conf_level = 0.95) {
+  const double z = normal_quantile_for_level(conf_level);
+  edi_km::KMCurve km;
+  km_fit_from_r(y, dead, weights, km, "km_median_ci_cpp");
+  const edi_km::KMMedianCI r = edi_km::km_median_ci(km, z);
+  NumericVector out = NumericVector::create(
+    _["median"] = std::isnan(r.median) ? NA_REAL : r.median,
+    _["lower"] = std::isnan(r.lower) ? NA_REAL : r.lower,
+    _["upper"] = std::isnan(r.upper) ? NA_REAL : r.upper);
+  return out;
+}
+
+//' Per-arm Kaplan-Meier medians and Brookmeyer-Crowley limits
+//'
+//' @param y,dead,w Times, event indicators and 0/1 arm labels (no NA).
+//' @param conf_level Confidence level.
+//' @return Named numeric vector \code{m_T, l_T, u_T, m_C, l_C, u_C} (\code{NA} for an
+//'   empty arm or a limit that is not reached).
+//' @keywords internal
+// [[Rcpp::export]]
+NumericVector km_median_ci_by_arm_cpp(const NumericVector& y, const IntegerVector& dead,
+                                      const IntegerVector& w, double conf_level = 0.95) {
+  const int n = y.size();
+  if (dead.size() != n || w.size() != n) Rcpp::stop("km_median_ci_by_arm_cpp: y, dead and w must have the same length.");
+  if (any_nan_time(y.begin(), n)) {
+    Rcpp::stop("km_median_ci_by_arm_cpp: y contains NA/NaN event times; survival kernels require finite (effective) times.");
+  }
+  const double z = normal_quantile_for_level(conf_level);
+  double res[6];
+  for (int arm = 1; arm >= 0; --arm) {
+    std::vector<double> ya; std::vector<int> da;
+    for (int i = 0; i < n; ++i) if (w[i] == arm) { ya.push_back(y[i]); da.push_back(dead[i]); }
+    edi_km::KMCurve km;
+    edi_km::km_fit(ya.data(), da.data(), nullptr, (int)ya.size(), km);
+    const edi_km::KMMedianCI r = edi_km::km_median_ci(km, z);
+    const int off = (arm == 1) ? 0 : 3;
+    res[off] = r.median; res[off + 1] = r.lower; res[off + 2] = r.upper;
+  }
+  NumericVector out(6);
+  for (int k = 0; k < 6; ++k) out[k] = std::isnan(res[k]) ? NA_REAL : res[k];
+  out.attr("names") = CharacterVector::create("m_T", "l_T", "u_T", "m_C", "l_C", "u_C");
+  return out;
+}
+
+//' Restricted mean survival time and its Greenwood-type standard error
+//'
+//' Same values as the \code{rmean} / \code{se(rmean)} columns of
+//' \code{print(survfit(Surv(y, dead) ~ 1), rmean = tau)}.
+//' @inheritParams km_curve_cpp
+//' @param tau Horizon (may exceed the last time; the curve is carried forward).
+//' @return Numeric vector \code{c(rmst, se)}.
+//' @keywords internal
+// [[Rcpp::export]]
+NumericVector km_rmst_cpp(const NumericVector& y, const IntegerVector& dead,
+                          Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
+                          double tau = NA_REAL) {
+  edi_km::KMCurve km;
+  km_fit_from_r(y, dead, weights, km, "km_rmst_cpp");
+  if (km.empty()) return NumericVector::create(_["rmst"] = NA_REAL, _["se"] = NA_REAL);
+  const double h = std::isfinite(tau) ? tau : km.last_time();
+  const edi_km::KMRmst r = edi_km::km_rmst(km, h);
+  return NumericVector::create(_["rmst"] = r.rmst, _["se"] = std::sqrt(r.var));
+}
+
+//' One weighted Kaplan-Meier statistic for the Bayesian-bootstrap re-estimates
+//'
+//' @inheritParams km_curve_cpp
+//' @param requested_stat \code{"median"} (survfit()/quantile() convention),
+//'   \code{"restricted_mean"} (area under the curve on \code{[0, tau]}) or
+//'   \code{"min_surv"} (lowest value of the curve; 1 when there are no rows).
+//' @param tau Horizon for \code{"restricted_mean"}; \code{NA} = the last time. A
+//'   horizon past the last time is clamped to it.
+//' @return Numeric scalar (\code{NA} when a median is not reached or there are no rows).
+//' @keywords internal
+// [[Rcpp::export]]
+double km_weighted_stat_cpp(const NumericVector& y, const IntegerVector& dead,
+                            Rcpp::Nullable<Rcpp::NumericVector> weights,
+                            std::string requested_stat, double tau = NA_REAL) {
+  edi_km::KMCurve km;
+  km_fit_from_r(y, dead, weights, km, "km_weighted_stat_cpp");
+  if (requested_stat == "min_surv") {
+    double m = 1.0;
+    for (double s : km.surv) m = std::min(m, s);
+    return m;
+  }
+  if (km.empty()) return NA_REAL;
+  if (requested_stat == "median") {
+    const double q = edi_km::km_step_quantile(km.time, km.surv, 0.5);
+    return std::isnan(q) ? NA_REAL : q;
+  }
+  if (requested_stat == "restricted_mean") {
+    const double h = std::isfinite(tau) ? std::min(tau, km.last_time()) : km.last_time();
+    return edi_km::km_area_to(km, h);
+  }
+  Rcpp::stop("km_weighted_stat_cpp: requested_stat must be 'median', 'restricted_mean' or 'min_surv'.");
+}
+
+//' Weighted difference in mean null-model (Breslow) martingale residuals
+//'
+//' Treatment minus control; the value \code{coxph(Surv(y, dead) ~ 1, weights,
+//' method = "breslow")} martingale residuals give, optionally multiplied by the pooled
+//' weighted Kaplan-Meier \eqn{S(y_i^-)} (Peto-Prentice weights).
+//' @param y,dead,w Times, event indicators and 0/1 arms.
+//' @param row_weights Case weights; rows with a non-finite value or weight <= 0 are dropped.
+//' @param peto_prentice Multiply each residual by \eqn{S(y_i^-)}.
+//' @return Numeric scalar, \code{NA} when an arm has no positive weight.
+//' @keywords internal
+// [[Rcpp::export]]
+double survival_null_martingale_mean_difference_cpp(const NumericVector& y, const IntegerVector& dead,
+                                                    const IntegerVector& w, const NumericVector& row_weights,
+                                                    bool peto_prentice = false) {
+  const int n = y.size();
+  if (dead.size() != n || w.size() != n || row_weights.size() != n) {
+    Rcpp::stop("survival_null_martingale_mean_difference_cpp: y, dead, w and row_weights must have the same length.");
+  }
+  std::vector<int> d2(n);
+  for (int i = 0; i < n; ++i) d2[i] = (dead[i] == NA_INTEGER) ? -1 : dead[i];
+  const double r = edi_km::null_martingale_mean_difference(y.begin(), d2.data(), w.begin(),
+                                                          row_weights.begin(), n, peto_prentice);
+  return std::isnan(r) ? NA_REAL : r;
 }
 #endif // EDI_CORE_ONLY
