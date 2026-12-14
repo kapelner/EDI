@@ -904,3 +904,12 @@ ideally native Linux, or try an interpreter-heavy workload (the R6-heavy
    to compiled-code hot paths as the remaining bottleneck. The 2026-10-18
    profile points the other way: the time is in recomputed draws and
    per-draw R overhead, not compiled code layout.
+
+## Compiled-code audit: kept changes
+
+Changes the compiled-code audit (`.github/workflows/audit-compiled-code.yml`) kept after its benchmark check: no related test newly failed, results agreed under the D2 closed-form tier, and the upper end of the 95% interval of the time ratio (new / base, 20 ABBA blocks on one runner) was at least 2% faster. The verify job adds a row in the audit's PR, so a row reaches `main` only if the PR is merged. Plan: `new_feature_plans/v1_0_6/audit_jobs_framework.md` (Part 5).
+
+| Date | Function | File | Change | Time new / base (95% interval) | Removes | Assembly | PR |
+|---|---|---|---|---|---|---|---|
+| 2026-12-14 | `void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1,` | `R/EDI/src/_helper_functions_core.h` | Swap the loop order: make one pass over the rows i and, for each row, apply a rank-1 update to the lower triangle of out and to score. Today the function makes about p + p^2/4 passes over the n rows. Each pass is held back by one or two serial vaddsd chains, because each accumulator must be summed i | 0.797 (0.794 to 0.799) | loop_not_vectorized: _helper_functions_core.h:594 'loop nest containing two or more consecutive inner loops cannot be vectorized' and _helper_functions_core.h:610 'unsupported control flow in loop' (t | loop_not_vectorized 4 -> 12 | [#109](https://github.com/kapelner/EDI/pull/109) |
+| 2026-12-14 | `(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian(Eigen::Matrix<dou` | `R/EDI/src/fast_adjacent_category_logit.cpp` | For each row, hessian() calls exp(log_unnorm[k] - max_log) K times to get sum_exp, calls log(sum_exp), and then calls exp(log_unnorm[k] - log_total) another K times to get prob. That is 2K+1 libm calls per row through the PLT. These calls are the three exp/log loops in the disassembly, and each spil | 0.850 (0.841 to 0.861) | libm_in_loop: exp@plt (the second per-row exp loop, line 128) and log@plt (line 127), plus their 'statement clobbers memory' vec_missed remarks at line 128 | libm_in_loop 5 -> 1 | [#109](https://github.com/kapelner/EDI/pull/109) |

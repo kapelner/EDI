@@ -123,9 +123,15 @@ public:
             double max_log = log_unnorm[0];
             for (int k = 1; k < m_K; ++k) if (log_unnorm[k] > max_log) max_log = log_unnorm[k];
             double sum_exp = 0.0;
-            for (int k = 0; k < m_K; ++k) sum_exp += std::exp(log_unnorm[k] - max_log);
-            const double log_total = max_log + std::log(sum_exp);
-            for (int k = 0; k < m_K; ++k) prob[k] = std::exp(log_unnorm[k] - log_total);
+            for (int k = 0; k < m_K; ++k) {
+                const double e = std::exp(log_unnorm[k] - max_log);
+                prob[k] = e;
+                sum_exp += e;
+            }
+            // prob[k] = exp(log_unnorm[k] - max_log) / sum_exp == exp(log_unnorm[k] - log_total);
+            // reusing the first pass's exp() values (as operator() does) drops K exp() calls
+            // and the log() call per row.
+            for (int k = 0; k < m_K; ++k) prob[k] /= sum_exp;
 
             double ey = 0.0, ey2 = 0.0;
             double running_cdf = 0.0, running_first_moment = 0.0;
