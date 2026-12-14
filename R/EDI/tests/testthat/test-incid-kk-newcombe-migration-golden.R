@@ -152,8 +152,22 @@ kk_newcombe_dropped_labels = c(
 # test-incid-cmh-extended-robins-migration-golden.R for why every call is
 # seeded (obj$set_seed + a global-RNG reset), not just pre-classified
 # stochastic ones.
+# v1.1.0-TODO-303 (DECISION-v1.0.7-TODO-64) replaced the estimator on purpose: the two parts now get Newcombe
+# Method 10 intervals joined by MOVER, so the point estimate, SE, Wald interval / p-value and every resampled
+# statistic built on them differ from the old Wald-variance pooling the legacy generator above reproduces. This
+# test checks the class-hierarchy migration, not the estimator, so the legacy ladder is given the current
+# estimator body (these private methods of KKNewcombeRiskDiffIVWCSource) before the two are compared.
+kk_newcombe_current_estimator_methods = c("newcombe_counts", "newcombe_mover", "newcombe_mover_pval",
+	"compute_weighted_estimate_ivwc", "shared_combined", "compute_wald_confidence_interval_impl",
+	"compute_wald_two_sided_pval_impl")
+with_current_kk_newcombe_estimator = function(Legacy) {
+	src = EDI:::KKNewcombeRiskDiffIVWCSource$private
+	for (nm in kk_newcombe_current_estimator_methods) Legacy$set("private", nm, src[[nm]], overwrite = TRUE)
+	Legacy
+}
+
 test_that("InferenceIncidKKNewcombeRiskDiff migration produces identical outputs", {
-	Legacy = make_kk_newcombe_legacy_generator()
+	Legacy = with_current_kk_newcombe_estimator(make_kk_newcombe_legacy_generator())
 	des = kk_newcombe_golden_design()
 	legacy = Legacy$new(des)
 	migrated = InferenceIncidKKNewcombeRiskDiff$new(des)

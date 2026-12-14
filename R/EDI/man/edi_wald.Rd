@@ -65,6 +65,7 @@ edi_randomization(
   pval_epsilon = "auto",
   on_search_failure = "fallback",
   se = "auto",
+  enumeration = "auto",
   ...
 )
 
@@ -230,7 +231,12 @@ Left out of the printed spec (\code{procedure_used()}) at its default.}
 \item{test}{Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.}
 
-\item{B}{Number of resampling draws (\code{"auto"}: today's default for the method). The parametric-bootstrap
+\item{B}{Number of resampling draws. \code{"auto"}: for \code{edi_bootstrap()} and \code{edi_subsampling()},
+999 for a p-value or standard error and, for an interval, enough draws for 25 in each tail
+(\eqn{B = 25 / (\alpha/2) - 1}{B = 25 / (alpha / 2) - 1}, so 999 at \code{alpha = 0.05}), 50 per tail for the
+BCa, studentized, bootstrap-t and symmetric percentile-t types (1999); for \code{edi_rand_bootstrap()} 999 for
+a p-value and 1999 for an interval; for \code{edi_param_bootstrap()} 199 (each replicate refits twice). The
+1.0.x default was 501 (199 for the parametric bootstrap). The parametric-bootstrap
 likelihood-ratio interval needs \code{B >= 2 / alpha - 1} (its smallest bootstrap p-value is
 \eqn{2/(B + 1)}); a smaller \code{B} is refused with \code{edi_invalid_argument}.}
 
@@ -282,7 +288,8 @@ request returns an unavailable result with a classed warning. Request
 
 \item{b}{Subsample size (\code{"auto"}: today's rule).}
 
-\item{r}{Number of randomization draws (\code{"auto"}: today's default).}
+\item{r}{Number of randomization draws. \code{"auto"}: 999 for a p-value, 1999 for an interval, or under an
+exact test (\code{enumeration}) every assignment of the design but the realized one.}
 
 \item{permutations}{Optional pre-drawn assignment matrix.}
 
@@ -293,6 +300,16 @@ bracket the interval (\code{compute_ci()} only): \code{"fallback"} (default, as 
 asymptotic interval the search was seeded with, and the result's \code{procedure_used()} then names
 that procedure; \code{"na"} an \code{NA} interval; \code{"error"} an error of class
 \code{edi_rand_ci_search_failed}.}
+
+\item{enumeration}{\code{"exact"}: use every assignment the design can make (its randomization distribution
+exactly; the p-value is \eqn{b / N} over all \eqn{N} assignments); \code{"monte_carlo"}: \code{r} random
+draws. \code{"auto"} (the default) is \code{"exact"} when the call gives no \code{r} and no
+\code{permutations}, the design's assignments are equally likely and can be listed (complete randomization,
+a fair Bernoulli design, blocks or clusters with a fixed number treated, matched pairs; not sequential, KK,
+rerandomized or optimized designs), and there are at most as many as the Monte Carlo \code{r} it replaces, or
+at most 10,000 when the statistic is cheap per assignment (the score statistic, or a closed-form class
+statistic); an interval also needs enough assignments to reject at \code{alpha}. Else \code{"monte_carlo"}.
+\code{"exact"} on a design that cannot be listed, or with more than 100,000 assignments, is refused.}
 
 \item{...}{Not used: a removed argument given here (\code{shift}, 1.0.x \code{transform_responses}) is an
 error of class \code{edi_defunct_argument} naming its replacement; any other is an \code{edi_invalid_argument}.}

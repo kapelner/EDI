@@ -126,8 +126,10 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#' @param use_rcpp Logical. If \code{TRUE} (default), maximize the Gauss-Hermite-quadrature
 		#'   marginal likelihood with the internal Rcpp Poisson-GLMM routine; if \code{FALSE},
 		#'   fall back to \pkg{glmmTMB}.
-		#' @param optimization_alg Optimization algorithm passed to the likelihood maximizer. If
-		#'   \code{NULL} (default), an algorithm is dispatched via the package's optimizer policy.
+		#' @param optimization_alg Optimization algorithm passed to the likelihood maximizer:
+		#'   \code{"newton_raphson"} or \code{"lbfgs"} (\code{"irls"} is not available for this
+		#'   model). If \code{NULL} (default), an algorithm is dispatched via the package's
+		#'   optimizer policy (Newton-Raphson for this class).
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
@@ -137,7 +139,10 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 				assertFlag(use_rcpp)
 			}
 			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
-			self$set_optimization_alg(optimization_alg, allow_irls = TRUE)
+			# allow_irls = FALSE: the native Poisson-GLMM kernel optimizes the quadrature
+			# marginal likelihood with Newton-Raphson or L-BFGS only and rejects "irls"
+			# (every fit would come back unconverged), so refuse it here at construction.
+			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_glmm_shared(des_obj)
 			private$use_rcpp = use_rcpp

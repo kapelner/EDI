@@ -126,13 +126,14 @@ On a cluster design, EDI's procedures fall into two groups.
 
 **Wald (asymptotic) inference depends on the class:**
 
-* `InferenceContinOLS` and `InferenceContinLin` switch to a CR2 (Bell-McCaffrey)
-  cluster-robust standard error with Satterthwaite degrees of freedom (`G - 1` if
-  those cannot be computed) when the design is a cluster design.
-* Every other class still computes its Wald, score, likelihood-ratio and
-  parametric-bootstrap results as if subjects were independent. It says so with a
-  warning of class `edi_cluster_independence_warning`, once per object and procedure
-  family. Treat that warning as "use the randomization test, bootstrap or jackknife
+* `InferenceContinOLS`, `InferenceContinLin` and `InferenceAllSimpleAverageDiff`
+  switch to a CR2 (Bell-McCaffrey) cluster-robust standard error with Satterthwaite
+  degrees of freedom (`G - 1` if those cannot be computed) when the design is a
+  cluster design. Their own non-robust standard error, `edi_wald(se = "class_default")`,
+  still treats subjects as independent.
+* A Wald, score, likelihood-ratio or parametric-bootstrap result that treats subjects
+  as independent says so with a warning of class `edi_cluster_independence_warning`,
+  once per object and procedure family. Treat that warning as "use the randomization test, bootstrap or jackknife
   instead". OLS and Lin also give this warning for their likelihood-based procedures,
   which have no cluster-robust version.
 
@@ -187,14 +188,19 @@ inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife(unit = "clu
 All four agree roughly, and all are about as wide as you would expect from 32
 schools.
 
-A class without a cluster-robust Wald variance warns. The simple difference in means
-is the example here; its randomization test is still cluster-aware and gives no
-warning.
+On a cluster design the default Wald standard error of the least-squares classes is
+cluster-robust (CR2, with Bell-McCaffrey degrees of freedom), so `compute_ci()` with no
+procedure is cluster-aware too. A Wald standard error that treats students as
+independent warns. The simple difference in means is the example here: its default
+interval uses CR2, and asking for the class's own standard error
+(`se = "class_default"`) warns. Its randomization test is still cluster-aware and gives
+no warning.
 
 ```{r cluster-warning, strict_expect_warning = TRUE}
 inf_diff = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 inf_diff$num_cores = 1L
-inf_diff$compute_ci()      # warns: SE treats students as independent
+inf_diff$compute_ci()      # CR2: cluster-robust, no warning
+inf_diff$compute_ci(procedure = edi_wald(se = "class_default", df = "class_default"))   # warns: SE treats students as independent
 inf_diff$set_seed(1)
 inf_diff$compute_pval(procedure = edi_randomization(r = 500))   # no warning
 ```

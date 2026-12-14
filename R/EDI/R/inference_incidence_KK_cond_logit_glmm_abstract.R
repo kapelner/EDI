@@ -500,6 +500,62 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			list(Z = Z, y = as.numeric(y), wt = as.numeric(wt), j = which(colnames(Z) == "treatment")[1L],
 				use_res = use_res, n_disc = sum(kd), n_res = if (use_res) sum(kr) else 0L)
 		},
+		# Which solver maximises the stacked likelihood. TRUE (the OneLik class): the
+		# package's native logistic kernel, the one InferenceIncidKKCondLogitOneLik
+		# uses (fast_logistic_regression_cpp / _weighted_cpp, honouring
+		# optimization_alg). FALSE (the legacy IVWC class): stats::glm.fit, kept so
+		# that class's results do not move.
+		reservoir_logit_uses_native_solver = function() FALSE,
+		# A fit of the stacked rows counts only when it is a stationary point of the
+		# exact likelihood (v1.0.7-TODO-21): the free parameters' weighted score must
+		# vanish. A solver's own convergence flag is not enough near separation.
+		clogit_reservoir_logit_is_stationary = function(a, Z_free, offset, coef_free){
+			if (length(coef_free) != ncol(Z_free) || any(!is.finite(coef_free))) return(FALSE)
+			eta = as.numeric(Z_free %*% coef_free) + offset
+			score = crossprod(Z_free, a$wt * (a$y - stats::plogis(eta)))
+			all(is.finite(score)) && max(abs(score)) <= 1e-4 * max(1, sum(a$wt))
+		},
+		# Native-kernel solve of the stacked rows (beta_T held at `delta` through the
+		# kernel's fixed_idx when given). A warm-started solve that is not stationary
+		# is retried from the kernel's cold start, which replaces it when usable, so
+		# a degenerate warm-started refit never seeds later refits (v1.0.7-TODO-21).
+		# Returns list(coef_free, converged), or NULL when the kernel fails outright.
+		solve_clogit_reservoir_logit_native = function(a, delta, start, Z_free, offset){
+			Z = a$Z
+			j = a$j
+			fixed = !is.null(delta)
+			weighted = any(a$wt != 1)
+			run = function(st){
+				if (!is.null(st) && fixed) st[j] = delta
+				tryCatch({
+					if (weighted) {
+						fast_logistic_regression_weighted_cpp(X = Z, y = a$y, weights = a$wt, warm_start_beta = st,
+							fixed_idx = if (fixed) j, fixed_values = if (fixed) delta,
+							optimization_alg = private$optimization_alg)
+					} else {
+						fast_logistic_regression_cpp(X = Z, y = a$y, warm_start_beta = st,
+							fixed_idx = if (fixed) j, fixed_values = if (fixed) delta,
+							optimization_alg = private$optimization_alg, estimate_only = TRUE)
+					}
+				}, error = function(e) NULL)
+			}
+			coef_of = function(k){
+				b = as.numeric(k$b)
+				if (length(b) != ncol(Z)) return(rep(NA_real_, ncol(Z_free)))
+				if (fixed) b[-j] else b
+			}
+			fit_ok = function(k){
+				!is.null(k) && isTRUE(k$converged) && !isTRUE(k$hit_iteration_cap) &&
+					private$clogit_reservoir_logit_is_stationary(a, Z_free, offset, coef_of(k))
+			}
+			k = run(start)
+			if (!is.null(start) && !fit_ok(k)) {
+				k_cold = run(NULL)
+				if (is.null(k) || fit_ok(k_cold)) k = k_cold
+			}
+			if (is.null(k)) return(NULL)
+			list(coef_free = coef_of(k), converged = fit_ok(k))
+		},
 		# Logistic MLE on the stacked rows; with `delta`, beta_T is fixed at delta
 		# (an offset) and the remaining parameters are refit. Returns NULL when the
 		# fit fails outright.
@@ -509,13 +565,19 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			fixed = !is.null(delta)
 			Z_free = if (fixed) Z[, -j, drop = FALSE] else Z
 			offset = if (fixed) delta * Z[, j] else rep(0, nrow(Z))
+			start_ok = !is.null(start) && length(start) == ncol(Z) && all(is.finite(start))
 			start_free = NULL
-			if (!is.null(start) && length(start) == ncol(Z) && all(is.finite(start))) {
+			if (start_ok) {
 				start_free = if (fixed) start[-j] else start
 			}
 			coef_free = numeric(0)
 			converged = TRUE
-			if (ncol(Z_free) > 0L) {
+			if (ncol(Z_free) > 0L && private$reservoir_logit_uses_native_solver()) {
+				sol = private$solve_clogit_reservoir_logit_native(a, delta, if (start_ok) as.numeric(start), Z_free, offset)
+				if (is.null(sol)) return(NULL)
+				coef_free = sol$coef_free
+				converged = sol$converged
+			} else if (ncol(Z_free) > 0L) {
 				# v1.0.7-TODO-21 (2026-11-27): glm.fit's `converged` is not enough.
 				# Started near a (quasi-)separated profile, IRLS can jump to
 				# |coef| ~ 1e15; binomial()'s clamped mu then makes its deviance
@@ -530,10 +592,8 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 					family = stats::binomial(), control = stats::glm.control(maxit = 100L)
 				)), error = function(e) NULL)
 				fit_ok = function(g) {
-					if (is.null(g) || !isTRUE(g$converged) || any(!is.finite(g$coefficients))) return(FALSE)
-					eta_g = as.numeric(Z_free %*% g$coefficients) + offset
-					score_g = crossprod(Z_free, a$wt * (a$y - stats::plogis(eta_g)))
-					all(is.finite(score_g)) && max(abs(score_g)) <= 1e-4 * max(1, sum(a$wt))
+					!is.null(g) && isTRUE(g$converged) &&
+						private$clogit_reservoir_logit_is_stationary(a, Z_free, offset, as.numeric(g$coefficients))
 				}
 				g = run_glm(start_free)
 				if (!is.null(start_free) && !fit_ok(g)) {

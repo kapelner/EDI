@@ -460,7 +460,8 @@ edi_validate_call = function(verb, inf, args) {
 				paste0("compute_", sch_args[[nm]]$verbs, "()", collapse = " / "), verb))
 	}
 	spec = edi_resolve_spec(inf, spec, verb, support, out$estimand,
-		call_info = list(delta = out$delta %||% 0, alternative = out$alternative %||% "two.sided", estimate_type = et))
+		# alpha: DECISION-v1.1.0-TODO-299g sizes an interval's draws by its tails (bootstrap B, the exact test's cost guard)
+		call_info = list(delta = out$delta %||% 0, alternative = out$alternative %||% "two.sided", estimate_type = et, alpha = out$alpha))
 	edi_unified_family_hook(family, "post_validate")(inf, spec, verb, support)
 	mode = edi_unified_spec_mode(spec)
 	cap = edi_unified_family_capability(family, verb, mode, spec)

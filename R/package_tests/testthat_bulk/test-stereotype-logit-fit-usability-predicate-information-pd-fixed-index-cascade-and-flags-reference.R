@@ -7,7 +7,16 @@ library(EDI)
 # each gate. Pure predicate evaluated on hand-built fit lists.
 
 priv <- getFromNamespace("OrdinalStereotypeLikelihoodSource", "EDI")$private
-usable <- priv$stereotype_fit_is_usable; est_ok <- priv$stereotype_treatment_estimate_is_usable
+# Since v1.1.0-TODO-3 the predicate delegates to private$stereotype_classify_fit() (an edi_classify_fit()
+# policy), so bind both to a minimal private environment instead of calling the Source function unbound.
+priv_env <- new.env(parent = asNamespace("EDI"))
+priv_env$private <- priv_env
+for (nm in c("stereotype_fit_is_usable", "stereotype_classify_fit")) {
+	fn <- priv[[nm]]
+	environment(fn) <- priv_env
+	assign(nm, fn, envir = priv_env)
+}
+usable <- priv_env$stereotype_fit_is_usable; est_ok <- priv$stereotype_treatment_estimate_is_usable
 good <- list(b = 0.5, converged = TRUE, fisher_information = diag(3), ssq_b_j = 0.25)
 
 test_that("treatment estimate bound: finite and |beta| <= 10; non-numeric input is coerced quietly", {

@@ -50,6 +50,11 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 	}
 	X_stack = do.call(rbind, X_stack_list)
 	X_full = cbind(treatment = expanded$w, X_stack)
+	# The kernel's own variance only (no fallback through the information), as the |beta| /
+	# positive-variance guard this replaced required.
+	classify = function(mod) edi_classify_fit(mod, j_treat = 1L,
+		policy = edi_fit_usability_policy(max_abs_treatment_coef = 10, variance_from_information = FALSE),
+		require_variance = TRUE, optimizer = "logistic_regression_with_var")
 	attempt = private_env$fit_with_hardened_qr_column_dropping(
 		X_full = X_full,
 		required_cols = 1L,
@@ -69,11 +74,13 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 			# technically finite, technically-estimable coefficient. Finiteness
 			# and a positive variance alone don't catch that; reject it as
 			# unusable the same way the stereotype model does.
-			!is.null(mod) &&
-				is.finite(mod$b[1]) &&
-				abs(mod$b[1]) <= 10 &&
-				is.finite(mod$ssq_b_j) &&
-				mod$ssq_b_j > 0
+			# optimizer_diagnostics_report.md TODO-2 (v1.1.0-TODO-3): the fit must
+			# also have converged short of the iteration cap with a finite
+			# gradient, and its information must be positive definite and not
+			# ill-conditioned (rcond > sqrt(eps)). Near-singular information is
+			# the moderate-estimate / huge-finite-SE failure the |beta| bound
+			# misses. Same classifier as InferenceIncidKKCondLogitOneLik.
+			isTRUE(classify(mod)$usable)
 		}
 	)
 	mod = attempt$fit
@@ -81,9 +88,14 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 	# treatment-only fit is never walked, and a covariate fit whose every column
 	# subset fails comes back last-tried). Honour fit_ok's verdict, so the
 	# |beta_T| <= 10 separation guard holds for `~ 1` as it does for covariate fits.
-	if (is.null(mod) || isFALSE(attempt$fit_accepted) ||
-			!is.finite(mod$b[1]) || !is.finite(mod$ssq_b_j) || mod$ssq_b_j <= 0){
-		private_env$cache_nonestimable_estimate("ordinal_cond_clogit_fit_unavailable")
+	# optimizer_diagnostics_report.md TODO-3: classify the fit the walk settled on, record it for
+	# get_last_fit_diagnostics() (classes composing SolverDiagnostics), and name a rejection
+	# "ordinal_cond_clogit_<code>" (DECISION-v1.1.0-TODO-3a).
+	classification = classify(mod)
+	if (is.function(private_env$solver_diagnostics_record)) private_env$solver_diagnostics_record(classification)
+	if (is.null(mod) || isFALSE(attempt$fit_accepted) || !isTRUE(classification$usable)){
+		reason = if (isTRUE(classification$usable)) "fit_unavailable" else classification$reason
+		private_env$cache_nonestimable_estimate(paste0("ordinal_cond_clogit_", reason))
 		return(invisible(NULL))
 	}
 

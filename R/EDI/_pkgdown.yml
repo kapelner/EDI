@@ -214,6 +214,20 @@ reference:
   - get_inference_procedure_validity
   - EDI_COMPREHENSIVE_SLOW_PATHS
 
+- title: "Inference: Unified Procedure API"
+  desc: >
+    Procedure, estimand, model-fit, numerics and control specifications
+    for compute_estimate() / compute_se() / compute_ci() / compute_pval(),
+    and accessors for the edi_result objects these verbs return.
+  contents:
+  - edi_wald
+  - edi_estimand
+  - edi_ml
+  - edi_numerics
+  - edi_control
+  - procedure_used
+  - Ops.edi_result
+
 - title: "Inference: Custom Extensions"
   desc: Base classes for plugging in a user-defined asymptotic/bootstrap/randomization estimator.
   contents:

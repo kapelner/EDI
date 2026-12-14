@@ -19,7 +19,8 @@
 #' @noRd
 edi_unified_with_state = function(self, private, state, fn) {
 	# Fast path (the common case on the caller's own context): nothing to apply, so no restore closures.
-	if (is.null(state$num_cores) && !is.numeric(state$seed) && is.null(state$rand_shift) && edi_unified_state_matches(self, private, state)) return(fn())
+	if (is.null(state$num_cores) && !is.numeric(state$seed) && is.null(state$rand_shift) && is.null(state$rand_enumeration) &&
+		edi_unified_state_matches(self, private, state)) return(fn())
 	restore = list()
 	on.exit({
 		for (r in rev(restore)) try(r(), silent = TRUE)
@@ -38,6 +39,12 @@ edi_unified_with_state = function(self, private, state, fn) {
 		prev_shift = private$rand_call_shift
 		private$rand_call_shift = state$rand_shift
 		restore[[length(restore) + 1L]] = function() private$rand_call_shift <- prev_shift
+	}
+	# DECISION-v1.1.0-TODO-299g: an exact randomization test (every assignment of the design) for this call
+	if (!is.null(state$rand_enumeration)) {
+		prev_enum = private$rand_call_enumeration
+		private$rand_call_enumeration = isTRUE(state$rand_enumeration)
+		restore[[length(restore) + 1L]] = function() private$rand_call_enumeration <- prev_enum
 	}
 	if (!is.null(state$num_cores)) {
 		prev_cores = private$num_cores_override
@@ -594,9 +601,11 @@ edi_unified_state_key = function(private) {
 #' @keywords internal
 #' @noRd
 edi_unified_validate_cached = function(verb, self, private, args) {
-	# alpha and delta do not change the resolution: they are checked against the schema on every call
-	# and kept out of the key, so a warm call with a new alpha / delta is a cache hit.
-	keyed = args[setdiff(names(args), c("alpha", "delta"))]
+	# delta (and alpha outside an interval) do not change the resolution: they are checked against the schema on
+	# every call and kept out of the key, so a warm call with a new delta is a cache hit.
+	# DECISION-v1.1.0-TODO-299g: an interval's "auto" draws depend on alpha (B = 25 / (alpha / 2) - 1 per tail; whether
+	# an exact randomization test has enough assignments to reject), so a CI's alpha is in the key.
+	keyed = args[setdiff(names(args), c(if (!identical(verb, "ci")) "alpha", "delta"))]
 	# DECISION-v1.1.0-TODO-300w (c): the randomization statistic's "auto" reads whether delta is 0 (the score
 	# statistic's shifted null needs a hook that takes delta), so that one bit of delta is in the key.
 	keyed$.delta_is_zero = tryCatch(isTRUE(all.equal(as.numeric(args$delta %||% 0), 0)), error = function(e) NA)

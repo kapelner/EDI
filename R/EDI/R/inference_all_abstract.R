@@ -914,6 +914,10 @@ Inference = R6::R6Class("Inference",
 		# DECISION-v1.1.0-TODO-299ah: the randomization sharp-null shift of the running verb call (the response type's
 		# scale), set and restored by edi_unified_with_state(); NULL outside a call (the response type's shift).
 		rand_call_shift = NULL,
+		# DECISION-v1.1.0-TODO-299g: TRUE while a verb call runs an exact randomization test
+		# (edi_randomization(enumeration = "exact"), resolved); generate_permutations() then returns every
+		# assignment of the design but the realized one. Set and restored by edi_unified_with_state(); clones share it.
+		rand_call_enumeration = NULL,
 		# The estimate-type vocabulary (v1.1.0-TODO-299 Phase 4 item R3), one entry
 		# per type:
 		#   private_method   the PRIVATE method that computes the estimate from the

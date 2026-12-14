@@ -194,7 +194,7 @@ void bind_continuous(py::module_& m) {
     py::arg("warm_start_weights") = py::none(),
     py::arg("warm_start_fisher_info") = py::none(),
     py::arg("estimate_only") = false,
-    "Robust regression via IRLS (Huber M or single-stage Tukey-bisquare MM-estimation). "
+    "Robust regression via IRLS (Huber M, or MM-estimation: a fast-S S-estimate start and scale, then Tukey bisquare). "
     "Parameters sourced from R/EDI/man/ documentation for fast_robust_regression_cpp.\n\n"
     "Parameters\n"
     "----------\n"
@@ -210,7 +210,9 @@ void bind_continuous(py::module_& m) {
     "    start\") with no prior knowledge. Ignored if a warm start is provided.\n"
     "method : str, default \"MM\"\n"
     "    Robust estimation method: \"M\" (single-stage Huber M-estimation) or \"MM\"\n"
-    "    (Tukey bisquare weighting, constant fixed at 4.685, with a fixed MAD-based scale).\n"
+    "    (the MM-estimator of MASS::rlm(method = \"MM\"): a high-breakdown S-estimate,\n"
+    "    found by a deterministic fast-S search, gives the start and the scale, held fixed\n"
+    "    in Tukey bisquare IRLS with constant 4.685).\n"
     "j : int, default 2\n"
     "    1-based index of the coefficient whose sandwich variance is returned as\n"
     "    'ssq_b_j' (ignored when estimate_only=True).\n"

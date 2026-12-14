@@ -39,7 +39,17 @@ test_that("stereotype full-data multistart escapes a reproducible inferior optim
 	)
 	primary$ssq_b_j = primary$ssq_b_1
 	primary$neg_loglik = primary_lik$neg_loglik
-	usable = EDI:::OrdinalStereotypeLikelihoodSource$private$stereotype_fit_is_usable
+	usable = local({
+		src = EDI:::OrdinalStereotypeLikelihoodSource$private
+		env = new.env(parent = asNamespace("EDI"))
+		env$private = env # stereotype_fit_is_usable() calls private$stereotype_classify_fit() (v1.1.0-TODO-3)
+		for (nm in c("stereotype_fit_is_usable", "stereotype_classify_fit")) {
+			fn = src[[nm]]
+			environment(fn) = env
+			assign(nm, fn, envir = env)
+		}
+		env$stereotype_fit_is_usable
+	})
 
 	selected = EDI:::.stereotype_full_data_multistart(
 		fixture$X, fixture$y, primary, FALSE, usable

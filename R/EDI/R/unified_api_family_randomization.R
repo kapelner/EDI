@@ -122,6 +122,9 @@ edi_unified_check_rand_shift_delta = function(ctx) {
 edi_unified_rand_call_state = function(self, call, st) {
 	sh = edi_unified_spec_shift(call$spec)
 	if (is.character(sh) && !is.na(sh)) st$rand_shift = sh
+	# DECISION-v1.1.0-TODO-299g: exact (every assignment) or Monte Carlo draws, for the randomization family only
+	en = call$spec$args$enumeration
+	if (identical(call$spec$family, "randomization") && is.character(en)) st$rand_enumeration = identical(en, "exact")
 	st
 }
 
@@ -357,6 +360,9 @@ edi_register_unified_family("randomization",
 		args = list(
 			r = edi_schema_arg("count", lower = 1, verbs = c("pval", "ci")),
 			type = edi_schema_arg("choice", EDI_UNIFIED_RANDOMIZATION_TYPES, verbs = c("pval", "ci")),
+			# DECISION-v1.1.0-TODO-299g
+			enumeration = edi_schema_arg("choice", EDI_UNIFIED_RAND_ENUMERATION_VALUES, verbs = c("pval", "ci"),
+				doc = "\"exact\": every assignment the design can make; \"monte_carlo\": r random draws"),
 			statistic = edi_schema_arg("choice", c("estimate", "score", "studentized"), resolved_only = "class_statistic", verbs = c("pval", "ci")),
 			permutations = edi_schema_arg("object", default = NULL, null_ok = TRUE, verbs = c("pval", "ci")),
 			seed = edi_schema_arg("seed", verbs = c("pval", "ci")),
@@ -428,13 +434,27 @@ edi_register_unified_family("randomization",
 				if (is.function(ctx$inf$.__enclos_env__$private$rand_score_residuals) && (identical(ctx$verb, "pval") ||
 					rand_score_hook_takes_delta(ctx$inf$.__enclos_env__$private))) "score"),
 			se = "not_applicable",
+			# DECISION-v1.1.0-TODO-299g: "exact" where the design's assignment law is uniform over a set it can list
+			enumeration = c("monte_carlo", if (is.numeric(n <- edi_design_assignment_count(ctx$inf$.__enclos_env__$private$des_obj)) &&
+				is.finite(n) && n >= 2) "exact"),
 			NULL),
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; ci = identical(ctx$verb, "ci")
 			method = if (ci) "randomization:ci" else "randomization:pval"
-			if (is_auto(a$r)) a$r = as.integer(ctx$method_default(method, "r") %||% 501L)
 			if (is_auto(a$type)) a$type = "standard"
 			if (is_auto(a$statistic)) a$statistic = edi_unified_auto_randomization_statistic(ctx, a)
+			# DECISION-v1.1.0-TODO-299g: 999 draws for a p-value, 1999 for an interval, or every assignment of the
+			# design where that is no more costly (edi_resolve_rand_enumeration()); the statistic is resolved first
+			# because the cost guard reads it.
+			en = edi_resolve_rand_enumeration(ctx$inf, ctx$verb, a, is_auto, a$statistic, alpha = ctx$call$alpha)
+			if (identical(en$enumeration, "exact") && !(is.numeric(en$r) && is.finite(en$r))) {
+				edi_unified_raise(ctx$inf, "randomization", "randomization_enumeration_not_available",
+					why = sprintf("edi_randomization(enumeration = \"exact\") needs a design whose assignments are equally likely and can be listed (complete randomization, a fair Bernoulli design, blocks or clusters with a fixed number treated, matched pairs) with at most %s assignments; %s is not one",
+						format(EDI_RAND_ENUMERATION_EXACT_MAX, big.mark = ","), class(ctx$inf$.__enclos_env__$private$des_obj)[1L]),
+					label = "an exact randomization test")
+			}
+			a$enumeration = en$enumeration
+			a$r = en$r
 			if (ci) {
 				if (is_auto(a$pval_epsilon)) a$pval_epsilon = ctx$method_default(method, "pval_epsilon") %||% 0.005
 			} else {
@@ -452,7 +472,8 @@ edi_register_unified_family("randomization",
 			a = ctx$a; add = ctx$add; ex = ctx$ex; call = ctx$call
 			edi_unified_check_rand_shift_delta(ctx)
 			x = c(ctx$scalar, ctx$ctrl[intersect(names(ctx$ctrl), c("show_progress", "na.rm"))])
-			x = add(x, "r", a$r, ex("r"))
+			# DECISION-v1.1.0-TODO-299g: the resolved r always (its "auto" is no longer the old method's default)
+			x = add(x, "r", a$r, is.numeric(a$r))
 			if (identical(ctx$verb, "pval")) {
 				x = add(x, "type", "Zhang", identical(a$type, "Zhang"))
 				x = add(x, "type", "score", identical(a$statistic, "score"))
@@ -519,7 +540,17 @@ edi_register_unified_family("randomization",
 
 # Refs: DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-299ah
 #' @rdname edi_wald
-#' @param r Number of randomization draws (\code{"auto"}: today's default).
+#' @param r Number of randomization draws. \code{"auto"}: 999 for a p-value, 1999 for an interval, or under an
+#'   exact test (\code{enumeration}) every assignment of the design but the realized one.
+#' @param enumeration \code{"exact"}: use every assignment the design can make (its randomization distribution
+#'   exactly; the p-value is \eqn{b / N} over all \eqn{N} assignments); \code{"monte_carlo"}: \code{r} random
+#'   draws. \code{"auto"} (the default) is \code{"exact"} when the call gives no \code{r} and no
+#'   \code{permutations}, the design's assignments are equally likely and can be listed (complete randomization,
+#'   a fair Bernoulli design, blocks or clusters with a fixed number treated, matched pairs; not sequential, KK,
+#'   rerandomized or optimized designs), and there are at most as many as the Monte Carlo \code{r} it replaces, or
+#'   at most 10,000 when the statistic is cheap per assignment (the score statistic, or a closed-form class
+#'   statistic); an interval also needs enough assignments to reject at \code{alpha}. Else \code{"monte_carlo"}.
+#'   \code{"exact"} on a design that cannot be listed, or with more than 100,000 assignments, is refused.
 #' @param permutations Optional pre-drawn assignment matrix.
 #' @param pval_epsilon Tolerance of the CI inversion (\code{"auto"}: the class's default).
 #' @details \code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
@@ -554,7 +585,7 @@ edi_register_unified_family("randomization",
 #'   \code{edi_rand_ci_search_failed}.
 #' @export
 edi_randomization = function(r = "auto", type = "auto", statistic = "auto", permutations = NULL, seed = "auto",
-                             pval_epsilon = "auto", on_search_failure = "fallback", se = "auto", ...) {
+                             pval_epsilon = "auto", on_search_failure = "fallback", se = "auto", enumeration = "auto", ...) {
 	edi_stop_removed_spec_arguments("edi_randomization()", list(...))
 	edi_new_spec("randomization", edi_spec_args_from_frame(formals(sys.function())[setdiff(names(formals(sys.function())), "...")], environment()))
 }
@@ -588,7 +619,8 @@ edi_register_unified_family("rand_bootstrap",
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; ci = identical(ctx$verb, "ci")
 			method = if (ci) "rand_bootstrap:ci" else "rand_bootstrap:pval"
-			if (is_auto(a$B)) a$B = as.integer(ctx$method_default(method, "B") %||% 501L)
+			# DECISION-v1.1.0-TODO-299g: 999 draws for a p-value, 1999 for an interval (inverted over the same draws)
+			if (is_auto(a$B)) a$B = edi_default_randomization_draws(ctx$verb)
 			if (is_auto(a$type)) a$type = ctx$method_default(method, "type") %||% ctx$sch$type$values[1L]
 			if (is_auto(a$resample)) a$resample = "design_default"
 			if (ci) {
@@ -610,7 +642,7 @@ edi_register_unified_family("rand_bootstrap",
 			a = ctx$a; add = ctx$add; ex = ctx$ex
 			edi_unified_check_rand_shift_delta(ctx)
 			x = c(ctx$scalar, ctx$ctrl)
-			x = add(x, "B", a$B, ex("B")); x = add(x, "type", a$type, ex("type"))
+			x = add(x, "B", a$B, is.numeric(a$B)); x = add(x, "type", a$type, ex("type"))
 			x = add(x, "bootstrap_type", ctx$resample_arg(a$resample), ex("resample") && !identical(a$resample, "design_default"))
 			x = add(x, "zero_one_logit_clamp", ctx$numerics$zero_one_logit_clamp, !is.null(ctx$numerics$zero_one_logit_clamp))
 			if (identical(ctx$verb, "pval")) {

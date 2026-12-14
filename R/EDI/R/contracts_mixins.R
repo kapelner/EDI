@@ -944,6 +944,17 @@ EDI_COMPONENT_SPECS = list(
 		allowed_likelihood_tiers = c("quasi", "partial", "full"),
 		declare_body_references_optional = TRUE
 	),
+	# optimizer_diagnostics_report.md TODO-3 (v1.1.0-TODO-3): records the reported fit's
+	# classification (edi_classify_fit()) and exposes get_last_fit_diagnostics(). Opt-in per class.
+	SolverDiagnostics = list(
+		status = "active",
+		source_name = "InferenceSolverDiagnostics",
+		file = "inference_solver_diagnostics.R",
+		dependencies = character(),
+		provides_capabilities = "solver_diagnostics",
+		allowed_likelihood_tiers = c("quasi", "partial", "full"),
+		declare_body_references_optional = TRUE
+	),
 	ParametricLikelihoodBootstrap = list(
 		status = "active",
 		load_policy = "lazy",
@@ -1734,6 +1745,7 @@ EDI_COMPONENT_SPECS = list(
 					"get_complexity_tier",
 					"stereotype_treatment_estimate_is_usable",
 					"stereotype_fit_is_usable",
+					"stereotype_classify_fit",
 					"compute_treatment_estimate_during_randomization_inference",
 					"supports_reusable_bootstrap_worker",
 					"get_bootstrap_worker_spec",

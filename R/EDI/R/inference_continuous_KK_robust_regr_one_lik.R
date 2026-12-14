@@ -24,15 +24,18 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   (a safety cap: fits stop as soon as the `acc` convergence test passes).
 		#' @param acc  			Convergence tolerance for `MASS::rlm`. If `NULL`, a
 		#'   data-adaptive default is chosen at fit time.
-		#' @param start_with_ols  Whether to compute an OLS warm start and pass it to `MASS::rlm`
-		#'   when the fit method honors `init`. This affects the `M` path only; `MM`
-		#'   uses its own LQS-based start. Default `TRUE`.
+		#' @param start_with_ols  Whether to compute an OLS warm start for the robust fit.
+		#'   For `M` it is the start; `MM` uses its own high-breakdown S-estimator
+		#'   start (`MASS::lqs` in the MASS path, an internal fast-S search in the Rcpp
+		#'   kernel, where the OLS fit is one more candidate start). Default `TRUE`.
 		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param use_rcpp Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
-		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.
+		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}. Both
+		#'   compute the same `M` and `MM` estimators; for `MM` they draw the S-estimator's
+		#'   random starts differently, so they agree up to that search, not to rounding.
 		#' @param verbose  		Whether to print progress messages.
 		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE){
@@ -165,6 +168,7 @@ ContinKKRobustRegrOneLikSource = list(
 			if (private$use_rcpp) {
 				method_to_try = if (isTRUE(private$rlm_force_M)) "M" else private$rlm_method
 				start_coef = NULL
+				# For "MM" the kernel's S search takes this OLS start as one more candidate.
 				if (isTRUE(private$rlm_start_with_ols)) {
 					start_coef = tryCatch(as.numeric(stats::coef(stats::lm.fit(x = X, y = y))), error = function(e) NULL)
 					if (!is.null(start_coef) && (length(start_coef) != ncol(X) || any(!is.finite(start_coef)))) {
@@ -586,7 +590,7 @@ ContinKKRobustRegrOneLikSource = list(
 #' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
 #' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
 #' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
-#' The scores are not linear in \eqn{\delta} (one M/MM fit, with its own MAD scale, per
+#' The scores are not linear in \eqn{\delta} (one M/MM fit, with its own scale, per
 #' \eqn{\delta}), so each bound is searched: outward from the estimate by doubling steps,
 #' then bisection to \code{pval_epsilon} times a standard-error guess, reporting the
 #' rejected end of the final bracket.

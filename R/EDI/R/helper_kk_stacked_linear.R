@@ -131,7 +131,7 @@ continuous_rand_score_ols = function(X_null, y) {
 	as.numeric(ols_null_unit_scores_cpp(as.matrix(X_null), as.numeric(y))$unit_scores)
 }
 
-# M / "MM" regression: r_i = psi(e_i / s) at the null fit, s its MAD scale; NULL unless the null IRLS converged.
+# M / "MM" regression: r_i = psi(e_i / s) at the null fit, s its scale (MAD for "M", S scale for "MM"); NULL unless the null IRLS converged.
 continuous_rand_score_robust = function(X_null, y, method, maxit = 50L, tol = 1e-7) {
 	fit = robust_null_unit_scores_cpp(as.matrix(X_null), as.numeric(y), method = method, maxit = as.integer(maxit), tol = as.numeric(tol))
 	if (!isTRUE(fit$converged)) return(NULL)

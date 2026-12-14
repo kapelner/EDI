@@ -18,8 +18,9 @@
 #'
 #' \strong{Robust fitting.} Uses \code{MASS::rlm} (or an internal Rcpp IRLS
 #' kernel when \code{use_rcpp = TRUE}, the default) with \code{method = "M"} or
-#' \code{"MM"}; \code{"MM"} (the default) uses an LQS-based high-breakdown
-#' start, while \code{"M"} can optionally warm-start from OLS
+#' \code{"MM"}; \code{"MM"} (the default) is the MM-estimator, with a
+#' high-breakdown S-estimator start and scale (\code{MASS::lqs} in the MASS path,
+#' an internal fast-S search in the Rcpp kernel), while \code{"M"} can optionally warm-start from OLS
 #' (\code{start_with_ols = TRUE}). \code{likelihood_tier = "quasi"}: the
 #' M/MM objective is not a normalized likelihood, so only Wald-type asymptotic
 #' inference is available (no score/gradient/likelihood-ratio testing types).
@@ -68,11 +69,14 @@ ContinKKRobustRegrIVWCSource = list(
 		#'   (a safety cap: fits stop as soon as the `acc` convergence test passes).
 		#' @param acc  			Convergence tolerance for `MASS::rlm`. If `NULL`, a
 		#'   data-adaptive default is chosen at fit time.
-		#' @param start_with_ols  Whether to compute an OLS warm start and pass it to `MASS::rlm`
-		#'   when the fit method honors `init`. This affects the `M` path only; `MM`
-		#'   uses its own LQS-based start. Default `TRUE`.
+		#' @param start_with_ols  Whether to compute an OLS warm start for the robust fit.
+		#'   For `M` it is the start; `MM` uses its own high-breakdown S-estimator
+		#'   start (`MASS::lqs` in the MASS path, an internal fast-S search in the Rcpp
+		#'   kernel, where the OLS fit is one more candidate start). Default `TRUE`.
 		#' @param use_rcpp Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
-		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.
+		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}. Both
+		#'   compute the same `M` and `MM` estimators; for `MM` they draw the S-estimator's
+		#'   random starts differently, so they agree up to that search, not to rounding.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
@@ -193,6 +197,7 @@ ContinKKRobustRegrIVWCSource = list(
 			if (private$use_rcpp) {
 				method_to_try = if (estimate_only || isTRUE(private$rlm_force_M)) "M" else private$rlm_method
 				start_coef = NULL
+				# For "MM" the kernel's S search takes this OLS start as one more candidate.
 				if (isTRUE(private$rlm_start_with_ols)) {
 					start_coef = tryCatch(as.numeric(stats::coef(stats::lm.fit(x = X, y = y))), error = function(e) NULL)
 					if (!is.null(start_coef) && (length(start_coef) != ncol(X) || any(!is.finite(start_coef)))) {

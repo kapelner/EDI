@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <stdexcept>
 #include <limits>
+#include <cstdint>
+#include <vector>
 #include "_rand_score_helpers.h"
 #ifdef _OPENMP
 #include <omp.h>
@@ -37,6 +39,289 @@ double bisquare_w(double r, double c) {
     }
     return 0.0;
 }
+
+// --- S-estimator start for "MM" (fast-S) ---
+//
+// "MM" is Yohai's (1987) MM-estimator, as MASS::rlm(method = "MM") computes it:
+// (1) an S-estimate of regression with Tukey's bisquare rho at k0 = 1.548 and
+// breakdown 0.5 (MASS::lqs(method = "S", k0 = 1.548)); (2) bisquare IRLS at the
+// efficiency constant 4.685 from the S coefficients, with the scale held fixed at
+// the S scale. The S scale s solves sum_i chi(r_i / s) = (n - p) b with
+// chi(u) = min(1, 3t - 3t^2 + t^3), t = (u / k0)^2, b = 0.5 -- the same (n - p)
+// denominator as MASS::lqs, so the scale (and the MM weights it drives) match.
+//
+// The S-estimate is searched for with the fast-S algorithm of Salibian-Barrera
+// and Yohai (2006, JCGS 15:414-427): kS_nsamp elemental starts, each refined by
+// kS_refine_steps concentration (I-)steps (one bisquare WLS step + one
+// fixed-point scale step), a scale test that skips the full scale solve for a
+// start that cannot beat the current kS_best_keep best, and full refinement of
+// those best to convergence; the smallest scale wins. 500 starts, 2 refinement
+// steps and 5 kept starts are the paper's (and robustbase::lmrob's) defaults.
+//
+// Determinism: EDI results must not depend on R's RNG stream or on thread count.
+// The elemental sets come from a private splitmix64 stream with a fixed seed,
+// created afresh on every call (no state shared between calls or threads), with
+// an explicit rejection-sampled bounded integer (not std::uniform_int_distribution,
+// whose output is implementation-defined), so the same (X, y) always gives the
+// same estimate on every platform and thread count. Elemental sets are drawn by
+// nonsingular subsampling (Koller and Stahel 2017): rows of a random permutation
+// are added only if they raise the rank, so designs with binary treatment or
+// dummy columns, where most random p-subsets are singular, still yield p
+// independent rows per draw. MASS::lqs draws its sets from R's RNG, so the two
+// agree up to the randomness of the search, not to rounding.
+//
+// Warm start: a warm start (resampling draws pass the full-data or previous
+// draw's estimate) is one more candidate start; it does not replace the
+// elemental search. Skipping the search and refining the S-estimate from the
+// warm start alone was tried (2026-12-14) and rejected: the bisquare S
+// objective at k0 = 1.548 has many local minima, and on bootstrap draws of a
+// contaminated fixture (n = 200, 20% leverage points) the local refinement
+// stopped at a larger S scale than the full search, with a different
+// treatment estimate (by up to 0.5, sd of the draws 0.33), in about 5% of
+// draws. That changes the estimator, not just its search, so every fit, warm
+// or cold, runs the full search.
+namespace edi_fast_s {
+
+constexpr double kS_k0 = 1.548;          // MASS::lqs / rlm(method = "MM") default
+constexpr double kS_b = 0.5;             // breakdown point
+constexpr int kS_nsamp = 500;
+constexpr int kS_refine_steps = 2;
+constexpr int kS_best_keep = 5;
+constexpr int kS_final_maxit = 500;
+constexpr double kS_final_tol = 1e-10;
+constexpr std::uint64_t kS_seed = 0x5EEDF0A57E2006ULL;  // fixed, arbitrary
+
+struct SplitMix64 {
+    std::uint64_t state;
+    explicit SplitMix64(std::uint64_t seed) : state(seed) {}
+    std::uint64_t next() {
+        std::uint64_t z = (state += 0x9E3779B97F4A7C15ULL);
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+        return z ^ (z >> 31);
+    }
+    // Uniform integer in [0, m), m >= 1, by rejection (no modulo bias).
+    std::uint64_t below(std::uint64_t m) {
+        const std::uint64_t threshold = (0 - m) % m;
+        std::uint64_t x;
+        do { x = next(); } while (x < threshold);
+        return x % m;
+    }
+};
+
+inline double chi(double u) {
+    const double t = (u / kS_k0) * (u / kS_k0);
+    if (t >= 1.0) return 1.0;
+    return t * (3.0 - 3.0 * t + t * t);
+}
+
+inline double sum_chi(const Eigen::VectorXd& r, double s) {
+    double acc = 0.0;
+    const double inv_s = 1.0 / s;
+    for (Eigen::Index i = 0; i < r.size(); ++i) acc += chi(r[i] * inv_s);
+    return acc;
+}
+
+inline double mad_of(const Eigen::VectorXd& r) {
+    std::vector<double> a(r.size());
+    for (Eigen::Index i = 0; i < r.size(); ++i) a[i] = std::abs(r[i]);
+    const std::size_t n = a.size();
+    if (n == 0) return 0.0;
+    const auto mid = a.begin() + n / 2;
+    std::nth_element(a.begin(), mid, a.end());
+    double med = *mid;
+    if (n % 2 == 0) med = (*std::max_element(a.begin(), mid) + med) / 2.0;
+    return med / 0.6745;
+}
+
+// Solves sum chi(r / s) = denom for s by MASS::lqs's fixed-point iteration
+// s <- s sqrt(sum chi(r / s) / denom), from s_init (MAD when s_init <= 0).
+// Returns 0 when at least half the residuals are exactly 0 (exact fit).
+inline double s_scale(const Eigen::VectorXd& r, double denom, double s_init, double tol, int maxit) {
+    double s = (s_init > 0.0 && std::isfinite(s_init)) ? s_init : mad_of(r);
+    if (!(s > 0.0) || !std::isfinite(s)) return 0.0;
+    for (int it = 0; it < maxit; ++it) {
+        const double s_new = s * std::sqrt(sum_chi(r, s) / denom);
+        if (!(s_new > 0.0) || !std::isfinite(s_new)) return 0.0;
+        const bool done = std::abs(s_new / s - 1.0) < tol;
+        s = s_new;
+        if (done) break;
+    }
+    return s;
+}
+
+// Preallocated buffers for the I-steps (one per fast_s_estimate call, so no
+// sharing across threads).
+struct SWork {
+    Eigen::VectorXd w, sw, r_new, b_new, rhs;
+    Eigen::MatrixXd Xs, XtWX;
+    SWork(int n, int p) : w(n), sw(n), r_new(n), b_new(p), rhs(p), Xs(n, p), XtWX(p, p) {}
+};
+
+// One concentration (I-)step: bisquare weights at k0 for the current residuals
+// and scale, one weighted least-squares solve, then one fixed-point scale step
+// (MASS::lqs's S loop). False when X'WX is not numerically positive definite.
+inline bool i_step(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, double denom,
+                   Eigen::VectorXd& b, Eigen::VectorXd& r, double& s, SWork& ws) {
+    const Eigen::Index n = y.size();
+    const double inv = 1.0 / (s * kS_k0);
+    for (Eigen::Index i = 0; i < n; ++i) {
+        const double u = r[i] * inv;
+        const double t = 1.0 - u * u;
+        ws.w[i] = (t > 0.0) ? t * t : 0.0;
+        ws.sw[i] = (t > 0.0) ? t : 0.0;   // sqrt(w)
+    }
+    ws.Xs.noalias() = ws.sw.asDiagonal() * X;
+    ws.XtWX.setZero();
+    ws.XtWX.selfadjointView<Eigen::Lower>().rankUpdate(ws.Xs.transpose());
+    Eigen::LDLT<Eigen::MatrixXd> ldlt(ws.XtWX);   // reads the lower triangle
+    if (ldlt.info() != Eigen::Success) return false;
+    const Eigen::VectorXd& d = ldlt.vectorD();
+    const double dmax = d.cwiseAbs().maxCoeff();
+    if (!(dmax > 0.0) || d.minCoeff() <= 1e-12 * dmax) return false;
+    ws.rhs.noalias() = X.transpose() * ws.w.cwiseProduct(y);
+    ws.b_new = ldlt.solve(ws.rhs);
+    if (!ws.b_new.allFinite()) return false;
+    ws.r_new.noalias() = y - X * ws.b_new;
+    const double s_new = s * std::sqrt(sum_chi(ws.r_new, s) / denom);
+    if (!std::isfinite(s_new)) return false;
+    b = ws.b_new;
+    r.swap(ws.r_new);
+    s = s_new;
+    return true;
+}
+
+struct SEstimate {
+    Eigen::VectorXd b;
+    double scale = std::numeric_limits<double>::quiet_NaN();
+    bool ok = false;
+};
+
+struct SCandidate {
+    Eigen::VectorXd b;
+    double scale;
+};
+
+// Refines a start to convergence (I-steps until the relative scale change is
+// below kS_final_tol). Returns false if a WLS step fails.
+inline bool refine_full(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, double denom, SCandidate& cand, SWork& ws) {
+    Eigen::VectorXd r = y - X * cand.b;
+    double s = cand.scale;
+    if (!(s > 0.0)) s = s_scale(r, denom, -1.0, 1e-8, 200);
+    if (!(s > 0.0)) { cand.scale = 0.0; return true; }  // exact fit of >= half the data
+    for (int it = 0; it < kS_final_maxit; ++it) {
+        const double s_old = s;
+        if (!i_step(X, y, denom, cand.b, r, s, ws)) return false;
+        if (!(s > 0.0)) { s = 0.0; break; }
+        if (std::abs(s / s_old - 1.0) < kS_final_tol) break;
+    }
+    cand.scale = s;
+    return true;
+}
+
+// Fast-S regression estimate of y on X (all columns free). `extra_starts` are
+// refined alongside the nsamp elemental starts. ok = false only when no start
+// could be evaluated (n <= p, or X rank deficient with no extra start).
+inline SEstimate fast_s_estimate(const Eigen::MatrixXd& X, const Eigen::VectorXd& y,
+                                 const std::vector<Eigen::VectorXd>& extra_starts, int nsamp) {
+    SEstimate out;
+    const int n = static_cast<int>(X.rows());
+    const int p = static_cast<int>(X.cols());
+    if (n <= p) return out;
+    const double denom = double(n - p) * kS_b;
+    if (p == 0) {
+        out.b = Eigen::VectorXd(0);
+        out.scale = s_scale(y, denom, -1.0, kS_final_tol, kS_final_maxit);
+        out.ok = std::isfinite(out.scale);
+        return out;
+    }
+
+    SWork ws(n, p);
+    std::vector<SCandidate> best;  // ascending scale, at most kS_best_keep
+    auto offer = [&](const Eigen::VectorXd& b, double s) {
+        if (!std::isfinite(s)) return;
+        if ((int)best.size() == kS_best_keep && s >= best.back().scale) return;
+        SCandidate c{b, s};
+        auto pos = std::upper_bound(best.begin(), best.end(), s,
+            [](double v, const SCandidate& e) { return v < e.scale; });
+        best.insert(pos, c);
+        if ((int)best.size() > kS_best_keep) best.pop_back();
+    };
+    // Evaluates one start: kS_refine_steps I-steps, then the scale test and solve.
+    auto evaluate = [&](Eigen::VectorXd b) {
+        if (!b.allFinite()) return;
+        Eigen::VectorXd r = y - X * b;
+        double s = mad_of(r);
+        if (!(s > 0.0)) { offer(b, 0.0); return; }
+        for (int k = 0; k < kS_refine_steps; ++k) {
+            if (!i_step(X, y, denom, b, r, s, ws)) return;
+            if (!(s > 0.0)) { offer(b, 0.0); return; }
+        }
+        if ((int)best.size() == kS_best_keep) {
+            // sum chi is decreasing in s: if it is >= denom at the current k-th
+            // best scale, this start's scale cannot be smaller.
+            if (sum_chi(r, best.back().scale) >= denom) return;
+            s = s_scale(r, denom, best.back().scale, 1e-8, 200);
+        } else {
+            s = s_scale(r, denom, s, 1e-8, 200);
+        }
+        offer(b, s);
+    };
+
+    for (const Eigen::VectorXd& b0 : extra_starts) {
+        if (b0.size() == p) evaluate(b0);
+    }
+
+    if (nsamp > 0) {
+        SplitMix64 rng(kS_seed);
+        std::vector<int> perm(n);
+        for (int i = 0; i < n; ++i) perm[i] = i;
+        Eigen::MatrixXd Q(p, p);   // orthonormal basis of the chosen rows (columns)
+        Eigen::MatrixXd Xs(p, p);
+        Eigen::VectorXd ys(p);
+        for (int draw = 0; draw < nsamp; ++draw) {
+            edi_check_R_user_interrupt_every(draw + 1);
+            // Nonsingular subsampling: walk a fresh random permutation (partial
+            // Fisher-Yates over the persistent index array) and keep a row only
+            // when it is linearly independent of the rows already kept.
+            int k = 0;
+            for (int i = 0; i < n && k < p; ++i) {
+                const int j = i + static_cast<int>(rng.below(static_cast<std::uint64_t>(n - i)));
+                std::swap(perm[i], perm[j]);
+                const int row = perm[i];
+                Eigen::VectorXd v = X.row(row).transpose();
+                const double vnorm = v.norm();
+                if (!(vnorm > 0.0)) continue;
+                for (int pass = 0; pass < 2; ++pass) {  // re-orthogonalize once for stability
+                    for (int q = 0; q < k; ++q) v -= Q.col(q).dot(v) * Q.col(q);
+                }
+                const double rnorm = v.norm();
+                if (rnorm <= 1e-8 * vnorm) continue;
+                Q.col(k) = v / rnorm;
+                Xs.row(k) = X.row(row);
+                ys[k] = y[row];
+                ++k;
+            }
+            if (k < p) break;  // X is rank deficient: no elemental set exists
+            Eigen::PartialPivLU<Eigen::MatrixXd> lu(Xs);
+            evaluate(lu.solve(ys));
+        }
+    }
+
+    if (best.empty()) return out;
+    SCandidate winner{Eigen::VectorXd(), std::numeric_limits<double>::infinity()};
+    for (SCandidate cand : best) {
+        if (!refine_full(X, y, denom, cand, ws)) continue;
+        if (cand.scale < winner.scale) winner = cand;
+    }
+    if (!std::isfinite(winner.scale)) return out;
+    out.b = winner.b;
+    out.scale = winner.scale;
+    out.ok = true;
+    return out;
+}
+
+}  // namespace edi_fast_s
 
 // --- Internal IRLS Logic ---
 
@@ -146,11 +431,33 @@ RobustModelResult fast_robust_regression_internal(
     for (int j = 0; j < fixed_spec.fixed_idx.size(); ++j) res.b[fixed_spec.fixed_idx[j]] = fixed_spec.fixed_values[j];
 
     Eigen::VectorXd r = y - X * res.b;
-    
-    // 2. Scale estimation (MAD of residuals, median(|r|) / 0.6745, as MASS::rlm).
-    // "M" re-estimates it from the current residuals at the top of every IRLS
-    // iteration, exactly like MASS::rlm(method = "M", scale.est = "MAD"); "MM"
-    // keeps it fixed at the start value (v1.0.6-TODO-15).
+
+    // 1b. "MM": replace the start by the S-estimate and take its scale (see
+    // edi_fast_s above): the fast-S elemental search, with the warm start, or
+    // else the least-squares fit (smart_cold_start), as one more candidate
+    // start. Only when X_free has no elemental
+    // set and no usable start (rank deficient, or n <= p) does this fall
+    // through to the start's MAD below; the WLS step then fails as well.
+    bool have_s_scale = false;
+    double s_scale_value = std::numeric_limits<double>::quiet_NaN();
+    if (method == "MM" && scale_est < 0) {
+        std::vector<Eigen::VectorXd> extra_starts;
+        if (warm_start_beta.has_value() || smart_cold_start) extra_starts.push_back(b_free);
+        edi_fast_s::SEstimate s_fit = edi_fast_s::fast_s_estimate(X_free, y_adj, extra_starts, edi_fast_s::kS_nsamp);
+        if (s_fit.ok) {
+            b_free = s_fit.b;
+            for (int j = 0; j < p_free; ++j) res.b[fixed_spec.free_idx[j]] = b_free[j];
+            r = y - X * res.b;
+            s_scale_value = s_fit.scale;
+            have_s_scale = true;
+        }
+    }
+
+    // 2. Scale estimation. "M": MAD of residuals, median(|r|) / 0.6745, as
+    // MASS::rlm, re-estimated from the current residuals at the top of every IRLS
+    // iteration, exactly like MASS::rlm(method = "M", scale.est = "MAD"). "MM":
+    // the S scale from step 1b, held fixed, as MASS::rlm(method = "MM")
+    // (v1.0.6-TODO-15).
     auto mad_scale = [n](const Eigen::VectorXd& resid) {
         std::vector<double> abs_r(n);
         for (int i = 0; i < n; ++i) abs_r[i] = std::abs(resid[i]);
@@ -171,7 +478,9 @@ RobustModelResult fast_robust_regression_internal(
         return median_abs_r / 0.6745;
     };
     const bool update_scale_each_iter = (method == "M") && (scale_est < 0);
-    if (scale_est < 0) {
+    if (have_s_scale) {
+        res.scale = s_scale_value;
+    } else if (scale_est < 0) {
         res.scale = mad_scale(r);
     } else {
         res.scale = scale_est;
@@ -383,11 +692,11 @@ std::optional<double> fast_robust_regression_ssq_b_j_internal(
 // coefficient of the M / "MM" regression at the null fit, for the score randomization statistic
 // T(w) = sum_i w_i r_i. X_null is the design with the treatment column removed (for the KK one-likelihood class the
 // stacked null design of kk_stacked_null_design_cpp()); it is reduced to independent columns first. The null fit is
-// fast_robust_regression_internal() on X_null (least-squares start, MAD scale: re-estimated every iteration for "M",
-// fixed at the start's MAD for "MM", exactly as the class's own fit). The estimating equation of beta_T is
-// sum_i w_i psi(e_i / s) / s = 0, so with s the null fit's scale (a constant for every redraw) r_i = psi(e_i / s):
-// Huber psi (c = 1.345) for "M", Tukey bisquare psi (c = 4.685) for "MM". A MAD of 0 (exact fit) uses the kernel's
-// floor s = 1e-10, as the class's fit does.
+// fast_robust_regression_internal() on X_null, cold, exactly as the class's own fit: "M" from the least-squares start
+// with the MAD scale re-estimated every iteration; "MM" from the fast-S search with the S scale held fixed. The
+// estimating equation of beta_T is sum_i w_i psi(e_i / s) / s = 0, so with s the null fit's scale (a constant for
+// every redraw) r_i = psi(e_i / s): Huber psi (c = 1.345) for "M", Tukey bisquare psi (c = 4.685) for "MM". A scale
+// of 0 (exact fit) uses the kernel's floor s = 1e-10, as the class's fit does.
 edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::MatrixXd>& X_null,
                                                 const Eigen::Ref<const Eigen::VectorXd>& y,
                                                 const std::string& method = "MM",
@@ -444,23 +753,39 @@ edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::Ma
 //' x_i^\top\beta} and a robustness scale \eqn{\hat\sigma}, rather than
 //' ordinary least squares' \eqn{\sum_i r_i^2}. \code{method = "M"} uses \strong{Huber's}
 //' weight function \eqn{w(u) = 1} for \eqn{|u| \le c} and \eqn{w(u) = c/|u|}
-//' otherwise (\code{c}, default 1.345, tuned for 95\% efficiency under normality);
-//' \code{method = "MM"} (the default; any other value is an error) uses
-//' \strong{Tukey's bisquare} weight \eqn{w(u) = (1 - (u/c_b)^2)^2} for \eqn{|u| \le c_b}
-//' and \eqn{0} otherwise, with \eqn{c_b = 4.685} hardcoded (not settable through
-//' this exported wrapper, though the internal fitter accepts it). The scale is the
-//' normalized median absolute deviation of the current residuals,
-//' \eqn{\hat\sigma = \mathrm{median}(|r_i|) / 0.6745}. For \code{method = "M"} it is
-//' re-estimated at the start of every IRLS iteration and convergence is declared when
-//' the relative change in the residual vector, \eqn{\|r_{old} - r\| / \|r_{old}\|}, is at
-//' most \code{tol}: this is exactly \code{MASS::rlm(method = "M", scale.est = "MAD",
-//' test.vec = "resid")}, with \code{tol} playing the role of \code{acc}. For
-//' \code{"MM"} the scale is fixed once at the start value and convergence is declared
-//' when the relative change in \eqn{\beta} falls below \code{tol}. (The internal
-//' fitter also accepts a caller-supplied fixed scale, but this wrapper always
-//' estimates it.) Each IRLS iteration re-weights and re-solves the weighted normal
-//' equations \eqn{X^\top W X\, \beta = X^\top W y} via \code{Eigen::LDLT}. Column 1 of a real design typically holds
-//' the intercept, but no columns are treated specially except via \code{fixed_idx}.
+//' otherwise (\code{c}, default 1.345, tuned for 95\% efficiency under normality),
+//' with the scale the normalized median absolute deviation of the current residuals,
+//' \eqn{\hat\sigma = \mathrm{median}(|r_i|) / 0.6745}, re-estimated at the start of
+//' every IRLS iteration; convergence is declared when the relative change in the
+//' residual vector, \eqn{\|r_{old} - r\| / \|r_{old}\|}, is at most \code{tol}. This is
+//' exactly \code{MASS::rlm(method = "M", scale.est = "MAD", test.vec = "resid")}, with
+//' \code{tol} playing the role of \code{acc}.
+//'
+//' \code{method = "MM"} (the default; any other value is an error) is Yohai's (1987)
+//' high-breakdown MM-estimator, the estimator \code{MASS::rlm(method = "MM")} computes.
+//' Step 1 is an S-estimate of regression with Tukey's bisquare \eqn{\rho} at
+//' \eqn{k_0 = 1.548} and breakdown point 0.5: the \eqn{\beta} minimizing the scale
+//' \eqn{s} that solves \eqn{\sum_i \chi(r_i / s) = (n - p)/2}, with
+//' \eqn{\chi(u) = \min(1, 3t - 3t^2 + t^3)}, \eqn{t = (u / k_0)^2} (the scale equation
+//' of \code{MASS::lqs(method = "S")}). Step 2 is bisquare IRLS,
+//' \eqn{w(u) = (1 - (u/c_b)^2)^2} for \eqn{|u| \le c_b} and \eqn{0} otherwise, with
+//' \eqn{c_b = 4.685} (95\% efficiency under normality; hardcoded here, though the
+//' internal fitter accepts it), started at the S coefficients with the scale held fixed
+//' at the S scale; convergence is declared when the relative change in \eqn{\beta}
+//' falls below \code{tol}. The S-estimate is found by the fast-S algorithm
+//' (Salibian-Barrera and Yohai 2006): 500 elemental starts, each concentrated by two
+//' reweighting steps, the five best refined to convergence, the smallest scale kept.
+//' The elemental sets come from a private random stream with a fixed seed, so the
+//' result is reproducible: it does not use or change R's random number stream and does
+//' not depend on the number of threads. \code{MASS::lqs} draws its elemental sets
+//' from R's random number stream, so the two backends agree up to the randomness of
+//' that search (typically to about \eqn{10^{-6}} relative on data with a clear S
+//' minimum), not to rounding. The returned \code{scale} is the S scale.
+//'
+//' Each IRLS iteration re-weights and re-solves the weighted normal equations
+//' \eqn{X^\top W X\, \beta = X^\top W y} via \code{Eigen::LDLT}. Column 1 of a real
+//' design typically holds the intercept, but no columns are treated specially except
+//' via \code{fixed_idx}.
 //'
 //' @section Fixed parameters, warm starts:
 //' \code{fixed_idx} and \code{fixed_values} optionally hold a subset of coefficients
@@ -469,7 +794,14 @@ edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::Ma
 //' coefficient vector directly; otherwise, if \code{smart_cold_start = TRUE} (the
 //' default), an ordinary QR least-squares fit seeds the start (and, when variance
 //' will later be requested via \code{j}, also caches the QR-based \eqn{[(X^\top
-//' X)^{-1}]_{jj}} entry for reuse in the variance formula below). \code{warm_start_weights}
+//' X)^{-1}]_{jj}} entry for reuse in the variance formula below). For \code{"MM"}
+//' without \code{warm_start_beta} the start is the S-estimate of the full elemental
+//' search (the least-squares fit, when \code{smart_cold_start = TRUE}, is one more
+//' candidate start in it). \code{warm_start_beta} is likewise one more candidate in
+//' the same full search, never a replacement for it: the S objective has many local
+//' minima, and a search started from the warm start alone can stop in one of them, so
+//' a warm start does not change the \code{"MM"} estimate (beyond a rare tie between
+//' minima) and does not make it cheaper. \code{warm_start_weights}
 //' seeds the IRLS weights for the first iteration only (skipping that iteration's
 //' Huber/bisquare weight computation); \code{warm_start_fisher_info} similarly seeds
 //' the first iteration's \eqn{X^\top W X} curvature matrix.
@@ -479,8 +811,9 @@ edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::Ma
 //' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 //' @param smart_cold_start Logical. If \code{TRUE} (the default) and no \code{warm_start_beta}
 //'   is supplied, use an OLS (QR) initial guess; see the section "Fixed parameters, warm starts".
-//' @param method Robust estimation method: \code{"M"} for Huber weighting, \code{"MM"}
-//'   (the default) for Tukey bisquare weighting; any other value is an error; see the Description.
+//' @param method Robust estimation method: \code{"M"} for Huber weighting with a MAD
+//'   scale, \code{"MM"} (the default) for the MM-estimator (S-estimate start and scale,
+//'   then Tukey bisquare weighting); any other value is an error; see the Description.
 //' @param j 1-based index of the coefficient whose asymptotic variance to return in \code{ssq_b_j}.
 //' @param c Huber tuning constant (default 1.345; only used when \code{method = "M"}).
 //' @param maxit Maximum number of IRLS iterations.
@@ -494,7 +827,8 @@ edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::Ma
 //'   and return only \code{coefficients}, \code{scale}, \code{converged}, and \code{num_iter} (plus diagnostics).
 //'
 //' @return If \code{estimate_only = TRUE}: a list with \code{coefficients}, \code{scale}
-//'   (the MAD-based robustness scale \eqn{\hat\sigma} used in the last iteration), \code{converged}, \code{num_iter}.
+//'   (the robustness scale \eqn{\hat\sigma} used in the last iteration: the MAD for
+//'   \code{"M"}, the S scale for \code{"MM"}), \code{converged}, \code{num_iter}.
 //'   Otherwise, additionally: \code{ssq_b_j} and \code{fisher_information} (the final IRLS
 //'   \eqn{X^\top W X} curvature matrix). \code{ssq_b_j} is computed only if the fit converged
 //'   or ran the full \code{maxit} iterations, as the standard M-estimator asymptotic variance
@@ -503,7 +837,9 @@ edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::Ma
 //'   derivative of \eqn{\rho} (i.e. \eqn{\psi(r) = w(r/\hat\sigma)\,r}), \eqn{\bar\psi'} is
 //'   the mean of \eqn{\psi'} across observations and \eqn{\kappa = 1 + p\,\mathrm{Var}(\psi') /
 //'   (n\,\bar\psi'^2)} is Huber's (1981) small-sample correction, the same formula as
-//'   \code{summary(MASS::rlm(...))} (default \code{method = "XtX"}); \code{NA} if \code{j} indexes a fixed
+//'   \code{summary(MASS::rlm(...))} (default \code{method = "XtX"}), evaluated at the
+//'   returned scale (for \code{"MM"} the S scale, as \code{summary.rlm} uses
+//'   \code{object$s}); \code{NA} if \code{j} indexes a fixed
 //'   coefficient or the fit neither converged nor exhausted \code{maxit}.
 //' @export
 //' @keywords internal
@@ -647,7 +983,7 @@ NumericVector compute_robust_rand_bootstrap_parallel_cpp(
 }
 
 // v1.1.0-TODO-300: thin wrapper of robust_null_unit_scores_internal(): list(unit_scores = psi(e / s), residuals,
-// scale, converged, num_iter, rank).
+// scale (MAD for "M", S scale for "MM"), converged, num_iter, rank).
 // [[Rcpp::export]]
 List robust_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& y,
                                  std::string method = "MM", int maxit = 50, double tol = 1e-7) {

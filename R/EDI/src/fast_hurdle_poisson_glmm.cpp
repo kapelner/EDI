@@ -26,6 +26,7 @@
 #include <numeric>
 #include <limits>
 #include <optional>
+#include <memory>
 #include <string>
 #include <stdexcept>
 
@@ -598,6 +599,265 @@ edi::ResultMap fast_hurdle_poisson_glmm_internal(
         .set("variance_boundary_hit", variance_boundary_hit);
 }
 
+// KK combined hurdle-Poisson likelihood (InferenceCountKKHurdlePoissonOneLik).
+// v1.1.0-TODO-n (native port, 2026-12-14): replaces the R stats::optim(BFGS)
+// fit of fit_combined_hurdle(). The negative log-likelihood is the sum of
+//   (a) the zero-truncated Poisson GLMM on the matched positive counts (the
+//       HurdlePoissonGLMMObjective above, reused unchanged: 7 Gauss-Hermite
+//       nodes, row weights averaged per pair), included only when there are
+//       more positive (positive-weight) matched rows than coefficients, as in
+//       the R helper kk_hurdle_matched_contribution(); and
+//   (b) a weighted Poisson log-likelihood on the reservoir rows.
+// Parameters: [beta (p), log_sigma]. When (a) is absent log_sigma does not
+// enter the likelihood and is held at its start value (what optim did: a zero
+// gradient never moves it). The soft log_sigma barrier of the GLMM kernels is
+// used while optimizing (as in fast_hurdle_poisson_glmm_internal) and removed
+// from the reported neg_loglik, score and information. The information is the
+// analytic Hessian of the negative log-likelihood (observed information): the
+// GLMM part's Louis-type Hessian plus X_r' diag(w mu) X_r.
+namespace {
+class KKCombinedHurdlePoissonObjective {
+	std::unique_ptr<HurdlePoissonGLMMData> m_dat;
+	std::unique_ptr<HurdlePoissonGLMMObjective> m_matched;
+	Eigen::MatrixXd m_Xr;
+	Eigen::VectorXd m_yr, m_wr, m_lfr;
+	int m_p;
+	Eigen::VectorXd m_grad_m, m_eta_r, m_mu_r;
+
+public:
+	KKCombinedHurdlePoissonObjective(std::unique_ptr<HurdlePoissonGLMMData> dat,
+	                                 const Eigen::Ref<const Eigen::MatrixXd>& X_res,
+	                                 const Eigen::Ref<const Eigen::VectorXd>& y_res,
+	                                 const Eigen::Ref<const Eigen::VectorXd>& w_res,
+	                                 int p)
+		: m_dat(std::move(dat)), m_Xr(X_res), m_yr(y_res), m_wr(w_res), m_p(p) {
+		if (m_dat) m_matched = std::make_unique<HurdlePoissonGLMMObjective>(*m_dat);
+		m_lfr.resize(m_yr.size());
+		for (Eigen::Index i = 0; i < m_yr.size(); ++i) m_lfr[i] = std::lgamma(m_yr[i] + 1.0);
+		m_grad_m.resize(p + 1);
+	}
+
+	bool uses_matched() const { return static_cast<bool>(m_matched); }
+
+	// Penalized objective (barrier included when the matched part is used).
+	double operator()(const Eigen::Ref<const Eigen::VectorXd>& par, Eigen::Ref<Eigen::VectorXd> grad) {
+		grad.setZero();
+		double total = 0.0;
+		if (m_matched) {
+			total = (*m_matched)(par, m_grad_m);
+			if (!(total < 1e99)) { grad.setZero(); return 1e100; }
+			grad = m_grad_m;
+		}
+		if (m_Xr.rows() > 0) {
+			m_eta_r.noalias() = m_Xr * par.head(m_p);
+			m_mu_r = m_eta_r.array().min(700.0).exp().matrix();
+			double nll_r = 0.0;
+			for (Eigen::Index i = 0; i < m_yr.size(); ++i) {
+				if (m_wr[i] <= 0.0) continue;
+				nll_r += m_wr[i] * (m_mu_r[i] - m_yr[i] * m_eta_r[i] + m_lfr[i]);
+			}
+			total += nll_r;
+			const Eigen::VectorXd resid = m_wr.cwiseProduct(m_mu_r - m_yr);
+			grad.head(m_p).noalias() += m_Xr.transpose() * resid;
+		}
+		if (!std::isfinite(total) || !grad.allFinite()) { grad.setZero(); return 1e100; }
+		return total;
+	}
+
+	// Hessian of the penalized objective.
+	Eigen::MatrixXd hessian(const Eigen::Ref<const Eigen::VectorXd>& par) {
+		Eigen::MatrixXd H = Eigen::MatrixXd::Zero(m_p + 1, m_p + 1);
+		if (m_matched) H = m_matched->hessian(par);
+		if (m_Xr.rows() > 0) {
+			const Eigen::VectorXd eta = m_Xr * par.head(m_p);
+			const Eigen::VectorXd wmu = m_wr.cwiseProduct(eta.array().min(700.0).exp().matrix());
+			H.topLeftCorner(m_p, m_p).noalias() += m_Xr.transpose() * wmu.asDiagonal() * m_Xr;
+		}
+		return H;
+	}
+
+	double barrier(double log_sigma) const { return m_matched ? glmm::soft_barrier(log_sigma) : 0.0; }
+	double barrier_grad(double log_sigma) const { return m_matched ? glmm::soft_barrier_grad(log_sigma) : 0.0; }
+	double barrier_hessian(double log_sigma) const { return m_matched ? glmm::soft_barrier_hessian(log_sigma) : 0.0; }
+};
+} // namespace
+
+edi::ResultMap fast_kk_combined_hurdle_poisson_internal(
+    const Eigen::Ref<const Eigen::MatrixXd>& X_matched,
+    const Eigen::Ref<const Eigen::VectorXd>& y_matched,
+    const Eigen::Ref<const Eigen::VectorXi>& group_id,
+    const Eigen::Ref<const Eigen::VectorXd>& weights_matched,   // length 0: unweighted
+    const Eigen::Ref<const Eigen::MatrixXd>& X_reservoir,
+    const Eigen::Ref<const Eigen::VectorXd>& y_reservoir,
+    const Eigen::Ref<const Eigen::VectorXd>& weights_reservoir, // length 0: all 1
+    int j_T,
+    std::optional<Eigen::VectorXd> start = std::nullopt,
+    bool estimate_only = false,
+    std::string optimization_alg = "lbfgs",
+    int maxit = 300,
+    double tol = 1e-8,
+    std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+    std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+    int n_gh = 7
+) {
+    const int p = (int)std::max(X_matched.cols(), X_reservoir.cols());
+    const int total = p + 1;
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    if (p < 1) throw std::invalid_argument("the design must have at least one column");
+    if (X_matched.rows() > 0 && X_matched.cols() != p) throw std::invalid_argument("X_matched and X_reservoir must have the same columns");
+    if (X_reservoir.rows() > 0 && X_reservoir.cols() != p) throw std::invalid_argument("X_matched and X_reservoir must have the same columns");
+    if (y_matched.size() != X_matched.rows() || group_id.size() != X_matched.rows())
+        throw std::invalid_argument("X_matched, y_matched and group_id must have one entry per matched row");
+    if (weights_matched.size() != 0 && weights_matched.size() != X_matched.rows())
+        throw std::invalid_argument("weights_matched must be empty or have one entry per matched row");
+    if (y_reservoir.size() != X_reservoir.rows())
+        throw std::invalid_argument("y_reservoir must have one entry per reservoir row");
+    if (weights_reservoir.size() != 0 && weights_reservoir.size() != X_reservoir.rows())
+        throw std::invalid_argument("weights_reservoir must be empty or have one entry per reservoir row");
+    if (j_T < 0 || j_T >= p) throw std::invalid_argument("j_T is a 0-based column index and must be in [0, ncol(X) - 1]");
+
+    Eigen::VectorXd par(total);
+    if (start.has_value()) {
+        if (start->size() != total) throw std::invalid_argument("start must have length ncol(X) + 1");
+        if (!start->allFinite()) throw std::invalid_argument("start must contain only finite values");
+        par = *start;
+    } else {
+        par.setZero();
+        par[p] = -3.0;
+    }
+
+    // Matched part: positive (and positive-weight) rows, used only when they
+    // outnumber the coefficients (kk_hurdle_matched_contribution()).
+    const bool weighted_m = weights_matched.size() > 0;
+    const double* wm_ptr = weighted_m ? weights_matched.data() : nullptr;
+    const auto pos_idx = hurdle_poisson_positive_rows(y_matched, X_matched.rows(), wm_ptr);
+    std::unique_ptr<HurdlePoissonGLMMData> mdat;
+    if ((int)pos_idx.size() > p) {
+        const auto positive = subset_hurdle_poisson_rows(X_matched, y_matched, group_id, pos_idx, wm_ptr);
+        mdat = std::make_unique<HurdlePoissonGLMMData>(positive.X, positive.y, positive.group_id, n_gh,
+            weighted_m ? &positive.weights : nullptr);
+    }
+    Eigen::VectorXd w_res = weights_reservoir.size() > 0 ? Eigen::VectorXd(weights_reservoir)
+                                                         : Eigen::VectorXd::Ones(X_reservoir.rows());
+    for (Eigen::Index i = 0; i < w_res.size(); ++i) if (!std::isfinite(w_res[i]) || w_res[i] < 0.0) w_res[i] = 0.0;
+    const bool matched_used = static_cast<bool>(mdat);
+    KKCombinedHurdlePoissonObjective obj(std::move(mdat), X_reservoir, y_reservoir, w_res, p);
+
+    // Without the matched part log_sigma is not identified: hold it at its start.
+    std::optional<Eigen::VectorXi> fi = fixed_idx;
+    std::optional<Eigen::VectorXd> fv = fixed_values;
+    if (!matched_used) {
+        bool already = false;
+        if (fi.has_value()) for (int i = 0; i < fi->size(); ++i) if ((*fi)[i] == total) already = true;
+        if (!already) {
+            const int k = fi.has_value() ? (int)fi->size() : 0;
+            Eigen::VectorXi fi2(k + 1);
+            Eigen::VectorXd fv2(k + 1);
+            for (int i = 0; i < k; ++i) { fi2[i] = (*fi)[i]; fv2[i] = (*fv)[i]; }
+            fi2[k] = total;
+            fv2[k] = par[p];
+            fi = fi2;
+            fv = fv2;
+        }
+    }
+    FixedParamSpec fixed_spec = make_fixed_param_spec(total, fi, fv);
+
+    double pen_neg_ll = nan;
+    bool converged = false;
+    bool hit_iteration_cap = false;
+    int niter = 0;
+    double gradient_norm = nan;
+    bool failed = false;
+    try {
+        LikelihoodFitResult fit = optimize_fixed_likelihood(obj, par, fixed_spec, maxit, tol, optimization_alg, "lbfgs");
+        par = fit.params;
+        pen_neg_ll = fit.value;
+        converged = std::isfinite(pen_neg_ll) && pen_neg_ll < 1e99 && fit.converged && par.allFinite();
+        hit_iteration_cap = std::isfinite(pen_neg_ll) && fit.hit_iteration_cap;
+        niter = fit.niter;
+        gradient_norm = fit.gradient_norm;
+#ifndef EDI_CORE_ONLY
+    } catch (Rcpp::internal::InterruptedException&) {
+        throw;
+#endif
+    } catch (const std::invalid_argument&) {
+        throw;
+    } catch (...) {
+        failed = true;
+    }
+    const std::string alg = normalize_optimizer_algorithm(optimization_alg, "lbfgs", false);
+    if (failed || !par.allFinite()) {
+        return edi::ResultMap()
+            .set("params", par)
+            .set("b", par.head(p))
+            .set("log_sigma", par[p])
+            .set("ssq_b_T", nan)
+            .set("converged", false)
+            .set("num_iter", niter)
+            .set("hit_iteration_cap", false)
+            .set("neg_loglik", nan)
+            .set("neg_ll", nan)
+            .set("gradient_norm", nan)
+            .set("min_eigenvalue_information", nan)
+            .set("variance_boundary_hit", std::monostate{})
+            .set("matched_part_used", matched_used)
+            .set("optimization_alg", alg);
+    }
+
+    const double ls = par[p];
+    const double neg_ll = pen_neg_ll - obj.barrier(ls);
+    const bool variance_boundary_hit = matched_used && glmm::glmm_variance_boundary_hit(ls);
+
+    Eigen::VectorXd grad(total);
+    obj(par, grad);
+    grad[p] -= obj.barrier_grad(ls);
+    Eigen::VectorXd score = -grad;
+    Eigen::MatrixXd information = obj.hessian(par);
+    information(p, p) -= obj.barrier_hessian(ls);
+    information = 0.5 * (information + information.transpose());
+
+    // Free block of the information, over the parameters this fit moved
+    // (caller-fixed ones and, without the matched part, log_sigma excluded).
+    Eigen::MatrixXd info_free = subset_matrix(information, fixed_spec.free_idx, fixed_spec.free_idx);
+    double min_eig = nan;
+    if (info_free.size() > 0 && info_free.allFinite()) {
+        Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(info_free, Eigen::EigenvaluesOnly);
+        if (es.info() == Eigen::Success) min_eig = es.eigenvalues().minCoeff();
+    }
+
+    double ssq_b_T = nan;
+    Eigen::MatrixXd vcov = Eigen::MatrixXd::Constant(total, total, nan);
+    if (!estimate_only && converged) {
+        Eigen::MatrixXd cov_free = covariance_from_information(info_free);
+        vcov = expand_free_covariance(total, fixed_spec, cov_free, true);
+        ssq_b_T = vcov(j_T, j_T);
+    }
+
+    return edi::ResultMap()
+        .set("params", par)
+        .set("b", par.head(p))
+        .set("log_sigma", ls)
+        .set("ssq_b_T", ssq_b_T)
+        .set("vcov", vcov)
+        .set("score", score)
+        .set("observed_information", information)
+        .set("information", information)
+        .set("fisher_information", information)
+        .set("information_type", std::string("observed"))
+        .set("hessian", Eigen::MatrixXd(-information))
+        .set("converged", converged)
+        .set("num_iter", niter)
+        .set("hit_iteration_cap", hit_iteration_cap)
+        .set("neg_loglik", neg_ll)
+        .set("neg_ll", neg_ll)
+        .set("loglik", std::isfinite(neg_ll) ? -neg_ll : nan)
+        .set("gradient_norm", gradient_norm)
+        .set("min_eigenvalue_information", min_eig)
+        .set("variance_boundary_hit", variance_boundary_hit)
+        .set("matched_part_used", matched_used)
+        .set("optimization_alg", alg);
+}
+
 #ifndef EDI_CORE_ONLY
 namespace {
 // v1.0.6-TODO-140 (4), 2026-11-19: argument checks for the exported fit.
@@ -751,4 +1011,42 @@ List fast_hurdle_poisson_glmm_cpp( const Eigen::Map<Eigen::MatrixXd>& X_r,
 	}
 	return out;
 }
+// [[Rcpp::export]]
+List fast_kk_combined_hurdle_poisson_cpp(const Eigen::Map<Eigen::MatrixXd>& X_matched,
+		SEXP y_matched,
+		const Eigen::Map<Eigen::VectorXi>& group_id,
+		const Eigen::Map<Eigen::MatrixXd>& X_reservoir,
+		SEXP y_reservoir,
+		int j_T,
+		Rcpp::Nullable<Rcpp::NumericVector> weights_matched = R_NilValue,
+		Rcpp::Nullable<Rcpp::NumericVector> weights_reservoir = R_NilValue,
+		Rcpp::Nullable<Rcpp::NumericVector> start = R_NilValue,
+		bool estimate_only = false,
+		std::string optimization_alg = "lbfgs",
+		int maxit = 300,
+		double tol = 1e-8,
+		Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
+		Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
+		int n_gh = 7) {
+	NumericVector ym(y_matched), yr(y_reservoir);
+	Eigen::Map<const Eigen::VectorXd> ym_e(ym.begin(), ym.size()), yr_e(yr.begin(), yr.size());
+	Eigen::VectorXd wm = weights_matched.isNotNull() ? Rcpp::as<Eigen::VectorXd>(weights_matched.get()) : Eigen::VectorXd();
+	Eigen::VectorXd wr = weights_reservoir.isNotNull() ? Rcpp::as<Eigen::VectorXd>(weights_reservoir.get()) : Eigen::VectorXd();
+	edi::ResultMap res;
+	try {
+		res = fast_kk_combined_hurdle_poisson_internal(
+			X_matched, ym_e, group_id, wm, X_reservoir, yr_e, wr, j_T,
+			nullable_to_optional<Eigen::VectorXd>(start), estimate_only, optimization_alg, maxit, tol,
+			nullable_to_optional<Eigen::VectorXi>(fixed_idx),
+			nullable_to_optional<Eigen::VectorXd>(fixed_values), n_gh);
+	} catch (const std::invalid_argument& e) {
+		Rcpp::stop("fast_kk_combined_hurdle_poisson_cpp: %s", e.what());
+	}
+	List out = edi::to_rcpp_list(res);
+	if (res.get_if<std::monostate>("variance_boundary_hit") != nullptr) {
+		out["variance_boundary_hit"] = NA_LOGICAL;
+	}
+	return out;
+}
+
 #endif // EDI_CORE_ONLY

@@ -299,7 +299,9 @@ for (j in seq_along(ns)) {
     des$add_all_subjects_to_experiment(data.frame(x = rnorm(n)))
     des$assign_w_to_all_subjects()
     des$add_all_subject_responses(rbinom(n, 1, 0.3))   # same event rate in both arms: truth is 0
-    ci_w = InferenceIncidWald$new(des, verbose = FALSE)$compute_ci()
+    # a table with no events in either arm has no Wald interval: NA, with a warning we have read
+    ci_w = suppressWarnings(InferenceIncidWald$new(des, verbose = FALSE)$compute_ci(),
+                            classes = "edi_wald_unavailable_warning")
     ci_n = InferenceIncidNewcombeRiskDiff$new(des, verbose = FALSE)$compute_ci()
     hit[i, ] = c(ci_w[1] <= 0 & 0 <= ci_w[2], ci_n[1] <= 0 & 0 <= ci_n[2])
   }
@@ -586,8 +588,9 @@ for (j in seq_along(event_rates)) {
     des$assign_w_to_all_subjects()
     y = rbinom(n, 1, event_rates[j])   # same event rate in both arms: the null is true
     des$add_all_subject_responses(y)
-    p_wald = tryCatch(InferenceIncidWald$new(des, verbose = FALSE)$compute_pval(),
-                      error = function(e) NA)
+    p_wald = tryCatch(suppressWarnings(InferenceIncidWald$new(des, verbose = FALSE)$compute_pval(),
+                                       classes = "edi_wald_unavailable_warning"),
+                      error = function(e) NA)   # NA when there are no events: no Wald test
     p_fisher = InferenceIncidExactFisher$new(des, verbose = FALSE)$compute_pval(procedure = edi_exact())
     rej[i, ] = c(p_wald, p_fisher) < 0.05
   }

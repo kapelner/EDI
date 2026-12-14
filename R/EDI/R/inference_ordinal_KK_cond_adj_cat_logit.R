@@ -86,7 +86,8 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		"Jackknife",
 		"Wald",
 		"OrdinalConditionalLogitPartialLikelihood",
-		"KKPassThrough"
+		"KKPassThrough",
+		"SolverDiagnostics"
 	),
 	public = list(
 		#' @description Initialize inference for the conditional adjacent-category

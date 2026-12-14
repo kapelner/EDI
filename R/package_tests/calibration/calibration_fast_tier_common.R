@@ -316,7 +316,7 @@ cal_clean_msg <- function(x) {
 # convergence entries in the gate.
 #   rand_score: the KK CLMM classes' opt-in score-at-the-null randomization statistic,
 #               compute_pval(procedure = edi_randomization(statistic = "score")) (DECISION-v1.1.0-TODO-267 (a);
-#               the 1.0.x randomization p-value with type = "score"). Same r as `rand` (the spec's default, 501),
+#               the 1.0.x randomization p-value with type = "score"). Same r as `rand` (the spec's default: 999 since DECISION-v1.1.0-TODO-299g, or every assignment where it enumerates),
 #               but its own draws: each task builds its own Inference object, and under seed = "auto"
 #               (DECISION-v1.1.0-TODO-299ag) an object without a seed on a design without one draws its own seed, so
 #               `rand` and `rand_score` use independent permutations (deterministic per replicate, not shared).

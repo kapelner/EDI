@@ -1179,20 +1179,33 @@ edi_wald_na_reason = function(private, est, se, df = NA_real_) {
 	est_ok = length(est) == 1L && is.finite(est)
 	if (length(cv$wald_na_reason)) return(as.character(cv$wald_na_reason)[1L])
 	if (!est_ok && length(cv$estimate_na_reason %||% cv$nonestimable_reason)) return(as.character(cv$estimate_na_reason %||% cv$nonestimable_reason)[1L])
-	y = suppressWarnings(as.numeric(private$y))
-	w = private$w
-	if (length(y) && length(y) == length(w)) {
-		y_t = y[w == 1 & is.finite(y)]
-		y_c = y[w == 0 & is.finite(y)]
-		if (length(y_t) < 2L || length(y_c) < 2L) return("fewer_than_two_subjects_in_an_arm")
-		if (est_ok && isTRUE(all(y_t == y_t[1L])) && isTRUE(all(y_c == y_c[1L]))) return("no_outcome_variation_within_arms")
-	}
+	arms = edi_wald_outcome_arm_status(private)
+	if (identical(arms, "fewer_than_two_subjects_in_an_arm")) return(arms)
+	if (est_ok && identical(arms, "no_outcome_variation_within_arms")) return(arms)
 	if (!est_ok) return("estimate_unavailable")
 	if (length(se) == 1L && !is.na(se) && se == 0) return("wald_standard_error_zero")
 	if (identical(cv$nonestimable_stage, "se") && length(cv$nonestimable_reason)) return(as.character(cv$nonestimable_reason)[1L])
 	df = suppressWarnings(as.numeric(df))
 	if (length(df) == 1L && is.finite(df) && df <= 0) return("no_residual_degrees_of_freedom")
 	edi_wald_se_na_reason(private)
+}
+
+# The arm-level reason a variance-based Wald standard error cannot be formed from the response, or NA:
+# "fewer_than_two_subjects_in_an_arm", or "no_outcome_variation_within_arms" when the outcome is constant
+# within each arm (every variance-based standard error is then zero in exact arithmetic, so a computed one is
+# round-off). Shared by edi_wald_na_reason() and the sandwich SE types (edi_unified_wald_sandwich_dispatch()).
+#
+#' @keywords internal
+#' @noRd
+edi_wald_outcome_arm_status = function(private) {
+	y = suppressWarnings(as.numeric(private$y))
+	w = private$w
+	if (!length(y) || length(y) != length(w)) return(NA_character_)
+	y_t = y[w == 1 & is.finite(y)]
+	y_c = y[w == 0 & is.finite(y)]
+	if (length(y_t) < 2L || length(y_c) < 2L) return("fewer_than_two_subjects_in_an_arm")
+	if (isTRUE(all(y_t == y_t[1L])) && isTRUE(all(y_c == y_c[1L]))) return("no_outcome_variation_within_arms")
+	NA_character_
 }
 
 # TRUE when a Wald interval / p-value can be formed from \code{est} and \code{se}: one finite

@@ -90,13 +90,16 @@ test_that("seed = \"auto\" is the object's seed, else the design's seed, else on
 	expect_identical(s3, s4)
 })
 
-test_that("auto values resolve to today's 1.0.x defaults (before the DECISION-v1.1.0-TODO-299g changes)", {
+# DECISION-v1.1.0-TODO-299g (Phase 5, 2026-12-13): B / r "auto" are no longer the 1.0.x 501; the type, test and unit
+# rules stay 1.0.x. The B / r rules themselves are tested in test-unified-api-draw-defaults-and-exact-enumeration.R.
+test_that("auto values resolve to the 1.0.x defaults, and B / r to the DECISION-v1.1.0-TODO-299g sizes", {
 	ols = unified_api_fixture_object("InferenceContinOLS")
 	b = EDI:::edi_validate_call("ci", ols, list(procedure = edi_bootstrap()))$spec
-	expect_identical(b$args$B, 501L)
 	expect_identical(b$args$type, tolower(ols$.__enclos_env__$private$get_bootstrap_type(NULL)))
+	expect_identical(b$args$B, EDI:::edi_default_bootstrap_B("ci", b$args$type, 0.05))
 	r = EDI:::edi_validate_call("pval", ols, list(procedure = edi_randomization()))$spec
-	expect_identical(r$args$r, 501L); expect_identical(r$args$type, "standard")
+	# n = 48 under complete randomization: far too many assignments to enumerate
+	expect_identical(r$args$r, 999L); expect_identical(r$args$type, "standard"); expect_identical(r$args$enumeration, "monte_carlo")
 	p = EDI:::edi_validate_call("ci", ols, list(procedure = edi_param_bootstrap()))$spec
 	expect_identical(p$args$B, 199L)
 	a = EDI:::edi_validate_call("ci", ols, list(procedure = edi_asymp()))$spec

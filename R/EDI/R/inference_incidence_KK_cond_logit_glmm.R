@@ -208,6 +208,10 @@ InferenceIncidKKCondLogitGLMMOneLik = R6::R6Class("InferenceIncidKKCondLogitGLMM
 	private = list(
 		combine_reservoir_into_glmm = function() TRUE,
 		uses_reservoir_logit = function() TRUE,
+		# v1.1.0-TODO-200: the stacked likelihood is fit by the native logistic kernel that
+		# InferenceIncidKKCondLogitOneLik uses (point fit, beta_T-fixed null refits and
+		# weighted bootstrap refits), honouring optimization_alg; was stats::glm.fit.
+		reservoir_logit_uses_native_solver = function() TRUE,
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
 		# scores. Its likelihood is InferenceIncidKKCondLogitOneLik's (discordant-pair conditional logit plus reservoir
 		# logistic rows, shared coefficients), so its null scores are that class's (kk_clogit_rand_score_residuals(),

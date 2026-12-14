@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-12.
+Last updated 2026-12-13.
 
 ## Summary
 
@@ -92,6 +92,7 @@ Last updated 2026-12-12.
 | [DECISION-v1.1.0-TODO-300c](#DECISION-v1.1.0-TODO-300c) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) do nothing: no `type` on the old method; the verb refuses, Phase 4 removes the old method | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300b](#DECISION-v1.1.0-TODO-300b) | [v1.1.0-TODO-300](release_v1_1_0.md) | (b) no R fallback for the KK CLMM per-unit scores; C++ only, lands with the owner's build before the push | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300a](#DECISION-v1.1.0-TODO-300a) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) keep both reason-name sets: KK CLMM keeps its `kk_clmm_*` names, other classes use the generic `rand_score_*` names | 2026-12-06 |
+| [DECISION-v1.1.0-TODO-299ap](#DECISION-v1.1.0-TODO-299ap) | [v1.1.0-TODO-299](release_v1_1_0.md) | studentized wins over score as the default randomization statistic on the weak-null classes once it exists (289b over 300w there); score stays the default elsewhere | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-299an](#DECISION-v1.1.0-TODO-299an) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a): close the Python mirror (unified API plan TODO-11) as not applicable until Python has inference objects | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-299ao](#DECISION-v1.1.0-TODO-299ao) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) calibration `rand_score` uses its own draws (299ag seed rule); runner comment and test updated | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-299am](#DECISION-v1.1.0-TODO-299am) | [v1.1.0-TODO-299](release_v1_1_0.md) | (d) architecture fix: new `asymptotic_inference` capability for `edi_asymp()`; `wald` means a Wald SE exists; Newcombe `supports("wald")` FALSE, jackknife-Wald kept | 2026-12-11 |
@@ -213,6 +214,9 @@ Last updated 2026-12-12.
 | [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c) | [v1.1.0-TODO-5](release_v1_1_0.md) | Closed by 5h (d): the named param-bootstrap / jackknife methods are removed; tuning moves into specs | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | (b) `compute_estimate()` follows the current `estimate_type` (constructor or setter) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | revised 2026-12-03 to (a′): stateful `set_estimate_type()` / `get_estimate_type()` read by the resampling hooks, plus an optional `estimate_type` constructor argument on the `Inference` root (was (b) stateless dispatcher, 2026-12-02) | 2026-12-03 |
+| [DECISION-v1.1.0-TODO-3c](#DECISION-v1.1.0-TODO-3c) | [v1.1.0-TODO-3](release_v1_1_0.md) | first `SolverDiagnostics` adopters: KK cond-adj-cat logit, KK cond-logit OneLik and stereotype logit | 2026-12-13 |
+| [DECISION-v1.1.0-TODO-3b](#DECISION-v1.1.0-TODO-3b) | [v1.1.0-TODO-3](release_v1_1_0.md) | `get_last_fit_diagnostics()` public now, on the classes that compose `SolverDiagnostics` | 2026-12-13 |
+| [DECISION-v1.1.0-TODO-3a](#DECISION-v1.1.0-TODO-3a) | [v1.1.0-TODO-3](release_v1_1_0.md) | non-estimable reasons are `<family prefix>_<code>`, codes from one fixed list | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
 | [DECISION-v1.0.7-TODO-261](#DECISION-v1.0.7-TODO-261) | [v1.0.7-TODO-261](release_v1_0_7.md#todo-261) | document the lattice effect and retain the existing Wald defaults | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-259](#DECISION-v1.0.7-TODO-259) | [v1.0.7-TODO-259](release_v1_0_7.md#todo-259) | keep campaign triage and drop per-cell issue automation | 2026-12-12 |
@@ -2513,6 +2517,32 @@ checked for the same effect and treated the same way if it shows it.
 - **Why:** owner: "keep both". No further reason recorded.
 - **Rejected:** (b) move CLMM to the generic names and update the two tests.
 - **Raised:** 2026-12-06 by the TODO-1 agent (Claude).
+
+<a id="DECISION-v1.1.0-TODO-299ap"></a>
+### DECISION-v1.1.0-TODO-299ap: Once the studentized statistic exists, which default randomization statistic wins on the weak-null classes: score (300w) or studentized (289b)?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md) Phase 5 (`../new_feature_plans/v1_1_0/unified_procedure_api.md` §14,
+  fourth default flip: the studentized statistic default of v1.1.0-TODO-289, plan
+  `studentized_randomization_test_weak_null.md` TODO-8).
+- **Context:** [DECISION-v1.1.0-TODO-289b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-289b) (2026-12-01) makes
+  `"studentized"` the default for the weak-null ("Yes") classes once it exists;
+  [DECISION-v1.1.0-TODO-300w](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300w) (2026-12-11) made the score
+  statistic the default everywhere it runs. A class can have only one default. The studentized statistic is not built
+  yet (plan TODO-2 to TODO-7), so nothing changes today.
+- **Options:**
+  - (a) Studentized wins on the classes 289b names: where it applies, `statistic = "auto"` resolves to
+    `"studentized"`; score stays the default everywhere else it runs (300w).
+  - (b) Score wins: score stays the default; studentized stays opt-in; Phase 5's fourth flip is dropped.
+  - (c) File as pending and decide when the studentized statistic ships.
+- **Raised:** 2026-12-13 by Claude, starting Phase 5 (owner request "do phase 5 of the unified api").
+- **Ruling:** (a), 2026-12-13, owner (in the session's question: "Studentized wins (289b)").
+- **Why:** No reason recorded.
+- **Rejected:** (b) score wins; (c) defer.
+- **How it is applied:** when v1.1.0-TODO-289 ships the statistic (plan TODO-8),
+  `edi_unified_auto_randomization_statistic()` (`unified_api_family_randomization.R`) resolves `"auto"` to
+  `"studentized"` on the 289b classes before the score rule of 300w; the score rule keeps every other class.
+- **Revisit if:** the 300w power study shows the score statistic with more power than studentized on a weak-null
+  class.
 
 <a id="DECISION-v1.1.0-TODO-299an"></a>
 ### DECISION-v1.1.0-TODO-299an: What does the Python "mirror" of the unified procedure API mean while `edi_kernels` binds kernels only?
@@ -6131,6 +6161,55 @@ a spec object").
   ruling as given; [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) and
   [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c) were pending then (both since ruled).
 - **Revised 2026-12-04 (owner):** superseded by [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) (d): `estimate_type` becomes a per-call argument of the four verbs (default `"auto"`); the stored switch, its setter / getter and the constructor argument are removed in v1.1.0 (v1.1.0-TODO-299).
+
+<a id="DECISION-v1.1.0-TODO-3c"></a>
+### DECISION-v1.1.0-TODO-3c: Which classes adopt `SolverDiagnostics` first?
+
+- **TODO:** [v1.1.0-TODO-3](release_v1_1_0.md): **Diagnostics chain** (`optimizer_diagnostics_report.md → TODO-3`, the `SolverDiagnostics` component)
+- **Question:** Which inference classes compose the new component in its first step.
+- **Options on the table:** (a) the two KK conditional-logit classes that already shared the classifier
+  (`InferenceOrdinalKKCondAdjCatLogitRegr`, `InferenceIncidKKCondLogitOneLik`), stereotype logit keeping its class-local
+  guard for a later phase (Claude's recommendation); (b) those two plus `InferenceOrdinalStereotypeLogitRegr`, moving its
+  guard onto the shared classifier now.
+- **Ruling:** (b) all three, 2026-12-13, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (a) leaving stereotype on its class-local guard.
+- **Revisit if:** a stereotype result changes because of the move. The move is verdict-for-verdict: the stereotype policy
+  is checked against the former guard on perturbed real fits in
+  `R/package_tests/testthat_bulk/test-solver-diagnostics-classifier-and-component.R`.
+- **Raised:** 2026-12-13, by Claude (v1.1.0-TODO-3 session).
+
+<a id="DECISION-v1.1.0-TODO-3b"></a>
+### DECISION-v1.1.0-TODO-3b: Make `get_last_fit_diagnostics()` public now, or keep it private until the public diagnostics API?
+
+- **TODO:** [v1.1.0-TODO-3](release_v1_1_0.md): **Diagnostics chain** (`optimizer_diagnostics_report.md → TODO-3`, the `SolverDiagnostics` component)
+- **Question:** Whether the accessor for the recorded fit diagnostics is public in this step.
+- **Options on the table:** (a) private cache now, public method with `public_diagnostics_api_spec.md` TODO-11 once every
+  class has it (Claude's recommendation); (b) public now, on the classes that compose `SolverDiagnostics`.
+- **Ruling:** (b) public now on adopting classes, 2026-12-13, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (a) private until TODO-11.
+- **Consequence:** until the rollout covers every class, the method exists only on adopting classes; closed-form classes
+  (OLS, simple mean difference, ...) have no solver to report on.
+- **Raised:** 2026-12-13, by Claude (v1.1.0-TODO-3 session).
+
+<a id="DECISION-v1.1.0-TODO-3a"></a>
+### DECISION-v1.1.0-TODO-3a: What form do the standardized non-estimable reason strings take?
+
+- **TODO:** [v1.1.0-TODO-3](release_v1_1_0.md): **Diagnostics chain** (`optimizer_diagnostics_report.md → TODO-3`, the `SolverDiagnostics` component)
+- **Question:** `optimizer_diagnostics_report.md → TODO-3` asks for standardized reason strings in place of free-form
+  per-family ones.
+- **Options on the table:** (a) `<family prefix>_<code>`, the code from one fixed list (`EDI_SOLVER_DIAGNOSTIC_CODES` in
+  `R/EDI/R/inference_solver_diagnostics.R`), e.g. `kk_clogit_combined_information_ill_conditioned`; existing KK
+  conditional-logit strings already had this form (Claude's recommendation); (b) one family-free string per category
+  (`solver_near_singular_information`).
+- **Ruling:** (a) family prefix plus fixed code, 2026-12-13, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (b) family-free strings, which would change reasons that tests and result CSVs check.
+- **Consequence:** two reasons changed: the ordinal conditional-logit driver now names the code
+  (`ordinal_cond_clogit_<code>`, was always `ordinal_cond_clogit_fit_unavailable`), and a rejected stereotype fit is
+  `stereotype_logit_<code>` (was the generic `model_fit_unavailable`).
+- **Raised:** 2026-12-13, by Claude (v1.1.0-TODO-3 session).
 
 <a id="DECISION-v1.1.0-TODO-1a"></a>
 ### DECISION-v1.1.0-TODO-1a: Cox-family randomization CI on the wrong scale: refuse it, or fix it?

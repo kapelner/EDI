@@ -208,7 +208,6 @@ edi_register_unified_family("bootstrap",
 				bayesian = if (identical(verb, "se")) "bootstrap:bayesian:draws" else if (ci) "bootstrap:bayesian:ci" else "bootstrap:bayesian:pval",
 				m_out_of_n = if (ci) "bootstrap:m_out_of_n:ci" else "bootstrap:m_out_of_n:pval")
 			md = function(arg) ctx$method_default(method, arg)
-			if (is_auto(a$B)) a$B = as.integer(md("B") %||% 501L)
 			if (is_auto(a$resample)) a$resample = EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default
 			if (is_auto(a$m)) a$m = "floor(n_units^0.7)"
 			if (identical(verb, "se")) {
@@ -226,6 +225,8 @@ edi_register_unified_family("bootstrap",
 					m_out_of_n = md("type") %||% ctx$sch$type$m_out_of_n_by_verb[[verb]])
 			}
 			if (is_auto(a$se)) a$se = if (a$type %in% EDI_UNIFIED_STUDENTIZED_TYPES) "class_default" else "not_applicable"
+			# DECISION-v1.1.0-TODO-299g: 25 draws per tail of an interval (50 for BCa / studentized types), else 999
+			if (is_auto(a$B)) a$B = edi_default_bootstrap_B(verb, a$type, ctx$call$alpha)
 			list(args = a, seed_needed = TRUE, method = method)
 		},
 		value_predicates = list(list(arg = "resample", values = setdiff(EDI_UNIFIED_RESAMPLE_VALUES, EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default),
@@ -253,7 +254,8 @@ edi_register_unified_family("bootstrap",
 		old_args = function(ctx) {
 			a = ctx$a; add = ctx$add; ex = ctx$ex; verb = ctx$verb
 			x = c(ctx$scalar, ctx$ctrl)
-			x = add(x, "B", a$B, ex("B"))
+			# DECISION-v1.1.0-TODO-299g: the resolved B always (its "auto" is no longer the old method's default)
+			x = add(x, "B", a$B, is.numeric(a$B))
 			if (!identical(verb, "se")) x = add(x, "type", a$type, ex("type"))
 			if (identical(ctx$mode, "m_out_of_n")) {
 				x = add(x, "m", a$m, ex("m") && is.numeric(a$m))
@@ -346,9 +348,10 @@ edi_register_unified_family("subsampling",
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; verb = ctx$verb
 			method = if (identical(verb, "ci")) "subsampling:ci" else "subsampling:pval"
-			if (is_auto(a$B)) a$B = as.integer(ctx$method_default(method, "B") %||% 501L)
 			if (is_auto(a$b)) a$b = "floor(n_units^0.7)"
 			if (is_auto(a$type)) a$type = ctx$method_default(method, "type") %||% ctx$sch$type$by_verb[[verb]]
+			# DECISION-v1.1.0-TODO-299g
+			if (is_auto(a$B)) a$B = edi_default_bootstrap_B(verb, a$type, ctx$call$alpha)
 			if (is_auto(a$resample)) a$resample = EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default
 			list(args = a, seed_needed = TRUE, method = method)
 		},
@@ -360,7 +363,7 @@ edi_register_unified_family("subsampling",
 		old_args = function(ctx) {
 			a = ctx$a; add = ctx$add; ex = ctx$ex
 			x = c(ctx$scalar, ctx$ctrl)
-			x = add(x, "B", a$B, ex("B")); x = add(x, "b", a$b, ex("b") && is.numeric(a$b))
+			x = add(x, "B", a$B, is.numeric(a$B)); x = add(x, "b", a$b, ex("b") && is.numeric(a$b))
 			x = add(x, "type", a$type, ex("type")); x = add(x, "scaling", a$scaling, !identical(a$scaling, "sqrt_n"))
 			edi_unified_bootstrap_scheme_args(ctx, x, "subsampling")
 		},

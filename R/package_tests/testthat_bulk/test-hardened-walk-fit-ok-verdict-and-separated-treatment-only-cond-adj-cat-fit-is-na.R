@@ -86,7 +86,9 @@ test_that("a quasi-separated treatment-only conditional-logit fit is NA with a r
 		inf <- InferenceOrdinalKKCondAdjCatLogitRegr$new(des, verbose = FALSE, model_formula = f)
 		expect_true(is.na(suppressWarnings(inf$compute_estimate())), info = lbl)
 		priv <- inf$.__enclos_env__$private
-		expect_equal(priv$cached_values$nonestimable_reason, "ordinal_cond_clogit_fit_unavailable", info = lbl)
+		# DECISION-v1.1.0-TODO-3a: the reason names the classifier code (was "..._fit_unavailable").
+		expect_equal(priv$cached_values$nonestimable_reason, "ordinal_cond_clogit_extreme_treatment_coefficient", info = lbl)
+		expect_identical(inf$get_last_fit_diagnostics()$fit$diagnostic_category, "separation", info = lbl)
 		expect_true(all(is.na(suppressWarnings(inf$compute_ci(alpha = 0.05, procedure = edi_wald())))), info = lbl)
 	}
 	# The underlying clogit fit on the treatment column alone is the diverged one.

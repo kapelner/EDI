@@ -374,102 +374,68 @@ OrdinalStereotypeLikelihoodSource = list(
 		# chi-square of w by y). stereotype_null_rand_scores_cpp(); see ordinal_rand_score_stereotype().
 		rand_score_residuals = function() ordinal_rand_score_cached(private, "stereotype",
 			function() ordinal_rand_score_stereotype(private)),
-		# Temporary class-local guard. Remove this when the centralized fit
-		# diagnostics/acceptance policy in public_diagnostics_api_spec.md lands.
+		# The weighted ordinal surrogate reports no convergence or information, so only the
+		# |beta_T| <= 10 ceiling applies to it. The full fits use stereotype_classify_fit() below.
 		stereotype_treatment_estimate_is_usable = function(beta){
 			beta = suppressWarnings(as.numeric(beta)[1L])
 			is.finite(beta) && abs(beta) <= 10
 		},
 		stereotype_fit_is_usable = function(fit, require_standard_error = FALSE, check_treatment = TRUE, fixed_idx = NULL, require_information_pd = TRUE){
-			if (is.null(fit) || !isTRUE(fit$converged)) return(FALSE)
-			if (check_treatment) {
-				beta = suppressWarnings(as.numeric(fit$b)[1L])
-				if (!is.finite(beta) || abs(beta) > 10) return(FALSE)
-			}
-
-			information = fit$fisher_information
-			if (!is.null(information)) {
-				information = suppressWarnings(as.matrix(information))
-				if (nrow(information) < 1L || nrow(information) != ncol(information) || any(!is.finite(information))) {
-					return(FALSE)
-				}
-				information = (information + t(information)) / 2
-
-				# require_information_pd = FALSE: this fit is only ever going to
-				# supply a neg_loglik value (a parametric-bootstrap LR replicate's
-				# full/unconstrained refit -- see simulate_under_lik_null() below),
-				# never a variance/SE. The stereotype model's gamma (loading)
-				# parameters are a textbook Davies-type non-regular case: they are
-				# NOT identified when the treatment coefficient beta is at/near
-				# zero -- exactly the neighborhood every null-simulated bootstrap
-				# replicate's true DGP sits in, so the Fisher information is
-				# expected to be near-singular in the gamma directions on this
-				# refit, not a sign of a broken fit. neg_loglik itself doesn't
-				# depend on the information matrix being invertible, so skip the
-				# PD/conditioning gate entirely for this use; convergence,
-				# coefficient-finiteness, and information-finiteness (checked
-				# above) remain the real usability signals here.
-				if (require_information_pd) {
-					# A delta-constrained null fit (fixed_idx = the held-fixed
-					# treatment coefficient) can leave other parameters structurally
-					# unidentified too -- e.g. a stereotype loading whose only
-					# nonzero information entries are cross-terms with the now-fixed
-					# treatment column, so its row collapses to all-zero once that
-					# column is excluded. Cascade the exclusion until no further
-					# all-zero rows remain, then check PD/conditioning only over the
-					# parameters genuinely identified at this fit (see
-					# InferenceIncidKKCondLogitOneLik's assess_combined_fit() for the
-					# same pattern).
-					free_idx = seq_len(nrow(information))
-					if (!is.null(fixed_idx)) {
-						fixed_idx_int = suppressWarnings(as.integer(fixed_idx))
-						fixed_idx_int = fixed_idx_int[is.finite(fixed_idx_int) & fixed_idx_int >= 1L & fixed_idx_int <= nrow(information)]
-						free_idx = setdiff(free_idx, fixed_idx_int)
-						repeat {
-							if (length(free_idx) < 1L) break
-							sub = information[free_idx, free_idx, drop = FALSE]
-							row_max = apply(abs(sub), 1L, max)
-							zero_local = which(row_max <= 1e-8)
-							if (length(zero_local) == 0L) break
-							free_idx = free_idx[-zero_local]
-						}
-					}
-					if (length(free_idx) < 1L) return(FALSE)
-					information_free = information[free_idx, free_idx, drop = FALSE]
-					if (is.null(fixed_idx)) {
-						# Unconstrained fit: a saturated loading is a boundary MLE, not a
-						# failed fit -- check the information with its flat loading
-						# directions held at the boundary (TODO-176). Owner ruling
-						# 2026-10-31: a treatment-only fit (`~ 1`, or every covariate
-						# dropped) at the boundary is reported non-estimable instead: its
-						# 2 x K table is nearly saturated and the Wald SE is ~25% too
-						# small there (null size 9.3% at n = 200).
+			isTRUE(private$stereotype_classify_fit(fit, require_standard_error = require_standard_error,
+				check_treatment = check_treatment, fixed_idx = fixed_idx,
+				require_information_pd = require_information_pd)$usable)
+		},
+		# optimizer_diagnostics_report.md TODO-3 (v1.1.0-TODO-3): the stereotype acceptance rule as an
+		# edi_classify_fit() policy, verdict for verdict the former class-local guard:
+		# - converged required; no iteration-cap or gradient check (the kernel can report
+		#   converged = FALSE exactly at an optimum, handled where the fits are made);
+		# - the treatment coefficient b[1] finite with |b[1]| <= 10 (unless check_treatment = FALSE);
+		# - fisher_information only, and optional: absent, the information checks are skipped;
+		#   present, it must be square and finite (its dimension is the parameter count, not length(b));
+		# - require_information_pd = FALSE: this fit is only ever going to
+		#   supply a neg_loglik value (a parametric-bootstrap LR replicate's
+		#   full/unconstrained refit -- see simulate_under_lik_null() below),
+		#   never a variance/SE. The stereotype model's gamma (loading)
+		#   parameters are a textbook Davies-type non-regular case: they are
+		#   NOT identified when the treatment coefficient beta is at/near
+		#   zero -- exactly the neighborhood every null-simulated bootstrap
+		#   replicate's true DGP sits in, so the Fisher information is
+		#   expected to be near-singular in the gamma directions on this
+		#   refit, not a sign of a broken fit;
+		# - unconstrained fit: a saturated loading is a boundary MLE, not a
+		#   failed fit -- check the information with its flat loading
+		#   directions held at the boundary (TODO-176). Owner ruling
+		#   2026-10-31: a treatment-only fit (`~ 1`, or every covariate
+		#   dropped) at the boundary is reported non-estimable instead: its
+		#   2 x K table is nearly saturated and the Wald SE is ~25% too
+		#   small there (null size 9.3% at n = 200);
+		# - conditioning on the correlation scaling (dependence between directions, not units);
+		# - the SE from ssq_b_j (else ssq_b_1) only, never derived from the information.
+		stereotype_classify_fit = function(fit, require_standard_error = FALSE, check_treatment = TRUE, fixed_idx = NULL, require_information_pd = TRUE){
+			edi_classify_fit(fit, j_treat = 1L,
+				policy = edi_fit_usability_policy(
+					max_abs_treatment_coef = 10,
+					require_iteration_cap_clear = FALSE,
+					require_finite_gradient = FALSE,
+					check_all_coefficients = FALSE,
+					information_required = FALSE,
+					check_information_dimension = FALSE,
+					conditioning = "correlation",
+					reduce_information = function(information, mod){
+						n_b = length(mod$b)
 						reduced = .stereotype_boundary_reduced_information(
-							information, .stereotype_n_alpha(information, length(fit$b)), length(fit$b))
-						if (reduced$n_flat > 0L) {
-							if (length(fit$b) < 2L) return(FALSE)
-							information_free = reduced$information
-						}
-					}
-					# Conditioning should measure dependence between directions, not their units.
-					information_diagonal = diag(information_free)
-					if (any(information_diagonal <= 0)) return(FALSE)
-					information_scale = sqrt(information_diagonal)
-					information_cor = t(information_free / information_scale) / information_scale
-					if (any(!is.finite(information_cor))) return(FALSE)
-					is_positive_definite = !is.null(tryCatch(chol(information_cor), error = function(e) NULL))
-					reciprocal_condition = tryCatch(rcond(information_cor), error = function(e) NA_real_)
-					if (!is_positive_definite || !is.finite(reciprocal_condition) || reciprocal_condition <= sqrt(.Machine$double.eps)) {
-						return(FALSE)
-					}
-				}
-			}
-
-			if (require_standard_error) {
-				ssq = suppressWarnings(as.numeric(fit$ssq_b_j %||% fit$ssq_b_1)[1L])
-				if (!is.finite(ssq) || ssq <= 0) return(FALSE)
-			}
-			TRUE
+							information, .stereotype_n_alpha(information, n_b), n_b)
+						if (reduced$n_flat == 0L) return(information)
+						if (n_b < 2L) return("loading_boundary_treatment_only")
+						reduced$information
+					},
+					information_fields = "fisher_information",
+					variance_fields = c("ssq_b_j", "ssq_b_1"),
+					variance_from_information = FALSE
+				),
+				require_variance = require_standard_error, check_treatment = check_treatment,
+				fixed_idx = fixed_idx, require_information_pd = require_information_pd,
+				optimizer = "stereotype_logit_multistart")
 		},
 		# The observed randomization statistic is the class's own estimate: the
 		# workers compute every draw with compute_estimate() (full generate_mod(),
@@ -579,8 +545,14 @@ OrdinalStereotypeLikelihoodSource = list(
 			# stereotype_fit_is_usable() guard has already flagged as unusable
 			# (the |beta| <= 10 divergence ceiling, an unfinished info matrix,
 			# etc.) is never silently accepted as the point estimate.
-			if (!is.null(attempt[["fit"]]) && !private$stereotype_fit_is_usable(attempt[["fit"]], require_standard_error = !estimate_only)) {
+			# optimizer_diagnostics_report.md TODO-3: classify the fit the walk settled on, record it for
+			# get_last_fit_diagnostics(), and name a rejection "stereotype_logit_<code>"
+			# (DECISION-v1.1.0-TODO-3a; it was the generic "model_fit_unavailable").
+			classification = private$stereotype_classify_fit(attempt[["fit"]], require_standard_error = !estimate_only)
+			private$solver_diagnostics_record(classification)
+			if (!isTRUE(classification$usable)) {
 				attempt["fit"] = list(NULL)
+				private$cached_values$generate_mod_nonestimable_reason = private$solver_nonestimable_reason("stereotype_logit", classification)
 			}
 			if (!is.null(attempt[["fit"]])){
 				# No "params" warm start is written: nothing in this class reads one
@@ -961,7 +933,8 @@ InferenceOrdinalStereotypeLogitRegr = define_inference_class(
 		"BayesianBootstrap",
 		"Jackknife",
 		"ParametricLikelihoodBootstrap",
-		"OrdinalStereotypeLikelihood"
+		"OrdinalStereotypeLikelihood",
+		"SolverDiagnostics"
 	),
 	metadata = list(likelihood_tier = "full", response_types = "ordinal"),
 	overrides = ordinal_likelihood_leaf_overrides(

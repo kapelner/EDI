@@ -5604,12 +5604,12 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   of untracked file that can end up bundled into a source tarball
 		#'   (\code{R CMD build}) or committed by accident. Pass an explicit path
 		#'   (e.g. the current directory, or a temp directory) to write elsewhere.
-		#' @param r \code{NULL} (default: each procedure's own default, 501 today) or a
+		#' @param r \code{NULL} (default: each procedure's own default, 999 for a p-value and 1999 for an interval, or an exact enumeration on a small listable design; see \code{edi_randomization()}) or a
 		#'   positive integer: the number of draws for every randomization
 		#'   procedure in the run whose spec leaves it \code{"auto"} -- the
 		#'   randomization test and CI (\code{edi_randomization(r = )}) and the
 		#'   randomization-bootstrap test and CI (\code{edi_rand_bootstrap(B = )}).
-		#' @param B \code{NULL} (default: each method's own default -- 501 for the
+		#' @param B \code{NULL} (default: each method's own default -- 999, or 25 draws per interval tail, for the
 		#'   nonparametric and Bayesian bootstrap, 199 for the parametric
 		#'   bootstrap) or a positive integer: the number of replicates for every
 		#'   bootstrap procedure in the run whose spec leaves \code{B = "auto"} --

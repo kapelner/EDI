@@ -12,6 +12,7 @@ test_that("robust regression MAD scale selects odd and even medians", {
 			X,
 			y,
 			warm_start_beta = beta,
+			method = "M",   # the MAD is the "M" scale; "MM" uses the S scale
 			maxit = 0L,
 			estimate_only = TRUE
 		)

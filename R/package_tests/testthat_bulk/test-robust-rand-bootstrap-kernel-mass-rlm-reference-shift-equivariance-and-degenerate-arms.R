@@ -91,14 +91,15 @@ test_that("resamples with fewer than two treated or two control rows return NA",
 	expect_true(is.na(out[1])); expect_true(is.na(out[2])); expect_true(all(is.finite(out[-(1:2)])))
 })
 
-test_that("investigation: kernel M is Huber IRLS with the MAD scale re-estimated every iteration (= MASS::rlm); kernel MM is bisquare IRLS from the OLS start with the OLS-residual MAD held fixed", {
+test_that("investigation: kernel M is Huber IRLS with the MAD scale re-estimated every iteration (= MASS::rlm); kernel MM is rlm's MM (S-estimate start and scale, then bisquare IRLS)", {
 	i <- i_mat[, 1]; w <- w_mat[, 1]; X <- cbind(1, w, Xc[i, ]); y <- y0[i]
-	b_ols <- qr.solve(X, y); s0 <- median(abs(y - X %*% b_ols)) / 0.6745
-	irls <- function(wfun, it = 1000) { b <- b_ols; for (k in seq_len(it)) { u <- abs(as.numeric(y - X %*% b)) / s0; wt <- wfun(u)
-		b <- solve(crossprod(X, X * wt), crossprod(X, y * wt)) }; as.numeric(b) }
+	b_ols <- qr.solve(X, y)
+	# MM used to be bisquare IRLS from the OLS start with the OLS-residual MAD held fixed (not high-breakdown);
+	# it is now the MM-estimator, with the S scale (rlm's $s), agreeing with rlm up to lqs's random search.
 	kMM <- fast1(X, y, method = "MM", tol = 1e-12, maxit = 1000L)
-	expect_equal(kMM$scale, s0, tolerance = 1e-12)
-	expect_equal(as.numeric(kMM$coefficients), irls(function(u) ifelse(u <= 4.685, (1 - (u / 4.685)^2)^2, 0)), tolerance = 1e-6)
+	refMM <- MASS::rlm(X, y, method = "MM", maxit = 1000, acc = 1e-12)
+	expect_equal(kMM$scale, refMM$s, tolerance = 1e-4)
+	expect_equal(as.numeric(kMM$coefficients), unname(coef(refMM)), tolerance = 1e-4)
 	# Re-estimated-scale Huber IRLS reference; it reproduces rlm, and kernel M reproduces it (v1.0.6-TODO-15).
 	b <- b_ols; for (k in 1:1000) { r <- as.numeric(y - X %*% b); sc <- median(abs(r)) / 0.6745; u <- abs(r) / sc; wt <- ifelse(u <= 1.345, 1, 1.345 / u)
 		b <- solve(crossprod(X, X * wt), crossprod(X, y * wt)) }

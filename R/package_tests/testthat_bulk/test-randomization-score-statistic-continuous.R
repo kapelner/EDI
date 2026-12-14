@@ -75,20 +75,13 @@ huber_psi <- function(u, c = 1.345) pmax(-c, pmin(c, u))
 huber_rho <- function(u, c = 1.345) ifelse(abs(u) <= c, u^2 / 2, c * abs(u) - c^2 / 2)
 bisq_psi <- function(u, c = 4.685) ifelse(abs(u) <= c, u * (1 - (u / c)^2)^2, 0)
 bisq_rho <- function(u, c = 4.685) ifelse(abs(u) <= c, c^2 / 6 * (1 - (1 - (u / c)^2)^3), c^2 / 6)
-mad0 <- function(e) median(abs(e)) / 0.6745
-# "MM" as the kernel runs it: least-squares start, scale fixed at the start's MAD, bisquare IRLS.
-mm_reference <- function(X, y, maxit = 50L, tol = 1e-7) {
-	b <- qr.coef(qr(X), y); s <- mad0(y - X %*% b)
-	for (it in seq_len(maxit)) {
-		u <- drop(y - X %*% b) / s
-		wt <- ifelse(abs(u) <= 4.685, (1 - (u / 4.685)^2)^2, 0)
-		b_new <- qr.coef(qr(X * sqrt(wt)), y * sqrt(wt))
-		done <- sqrt(sum((b_new - b)^2)) / (sqrt(sum(b_new^2)) + 1e-10) < tol
-		b <- b_new
-		if (done) break
-	}
-	e <- drop(y - X %*% b)
-	list(e = e, s = s, r = unname(bisq_psi(e / s)))
+# "MM" is MASS::rlm's MM-estimator (S-estimate start and scale, then bisquare IRLS at 4.685 with that scale fixed).
+# The kernel's fast-S search and MASS::lqs draw their elemental sets differently, so they agree up to that
+# search (about 1e-6 relative here), not to rounding.
+mm_reference <- function(X, y) {
+	ref <- MASS::rlm(X, y, method = "MM", maxit = 200, acc = 1e-10)
+	e <- unname(drop(y - X %*% coef(ref)))
+	list(e = e, s = ref$s, r = unname(bisq_psi(e / ref$s)))
 }
 
 model_classes <- c("InferenceContinOLS", "InferenceContinLin", "InferenceContinRobustRegr", "InferenceContinQuantileRegr")
@@ -141,7 +134,7 @@ test_that("Lin: the null fit drops the w x Xc interactions, so the scores do not
 	expect_gt(max(abs(stats::lm.fit(keep_int, p$y)$residuals - r)), 1e-6)
 })
 
-test_that("robust regression: psi(e / s) at the null fit against MASS::rlm (M) and an R IRLS (MM); numeric derivative", {
+test_that("robust regression: psi(e / s) at the null fit against MASS::rlm (M and MM); numeric derivative", {
 	skip_without_score_exports()
 	skip_if_not_installed("MASS")
 	des <- cont_bernoulli(3, effect = 0.4, errors = "t3")
@@ -159,7 +152,8 @@ test_that("robust regression: psi(e / s) at the null fit against MASS::rlm (M) a
 			rho <- huber_rho
 		} else {
 			ref <- mm_reference(X0, p$y)
-			expect_equal(r, ref$r, tolerance = 1e-5, info = method)
+			# lqs stops its S refinement at a relative scale change of 1e-5, so the scores agree to ~1e-5, not 1e-8.
+			expect_equal(r, ref$r, tolerance = 1e-4, info = method)
 			rho <- bisq_rho
 		}
 		# The null fit solves its estimating equations: X_null' psi = 0.

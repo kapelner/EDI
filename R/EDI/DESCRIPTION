@@ -87,6 +87,7 @@ Suggests:
     RcppXPtrUtils,
     Rfit,
     rmarkdown,
+    roxygen2,
     testthat,
     VGAM,
     ompr,
@@ -142,6 +143,7 @@ Collate:
     'EDI.R'
     'helper_glm_fit.R'
     'globals.R'
+    'inference_solver_diagnostics.R'
     'comprehensive_slow_paths.R'
     'helper_additional_asserts.R'
     'contracts_mixins.R'
@@ -319,6 +321,7 @@ Collate:
     'unified_api_registry.R'
     'unified_api_result.R'
     'unified_api_verbs.R'
+    'unified_api_draw_defaults.R'
     'unified_api_family_wald_asymp.R'
     'unified_api_family_bootstrap.R'
     'unified_api_family_randomization.R'

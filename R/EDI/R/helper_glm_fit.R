@@ -888,20 +888,35 @@ fast_logistic_regression = function(X, y, optimization_alg = "lbfgs", warm_start
 #' fast_logistic_regression_with_var(X, y)
 #' @export
 fast_logistic_regression_with_var = function(X, y, j = 2, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL){
+	fit = fast_logistic_regression_with_var_fit(X, y, j = j, optimization_alg = optimization_alg,
+		warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)
+	list(b = fit$b, ssq_b_j = fit$ssq_b_j, ssq_b_2 = fit$ssq_b_2)
+}
+
+# fast_logistic_regression_with_var()'s fit, returning the kernel's whole result list (converged,
+# hit_iteration_cap, gradient_norm, fisher_information, ...) instead of only b and the two
+# variances, so callers can classify the fit with edi_assess_fit_usability()
+# (optimizer_diagnostics_report.md TODO-2). b is the kept columns' coefficients: separated
+# covariates (columns >= 3) may have been dropped, so length(b) can be less than ncol(X).
+#' @keywords internal
+#' @noRd
+fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL){
 	optimization_alg = .normalize_optimizer_algorithm(optimization_alg, allow_irls = TRUE, default = "lbfgs")
 	# Coefficients beyond EDI_SEPARATION_THRESHOLD indicate complete/quasi-complete
 	# separation: the MLE does not exist and the IWLS optimizer has diverged to a large
 	# but finite value (which passes is.finite() checks and would silently corrupt CIs).
 
-	# Attempt a single fit on matrix X; always returns a list with (b, ssq_b_j, ssq_b_2, converged).
+	# Attempt a single fit on matrix X; always returns list(fit = the kernel's result, converged).
 	# 'converged' is FALSE when separation is detected so the caller can retry with fewer covariates.
 	try_fit = function(X){
 		tryCatch({
 			mod = fast_logistic_regression_with_var_cpp(X, as.numeric(y), j = j, optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)
 			b = as.vector(mod$b)
-			list(b = b, ssq_b_j = mod$ssq_b_j, ssq_b_2 = mod$ssq_b_2, converged = (is.null(mod$converged) || isTRUE(mod$converged)) && !is_separated_coefficient_magnitude(b))
+			usable = (is.null(mod$converged) || isTRUE(mod$converged)) && !is_separated_coefficient_magnitude(b)
+			mod$b = b
+			list(fit = mod, converged = usable)
 		}, error = function(e) {
-			list(b = rep(NA_real_, ncol(X)), ssq_b_j = NA_real_, ssq_b_2 = NA_real_, converged = FALSE)
+			list(fit = list(b = rep(NA_real_, ncol(X)), ssq_b_j = NA_real_, ssq_b_2 = NA_real_), converged = FALSE)
 		})
 	}
 
@@ -910,12 +925,12 @@ fast_logistic_regression_with_var = function(X, y, j = 2, optimization_alg = "lb
 	X_curr = X
 	repeat {
 	fit = try_fit(X_curr)
-	if (fit$converged) return(list(b = fit$b, ssq_b_j = fit$ssq_b_j, ssq_b_2 = fit$ssq_b_2))
+	if (fit$converged) return(fit$fit)
 	if (ncol(X_curr) <= 2){
 		stop("complete separation detected: logistic regression coefficients diverged (MLE does not exist)")
 	}
 	covariate_cols = 3:ncol(X_curr)
-	coef_mags = abs(fit$b[covariate_cols])
+	coef_mags = abs(fit$fit$b[covariate_cols])
 	worst_idx = if (all(is.na(coef_mags))) length(covariate_cols) else which.max(coef_mags)
 	X_curr = X_curr[, -covariate_cols[worst_idx], drop = FALSE]
 	}
@@ -1988,7 +2003,7 @@ clogit_helper = function(y_m, X_m, w_m, strata_m){
 	X_full = if (p > 0L) cbind(res$t_diffs, res$X_diffs) else matrix(res$t_diffs, ncol = 1L)
 
 	tryCatch(
-		fast_logistic_regression_with_var(X_full, res$y_01, j = 1L),
+		fast_logistic_regression_with_var_fit(X_full, res$y_01, j = 1L),
 		error = function(e) NULL
 	)
 }

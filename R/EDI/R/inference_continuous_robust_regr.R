@@ -12,9 +12,16 @@
 #'
 #' @details
 #' The \code{method} argument is passed through to either backend and may be
-#' either \code{"M"} (Huber's psi function) or \code{"MM"} (Tukey's bisquare
-#' weight, the default — higher breakdown point than \code{"M"} at some cost
-#' in asymptotic efficiency under normality). When \code{use_rcpp = TRUE}
+#' either \code{"M"} (Huber's psi function with a MAD scale) or \code{"MM"}
+#' (the default): Yohai's MM-estimator, an S-estimate with breakdown point 0.5
+#' followed by Tukey bisquare IRLS at 95\% normal efficiency with the S scale
+#' held fixed. \code{"M"} resists outlying responses but not outlying
+#' covariate rows (leverage points); \code{"MM"} resists both, for up to half
+#' the data. Both backends compute the same \code{"MM"} estimator; they draw
+#' the S-estimator's random starts differently (\code{MASS::lqs} from R's
+#' random number stream, the C++ backend from a fixed internal stream, so its
+#' result is reproducible), so they agree up to that search, not to rounding.
+#' When \code{use_rcpp = TRUE}
 #' (the default), coefficient standard errors come from the C++ backend's own
 #' M-estimator asymptotic variance (\code{ssq_b_j}); when \code{FALSE}, they
 #' come from the coefficient table returned by \code{summary.rlm()}. Either
@@ -45,15 +52,16 @@
 #' \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
 #' responses are refused.
 #' Here \eqn{r_i = \psi(e_i / \hat s)} with \eqn{e_i} the residuals and \eqn{\hat s}
-#' the MAD scale of the null M/MM fit (Huber \eqn{\psi} for \code{"M"}, bisquare for
-#' \code{"MM"}); the p-value is \code{NA} with a warning if that fit does not converge.
+#' the scale of the null fit (Huber \eqn{\psi} and the MAD scale for \code{"M"}; bisquare
+#' \eqn{\psi} and the S scale for \code{"MM"}); the p-value is \code{NA} with a warning if
+#' that fit does not converge.
 #'
 #' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
 #' inverts this test: the
 #' \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
 #' \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
 #' every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
-#' The scores are not linear in \eqn{\delta} (one M/MM fit, with its own MAD scale, per
+#' The scores are not linear in \eqn{\delta} (one M/MM fit, with its own scale, per
 #' \eqn{\delta}), so each bound is searched: outward from the estimate by doubling steps,
 #' then bisection to \code{pval_epsilon} times a standard-error guess, reporting the
 #' rejected end of the final bracket.
@@ -79,7 +87,8 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param method Robust estimation method, \code{"M"} (Huber) or \code{"MM"}
-		#'   (Tukey bisquare, higher breakdown point). Default \code{"MM"}.
+		#'   (S-estimate start and scale, then Tukey bisquare; breakdown point 0.5).
+		#'   Default \code{"MM"}.
 		#' @param use_rcpp Whether to use the \code{\link{fast_robust_regression_cpp}}
 		#'   C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
@@ -202,11 +211,12 @@ InferenceContinRobustRegr = define_inference_class(
 		use_rcpp = TRUE,
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: the class's M / "MM" regression of y on 1 + X (treatment
-		# column dropped; least-squares start, MAD scale, the kernel's default maxit 50 and tol 1e-7); the estimating
+		# column dropped; "M": least-squares start and MAD scale, "MM": fast-S start and S scale; the kernel's default
+		# maxit 50 and tol 1e-7); the estimating
 		# equation of beta_T is sum_i w_i psi(e_i / s) / s, so r_i = psi(e_i / s), s the null fit's scale (C++
 		# robust_null_unit_scores_cpp(); the same C++ fit whichever backend, use_rcpp, the class's own fit uses).
 		# NULL (null fit unavailable) when the null IRLS does not converge. Plan TODO-13: at delta != 0 one IRLS (and
-		# its own MAD scale) on y - delta w; the score CI searches delta (the scores are not linear in delta).
+		# its own scale) on y - delta w; the score CI searches delta (the scores are not linear in delta).
 		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
 			continuous_rand_score_robust(continuous_rand_score_null_design(private$build_design_matrix()), y,
 				method = private$rlm_method), delta),

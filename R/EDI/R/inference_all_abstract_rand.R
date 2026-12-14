@@ -1970,6 +1970,17 @@ InferenceRand = R6::R6Class("InferenceRand",
 			if (should_run_asserts()) {
 				assertCount(r, positive = TRUE)
 			}
+			# DECISION-v1.1.0-TODO-299g: an exact test uses every assignment of the design but the realized one
+			# (r = N - 1 resolved by edi_resolve_rand_enumeration()); the +1 counts the realized one, so p = b / N.
+			if (isTRUE(private$rand_call_enumeration)) {
+				perms = edi_rand_enumerated_permutations(private)
+				if (is.null(perms) || ncol(perms$w_mat) != as.integer(r)) {
+					stop("edi_randomization(enumeration = \"exact\"): the design's listed assignments (",
+						if (is.null(perms)) "none, or not containing the realized assignment" else ncol(perms$w_mat) + 1L,
+						") do not match r + 1 = ", as.integer(r) + 1L, ".", call. = FALSE)
+				}
+				return(perms)
+			}
 			design_sig = private$stable_signature(list(
 				class = class(private$des_obj),
 				n = private$n,

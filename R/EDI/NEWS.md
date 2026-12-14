@@ -300,6 +300,43 @@
 
 ## Changes that alter results
 
+* **More resampling draws by default, and exact randomization tests on small
+  designs** (DECISION-v1.1.0-TODO-299g, v1.1.0-TODO-299 Phase 5). With
+  `B = "auto"` / `r = "auto"`:
+  - `edi_bootstrap()` (ordinary, Bayesian, m-out-of-n) and `edi_subsampling()`:
+    999 draws for a p-value or a standard error; for an interval, enough for 25
+    draws in each tail, `B = 25 / (alpha / 2) - 1` (999 at `alpha = 0.05`), and
+    50 per tail for the BCa, studentized, bootstrap-t and symmetric
+    percentile-t types (1999). So an interval's `B` now follows its `alpha`
+    (4999 at `alpha = 0.01`).
+  - `edi_randomization()`: 999 draws for a p-value, 1999 for an interval.
+    `edi_rand_bootstrap()`: the same.
+  - `edi_param_bootstrap()` keeps 199 and the Monte Carlo Bartlett correction
+    its 99.
+  - The 1.0.x default was 501 everywhere else. Results move by Monte Carlo
+    error. Calls take about 2 to 4 times as long. Pass `B = 501` / `r = 501` to
+    get the 1.0.x draws back.
+  - New argument `edi_randomization(enumeration = "auto")`. The test uses
+    every assignment the design can make (`"exact"`, so the p-value is `b / N`
+    over all `N` assignments, with no Monte Carlo error) when four things hold:
+    the call gives no `r` and no `permutations`; the design's assignments are
+    equally likely and can be listed; there are at most as many as the Monte
+    Carlo `r` it replaces, or at most 10,000 when the statistic is cheap per
+    assignment; and, for an interval, there are enough to reject at `alpha`.
+    Designs that can be listed: `DesignFixediBCRD`, `DesignFixedBernoulli`
+    with `prob_T = 0.5`, `DesignFixedBlocking` and `DesignFixedCluster` with
+    a fixed number treated per block or overall, and `DesignFixedBinaryMatch`.
+    Cheap statistics: the score statistic, and the closed-form statistics of
+    the simple, OLS / Lin, risk-difference, Wald, ridit, sign, Jonckheere-
+    Terpstra, log-rank and Gehan-Wilcoxon classes. Otherwise it is
+    `"monte_carlo"`. In practice this means up to about 15 subjects under
+    complete randomization or 13 matched pairs. `procedure_used()` shows which
+    ran, and `r` there is then `N - 1`, the assignments other than the realized
+    one. `enumeration = "exact"` forces enumeration on a listable design with
+    at most 100,000 assignments and is refused elsewhere (reason
+    `randomization_enumeration_not_available`). `enumeration = "monte_carlo"`
+    keeps random draws.
+
 * **`InferenceIncidKKNewcombeRiskDiff` now uses real Newcombe intervals**
   (v1.1.0-TODO-303, DECISION-v1.0.7-TODO-64). The class's name promised
   Newcombe's Wilson-score intervals, but its two parts used Wald variances.

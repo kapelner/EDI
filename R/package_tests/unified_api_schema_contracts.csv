@@ -31,6 +31,7 @@
 "edi_rand_bootstrap","unified_schema","","edi_rand_bootstrap","se","""auto""","assertChoice","class_default;classical;HC0;HC1;HC2;HC3;HC4;HC5;HC4m;CR0a;CR0b;CR1;CR2a;CR2b;CR3;jackknife;bootstrap","","","","","","","FALSE","FALSE","EDI/R/unified_api_schema.R",NA,"unified_schema",FALSE
 "edi_randomization","unified_schema","","edi_randomization","r","""auto""","assertCount","","","","1","","","TRUE","FALSE","FALSE","EDI/R/unified_api_schema.R",NA,"unified_schema",FALSE
 "edi_randomization","unified_schema","","edi_randomization","type","""auto""","assertChoice","standard;Zhang","","","","","","","FALSE","FALSE","EDI/R/unified_api_schema.R",NA,"unified_schema",FALSE
+"edi_randomization","unified_schema","","edi_randomization","enumeration","""auto""","assertChoice","exact;monte_carlo","","","","","","","FALSE","FALSE","EDI/R/unified_api_schema.R",NA,"unified_schema",FALSE
 "edi_randomization","unified_schema","","edi_randomization","statistic","""auto""","assertChoice","estimate;score;studentized","","","","","","","FALSE","FALSE","EDI/R/unified_api_schema.R",NA,"unified_schema",FALSE
 "edi_randomization","unified_schema","","edi_randomization","permutations","NULL","assertClass","","","","","","","","TRUE","FALSE","EDI/R/unified_api_schema.R",NA,"unified_schema",FALSE
 "edi_randomization","unified_schema","","edi_randomization","seed","""auto""","assertCount","","","","1","","","FALSE","FALSE","FALSE","EDI/R/unified_api_schema.R",NA,"unified_schema",FALSE

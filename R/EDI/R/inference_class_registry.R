@@ -200,6 +200,28 @@ EDI_RAND_CI_CLASS_OVERRIDE_REFUSING_CLASSES = c(
 	"InferenceSurvivalRestrictedMeanDiff"
 )
 
+# DECISION-v1.1.0-TODO-299g cost guard (unified_procedure_api.md R6, v1.1.0-TODO-299 Phase 5): classes whose own
+# (refit) randomization statistic is closed form per assignment: a mean / rank / table statistic or a
+# least-squares fit, with no iterative refit. edi_randomization(enumeration = "auto") enumerates up to 10,000
+# assignments for these (and for the score statistic on any class); every other class enumerates only up to
+# the Monte Carlo r the enumeration replaces. GLM / GLMM / frailty / Cox / quantile / robust refits are not
+# listed (v1.1.0-TODO-302 / -304); neither is the studentized statistic (v1.1.0-TODO-289) until its
+# per-assignment SE is shown to be closed form.
+EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES = c(
+	"InferenceAllSimpleAverageDiff",
+	"InferenceAllSimpleMeanDiffPooledVar",
+	"InferenceAllSimpleWilcox",
+	"InferenceContinOLS",
+	"InferenceContinLin",
+	"InferenceIncidRiskDiff",
+	"InferenceIncidWald",
+	"InferenceOrdinalRidit",
+	"InferenceOrdinalPairedSignTest",
+	"InferenceOrdinalJonckheereTerpstraTest",
+	"InferenceSurvivalLogRank",
+	"InferenceSurvivalGehanWilcox"
+)
+
 # Returns a character reason when the generic randomization-CI inversion would
 # put its bounds on a different scale than `compute_estimate()` for this class
 # and response type, else NULL. `classes` is `class(self)`; `is_model_scale` is

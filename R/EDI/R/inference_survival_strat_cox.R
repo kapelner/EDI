@@ -129,8 +129,10 @@ StratifiedCoxPartialLikelihoodSource = list(
 #' (\code{compute_survival_strata_ids_cpp}) — no stratification variables are
 #' specified explicitly by the caller. If no suitable stratification covariates
 #' are found, the fit falls back to the corresponding standard (unstratified)
-#' Cox PH model. Fitting uses \code{survival::coxph.fit()}/\code{survival::coxph()}
-#' with \code{strata} passed through when applicable. This is a partial-likelihood
+#' Cox PH model. Fitting uses the package's native C++ (stratified) Cox
+#' partial-likelihood optimizer, with \code{survival::coxph.fit()}/\code{survival::coxph()}
+#' (\code{strata} passed through when applicable) as the fallback when the native
+#' fit fails or \code{use_rcpp = FALSE}. This is a partial-likelihood
 #' class (\code{likelihood_tier = "partial"}) supporting Wald, score, gradient,
 #' and likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 #' calibration. Randomization confidence intervals are not supported (the
@@ -215,13 +217,18 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#' @param des_obj A completed \code{Design} object with a survival response.
 		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   covariates from the design object are included. Use \code{~ 1} for univariate.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), enable internal Rcpp score/information helpers for likelihood inference.
-		#'   Cox optimization uses \pkg{survival::coxph.fit}.
-		#' @param optimization_alg Optimization algorithm: \code{"lbfgs"} (default) or \code{"newton_raphson"}.
+		#' @param use_rcpp Logical. If \code{TRUE} (default), fit with the internal C++ Cox
+		#'   partial-likelihood optimizer and enable its score/information helpers for likelihood
+		#'   inference; \pkg{survival}'s \code{coxph.fit()} is used only as a fallback when the
+		#'   native fit fails. If \code{FALSE}, fit with \pkg{survival}.
+		#' @param optimization_alg Optimizer for the native Cox partial-likelihood fits:
+		#'   \code{"newton_raphson"} or \code{"lbfgs"}. If \code{NULL} (default), it is chosen by
+		#'   the package's optimization dispatch policy, which selects \code{"newton_raphson"}
+		#'   for this class. The \pkg{survival} fallback fits ignore it.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = "lbfgs", verbose = FALSE, smart_cold_start_default = NULL) {
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL) {
 			if (should_run_asserts()) {
 				assertFlag(use_rcpp)
 			}
@@ -333,7 +340,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			if (!all(is.finite(y_sim)) || any(y_sim <= 0)) return(NULL)
 			strata_arg = if (stratified && !is.null(strata)) strata else NULL
 			full_res = tryCatch(
-				fast_stratified_coxph_regression_cpp(X_fit, y_sim, dead_sim, strata = as.integer(strata_arg %||% rep.int(1L, length(y_sim))), estimate_only = FALSE),
+				fast_stratified_coxph_regression_cpp(X_fit, y_sim, dead_sim, strata = as.integer(strata_arg %||% rep.int(1L, length(y_sim))), estimate_only = FALSE,
+					optimization_alg = private$optimization_alg),
 				error = function(e) NULL
 			)
 			if (is.null(full_res) || !isTRUE(full_res$converged) || !is.finite(full_res$coefficients[j])) {
@@ -495,7 +503,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					estimate_only = estimate_only,
 					warm_start_beta = private$get_fit_warm_start_for_length("params", ncol(inp$X)),
 					warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(inp$X)),
-					smart_cold_start = private$smart_cold_start_default %||% FALSE
+					smart_cold_start = private$smart_cold_start_default %||% FALSE,
+					optimization_alg = private$optimization_alg
 				),
 				error = function(e) NULL
 			)
@@ -521,7 +530,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					estimate_only = estimate_only,
 					warm_start_beta = private$get_fit_warm_start_for_length("params", ncol(inp$X)),
 					warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(inp$X)),
-					smart_cold_start = private$smart_cold_start_default %||% FALSE
+					smart_cold_start = private$smart_cold_start_default %||% FALSE,
+					optimization_alg = private$optimization_alg
 				),
 				error = function(e) NULL
 			)
@@ -729,7 +739,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					fast_stratified_coxph_regression_cpp(
 						X_t, y_t, d_t, strata = strata_t,
 						estimate_only = estimate_only,
-						optimization_alg = "newton_raphson"
+						optimization_alg = private$optimization_alg
 					),
 					error = function(e) NULL
 				)
@@ -753,7 +763,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					fast_coxph_regression_cpp(
 						X_treat, as.numeric(private$y), as.numeric(private$dead),
 						estimate_only = estimate_only,
-						optimization_alg = "newton_raphson"
+						optimization_alg = private$optimization_alg
 					),
 					error = function(e) NULL
 				)
@@ -926,7 +936,7 @@ strat_cox_fit_prebuilt = function(private, estimate_only, data, p_fit) {
 			warm_start_beta = private$get_fit_warm_start_for_length("params", p_fit),
 			warm_start_fisher_info = private$get_fit_warm_start_fisher(p_fit),
 			smart_cold_start = private$smart_cold_start_default %||% FALSE,
-			optimization_alg = "newton_raphson"
+			optimization_alg = private$optimization_alg
 		),
 		error = function(e) NULL
 	)

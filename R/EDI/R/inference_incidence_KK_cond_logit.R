@@ -271,74 +271,12 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		# no-op -- InferenceMixinKKPassThrough's own default body is
 		# identical.
 		cached_mod = NULL,
+		# The checks live in edi_assess_fit_usability() (inference_solver_diagnostics.R), shared with the ordinal
+		# conditional-logit fits (optimizer_diagnostics_report.md TODO-2).
 		assess_combined_fit = function(mod, j_treat, require_variance = FALSE, check_treatment = TRUE, fixed_idx = NULL){
-			fail = function(reason) list(usable = FALSE, reason = reason, variance = NA_real_)
-			if (is.null(mod)) return(fail("fit_unavailable"))
-			if (!isTRUE(mod$converged)) return(fail("not_converged"))
-			if (!identical(mod$hit_iteration_cap, FALSE)) return(fail("iteration_cap_reached"))
-			gradient_norm = suppressWarnings(as.numeric(mod$gradient_norm)[1L])
-			if (!is.finite(gradient_norm)) return(fail("gradient_norm_nonfinite"))
-
-			b = suppressWarnings(as.numeric(mod$b))
-			j_treat = suppressWarnings(as.integer(j_treat)[1L])
-			if (!is.finite(j_treat) || j_treat < 1L || j_treat > length(b) || any(!is.finite(b))) {
-				return(fail("coefficients_nonfinite"))
-			}
-			if (check_treatment && abs(b[j_treat]) > private$max_abs_reasonable_treatment_coef) {
-				return(fail("extreme_treatment_coefficient"))
-			}
-
-			information = mod$fisher_information %||% mod$XtWX %||% mod$information
-			information = tryCatch(as.matrix(information), error = function(e) NULL)
-			if (is.null(information) || nrow(information) < 1L ||
-					nrow(information) != ncol(information) || nrow(information) != length(b) ||
-					any(!is.finite(information))) {
-				return(fail("information_unavailable"))
-			}
-			information = (information + t(information)) / 2
-
-			# Parameters held fixed during optimization (a delta-constrained null
-			# fit, e.g. fit_null()'s fixed_idx = j_treat) are structurally
-			# unidentified in the returned information matrix -- excluding the
-			# fixed dimension(s) can in turn leave OTHER parameters unidentified
-			# too (e.g. a stereotype-model loading whose only nonzero information
-			# entries were cross-terms with the now-fixed treatment coefficient,
-			# so its row collapses to all-zero once that column is dropped).
-			# Cascade the exclusion until no further all-zero rows remain, then
-			# check PD/conditioning only over the parameters that are genuinely
-			# identified at this fit.
-			free_idx = seq_len(nrow(information))
-			if (!is.null(fixed_idx)) {
-				fixed_idx = suppressWarnings(as.integer(fixed_idx))
-				fixed_idx = fixed_idx[is.finite(fixed_idx) & fixed_idx >= 1L & fixed_idx <= nrow(information)]
-				free_idx = setdiff(free_idx, fixed_idx)
-				repeat {
-					if (length(free_idx) < 1L) break
-					sub = information[free_idx, free_idx, drop = FALSE]
-					row_max = apply(abs(sub), 1L, max)
-					zero_local = which(row_max <= 1e-8)
-					if (length(zero_local) == 0L) break
-					free_idx = free_idx[-zero_local]
-				}
-			}
-			if (length(free_idx) < 1L) return(fail("information_unavailable"))
-			information_free = information[free_idx, free_idx, drop = FALSE]
-			chol_information_free = tryCatch(chol(information_free), error = function(e) NULL)
-			if (is.null(chol_information_free)) return(fail("information_not_positive_definite"))
-			reciprocal_condition = tryCatch(rcond(information_free), error = function(e) NA_real_)
-			if (!is.finite(reciprocal_condition) || reciprocal_condition <= sqrt(.Machine$double.eps)) {
-				return(fail("information_ill_conditioned"))
-			}
-
-			variance = suppressWarnings(as.numeric(mod$ssq_b_j)[1L])
-			if ((!is.finite(variance) || variance <= 0) && j_treat %in% free_idx) {
-				j_free_pos = match(j_treat, free_idx)
-				variance = tryCatch(chol2inv(chol_information_free)[j_free_pos, j_free_pos], error = function(e) NA_real_)
-			}
-			if (require_variance && (!is.finite(variance) || variance <= 0)) {
-				return(fail("treatment_variance_unavailable"))
-			}
-			list(usable = TRUE, reason = NA_character_, variance = variance)
+			edi_assess_fit_usability(mod, j_treat,
+				max_abs_treatment_coef = private$max_abs_reasonable_treatment_coef,
+				require_variance = require_variance, check_treatment = check_treatment, fixed_idx = fixed_idx)
 		},
 		shared_combined_likelihood = function(estimate_only = FALSE){
 			# A rejected primary fit is terminal for this inference object. Do not
@@ -413,6 +351,13 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 				j_beta_T,
 				require_variance = !estimate_only
 			)
+			# optimizer_diagnostics_report.md TODO-3: the reported fit's diagnostics, for
+			# get_last_fit_diagnostics() (SolverDiagnostics component).
+			# is.function(): the frozen legacy fixture class composes this Source without the component.
+			if (!is.null(assessment$classification) && is.function(private$solver_diagnostics_record)) {
+				assessment$classification$diagnostics$optimizer = private$optimization_alg %||% "logistic_regression_with_var"
+				private$solver_diagnostics_record(assessment$classification)
+			}
 			if (!isTRUE(assessment$usable)){
 				private$cached_mod = NULL
 				private$cached_values$likelihood_test_context = NULL
@@ -746,7 +691,8 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 		"RandomizationBootstrapCI",
 		"BayesianBootstrap",
 		"Jackknife",
-		"IncidKKCondLogitOneLikLikelihood"
+		"IncidKKCondLogitOneLikLikelihood",
+		"SolverDiagnostics"
 	),
 	public = list(
 	),

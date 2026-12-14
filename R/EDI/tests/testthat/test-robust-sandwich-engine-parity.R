@@ -266,7 +266,7 @@ test_that("CR2 df_bell_mccaffrey matches clubSandwich / dfadjust(IK = FALSE); df
 				ref = clubSandwich::coef_test(fit, vcov = "CR2", cluster = d$cl, test = "Satterthwaite")$df_Satt
 				expect_lt(max(abs(df_bell_mccaffrey - ref) / ref), 1e-6)
 			}
-			if (requireNamespace("dfadjust", quietly = TRUE) && requireNamespace("collapse", quietly = TRUE)) {
+			if (requireNamespace("dfadjust", quietly = TRUE)) { # dfadjust imports collapse
 				ref_a = unname(dfadjust::dfadjustSE(fit, clustervar = factor(d$cl), IK = FALSE)$coefficients[, "df"])
 				expect_lt(max(abs(df_bell_mccaffrey - ref_a) / ref_a), 1e-6)
 				ref_b = dfadjust::dfadjustSE(fit, clustervar = factor(d$cl), IK = TRUE)

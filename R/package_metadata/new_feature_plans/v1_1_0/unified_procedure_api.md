@@ -279,7 +279,7 @@ silently change from 1.0.x for the most common calls (§9 lists the deliberate c
 | `edi_bootstrap(type)` | "auto" | the class's registered default (today's `type = NULL` resolution), so results stay as in 1.0.x (DECISION-v1.1.0-TODO-299e); BCa is opt-in |
 | `edi_bootstrap(resample)` | "auto" | the design's registered unit: "within_blocks" for blocked / stratified / KK designs, the plain resample otherwise (today's `bootstrap_type = NULL` resolution) |
 | `edi_bootstrap(m)`, `edi_subsampling(b)` | "auto" | today's rules (`m`, `b` NULL resolution) |
-| `r` (randomization) | "auto" | **exact enumeration** when the design's number of distinct assignments is at most 10,000; otherwise 999 draws for p-values and 1999 for CIs (the inversion uses the same draws at every delta) |
+| `r` (randomization) | "auto" | **exact enumeration** when the design's number of distinct assignments is at most 10,000; otherwise 999 draws for p-values and 1999 for CIs (the inversion uses the same draws at every delta). Built 2026-12-13 with the R6 cost guard, through `edi_randomization(enumeration = "auto")` (§14 status, Phase 5) |
 | `edi_randomization(type, statistic)` | "auto" | `type`: "standard"; `statistic`: the class's 1.0.x statistic ("estimate" or "class_statistic"), or "studentized" where v1.1.0-TODO-289 makes it the default |
 | `edi_randomization(ci_search)` | "auto" | today's `ci_search_control = NULL` |
 | `edi_jackknife(unit)` | "auto" | today's `unit = "auto"` |
@@ -1101,3 +1101,38 @@ Status:
   information, with a sandwich SE, and on a marginal estimand (delta-method SE). 8 golden rows accepted (cumulative-link
   Wald under information_preference = "fisher"). Finding: the log- and identity-binomial class SE is the IRLS expected
   information (documented exception), so all three values give that SE there.
+- 2026-12-13: **Phase 5 started** (Claude, owner request "do phase 5 of the unified api"; owner scope the same day: do
+  the first flip now, record the other three as blocked). One agent, in the shared checkout; nothing committed.
+  - **Flip 1, DECISION-v1.1.0-TODO-299g: built.** `R/EDI/R/unified_api_draw_defaults.R` holds every "auto" draw
+    count: bootstrap families (ordinary, Bayesian, m-out-of-n, subsampling) 999 for a p-value or SE, and for an
+    interval `B = 25 / (alpha / 2) - 1` (50 per tail for BCa / studentized / bootstrap-t / symmetric percentile-t:
+    1999 at alpha = 0.05); `edi_rand_bootstrap()` and `edi_randomization()` 999 / 1999; `edi_param_bootstrap()` 199
+    and the Monte Carlo Bartlett 99 unchanged. Exact enumeration: new `edi_randomization(enumeration = "auto" |
+    "exact" | "monte_carlo")`; "auto" enumerates when no `r` / `permutations` is given, the design's law is uniform
+    over a listable set (iBCRD, fair Bernoulli, Blocking / Cluster with a fixed number treated, BinaryMatch), and N is
+    at most the Monte Carlo r, or at most 10,000 for a cheap statistic (score; the closed-form classes of
+    `EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES`, the R6 cost guard); an interval also needs N - 1 >= its minimum r.
+    Under "exact" `r = N - 1` and `generate_permutations()` returns every assignment but the realized one (call-scoped
+    `private$rand_call_enumeration`, set by `edi_unified_with_state()`; sequential-MC early stopping off), so
+    p = b / N. Plumbing: the resolved `B` / `r` are now always passed to the private implementations (their own
+    defaults stay 501, now reached only by internal callers); an interval's resolution is keyed on its alpha
+    (`edi_unified_validate_cached()`), and alpha reaches the resolve hooks (`call_info$alpha`). Judgment calls filed
+    as DECISION-v1.1.0-TODO-299aq. Test `test-unified-api-draw-defaults-and-exact-enumeration.R` (score and refit
+    exact p-values equal brute force; each enumeration is distinct, contains the realized assignment and covers the
+    design's own draws). NEWS (Changes that alter results), `edi_wald.Rd` hand-edited, schema contracts CSV
+    regenerated (one row). Gate items still to run: the unified-API test files and the bulk tests that pin
+    default-draw values, the calibration subset, the verb-keyed golden diff (default-draw cases only), path audits and
+    benchmarks.
+  - **Flip 2, v1.1.0-TODO-294 tier SE defaults + v1.1.0-TODO-55: partly done before Phase 5, rest blocked.** Tiers 1-2
+    (and CR2b on cluster / pair designs for them) flipped 2026-12-12 (HC plan TODO-10 progress note). Tiers 3-4 flip
+    only when their SE types ship (HC plan rollout rule: a class switches in the change that ships its type): tier 3
+    waits on HC plan TODO-2 to TODO-6, tier 4 on TODO-11 / TODO-12; the resampling families' studentized
+    `se = "auto"` waits on HC plan TODO-7.
+  - **Flip 3, robust `edi_asymp(variance = "auto")` (DECISION-v1.1.0-TODO-294d): blocked.** Needs robust likelihood
+    tests per class (only HurdlePoisson and ZIP have per-unit scores today; the rest come with HC plan TODO-17 to
+    TODO-22) and the n = 50 calibration check per class and statistic (HC plan TODO-25).
+  - **Flip 4, studentized randomization default (v1.1.0-TODO-289 plan TODO-8): blocked.** The statistic is not built
+    (plan TODO-2 to TODO-7; `statistic = "studentized"` is still refused). Ruled 2026-12-13
+    (DECISION-v1.1.0-TODO-299ap): once built, it takes precedence over the score default (DECISION-v1.1.0-TODO-300w)
+    on the 289b classes.
+  - The LR-vs-score calibration check (DECISION-v1.1.0-TODO-299d "Watch") is not run yet.

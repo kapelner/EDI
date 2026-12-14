@@ -26,7 +26,12 @@ make_ordinal_prop_odds_legacy_generator <- function(){
 		parent_env = asNamespace("EDI"),
 		inherit = EDI:::InferenceAsympLikStdModCache,
 		public = source$public,
-		private = source$private
+		# v1.1.0-TODO-313: supports_fisher_information() reads the class registry by class name, which has
+		# no entry for this Legacy class, so it is pinned to InferenceOrdinalPropOddsRegr's answer; otherwise the
+		# legacy score test would use the observed information and the migrated one the Fisher.
+		private = c(source$private, list(supports_fisher_information = function() {
+			EDI:::edi_information_offers_fisher("InferenceOrdinalPropOddsRegr")
+		}))
 	)
 }
 

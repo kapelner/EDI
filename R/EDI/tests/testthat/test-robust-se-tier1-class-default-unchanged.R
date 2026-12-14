@@ -7,6 +7,8 @@
 # Bell-McCaffrey df on cluster designs are unchanged, and naming the class's current SE explicitly
 # (robust_se_current) reproduces it. One deliberate change: compute_se() of InferenceAllSimpleMeanDiffPooledVar
 # is now the pooled SE its CI and p-value use (it returned the unpooled SE before).
+# Tolerance 1e-9 (was 1e-12): the golden was captured on one machine, and the CI legs (other compiler / BLAS)
+# reproduce it only to ~1e-10 relative on the cluster designs (CR2 / Bell-McCaffrey involve matrix square roots).
 
 rse_lin_class_default_golden = function() {
 	e = new.env()
@@ -32,22 +34,22 @@ test_that("edi_wald(se = \"class_default\", df = \"class_default\") reproduces t
 		for (sp in list(edi_wald(se = "class_default", df = "class_default"))) {
 			inf = rse_lin_new(cl, des)
 			info = paste(key, format(sp))
-			expect_equal(as.numeric(inf$compute_ci(procedure = sp, alpha = 0.05)), gc$ci, tolerance = 1e-12, info = info)
-			expect_equal(as.numeric(inf$compute_ci(procedure = sp, alpha = 0.1)), gc$ci10, tolerance = 1e-12, info = info)
-			expect_equal(as.numeric(inf$compute_pval(procedure = sp)), gc$pval0, tolerance = 1e-12, info = info)
-			expect_equal(as.numeric(inf$compute_pval(procedure = sp, delta = 0.3)), gc$pval3, tolerance = 1e-12, info = info)
-			expect_equal(as.numeric(inf$compute_pval(procedure = sp, alternative = "greater")), gc$pval_greater, tolerance = 1e-12, info = info)
+			expect_equal(as.numeric(inf$compute_ci(procedure = sp, alpha = 0.05)), gc$ci, tolerance = 1e-9, info = info)
+			expect_equal(as.numeric(inf$compute_ci(procedure = sp, alpha = 0.1)), gc$ci10, tolerance = 1e-9, info = info)
+			expect_equal(as.numeric(inf$compute_pval(procedure = sp)), gc$pval0, tolerance = 1e-9, info = info)
+			expect_equal(as.numeric(inf$compute_pval(procedure = sp, delta = 0.3)), gc$pval3, tolerance = 1e-9, info = info)
+			expect_equal(as.numeric(inf$compute_pval(procedure = sp, alternative = "greater")), gc$pval_greater, tolerance = 1e-9, info = info)
 			se = as.numeric(inf$compute_se(procedure = sp))
 			if (identical(cl, "InferenceAllSimpleMeanDiffPooledVar")) {
 				# the deliberate fix: the pooled SE (the classical OLS SE on [1, w]) its own CI uses
 				q = stats::qt(0.975, df = length(inf$.__enclos_env__$private$y) - 2)
 				expect_equal(se, diff(gc$ci) / (2 * q), tolerance = 1e-10, info = info)
 			} else {
-				expect_equal(se, gc$se, tolerance = 1e-12, info = info)
+				expect_equal(se, gc$se, tolerance = 1e-9, info = info)
 			}
 			# the old method still agrees with the verb
-			expect_equal(as.numeric(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05)), gc$old_ci, tolerance = 1e-12, info = info)
-			expect_equal(as.numeric(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0.3)), gc$old_pval3, tolerance = 1e-12, info = info)
+			expect_equal(as.numeric(edi_test_removed_method(inf, "compute_asymp_confidence_interval")(alpha = 0.05)), gc$old_ci, tolerance = 1e-9, info = info)
+			expect_equal(as.numeric(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(delta = 0.3)), gc$old_pval3, tolerance = 1e-9, info = info)
 		}
 	}
 })
@@ -60,9 +62,9 @@ test_that("the OLS / Lin CR2 SE and Bell-McCaffrey df on cluster designs are unc
 		gc = g[[key]]
 		expect_true(gc$cluster_robust_se_applied, info = key)
 		inf = rse_lin_new(cl, rse_lin_default_designs[[dk]]("continuous"))
-		expect_equal(as.numeric(inf$compute_se()), gc$se, tolerance = 1e-12, info = key)
+		expect_equal(as.numeric(inf$compute_se()), gc$se, tolerance = 1e-9, info = key)
 		inf$compute_estimate()
-		expect_equal(inf$.__enclos_env__$private$cached_values$df, gc$df, tolerance = 1e-12, info = key)
+		expect_equal(inf$.__enclos_env__$private$cached_values$df, gc$df, tolerance = 1e-9, info = key)
 		# the engine path: CR2 (= CR2b; CR2a is the same on OLS) with its Bell-McCaffrey df
 		for (se in c("CR2", "CR2a")) {
 			p = inf$compute_pval(procedure = edi_wald(se = se))

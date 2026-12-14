@@ -1,7 +1,17 @@
 test_that("stereotype-logit class-local hardening rejects unstable fits", {
 	private_methods = EDI:::OrdinalStereotypeLikelihoodSource$private
 	estimate_is_usable = private_methods$stereotype_treatment_estimate_is_usable
-	fit_is_usable = private_methods$stereotype_fit_is_usable
+	fit_is_usable = local({
+		src = EDI:::OrdinalStereotypeLikelihoodSource$private
+		env = new.env(parent = asNamespace("EDI"))
+		env$private = env # stereotype_fit_is_usable() calls private$stereotype_classify_fit() (v1.1.0-TODO-3)
+		for (nm in c("stereotype_fit_is_usable", "stereotype_classify_fit")) {
+			fn = src[[nm]]
+			environment(fn) = env
+			assign(nm, fn, envir = env)
+		}
+		env$stereotype_fit_is_usable
+	})
 
 	good_fit = list(
 		b = 0.5,

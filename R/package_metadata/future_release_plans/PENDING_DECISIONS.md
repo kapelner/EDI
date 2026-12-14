@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-12.
+Last updated 2026-12-13.
 
 ## Summary
 
@@ -27,6 +27,7 @@ Last updated 2026-12-12.
 | [DECISION-v1.4.0-TODO-14a](#DECISION-v1.4.0-TODO-14a) | [v1.4.0-TODO-14](release_v1_4_0.md) | Implement Firth at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-299aq](#DECISION-v1.1.0-TODO-299aq) | [v1.1.0-TODO-299](release_v1_1_0.md) | DECISION-v1.1.0-TODO-299g as built: confirm the four choices the ruling left open (bootstrap SE B = 999, the new `edi_randomization(enumeration = )` argument, which designs enumerate, which statistics count as cheap)? |
 | [DECISION-v1.1.0-TODO-298d](#DECISION-v1.1.0-TODO-298d) | [v1.1.0-TODO-298](release_v1_1_0.md) | `get_vcov()`: keep the model-based covariance (documented), make it return the covariance behind the no-argument `get_summary()` table (the default Wald sandwich on tiers 1-2), or give it a `procedure = edi_wald(se = )` argument? |
 | [DECISION-v1.1.0-TODO-298c](#DECISION-v1.1.0-TODO-298c) | [v1.1.0-TODO-298](release_v1_1_0.md) | `get_summary()` beta_j rows under a procedure with no coefficient-level version (randomization, exact, likelihood tests, jackknife, ...): the default Wald procedure (HC2 / CR2 on tiers 1-2), or the class's own model-based Wald? |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | beta_j percentile bootstrap CIs: a dedicated same-draws replicate pass (built), or keep the coefficient vector inside every bootstrap path? |
@@ -194,6 +195,46 @@ Last updated 2026-12-12.
 
 
 
+
+<a id="DECISION-v1.1.0-TODO-299aq"></a>
+### DECISION-v1.1.0-TODO-299aq: DECISION-v1.1.0-TODO-299g as built: confirm the four choices the ruling left open?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md) Phase 5, first default flip
+  ([DECISION-v1.1.0-TODO-299g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299g) (a), plan
+  `../new_feature_plans/v1_1_0/unified_procedure_api.md` §5 and R6).
+- **Context:** 299g ruled the B / r sizes for intervals and p-values, 199 for the parametric bootstrap, and exact
+  enumeration of at most 10,000 assignments; R6 added the cost guard. Built 2026-12-13
+  (`R/EDI/R/unified_api_draw_defaults.R`; test `test-unified-api-draw-defaults-and-exact-enumeration.R`). Four
+  choices were not in the ruling:
+  1. **Bootstrap SE `B`.** 299g names intervals and p-values only. Built: `compute_se(procedure = edi_bootstrap())`
+     uses 999, the p-value's number and a percentile interval's at alpha = 0.05, so on a class whose default type is
+     percentile the SE and the default interval can come from one draw set (not on classes defaulting to BCa, whose
+     interval takes 1999). Alternatives: keep 501, or 199 (enough for an SE; Efron and Tibshirani 1993, §6.4).
+  2. **A new argument.** Built: `edi_randomization(enumeration = "auto" | "exact" | "monte_carlo")`, so the
+     resolved spec shows which ran (`procedure_used()`; §13's "silent default drift" mitigation) and a user can force
+     either. Under `"exact"`, `r` resolves to N - 1 (all assignments but the realized one). An explicit `r` or
+     `permutations` means Monte Carlo. Alternative: no argument; "auto" enumerates silently, recorded only as a
+     result diagnostic.
+  3. **Which designs enumerate.** Only designs whose assignment law is uniform over a set that can be listed:
+     `DesignFixediBCRD`, `DesignFixedBernoulli` at `prob_T = 0.5`, `DesignFixedBlocking` / `DesignFixedCluster`
+     where the number treated is fixed (no random floor / ceiling rounding), and `DesignFixedBinaryMatch`. Sequential,
+     KK, rerandomized and optimized designs are never enumerated (their laws are not uniform or cannot be listed).
+     A weighted enumeration (each assignment weighted by its design probability) could add unequal-probability
+     designs later.
+  4. **Which statistics are cheap** (enumerate up to 10,000 instead of up to the Monte Carlo r): the score statistic
+     on every class, and the refit statistic of the closed-form classes in `EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES`
+     (`inference_class_registry.R`: AllSimple x3, ContinOLS, ContinLin, IncidRiskDiff, IncidWald, OrdinalRidit,
+     OrdinalPairedSignTest, OrdinalJonckheereTerpstraTest, SurvivalLogRank, SurvivalGehanWilcox).
+  Also as built: an interval enumerates only if N - 1 >= the minimum r for alpha (otherwise auto uses Monte Carlo
+  and the search's `on_search_failure` applies); explicit `"exact"` is allowed up to 100,000 assignments.
+- **Options:**
+  - (a) Confirm all four as built.
+  - (b) Change item 1 (SE `B` to 501 or 199).
+  - (c) Drop the argument (item 2): auto enumeration silent, recorded as a diagnostic.
+  - (d) Change the lists in items 3 / 4.
+- **Recommendation (Claude):** (a). One number (999) for every non-interval bootstrap call is simplest to
+  document, and a visible argument is the plan's mitigation for data-dependent defaults.
+- **Raised:** 2026-12-13 by Claude (implementing 299g).
 
 <a id="DECISION-v1.1.0-TODO-298d"></a>
 ### DECISION-v1.1.0-TODO-298d: `get_vcov()`: keep the model-based covariance (documented), make it return the covariance behind the no-argument `get_summary()` table (the default Wald sandwich on tiers 1-2), or give it a `procedure = edi_wald(se = )` argument?

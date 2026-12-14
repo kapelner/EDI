@@ -484,6 +484,10 @@ ticked in their **owning plans**; this list is the release index.
   `→ TODO-13..16`, `→ TODO-17..18` (which also closes
   `prw_subsampling_implementation_spec.md → TODO-14..17` **[spliced]**),
   plus `prw_subsampling_implementation_spec.md → TODO-20` alongside.
+  - Progress 2026-12-13: `optimizer_diagnostics_report.md → TODO-2` done (the KK conditional-logit classifier shared, wired into `InferenceOrdinalKKCondAdjCatLogitRegr`; the other two classes already had it). `→ TODO-3` in progress: `SolverDiagnostics` component and classifier in `R/EDI/R/inference_solver_diagnostics.R`, composed by the three classes; see the plan's TODO-3 for what remains.
+  - Decided 2026-12-13 (owner): reasons are `<family prefix>_<code>`; see [DECISION-v1.1.0-TODO-3a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-3a).
+  - Decided 2026-12-13 (owner): `get_last_fit_diagnostics()` public now on adopting classes; see [DECISION-v1.1.0-TODO-3b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-3b).
+  - Decided 2026-12-13 (owner): first adopters are the two KK conditional-logit classes and stereotype logit; see [DECISION-v1.1.0-TODO-3c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-3c).
 - [ ] TODO-3a (added 2026-11-04, user decision; **after TODO-3**, it reports
   through the diagnostics it returns): **Zero-inflated score test on a
   partly collapsed zero-inflation submodel.** When the data have zeros but
@@ -3862,6 +3866,16 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     (also the score-CI search in `inference_all_abstract_rand.R`); identical below alpha = 0.495. Documented in
     `edi_randomization()` details and `edi_numerics(ci_search_seed)` (Rd hand-edited) and NEWS (Bug fixes). Test
     `test-randomization-ci-wald-seed-at-large-alpha.R` (fails 5 expectations under the old rule).
+  - Phase 5 started 2026-12-13 (Claude, owner request "do phase 5 of the unified api"). Owner scope: the first flip
+    (DECISION-v1.1.0-TODO-299g) now; flips 2-4 are recorded as blocked (plan §14 status). Done 2026-12-13, first flip:
+    "auto" `B` / `r` from `R/EDI/R/unified_api_draw_defaults.R` (bootstrap families 999 for p-values / SEs, 25 / 50
+    draws per interval tail; randomization and bootstrap randomization 999 / 1999; parametric bootstrap 199 kept),
+    exact enumeration with the R6 cost guard behind the new `edi_randomization(enumeration = )` (cheap statistics in
+    `EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES`), the resolved `B` / `r` always passed to the private implementations,
+    an interval's resolution keyed on its alpha. Test `test-unified-api-draw-defaults-and-exact-enumeration.R`
+    (exact p-values equal brute force); NEWS; Rd hand-edited (`edi_wald.Rd`); schema contracts CSV regenerated.
+  - Decided 2026-12-13 (owner): studentized wins over score as the default randomization statistic on the 289b classes once it exists; see [DECISION-v1.1.0-TODO-299ap](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ap).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299aq](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299aq) (299g as built: bootstrap SE B = 999, the `enumeration` argument, the enumerable designs, the cheap statistics?).
 
 - [ ] TODO-300 (added 2026-12-02 as v1.2.0-TODO-271, agent, owner request: "write a new plan to implement type=score
   for randomization tests throughout the inference classes"; moved to v1.1.0 2026-12-03, owner): **`type = "score"` randomization p-values for every inference class**

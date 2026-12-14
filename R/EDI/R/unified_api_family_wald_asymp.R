@@ -1064,6 +1064,13 @@ edi_unified_wald_sandwich_dispatch = function(self, private, a, verb, call, old_
 	# like its own Wald's, whether or not the sandwich below comes from the object's cache
 	if (is.function(private$wald_sandwich_call_notices)) private$wald_sandwich_call_notices()
 	fit = edi_unified_wald_sandwich_fit(self, private, a$se, nuisance)
+	# A response constant within each arm has every residual zero, so any HC / CR variance is zero in exact
+	# arithmetic and a computed positive one is round-off (~1e-16): it would give a zero-width interval with a
+	# finite p-value. Explained NA instead, as the class's own Wald does (edi_wald_na_reason()).
+	if (is.finite(fit$se) && identical(edi_wald_outcome_arm_status(private), "no_outcome_variation_within_arms")) {
+		fit$se = NA_real_
+		fit$na_reason = "no_outcome_variation_within_arms"
+	}
 	dfv = if (is.finite(fit$se) && !identical(a$df, "not_applicable")) edi_unified_wald_sandwich_df(fit, a$df) else NA_real_
 	diag = list(se_type = a$se, df_type = if (is.character(a$df)) a$df else "number", df = dfv)
 	# compute_se() has no reference distribution (df resolves to "not_applicable" for it)
@@ -1741,7 +1748,12 @@ edi_register_unified_family("asymp",
 #' @rdname edi_wald
 #' @param test Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 #'   the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.
-#' @param B Number of resampling draws (\code{"auto"}: today's default for the method). The parametric-bootstrap
+#' @param B Number of resampling draws. \code{"auto"}: for \code{edi_bootstrap()} and \code{edi_subsampling()},
+#'   999 for a p-value or standard error and, for an interval, enough draws for 25 in each tail
+#'   (\eqn{B = 25 / (\alpha/2) - 1}{B = 25 / (alpha / 2) - 1}, so 999 at \code{alpha = 0.05}), 50 per tail for the
+#'   BCa, studentized, bootstrap-t and symmetric percentile-t types (1999); for \code{edi_rand_bootstrap()} 999 for
+#'   a p-value and 1999 for an interval; for \code{edi_param_bootstrap()} 199 (each replicate refits twice). The
+#'   1.0.x default was 501 (199 for the parametric bootstrap). The parametric-bootstrap
 #'   likelihood-ratio interval needs \code{B >= 2 / alpha - 1} (its smallest bootstrap p-value is
 #'   \eqn{2/(B + 1)}); a smaller \code{B} is refused with \code{edi_invalid_argument}.
 #' @param seed \code{"auto"} or an integer. \code{"auto"} is the inference object's seed

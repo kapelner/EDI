@@ -39,12 +39,15 @@ def _synthetic_data():
     return X, y
 
 
-# R reference, EDI 1.0.0, computed 2026-08-04 via:
+# R reference, recomputed 2026-12-14 via:
 #   EDI:::fast_robust_regression_cpp(X, y)
+# after "MM" became the real MM-estimator (fast-S start and S scale; it used to
+# start from least squares with the OLS residuals' MAD as the scale). MASS::rlm(
+# method = "MM") gives 0.9599036, 0.5319915, -0.3090668 on these data.
 R_COEFFICIENTS = np.array(
-    [0.95890410926024, 0.533261327370603, -0.309509629741258]
+    [0.959902004773699, 0.531993576802629, -0.309067529274301]
 )
-R_SCALE = 0.490313028232971
+R_SCALE = 0.497609921190983
 R_NUM_ITER = 11
 
 

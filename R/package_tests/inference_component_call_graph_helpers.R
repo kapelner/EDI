@@ -841,6 +841,24 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		expect_true(all(gone %in% priv), info = cls)
 		baseline$private_methods[[row]] <- paste(setdiff(priv, gone), collapse = "|")
 	}
+	# v1.1.0-TODO-3 (optimizer_diagnostics_report.md TODO-3; DECISION-v1.1.0-TODO-3b/3c, owner 2026-12-13): three
+	# classes compose the SolverDiagnostics component, appended last. Each gains the public
+	# get_last_fit_diagnostics() and the private solver_diagnostics_record() / solver_nonestimable_reason() on its own
+	# host; stereotype logit also gains stereotype_classify_fit() (its guard as an edi_classify_fit() policy).
+	# 3 components, 3 public rows, 7 private rows.
+	solver_classes <- c("InferenceOrdinalKKCondAdjCatLogitRegr", "InferenceIncidKKCondLogitOneLik", "InferenceOrdinalStereotypeLogitRegr")
+	for (cls in solver_classes) {
+		row <- which(baseline$class == cls)
+		comps <- strsplit(baseline$components[[row]], "|", fixed = TRUE)[[1L]]
+		expect_false("SolverDiagnostics" %in% comps, info = cls)
+		baseline$components[[row]] <- paste(c(comps, "SolverDiagnostics"), collapse = "|")
+		pub <- strsplit(baseline$public_methods[[row]], "|", fixed = TRUE)[[1L]]
+		baseline$public_methods[[row]] <- paste(sort(unique(c(pub, paste0("get_last_fit_diagnostics@", cls)))), collapse = "|")
+		gained <- c("solver_diagnostics_record", "solver_nonestimable_reason")
+		if (cls == "InferenceOrdinalStereotypeLogitRegr") gained <- c(gained, "stereotype_classify_fit")
+		priv <- strsplit(baseline$private_methods[[row]], "|", fixed = TRUE)[[1L]]
+		baseline$private_methods[[row]] <- paste(sort(unique(c(priv, paste0(gained, "@", cls)))), collapse = "|")
+	}
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

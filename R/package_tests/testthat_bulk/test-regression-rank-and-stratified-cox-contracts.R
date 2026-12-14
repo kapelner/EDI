@@ -24,7 +24,9 @@ test_that("continuous OLS agrees with the corresponding lm coefficient", {
 
 test_that("robust and quantile regression expose finite median-scale effects", {
 	skip_if_not_installed("quantreg")
-	y <- c(1, 3, 2, 4, 3, 6, 4, 8, 5, 9, 6, 30, 7, 11, 8, 12)
+	# Jittered: without it 12 of the 16 points lie exactly on one plane in (w, x1), so the MM-estimator's S step
+	# (breakdown 0.5) is an exact fit with scale 0 and no finite standard error, as in MASS::rlm(method = "MM").
+	y <- c(1, 3, 2, 4, 3, 6, 4, 8, 5, 9, 6, 30, 7, 11, 8, 12) + 0.1 * sin(1:16)
 	des <- make_regression_contract_design(y)
 	robust <- InferenceContinRobustRegr$new(des, model_formula = ~ x1, method = "MM", verbose = FALSE)
 	quantile <- InferenceContinQuantileRegr$new(des, model_formula = ~ x1, tau = 0.5, verbose = FALSE)

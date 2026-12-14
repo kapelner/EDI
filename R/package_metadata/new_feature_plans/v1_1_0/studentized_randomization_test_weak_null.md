@@ -622,6 +622,8 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
   NEWS entry under "changed defaults" naming the classes and `edi_randomization(statistic = "estimate")` as the way back; update every
   test and reference CSV that pins a randomization p-value or CI of those classes (comprehensive_tests, calibration
   truths, benchmark reports), regenerating rather than loosening.
+  - Decided 2026-12-13 (owner): on these classes the studentized default takes precedence over the score default of
+    DECISION-v1.1.0-TODO-300w; score stays the default elsewhere; see [DECISION-v1.1.0-TODO-299ap](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ap).
 
 ## References
 
