@@ -58,12 +58,12 @@ depend on the assignment).
 
 In Bayesian-bootstrap CLMM refits, the two observations in a matched pair
 share a draw weight. The weighted refit is EDI's native CLMM kernel with case
-weights, which applies that weight to each observation's log-likelihood term
-inside the random-effect integral (the weighting of
-\code{ordinal::clmm(weights = )}; an integer weight equals replicating the row
-within its pair). The resulting objective can give different estimates from
-weighting the pair's integrated log-likelihood. A weighted refit that fails is
-nonestimable (\code{NA}); no other fitter is substituted.
+weights, which multiplies each pair's (and each reservoir subject's) integrated
+log-likelihood by its weight, so an integer weight equals replicating the whole
+pair. This differs from \code{ordinal::clmm(weights = )}, which weights each
+observation's term inside the random-effect integral; the two agree only for
+constant weights. A weighted refit that fails is nonestimable (\code{NA}); no
+other fitter is substituted.
 }
 \keyword{internal}
 \section{Super class}{

@@ -59,73 +59,6 @@ interval is for the logit-scale shift \eqn{\delta} (the class's logit-scale esti
 \eqn{\delta}, a step-function p-value); exact 0 or 1 responses refuse it.
 }
 
-\section{Small-sample behaviour}{
-
-How fast the size (and coverage) error of each procedure is expected to vanish as the
-effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
-(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
-n by construction; the others are asymptotic, so a small-sample excess is expected, and
-its constant is not given by an order. The table is the expectation for a balanced
-complete-randomization design; it is not a measured size. Reference keys are explained
-under References.
-
-\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
-\code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
-\code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-2/3})}{O(n_eff^-2/3)} \tab subjects \tab nonparametric rate \tab literature \tab [HallSheather1988], [Koenker1994], [Koenker2005] \cr
-\code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
-\code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
-
-Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
-Monte Carlo estimates under no treatment effect,
-1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
-(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
-test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
-measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
-\code{get_inference_procedure_validity(design, "InferencePropQuantileRegr")$measured}.
-
-\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
-\code{rand} \tab 0.051 (0.034 to 0.068) \tab 0.051 (0.035 to 0.069) \tab - \tab - \cr
-\code{wald} \tab 0.048 (0.001 to 0.097) \tab 0.048 (0.006 to 0.071) \tab 0.952 (0.903 to 0.999) \tab 0.952 (0.929 to 0.994)}
-
-The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
-
-Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
-regular parametric model, and the cited works establish it for that case only. EDI has not
-derived it for this class.
-
-Regularity \emph{nonparametric rate}: the standard error needs a nonparametric (kernel sparsity) estimate, so the rate is slower than the parametric one.
-
-The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
-designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
-except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
-\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
-need a design with a randomization mechanism (not \code{ObservationalDesign}).
-\code{$supports()} reports what a given object can run.
-
-Design-specific differences from the table:
-\itemize{
-\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
-\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
-}
-}
-
-\section{Wald standard errors}{
-
-What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
-\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
-se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
-
-\itemize{
-\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Quantile regression has its own SE family (quantreg 'nid' sandwich, 'ker', 'iid'); HC types are defined for least-squares-type residuals and do not apply. On cluster designs the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: CR0 with the kernel-density bread, CR1 its df scaling.
-\item \strong{The class's own SE} (\code{se = "class_default"}): the quantreg 'nid' (Hendricks-Koenker) sandwich.
-\item \strong{Accepted \code{se}:} \code{"class_default"}.
-\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 4 ships them (until then this class offers its own SE only).
-\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
-\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
-}
-}
-
 \section{Blocking designs}{
 
 On a blocking design
@@ -171,26 +104,6 @@ Koenker, R. and Bassett, G. (1978). "Regression Quantiles."
   Powell, J. L. (1991). "Estimation of Monotonic Regression Models under Quantile
   Restrictions," in \emph{Nonparametric and Semiparametric Methods in Econometrics and
   Statistics}, Cambridge University Press, for the \code{"nid"} sandwich standard error.
-
-[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
-[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
-
-[HallSheather1988] Hall, P., and Sheather, S. J. (1988). "On the Distribution of a Studentized Quantile." \emph{Journal of the Royal Statistical Society: Series B}, 50(3), 381-391.
-
-[Koenker1994] Koenker, R. (1994). "Confidence Intervals for Regression Quantiles." In P. Mandl and M. Huskova (eds.), \emph{Asymptotic Statistics: Proceedings of the Fifth Prague Symposium, held from September 4–9, 1993}, 349-359. Physica-Verlag.
-
-[Koenker2005] Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
-
-[Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
-
-[Rubin1981] Rubin, D. B. (1981). "The Bayesian Bootstrap." \emph{The Annals of Statistics}, 9(1), 130-134.
-
-[Lo1987] Lo, A. Y. (1987). "A Large Sample Study of the Bayesian Bootstrap." \emph{The Annals of Statistics}, 15(1), 360-375.
-
-[Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
-
-[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 \code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}} for the

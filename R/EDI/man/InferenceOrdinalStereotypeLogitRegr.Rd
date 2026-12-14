@@ -151,86 +151,6 @@ response (up to a factor fixed when the number treated is fixed). Its p-value
 is the upper tail, so only \code{alternative = "two.sided"} is offered there.
 }
 
-\section{Small-sample behaviour}{
-
-How fast the size (and coverage) error of each procedure is expected to vanish as the
-effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
-(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
-n by construction; the others are asymptotic, so a small-sample excess is expected, and
-its constant is not given by an order. The table is the expectation for a balanced
-complete-randomization design; it is not a measured size. Reference keys are explained
-under References.
-
-\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
-\code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
-\code{wald} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{jackknife} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{score} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{lik_ratio} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{gradient} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{lik_ratio_bartlett_approx} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{lik_ratio_bartlett_exact} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{param_boot} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{param_boot_direct} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{bootstrap} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
-\code{rand_bootstrap} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977]}
-
-Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
-Monte Carlo estimates under no treatment effect,
-996 to 4,992 replicates per cell. Each entry is the median (and range) over the 33 design, covariate-formula
-(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
-test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
-measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
-\code{get_inference_procedure_validity(design, "InferenceOrdinalStereotypeLogitRegr")$measured}.
-
-\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
-\code{rand} \tab 0.049 (0.039 to 0.068) \tab 0.051 (0.030 to 0.067) \tab - \tab - \cr
-\code{wald} \tab 0.067 (0.052 to 0.092) \tab 0.052 (0.033 to 0.063) \tab 0.933 (0.908 to 0.948) \tab 0.948 (0.937 to 0.967) \cr
-\code{score} \tab 0.102 (0.092 to 0.124) \tab 0.052 (0.033 to 0.065) \tab 0.902 (0.878 to 0.921) \tab 0.948 (0.935 to 0.967) \cr
-\code{lik_ratio} \tab 0.096 (0.087 to 0.110) \tab 0.053 (0.032 to 0.065) \tab 0.914 (0.897 to 0.932) \tab 0.947 (0.935 to 0.968) \cr
-\code{gradient} \tab 0.102 (0.089 to 0.121) \tab 0.053 (0.032 to 0.066) \tab 0.911 (0.891 to 0.932) \tab 0.947 (0.934 to 0.968)}
-
-The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
-
-Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
-claimed; the cited works describe the non-standard limit, not a rate. Expect a small-sample
-excess of unquantified size.
-
-Regularity \emph{other}: a non-standard limit or an estimated scale, so the regular-model rate is not established.
-
-The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
-designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
-except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
-\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
-need a design with a randomization mechanism (not \code{ObservationalDesign}).
-\code{$supports()} reports what a given object can run.
-
-The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
-
-Design-specific differences from the table:
-\itemize{
-\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
-\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the number of clusters.
-}
-}
-
-\section{Wald standard errors}{
-
-What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
-\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
-se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
-
-\itemize{
-\item \strong{Robust-SE tier:} 3 (likelihood or M-estimator without a hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Likelihood model with no hat matrix: only HC0 (score sandwich) and HC1 (x n/(n-p)) apply; HC2-HC5 need a leverage h_ii, which this model does not define. CR0-CR1 on cluster designs. Near beta_T = 0 the score parameters are not identified, so any sandwich there is unreliable.
-\item \strong{The class's own SE} (\code{se = "class_default"}): the model-based SE (inverse information, or the homoskedastic least-squares SE).
-\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"jackknife"}.
-\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"HC0"}, \code{"HC1"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 3 ships them (until then this class offers its own SE only).
-\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
-\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
-}
-}
-
 \section{Blocking designs}{
 
 On a blocking design
@@ -277,14 +197,6 @@ Anderson, J. A. (1984). "Regression and Ordered Categorical
   Variables." \emph{Journal of the Royal Statistical Society, Series B},
   46(1), 1-30, \doi{10.1111/j.2517-6161.1984.tb01276.x}, for the
   stereotype logit model.
-
-[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
-[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
-
-[Davies1977] Davies, R. B. (1977). "Hypothesis Testing When a Nuisance Parameter Is Present Only under the Alternative." \emph{Biometrika}, 64(2), 247-254.
-
-[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 \code{\link[EDI:InferenceOrdinalContRatioRegr]{InferenceOrdinalContRatioRegr}}
@@ -444,14 +356,20 @@ is provided, a new design matrix is constructed from the design's imputed covari
   Recomputes the treatment estimate under subject/block resampling
   weights, used by the nonparametric- and Bayesian-bootstrap machinery; see
   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-  Rather than refitting the reduced-rank stereotype model with weights, this
-  calls \code{weighted_ordinal_bootstrap_surrogate_fit()}, a fast weighted
-  ordinal-logistic surrogate fit on the design columns kept by the full fit, as
-  an approximation to the weighted stereotype likelihood; the surrogate does not
-  re-estimate the category scores. No standard error is computed (the standard
-  error is always \code{NA}). A failed or implausibly large (absolute value
-  above 10) surrogate coefficient is recorded as a non-estimable replicate and
-  returns \code{NA}.
+  Refits this class's own stereotype model, the category scores
+  \eqn{\phi_k} included, by weighted maximum likelihood
+  (\code{\link{fast_stereotype_logit_cpp}} with \code{weights}: each row's
+  log-likelihood, score and information multiplied by its weight; rows with
+  weight zero drop out) on the design columns the full fit kept. The refit
+  starts from the full fit's parameters and runs the same deterministic
+  multistart as the full fit, keeping the lowest weighted negative
+  log-likelihood; the estimate is the same treatment coefficient as
+  \code{compute_estimate()}. No standard error is computed (the standard error
+  is always \code{NA}). A weighted fit that fails, does not converge, has an
+  implausibly large treatment coefficient (absolute value above 10) or an
+  information matrix that is not positive definite (loadings at their boundary
+  excepted) is recorded as a non-estimable replicate and returns \code{NA}; no
+  other model is substituted.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceOrdinalStereotypeLogitRegr$compute_estimate_with_bootstrap_weights(
@@ -471,7 +389,8 @@ computed.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The weighted treatment coefficient, or \code{NA_real_} on failure.
+    The weighted treatment coefficient, or \code{NA_real_} when the weighted
+  fit fails or is unusable.
   }
 }
 

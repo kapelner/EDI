@@ -113,67 +113,6 @@ is the recommended resampling method: the estimator is smooth, the \eqn{n}-out-o
 bootstrap is consistent, and resampling fewer than \eqn{n} units only adds these
 small-sample failures. Firth-penalized fits inside the draws are planned as an option.
 }
-\section{Small-sample behaviour}{
-
-How fast the size (and coverage) error of each procedure is expected to vanish as the
-effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
-(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
-n by construction; the others are asymptotic, so a small-sample excess is expected, and
-its constant is not given by an order. The table is the expectation for a balanced
-complete-randomization design; it is not a measured size. Reference keys are explained
-under References.
-
-\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
-\code{rand} \tab finite sample \tab exact \tab events \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
-\code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [ShaoTu1995] \cr
-\code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
-\code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
-
-Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
-Monte Carlo estimates under no treatment effect,
-1,000 replicates per cell. Each entry is the median (and range) over the 66 design, covariate-formula
-(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
-test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
-measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
-\code{get_inference_procedure_validity(design, "InferenceIncidGCompRiskRatio")$measured}.
-
-\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
-\code{wald} \tab 0.058 (0.014 to 0.106) \tab 0.048 (0.022 to 0.060) \tab 0.942 (0.894 to 0.986) \tab 0.952 (0.940 to 0.978)}
-
-The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
-
-Rows with basis \emph{assumed default}: the order shown is the procedure's rate in a
-regular parametric model, and the cited works establish it for that case only. EDI has not
-derived it for this class.
-
-The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
-designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
-except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
-\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
-need a design with a randomization mechanism (not \code{ObservationalDesign}).
-\code{$supports()} reports what a given object can run.
-}
-
-\section{Wald standard errors}{
-
-What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
-\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
-se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
-
-\itemize{
-\item \strong{Robust-SE tier:} 2 (GLM with a weighted hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) GLM: all seven HC types apply, using working residuals and the leverage of the weighted hat matrix (as sandwich::vcovHC.glm); CR0-CR3 on cluster designs. Delta method on the logistic working fit's HC0 covariance by default, on the log scale; every HC / CR type (and "classical") propagates the same way.
-\item \strong{The class's own SE} (\code{se = "class_default"}): the delta method on the working fit's HC0 sandwich.
-\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons). \code{"HC4"}, \code{"HC5"}, \code{"HC4m"} need a design without clusters.
-\item \strong{Refused \code{se}:} \code{"bootstrap"}.
-\item \strong{\code{se = "auto"}:} \code{"HC2"}, with \code{df = "auto"} giving \code{"normal"} on a design without clusters; \code{"CR2b"}, with \code{df = "auto"} giving \code{"bell_mccaffrey"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
-Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
-\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"bell_mccaffrey"}, \code{"clusters"}, \code{"normal"} or a positive number.
-With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"bell_mccaffrey"} for \code{"CR2a"}, \code{"CR2b"}; \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR3"}; \code{"normal"} for \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}.
-}
-}
-
 \section{Score randomization test}{
 
 \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
@@ -233,23 +172,6 @@ seq_des$add_all_subject_responses(rbinom(n, 1, 0.5))
 inf = InferenceIncidGCompRiskRatio$new(seq_des)
 inf$compute_estimate()
 }
-}
-\references{
-[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
-[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
-
-[Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
-
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
-
-[Rubin1981] Rubin, D. B. (1981). "The Bayesian Bootstrap." \emph{The Annals of Statistics}, 9(1), 130-134.
-
-[Lo1987] Lo, A. Y. (1987). "A Large Sample Study of the Bayesian Bootstrap." \emph{The Annals of Statistics}, 15(1), 360-375.
-
-[Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
-
-[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 \code{\link[EDI:InferenceIncidGCompRiskDiff]{InferenceIncidGCompRiskDiff}}

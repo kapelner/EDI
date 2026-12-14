@@ -23,44 +23,6 @@ and marks the estimate non-estimable. The exact confidence interval and
 p-value methods stop with an error when there are no matched pairs or no
 discordant pairs.
 }
-\section{Small-sample behaviour}{
-
-How fast the size (and coverage) error of each procedure is expected to vanish as the
-effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
-(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
-n by construction; the others are asymptotic, so a small-sample excess is expected, and
-its constant is not given by an order. The table is the expectation for a balanced
-complete-randomization design; it is not a measured size. Reference keys are explained
-under References.
-
-\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
-\code{exact} \tab finite sample \tab exact \tab events \tab regular \tab theory \tab [LehmannRomano2005]}
-
-Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
-Monte Carlo estimates under no treatment effect,
-1,000 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
-(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
-test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
-measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
-\code{get_inference_procedure_validity(design, "InferenceIncidExactBinomial")$measured}.
-
-\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
-\code{exact} \tab 0.018 (0.016 to 0.025) \tab 0.046 (0.038 to 0.049) \tab 0.990 (0.984 to 0.994) \tab 0.954 (0.951 to 0.962)}
-}
-
-\section{Wald standard errors}{
-
-What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
-\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
-se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
-
-\itemize{
-\item \strong{Robust-SE tier:} none (the sandwich types do not apply). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Exact conditional test with no SE.
-\item \strong{The class's own SE} (\code{se = "class_default"}): none (the class has no standard error).
-\item \strong{\code{edi_wald()}:} refused: the class has no Wald standard error. The sandwich types are not offered.
-}
-}
-
 \examples{
 \donttest{
 seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
@@ -71,9 +33,6 @@ seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
 inf = InferenceIncidExactBinomial$new(seq_des)
 inf$compute_estimate()
 }
-}
-\references{
-[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
 }
 \section{Super class}{
 \code{\link[EDI:Inference]{Inference}} -> \code{InferenceIncidExactBinomial}

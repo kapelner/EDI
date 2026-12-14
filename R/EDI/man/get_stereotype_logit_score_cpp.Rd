@@ -4,7 +4,7 @@
 \alias{get_stereotype_logit_score_cpp}
 \title{Compute Stereotype Logit Score}
 \usage{
-get_stereotype_logit_score_cpp(X, y, params)
+get_stereotype_logit_score_cpp(X, y, params, weights = NULL)
 }
 \arguments{
 \item{X}{A numeric matrix of predictors.}
@@ -12,6 +12,10 @@ get_stereotype_logit_score_cpp(X, y, params)
 \item{y}{A numeric vector of responses.}
 
 \item{params}{A numeric vector of parameters.}
+
+\item{weights}{Optional nonnegative row weights (\code{NULL}, the default, is
+unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.}
 }
 \value{
 A numeric vector representing the score.

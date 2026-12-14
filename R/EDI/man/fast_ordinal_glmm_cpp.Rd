@@ -73,9 +73,11 @@ cutpoints zeroed and \code{log_sigma = -3}); ignored if \code{warm_start_params}
 \item{warm_start_fisher_info}{Optional initial curvature matrix for the first optimizer iteration.}
 
 \item{weights}{Optional nonnegative case weights, one per row of \code{X} (\code{NULL}, the default,
-is unweighted). Each weight multiplies its row's conditional log-likelihood term inside its
-group's integral, so an integer weight equals replicating the row within its group (the
-weighting of \code{ordinal::clmm(weights = )}). Used by the Bayesian-bootstrap refits.}
+is unweighted). Each group's integrated log-likelihood is multiplied by its group weight, so an
+integer weight equals replicating the whole group and a zero weight equals dropping it. Rows of
+weight 0 are removed and a group's weight is the mean of its remaining rows' weights (the common
+weight when, as in the Bayesian-bootstrap refits, weights are constant within each group). This
+differs from \code{ordinal::clmm(weights = )}, which weights each row's term inside the integral.}
 }
 \value{
 A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}

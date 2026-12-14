@@ -16,7 +16,8 @@ fast_stereotype_logit_cpp(
   warm_start_fisher_info = NULL,
   warm_start_params = NULL,
   warm_start_beta = NULL,
-  estimate_only = FALSE
+  estimate_only = FALSE,
+  weights = NULL
 )
 }
 \arguments{
@@ -54,6 +55,13 @@ Takes precedence over \code{warm_start_beta}.}
 
 \item{estimate_only}{If \code{TRUE}, skip computing the observed-information matrix
 and return only point estimates.}
+
+\item{weights}{Optional nonnegative row weights, one per row of \code{X}. The fit then
+maximizes the weighted log-likelihood \eqn{\sum_i w_i \ell_i}, with the score and
+information weighted the same way, so integer weights give the fit on the
+correspondingly replicated rows. Rows with weight zero contribute nothing and are
+equivalent to dropping them (the categories are those observed on positive-weight
+rows). \code{NULL} (default) is the unweighted fit.}
 }
 \value{
 A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}

@@ -119,80 +119,6 @@ one set of \code{r} reference allocations shared by every \eqn{\delta} (all \cod
 interval is for the log time ratio \eqn{\delta}.
 }
 
-\section{Small-sample behaviour}{
-
-How fast the size (and coverage) error of each procedure is expected to vanish as the
-effective sample size \eqn{n_{eff}}{n_eff} grows, from EDI's convergence-rate registry
-(\code{inference_convergence_expectation()}). \emph{Exact} procedures are valid at every
-n by construction; the others are asymptotic, so a small-sample excess is expected, and
-its constant is not given by an order. The table is the expectation for a balanced
-complete-randomization design; it is not a measured size. Reference keys are explained
-under References.
-
-\tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
-\code{rand} \tab finite sample \tab exact \tab events \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
-\code{wald} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{jackknife} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{score} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{lik_ratio} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{gradient} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{lik_ratio_bartlett_approx} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{lik_ratio_bartlett_exact} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{param_boot} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{param_boot_direct} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{bootstrap} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994] \cr
-\code{rand_bootstrap} \tab asymptotic \tab unknown \tab events \tab variance component \tab unknown \tab [SelfLiang1987], [StramLee1994]}
-
-Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
-Monte Carlo estimates under no treatment effect,
-1,000 to 5,000 replicates per cell. Each entry is the median (and range) over the 8 design, covariate-formula
-(\code{~1}, \code{~.}) and response-type cells the campaign ran, of the rejection rate of the level-0.05
-test (size) and of the coverage of the 95\% interval (\code{-}: no interval in the campaign). Values
-measured at an older commit do not reflect later fixes. Each design's cells, with exact intervals:
-\code{get_inference_procedure_validity(design, "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik")$measured}.
-
-\tabular{lllll}{\strong{Procedure} \tab \strong{Size, n = 50} \tab \strong{Size, n = 1000} \tab \strong{Coverage, n = 50} \tab \strong{Coverage, n = 1000} \cr
-\code{rand} \tab 0.053 (0.052 to 0.057) \tab 0.051 (0.033 to 0.057) \tab - \tab - \cr
-\code{wald} \tab 0.116 (0.108 to 0.127) \tab 0.055 (0.041 to 0.084) \tab 0.884 (0.873 to 0.892) \tab 0.945 (0.916 to 0.959) \cr
-\code{score} \tab 0.146 (0.132 to 0.151) \tab 0.057 (0.041 to 0.086) \tab 0.854 (0.849 to 0.865) \tab 0.943 (0.914 to 0.959) \cr
-\code{lik_ratio} \tab 0.098 (0.089 to 0.110) \tab 0.054 (0.041 to 0.084) \tab 0.898 (0.887 to 0.907) \tab 0.946 (0.916 to 0.959) \cr
-\code{gradient} \tab 0.080 (0.068 to 0.090) \tab 0.054 (0.041 to 0.083) \tab 0.921 (0.911 to 0.933) \tab 0.946 (0.917 to 0.959)}
-
-The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
-
-Rows with order \emph{unknown}: no rate is known for this class and procedure, so none is
-claimed; the cited works describe the non-standard limit, not a rate. Expect a small-sample
-excess of unquantified size.
-
-Regularity \emph{variance component}: a random-effect variance near zero is a non-standard limit that affects the standard tests.
-
-The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
-designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
-except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
-\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
-need a design with a randomization mechanism (not \code{ObservationalDesign}).
-\code{$supports()} reports what a given object can run.
-
-The procedure list is by declared capability; an object can still report a procedure
-(for example a Bartlett correction) as unavailable through \code{get_supported_values("asymp", "test")}.
-}
-
-\section{Wald standard errors}{
-
-What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use under
-\code{procedure = edi_wald(se = , df = )}; see \code{\link{edi_wald}} for the vocabulary and the
-se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
-
-\itemize{
-\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Random-effects (GLMM / CLMM) OneLik fit: the model SE is model-based. A unit-level HC sandwich would ignore the random-effect clustering, so no HC type applies; the robust version is a cluster sandwich on the per-cluster (KK pair or reservoir subject) scores of the marginal likelihood, with the observed information as bread (as merDeriv::estfun.glmerMod + sandwich). No hat matrix, so CR0-CR1. The treatment coefficient is cluster-specific (conditional). Frailty is the random effect; the censored-data score sandwich is the standard frailty robust SE.
-\item \strong{The class's own SE} (\code{se = "class_default"}): the model-based SE (inverse information, or the homoskedastic least-squares SE).
-\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"jackknife"}.
-\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 4 ships them (until then this class offers its own SE only).
-\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
-\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
-}
-}
-
 \examples{
 \donttest{
 des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
@@ -214,16 +140,6 @@ Oakes, D. (1989). "Bivariate survival models induced by frailties."
 \emph{Journal of the American Statistical Association}, 84(406),
 487-493. \doi{10.1080/01621459.1989.10478795}. (Oakes1989 in
 \code{REFERENCES.md}.)
-
-[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
-[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
-
-[SelfLiang1987] Self, S. G., and Liang, K.-Y. (1987). "Asymptotic Properties of Maximum Likelihood Estimators and Likelihood Ratio Tests under Nonstandard Conditions." \emph{Journal of the American Statistical Association}, 82(398), 605-610.
-
-[StramLee1994] Stram, D. O., and Lee, J. W. (1994). "Variance Components Testing in the Longitudinal Mixed Effects Model." \emph{Biometrics}, 50(4), 1171-1177.
-
-[CoxSnell1968] Cox, D. R., and Snell, E. J. (1968). "A General Definition of Residuals." \emph{Journal of the Royal Statistical Society: Series B}, 30(2), 248-265 (discussion 265-275).
 }
 \seealso{
 Analogous Python API for AFT/copula survival models:

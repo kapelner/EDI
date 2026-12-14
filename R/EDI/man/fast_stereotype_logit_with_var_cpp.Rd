@@ -16,7 +16,8 @@ fast_stereotype_logit_with_var_cpp(
   warm_start_fisher_info = NULL,
   warm_start_params = NULL,
   warm_start_beta = NULL,
-  estimate_only = FALSE
+  estimate_only = FALSE,
+  weights = NULL
 )
 }
 \arguments{
@@ -51,6 +52,10 @@ Takes precedence over \code{warm_start_beta}.}
 \item{estimate_only}{Accepted for interface parity but \strong{ignored}: this function
 always computes the observed information and \code{ssq_b_1}/\code{ssq_b_j} regardless
 of its value.}
+
+\item{weights}{Optional nonnegative row weights (\code{NULL}, the default, is
+unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.}
 }
 \value{
 A list with components \code{b} (\eqn{\hat\beta}), \code{alpha} (the \eqn{K-1}

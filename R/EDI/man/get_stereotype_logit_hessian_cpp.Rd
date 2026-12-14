@@ -4,7 +4,7 @@
 \alias{get_stereotype_logit_hessian_cpp}
 \title{Stereotype Logit Regression Hessian, Standalone (C++)}
 \usage{
-get_stereotype_logit_hessian_cpp(X, y, params)
+get_stereotype_logit_hessian_cpp(X, y, params, weights = NULL)
 }
 \arguments{
 \item{X}{A numeric matrix of predictors (no intercept column needed; see
@@ -15,6 +15,10 @@ the set of distinct values matters, not their numeric coding or order.}
 
 \item{params}{A numeric vector of the full joint parameter vector \eqn{[\alpha,
 \beta, \gamma]}, at which to evaluate the Hessian.}
+
+\item{weights}{Optional nonnegative row weights (\code{NULL}, the default, is
+unweighted); the log-likelihood is then \eqn{\sum_i w_i \ell_i}, and rows with
+weight zero are dropped. See \code{\link{fast_stereotype_logit_cpp}}.}
 }
 \value{
 The Hessian matrix of the log-likelihood at \code{params}.

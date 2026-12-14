@@ -15,7 +15,8 @@ fast_adjacent_category_logit_cpp(
   optimization_alg = "lbfgs",
   warm_start_fisher_info = NULL,
   warm_start_params = NULL,
-  warm_start_beta = NULL
+  warm_start_beta = NULL,
+  weights = NULL
 )
 }
 \arguments{
@@ -52,6 +53,13 @@ information.}
 \item{warm_start_beta}{Optional starting values for just the covariate
 coefficients \eqn{\beta} (cut intercepts \eqn{\alpha} are still initialized
 separately). If provided, \code{smart_cold_start} is ignored.}
+
+\item{weights}{Optional nonnegative row weights, one per row of \code{X}. The fit then
+maximizes the weighted log-likelihood \eqn{\sum_i w_i \log \Pr(Y_i = y_i)}, with the
+score and information weighted the same way, so integer weights give the fit on the
+correspondingly replicated rows. Rows with weight zero contribute nothing and are
+equivalent to dropping them (the categories are those observed on positive-weight
+rows). \code{NULL} (default) is the unweighted fit.}
 }
 \value{
 A list with components \code{b} (the shared covariate coefficients

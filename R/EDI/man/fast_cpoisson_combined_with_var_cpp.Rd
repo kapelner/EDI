@@ -19,7 +19,8 @@ fast_cpoisson_combined_with_var_cpp(
   warm_start_fisher_info = NULL,
   warm_start_params = NULL,
   warm_start_beta = NULL,
-  estimate_only = FALSE
+  estimate_only = FALSE,
+  weights = NULL
 )
 }
 \arguments{
@@ -64,6 +65,18 @@ initialized separately. Ignored if \code{warm_start_params} is supplied.}
 
 \item{estimate_only}{Logical; if \code{TRUE}, skip score/information/variance
 computation after optimization (see Details).}
+
+\item{weights}{Optional non-negative case weights, \code{NULL} (the default)
+for the unweighted fit. A numeric vector of length
+\code{length(yT_v_r) + length(y_r_r)}: the pair weights first, then the
+reservoir weights; each record's log-likelihood term is multiplied by its
+weight (as in a Bayesian-bootstrap refit). A weighted fit is minimised by
+EDI's shared likelihood optimizer (damped Newton on the weighted Fisher
+information, then L-BFGS if Newton does not converge) instead of the
+unweighted Newton loop; \code{maxit}, \code{tol}, the fixed parameters and
+the warm starts apply in the same way, and the returned score,
+information, variance and log-likelihood are the weighted ones. With
+\code{weights = NULL} the result is exactly the unweighted fit.}
 }
 \value{
 A list with components \code{b}/\code{params} (the fitted
