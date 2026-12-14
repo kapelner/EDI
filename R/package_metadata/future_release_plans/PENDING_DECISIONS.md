@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-13.
+Last updated 2026-12-14.
 
 ## Summary
 
@@ -27,6 +27,12 @@ Last updated 2026-12-13.
 | [DECISION-v1.4.0-TODO-14a](#DECISION-v1.4.0-TODO-14a) | [v1.4.0-TODO-14](release_v1_4_0.md) | Implement Firth at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-320](#DECISION-v1.1.0-TODO-320) | [v1.1.0-TODO-320](release_v1_1_0.md) | Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse? |
+| [DECISION-v1.1.0-TODO-319](#DECISION-v1.1.0-TODO-319) | [v1.1.0-TODO-319](release_v1_1_0.md) | `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document? |
+| [DECISION-v1.1.0-TODO-318c](#DECISION-v1.1.0-TODO-318c) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: what should `use_rcpp = FALSE` do? |
+| [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
+| [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
+| [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
 | [DECISION-v1.1.0-TODO-299aq](#DECISION-v1.1.0-TODO-299aq) | [v1.1.0-TODO-299](release_v1_1_0.md) | DECISION-v1.1.0-TODO-299g as built: confirm the four choices the ruling left open (bootstrap SE B = 999, the new `edi_randomization(enumeration = )` argument, which designs enumerate, which statistics count as cheap)? |
 | [DECISION-v1.1.0-TODO-298d](#DECISION-v1.1.0-TODO-298d) | [v1.1.0-TODO-298](release_v1_1_0.md) | `get_vcov()`: keep the model-based covariance (documented), make it return the covariance behind the no-argument `get_summary()` table (the default Wald sandwich on tiers 1-2), or give it a `procedure = edi_wald(se = )` argument? |
 | [DECISION-v1.1.0-TODO-298c](#DECISION-v1.1.0-TODO-298c) | [v1.1.0-TODO-298](release_v1_1_0.md) | `get_summary()` beta_j rows under a procedure with no coefficient-level version (randomization, exact, likelihood tests, jackknife, ...): the default Wald procedure (HC2 / CR2 on tiers 1-2), or the class's own model-based Wald? |
@@ -44,6 +50,9 @@ Last updated 2026-12-13.
 | [DECISION-v1.1.0-TODO-263](#DECISION-v1.1.0-TODO-263) | [v1.1.0-TODO-263](release_v1_1_0.md) | `InferenceSurvivalRestrictedMeanDiff`: the default horizon (smaller arm's largest time) is null-biased under unequal allocation; document only, or change the default horizon rule? |
 | [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
+| [DECISION-v1.1.0-TODO-200b](#DECISION-v1.1.0-TODO-200b) | [v1.1.0-TODO-200](release_v1_1_0.md) | Keep the Newton polish after the native L-BFGS logistic fit, and where should it live? |
+| [DECISION-v1.1.0-TODO-200a](#DECISION-v1.1.0-TODO-200a) | [v1.1.0-TODO-200](release_v1_1_0.md) | Which reservoir rule is right for the two KK conditional-logit OneLik classes? |
+| [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | ZIP with no count above 1 is not identified: refuse the estimate with a classed warning (as the hurdle classes do), or keep it? |
 | [DECISION-v1.0.7-TODO-232](#DECISION-v1.0.7-TODO-232) | [v1.0.7-TODO-232](release_v1_0_7.md#todo-232) | KK CLMM Bayesian bootstrap too slow on Cauchit / Cloglog: add weights to the native CLMM kernel, or refuse it for these links? |
@@ -195,6 +204,136 @@ Last updated 2026-12-13.
 
 
 
+
+<a id="DECISION-v1.1.0-TODO-320"></a>
+### DECISION-v1.1.0-TODO-320: Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse?
+
+- **TODO:** [v1.1.0-TODO-320](release_v1_1_0.md): **Bayesian-bootstrap weighted refits should refit the class's own model**
+- **Context:** From the 2026-12-14 optimizer audit (`../audits/inference_optimizer_audit.md`, findings 6 and 8):
+  - `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalStereotypeLogitRegr` and
+    `InferenceOrdinalKKCondAdjCatLogitRegr` refit a proportional-odds `MASS::polr` surrogate on each weighted draw
+    (`weighted_ordinal_bootstrap_surrogate_fit`, `globals.R`), not their own model. Cauchit, cloglog and probit use
+    polr with the matching link; that one is the same model, and v1.1.0-TODO-202 already plans to move it to native
+    kernels.
+  - The four zero-augmented count classes and `InferenceCountHurdleNegBin` use glmmTMB for the weighted refit even
+    with `use_rcpp = TRUE`.
+  - `InferenceCountKKCondPoissonOneLik` uses `stats::optim` BFGS for it.
+- **Options:**
+  - (a) Give each class a weighted refit of its own model with its own native kernel (extend v1.1.0-TODO-202 to
+    adjacent-category, stereotype and KK conditional adjacent-category; add weights to the zero-augmented and
+    KKCondPoisson kernels).
+  - (b) Keep the surrogates, and document per class that the Bayesian bootstrap resamples a working model.
+  - (c) Refuse the Bayesian bootstrap on the three surrogate classes until (a) is done.
+- **Recommendation (Claude):** (a), with (b) as the interim documentation. A bootstrap of a different estimator does
+  not estimate this estimator's sampling distribution.
+- **Raised:** 2026-12-14 by Claude (optimizer audit).
+
+<a id="DECISION-v1.1.0-TODO-319"></a>
+### DECISION-v1.1.0-TODO-319: `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document?
+
+- **TODO:** [v1.1.0-TODO-319](release_v1_1_0.md): **Make `optimization_alg` mean what it says on every class**
+- **Context:** The 2026-12-14 optimizer audit (`../audits/inference_optimizer_audit.md`) found the option takes effect on only 24 of the 59 iterative
+  classes, and on 3 more only on some paths. The 28 others accept and store it through the public
+  `$set_optimization_alg()` setter (several also in the constructor), then ignore it. The setter still clears the
+  cache and changes the unified-API state key, so results look recomputed when nothing changed. About 12 entries in
+  `get_optimization_dispatch_policy()` (`R/EDI/R/globals.R`) never take effect: the five `irls` entries (Poisson,
+  QuasiPoisson, RobustPoisson, FractionalLogit, PropGComp), IncidModifiedPoisson, KKCondPoissonOneLik, and the six
+  ordinal `lbfgs` entries, which only match the kernel default by coincidence. So the `tune_EDI_for_this_machine`
+  optimizer axis measures nothing on those classes. Also, `"newton_raphson"` means IRLS in the logistic and probit
+  kernels, and Newton with an L-BFGS fallback in `optimize_fixed_likelihood()`.
+  Already fixed: `InferenceSurvivalStratCoxPHRegr` (it reported L-BFGS while running Newton) and
+  `InferenceCountKKGLMM` (it accepted `"irls"`, which its kernel rejects, so every fit was NA).
+- **Options:**
+  - (a) Wire it through wherever the kernel supports both algorithms (e.g. the ordinal KKCLMM classes, stereotype,
+    KKCondAdjCat, CoxPH, DepCens, KKWeibullMarginal, ZOIB, HurdleNegBin point fit, Loggamma point fit), and make
+    the setter error on classes whose solver has no choice (IRLS-only Poisson/logit kernels, GEE, Newton-only
+    KKCondPoisson).
+  - (b) Error on any non-default value on classes that ignore it; no new wiring.
+  - (c) Warn instead of error.
+  - (d) Document per class which values have an effect; change nothing.
+  In every option, delete the dead policy entries, or make the base constructor apply the policy so they take effect.
+- **Recommendation (Claude):** (a): an option that is accepted and then ignored is a silent bug.
+- **Raised:** 2026-12-14 by Claude (optimizer audit).
+
+<a id="DECISION-v1.1.0-TODO-318c"></a>
+### DECISION-v1.1.0-TODO-318c: KK hurdle-Poisson: what should `use_rcpp = FALSE` do?
+
+- **TODO:** [v1.1.0-TODO-318](release_v1_1_0.md): **Native C++ kernel for the `InferenceCountKKHurdlePoissonOneLik` fit**
+- **Context:** The argument is documented as "use glmmTMB", but it only checks that glmmTMB is installed; every fit
+  uses the same EDI likelihood either way. This predates the port. The combined likelihood (truncated-Poisson GLMM
+  on pairs plus Poisson on the reservoir) is not one standard glmmTMB model.
+- **Options:**
+  - (a) Implement a glmmTMB path (separate fits, or a custom joint fit), as the other KK GLMM classes have.
+  - (b) Document that the argument has no effect on this class and deprecate it here.
+  - (c) Remove it from this class's constructor (a breaking change for callers who pass it).
+- **Recommendation (Claude):** (b): there is no glmmTMB model for this likelihood, so (a) would fit a different
+  model.
+- **Raised:** 2026-12-14 by Claude (the port agent's report).
+
+<a id="DECISION-v1.1.0-TODO-318b"></a>
+### DECISION-v1.1.0-TODO-318b: KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss?
+
+- **TODO:** [v1.1.0-TODO-318](release_v1_1_0.md): **Native C++ kernel for the `InferenceCountKKHurdlePoissonOneLik` fit**
+- **Context:** On KK21, n = 50, sparse counts with covariates (seed 1), there are 7 positive matched counts and
+  p = 4, and the likelihood is flat in 2 directions. The class's existing guards don't catch it: the old `optim` fit
+  gave -19.7 and the new one -84 or -44 (L-BFGS / Newton). This predates the port. The new kernel's
+  `min_eigenvalue_information` is about 1e-14 there.
+- **Options:**
+  - (a) Compose `SolverDiagnostics` on this class (v1.1.0-TODO-3 rollout) with a policy that rejects a near-singular
+    information matrix and a treatment-coefficient cap; the fit becomes nonestimable with a `<prefix>_<code>`
+    reason. Note that the information is (p+1)x(p+1) while `b` has p entries, so the policy needs
+    `check_information_dimension = FALSE` or a `reduce_information` hook.
+  - (b) An ad hoc guard in the class (minimum positive matched counts per parameter, or a coefficient cap).
+  - (c) Leave as is.
+- **Recommendation (Claude):** (a); it is the planned rollout and needs no class-specific rule.
+- **Raised:** 2026-12-14 by Claude (the port agent's report).
+
+<a id="DECISION-v1.1.0-TODO-318a"></a>
+### DECISION-v1.1.0-TODO-318a: KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly?
+
+- **TODO:** [v1.1.0-TODO-318](release_v1_1_0.md): **Native C++ kernel for the `InferenceCountKKHurdlePoissonOneLik` fit**
+- **Context:** The new kernel `fast_kk_combined_hurdle_poisson_cpp` (`R/EDI/src/fast_hurdle_poisson_glmm.cpp`) uses
+  the soft log-sigma barrier of the sibling GLMM kernels while optimizing. The barrier is removed from the reported
+  likelihood, score and information. When the random-intercept variance goes to 0, the fit stops at the barrier
+  (log sigma about -5), while an unbarriered `optim` drifts to about -8.
+- **Evidence:** On 32 boundary fixtures, against a tightly converged `optim` (reltol 1e-15): coefficients within
+  4.4e-5, negative log-likelihood at most 4.8e-4 higher. Against the old default `optim`: p-values within 6e-4.
+- **Options:**
+  - (a) Keep the shared barrier (as built). Consistent with the sibling GLMM kernels; leaves a small likelihood gap
+    on boundary fits.
+  - (b) Treat the boundary specially: detect sigma -> 0 and refit the sigma = 0 limit (the plain combined
+    truncated-Poisson + Poisson model) exactly.
+- **Recommendation (Claude):** (a) for now: the gap is far below the sampling error. Revisit if the classifier
+  (v1.1.0-TODO-3) starts flagging boundary fits on this class.
+- **Raised:** 2026-12-14 by Claude (the port agent's report).
+
+<a id="DECISION-v1.1.0-TODO-317"></a>
+### DECISION-v1.1.0-TODO-317: MM robust regression: should every resampling draw run the full S-estimator search?
+
+- **TODO:** [v1.1.0-TODO-317](release_v1_1_0.md): **C++ `method = "MM"` robust regression is now a real MM-estimator**
+- **Context:** The C++ `"MM"` in `fast_robust_regression_cpp` used to be bisquare IRLS started from least squares, with the
+  scale fixed at the MAD of the starting residuals. It had no S-estimator start, so it was not high-breakdown, and it
+  gave a different estimator from `MASS::rlm(method = "MM")`, the `use_rcpp = FALSE` path. It now runs a
+  deterministic fast-S search (Salibian-Barrera & Yohai 2006): bisquare rho, breakdown 0.5, 500 elemental starts from
+  a fixed internal splitmix64 stream (R's RNG is untouched and results don't depend on thread count), and 2 refinement
+  steps each. The 5 best are fully refined, then bisquare IRLS runs at c = 4.685 with the S scale fixed. This is in
+  commit f0bc7378. `"MM"` is the default `method` of `InferenceContinRobustRegr` and
+  `InferenceContinKKRobustRegrOneLik`.
+- **Evidence:** Coefficients match `MASS::rlm(method = "MM")` within 2e-7 to 3e-5 in 17 of 18 fixtures. In the 18th
+  (clean data, n = 50, p = 10) EDI found the lower S minimum. Scale matches to 3e-5, SE to 1e-6. With 30% bad
+  leverage points (true slope 2), the old path gave -1.94 and the new one 2.014 (rlm: 2.014). Cost of one cold fit:
+  0.014-0.24 ms before, 1.3-38 ms now; rlm takes 5-60 ms. The 400-draw rand-bootstrap kernel (n = 200, p = 4)
+  went from 0.025 s to 3.1 s, and a CI inversion repeats those draws for each delta.
+- **Options:**
+  - (a) Keep it exact (as built): every draw runs the full search, so every draw computes the MM-estimator.
+  - (b) Use fewer starts on resampling draws (e.g. 50, always including the warm start). Cheaper, but agreement with
+    the full search has to be measured first.
+  - (c) Let warm-started draws skip the search and refine only from the warm start. About 20x faster, but in a
+    bootstrap test (n = 200, 20% leverage points) about 5% of draws stopped at a different local minimum. Their
+    treatment estimates were off by up to 0.5 against a draw sd of 0.33, so this changes the estimator.
+- **Recommendation (Claude):** (a). The old path was fast only because it skipped the step that makes it MM, and the
+  new one is still faster than `MASS::rlm`.
+- **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
 
 <a id="DECISION-v1.1.0-TODO-299aq"></a>
 ### DECISION-v1.1.0-TODO-299aq: DECISION-v1.1.0-TODO-299g as built: confirm the four choices the ruling left open?
@@ -644,6 +783,75 @@ Last updated 2026-12-13.
   leave-one-stratum-out still treats fixed strata as sampled units.
 - **Question:** should the stratified delete-1 jackknife replace it for every `"block"` unit, not only below 5 blocks?
 - **Raised:** 2026-11-19, by the investigating agent.
+
+<a id="DECISION-v1.1.0-TODO-200b"></a>
+### DECISION-v1.1.0-TODO-200b: Keep the Newton polish after the native L-BFGS logistic fit, and where should it live?
+
+- **TODO:** [v1.1.0-TODO-200](release_v1_1_0.md): **Clogit reservoir logit: native kernel instead of glm.fit**
+- **Context:** L-BFGS in `fast_logistic_regression_cpp` stops about 1e-5 short of the maximum, so results depend on
+  the warm start. That broke `test-rand-warm-start-anchoring-nonconcave.R` (randomization draws vs fresh fits differed
+  by 3e-5) and the reference tests at 1e-6. `polish_clogit_reservoir_logit()` in
+  `inference_incidence_KK_cond_logit_glmm_abstract.R` adds up to 5 Newton steps, each kept only while it lowers the
+  negative log-likelihood. With it, results match the old glm.fit to 1e-9. `InferenceIncidKKCondLogitOneLik` and the
+  ordinal KK conditional-logit driver have the same ~1e-5 warm-start dependence.
+- **Options:**
+  - (a) Keep the R polish in the GLMM abstract only (as built).
+  - (b) Move the polish into the C++ logistic kernel (an option, or the default after L-BFGS), so every caller gets
+    warm-start-independent results.
+  - (c) Tighten the L-BFGS tolerance instead of polishing.
+  - (d) Drop the polish and loosen the affected tests.
+- **Recommendation (Claude):** (b): numerical machinery belongs in C++, and the other callers have the same
+  problem.
+- **Raised:** 2026-12-14 by Claude (the v1.1.0-TODO-200 agent's report).
+
+<a id="DECISION-v1.1.0-TODO-200a"></a>
+### DECISION-v1.1.0-TODO-200a: Which reservoir rule is right for the two KK conditional-logit OneLik classes?
+
+- **TODO:** [v1.1.0-TODO-200](release_v1_1_0.md): **Clogit reservoir logit: native kernel instead of glm.fit**
+- **Context:** `InferenceIncidKKCondLogitGLMMOneLik` and `InferenceIncidKKCondLogitOneLik` maximise the same stacked
+  likelihood (discordant-pair conditional logit plus reservoir logistic), and agree to about 1e-5 on ordinary data.
+  Seeded KK14 runs at n = 30 found four edge-case differences:
+  1. Reservoir with only one arm but varying y: the GLMM class keeps it, CondLogit drops it (seed 97: -0.118 vs
+     0.884).
+  2. Reservoir with constant y: the GLMM class drops it, which is correct because the MLE doesn't exist. CondLogit
+     keeps it, and its intercept drifts to about +-20 to 128.
+  3. When a fit fails its checks: CondLogit drops covariates and refits, with a warning; the GLMM class reports
+     nonestimable.
+  4. Guards: CondLogit has no cap on non-treatment coefficients (it reported -95) and no SE cap; the GLMM class has
+     coefficient cap 50 and SE cap 1.25.
+  So only the solver is shared; each class assembles its own data.
+- **Options:**
+  - (a) Align CondLogit to the GLMM class's rules (drop a constant-y reservoir, keep a one-arm reservoir, add the
+    coefficient and SE caps). Keep CondLogit's covariate-dropping walk or switch it to nonestimable (sub-choice).
+  - (b) Align the GLMM class to CondLogit.
+  - (c) Keep both and document the differences.
+- **Recommendation (Claude):** (a). CondLogit keeps a reservoir whose MLE doesn't exist, which is a bug; aligned, the
+  two classes could share one fitting pipeline.
+- **Raised:** 2026-12-14 by Claude (the v1.1.0-TODO-200 agent's report).
+
+<a id="DECISION-v1.1.0-TODO-3d"></a>
+### DECISION-v1.1.0-TODO-3d: Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable?
+
+- **TODO:** [v1.1.0-TODO-3](release_v1_1_0.md): **Diagnostics chain (`optimizer_diagnostics_report.md -> TODO-3`, the `SolverDiagnostics` component)**
+- **Context:** Plan step (2) of `optimizer_diagnostics_report.md -> TODO-3` routes the direct `stats::optim()`
+  calls through `edi_classify_optim_result()` (codes 0 / 1 / 10 / 51 / 52). After the 2026-12-14 ports, these remain:
+  - `dep_cens_unbounded_likelihood_reason()`: BFGS on a feasibility problem for `InferenceSurvivalDepCensTransformRegr`;
+    not the estimate.
+  - `.fit_clayton_weibull_aft()`: BFGS, then Nelder-Mead, as fallbacks when no C++ start converges for
+    `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`.
+  - The Bayesian-bootstrap weighted fit of `InferenceCountKKCondPoissonOneLik`: BFGS (see also
+    DECISION-v1.1.0-TODO-320).
+  - `.fit_dep_cens_transform_model()` (`helper_survival_fits.R`): no callers, dead code.
+  The KK hurdle-Poisson BFGS fit is gone (v1.1.0-TODO-318).
+- **Options:**
+  - (a) Classify and record every stop; make an iteration-cap (code 1) or degenerate-simplex (code 10) stop
+    nonestimable only when that fit is the one reported.
+  - (b) Classify and record only; never change estimability.
+  - (c) Port the remaining calls to C++ first (Loggamma fallback, KKCondPoisson weighted fit), delete the dead
+    helper, and classify the C++ results instead.
+- **Recommendation (Claude):** (c) for the two live estimation paths, plus deleting the dead helper. Then nothing is
+  left to route, apart from the feasibility check, which needs no verdict.
+- **Raised:** 2026-12-13 by Claude (plan step 2; owner question noted then, restated 2026-12-14).
 
 <a id="DECISION-v1.1.0-TODO-1"></a>
 ### DECISION-v1.1.0-TODO-1: The v1.1.0 Phase 0 decision batch (ten cascading plan decisions)

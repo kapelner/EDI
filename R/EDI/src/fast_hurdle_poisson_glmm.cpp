@@ -600,7 +600,7 @@ edi::ResultMap fast_hurdle_poisson_glmm_internal(
 }
 
 // KK combined hurdle-Poisson likelihood (InferenceCountKKHurdlePoissonOneLik).
-// v1.1.0-TODO-n (native port, 2026-12-14): replaces the R stats::optim(BFGS)
+// Native port (2026-12-14): replaces the R stats::optim(BFGS)
 // fit of fit_combined_hurdle(). The negative log-likelihood is the sum of
 //   (a) the zero-truncated Poisson GLMM on the matched positive counts (the
 //       HurdlePoissonGLMMObjective above, reused unchanged: 7 Gauss-Hermite
@@ -762,30 +762,133 @@ edi::ResultMap fast_kk_combined_hurdle_poisson_internal(
     }
     FixedParamSpec fixed_spec = make_fixed_param_spec(total, fi, fv);
 
-    double pen_neg_ll = nan;
-    bool converged = false;
-    bool hit_iteration_cap = false;
-    int niter = 0;
-    double gradient_norm = nan;
-    bool failed = false;
-    try {
-        LikelihoodFitResult fit = optimize_fixed_likelihood(obj, par, fixed_spec, maxit, tol, optimization_alg, "lbfgs");
-        par = fit.params;
-        pen_neg_ll = fit.value;
-        converged = std::isfinite(pen_neg_ll) && pen_neg_ll < 1e99 && fit.converged && par.allFinite();
-        hit_iteration_cap = std::isfinite(pen_neg_ll) && fit.hit_iteration_cap;
-        niter = fit.niter;
-        gradient_norm = fit.gradient_norm;
-#ifndef EDI_CORE_ONLY
-    } catch (Rcpp::internal::InterruptedException&) {
-        throw;
-#endif
-    } catch (const std::invalid_argument&) {
-        throw;
-    } catch (...) {
-        failed = true;
-    }
     const std::string alg = normalize_optimizer_algorithm(optimization_alg, "lbfgs", false);
+    const Eigen::VectorXi& free_idx = fixed_spec.free_idx;
+    bool ls_free = false;
+    for (int i = 0; i < free_idx.size(); ++i) if (free_idx[i] == p) ls_free = true;
+
+    auto run = [&](const std::string& a, const Eigen::VectorXd& from, LikelihoodFitResult& out) -> bool {
+        try {
+            out = optimize_fixed_likelihood(obj, from, fixed_spec, maxit, tol, a, "lbfgs");
+            return out.params.allFinite() && std::isfinite(out.value) && out.value < 1e99;
+#ifndef EDI_CORE_ONLY
+        } catch (Rcpp::internal::InterruptedException&) {
+            throw;
+#endif
+        } catch (const std::invalid_argument&) {
+            throw;
+        } catch (...) {
+            return false;
+        }
+    };
+    auto free_hessian_pd = [&](const Eigen::VectorXd& x) -> bool {
+        const Eigen::MatrixXd Hf = subset_matrix(obj.hessian(x), free_idx, free_idx);
+        if (!Hf.allFinite()) return false;
+        Eigen::LLT<Eigen::MatrixXd> llt(0.5 * (Hf + Hf.transpose()));
+        return llt.info() == Eigen::Success;
+    };
+    auto better = [](const LikelihoodFitResult& a, const LikelihoodFitResult& b) {
+        // a strictly better than b (lower objective beyond rounding)
+        return a.value < b.value - 1e-10 * std::max(1.0, std::abs(b.value));
+    };
+
+    // (1) The requested optimizer from the caller's start.
+    LikelihoodFitResult best;
+    bool have = run(alg, par, best);
+    int total_iter = have ? best.niter : 0;
+    // (2) The likelihood is not convex in log_sigma: it flattens to a plateau
+    // as log_sigma -> -Inf (the sigma = 0 boundary) and has negative curvature
+    // between the plateau and the interior optimum. Newton steps on the
+    // indefinite Hessian there can stall short of the optimum, and either
+    // optimizer started on the plateau stays on it. So: when the requested
+    // optimizer was Newton and it did not end at a point with a positive
+    // definite free Hessian, also run L-BFGS from the start; and when the best
+    // fit sits near the boundary (log_sigma <= -4) or its free Hessian is not
+    // positive definite (an L-BFGS stop in the negative-curvature region),
+    // restart L-BFGS from its coefficients with log_sigma = -1, then 0.5 if
+    // still needed. The lowest objective is kept.
+    if (matched_used && ls_free) {
+        if (alg != "lbfgs" && (!have || !best.converged || !free_hessian_pd(best.params))) {
+            LikelihoodFitResult alt;
+            if (run("lbfgs", par, alt)) {
+                total_iter += alt.niter;
+                if (!have || better(alt, best) || (!best.converged && alt.converged && !better(best, alt))) best = alt;
+                have = true;
+            }
+        }
+        if (have && (best.params[p] <= -4.0 || !free_hessian_pd(best.params))) {
+            for (const double ls_restart : {-1.0, 0.5}) {
+                Eigen::VectorXd from = best.params;
+                from[p] = ls_restart;
+                LikelihoodFitResult alt;
+                bool back_at_boundary = false;
+                if (run("lbfgs", from, alt)) {
+                    total_iter += alt.niter;
+                    back_at_boundary = alt.params[p] <= -4.0;
+                    if (better(alt, best)) best = alt;
+                }
+                // done when the best is an interior local minimum, or when the
+                // restart went back to the boundary (the sigma = 0 limit is the fit)
+                if (back_at_boundary || (best.params[p] > -4.0 && free_hessian_pd(best.params))) break;
+            }
+        }
+    }
+    // (3) Polish: damped Newton steps on the free parameters while their
+    // Hessian is positive definite, until the free gradient is at rounding
+    // level. L-BFGS often stops on its relative-decrease rule with a gradient
+    // of 1e-4 to 1e-3 left; this makes the returned optimum (and so the
+    // estimate) independent of which optimizer got close first.
+    if (have) {
+        Eigen::VectorXd x = best.params;
+        Eigen::VectorXd g(total), gc(total);
+        double f = obj(x, g);
+        Eigen::VectorXd gf = subset_vector(g, free_idx);
+        int n_polish = 0;
+        for (int it = 0; it < 25 && std::isfinite(f) && f < 1e99; ++it) {
+            if (gf.norm() <= 1e-10 * std::max(1.0, std::abs(f))) break;
+            const Eigen::MatrixXd Hf = subset_matrix(obj.hessian(x), free_idx, free_idx);
+            if (!Hf.allFinite()) break;
+            Eigen::LLT<Eigen::MatrixXd> llt(0.5 * (Hf + Hf.transpose()));
+            if (llt.info() != Eigen::Success) break;
+            const Eigen::VectorXd step = llt.solve(gf);
+            if (!step.allFinite()) break;
+            bool accepted = false;
+            for (double t = 1.0; t > 1e-6; t *= 0.5) {
+                Eigen::VectorXd cand = x;
+                for (int i = 0; i < free_idx.size(); ++i) cand[free_idx[i]] -= t * step[i];
+                const double fc = obj(cand, gc);
+                if (!std::isfinite(fc) || fc >= 1e99 || !gc.allFinite()) continue;
+                const Eigen::VectorXd gcf = subset_vector(gc, free_idx);
+                if (fc < f || (fc <= f + 1e-12 * std::max(1.0, std::abs(f)) && gcf.norm() < gf.norm())) {
+                    x = cand; f = fc; g = gc; gf = gcf;
+                    accepted = true;
+                    break;
+                }
+            }
+            if (!accepted) break;
+            ++n_polish;
+        }
+        if (n_polish > 0) {
+            best.params = x;
+            best.value = f;
+            best.gradient_norm = gf.norm();
+            total_iter += n_polish;
+        }
+        if (gf.norm() <= 1e-6 * std::max(1.0, std::abs(f)) && free_hessian_pd(x)) {
+            // a stationary point with a positive definite Hessian: a local minimum
+            best.converged = true;
+            best.hit_iteration_cap = false;
+            best.gradient_norm = gf.norm();
+        }
+    }
+
+    double pen_neg_ll = have ? best.value : nan;
+    if (have) par = best.params;
+    const bool converged = have && std::isfinite(pen_neg_ll) && best.converged && par.allFinite();
+    const bool hit_iteration_cap = have && best.hit_iteration_cap && !converged;
+    const int niter = total_iter;
+    const double gradient_norm = have ? best.gradient_norm : nan;
+    const bool failed = !have;
     if (failed || !par.allFinite()) {
         return edi::ResultMap()
             .set("params", par)

@@ -1468,7 +1468,7 @@
 "edi_numerics","function","","","","",18,"ci_search_seed;fit_reuse_factorizations;fit_warm_start_enable;high_precision_confirm;max_expansions;max_radius_scale_mult;max_radius_se_mult;max_root_iterations;mc_batch_size;mc_conf_level;mc_enable;mc_min_draws;pval_cache_enable;pval_cache_resolution;root_tolerance;seed_boot_B;timeout_deadline;zero_one_logit_clamp",FALSE,TRUE,TRUE,FALSE,"",FALSE
 "edi_param_bootstrap","function","","","","",4,"B;max_attempts_per_replicate;seed;statistic",FALSE,TRUE,TRUE,FALSE,"",FALSE
 "edi_rand_bootstrap","function","","","","",6,"B;pval_epsilon;resample;se;seed;type",FALSE,TRUE,TRUE,FALSE,"",FALSE
-"edi_randomization","function","","","","",8,"on_search_failure;permutations;pval_epsilon;r;se;seed;statistic;type",FALSE,TRUE,TRUE,FALSE,"",FALSE
+"edi_randomization","function","","","","",9,"enumeration;on_search_failure;permutations;pval_epsilon;r;se;seed;statistic;type",FALSE,TRUE,TRUE,FALSE,"",FALSE
 "edi_subsampling","function","","","","",6,"b;B;resample;scaling;seed;type",FALSE,TRUE,TRUE,FALSE,"",FALSE
 "edi_wald","function","","","","",4,"df;information;nuisance;se",FALSE,TRUE,TRUE,FALSE,"",FALSE
 "estimated_bias","function","","","","",1,"x",FALSE,FALSE,FALSE,TRUE,"",FALSE
@@ -3265,6 +3265,7 @@
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_covariates","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_design_object","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_information_source_used","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
+"InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_last_fit_diagnostics","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_last_param_bootstrap_diagnostics","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_mod","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4227,6 +4228,7 @@
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_coefficients","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_covariates","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_design_object","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
+"InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_last_fit_diagnostics","InferenceOrdinalKKCondAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_mod","InferenceOrdinalKKCondAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKCondAdjCatLogitRegr","r6_public_method","InferenceOrdinalKKCondAdjCatLogitRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4552,6 +4554,7 @@
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_covariates","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_design_object","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_information_source_used","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
+"InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_last_fit_diagnostics","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_mod","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE

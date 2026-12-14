@@ -153,11 +153,14 @@ design's imputed covariates.}
 (a safety cap: fits stop as soon as the `acc` convergence test passes).}
       \item{\code{acc}}{Convergence tolerance for `MASS::rlm`. If `NULL`, a
 data-adaptive default is chosen at fit time.}
-      \item{\code{start_with_ols}}{Whether to compute an OLS warm start and pass it to `MASS::rlm`
-when the fit method honors `init`. This affects the `M` path only; `MM`
-uses its own LQS-based start. Default `TRUE`.}
+      \item{\code{start_with_ols}}{Whether to compute an OLS warm start for the robust fit.
+For `M` it is the start; `MM` uses its own high-breakdown S-estimator
+start (`MASS::lqs` in the MASS path, an internal fast-S search in the Rcpp
+kernel, where the OLS fit is one more candidate start). Default `TRUE`.}
       \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
-robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.}
+robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}. Both
+compute the same `M` and `MM` estimators; for `MM` they draw the S-estimator's
+random starts differently, so they agree up to that search, not to rounding.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart starting values for the optimizer.}
     }

@@ -108,6 +108,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// edi_classify_fit_core_cpp
+SEXP edi_classify_fit_core_cpp(SEXP mod, SEXP fields, SEXP j_treat, SEXP policy, bool require_variance, bool check_treatment, SEXP fixed_idx, bool require_information_pd, SEXP optimizer, SEXP codes);
+RcppExport SEXP _EDI_edi_classify_fit_core_cpp(SEXP modSEXP, SEXP fieldsSEXP, SEXP j_treatSEXP, SEXP policySEXP, SEXP require_varianceSEXP, SEXP check_treatmentSEXP, SEXP fixed_idxSEXP, SEXP require_information_pdSEXP, SEXP optimizerSEXP, SEXP codesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type mod(modSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type fields(fieldsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type j_treat(j_treatSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type policy(policySEXP);
+    Rcpp::traits::input_parameter< bool >::type require_variance(require_varianceSEXP);
+    Rcpp::traits::input_parameter< bool >::type check_treatment(check_treatmentSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type fixed_idx(fixed_idxSEXP);
+    Rcpp::traits::input_parameter< bool >::type require_information_pd(require_information_pdSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type optimizer(optimizerSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type codes(codesSEXP);
+    rcpp_result_gen = Rcpp::wrap(edi_classify_fit_core_cpp(mod, fields, j_treat, policy, require_variance, check_treatment, fixed_idx, require_information_pd, optimizer, codes));
+    return rcpp_result_gen;
+END_RCPP
+}
 // atkinson_assign_weight_cpp
 double atkinson_assign_weight_cpp(const NumericVector& w_prev, const NumericMatrix& X_prev, const NumericVector& xt_prev, int rank_prev, int t);
 RcppExport SEXP _EDI_atkinson_assign_weight_cpp(SEXP w_prevSEXP, SEXP X_prevSEXP, SEXP xt_prevSEXP, SEXP rank_prevSEXP, SEXP tSEXP) {
@@ -1353,6 +1372,32 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
     rcpp_result_gen = Rcpp::wrap(fast_hurdle_poisson_glmm_cpp(X_r, y_r, group_id_r, j_T, warm_start_params, smart_cold_start, estimate_only, n_gh, maxit, eps_g, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fast_kk_combined_hurdle_poisson_cpp
+List fast_kk_combined_hurdle_poisson_cpp(const Eigen::Map<Eigen::MatrixXd>& X_matched, SEXP y_matched, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::MatrixXd>& X_reservoir, SEXP y_reservoir, int j_T, Rcpp::Nullable<Rcpp::NumericVector> weights_matched, Rcpp::Nullable<Rcpp::NumericVector> weights_reservoir, Rcpp::Nullable<Rcpp::NumericVector> start, bool estimate_only, std::string optimization_alg, int maxit, double tol, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, int n_gh);
+RcppExport SEXP _EDI_fast_kk_combined_hurdle_poisson_cpp(SEXP X_matchedSEXP, SEXP y_matchedSEXP, SEXP group_idSEXP, SEXP X_reservoirSEXP, SEXP y_reservoirSEXP, SEXP j_TSEXP, SEXP weights_matchedSEXP, SEXP weights_reservoirSEXP, SEXP startSEXP, SEXP estimate_onlySEXP, SEXP optimization_algSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP n_ghSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X_matched(X_matchedSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y_matched(y_matchedSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXi>& >::type group_id(group_idSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X_reservoir(X_reservoirSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y_reservoir(y_reservoirSEXP);
+    Rcpp::traits::input_parameter< int >::type j_T(j_TSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights_matched(weights_matchedSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights_reservoir(weights_reservoirSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< bool >::type estimate_only(estimate_onlySEXP);
+    Rcpp::traits::input_parameter< std::string >::type optimization_alg(optimization_algSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type fixed_idx(fixed_idxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type fixed_values(fixed_valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_kk_combined_hurdle_poisson_cpp(X_matched, y_matched, group_id, X_reservoir, y_reservoir, j_T, weights_matched, weights_reservoir, start, estimate_only, optimization_alg, maxit, tol, fixed_idx, fixed_values, n_gh));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -5854,6 +5899,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_gradient_test_from_restricted_score_cpp", (DL_FUNC) &_EDI_gradient_test_from_restricted_score_cpp, 4},
     {"_EDI_mean_cpp", (DL_FUNC) &_EDI_mean_cpp, 1},
     {"_EDI_var_cpp", (DL_FUNC) &_EDI_var_cpp, 1},
+    {"_EDI_edi_classify_fit_core_cpp", (DL_FUNC) &_EDI_edi_classify_fit_core_cpp, 10},
     {"_EDI_atkinson_assign_weight_cpp", (DL_FUNC) &_EDI_atkinson_assign_weight_cpp, 5},
     {"_EDI_beta_loglik_cpp", (DL_FUNC) &_EDI_beta_loglik_cpp, 4},
     {"_EDI_beta_dev_resids_cpp", (DL_FUNC) &_EDI_beta_dev_resids_cpp, 4},
@@ -5929,6 +5975,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_hurdle_poisson_glmm_neg_loglik_cpp", (DL_FUNC) &_EDI_get_hurdle_poisson_glmm_neg_loglik_cpp, 5},
     {"_EDI_get_hurdle_poisson_glmm_weighted_neg_loglik_cpp", (DL_FUNC) &_EDI_get_hurdle_poisson_glmm_weighted_neg_loglik_cpp, 6},
     {"_EDI_fast_hurdle_poisson_glmm_cpp", (DL_FUNC) &_EDI_fast_hurdle_poisson_glmm_cpp, 14},
+    {"_EDI_fast_kk_combined_hurdle_poisson_cpp", (DL_FUNC) &_EDI_fast_kk_combined_hurdle_poisson_cpp, 16},
     {"_EDI_exact_jonckheere_terpstra_pval_cpp", (DL_FUNC) &_EDI_exact_jonckheere_terpstra_pval_cpp, 2},
     {"_EDI_compute_jt_rand_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_jt_rand_bootstrap_parallel_cpp, 4},
     {"_EDI_compute_matching_wilcox_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_wilcox_distr_parallel_cpp, 8},

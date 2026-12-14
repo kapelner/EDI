@@ -96,7 +96,11 @@ InferenceIncidKKCondLogitGLMMIVWC = R6::R6Class("InferenceIncidKKCondLogitGLMMIV
 #' covariates, not on a subject's own outcome), so their log-likelihoods add.
 #' The joint maximum is one logistic regression on stacked rows, and Wald,
 #' score, gradient and likelihood-ratio inference use its ordinary
-#' information. When the reservoir's outcomes do not vary, its intercept
+#' information. It is fit (as are the null refits behind the score and
+#' likelihood-ratio tests and the weighted refits of the Bayesian bootstrap)
+#' by the package's native logistic regression solver, the one
+#' \code{\link[EDI:InferenceIncidKKCondLogitOneLik]{InferenceIncidKKCondLogitOneLik}}
+#' uses, with the algorithm chosen by \code{optimization_alg}. When the reservoir's outcomes do not vary, its intercept
 #' estimate is infinite and it carries no information about the coefficients,
 #' so it is left out and the fit is conditional logit alone. With
 #' \code{DesignFixedBinaryMatch} (no reservoir) this class equals
@@ -199,7 +203,9 @@ InferenceIncidKKCondLogitGLMMOneLik = R6::R6Class("InferenceIncidKKCondLogitGLMM
 		#'   effect); accepted for compatibility.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart optimizer start values.
-		#' @param optimization_alg Character. Optimization algorithm (default "lbfgs").
+		#' @param optimization_alg Character. Algorithm of the native logistic regression solver
+		#'   that fits the stacked rows: \code{"lbfgs"} or \code{"newton_raphson"}. \code{NULL}
+		#'   (default) uses \code{"lbfgs"}.
 		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_treatment_coef = 10, max_abs_reasonable_se = 1.25, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			super$initialize(des_obj, model_formula = model_formula, max_abs_reasonable_coef = max_abs_reasonable_coef, max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef, max_abs_reasonable_se = max_abs_reasonable_se, max_abs_log_sigma = max_abs_log_sigma, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
@@ -208,10 +214,6 @@ InferenceIncidKKCondLogitGLMMOneLik = R6::R6Class("InferenceIncidKKCondLogitGLMM
 	private = list(
 		combine_reservoir_into_glmm = function() TRUE,
 		uses_reservoir_logit = function() TRUE,
-		# v1.1.0-TODO-200: the stacked likelihood is fit by the native logistic kernel that
-		# InferenceIncidKKCondLogitOneLik uses (point fit, beta_T-fixed null refits and
-		# weighted bootstrap refits), honouring optimization_alg; was stats::glm.fit.
-		reservoir_logit_uses_native_solver = function() TRUE,
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
 		# scores. Its likelihood is InferenceIncidKKCondLogitOneLik's (discordant-pair conditional logit plus reservoir
 		# logistic rows, shared coefficients), so its null scores are that class's (kk_clogit_rand_score_residuals(),

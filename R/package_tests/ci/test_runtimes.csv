@@ -224,6 +224,7 @@ R/package_tests/testthat_bulk/test-count-kk-classes-match-joint-optimum-geeglm-a
 R/package_tests/testthat_bulk/test-count-kk-cond-poisson-onelik-migration-golden.R,correctness,3.8,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-glmm-migration-golden.R,correctness,3.5,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-glmm-production-default-dispatch-contracts.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-count-kk-glmm-rejects-irls-optimizer-at-construction.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-count-kk-hurdle-ivwc-migration-golden.R,correctness,5.7,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-hurdle-poisson-onelik-migration-golden.R,correctness,5.3,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-poisson-weighted-profile-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1217,6 +1218,7 @@ R/package_tests/testthat_bulk/test-robust-regr-get-backend-warm-start-args-refer
 R/package_tests/testthat_bulk/test-robust-regr-private-fit-rlm-model-backends-ci-controls-and-failed-cache-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-robust-regression-kernel-warm-start-weights-wrong-length-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-robust-regression-m-exact-fit-start-stops-like-mass-rlm.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-robust-regression-mm-s-start-breakdown-and-rlm-agreement.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-robust-regression-nonfinite-input-nonestimable.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-robust-sandwich-helpers-hc0-meat-bread-vcov-and-variance-floor-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-robust-survreg-warm-start-collinearity-and-restart-loop-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1326,6 +1328,7 @@ R/package_tests/testthat_bulk/test-simulation-worker-data-error-contracts.R,corr
 R/package_tests/testthat_bulk/test-simulation-worker-result-dispatch-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-worker-stage-recovery-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulations-framework-r6-init-lookup-and-bounded-response-bridge-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-solver-diagnostics-classifier-and-component.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-spbr-integer-key.R,correctness,2.4,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-spbr-interleaved-redraw-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stable-signature-full-content-hash-sensitivity-and-cache-key-components-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1339,6 +1342,7 @@ R/package_tests/testthat_bulk/test-stereotype-logit-randomization-estimator-cons
 R/package_tests/testthat_bulk/test-stereotype-multicategory-sampler-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stereotype-profile-and-randomization-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-strat-cox-estimate-only-fit-convergence-flag.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-strat-cox-optimization-alg-reaches-native-cox-kernel.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-partial-likelihood-degenerate-fallback-references.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-strat-cox-weighted-bootstrap-and-rand-ci-block.R,correctness,1,measured_with_30_percent_headroom
@@ -1648,6 +1652,7 @@ R/EDI/tests/testthat/test-hurdle-poisson-wald-sandwich-se-when-hurdle-part-separ
 R/EDI/tests/testthat/test-ibcrd-tie-rounding-redraw-count.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-incid-cmh-extended-robins-migration-golden.R,coverage,2.5,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-null-refit-divergence.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-onelik-matches-cond-logit-onelik-native-fit.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-incid-kk-cond-logit-ivwc-migration-golden.R,coverage,1.2,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-fit-acceptance.R,coverage,1.1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-migration-golden.R,coverage,1.1,measured_with_30_percent_headroom
@@ -1694,6 +1699,7 @@ R/EDI/tests/testthat/test-kk-gee-fallback.R,coverage,1,measured_with_30_percent_
 R/EDI/tests/testthat/test-kk-gee-logistic-separation-na-wald.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-gee-separation-ordinal-and-jackknife.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-hurdle-poisson-count-row-guards.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-kk-hurdle-poisson-onelik-native-kernel-matches-optim-and-honours-optimizer.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-ivwc-bayesian-bootstrap-replicates-match-estimator.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-ivwc-compound-focused-regression.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-kk-ivwc-estimate-only-matches-full-estimate.R,coverage,30,bootstrap
@@ -1904,6 +1910,7 @@ R/EDI/tests/testthat/test-unified-api-auto-resolution-is-deterministic-and-concr
 R/EDI/tests/testthat/test-unified-api-bootstrap-class-overrides-pass-alternative.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-calls-are-isolated-from-object-state.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-class-support-is-declared.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-draw-defaults-and-exact-enumeration.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-estimand-registry-and-shift-from-estimand.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-estimate-type-vocabulary-private-methods.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-bootstrap-one-sided-pvalues.R,coverage,30,bootstrap
@@ -2209,6 +2216,7 @@ R/package_tests/testthat_bulk/test-count-kk-classes-match-joint-optimum-geeglm-a
 R/package_tests/testthat_bulk/test-count-kk-cond-poisson-onelik-migration-golden.R,coverage,1.5,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-glmm-migration-golden.R,coverage,1.7,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-glmm-production-default-dispatch-contracts.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-count-kk-glmm-rejects-irls-optimizer-at-construction.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-count-kk-hurdle-ivwc-migration-golden.R,coverage,1.6,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-hurdle-poisson-onelik-migration-golden.R,coverage,1.5,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-poisson-weighted-profile-reference.R,coverage,2.1,measured_with_30_percent_headroom
@@ -3202,6 +3210,7 @@ R/package_tests/testthat_bulk/test-robust-regr-get-backend-warm-start-args-refer
 R/package_tests/testthat_bulk/test-robust-regr-private-fit-rlm-model-backends-ci-controls-and-failed-cache-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-robust-regression-kernel-warm-start-weights-wrong-length-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-robust-regression-m-exact-fit-start-stops-like-mass-rlm.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-robust-regression-mm-s-start-breakdown-and-rlm-agreement.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-robust-regression-nonfinite-input-nonestimable.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-robust-sandwich-helpers-hc0-meat-bread-vcov-and-variance-floor-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-robust-survreg-warm-start-collinearity-and-restart-loop-reference.R,coverage,240,bootstrap
@@ -3311,6 +3320,7 @@ R/package_tests/testthat_bulk/test-simulation-worker-data-error-contracts.R,cove
 R/package_tests/testthat_bulk/test-simulation-worker-result-dispatch-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-worker-stage-recovery-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulations-framework-r6-init-lookup-and-bounded-response-bridge-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-solver-diagnostics-classifier-and-component.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-spbr-integer-key.R,coverage,2.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-spbr-interleaved-redraw-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stable-signature-full-content-hash-sensitivity-and-cache-key-components-reference.R,coverage,240,bootstrap
@@ -3324,6 +3334,7 @@ R/package_tests/testthat_bulk/test-stereotype-logit-randomization-estimator-cons
 R/package_tests/testthat_bulk/test-stereotype-multicategory-sampler-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stereotype-profile-and-randomization-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-strat-cox-estimate-only-fit-convergence-flag.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-strat-cox-optimization-alg-reaches-native-cox-kernel.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-partial-likelihood-degenerate-fallback-references.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-strat-cox-weighted-bootstrap-and-rand-ci-block.R,coverage,240,bootstrap

@@ -294,8 +294,10 @@ count response.}
       \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), maximize the Gauss-Hermite-quadrature
 marginal likelihood with the internal Rcpp Poisson-GLMM routine; if \code{FALSE},
 fall back to \pkg{glmmTMB}.}
-      \item{\code{optimization_alg}}{Optimization algorithm passed to the likelihood maximizer. If
-\code{NULL} (default), an algorithm is dispatched via the package's optimizer policy.}
+      \item{\code{optimization_alg}}{Optimization algorithm passed to the likelihood maximizer:
+\code{"newton_raphson"} or \code{"lbfgs"} (\code{"irls"} is not available for this
+model). If \code{NULL} (default), an algorithm is dispatched via the package's
+optimizer policy (Newton-Raphson for this class).}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart starting values for the optimizer.}
     }

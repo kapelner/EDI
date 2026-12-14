@@ -28,8 +28,9 @@ data (e.g. no matched pairs) is dropped from the combination.
 
 \strong{Robust fitting.} Uses \code{MASS::rlm} (or an internal Rcpp IRLS
 kernel when \code{use_rcpp = TRUE}, the default) with \code{method = "M"} or
-\code{"MM"}; \code{"MM"} (the default) uses an LQS-based high-breakdown
-start, while \code{"M"} can optionally warm-start from OLS
+\code{"MM"}; \code{"MM"} (the default) is the MM-estimator, with a
+high-breakdown S-estimator start and scale (\code{MASS::lqs} in the MASS path,
+an internal fast-S search in the Rcpp kernel), while \code{"M"} can optionally warm-start from OLS
 (\code{start_with_ols = TRUE}). \code{likelihood_tier = "quasi"}: the
 M/MM objective is not a normalized likelihood, so only Wald-type asymptotic
 inference is available (no score/gradient/likelihood-ratio testing types).

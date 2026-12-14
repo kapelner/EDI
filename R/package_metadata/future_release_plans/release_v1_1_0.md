@@ -488,6 +488,8 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-13 (owner): reasons are `<family prefix>_<code>`; see [DECISION-v1.1.0-TODO-3a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-3a).
   - Decided 2026-12-13 (owner): `get_last_fit_diagnostics()` public now on adopting classes; see [DECISION-v1.1.0-TODO-3b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-3b).
   - Decided 2026-12-13 (owner): first adopters are the two KK conditional-logit classes and stereotype logit; see [DECISION-v1.1.0-TODO-3c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-3c).
+  - Progress 2026-12-14: `edi_classify_fit()`'s numeric core is in C++ (`edi_classify_fit_core_cpp`, `R/EDI/src/_helper_functions.cpp`), bit-identical to the R classifier on 6,000 random fits, about 15 µs per call (was 110-130 µs). Needs RcppExports regeneration and an EDI rebuild; until then the three adopting classes fail.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-3d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-3d) (the remaining direct `stats::optim()` calls: classify, make cap / degenerate stops nonestimable, or port them first?).
 - [ ] TODO-3a (added 2026-11-04, user decision; **after TODO-3**, it reports
   through the diagnostics it returns): **Zero-inflated score test on a
   partly collapsed zero-inflation submodel.** When the data have zeros but
@@ -3085,7 +3087,7 @@ classical solver with a warning, never silently.
     and a custom dist.
   - Done when: objective equal to the MILP's within the nonbimatch integer-scaling tolerance on every fixture and >=
     1.5x per solve; or closed with the numbers.
-- [ ] TODO-200 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding
+- [x] TODO-200 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding
   `conditional-logit-matched-fit#43925959437.1`, see `audits/research_triage_drafts.md`): **Clogit reservoir logit:
   fast_logistic_regression_weighted_cpp with fixed_idx instead of glm.fit**
   - Replace both glm.fit calls in fit_clogit_reservoir_logit (full fit, Bayesian-bootstrap replicate and fixed-delta
@@ -3094,6 +3096,15 @@ classical solver with a warning, never silently.
     bootstrap CI and one LR CI inversion at KK sizes n in {50, 200, 1000}.
   - Done when: >= 1.5x with params and neg_loglik within 1e-6 of glm.fit on fixtures (incl. separated/aliased ones); or
     closed with the numbers.
+  - Done 2026-12-14: both `InferenceIncidKKCondLogitGLMMOneLik` and the legacy IVWC class fit the stacked rows with
+    `fast_logistic_regression_cpp` / `_weighted_cpp` (`solve_clogit_reservoir_logit_native()`), with `fixed_idx` for
+    null refits and `optimization_alg` honoured. glm.fit and its fallback are gone (the native path failed where glm.fit
+    succeeded once in 7,200 stress fits, on a draw the class drops anyway; the reverse happened 20 times). Kernel calls
+    are 3-16x faster; class-level timings are within noise except LR CIs and the bootstrap. Results move by at most
+    1e-9 (OneLik) and 3.4e-7 (IVWC). Test: `test-incid-kk-cond-logit-glmm-onelik-matches-cond-logit-onelik-native-fit.R`.
+  - Decided 2026-12-14 (owner): the IVWC class also moves off glm.fit; see [DECISION-v1.1.0-TODO-200c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-200c).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-200a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-200a) (which reservoir rule is right for the two KK conditional-logit OneLik classes?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-200b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-200b) (keep the Newton polish after the native L-BFGS fit, and move it into the C++ kernel?).
 - [ ] TODO-201 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding
   `cox-ph-fit#43925959437.2`, see `audits/research_triage_drafts.md`): **KK strat-Cox: build the design-ladder rungs
   lazily**
@@ -4333,3 +4344,60 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Done when: every class's own SE has a name, results print the specific name, `"native"` resolves to it on every
     class, `"class_default"` appears only as the deprecated alias, the registry test pins the names, and NEWS
     documents the rename and the alias.
+
+- [ ] TODO-317 (added 2026-12-14, Claude, owner request; from `../audits/inference_optimizer_audit.md` finding 1):
+  **C++ `method = "MM"` robust regression is now a real MM-estimator.**
+  - Bug: `fast_robust_regression_cpp`'s "MM" was bisquare IRLS from a least-squares start with the scale fixed at the
+    starting MAD. It had no S-estimator start, so it was not high-breakdown, and it differed from `MASS::rlm(method =
+    "MM")` (the `use_rcpp = FALSE` path) under the same label. Affects `InferenceContinRobustRegr`,
+    `InferenceContinKKRobustRegrOneLik` (and its IVWC sibling), `robust_null_unit_scores_cpp` and
+    `compute_robust_rand_bootstrap_parallel_cpp`.
+  - Built (commit f0bc7378): a deterministic fast-S start (`namespace edi_fast_s` in
+    `R/EDI/src/fast_robust_regression.cpp`), then bisquare IRLS at c = 4.685 with the S scale fixed. It matches rlm MM
+    to 2e-7 to 3e-5. Test: `test-robust-regression-mm-s-start-breakdown-and-rlm-agreement.R`. "M" is bit-identical.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-317](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-317) (every resampling draw runs the full S search, about 100x the old per-fit cost: keep exact, use fewer starts on draws, or skip the search on warm starts?).
+  - Done when: the decision is applied, EDI is rebuilt, the Python fixture test passes on a fresh wheel,
+    comprehensive / path-audit rows for the two robust classes are regenerated, and NEWS documents the estimator
+    change.
+
+- [ ] TODO-318 (added 2026-12-14, Claude, owner request; from `../audits/inference_optimizer_audit.md` finding 6):
+  **Native C++ kernel for the `InferenceCountKKHurdlePoissonOneLik` fit.**
+  - Was `stats::optim(BFGS)` over an R-level sum, with a method selector whose branches both returned "BFGS", so
+    `optimization_alg` was ignored. Now `fast_kk_combined_hurdle_poisson_cpp` (`R/EDI/src/fast_hurdle_poisson_glmm.cpp`)
+    runs `optimize_fixed_likelihood()` with an analytic Hessian, boundary restarts and a Newton polish. It serves the
+    point fit, the null refits (`fixed_idx`) and the weighted refits, and returns the fields `edi_classify_fit()` reads.
+    Test: `test-kk-hurdle-poisson-onelik-native-kernel-matches-optim-and-honours-optimizer.R`.
+  - The old optim stopped early on about 10 of 75 fixtures (log sigma near -5 while the optimum was interior). There
+    the estimate moves by up to 0.21, the SE by up to 2x and the Wald p by up to 0.24, so comprehensive / path-audit
+    rows for this class will shift.
+  - Needs RcppExports regeneration and an EDI rebuild before the installed package can call the kernel. Until then
+    every fit of this class is nonestimable.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-318a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-318a) (keep the shared log-sigma barrier at sigma -> 0, or fit the sigma = 0 limit exactly?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-318b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-318b) (add a guard for separated / flat matched likelihoods the count guards miss?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-318c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-318c) (what should `use_rcpp = FALSE` do on this class?).
+  - Done when: rebuilt, the decisions applied, a Python binding added if R / Python parity requires one, rows
+    regenerated, and NEWS updated.
+
+- [ ] TODO-319 (added 2026-12-14, Claude, owner request; from `../audits/inference_optimizer_audit.md` findings 9-10):
+  **Make `optimization_alg` mean what it says on every class.**
+  - 28 iterative classes accept the option and ignore it; about 12 dispatch-policy entries never take effect; the
+    `tune_EDI_for_this_machine` optimizer axis measures nothing on those classes. See the audit for the per-class
+    table.
+  - Already fixed (2026-12-14): `InferenceSurvivalStratCoxPHRegr` (constructor default "lbfgs" was stored while every fit
+    hard-coded Newton-Raphson; now the policy default, passed to every native Cox call;
+    `test-strat-cox-optimization-alg-reaches-native-cox-kernel.R`), and `InferenceCountKKGLMM` (accepted "irls", which
+    its kernel rejects, so every fit was NA; now `allow_irls = FALSE`;
+    `test-count-kk-glmm-rejects-irls-optimizer-at-construction.R`).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-319](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-319) (on the classes that ignore it: wire it up, reject it, warn, or document?).
+  - Done when: every class either honours each accepted value or refuses it, the policy table has no dead entries, a
+    registry test checks that the value reaches the kernel, and NEWS documents the change.
+
+- [ ] TODO-320 (added 2026-12-14, Claude, owner request; from `../audits/inference_optimizer_audit.md` findings 6 and 8):
+  **Bayesian-bootstrap weighted refits should refit the class's own model.**
+  - AdjCat, stereotype and KK conditional adjacent-category logit refit a proportional-odds `MASS::polr` surrogate
+    per draw. The zero-augmented count classes and `InferenceCountHurdleNegBin` use glmmTMB, and
+    `InferenceCountKKCondPoissonOneLik` uses `stats::optim` BFGS, even with the default `use_rcpp = TRUE`. Related:
+    v1.1.0-TODO-202 (native weighted kernels for the same-model polr surrogates).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-320](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-320) (fix (own model, native kernel), document the working model, or refuse the Bayesian bootstrap there?).
+  - Done when: each listed class's weighted refit is its own model in its own kernel, or the decision's alternative
+    is applied and documented.

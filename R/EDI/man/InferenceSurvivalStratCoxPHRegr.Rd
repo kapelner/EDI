@@ -15,8 +15,10 @@ the recorded low-cardinality (categorical-like) covariates
 (\code{compute_survival_strata_ids_cpp}) — no stratification variables are
 specified explicitly by the caller. If no suitable stratification covariates
 are found, the fit falls back to the corresponding standard (unstratified)
-Cox PH model. Fitting uses \code{survival::coxph.fit()}/\code{survival::coxph()}
-with \code{strata} passed through when applicable. This is a partial-likelihood
+Cox PH model. Fitting uses the package's native C++ (stratified) Cox
+partial-likelihood optimizer, with \code{survival::coxph.fit()}/\code{survival::coxph()}
+(\code{strata} passed through when applicable) as the fallback when the native
+fit fails or \code{use_rcpp = FALSE}. This is a partial-likelihood
 class (\code{likelihood_tier = "partial"}) supporting Wald, score, gradient,
 and likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 calibration. Randomization confidence intervals are not supported (the
@@ -278,7 +280,7 @@ inf$compute_estimate()
   des_obj,
   model_formula = NULL,
   use_rcpp = TRUE,
-  optimization_alg = "lbfgs",
+  optimization_alg = NULL,
   verbose = FALSE,
   smart_cold_start_default = NULL
 )}
@@ -290,9 +292,14 @@ inf$compute_estimate()
       \item{\code{des_obj}}{A completed \code{Design} object with a survival response.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
 covariates from the design object are included. Use \code{~ 1} for univariate.}
-      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), enable internal Rcpp score/information helpers for likelihood inference.
-Cox optimization uses \pkg{survival::coxph.fit}.}
-      \item{\code{optimization_alg}}{Optimization algorithm: \code{"lbfgs"} (default) or \code{"newton_raphson"}.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), fit with the internal C++ Cox
+partial-likelihood optimizer and enable its score/information helpers for likelihood
+inference; \pkg{survival}'s \code{coxph.fit()} is used only as a fallback when the
+native fit fails. If \code{FALSE}, fit with \pkg{survival}.}
+      \item{\code{optimization_alg}}{Optimizer for the native Cox partial-likelihood fits:
+\code{"newton_raphson"} or \code{"lbfgs"}. If \code{NULL} (default), it is chosen by
+the package's optimization dispatch policy, which selects \code{"newton_raphson"}
+for this class. The \pkg{survival} fallback fits ignore it.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }

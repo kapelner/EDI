@@ -923,7 +923,11 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @param use_rcpp Logical. If \code{TRUE} (default), use our internal Rcpp
 		#'   implementations where available. If \code{FALSE}, use \pkg{glmmTMB}.
 		#' @param model_formula   Optional formula for covariate adjustment.
-		#' @param optimization_alg Optimization algorithm.
+		#' @param optimization_alg Optimizer for the native combined-likelihood fit:
+		#'   \code{"lbfgs"} (L-BFGS with a strong-Wolfe line search; the default via
+		#'   policy) or \code{"newton_raphson"} (damped Newton on the analytic Hessian,
+		#'   finishing with L-BFGS when Newton stalls). Both end with Newton polishing
+		#'   steps, so they reach the same optimum.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
@@ -1254,55 +1258,44 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 			if (is.null(fixed_idx)) fixed_idx = integer(0)
 			if (is.null(fixed_values)) fixed_values = numeric(0)
 			free_idx = setdiff(seq_len(n_params), fixed_idx)
-			par_to_full = function(par_free){
-				par = start
-				if (length(fixed_idx) > 0L) par[fixed_idx] = fixed_values
-				par[free_idx] = par_free
-				par
-			}
-			obj = function(par_free){
-				par = par_to_full(par_free)
-				private$combined_hurdle_neg_loglik(par, dat)
-			}
-			gr = function(par_free){
-				par = par_to_full(par_free)
-				-private$combined_hurdle_score(par, dat)[free_idx]
-			}
-			opt = tryCatch(
-				stats::optim(
-					par = start[free_idx],
-					fn = obj,
-					gr = gr,
-					method = if (identical(private$optimization_alg %||% "lbfgs", "newton_raphson")) "BFGS" else "BFGS",
-					control = list(maxit = 300, reltol = 1e-8)
+			# Native fit (2026-12-14): the combined matched + reservoir likelihood is
+			# minimised natively (fast_kk_combined_hurdle_poisson_cpp(): the shared
+			# optimizer with the class's optimization_alg, analytic gradient and
+			# Hessian) instead of stats::optim(BFGS) over the R-level sum. The
+			# kernel returns the neg_loglik, score and observed information
+			# (Hessian of the negative log-likelihood, without the soft log_sigma
+			# barrier it optimizes with) plus converged / num_iter /
+			# hit_iteration_cap / gradient_norm / min_eigenvalue_information /
+			# variance_boundary_hit for the solver diagnostics.
+			fit = tryCatch(
+				fast_kk_combined_hurdle_poisson_cpp(
+					X_matched = dat$X_matched,
+					y_matched = dat$y_matched,
+					group_id = as.integer(dat$group_id),
+					X_reservoir = dat$X_reservoir,
+					y_reservoir = dat$y_reservoir,
+					j_T = as.integer(dat$j_treat - 1L),
+					weights_matched = dat$weights_matched,
+					weights_reservoir = dat$weights_reservoir,
+					start = start,
+					estimate_only = estimate_only,
+					optimization_alg = private$optimization_alg %||% "lbfgs",
+					fixed_idx = if (length(fixed_idx) > 0L) as.integer(fixed_idx) else NULL,
+					fixed_values = if (length(fixed_idx) > 0L) as.numeric(fixed_values) else NULL
 				),
 				error = function(e) NULL
 			)
-			if (is.null(opt)) return(NULL)
-			params = par_to_full(opt$par)
-			score = private$combined_hurdle_score(params, dat)
-			hessian = private$combined_hurdle_hessian(params, dat)
-			info = -hessian
-			ssq_b_T = NA_real_
-			if (!estimate_only) {
-				info_free = info[free_idx, free_idx, drop = FALSE]
+			if (is.null(fit) || length(fit$params) != n_params) return(NULL)
+			fit$converged = isTRUE(fit$converged) && is.finite(fit$neg_loglik %||% NA_real_)
+			# The treatment variance keeps the R-side pseudo-inverse rule (NA when the
+			# treatment direction is not identified), over the caller's free set.
+			fit$ssq_b_T = NA_real_
+			if (!estimate_only && !is.null(fit$fisher_information)) {
+				info_free = as.matrix(fit$fisher_information)[free_idx, free_idx, drop = FALSE]
 				j_free = match(dat$j_treat, free_idx)
-				ssq_b_T = private$information_inverse_diagonal_entry(info_free, j_free)
+				fit$ssq_b_T = private$information_inverse_diagonal_entry(info_free, j_free)
 			}
-			list(
-				params = params,
-				b = params[seq_len(p)],
-				log_sigma = params[n_params],
-				ssq_b_T = ssq_b_T,
-				score = score,
-				observed_information = info,
-				information = info,
-				fisher_information = info,
-				hessian = hessian,
-				neg_loglik = private$combined_hurdle_neg_loglik(params, dat),
-				neg_ll = private$combined_hurdle_neg_loglik(params, dat),
-				converged = is.finite(opt$value) && isTRUE(opt$convergence == 0L)
-			)
+			fit
 		},
 		shared_combined_hurdle = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))

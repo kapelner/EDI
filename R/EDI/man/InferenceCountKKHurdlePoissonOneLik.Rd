@@ -369,7 +369,11 @@ Analogous Python API for hurdle/zero-truncated count models:
       \item{\code{model_formula}}{Optional formula for covariate adjustment.}
       \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
 implementations where available. If \code{FALSE}, use \pkg{glmmTMB}.}
-      \item{\code{optimization_alg}}{Optimization algorithm.}
+      \item{\code{optimization_alg}}{Optimizer for the native combined-likelihood fit:
+\code{"lbfgs"} (L-BFGS with a strong-Wolfe line search; the default via
+policy) or \code{"newton_raphson"} (damped Newton on the analytic Hessian,
+finishing with L-BFGS when Newton stalls). Both end with Newton polishing
+steps, so they reach the same optimum.}
       \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }

@@ -360,6 +360,11 @@ Anderson, J. A. (1984). "Regression and Ordered Categorical
   <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
   <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceSolverDiagnostics</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceSolverDiagnostics.html#method-InferenceSolverDiagnostics-get_last_fit_diagnostics'><code>InferenceSolverDiagnostics$get_last_fit_diagnostics()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceOrdinalStereotypeLogitRegr-supports_rand_pval_for_incidence"></a>}}

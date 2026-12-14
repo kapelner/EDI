@@ -16,9 +16,16 @@ than letting them dominate the fit the way squared-error loss does.
 
 
 The \code{method} argument is passed through to either backend and may be
-either \code{"M"} (Huber's psi function) or \code{"MM"} (Tukey's bisquare
-weight, the default — higher breakdown point than \code{"M"} at some cost
-in asymptotic efficiency under normality). When \code{use_rcpp = TRUE}
+either \code{"M"} (Huber's psi function with a MAD scale) or \code{"MM"}
+(the default): Yohai's MM-estimator, an S-estimate with breakdown point 0.5
+followed by Tukey bisquare IRLS at 95\% normal efficiency with the S scale
+held fixed. \code{"M"} resists outlying responses but not outlying
+covariate rows (leverage points); \code{"MM"} resists both, for up to half
+the data. Both backends compute the same \code{"MM"} estimator; they draw
+the S-estimator's random starts differently (\code{MASS::lqs} from R's
+random number stream, the C++ backend from a fixed internal stream, so its
+result is reproducible), so they agree up to that search, not to rounding.
+When \code{use_rcpp = TRUE}
 (the default), coefficient standard errors come from the C++ backend's own
 M-estimator asymptotic variance (\code{ssq_b_j}); when \code{FALSE}, they
 come from the coefficient table returned by \code{summary.rlm()}. Either
@@ -39,15 +46,16 @@ statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
 \eqn{Y_i - \delta W_i}, which do not depend on the assignment either. Transformed
 responses are refused.
 Here \eqn{r_i = \psi(e_i / \hat s)} with \eqn{e_i} the residuals and \eqn{\hat s}
-the MAD scale of the null M/MM fit (Huber \eqn{\psi} for \code{"M"}, bisquare for
-\code{"MM"}); the p-value is \code{NA} with a warning if that fit does not converge.
+the scale of the null fit (Huber \eqn{\psi} and the MAD scale for \code{"M"}; bisquare
+\eqn{\psi} and the S scale for \code{"MM"}); the p-value is \code{NA} with a warning if
+that fit does not converge.
 
 \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
 inverts this test: the
 \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
 \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
 every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
-The scores are not linear in \eqn{\delta} (one M/MM fit, with its own MAD scale, per
+The scores are not linear in \eqn{\delta} (one M/MM fit, with its own scale, per
 \eqn{\delta}), so each bound is searched: outward from the estimate by doubling steps,
 then bisection to \code{pval_epsilon} times a standard-error guess, reporting the
 rejected end of the final bracket.
@@ -256,7 +264,8 @@ the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
       \item{\code{method}}{Robust estimation method, \code{"M"} (Huber) or \code{"MM"}
-(Tukey bisquare, higher breakdown point). Default \code{"MM"}.}
+(S-estimate start and scale, then Tukey bisquare; breakdown point 0.5).
+Default \code{"MM"}.}
       \item{\code{use_rcpp}}{Whether to use the \code{\link{fast_robust_regression_cpp}}
 C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
       \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}

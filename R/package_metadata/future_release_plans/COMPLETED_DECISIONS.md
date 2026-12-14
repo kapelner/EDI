@@ -195,6 +195,7 @@ Last updated 2026-12-13.
 | [DECISION-v1.1.0-TODO-217](#DECISION-v1.1.0-TODO-217) | [v1.1.0-TODO-217](release_v1_1_0.md) | ZINB n = 50 oversize ruled inherent (small-sample degeneracy) | 2026-11-19 |
 | [DECISION-v1.1.0-TODO-216](#DECISION-v1.1.0-TODO-216) | [v1.1.0-TODO-216](release_v1_1_0.md) | ZIP `~1` oversize ruled inherent (misspecification), documented | 2026-11-19 |
 | [DECISION-v1.1.0-TODO-215](#DECISION-v1.1.0-TODO-215) | [v1.1.0-TODO-215](release_v1_1_0.md) | ExtendedRobins rows stay for now, citing this TODO; owner revisits later | 2026-11-17 |
+| [DECISION-v1.1.0-TODO-200c](#DECISION-v1.1.0-TODO-200c) | [v1.1.0-TODO-200](release_v1_1_0.md) | legacy IVWC KK conditional-logit class also moves off glm.fit to the native logistic kernel | 2026-12-14 |
 | [DECISION-v1.1.0-TODO-194a](#DECISION-v1.1.0-TODO-194a) | [v1.1.0-TODO-194](release_v1_1_0.md) | path-audit gate: complete cloud campaign or local regeneration, whichever first | 2026-11-13 |
 | [DECISION-v1.1.0-TODO-194b](#DECISION-v1.1.0-TODO-194b) | [v1.1.0-TODO-194](release_v1_1_0.md) | cloud comprehensive study runs 50 reps | 2026-11-13 |
 | [DECISION-v1.1.0-TODO-184](#DECISION-v1.1.0-TODO-184) | [v1.1.0-TODO-184](release_v1_1_0.md) | frailty `~1` score rows: inherent misspecification, rows stay | 2026-11-12 |
@@ -5601,6 +5602,23 @@ in 1.0.x. The 14 duplicate `compute_asymp_confidence_interval` overrides go with
 - **Why:** No reason recorded (interim ruling pending the owner's revisit).
 - **Rejected:** (b) letting the cells flag.
 - **Revisit if:** the owner looks into the behaviour (this TODO).
+
+<a id="DECISION-v1.1.0-TODO-200c"></a>
+### DECISION-v1.1.0-TODO-200c: Should the legacy IVWC KK conditional-logit class also move off glm.fit?
+
+- **TODO:** [v1.1.0-TODO-200](release_v1_1_0.md): **Clogit reservoir logit: native kernel instead of glm.fit**
+- **Question:** The OneLik class had moved to the native logistic kernel; the legacy
+  `InferenceIncidKKCondLogitGLMMIVWC` shared the same glm.fit path and had been left on it to keep its numbers fixed.
+- **Options on the table:** (a) move IVWC to the native kernel too; (b) leave the legacy class on glm.fit (Claude's
+  recommendation, since IVWC is legacy).
+- **Ruling:** (a), 2026-12-14, owner ("IVWC should move off glm.fit").
+- **Why:** No reason recorded beyond the instruction.
+- **Rejected:** (b) leaving it on glm.fit.
+- **Consequence:** glm.fit and the per-class solver switch are deleted from
+  `inference_incidence_KK_cond_logit_glmm_abstract.R`. IVWC results move by at most 3.4e-7 (estimate) and 1e-8
+  (p-value) on 32 fixtures, with the same nonestimable fixtures; the 32 related test files pass (the 3 errors also
+  occur on the old path).
+- **Raised:** 2026-12-14, by Claude (v1.1.0-TODO-200 agent's report).
 
 <a id="DECISION-v1.1.0-TODO-194a"></a>
 ### DECISION-v1.1.0-TODO-194a: Cloud comprehensive study: what gates the path audits at a release?

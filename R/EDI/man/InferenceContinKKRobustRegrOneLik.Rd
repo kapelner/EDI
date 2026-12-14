@@ -63,7 +63,7 @@ inverts this test: the
 \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
 \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
 every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).
-The scores are not linear in \eqn{\delta} (one M/MM fit, with its own MAD scale, per
+The scores are not linear in \eqn{\delta} (one M/MM fit, with its own scale, per
 \eqn{\delta}), so each bound is searched: outward from the estimate by doubling steps,
 then bisection to \code{pval_epsilon} times a standard-error guess, reporting the
 rejected end of the final bracket.
@@ -284,11 +284,14 @@ design's imputed covariates.}
 (a safety cap: fits stop as soon as the `acc` convergence test passes).}
       \item{\code{acc}}{Convergence tolerance for `MASS::rlm`. If `NULL`, a
 data-adaptive default is chosen at fit time.}
-      \item{\code{start_with_ols}}{Whether to compute an OLS warm start and pass it to `MASS::rlm`
-when the fit method honors `init`. This affects the `M` path only; `MM`
-uses its own LQS-based start. Default `TRUE`.}
+      \item{\code{start_with_ols}}{Whether to compute an OLS warm start for the robust fit.
+For `M` it is the start; `MM` uses its own high-breakdown S-estimator
+start (`MASS::lqs` in the MASS path, an internal fast-S search in the Rcpp
+kernel, where the OLS fit is one more candidate start). Default `TRUE`.}
       \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
-robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.}
+robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}. Both
+compute the same `M` and `MM` estimators; for `MM` they draw the S-estimator's
+random starts differently, so they agree up to that search, not to rounding.}
       \item{\code{verbose}}{Whether to print progress messages.}
     }
     \if{html}{\out{</div>}}

@@ -22,7 +22,11 @@ The two parts are independent (disjoint subjects; KK matching depends on
 covariates, not on a subject's own outcome), so their log-likelihoods add.
 The joint maximum is one logistic regression on stacked rows, and Wald,
 score, gradient and likelihood-ratio inference use its ordinary
-information. When the reservoir's outcomes do not vary, its intercept
+information. It is fit (as are the null refits behind the score and
+likelihood-ratio tests and the weighted refits of the Bayesian bootstrap)
+by the package's native logistic regression solver, the one
+\code{\link[EDI:InferenceIncidKKCondLogitOneLik]{InferenceIncidKKCondLogitOneLik}}
+uses, with the algorithm chosen by \code{optimization_alg}. When the reservoir's outcomes do not vary, its intercept
 estimate is infinite and it carries no information about the coefficients,
 so it is left out and the fit is conditional logit alone. With
 \code{DesignFixedBinaryMatch} (no reservoir) this class equals
@@ -319,7 +323,9 @@ Zeger, S. L., Liang, K.-Y. and Albert, P. S. (1988). Models for
 effect); accepted for compatibility.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart optimizer start values.}
-      \item{\code{optimization_alg}}{Character. Optimization algorithm (default "lbfgs").}
+      \item{\code{optimization_alg}}{Character. Algorithm of the native logistic regression solver
+that fits the stacked rows: \code{"lbfgs"} or \code{"newton_raphson"}. \code{NULL}
+(default) uses \code{"lbfgs"}.}
     }
     \if{html}{\out{</div>}}
   }

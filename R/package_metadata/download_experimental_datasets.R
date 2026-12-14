@@ -76,11 +76,17 @@ library(httr2)
 
 # This file's folder as an absolute path, so it runs from any working directory, whether
 # run with Rscript or source()d (also from inside another script): the innermost source()
-# call's file wins, then Rscript's --file=, then R/package_metadata/ under the working directory.
+# call's file wins, then Rscript's --file=, then the working directory itself (sys.source(...,
+# chdir = TRUE), which records no file name), then R/package_metadata/ under the working directory.
+# Only a candidate that names this file and exists counts: under sys.source() from another
+# Rscript script, --file= is that other script, and after chdir its relative path is gone.
 EXPERIMENTAL_DIR <- local({
   sourced <- Filter(is.character, lapply(rev(sys.frames()), function(f) f$ofile))
   file_arg <- sub("^--file=", "", grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE))
-  dirname(normalizePath(c(unlist(sourced), file_arg, "R/package_metadata/download_experimental_datasets.R")[[1L]], mustWork = TRUE))
+  cand <- c(unlist(sourced), file_arg, "download_experimental_datasets.R", "R/package_metadata/download_experimental_datasets.R")
+  cand <- cand[basename(cand) == "download_experimental_datasets.R" & file.exists(cand)]
+  if (!length(cand)) stop("cannot locate download_experimental_datasets.R; run it from the repo root or source() it by path", call. = FALSE)
+  dirname(normalizePath(cand[[1L]], mustWork = TRUE))
 })
 
 # ---------------------------------------------------------------------------

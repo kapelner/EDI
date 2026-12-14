@@ -33,6 +33,10 @@ var_cpp <- function(x) {
     .Call(`_EDI_var_cpp`, x)
 }
 
+edi_classify_fit_core_cpp <- function(mod, fields, j_treat, policy, require_variance, check_treatment, fixed_idx, require_information_pd, optimizer, codes) {
+    .Call(`_EDI_edi_classify_fit_core_cpp`, mod, fields, j_treat, policy, require_variance, check_treatment, fixed_idx, require_information_pd, optimizer, codes)
+}
+
 #' @note Seeded from one R::unif_rand() draw into edi_rng::RRng (RNG.h), a
 #'   portable re-implementation of R's own Mersenne-Twister generator -- a
 #'   given seed therefore produces identical draws in R and in any future
@@ -1318,6 +1322,10 @@ get_hurdle_poisson_glmm_weighted_neg_loglik_cpp <- function(X_r, y_r, group_id_r
 
 fast_hurdle_poisson_glmm_cpp <- function(X_r, y_r, group_id_r, j_T, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 7L, maxit = 300L, eps_g = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL) {
     .Call(`_EDI_fast_hurdle_poisson_glmm_cpp`, X_r, y_r, group_id_r, j_T, warm_start_params, smart_cold_start, estimate_only, n_gh, maxit, eps_g, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info)
+}
+
+fast_kk_combined_hurdle_poisson_cpp <- function(X_matched, y_matched, group_id, X_reservoir, y_reservoir, j_T, weights_matched = NULL, weights_reservoir = NULL, start = NULL, estimate_only = FALSE, optimization_alg = "lbfgs", maxit = 300L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, n_gh = 7L) {
+    .Call(`_EDI_fast_kk_combined_hurdle_poisson_cpp`, X_matched, y_matched, group_id, X_reservoir, y_reservoir, j_T, weights_matched, weights_reservoir, start, estimate_only, optimization_alg, maxit, tol, fixed_idx, fixed_values, n_gh)
 }
 
 exact_jonckheere_terpstra_pval_cpp <- function(y, w) {
@@ -3625,23 +3633,39 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #' x_i^\top\beta} and a robustness scale \eqn{\hat\sigma}, rather than
 #' ordinary least squares' \eqn{\sum_i r_i^2}. \code{method = "M"} uses \strong{Huber's}
 #' weight function \eqn{w(u) = 1} for \eqn{|u| \le c} and \eqn{w(u) = c/|u|}
-#' otherwise (\code{c}, default 1.345, tuned for 95\% efficiency under normality);
-#' \code{method = "MM"} (the default; any other value is an error) uses
-#' \strong{Tukey's bisquare} weight \eqn{w(u) = (1 - (u/c_b)^2)^2} for \eqn{|u| \le c_b}
-#' and \eqn{0} otherwise, with \eqn{c_b = 4.685} hardcoded (not settable through
-#' this exported wrapper, though the internal fitter accepts it). The scale is the
-#' normalized median absolute deviation of the current residuals,
-#' \eqn{\hat\sigma = \mathrm{median}(|r_i|) / 0.6745}. For \code{method = "M"} it is
-#' re-estimated at the start of every IRLS iteration and convergence is declared when
-#' the relative change in the residual vector, \eqn{\|r_{old} - r\| / \|r_{old}\|}, is at
-#' most \code{tol}: this is exactly \code{MASS::rlm(method = "M", scale.est = "MAD",
-#' test.vec = "resid")}, with \code{tol} playing the role of \code{acc}. For
-#' \code{"MM"} the scale is fixed once at the start value and convergence is declared
-#' when the relative change in \eqn{\beta} falls below \code{tol}. (The internal
-#' fitter also accepts a caller-supplied fixed scale, but this wrapper always
-#' estimates it.) Each IRLS iteration re-weights and re-solves the weighted normal
-#' equations \eqn{X^\top W X\, \beta = X^\top W y} via \code{Eigen::LDLT}. Column 1 of a real design typically holds
-#' the intercept, but no columns are treated specially except via \code{fixed_idx}.
+#' otherwise (\code{c}, default 1.345, tuned for 95\% efficiency under normality),
+#' with the scale the normalized median absolute deviation of the current residuals,
+#' \eqn{\hat\sigma = \mathrm{median}(|r_i|) / 0.6745}, re-estimated at the start of
+#' every IRLS iteration; convergence is declared when the relative change in the
+#' residual vector, \eqn{\|r_{old} - r\| / \|r_{old}\|}, is at most \code{tol}. This is
+#' exactly \code{MASS::rlm(method = "M", scale.est = "MAD", test.vec = "resid")}, with
+#' \code{tol} playing the role of \code{acc}.
+#'
+#' \code{method = "MM"} (the default; any other value is an error) is Yohai's (1987)
+#' high-breakdown MM-estimator, the estimator \code{MASS::rlm(method = "MM")} computes.
+#' Step 1 is an S-estimate of regression with Tukey's bisquare \eqn{\rho} at
+#' \eqn{k_0 = 1.548} and breakdown point 0.5: the \eqn{\beta} minimizing the scale
+#' \eqn{s} that solves \eqn{\sum_i \chi(r_i / s) = (n - p)/2}, with
+#' \eqn{\chi(u) = \min(1, 3t - 3t^2 + t^3)}, \eqn{t = (u / k_0)^2} (the scale equation
+#' of \code{MASS::lqs(method = "S")}). Step 2 is bisquare IRLS,
+#' \eqn{w(u) = (1 - (u/c_b)^2)^2} for \eqn{|u| \le c_b} and \eqn{0} otherwise, with
+#' \eqn{c_b = 4.685} (95\% efficiency under normality; hardcoded here, though the
+#' internal fitter accepts it), started at the S coefficients with the scale held fixed
+#' at the S scale; convergence is declared when the relative change in \eqn{\beta}
+#' falls below \code{tol}. The S-estimate is found by the fast-S algorithm
+#' (Salibian-Barrera and Yohai 2006): 500 elemental starts, each concentrated by two
+#' reweighting steps, the five best refined to convergence, the smallest scale kept.
+#' The elemental sets come from a private random stream with a fixed seed, so the
+#' result is reproducible: it does not use or change R's random number stream and does
+#' not depend on the number of threads. \code{MASS::lqs} draws its elemental sets
+#' from R's random number stream, so the two backends agree up to the randomness of
+#' that search (typically to about \eqn{10^{-6}} relative on data with a clear S
+#' minimum), not to rounding. The returned \code{scale} is the S scale.
+#'
+#' Each IRLS iteration re-weights and re-solves the weighted normal equations
+#' \eqn{X^\top W X\, \beta = X^\top W y} via \code{Eigen::LDLT}. Column 1 of a real
+#' design typically holds the intercept, but no columns are treated specially except
+#' via \code{fixed_idx}.
 #'
 #' @section Fixed parameters, warm starts:
 #' \code{fixed_idx} and \code{fixed_values} optionally hold a subset of coefficients
@@ -3650,7 +3674,14 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #' coefficient vector directly; otherwise, if \code{smart_cold_start = TRUE} (the
 #' default), an ordinary QR least-squares fit seeds the start (and, when variance
 #' will later be requested via \code{j}, also caches the QR-based \eqn{[(X^\top
-#' X)^{-1}]_{jj}} entry for reuse in the variance formula below). \code{warm_start_weights}
+#' X)^{-1}]_{jj}} entry for reuse in the variance formula below). For \code{"MM"}
+#' without \code{warm_start_beta} the start is the S-estimate of the full elemental
+#' search (the least-squares fit, when \code{smart_cold_start = TRUE}, is one more
+#' candidate start in it). \code{warm_start_beta} is likewise one more candidate in
+#' the same full search, never a replacement for it: the S objective has many local
+#' minima, and a search started from the warm start alone can stop in one of them, so
+#' a warm start does not change the \code{"MM"} estimate (beyond a rare tie between
+#' minima) and does not make it cheaper. \code{warm_start_weights}
 #' seeds the IRLS weights for the first iteration only (skipping that iteration's
 #' Huber/bisquare weight computation); \code{warm_start_fisher_info} similarly seeds
 #' the first iteration's \eqn{X^\top W X} curvature matrix.
@@ -3660,8 +3691,9 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE} (the default) and no \code{warm_start_beta}
 #'   is supplied, use an OLS (QR) initial guess; see the section "Fixed parameters, warm starts".
-#' @param method Robust estimation method: \code{"M"} for Huber weighting, \code{"MM"}
-#'   (the default) for Tukey bisquare weighting; any other value is an error; see the Description.
+#' @param method Robust estimation method: \code{"M"} for Huber weighting with a MAD
+#'   scale, \code{"MM"} (the default) for the MM-estimator (S-estimate start and scale,
+#'   then Tukey bisquare weighting); any other value is an error; see the Description.
 #' @param j 1-based index of the coefficient whose asymptotic variance to return in \code{ssq_b_j}.
 #' @param c Huber tuning constant (default 1.345; only used when \code{method = "M"}).
 #' @param maxit Maximum number of IRLS iterations.
@@ -3675,7 +3707,8 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #'   and return only \code{coefficients}, \code{scale}, \code{converged}, and \code{num_iter} (plus diagnostics).
 #'
 #' @return If \code{estimate_only = TRUE}: a list with \code{coefficients}, \code{scale}
-#'   (the MAD-based robustness scale \eqn{\hat\sigma} used in the last iteration), \code{converged}, \code{num_iter}.
+#'   (the robustness scale \eqn{\hat\sigma} used in the last iteration: the MAD for
+#'   \code{"M"}, the S scale for \code{"MM"}), \code{converged}, \code{num_iter}.
 #'   Otherwise, additionally: \code{ssq_b_j} and \code{fisher_information} (the final IRLS
 #'   \eqn{X^\top W X} curvature matrix). \code{ssq_b_j} is computed only if the fit converged
 #'   or ran the full \code{maxit} iterations, as the standard M-estimator asymptotic variance
@@ -3684,7 +3717,9 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #'   derivative of \eqn{\rho} (i.e. \eqn{\psi(r) = w(r/\hat\sigma)\,r}), \eqn{\bar\psi'} is
 #'   the mean of \eqn{\psi'} across observations and \eqn{\kappa = 1 + p\,\mathrm{Var}(\psi') /
 #'   (n\,\bar\psi'^2)} is Huber's (1981) small-sample correction, the same formula as
-#'   \code{summary(MASS::rlm(...))} (default \code{method = "XtX"}); \code{NA} if \code{j} indexes a fixed
+#'   \code{summary(MASS::rlm(...))} (default \code{method = "XtX"}), evaluated at the
+#'   returned scale (for \code{"MM"} the S scale, as \code{summary.rlm} uses
+#'   \code{object$s}); \code{NA} if \code{j} indexes a fixed
 #'   coefficient or the fit neither converged nor exhausted \code{maxit}.
 #' @export
 #' @keywords internal

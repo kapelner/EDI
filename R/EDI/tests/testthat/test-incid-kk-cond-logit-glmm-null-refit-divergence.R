@@ -5,6 +5,8 @@
 # seeded every later refit and was memoized at delta = 0: the LR / score p-value
 # computed after the CI was exactly 0 (calibration campaign 2026-11-15-e36c7710,
 # LR size 0.18-0.20 and score size 0.29 at n = 50 on matched designs).
+# v1.1.0-TODO-200: the class now fits with the native logistic kernel (L-BFGS by default) instead of
+# glm.fit; the same stationarity check guards its warm-started refits, so these tests still apply.
 library(testthat)
 library(EDI)
 

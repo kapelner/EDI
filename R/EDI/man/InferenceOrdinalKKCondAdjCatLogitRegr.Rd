@@ -207,6 +207,11 @@ Agresti, A. (2010). \emph{Analysis of Ordinal Categorical Data}
 <ul>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceSolverDiagnostics</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceSolverDiagnostics.html#method-InferenceSolverDiagnostics-get_last_fit_diagnostics'><code>InferenceSolverDiagnostics$get_last_fit_diagnostics()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceOrdinalKKCondAdjCatLogitRegr-initialize"></a>}}

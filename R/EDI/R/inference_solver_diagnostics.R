@@ -70,7 +70,9 @@ edi_fit_usability_policy = function(max_abs_treatment_coef = Inf, require_iterat
 		check_all_coefficients = isTRUE(check_all_coefficients),
 		information_required = isTRUE(information_required),
 		check_information_dimension = isTRUE(check_information_dimension),
-		conditioning = match.arg(conditioning),
+		# match.arg() with its common answers short-cut: the policy is built on every classification.
+		conditioning = if (identical(conditioning, "raw") || identical(conditioning, c("raw", "correlation"))) "raw" else
+			if (identical(conditioning, "correlation")) "correlation" else match.arg(conditioning, c("raw", "correlation")),
 		reduce_information = reduce_information,
 		information_fields = as.character(information_fields),
 		variance_fields = as.character(variance_fields),
@@ -102,150 +104,53 @@ edi_fit_usability_policy = function(max_abs_treatment_coef = Inf, require_iterat
 #' @noRd
 edi_classify_fit = function(mod, j_treat, policy = edi_fit_usability_policy(), require_variance = FALSE,
 		check_treatment = TRUE, fixed_idx = NULL, require_information_pd = TRUE, optimizer = NULL){
-	reciprocal_condition = NA_real_
-	b = if (is.null(mod)) numeric(0) else suppressWarnings(as.numeric(mod$b))
-	result = function(reason, variance = NA_real_){
-		usable = is.na(reason)
-		boundary_hit = if (is.null(mod)) NA else .edi_scalar_or_na(mod$variance_boundary_hit, as.logical)
-		category = if (usable) {
-			if (isTRUE(boundary_hit)) "variance_boundary" else NA_character_
-		} else unname(EDI_SOLVER_DIAGNOSTIC_CODES[reason])
-		severity = if (!usable) "failure" else if (isTRUE(boundary_hit)) "warning" else "ok"
-		finite_b = b[is.finite(b)]
-		list(
-			usable = usable,
-			reason = reason,
-			category = category,
-			severity = severity,
-			variance = variance,
-			diagnostics = list(
-				converged = if (is.null(mod)) NA else .edi_scalar_or_na(mod$converged, as.logical),
-				hit_iteration_cap = if (is.null(mod)) NA else .edi_scalar_or_na(mod$hit_iteration_cap, as.logical),
-				iterations = if (is.null(mod)) NA_integer_ else .edi_scalar_or_na(mod$num_iter %||% mod$iterations, as.integer),
-				gradient_norm = if (is.null(mod)) NA_real_ else .edi_scalar_or_na(mod$gradient_norm),
-				information_min_eigenvalue = if (is.null(mod)) NA_real_ else .edi_scalar_or_na(mod$min_eigenvalue_information),
-				information_condition_number = if (is.finite(reciprocal_condition) && reciprocal_condition > 0) 1 / reciprocal_condition else NA_real_,
-				coefficient_abs_max = if (length(finite_b)) max(abs(finite_b)) else NA_real_,
-				boundary_hit = boundary_hit,
-				boundary_type = if (isTRUE(boundary_hit)) "variance_component" else NULL,
-				optimizer = optimizer,
-				optimizer_code = NA_integer_,
-				diagnostic_category = category,
-				diagnostic_severity = severity
-			)
-		)
-	}
+	# v1.1.0-TODO-3: the checks and the matrix work run in edi_classify_fit_core_cpp()
+	# (src/_helper_functions.cpp), which reads the fit's fields itself and calls the policy's
+	# reduce_information hook back.
+	cls = edi_classify_fit_core_cpp(mod, NULL, j_treat, policy, require_variance, check_treatment, fixed_idx,
+		require_information_pd, optimizer, EDI_SOLVER_DIAGNOSTIC_CODES)
+	if (is.null(cls)) cls = .edi_classify_fit_coerced(mod, j_treat, policy, require_variance, check_treatment,
+		fixed_idx, require_information_pd, optimizer)
+	cls
+}
 
-	if (is.null(mod)) return(result("fit_unavailable"))
-	if (!isTRUE(mod$converged)) return(result("not_converged"))
-	if (policy$require_iteration_cap_clear && !identical(mod$hit_iteration_cap, FALSE)) return(result("iteration_cap_reached"))
-	if (policy$require_finite_gradient) {
-		gradient_norm = suppressWarnings(as.numeric(mod$gradient_norm)[1L])
-		if (length(gradient_norm) == 0L || !is.finite(gradient_norm)) return(result("gradient_norm_nonfinite"))
-	}
-
-	j_treat = suppressWarnings(as.integer(j_treat)[1L])
-	if (policy$check_all_coefficients) {
-		if (!is.finite(j_treat) || j_treat < 1L || j_treat > length(b) || any(!is.finite(b))) {
-			return(result("coefficients_nonfinite"))
-		}
-	}
-	if (check_treatment) {
-		beta = if (is.finite(j_treat) && j_treat >= 1L && j_treat <= length(b)) b[j_treat] else NA_real_
-		if (!is.finite(beta)) return(result("coefficients_nonfinite"))
-		if (abs(beta) > policy$max_abs_treatment_coef) return(result("extreme_treatment_coefficient"))
-	}
-
+# The rare path: the fit is not a plain list, or a field is not a plain logical / integer / double
+# vector (a string, factor, data frame, ...). Coerce every field the way base R does, then classify.
+.edi_classify_fit_coerced = function(mod, j_treat, policy, require_variance, check_treatment, fixed_idx,
+		require_information_pd, optimizer){
 	information = NULL
-	for (field in policy$information_fields) {
-		if (!is.null(mod[[field]])) {
-			information = mod[[field]]
-			break
-		}
-	}
-	chol_information_free = NULL
-	free_idx = integer(0)
-	if (is.null(information)) {
-		if (policy$information_required) return(result("information_unavailable"))
-	} else {
+	for (field in policy$information_fields) if (!is.null(information <- mod[[field]])) break
+	if (!is.null(information)) {
 		information = tryCatch(as.matrix(information), error = function(e) NULL)
-		if (is.null(information) || nrow(information) < 1L || nrow(information) != ncol(information) ||
-				(policy$check_information_dimension && nrow(information) != length(b)) ||
-				any(!is.finite(information))) {
-			return(result("information_unavailable"))
-		}
-		information = (information + t(information)) / 2
-
-		if (require_information_pd) {
-			# Parameters held fixed during optimization (a delta-constrained null
-			# fit, e.g. fit_null()'s fixed_idx = j_treat) are structurally
-			# unidentified in the returned information matrix -- excluding the
-			# fixed dimension(s) can in turn leave OTHER parameters unidentified
-			# too (e.g. a stereotype-model loading whose only nonzero information
-			# entries were cross-terms with the now-fixed treatment coefficient,
-			# so its row collapses to all-zero once that column is dropped).
-			# Cascade the exclusion until no further all-zero rows remain, then
-			# check PD/conditioning only over the parameters that are genuinely
-			# identified at this fit.
-			free_idx = seq_len(nrow(information))
-			if (!is.null(fixed_idx)) {
-				fixed_idx = suppressWarnings(as.integer(fixed_idx))
-				fixed_idx = fixed_idx[is.finite(fixed_idx) & fixed_idx >= 1L & fixed_idx <= nrow(information)]
-				free_idx = setdiff(free_idx, fixed_idx)
-				repeat {
-					if (length(free_idx) < 1L) break
-					sub = information[free_idx, free_idx, drop = FALSE]
-					row_max = apply(abs(sub), 1L, max)
-					zero_local = which(row_max <= 1e-8)
-					if (length(zero_local) == 0L) break
-					free_idx = free_idx[-zero_local]
-				}
-			}
-			if (length(free_idx) < 1L) return(result("information_unavailable"))
-			information_free = information[free_idx, free_idx, drop = FALSE]
-			if (is.null(fixed_idx) && is.function(policy$reduce_information)) {
-				reduced = policy$reduce_information(information_free, mod)
-				if (is.character(reduced)) return(result(reduced[1L]))
-				information_free = reduced
-				free_idx = integer(0) # reduced coordinates no longer map to b
-			}
-			if (identical(policy$conditioning, "correlation")) {
-				# Conditioning should measure dependence between directions, not their units.
-				information_diagonal = diag(information_free)
-				if (any(information_diagonal <= 0)) return(result("information_not_positive_definite"))
-				information_scale = sqrt(information_diagonal)
-				information_check = t(information_free / information_scale) / information_scale
-				if (any(!is.finite(information_check))) return(result("information_not_positive_definite"))
-			} else {
-				information_check = information_free
-			}
-			chol_check = tryCatch(chol(information_check), error = function(e) NULL)
-			if (is.null(chol_check)) return(result("information_not_positive_definite"))
-			reciprocal_condition = tryCatch(rcond(information_check), error = function(e) NA_real_)
-			if (!is.finite(reciprocal_condition) || reciprocal_condition <= sqrt(.Machine$double.eps)) {
-				return(result("information_ill_conditioned"))
-			}
-			if (identical(policy$conditioning, "raw")) chol_information_free = chol_check
+		information = if (is.null(information) || !(is.numeric(information) || is.logical(information))) {
+			matrix(0, 0L, 0L) # rejected as information_unavailable, as any(!is.finite()) would
+		} else {
+			matrix(as.double(information), nrow(information), ncol(information))
 		}
 	}
-
-	variance = NA_real_
-	for (field in policy$variance_fields) {
-		if (!is.null(mod[[field]])) {
-			variance = suppressWarnings(as.numeric(mod[[field]])[1L])
-			break
-		}
+	variance = NULL
+	for (field in policy$variance_fields) if (!is.null(variance <- mod[[field]])) break
+	converged = mod$converged
+	hit_iteration_cap = mod$hit_iteration_cap
+	fields = list(
+		b = suppressWarnings(as.numeric(mod$b)),
+		converged = isTRUE(converged),
+		hit_iteration_cap = !identical(hit_iteration_cap, FALSE),
+		gradient_norm = .edi_scalar_or_na(mod$gradient_norm),
+		iterations = .edi_scalar_or_na(mod$num_iter %||% mod$iterations, as.integer),
+		min_eigenvalue = .edi_scalar_or_na(mod$min_eigenvalue_information),
+		boundary_hit = .edi_scalar_or_na(mod$variance_boundary_hit, as.logical),
+		information = information,
+		variance = if (is.null(variance)) NULL else .edi_scalar_or_na(variance)
+	)
+	cls = edi_classify_fit_core_cpp(mod, fields, suppressWarnings(as.integer(j_treat)[1L]), policy,
+		require_variance, check_treatment, if (is.null(fixed_idx)) NULL else suppressWarnings(as.integer(fixed_idx)),
+		require_information_pd, optimizer, EDI_SOLVER_DIAGNOSTIC_CODES)
+	if (!is.null(mod)) {
+		cls$diagnostics$converged = .edi_scalar_or_na(converged, as.logical)
+		cls$diagnostics$hit_iteration_cap = .edi_scalar_or_na(hit_iteration_cap, as.logical)
 	}
-	if (length(variance) == 0L) variance = NA_real_
-	if (policy$variance_from_information && (!is.finite(variance) || variance <= 0) &&
-			!is.null(chol_information_free) && j_treat %in% free_idx) {
-		j_free_pos = match(j_treat, free_idx)
-		variance = tryCatch(chol2inv(chol_information_free)[j_free_pos, j_free_pos], error = function(e) NA_real_)
-	}
-	if (require_variance && (!is.finite(variance) || variance <= 0)) {
-		return(result("treatment_variance_unavailable", variance))
-	}
-	result(NA_character_, variance)
+	cls
 }
 
 #' The KK conditional-logit verdict as list(usable, reason, variance) (optimizer_diagnostics_report.md
