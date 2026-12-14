@@ -4401,3 +4401,36 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Owner decision pending: [DECISION-v1.1.0-TODO-320](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-320) (fix (own model, native kernel), document the working model, or refuse the Bayesian bootstrap there?).
   - Done when: each listed class's weighted refit is its own model in its own kernel, or the decision's alternative
     is applied and documented.
+
+- [ ] TODO-321 (added 2026-12-14, Claude, owner request; from `../audits/inference_optimizer_audit.md`): **Remove the
+  silent R / external-package fallbacks: when the native fit fails, fix the C++ or report nonestimable.**
+  - Owner, 2026-12-14: "why do we need fallbacks? Our software should be even more stable than the fallback software".
+    Same direction as [DECISION-v1.1.0-TODO-300b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300b) (no R fallback,
+    C++ only), v1.1.0-TODO-304 (no glmmTMB rescue for the KK GLMM classes) and v1.1.0-TODO-302 (no geepack rescue for
+    the KK GEE classes). A fallback hides the failure from `SolverDiagnostics` and makes the result depend on which
+    engine ran. Sometimes it is a different estimator: the robust "MM" label meant two estimators before
+    v1.1.0-TODO-317.
+  - Remove (each: find the inputs where the native fit fails, fix them in C++ with better starts, multistart or
+    boundary handling, and otherwise return nonestimable with a `<prefix>_<code>` reason):
+    - `InferenceSurvivalCoxPHRegr`, `InferenceSurvivalStratCoxPHRegr`: `survival::coxph.fit` when the C++ Cox fit fails
+      (StratCox: stratified C++, unstratified C++, `coxph.fit`, then a treatment-only refit).
+    - `InferenceSurvivalKKWeibullMarginal`: `survival::survreg` when the C++ Weibull fit fails.
+    - `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`: `stats::optim` BFGS, then Nelder-Mead, in
+      `.fit_clayton_weibull_aft()` (`helper_survival_fits.R`) when no C++ start converges.
+    - `InferenceCountNegBin`: the `stats::glm` fallback (`inference_count_negbin.R` ~L210).
+    - `InferenceCountKKCondPoissonOneLik`: `glm.fit` refits on only the pairs or only the reservoir
+      (`inference_count_KK_cond_poisson.R` ~L163-180). This silently fits a smaller model, not just another solver.
+    - `InferencePropFractionalLogit`, `InferencePropGCompMeanDiff`, `InferenceIncidGCompRiskDiff` /
+      `RiskRatio` (and the KK g-comp classes if they share it): the `glm.fit` path under `harden = FALSE` +
+      estimate-only. Use the C++ kernel there too.
+    - Dead code: `.fit_dep_cens_transform_model()` (`helper_survival_fits.R`, no callers).
+  - Not in scope: closed-form `lm.fit` / QR paths (no iterative solver); the external solvers that are the estimator
+    itself until their own ports land (quantreg: v1.2.0-TODO-1; multgee: v1.2.0-TODO-2; VGAM for partial proportional
+    odds; interval censoring; `nbpMatching`); Bayesian-bootstrap engines (v1.1.0-TODO-320); the Cox likelihood-test
+    null refits through `coxph.fit` (not a fallback, the main path: move them to the C++ kernel with `fixed_idx`,
+    tracked here as a related item).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-321](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-321) (keep the `use_rcpp = FALSE` R-package paths as explicit reference engines, or remove them too?).
+  - Done when: none of the listed fallbacks remain; each removal is backed by a stress run (at least 1,000 seeded
+    fits per class over the comprehensive-test datasets and the v1.1.0-TODO-288 stress cells) showing the native
+    failure rate is no higher than the old native-plus-fallback rate, or the remaining failures are reported
+    nonestimable with a reason; tests pin the nonestimable reasons; and NEWS states the behaviour change.

@@ -65,9 +65,7 @@ test_that("survival math helpers remain finite at extreme times", {
 test_that("survival fit helpers reject uninformative and mismatched inputs", {
   X <- cbind(w = c(0, 1, 0))
   expect_null(EDI:::.fit_standard_weibull_aft_from_matrix(c(1, 2, 3), c(0, 0, 0), X))
-  expect_error(EDI:::.fit_dep_cens_transform_model(c(1, 2), c(1, 0, 1), X),
-               "matching row counts")
-  expect_null(EDI:::.fit_dep_cens_transform_model(c(1, 2, 3), c(1, 1, 1), X))
+  # .fit_dep_cens_transform_model() was deleted as dead code (v1.1.0-TODO-321).
 })
 
 test_that("robust survival regression handles collinear predictors", {

@@ -1329,6 +1329,7 @@ R/package_tests/testthat_bulk/test-simulation-worker-result-dispatch-contracts.R
 R/package_tests/testthat_bulk/test-simulation-worker-stage-recovery-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulations-framework-r6-init-lookup-and-bounded-response-bridge-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-solver-diagnostics-classifier-and-component.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-solver-diagnostics-classifier-cpp-core-matches-r-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-spbr-integer-key.R,correctness,2.4,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-spbr-interleaved-redraw-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stable-signature-full-content-hash-sensitivity-and-cache-key-components-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -3321,6 +3322,7 @@ R/package_tests/testthat_bulk/test-simulation-worker-result-dispatch-contracts.R
 R/package_tests/testthat_bulk/test-simulation-worker-stage-recovery-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulations-framework-r6-init-lookup-and-bounded-response-bridge-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-solver-diagnostics-classifier-and-component.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-solver-diagnostics-classifier-cpp-core-matches-r-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-spbr-integer-key.R,coverage,2.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-spbr-interleaved-redraw-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-stable-signature-full-content-hash-sensitivity-and-cache-key-components-reference.R,coverage,240,bootstrap

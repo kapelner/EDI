@@ -849,7 +849,7 @@ waiting for v4.0.0.
 | 36 | Ordinal cumulative-link family in the executor | 3.5–5× / 2.5–3× | PO 256 → 530 ms | M | `CPPABI-417` (new) | rank 2 |
 | 37 | Gradient CI with a native evaluator | 5–5.5× / 4× | 22 → 29 ms (logistic) | comes with rank 11 | `CPPABI-305` (new; on `201`–`203`) | rank 11 |
 | 38 | Bartlett-corrected LR CI (approx.) | 3–3.5× / 2–2.4× | 0.97 → 1.7 s (logistic, B=49) | S after ranks 13, 16 | `CPPABI-712` (new; on `705`) | ranks 13, 16 |
-| 39 | Binary-match design: native non-bipartite (blossom) matching | 3–6× / 2–3.5× | 28 → 628 ms (ingest + match + assign) | L | `CPPABI-D201` (new; Phase D2) | none |
+| 39 | Binary-match design: native non-bipartite (blossom) matching | 3–6× / 2–3.5× | 28 → 628 ms (ingest + match + assign) | L | moved to v1.2.0: `../../future_release_plans/release_v1_2_0.md` TODO-280 (v1.2.0-TODO-280; was `CPPABI-D201`, removed from this plan 2026-12-14) | none |
 | 40 | Design setup and data ingestion | 50–100× / 14–28× | 0.8 → 1.2 ms (iBCRD) | M: part of the design handle | `CPPABI-D101` (new; Phase D1) | none |
 
 **Ranks 41–60: candidates from code inspection (added 2026-12-01, owner
@@ -1436,11 +1436,6 @@ accident to discover later.
   greedy, greedy D-optimal, pair-switching, binary match; Pocock-Simon,
   Atkinson, KK14. Wrap existing kernels behind the handle; move parameter
   validation from R.
-  - [ ] `CPPABI-D201` (added 2026-12-01, speedup ranking rank 39) Weighted
-    non-bipartite (blossom) matching in C++ to replace nbpMatching for
-    `DesignFixedBinaryMatch` and the Bai / KK paths that use it, including the
-    distance preparation. Must match nbpMatching's optimal objective on shared
-    inputs (ties may pair differently; document it).
 
   Gate: identical objective values/balance to the R path on shared realized
   assignments; sequential replay from exported state reproduces the

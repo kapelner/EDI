@@ -96,6 +96,7 @@ jobs:
             'R/EDI/src/generate_permutations.cpp'
             'R/EDI/src/get_column_types.cpp'
             'R/EDI/src/imputation_helpers.cpp'
+            'R/EDI/src/kk21_replay.cpp'
             'R/EDI/src/kk21_stepwise_survival.cpp'
             'R/EDI/src/kk21_weights.cpp'
             'R/EDI/src/kk_cluster_ids.cpp'

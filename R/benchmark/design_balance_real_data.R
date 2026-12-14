@@ -343,7 +343,10 @@ db_write_report <- function(res, dir) {
 db_main <- function(argv = commandArgs(trailingOnly = TRUE)) {
 	opt <- db_parse_args(argv)
 	if (!is.null(opt$from_results)) {
-		res <- do.call(rbind, lapply(opt$from_results, utils::read.csv, stringsAsFactors = FALSE, check.names = FALSE))
+		# A shard that drew no trials writes a column-less CSV (one `""` line), which read.csv refuses.
+		has_rows <- vapply(opt$from_results, function(f) length(readLines(f, n = 2L, warn = FALSE)) >= 2L, logical(1L))
+		if (!any(has_rows)) stop("no shard result has any rows: ", paste(opt$from_results, collapse = ", "), call. = FALSE)
+		res <- do.call(rbind, lapply(opt$from_results[has_rows], utils::read.csv, stringsAsFactors = FALSE, check.names = FALSE))
 		db_write_report(res, opt$report %||% "design_balance_report")
 		return(invisible(res))
 	}

@@ -167,35 +167,42 @@ inline bool identical_string(SEXP x, const char* value) {
 }
 
 // mod[[name]] on a list: the first exact name match, else NULL.
+// `names` stays PROTECTed while Rf_translateCharUTF8 (which may allocate) runs, so rchk can see it is safe.
 inline SEXP list_bracket(SEXP x, const char* name) {
 	if (TYPEOF(x) != VECSXP) return R_NilValue;
-	SEXP names = Rf_getAttrib(x, R_NamesSymbol);
-	if (names == R_NilValue) return R_NilValue;
-	const R_xlen_t n = XLENGTH(x);
-	for (R_xlen_t i = 0; i < n; ++i) {
-		if (std::strcmp(Rf_translateCharUTF8(STRING_ELT(names, i)), name) == 0) return VECTOR_ELT(x, i);
+	SEXP names = PROTECT(Rf_getAttrib(x, R_NamesSymbol));
+	R_xlen_t hit = -1;
+	if (names != R_NilValue) {
+		const R_xlen_t n = XLENGTH(x);
+		for (R_xlen_t i = 0; i < n; ++i) {
+			if (std::strcmp(Rf_translateCharUTF8(STRING_ELT(names, i)), name) == 0) { hit = i; break; }
+		}
 	}
-	return R_NilValue;
+	UNPROTECT(1);
+	return hit < 0 ? R_NilValue : VECTOR_ELT(x, hit);
 }
 
 // mod$name on a list: the first exact name match, else the one name that starts with `name`
 // (NULL when none or several do), as base R's `$` partial matching.
 inline SEXP list_dollar(SEXP x, const char* name) {
 	if (TYPEOF(x) != VECSXP) return R_NilValue;
-	SEXP names = Rf_getAttrib(x, R_NamesSymbol);
-	if (names == R_NilValue) return R_NilValue;
-	const size_t len = std::strlen(name);
-	const R_xlen_t n = XLENGTH(x);
-	SEXP partial = R_NilValue;
+	SEXP names = PROTECT(Rf_getAttrib(x, R_NamesSymbol));
+	R_xlen_t exact = -1, partial = -1;
 	int n_partial = 0;
-	for (R_xlen_t i = 0; i < n; ++i) {
-		const char* nm = Rf_translateCharUTF8(STRING_ELT(names, i));
-		if (std::strncmp(nm, name, len) == 0) {
-			if (nm[len] == '\0') return VECTOR_ELT(x, i);
-			if (++n_partial == 1) partial = VECTOR_ELT(x, i);
+	if (names != R_NilValue) {
+		const size_t len = std::strlen(name);
+		const R_xlen_t n = XLENGTH(x);
+		for (R_xlen_t i = 0; i < n; ++i) {
+			const char* nm = Rf_translateCharUTF8(STRING_ELT(names, i));
+			if (std::strncmp(nm, name, len) == 0) {
+				if (nm[len] == '\0') { exact = i; break; }
+				if (++n_partial == 1) partial = i;
+			}
 		}
 	}
-	return n_partial == 1 ? partial : R_NilValue;
+	UNPROTECT(1);
+	if (exact >= 0) return VECTOR_ELT(x, exact);
+	return n_partial == 1 ? VECTOR_ELT(x, partial) : R_NilValue;
 }
 
 inline SEXP policy_field(SEXP policy, const char* name) {
@@ -479,16 +486,22 @@ SEXP edi_classify_fit_core_cpp(SEXP mod, SEXP fields, SEXP j_treat, SEXP policy,
 			SEXP reduce = policy_field(policy, "reduce_information");
 			bool square = true;
 			if (!fixed_given && Rf_isFunction(reduce)) {
-				Rcpp::NumericMatrix F_r(n_free, n_free);
-				std::copy(F.begin(), F.end(), F_r.begin());
-				Rcpp::Function reduce_fn(reduce);
-				Rcpp::RObject reduced = reduce_fn(F_r, mod);
+				// Plain PROTECTs instead of Rcpp temporaries: rchk flagged objects whose Rcpp destructors
+				// ran while a value read from them was still live. An R error in reduce() throws through
+				// Rcpp_fast_eval, and the exported wrapper's error handling resets the protect stack.
+				SEXP F_r = PROTECT(Rf_allocMatrix(REALSXP, n_free, n_free));
+				std::copy(F.begin(), F.end(), REAL(F_r));
+				SEXP call = PROTECT(Rf_lang3(reduce, F_r, mod));
+				SEXP reduced = PROTECT(Rcpp::Rcpp_fast_eval(call, R_GlobalEnv));
 				if (TYPEOF(reduced) == STRSXP) {
-					return result(XLENGTH(reduced) > 0 ? STRING_ELT(reduced, 0) : NA_STRING, NA_REAL);
+					SEXP out = PROTECT(result(XLENGTH(reduced) > 0 ? STRING_ELT(reduced, 0) : NA_STRING, NA_REAL));
+					UNPROTECT(4);
+					return out;
 				}
 				SEXP rdims = Rf_getAttrib(reduced, R_DimSymbol);
 				if (Rf_isNull(rdims) || XLENGTH(rdims) != 2 || !(TYPEOF(reduced) == REALSXP ||
 						TYPEOF(reduced) == INTSXP || TYPEOF(reduced) == LGLSXP)) {
+					UNPROTECT(3);
 					Rcpp::stop("edi_classify_fit: reduce_information must return a numeric matrix or a reason code");
 				}
 				const int rr = INTEGER(rdims)[0], rc = INTEGER(rdims)[1];
@@ -496,6 +509,7 @@ SEXP edi_classify_fit_core_cpp(SEXP mod, SEXP fields, SEXP j_treat, SEXP policy,
 				n_free = rr;
 				F.assign(static_cast<size_t>(rr) * rc, 0.0);
 				for (size_t k = 0; k < F.size(); ++k) F[k] = real_at(reduced, k);
+				UNPROTECT(3);
 				free_idx.clear(); // reduced coordinates no longer map to b
 			}
 			// chol() of a non-square matrix throws: not positive definite.

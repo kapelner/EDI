@@ -1895,3 +1895,33 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     n = 50 and 200 on blocked designs with heterogeneous blocks.
   - Done when: the class declares the `resample` values its sampler supports in the registry, the refusal is removed,
     and the coverage check is recorded.
+- [ ] TODO-280 (added 2026-12-14, Claude, owner request; moved here from the v4.0.0 plan
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md`, where it was item `CPPABI-D201`, now removed): **Native C++
+  non-bipartite (blossom) matching and distance matrix, replacing `nbpMatching`.**
+  - Users: `InferenceBaiAdjustedTKK14` / `TKK21` (pairs-of-pairs variance; also the estimate with `convex_flag`,
+    `inference_continuous_KK_bai_abstract.R`), `DesignFixedBinaryMatch` and `DesignFixedMatchingGreedyPairSwitching`
+    (`design_class_registry.R`), through `helper_matching.R` (`nbpMatching::nonbimatch(nbpMatching::distancematrix(D))`).
+  - Build:
+    1. A C++ distance function writing a dense matrix: Euclidean, Mahalanobis and the KK21 covariate-weighted
+       distance, exactly as the R paths compute them today.
+    2. A C++ port of nbpMatching's minimum-cost perfect matching routine (Derigs' shortest-augmenting-path blossom
+       code, Fortran in nbpMatching). nbpMatching is GPL (>= 2), compatible with EDI's GPL-3. Keep the authors' credit
+       and copyright notices (Cole Beck, Bo Lu, Robert Greevy; Derigs for the algorithm) in the source and
+       `inst/COPYRIGHTS`. Before porting, check the Fortran files for any separate notice (Derigs' routine was first
+       published in his 1988 book). Work on double costs, removing the integer-scaling step `distancematrix()`
+       needs. Odd n: one ghost node, as the Bai code does now.
+    3. Drop `nbpMatching` from DESCRIPTION, the registry entries and `helper_package_checks.R`.
+  - Not Blossom V (license: evaluation and non-commercial research only, no public redistribution) and not
+    Boost.Graph `maximum_weighted_matching` (BH adds 155 MB to source builds, and the header pulls in 1,115 Boost
+    headers). Benchmarked 2026-12-14 on random 3-covariate data, 2 cores: Boost found the same optimum as nbpMatching but was
+    not faster (n = 50 / 100 / 200 / 400 / 800: nbp 1.3 / 2.3 / 7 / 74 / 182 ms, Boost 1.0 / 3.0 / 6 / 57 / 350 ms).
+  - Expected gain: from the distance step and the R round-trips (33-57% of the binary-match pipeline per the v4.0.0
+    speedup ranking), one fewer dependency and no integer rounding of costs. A faithful port's matching step should
+    run at Fortran speed.
+  - Check: on fixtures (n in {10, 11, 50, 200, 1000}, Euclidean / Mahalanobis / KK21-weighted, with ties and
+    duplicate rows), total cost equal to nbpMatching's within 1e-9 relative. Pairings are identical where the optimum
+    is unique, and the documented tie rule applies otherwise. Bai variance and DesignFixedBinaryMatch assignments are
+    unchanged on the existing goldens (or differ only at ties, documented). Thread-count and seed invariance.
+  - Python: add the kernel to the shared C++ core (`EDI_CORE_ONLY`) with a binding if the R / Python parity rules
+    ask for one.
+  - Done when: nbpMatching is no longer a dependency, the checks above pass, and NEWS notes the change.
