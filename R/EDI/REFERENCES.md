@@ -853,6 +853,21 @@ their `reference_key` field.
   quadrature engine — see `vignette("backend-contracts")`) `fast_poisson_glmm`,
   `fast_logistic_glmm`, `fast_weibull_frailty`, `fast_gaussian_lmm`,
   `fast_hurdle_poisson_glmm`, `fast_clogit_plus_glmm`.
+- **[StekhovenBuehlmann2012]** Stekhoven, D. J., and Buehlmann, P. (2012).
+  "MissForest: Non-parametric Missing Value Imputation for Mixed-type Data."
+  *Bioinformatics*, 28(1), 112-118.
+  [doi:10.1093/bioinformatics/btr597](https://doi.org/10.1093/bioinformatics/btr597). — Used by:
+  `edi_missranger`, `edi_missranger_predict` (iterative random-forest
+  imputation of missing covariates).
+- **[WrightZiegler2017]** Wright, M. N., and Ziegler, A. (2017). "ranger: A
+  Fast Implementation of Random Forests for High Dimensional Data in C++ and
+  R." *Journal of Statistical Software*, 77(1), 1-17.
+  [doi:10.18637/jss.v077.i01](https://doi.org/10.18637/jss.v077.i01). — Used by:
+  `edi_forest_fit`, `edi_forest_predict`, `edi_missranger` (the native
+  random-forest kernel EDI ports for covariate imputation).
+- **[Mayer2025]** Mayer, M. (2025). *missRanger: Fast Imputation of Missing
+  Values*. R package version 2.6.1. — Used by: `edi_missranger` (the
+  chained-forest imputation algorithm and defaults EDI's native port follows).
 
 ## Simulation framework
 
