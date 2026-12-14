@@ -191,7 +191,9 @@ void bind_glmm(py::module_& m) {
     "warm_start_fisher_info : ndarray, optional\n"
     "    Optional initial Fisher information matrix for the first iteration.\n"
     "row_weights : ndarray, optional\n"
-    "    Optional nonnegative row weights for a weighted fit.");
+    "    Optional nonnegative row weights. Each group's integrated log-likelihood\n"
+    "    is multiplied by its group weight (zero-weight rows dropped; group weight =\n"
+    "    mean of its rows' weights), so integer weights equal replicating groups.");
 
     m.def("fast_gaussian_lmm", [](const Eigen::Ref<const Eigen::MatrixXd>& X,
                                    const Eigen::Ref<const Eigen::VectorXd>& y,
@@ -265,7 +267,9 @@ void bind_glmm(py::module_& m) {
     "warm_start_fisher_info : ndarray, optional\n"
     "    Optional initial Fisher information matrix for the first iteration.\n"
     "weights : ndarray, optional\n"
-    "    Optional nonnegative row weights for a weighted fit.");
+    "    Optional nonnegative row weights. Each group's marginal log-likelihood is\n"
+    "    multiplied by its group weight (zero-weight rows dropped; group weight =\n"
+    "    mean of its rows' weights), so integer weights equal replicating groups.");
 
     m.def("fast_logistic_glmm", [](const Eigen::Ref<const Eigen::MatrixXd>& X,
                                     const Eigen::Ref<const Eigen::VectorXd>& y,
@@ -551,5 +555,6 @@ void bind_glmm(py::module_& m) {
     "    passes Bayesian-bootstrap row weights here). None means unit weights.\n"
     "weights_conc : ndarray, optional\n"
     "    Optional positive weights, one per concordant/reservoir row of X_conc.\n"
-    "    None means unit weights.");
+    "    Each group's integrated log-likelihood is multiplied by the mean of its\n"
+    "    rows' weights. None means unit weights.");
 }

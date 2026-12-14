@@ -153,7 +153,9 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		},
 		#' @description Recomputes the KK Poisson-GLMM treatment estimate under nonparametric/
 		#'   Bayesian-bootstrap subject-or-block weights, refitting the weighted GLMM
-		#'   (\code{compute_weighted_glmm_bootstrap_estimate()}). Standard error, degrees of
+		#'   (\code{compute_weighted_glmm_bootstrap_estimate()}), in which each matched pair's
+		#'   (and each reservoir subject's) integrated log-likelihood is multiplied by its
+		#'   weight, so an integer weight equals replicating the pair. Standard error, degrees of
 		#'   freedom, and the cached summary table are cleared/set to \code{NA}/\code{Inf}/
 		#'   \code{NULL} since only the point estimate is meaningful under resampling weights.
 		#'   Falls back to the unweighted point estimate when the weights are effectively

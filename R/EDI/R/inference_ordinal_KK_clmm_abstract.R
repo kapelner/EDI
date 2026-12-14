@@ -63,12 +63,12 @@ KK_CLMM_N_GH = 60L
 #'
 #' In Bayesian-bootstrap CLMM refits, the two observations in a matched pair
 #' share a draw weight. The weighted refit is EDI's native CLMM kernel with case
-#' weights, which applies that weight to each observation's log-likelihood term
-#' inside the random-effect integral (the weighting of
-#' \code{ordinal::clmm(weights = )}; an integer weight equals replicating the row
-#' within its pair). The resulting objective can give different estimates from
-#' weighting the pair's integrated log-likelihood. A weighted refit that fails is
-#' nonestimable (\code{NA}); no other fitter is substituted.
+#' weights, which multiplies each pair's (and each reservoir subject's) integrated
+#' log-likelihood by its weight, so an integer weight equals replicating the whole
+#' pair. This differs from \code{ordinal::clmm(weights = )}, which weights each
+#' observation's term inside the random-effect integral; the two agree only for
+#' constant weights. A weighted refit that fails is nonestimable (\code{NA}); no
+#' other fitter is substituted.
 #'
 #' @keywords internal
 InferenceAbstractKKOrdinalCLMM = define_inference_class(
@@ -298,9 +298,9 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			list(fit = retry, reason = NULL)
 		},
 		clmm_link = function() stop(class(self)[1], " must implement clmm_link()"),
-		# v1.1.0-TODO-321: the weighted refit is the native CLMM kernel with case weights (each row's
-		# conditional log-likelihood term inside its pair's integral times its weight, the weighting of
-		# ordinal::clmm(weights = )), fit exactly as the unweighted fit (same link, KK_CLMM_N_GH-node rule,
+		# v1.1.0-TODO-321: the weighted refit is the native CLMM kernel with case weights (each pair's
+		# integrated log-likelihood times its weight, DECISION-v1.1.0-TODO-321c; not ordinal::clmm's
+		# inside-the-integral weighting), fit exactly as the unweighted fit (same link, KK_CLMM_N_GH-node rule,
 		# fixed-effects warm start, eps_g and stationarity acceptance with its Newton retry). A failed fit
 		# is nonestimable (silent inside resampling); ordinal::clmm is never run in its place.
 		compute_weighted_clmm_estimate = function(row_weights, estimate_only = FALSE){

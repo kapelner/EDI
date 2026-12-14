@@ -1,7 +1,8 @@
 # v1.1.0-TODO-321 (DECISION-v1.1.0-TODO-321: no R fallback, C++ only): the ordinal KK CLMM and KK GLMM
 # Bayesian-bootstrap refits are EDI's native random-intercept kernels with case weights
-# (fast_ordinal_clmm_cpp / fast_ordinal_glmm_cpp, `weights =`), which weight each row's conditional
-# log-likelihood term inside its cluster integral exactly as ordinal::clmm(weights = ) does. The
+# (fast_ordinal_clmm_cpp / fast_ordinal_glmm_cpp, `weights =`), which multiply each cluster's integrated
+# log-likelihood by its weight (DECISION-v1.1.0-TODO-321c: outside the integral, so integer weights equal
+# replicating whole clusters; ordinal::clmm(weights = ) weights each row inside the integral instead). The
 # ordinal::clmm / ordinal::clm refit that used to live here, and the cloglog link-name probe it needed
 # (ordinal::clmm's "cloglog" and "loglog" names are swapped upstream), are gone; the golden tests call
 # ordinal::clmm directly with the mapping in their own helper.

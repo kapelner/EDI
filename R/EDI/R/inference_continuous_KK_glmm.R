@@ -160,7 +160,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			private$cached_values$beta_hat_T
 		},
 		#' @description Refits the linear mixed model with subject/block-level
-		#'   weights applied to each row's contribution to the likelihood
+		#'   weights, each multiplying its matched pair's (or reservoir subject's)
+		#'   marginal log-likelihood, so an integer weight equals replicating the pair
 		#'   (Bayesian-bootstrap or nonparametric-bootstrap draw weights,
 		#'   expanded from subject/block level to individual rows via
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}),

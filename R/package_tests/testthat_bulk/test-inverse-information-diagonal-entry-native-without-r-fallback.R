@@ -56,10 +56,17 @@ test_that("indefinite but invertible information matches solve(), including a ze
 	expect_lt(inv_entry(neg, 1L)$value, 0)
 })
 
-test_that("non-symmetric information is inverted as given (LU), as solve() does", {
+test_that("non-symmetric information: the PD branch reads the lower triangle (as before), the LU branch the whole matrix", {
 	skip_unless_native_inverse_information_entry()
+	lower_sym <- function(M) { M[upper.tri(M)] <- t(M)[upper.tri(M)]; M }
+	# Lower triangle positive definite: LDLT on the lower triangle, exactly what
+	# compute_diagonal_inverse_entry() always returned for this input.
 	M <- matrix(c(4, 1, 0.5, 2, 3, 0.2, 0.1, 0.7, 5), 3)
-	for (j in 1:3) expect_equal(inv_entry(M, j)$value, solve(M)[j, j], tolerance = 1e-12)
+	for (j in 1:3) expect_equal(inv_entry(M, j)$value, solve(lower_sym(M))[j, j], tolerance = 1e-12)
+	# Lower triangle indefinite: partial-pivoting LU on M as given, i.e. solve(M).
+	N <- matrix(c(1, 3, 0.5, 2, 1, 0.2, 0.1, 0.7, 2), 3)
+	expect_true(any(eigen(lower_sym(N), symmetric = TRUE)$values < 0))
+	for (j in 1:3) expect_equal(inv_entry(N, j)$value, solve(N)[j, j], tolerance = 1e-12)
 })
 
 test_that("singular and rank-deficient-by-tolerance information is NA with a rank reason", {

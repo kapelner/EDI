@@ -37,6 +37,7 @@ perm_matrix <- function(w, B) vapply(seq_len(B), function(b) sample(w), numeric(
 expect_matches_qr_resid <- function(Z, W, y, label, tol = 1e-12) {
 	storage.mode(Z) <- "double"
 	storage.mode(W) <- "double"
+	y <- as.numeric(y)
 	got <- qr_resid_crossprods(Z, W, y)
 	ref <- reference_crossprods(Z, W, y)
 	expect_identical(got$rank, ref$rank, label = paste(label, "rank"))

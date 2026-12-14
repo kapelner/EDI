@@ -548,8 +548,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		rand_score_residuals = function() count_rand_score_cached(private, "kk_ordinal_glmm", function() kk_ordinal_glmm_rand_score_residuals(private)),
 		glmm_response_type  = function() "ordinal",
 		# v1.1.0-TODO-321: the Bayesian-bootstrap refit is the native kernel of shared_rcpp() with case
-		# weights (fast_ordinal_glmm_cpp(weights = ): each row's conditional log-likelihood term inside its
-		# pair's integral times its weight, the weighting of ordinal::clmm(weights = )), with the same
+		# weights (fast_ordinal_glmm_cpp(weights = ): each pair's integrated log-likelihood times its weight,
+		# DECISION-v1.1.0-TODO-321c; not ordinal::clmm's inside-the-integral weighting), with the same
 		# fixed-effects warm start, eps_g and acceptance rules. A failed fit is nonestimable (silent inside
 		# resampling); ordinal::clmm is never run in its place.
 		weighted_ordinal_glmm_fit = function(row_weights, estimate_only = FALSE){

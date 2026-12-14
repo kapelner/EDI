@@ -775,20 +775,4 @@ List fast_cpoisson_combined_with_var_cpp(
 	return edi::to_rcpp_list(res);
 }
 
-// Link bridge: the previous 14-argument signature (no `weights`), so an
-// RcppExports.cpp generated before `weights` was added still links. Not an
-// Rcpp export; forwards to the unweighted path. Safe to delete once
-// Rcpp::compileAttributes() has regenerated RcppExports.cpp.
-List fast_cpoisson_combined_with_var_cpp(
-	const NumericVector& yT_v_r, const NumericVector& n_k_v_r, const NumericMatrix& X_diff_v_r,
-	const NumericVector& y_r_r, const NumericVector& w_r_r, const NumericMatrix& X_r_r,
-	int maxit, double tol,
-	Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values,
-	Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params,
-	Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool estimate_only
-) {
-	return fast_cpoisson_combined_with_var_cpp(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r, w_r_r, X_r_r, maxit, tol,
-		fixed_idx, fixed_values, warm_start_fisher_info, warm_start_params, warm_start_beta, estimate_only,
-		Rcpp::Nullable<Rcpp::NumericVector>(R_NilValue));
-}
 #endif // EDI_CORE_ONLY

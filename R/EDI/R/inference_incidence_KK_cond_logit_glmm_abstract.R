@@ -138,8 +138,10 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			# intercept likelihood, so a weighted draw must not substitute the
 			# all-row Laplace glmmTMB likelihood.  A matched pair contributes one
 			# conditional-logit observation and gets the mean of its member weights,
-			# matching kk_pair_and_reservoir_bootstrap_weights(); GLMM rows retain
-			# their individual weights.  Zero-weight likelihood rows are omitted.
+			# matching kk_pair_and_reservoir_bootstrap_weights(); GLMM rows keep
+			# their row weights, and the kernel multiplies each concordant pair's /
+			# reservoir subject's integrated log-likelihood by the mean of its rows'
+			# weights (DECISION-v1.1.0-TODO-321c).  Zero-weight likelihood rows are omitted.
 			d = private$prepare_clogit_plus_glmm_data()
 			m_vec = private$m
 			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)

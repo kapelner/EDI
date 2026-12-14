@@ -28,6 +28,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.2.0-TODO-286](#DECISION-v1.2.0-TODO-286) | [v1.2.0-TODO-286](release_v1_2_0.md) | K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)? |
+| [DECISION-v1.1.0-TODO-321i](#DECISION-v1.1.0-TODO-321i) | [v1.1.0-TODO-321](release_v1_1_0.md) | Random-effect kernels' row weights: cluster weight = mean of the cluster's positive row weights (built), or require constant weights within a cluster? |
 | [DECISION-v1.1.0-TODO-319](#DECISION-v1.1.0-TODO-319) | [v1.1.0-TODO-319](release_v1_1_0.md) | `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document? |
 | [DECISION-v1.1.0-TODO-318c](#DECISION-v1.1.0-TODO-318c) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: what should `use_rcpp = FALSE` do? |
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
@@ -224,6 +225,33 @@ Last updated 2026-12-15.
 
 
 
+
+<a id="DECISION-v1.1.0-TODO-321i"></a>
+### DECISION-v1.1.0-TODO-321i: Random-effect kernels' row weights: cluster weight = mean of the cluster's positive row weights (built), or require constant weights within a cluster?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** [DECISION-v1.1.0-TODO-321c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321c) puts each cluster's weight
+  outside its integral, `w_g * log int prod_i f(y_gi | u) phi(u) du`, so `w_g` must be one number per cluster. Every
+  kernel still takes one weight per row (`row_weights` / `weights` / `weights_conc`), so a rule is needed for rows of
+  one cluster with different weights. Every EDI caller passes weights that are constant within a cluster: the
+  Bayesian-bootstrap draws are per matched pair and per reservoir subject (each its own cluster), expanded to rows by
+  `expand_subject_or_block_weights_to_row_weights()`. Only direct kernel calls (tests, Python users) can pass varying
+  weights. Before this change the rules differed: the hurdle-Poisson GLMM used the mean of the positive-weight rows,
+  the Gaussian LMM took the first sorted row's weight, the others weighted each row inside the integral.
+- **Built (2026-12-15, Claude):** one shared rule, `glmm::cluster_case_weights()` in `src/_glmm_engine.h`, in the
+  Poisson GLMM, ordinal CLMM, ordinal GLMM, Gaussian LMM (fit, GLS, score, Fisher) and conditional-logit + GLMM kernels,
+  matching the hurdle-Poisson GLMM: rows of weight 0 are removed, then a cluster's weight is the mean of its remaining
+  rows' weights. For constant weights this is exactly the outside convention; a zero-weight cluster equals dropping it.
+- **Options:**
+  - (a) Keep the mean rule (as built). Never errors; a direct caller with varying weights gets a defined, documented
+    answer that is not a replication of anything.
+  - (b) Error when the positive weights vary within a cluster (beyond a relative 1e-12). Strictest; no existing caller
+    is affected, but Python users passing per-row weights get an error instead of a fit.
+  - (c) Change the kernel signatures to take one weight per cluster. Clearest API, but changes the R and Python
+    signatures of five kernels and every caller.
+- **Recommendation (Claude):** (a): every caller is correct under it, it matches the hurdle-Poisson kernel that
+  already shipped this way, and it needs no signature change.
+- **Raised:** 2026-12-15 by Claude (implementing DECISION-v1.1.0-TODO-321c).
 
 <a id="DECISION-v1.1.0-TODO-319"></a>
 ### DECISION-v1.1.0-TODO-319: `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document?
