@@ -295,28 +295,13 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 					weights = w_mid,
 					smart_cold_start = isTRUE(private$smart_cold_start_default %||% TRUE),
 					estimate_only = TRUE,
-					# Newton-Raphson: the L-BFGS path can report convergence with a gradient norm near 0.1, about
-					# 2e-4 short of the weighted MLE that betareg (the engine this replaced) reaches.
 					optimization_alg = "newton_raphson"
 				),
 				error = function(e) NULL
 			) else NULL
-			# The kernel can report convergence with a gradient norm near 0.01-0.1 on small, flat weighted
-			# problems (up to 3e-3 from the MLE); restart Newton from its own answer (at most 3 times) while
-			# the gradient is above 1e-7, keeping a restart only when the weighted likelihood does not drop.
-			for (k in seq_len(3L)) {
-				if (is.null(beta_fit) || !isTRUE(beta_fit$gradient_norm > 1e-7)) break
-				polished = tryCatch(
-					fast_beta_regression_weighted_cpp(
-						X = X_mid, y = y_mid, weights = w_mid,
-						warm_start_beta = as.numeric(beta_fit$coefficients), start_phi = as.numeric(beta_fit$phi),
-						estimate_only = TRUE, optimization_alg = "newton_raphson"
-					),
-					error = function(e) NULL
-				)
-				if (is.null(polished) || !isTRUE(polished$neg_loglik <= beta_fit$neg_loglik + 1e-12)) break
-				beta_fit = polished
-			}
+			# DECISION-v1.1.0-TODO-321g: the kernel finishes every fit with Newton steps on the analytic Hessian
+			# and reports converged only at a gradient below 1e-6 standard errors, so the caller-side Newton
+			# restarts that used to sit here are gone.
 			coef_vec = if (is.null(beta_fit)) NULL else stats::setNames(as.numeric(beta_fit$coefficients), colnames(X_mid))
 			beta_hat = if (length(coef_vec) >= 2L) coef_vec[[2L]] else NA_real_
 			if (is.null(beta_fit) || !isTRUE(beta_fit$converged) || !all(is.finite(coef_vec)) || !is.finite(beta_hat)) {

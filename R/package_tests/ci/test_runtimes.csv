@@ -178,7 +178,6 @@ R/package_tests/testthat_bulk/test-compute-bootstrap-matching-stats-kernel-reser
 R/package_tests/testthat_bulk/test-compute-brt-null-statistics-with-reused-workers-loop-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-compute-objective-vals-kernel-guards-and-abs-mahal-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-compute-rand-bootstrap-distribution-with-reused-workers-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-compute-variance-from-information-matrix-cpp-to-solve-fallback-cascade-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-constrained-binomial-kernel-kkt-confirmation-iterations-are-bounded.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-constrained-binomial-kernel-near-bound-start-reaches-mle.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-constrained-binomial-kernel-stale-warm-fisher-restarts-cold.R,correctness,120,bootstrap
@@ -2205,7 +2204,6 @@ R/package_tests/testthat_bulk/test-compute-bootstrap-matching-stats-kernel-reser
 R/package_tests/testthat_bulk/test-compute-brt-null-statistics-with-reused-workers-loop-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-compute-objective-vals-kernel-guards-and-abs-mahal-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-compute-rand-bootstrap-distribution-with-reused-workers-dispatch-reference.R,coverage,240,bootstrap
-R/package_tests/testthat_bulk/test-compute-variance-from-information-matrix-cpp-to-solve-fallback-cascade-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-constrained-binomial-kernel-kkt-confirmation-iterations-are-bounded.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-constrained-binomial-kernel-near-bound-start-reaches-mle.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-constrained-binomial-kernel-stale-warm-fisher-restarts-cold.R,coverage,240,bootstrap

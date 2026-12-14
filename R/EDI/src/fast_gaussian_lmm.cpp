@@ -225,6 +225,22 @@ double neg_ll_and_grad(const LMMData& dat,
 using SM2 = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::ColMajor, 2, 2>;
 using SV2 = Eigen::Matrix<double, Eigen::Dynamic, 1,              Eigen::ColMajor, 2, 1>;
 
+// out = A * r for an m x m SM2 A (m <= 2) and the m doubles at r, as an explicit loop.
+// out(i) = A(i,0)*r[0] + A(i,1)*r[1], the same products summed in the same order as
+// Eigen's lazy small product, so results are bit-identical. Written out because GCC 16
+// vectorizes the Eigen product `sv.noalias() = A * buf_r.segment(s, m)` into 2-double
+// loads/stores on SV2's fixed-capacity storage and, unable to prove m <= 2, reports a
+// false -Warray-bounds that R CMD check counts as a significant warning (CRAN gcc16
+// check, v1.0.6-TODO-241; same false positive as v1.0.6-TODO-426).
+inline void lmm_small_matvec(SV2& out, const SM2& A, const double* r) {
+    const int m = static_cast<int>(A.rows());
+    for (int i = 0; i < m; ++i) {
+        double acc = A(i, 0) * r[0];
+        for (int k = 1; k < m; ++k) acc += A(i, k) * r[k];
+        out(i) = acc;
+    }
+}
+
 // Analytical inverse of V = v_e*I + v_b*J (m×m, m ∈ {1,2}).
 // For m=1: P = 1/(v_e+v_b).
 // For m=2: det = v_e*(v_e+2*v_b), P_diag=(v_e+v_b)/det, P_off=-v_b/det.
@@ -301,9 +317,9 @@ Eigen::MatrixXd lmm_analytic_hessian(const LMMData& dat,
 
         // β-σ blocks: -gw * Xg^T * dP_a * rg  (SV2 on stack, no rg copy)
         SV2 sv(m);
-        sv.noalias() = dP_e * buf_r.segment(s, m);
+        lmm_small_matvec(sv, dP_e, buf_r.data() + s);
         H.topRightCorner(p, 1).noalias() -= gw * (dat.X_s.middleRows(s, m).transpose() * sv);
-        sv.noalias() = dP_b * buf_r.segment(s, m);
+        lmm_small_matvec(sv, dP_b, buf_r.data() + s);
         H.block(0, p + 1, p, 1).noalias() -= gw * (dat.X_s.middleRows(s, m).transpose() * sv);
 
         // σ-σ block: loop (a,b) ∈ {(e,e),(e,b),(b,b)}
@@ -324,7 +340,7 @@ Eigen::MatrixXd lmm_analytic_hessian(const LMMData& dat,
                 tmp.noalias()   = P * *dV_arr[b];
                 term.noalias() += tmp * *dP_arr[a];
 
-                sv.noalias() = term * buf_r.segment(s, m);
+                lmm_small_matvec(sv, term, buf_r.data() + s);
                 const double h_ab = h_tr - 0.5 * buf_r.segment(s, m).dot(sv);
                 H(p + a, p + b) += gw * h_ab;
                 if (a != b) H(p + b, p + a) += gw * h_ab;

@@ -353,6 +353,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.0.6-TODO-99b](#DECISION-v1.0.6-TODO-99b) | [v1.0.6-TODO-57](release_v1_0_6.md#todo-57) | per-chunk opt-out for the deliberate warning chunk | 2026-11-18 |
 | [DECISION-v1.0.6-TODO-98a](#DECISION-v1.0.6-TODO-98a) | [v1.0.6-TODO-56](release_v1_0_6.md#todo-56) | weekly CI job over every feature area | 2026-11-18 |
 | [DECISION-v1.0.6-TODO-98b](#DECISION-v1.0.6-TODO-98b) | [v1.0.6-TODO-56](release_v1_0_6.md#todo-56) | weekly; Opus 5.5 effort high; $30 per-area cap; re-run unchanged areas every 42 days | 2026-11-18 |
+| [DECISION-v1.0.6-TODO-95](#DECISION-v1.0.6-TODO-95) | [v1.0.6-TODO-54](release_v1_0_6.md#todo-54) | (b) unwarned declared non-estimable = silent NA; enforced after warning-capture regeneration, report-only until then | 2026-12-15 |
 | [DECISION-v1.0.6-TODO-87](#DECISION-v1.0.6-TODO-87) | [v1.0.6-TODO-48](release_v1_0_6.md#todo-48) | keep the removal of the always-NaN keys | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-82](#DECISION-v1.0.6-TODO-82) | [v1.0.6-TODO-43](release_v1_0_6.md#todo-43) | keep `na.rm`, documented as "drop non-finite draws" | 2026-11-18 |
 | [DECISION-v1.0.6-TODO-76](#DECISION-v1.0.6-TODO-76) | [v1.0.6-TODO-38](release_v1_0_6.md#todo-38) | KK with `n = NULL` matches once the model matrix exists; `n` not required | 2026-11-18 |
@@ -8701,6 +8702,23 @@ existing cost while qualifying the adaptive path.
   every 42 days.
 - **Why:** No reason recorded.
 - **Rejected:** the $15 cap; no re-runs of unchanged areas.
+
+<a id="DECISION-v1.0.6-TODO-95"></a>
+### DECISION-v1.0.6-TODO-95: Should declared non-estimable results without a warning remain report-only?
+
+- **TODO:** [v1.0.6-TODO-54](release_v1_0_6.md#todo-54) tracks the comprehensive NA audit.
+- **Context.** The comprehensive gate reports explicit non-estimability separately from silent NAs. The public argument gate already counts a saved reason without a warning as silent. The current comprehensive digest records 199,045 declared rows.
+- **Options.** (a) Keep the current report-only category for explicit comprehensive non-estimability. (b) Require a user-visible warning or a valid open TODO for these rows as well. Under (b), rerun the warning-capture suite to distinguish valid documented refusals from silent failures before gating on the refreshed digest.
+- **Evidence.** The synthetic NA gate test passes under the current policy. The historical digest also has 591,100 rows with unknown warning status, which need independent regeneration.
+- **Ruling:** (b) as the policy, enforced only after regeneration; until then (a)'s report-only behaviour stays,
+  2026-12-15, owner. A declared non-estimable comprehensive row with no user-visible warning will count as a silent
+  NA unless it cites a valid open release-prefixed TODO, matching the public argument gate. The comprehensive gate
+  switches from report-only to failing once the comprehensive study has regenerated those rows with warning capture
+  (`safe_call`'s `warnings=` field), so the 591,100 rows of unknown warning status are resolved first.
+- **Why:** closes the disagreement between the comprehensive and public argument gates without blocking v1.0.6 on a
+  regeneration that has not happened (owner, adopting the agent's recommendation).
+- **Rejected:** (a) as the permanent policy; (b) enforced immediately on the current digest.
+- **Revisit if:** the regenerated digest shows a large share of documented refusals that cannot reasonably warn.
 
 <a id="DECISION-v1.0.6-TODO-87"></a>
 ### DECISION-v1.0.6-TODO-87: Keep the removal of the always-NaN keys from the Python kernel outputs?

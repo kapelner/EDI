@@ -88,14 +88,15 @@ test_that("adjacent-category kernel: continuous weights equal VGAM::vglm(acat(pa
 	skip_unless_weights_compiled("fast_adjacent_category_logit_cpp", function() f(X, y, weights = rep(1, n)))
 	dat <- data.frame(y = y, x1 = X[, 1], x2 = X[, 2], w = w_cont)
 	v <- suppressWarnings(suppressMessages(VGAM::vglm(y ~ x1 + x2, family = VGAM::acat(parallel = TRUE, reverse = FALSE),
-		weights = w, data = dat)))
+		weights = w, data = dat, control = VGAM::vglm.control(epsilon = 1e-12, maxit = 100))))
 	cv <- unname(VGAM::coef(v))
-	r <- f(X, y, weights = w_cont)
+	# Both solvers run to a tight tolerance: at the kernel's default tol the L-BFGS stop is ~1e-4 short.
+	r <- f(X, y, weights = w_cont, tol = 1e-12, maxit = 1000L)
 	expect_true(r$converged)
 	# vglm's intercepts are -alpha (see test-adjacent-category-logit-kernel-vglm-acat-reference-...R).
-	expect_equal(r$alpha, -cv[1:(Kc - 1)], tolerance = 1e-5)
-	expect_equal(r$b, cv[-(1:(Kc - 1))], tolerance = 1e-5)
-	expect_equal(r$neg_loglik, -as.numeric(VGAM::logLik(v)), tolerance = 1e-6)
+	expect_equal(r$alpha, -cv[1:(Kc - 1)], tolerance = 1e-6)
+	expect_equal(r$b, cv[-(1:(Kc - 1))], tolerance = 1e-6)
+	expect_equal(r$neg_loglik, -as.numeric(VGAM::logLik(v)), tolerance = 1e-8)
 })
 
 # Weighted stereotype log-likelihood: logit_1 = 0, logit_k = alpha_{k-1} + phi_k x'b (k >= 2), phi_1 = 0, phi_K = 1,
@@ -140,7 +141,7 @@ test_that("stereotype kernel: weighted score and Hessian equal numDeriv derivati
 	skip_if_not_installed("numDeriv")
 	f <- K("fast_stereotype_logit_cpp")
 	skip_unless_weights_compiled("fast_stereotype_logit_cpp", function() f(X, y, weights = rep(1, n)))
-	r <- f(X, y, weights = w_cont)
+	r <- f(X, y, weights = w_cont, tol = 1e-12, maxit = 500L)
 	expect_true(r$converged)
 	expect_equal(-r$neg_loglik, stereo_ll(r$params, X, y, w_cont), tolerance = 1e-8)
 	pp <- r$params + c(0.05, -0.04, 0.03, 0.02, -0.03, 0.04, -0.02)[seq_along(r$params)]
@@ -149,5 +150,5 @@ test_that("stereotype kernel: weighted score and Hessian equal numDeriv derivati
 	H <- K("get_stereotype_logit_hessian_cpp")(X, as.numeric(y), pp, weights = w_cont)
 	expect_equal(unname(H), unname(numDeriv::hessian(function(p) stereo_ll(p, X, y, w_cont), pp)), tolerance = 1e-5)
 	# at the weighted fit the weighted score is ~0
-	expect_lt(max(abs(K("get_stereotype_logit_score_cpp")(X, as.numeric(y), r$params, weights = w_cont))), 1e-3)
+	expect_lt(max(abs(K("get_stereotype_logit_score_cpp")(X, as.numeric(y), r$params, weights = w_cont))), 1e-4)
 })

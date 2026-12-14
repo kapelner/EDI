@@ -259,7 +259,8 @@ Not in the table above: IncidKKCondLogitIVWC is one of the 14 legacy IVWC classe
 - **Behaviour change.** glm.fit reported `converged = TRUE` on separated parts, at coefficients of 10-40 or more with
   variances up to 1e15, and the old code pooled them. Once in a while it also "converged" to |coef| ~ 1e14 on a part that
   was not separated (IRLS divergence). The native path rejects both. In a 2 x 500-draw stress test (KK14, n = 40 and 100),
-  that changed 300 of the 500 n = 40 draws (100 became NA) and 62 of the 500 n = 100 draws. On draws where both engines
+  the old code pooled such a fit in 300 of the 500 n = 40 draws and in 62 of the 500 n = 100 draws (60 separated, 2
+  diverged). Of those draws, 100 at n = 40 are now NA, because both parts were separated. On draws where both engines
   accept both parts, the pooled estimates differ by at most 7e-4 (n = 40) and 3e-4 (n = 100). That gap is glm.fit's
   variance, which it takes at the next-to-last iterate (up to 1.6e-3 relative off the exact inverse information); the
   native coefficients agree with an exact Newton reference to about 2e-8.

@@ -81,7 +81,6 @@ Last updated 2026-12-15.
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
-| [DECISION-v1.0.6-TODO-95](#DECISION-v1.0.6-TODO-95) | [v1.0.6-TODO-54](release_v1_0_6.md#todo-54) | Should declared non-estimable results without a warning remain report-only? |
 | [DECISION-v1.0.6-TODO-74](#DECISION-v1.0.6-TODO-74) | [v1.0.7-TODO-37](release_v1_0_7.md#todo-37) | Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both? |
 | [DECISION-v1.0.6-TODO-43](#DECISION-v1.0.6-TODO-43) | [v1.0.7-TODO-34](release_v1_0_7.md#todo-34) | Delete the exported dead kernel `compute_coxph_rand_bootstrap_cpp`, or deprecate it first? |
 
@@ -1363,14 +1362,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   hook.
 - **Options:** (a) add the opt-outs and gate pre-push on the check; (b) keep it a manual check.
 - **Raised:** 2026-11-18, by the implementing agent.
-
-<a id="DECISION-v1.0.6-TODO-95"></a>
-### DECISION-v1.0.6-TODO-95: Should declared non-estimable results without a warning remain report-only?
-
-- **TODO:** [v1.0.6-TODO-54](release_v1_0_6.md#todo-54) tracks the comprehensive NA audit.
-- **Context.** The comprehensive gate reports explicit non-estimability separately from silent NAs. The public argument gate already counts a saved reason without a warning as silent. The current comprehensive digest records 199,045 declared rows.
-- **Options.** (a) Keep the current report-only category for explicit comprehensive non-estimability. (b) Require a user-visible warning or a valid open TODO for these rows as well. Under (b), rerun the warning-capture suite to distinguish valid documented refusals from silent failures before gating on the refreshed digest.
-- **Evidence.** The synthetic NA gate test passes under the current policy. The historical digest also has 591,100 rows with unknown warning status, which need independent regeneration.
 
 <a id="DECISION-v1.0.6-TODO-74"></a>
 ### DECISION-v1.0.6-TODO-74: Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both?

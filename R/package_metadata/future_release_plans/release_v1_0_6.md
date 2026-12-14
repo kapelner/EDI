@@ -1599,7 +1599,8 @@ TODOs add the missing dimensions.
   - Verified 2026-12-06: The NA gate smoke test passed after extending the estimand matcher to the unified
     `compute_ci` labels. The committed digest has 591,100 rows with unknown warning status and 199,045
     declared NAs. The canonical data refresh and policy review for declared unwarned NAs remain open.
-  - Owner decision pending: [DECISION-v1.0.6-TODO-95](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-95) (should declared non-estimable results without a warning remain report-only?).
+  - Decided 2026-12-15 (owner): (b) unwarned declared non-estimable rows count as silent NAs, enforced once the comprehensive study regenerates them with warning capture, report-only until then; see [DECISION-v1.0.6-TODO-95](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-95).
+  - Remaining under that ruling: after the warning-capture regeneration, switch the comprehensive gate's declared-non-estimable category from report-only to failing (allowlisting only against open release-prefixed TODOs).
 
 <a id="todo-55"></a>
 <!-- pre-split-id: 1.0.6/96; 2026-11-25 -->
@@ -3114,7 +3115,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
 <a id="todo-123"></a>
 <!-- pre-split-id: 1.0.6/177; 2026-11-25 -->
 
-- [ ] TODO-123 (added 2026-11-18, owner decision; from v1.0.6-TODO-41): **Sequential designs get their own randomness,
+- [x] TODO-123 (added 2026-11-18, owner decision; from v1.0.6-TODO-41): **Sequential designs get their own randomness,
   seeded per subject.** Today a `DesignSeqOneByOne*` design calls `set.seed(seed)` once at construction and then draws
   from R's global stream, so (a) any RNG use between construction and the assignments changes the allocation, (b) a
   saved trial does not continue exactly after `readRDS()` without the user saving `.Random.seed`, and (c) it resets the
@@ -3144,6 +3145,15 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
     refresh generated 295 rows with no errors, including all 11 successful sequential-design workflows.
     The focused argument refresh still has six errors involving obsolete or inappropriate sequential-method
     fixtures. The canonical argument coverage refresh remains open.
+  - Closed 2026-12-15 (agent, after the owner's roxygenize and CSV regeneration): `Design.Rd` / `DesignSeqOneByOne.Rd`
+    carry the "Seed and reproducibility" section (per-subject seeds from (`seed`, `t`), redraws under (`seed`,
+    `"redraw"`), session stream untouched). The regenerated argument-combination run (2026-12-15 01:21) has 0 failure
+    rows (`public_argument_combination_failures.csv` is header-only), so the six focused-refresh errors are gone.
+    `comprehensive_suite_workflow_coverage.csv` has all 11 sequential `design_complete_workflow` rows `ok`. The
+    data-shape run's 256 sequential-fixture errors are deliberate refusals (incomplete experiment, bootstrap
+    unsupported on KK21): 0 `unclear_error` in `public_argument_combination_data_shape_summary.csv`, none mention a
+    seed. Note: the CI-tier argument-combination cases include no sequential fixture, so the per-subject RNG is
+    covered by `test-seeded-sequential-design-per-subject-rng.R` and the workflow rows, not by that CSV.
 
 <a id="todo-124"></a>
 <!-- pre-split-id: 1.0.6/178; 2026-11-25 -->
