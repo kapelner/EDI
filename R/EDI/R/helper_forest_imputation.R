@@ -1,0 +1,333 @@
+# Random-forest covariate imputation, native.
+#
+# A port of the chained random-forest imputation of the R package missRanger
+# (version 2.6.1, Michael Mayer, GPL >= 2; functions missRanger(),
+# predict.missRanger() and imputeUnivariate()), which is the algorithm of
+# Stekhoven and Buehlmann's missForest run on ranger forests. The forests come
+# from the ranger 0.18.0 C++ core vendored in src/ranger/ (Marvin N. Wright et
+# al.), through edi_ranger_train_cpp() / edi_ranger_predict_cpp(). See
+# inst/COPYRIGHTS.
+#
+# Only the settings EDI uses are ported: formula . ~ ., pmm.k = 0 (no predictive
+# mean matching), num.trees = 500, mtry / min.node.size / max.depth at ranger's
+# defaults, replace = TRUE, sample.fraction = 1, no case weights, maxiter = 10,
+# and, for the incremental sequential mode, predict(iter = 4).
+#
+# Seeding (rng):
+#   "edi"      (default) every forest seed and every univariate draw is derived
+#              from base_seed and a draw counter (SplitMix64, then EDI's
+#              portable Mersenne-Twister); R's RNG is never used, so
+#              .Random.seed is untouched and results do not depend on the
+#              thread count.
+#   "r_compat" (tests only) the seeds are drawn from R's RNG exactly as
+#              missRanger + ranger draw them when seed = NULL (one runif() per
+#              forest fit and per prediction, sample() for univariate
+#              imputation), so after the same set.seed() the imputed values are
+#              bit-identical to missRanger's.
+
+edi_forest_imputation_num_trees = 500L
+edi_forest_imputation_maxiter = 10L
+edi_forest_imputation_predict_iter = 4L
+# Counter offset for the draws of the incremental predict step under rng = "edi",
+# so they never reuse a full fit's streams.
+edi_forest_imputation_predict_stream = 2^40
+
+# A draw source shared by one imputation call: next_seed() gives the next forest
+# seed, sample_from(x, k) draws k values with replacement from x.
+edi_forest_rng = function(rng, base_seed, counter_start = 0) {
+	counter = counter_start
+	if (identical(rng, "r_compat")) {
+		list(
+			next_seed = function() {
+				s = floor(stats::runif(1, 0, .Machine$integer.max))
+				if (s < 1) 1 else s
+			},
+			# sample() as missRanger calls it (including its length-one quirk)
+			sample_from = function(x, k) sample(x, k, replace = TRUE)
+		)
+	} else {
+		base = if (is.null(base_seed) || is.na(base_seed)) 1 else as.numeric(base_seed)
+		list(
+			next_seed = function() {
+				counter <<- counter + 1
+				edi_imputation_seed_cpp(base, counter)
+			},
+			sample_from = function(x, k) {
+				counter <<- counter + 1
+				x[edi_sample_with_replacement_cpp(length(x), as.integer(k), edi_imputation_seed_cpp(base, counter))]
+			}
+		)
+	}
+}
+
+# ranger()'s conversion of a feature data frame to its numeric matrix under
+# respect.unordered.factors = "ignore": characters become factors, factors are
+# re-levelled to the training levels at prediction time (new levels appended),
+# then data.matrix() takes factor / logical codes.
+edi_forest_feature_matrix = function(x, covariate_levels = NULL) {
+	char_cols = vapply(x, is.character, logical(1L))
+	if (any(char_cols)) x[char_cols] = lapply(x[char_cols], factor)
+	if (!is.null(covariate_levels)) {
+		for (j in seq_along(x)) {
+			lev = covariate_levels[[j]]
+			if (!is.null(lev)) {
+				xx = x[[j]]
+				x[[j]] = factor(xx, levels = c(lev, setdiff(levels(xx), lev)), exclude = NULL)
+			}
+		}
+	}
+	x = data.matrix(x)
+	storage.mode(x) = "double"
+	x
+}
+
+# One forest: the native counterpart of ranger(x = x, y = y, ...) with ranger's
+# defaults (num.trees = 500). Returns what the imputation loop needs.
+edi_forest_fit = function(x, y, seed, num_threads) {
+	is_class = is.factor(y) || is.logical(y)
+	covariate_levels = NULL
+	char_cols = vapply(x, is.character, logical(1L))
+	if (any(char_cols)) x[char_cols] = lapply(x[char_cols], factor)
+	if (any(vapply(x, is.factor, logical(1L)))) covariate_levels = lapply(x, levels)
+	xm = edi_forest_feature_matrix(x)
+	res = edi_ranger_train_cpp(xm, as.numeric(y), if (is_class) 1L else 3L, edi_forest_imputation_num_trees,
+		0L, 0L, 0L, TRUE, 1, as.integer(num_threads), seed)
+	if (is_class) {
+		oob = res$predictions
+		err = res$prediction.error
+	} else {
+		# missRanger: 1 - r.squared, with ranger's r.squared = 1 - MSE / var(y)
+		r_squared = 1 - res$prediction.error / stats::var(y)
+		err = 1 - r_squared
+		oob = res$predictions
+	}
+	list(forest = res$forest, independent_variable_names = colnames(x), covariate_levels = covariate_levels,
+		classification = is_class, levels = if (is.factor(y)) levels(y) else NULL, oob_predictions = oob,
+		pred_error = err)
+}
+
+# Predictions of a forest from edi_forest_fit() for the rows of newdata
+# (factor responses come back as factors, as predict.ranger() returns them).
+edi_forest_predict = function(fit, newdata, seed, num_threads) {
+	x = newdata[, fit$independent_variable_names, drop = FALSE]
+	xm = edi_forest_feature_matrix(x, fit$covariate_levels)
+	pred = edi_ranger_predict_cpp(fit$forest, xm, seed, as.integer(num_threads))
+	if (fit$classification && !is.null(fit$levels)) {
+		pred = factor(pred, levels = seq_along(fit$levels), labels = fit$levels)
+	}
+	pred
+}
+
+# missRanger's .check_response() / .check_feature()
+edi_forest_check_response = function(x) is.numeric(x) || is.factor(x) || is.character(x) || is.logical(x)
+edi_forest_check_feature = function(x) mode(x) %in% c("numeric", "character", "logical")
+
+# missRanger(data, formula = . ~ ., pmm.k = 0, num.trees = 500, maxiter = 10,
+# verbose = 0, num.threads = num_threads, keep_forests = keep_forests,
+# data_only = !keep_forests), seeded as described at the top of this file.
+# Returns the imputed data frame, or (keep_forests = TRUE) a list with the
+# imputed data and what edi_missranger_predict() needs.
+edi_missranger = function(data, num_threads = 1L, keep_forests = FALSE, rng = c("edi", "r_compat"), base_seed = 1L) {
+	rng = match.arg(rng)
+	draws = edi_forest_rng(rng, base_seed)
+	maxiter = edi_forest_imputation_maxiter
+	data = as.data.frame(data)
+	stopifnot(
+		"'data' should have at least one row and one column!" = dim(data) >= 1L
+	)
+	data_raw = data
+
+	to_impute = colnames(data)
+	impute_by = colnames(data)
+
+	# Variables with some but not all missings, of a type ranger can use as response
+	ok = vapply(data[, to_impute, drop = FALSE], function(z) anyNA(z) && !all(is.na(z)), logical(1L))
+	to_impute = to_impute[ok]
+	ok = vapply(data[, to_impute, drop = FALSE], edi_forest_check_response, logical(1L))
+	to_impute = to_impute[ok]
+
+	nothing = function() {
+		if (!keep_forests) return(data)
+		list(data = data, data_raw = data_raw, forests = NULL, to_impute = c(), impute_by = c(), best_iter = 0L)
+	}
+	if (length(to_impute) == 0L) return(nothing())
+
+	# Sort variables by increasing number of missings
+	data_NA = is.na(data[, to_impute, drop = FALSE])
+	to_impute = names(sort(colSums(data_NA)))
+
+	# Variables used to impute: in to_impute or complete; usable as features; not constant
+	ok = impute_by %in% to_impute | !vapply(data[, impute_by, drop = FALSE], anyNA, logical(1L))
+	impute_by = impute_by[ok]
+	ok = vapply(data[, impute_by, drop = FALSE], edi_forest_check_feature, logical(1L))
+	impute_by = impute_by[ok]
+	ok = vapply(data[, impute_by, drop = FALSE], function(z) length(unique(z[!is.na(z)])) > 1L, logical(1L))
+	impute_by = impute_by[ok]
+
+	completed = setdiff(impute_by, to_impute)
+	j = 1L
+	crit = TRUE
+	pred_error = rep(1, length(to_impute))
+	names(pred_error) = to_impute
+	pred_errors = list()
+	forests = list()
+	forests_last = list()
+
+	while (crit && j <= maxiter) {
+		data_last = data
+		pred_error_last = pred_error
+		if (keep_forests) forests_last = forests
+
+		for (v in to_impute) {
+			v.na = data_NA[, v]
+			xvars = setdiff(completed, v)
+
+			if (length(xvars) == 0L) {
+				# missRanger's imputeUnivariate()
+				z = data[[v]]
+				na = is.na(z)
+				if ((s = sum(na))) z[na] = draws$sample_from(z[!na], s)
+				data[[v]] = z
+			} else {
+				y = data[[v]][!v.na]
+				is_char = is.character(y)
+				if (is_char) y = as.factor(y)
+
+				fit = edi_forest_fit(data[!v.na, xvars, drop = FALSE], y, draws$next_seed(), num_threads)
+				pred = edi_forest_predict(fit, data[v.na, xvars, drop = FALSE], draws$next_seed(), num_threads)
+				if (is.logical(y)) {
+					pred = as.logical(pred)
+				} else if (is_char) {
+					pred = as.character(pred)
+				}
+				data[v.na, v] = pred
+
+				pred_error[[v]] = fit$pred_error
+				if (is.nan(pred_error[[v]])) pred_error[[v]] = 0
+
+				if (keep_forests) {
+					fit$oob_predictions = NULL
+					forests[[v]] = fit
+				}
+			}
+
+			if (j == 1L && (v %in% impute_by)) completed = union(completed, v)
+		}
+
+		pred_errors[[j]] = pred_error
+		crit = mean(pred_error) < mean(pred_error_last)
+		j = j + 1L
+	}
+
+	# Take the current iteration if (a) the iteration before did not impute yet
+	# or (b) we had to stop before performance worsened
+	if (j == 2L || (j > maxiter && crit)) {
+		data_last = data
+		best_iter = j - 1L
+		if (keep_forests) forests_last = forests
+	} else {
+		best_iter = j - 2L
+	}
+
+	if (!keep_forests) return(data_last)
+	list(data = data_last, data_raw = data_raw, forests = forests_last, to_impute = to_impute,
+		impute_by = impute_by, best_iter = best_iter)
+}
+
+# predict.missRanger(object, newdata, pmm.k = 0, iter = 4, seed = seed,
+# verbose = 0, num.threads = num_threads): imputes the missing values of
+# newdata from the forests of edi_missranger(keep_forests = TRUE). Under
+# rng = "r_compat" the caller passes the seed missRanger would set.seed() with.
+edi_missranger_predict = function(object, newdata, seed, num_threads = 1L, rng = c("edi", "r_compat")) {
+	rng = match.arg(rng)
+	iter = edi_forest_imputation_predict_iter
+	newdata = as.data.frame(newdata)
+	stopifnot(
+		"'newdata' should have at least one row!" = nrow(newdata) >= 1L
+	)
+	data_raw = object$data_raw
+
+	to_impute = intersect(object$to_impute, colnames(newdata))
+	to_fill = is.na(newdata[, to_impute, drop = FALSE])
+	missing_counts = colSums(to_fill)
+	to_impute = to_impute[missing_counts > 0L]
+	to_fill = to_fill[, to_impute, drop = FALSE]
+	if (length(to_impute) == 0L) return(newdata)
+
+	impute_by = object$impute_by
+	if (!all(impute_by %in% colnames(newdata))) {
+		stop("Variables not present in 'newdata': ", paste(setdiff(impute_by, colnames(newdata)), collapse = ", "))
+	}
+	only_impute_by = setdiff(impute_by, to_impute)
+	if (length(only_impute_by) > 0L && anyNA(newdata[, only_impute_by])) {
+		stop("Missing values in ", paste(only_impute_by, collapse = ", "), " not allowed.")
+	}
+	for (v in union(to_impute, impute_by)) {
+		v_new = newdata[[v]]
+		v_orig = data_raw[[v]]
+		if (all(is.na(v_new))) next
+		if (!identical(class(v_new), class(v_orig))) {
+			stop("Inconsistency between 'newdata' and original data in variable ", v)
+		}
+		if (v %in% to_impute && is.factor(v_new) && !identical(levels(v_new), levels(v_orig))) {
+			if (all(levels(v_new) %in% levels(v_orig))) {
+				newdata[[v]] = factor(v_new, levels(v_orig), ordered = is.ordered(v_orig))
+			} else {
+				stop("New factor levels seen in variable to impute: ", v)
+			}
+		}
+	}
+
+	if (identical(rng, "r_compat")) {
+		set.seed(seed)
+		draws = edi_forest_rng("r_compat", NULL)
+	} else {
+		draws = edi_forest_rng("edi", seed, counter_start = edi_forest_imputation_predict_stream)
+	}
+
+	# Univariate imputation
+	for (v in to_impute) {
+		bad = to_fill[, v]
+		v_orig = data_raw[[v]]
+		donors = draws$sample_from(v_orig[!is.na(v_orig)], sum(bad))
+		if (all(bad)) {
+			newdata[[v]] = donors
+		} else {
+			newdata[[v]][bad] = donors
+		}
+	}
+
+	if (length(impute_by) == 0L || iter == 0L) return(newdata)
+
+	if (is.null(object$forests)) stop("No random forests in 'object'.")
+
+	forests_missing = setdiff(to_impute, names(object$forests))
+	if (length(forests_missing) > 0L) to_impute = setdiff(to_impute, forests_missing)
+
+	# Rows of "hard case"? If not, one iteration suffices
+	hard_cols = intersect(to_impute, impute_by)
+	hard_rows = rowSums(to_fill[, hard_cols, drop = FALSE]) > 1L
+	if (!any(hard_rows)) iter = 1L
+
+	hard_counts = colSums(to_fill[hard_rows, hard_cols, drop = FALSE])
+	to_impute = c(hard_cols[order(hard_counts, decreasing = TRUE)], setdiff(to_impute, hard_cols))
+
+	for (j in seq_len(iter)) {
+		for (v in to_impute) {
+			pred = edi_forest_predict(object$forests[[v]], newdata[to_fill[, v], , drop = FALSE], draws$next_seed(),
+				num_threads)
+			if (is.logical(newdata[[v]])) {
+				pred = as.logical(pred)
+			} else if (is.character(newdata[[v]])) {
+				pred = as.character(pred)
+			}
+			newdata[[v]][to_fill[, v]] = pred
+		}
+		if (j == 1L && iter > 1L) {
+			to_fill = to_fill & hard_rows
+			hard_counts = colSums(to_fill[, to_impute, drop = FALSE])
+			to_impute = to_impute[hard_counts > 0L]
+		}
+	}
+	newdata
+}

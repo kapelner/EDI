@@ -322,8 +322,9 @@ The base implementation returns \code{FALSE}. Designs that compose
       \item{\code{missingness_method}}{How to handle missing values in covariates when building the
   model matrix for inference. One of:
   \describe{
-    \item{\code{"impute"} (default)}{Missing values are filled in using random-forest
-      imputation (\code{missRanger}, falling back to \code{missForest} on failure).
+    \item{\code{"impute"} (default)}{Missing values are filled in using chained
+      random-forest imputation (the algorithm of the \pkg{missRanger} package, run
+      natively on a random-forest engine derived from \pkg{ranger}).
       Only the covariates are used to impute; the response and the assignment are
       not, so an imputed covariate stays independent of treatment and adjusting for
       it does not bias the treatment estimate. The imputation is seeded (this

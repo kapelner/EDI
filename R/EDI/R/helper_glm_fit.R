@@ -148,8 +148,7 @@ NULL
 #' \code{\link{fast_coxph_regression_prebuilt_cpp}} instead when fitting the same
 #' \code{(X, y, dead)} repeatedly (e.g. across bootstrap/randomization replicates),
 #' to avoid rebuilding the risk-set cache on every call. \code{\link{fast_coxph_regression}}
-#' is the R-level wrapper around this backend (with a non-Rcpp fallback path via
-#' \pkg{glmnet}, used when \code{use_rcpp = FALSE}).
+#' is the R-level wrapper around this backend.
 #'
 #' @param  X A numeric matrix of predictor variables (no intercept column; see
 #'   \code{\link{build_cox_data_cache_cpp}}).
@@ -936,50 +935,33 @@ fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg =
 	}
 }
 
-#' Fast Weibull AFT Regression (R Wrapper: Rcpp Backend or \pkg{survival})
+#' Fast Weibull AFT Regression (R Wrapper)
 #'
 #' Fits the Weibull accelerated failure time model documented in full at
 #' \code{\link{fast_weibull_regression_general_cpp}} (\eqn{\log T_i = \eta_i +
-#' \sigma W_i}, \eqn{\eta_i = x_i^\top\beta}, right-censoring only), via either
-#' that C++ backend (\code{use_rcpp = TRUE}, the default) or
-#' \code{\link[survival]{survreg}} with \code{dist = "weibull"}
-#' (\code{use_rcpp = FALSE}) as a fallback/cross-check implementation.
+#' \sigma W_i}, \eqn{\eta_i = x_i^\top\beta}, right-censoring only), via that
+#' C++ backend.
 #'
-#' @details When \code{use_rcpp = TRUE}, an intercept column is prepended to
+#' @details An intercept column is prepended to
 #'   \code{X} automatically if not already present (detected as a first column
 #'   of all 1s), fitting always starts from a zero cold start
 #'   (\code{smart_cold_start = FALSE} is hardcoded, regardless of whether
 #'   \code{warm_start_params} is supplied), and a non-\code{converged} C++ fit is
 #'   escalated to an R-level \code{stop()} rather than returned silently.
 #'
-#'   When \code{use_rcpp = FALSE}, any existing intercept column is stripped and
-#'   \code{survreg} is left to add its own; remaining covariate columns are first
-#'   passed through \code{drop_linearly_dependent_cols} to remove
-#'   collinear columns before fitting (silently — no error or warning is raised
-#'   for dropped columns). \code{estimate_only}, \code{optimization_alg},
-#'   \code{warm_start_params}, and \code{warm_start_fisher_info} have \strong{no
-#'   effect} on this path — \code{survreg} always computes the full
-#'   variance-covariance matrix, and \code{std_errs} (from \code{sqrt(diag(vcov))})
-#'   is included only in this path's return value, not the Rcpp path's. Both
-#'   non-finite coefficients and (unless \code{estimate_only = TRUE}, which is
-#'   ignored on this path regardless) non-finite variance-covariance entries from
-#'   \code{survreg} are escalated to an R-level \code{stop()}.
-#'
 #' @param  y Observed survival/censoring times (must be positive).
 #' @param  dead Event indicator: 1 for an exactly observed event, 0 for
 #'   right-censored (survival known only to exceed \code{y[i]}).
 #' @param  X A numeric matrix of predictor variables. No intercept column is needed: one is
 #'   always fitted, and a leading column of all 1s is treated as that intercept (see Details).
-#' @param use_rcpp Logical. If \code{TRUE} (default), use the optimized Rcpp
-#'   implementation. If \code{FALSE}, use \code{\link[survival]{survreg}}.
 #' @param estimate_only Logical. If \code{TRUE}, skip variance-covariance
-#'   matrix calculation for speed. Only has an effect when \code{use_rcpp = TRUE}.
+#'   matrix calculation for speed.
 #' @param optimization_alg Optimization algorithm: \code{"lbfgs"} (default) or
-#'   \code{"newton_raphson"}. Only has an effect when \code{use_rcpp = TRUE}.
+#'   \code{"newton_raphson"}.
 #' @param warm_start_params Optional starting values for \eqn{[\beta,
-#'   \log\sigma]}. Only has an effect when \code{use_rcpp = TRUE}.
+#'   \log\sigma]}.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed
-#'   information) matrix. Only has an effect when \code{use_rcpp = TRUE}.
+#'   information) matrix.
 #' @return  A list containing the following components:
 #' \describe{
 #' \item{coefficients}{A numeric vector of the estimated Weibull regression coefficients
@@ -987,12 +969,10 @@ fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg =
 #' \item{log_sigma}{The logarithm of the fitted scale parameter \eqn{\hat\sigma} of the
 #'   Weibull AFT distribution.}
 #' \item{vcov}{The variance-covariance matrix of the estimated coefficients, or \code{NULL}
-#'   if \code{estimate_only = TRUE} (Rcpp path only).}
-#' \item{neg_log_lik}{(Rcpp path only) The negative log-likelihood at the fitted parameters.}
-#' \item{fisher_information}{(Rcpp path only) The observed information matrix, or \code{NULL}
 #'   if \code{estimate_only = TRUE}.}
-#' \item{std_errs}{(\pkg{survival} path only) The coefficient standard errors,
-#'   \code{sqrt(diag(vcov))}.}
+#' \item{neg_log_lik}{The negative log-likelihood at the fitted parameters.}
+#' \item{fisher_information}{The observed information matrix, or \code{NULL}
+#'   if \code{estimate_only = TRUE}.}
 #' }
 #' @seealso \code{\link{fast_weibull_regression_general_cpp}} for the full model documentation
 #'   and Rcpp backend contract.
@@ -1002,131 +982,41 @@ fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg =
 #' dead = rbinom(100, 1, 0.5)
 #' fast_weibull_regression(y, dead, X)
 #' @export
-fast_weibull_regression = function(y, dead, X, use_rcpp = TRUE, estimate_only = FALSE, optimization_alg = "lbfgs", warm_start_params = NULL, warm_start_fisher_info = NULL){
+fast_weibull_regression = function(y, dead, X, estimate_only = FALSE, optimization_alg = "lbfgs", warm_start_params = NULL, warm_start_fisher_info = NULL){
 	optimization_alg = .normalize_optimizer_algorithm(optimization_alg, allow_irls = FALSE, default = "lbfgs")
 	X = as.matrix(X)
-	
-	if (use_rcpp) {
-		# Ensure intercept is present
-		if (NCOL(X) == 0 || !all(X[, 1] == 1)) {
-			X = cbind("(Intercept)" = 1, X)
-		}
-		
-		y = as.numeric(y)
-		dead = as.numeric(dead)
-		# This wrapper's signature only ever carries (y, dead) -- it can never
-		# receive left-/interval-censored data -- so route through the fast
-		# exact/right-censored-only kernel (TODO-28) rather than the general
-		# one; no y_exact/y_L/y_R conversion needed.
-		res = tryCatch(
-			fast_weibull_regression_cpp(X = X, y = y, dead = dead,
-			                            warm_start_params = warm_start_params,
-			                            smart_cold_start = FALSE,
-			                            estimate_only = estimate_only,
-			                            optimization_alg = optimization_alg,
-			                            warm_start_fisher_info = warm_start_fisher_info),
-			error = function(e) stop("Weibull regression (Rcpp) failed to converge: ", e$message)
-		)
-		if (is.null(res) || !isTRUE(res$converged)) {
-			stop("Weibull regression (Rcpp) failed to converge.")
-		}
-		
-		p = ncol(X)
-		coefficients = as.numeric(if (estimate_only) res$b else res$params[seq_len(p)])
-		names(coefficients) = colnames(X)
-		log_sigma_val = as.numeric(if (estimate_only) res$log_sigma else res$params[p + 1L])
-
-		return(list(
-			coefficients = coefficients,
-			log_sigma = log_sigma_val,
-			vcov = if (estimate_only) NULL else res$vcov,
-			neg_log_lik = as.numeric(res$neg_ll),
-			fisher_information = if (estimate_only) NULL else res$information
-		))
+	# Ensure intercept is present
+	if (NCOL(X) == 0 || !all(X[, 1] == 1)) {
+		X = cbind("(Intercept)" = 1, X)
 	}
-
-	# Check if X has an intercept column (a column of all ones)
-	# Assuming intercept is the first column if present
-	if (NCOL(X) > 0 && all(X[, 1] == 1)) {
-	# If an intercept is present, remove it as survreg adds one automatically
-	X_no_intercept = X[, -1, drop = FALSE]
-	} else {
-	X_no_intercept = X
-	}
-
-	# Include the intercept that survreg will add when checking rank.
-	X_no_intercept = edi_reduce_preserve_cols(X_no_intercept, implicit_intercept = TRUE)$X
-
-	# Use survreg (not survreg.fit) to handle parameter defaults properly
-	if (NCOL(X_no_intercept) > 0) {
-	# Preserve or create column names
-	original_colnames = colnames(X_no_intercept)
-	if (is.null(original_colnames)) {
-		original_colnames = paste0("X", 1:NCOL(X_no_intercept))
-	}
-
-	# Fit under safe, unique names: an empty or duplicated column name (e.g. cbind(w, d$age))
-	# made survreg stop with "attempt to use zero-length variable name", which was reported as
-	# "failed to converge" (v1.0.6-TODO-192). The coefficients keep the original names.
-	fit_colnames = ifelse(is.na(original_colnames) | !nzchar(original_colnames),
-		paste0("X", seq_along(original_colnames)), original_colnames)
-	fit_colnames = make.unique(fit_colnames, sep = "_")
-	fit_colnames = setdiff_safe_names(fit_colnames, c("y", "dead"))
-	# Create a data frame for survreg
-	df = as.data.frame(X_no_intercept)
-	colnames(df) = fit_colnames
-	df$y = y
-	df$dead = dead
-	# Wrap column names in backticks to handle special characters
-	backticked_colnames = paste0("`", fit_colnames, "`")
-	formula_str = paste("survival::Surv(y, dead) ~", paste(backticked_colnames, collapse = " + "))
-	mod <- tryCatch(
-		survival::survreg(as.formula(formula_str), data = df, dist = "weibull"),
-		error = function(e) {
-		msg = if (nzchar(trimws(e$message))) e$message else "survreg returned no error message"
-		stop(if (grepl("converge", msg, ignore.case = TRUE)) "Weibull regression failed to converge: " else
-			"Weibull regression (survreg) failed: ", msg)
-		}
+	y = as.numeric(y)
+	dead = as.numeric(dead)
+	# This wrapper's signature only ever carries (y, dead) -- it can never
+	# receive left-/interval-censored data -- so route through the fast
+	# exact/right-censored-only kernel (TODO-28) rather than the general
+	# one; no y_exact/y_L/y_R conversion needed.
+	res = tryCatch(
+		fast_weibull_regression_cpp(X = X, y = y, dead = dead,
+		                            warm_start_params = warm_start_params,
+		                            smart_cold_start = FALSE,
+		                            estimate_only = estimate_only,
+		                            optimization_alg = optimization_alg,
+		                            warm_start_fisher_info = warm_start_fisher_info),
+		error = function(e) stop("Weibull regression (Rcpp) failed to converge: ", e$message)
 	)
-
-	# Extract coefficients and preserve names
-	coefficients = as.vector(mod$coefficients)
-	names(coefficients) = c("(Intercept)", original_colnames)
-	} else {
-	# Intercept-only model
-	mod <- tryCatch(
-		survival::survreg(survival::Surv(y, dead) ~ 1, dist = "weibull"),
-		error = function(e) {
-		msg = if (nzchar(trimws(e$message))) e$message else "survreg returned no error message"
-		stop(if (grepl("converge", msg, ignore.case = TRUE)) "Weibull regression failed to converge: " else
-			"Weibull regression (survreg) failed: ", msg)
-		}
-	)
-	coefficients = as.vector(mod$coefficients)
-	names(coefficients) = "(Intercept)"
+	if (is.null(res) || !isTRUE(res$converged)) {
+		stop("Weibull regression (Rcpp) failed to converge.")
 	}
-
-	vcov = mod$var
-	std_errs = if (is.matrix(vcov)) sqrt(diag(vcov)) else rep(NA_real_, length(coefficients) + 1)
-	log_sigma = log(mod$scale)
-	neg_log_lik = if (!is.null(mod$loglik) && length(mod$loglik) >= 2) -mod$loglik[2] else NA_real_
-
-	# Throw (rather than silently return NaN) so callers like the bootstrap tryCatch can handle failure
-	if (any(!is.finite(coefficients))) {
-	stop("Weibull regression failed to converge: survreg returned non-finite coefficients")
-	}
-	if (!estimate_only && is.matrix(vcov) && any(!is.finite(diag(vcov)))) {
-	stop("Weibull regression failed to converge: survreg returned non-finite variance-covariance")
-	}
-
+	p = ncol(X)
+	coefficients = as.numeric(if (estimate_only) res$b else res$params[seq_len(p)])
+	names(coefficients) = colnames(X)
+	log_sigma_val = as.numeric(if (estimate_only) res$log_sigma else res$params[p + 1L])
 	list(
 		coefficients = coefficients,
-		log_sigma = log_sigma,
-		std_errs = std_errs,
-		vcov = vcov,
-		neg_log_lik = neg_log_lik,
-		b = coefficients,
-		ssq_b_2 = if (is.matrix(vcov) && nrow(vcov) >= 2) vcov[2, 2] else NA_real_
+		log_sigma = log_sigma_val,
+		vcov = if (estimate_only) NULL else res$vcov,
+		neg_log_lik = as.numeric(res$neg_ll),
+		fisher_information = if (estimate_only) NULL else res$information
 	)
 }
 
@@ -1336,37 +1226,21 @@ fast_beta_regression_with_var = function(X, y, start_phi = 10, j = 2, optimizati
 #'
 #' Fits the Cox proportional-hazards partial-likelihood model documented in full at
 #' \code{\link{build_cox_data_cache_cpp}} (model equation, Breslow tie-handling, and
-#' input conventions). This R-level wrapper dispatches to either the package's own
-#' native C++ implementation (\code{\link{fast_coxph_regression_cpp}}, the default
-#' and recommended path) or, for cross-checking or when the Rcpp path is
-#' unavailable, an elastic-net-with-zero-penalty Cox fit via \pkg{glmnet}
-#' (\code{use_rcpp = FALSE}) — \strong{not} \pkg{survival::coxph}, despite that
-#' being the more commonly used reference implementation for Cox models in R.
+#' input conventions) with the package's own native C++ implementation
+#' (\code{\link{fast_coxph_regression_cpp}}).
 #'
 #' @param  X A numeric matrix of predictor variables. It is assumed that an intercept term
 #'   is handled implicitly by the Cox model and should not be included in \code{X}.
 #' @param  y A numeric vector representing the observed time (event time or censoring time).
 #' @param  dead A numeric vector (0 or 1) indicating event status (1 for event, 0 for censored).
-#' @param use_rcpp Logical. If \code{TRUE} (default), use the optimized Rcpp
-#'   implementation (\code{\link{fast_coxph_regression_cpp}}). If \code{FALSE}, use
-#'   \pkg{glmnet}'s Cox path at zero penalty (\code{glmnet(..., family = "cox",
-#'   lambda = 0)}) instead.
 #' @param estimate_only Logical. If \code{TRUE}, skip variance-covariance
-#'   matrix calculation for speed. Only affects the \code{use_rcpp = TRUE} path;
-#'   the \pkg{glmnet} fallback path does not compute a variance-covariance matrix
-#'   at all (\code{vcov} is never populated when \code{use_rcpp = FALSE}, regardless
-#'   of \code{estimate_only}).
+#'   matrix calculation for speed.
 #' @param optimization_alg Optimization algorithm: \code{"lbfgs"} (default) or \code{"newton_raphson"}.
-#'   Only affects the \code{use_rcpp = TRUE} path; unused when
-#'   \code{use_rcpp = FALSE}.
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
-#'   Only affects the \code{use_rcpp = TRUE} path.
-#' @param warm_start_fisher_info Optional initial Fisher Information matrix. Only
-#'   affects the \code{use_rcpp = TRUE} path.
+#' @param warm_start_fisher_info Optional initial Fisher Information matrix.
 #' @param smart_cold_start Logical. If \code{TRUE} (default), use an initial OLS-based guess when starting from scratch (a "cold start") with no prior knowledge. This is ignored if \code{warm_start_beta} is provided.
-#'   Only affects the \code{use_rcpp = TRUE} path.
 #'
-#' @return  A list. When \code{use_rcpp = TRUE} (default), a list with components
+#' @return  A list with components
 #' \describe{
 #' \item{b, coefficients}{A numeric vector of the estimated log-hazard-ratio
 #'   coefficients \eqn{\hat\beta} (\code{b} and \code{coefficients} are identical;
@@ -1379,22 +1253,10 @@ fast_beta_regression_with_var = function(X, y, start_phi = 10, j = 2, optimizati
 #' \item{fisher_information}{The Hessian of the negative partial log-likelihood at
 #'   the fitted coefficients.}
 #' }
-#' When \code{use_rcpp = FALSE}, only a single component,
-#' \code{b} (the \pkg{glmnet}-fitted coefficient vector via \code{coef()}, in
-#' \pkg{glmnet}'s own sparse-matrix representation rather than a plain numeric
-#' vector) — none of \code{coefficients}/\code{vcov}/\code{neg_log_lik}/
-#' \code{fisher_information} are present on this path.
 #'
 #' @details
-#' \strong{Failure semantics.} If the C++ fit (\code{use_rcpp = TRUE}) errors or
-#' fails to report \code{converged}, this function stops with an error rather than
-#' silently falling back to \pkg{glmnet} — the two code paths are alternative
-#' \emph{caller choices}, not an automatic fallback chain (contrast with, e.g.,
-#' \code{\link{fast_beta_regression}}'s automatic \pkg{betareg} fallback).
-#'
-#' \strong{\pkg{glmnet} dependency.} When \code{use_rcpp = FALSE}, this function requires the \pkg{glmnet} package,
-#' which is listed in Suggests and is not installed automatically with \pkg{EDI}; it errors immediately if
-#' \pkg{glmnet} is not installed.
+#' \strong{Failure semantics.} If the C++ fit errors or fails to report
+#' \code{converged}, this function stops with an error.
 #'
 #' @seealso \code{\link{build_cox_data_cache_cpp}} for the full Cox partial-likelihood
 #'   model, Breslow tie-handling, and input conventions;
@@ -1406,39 +1268,30 @@ fast_beta_regression_with_var = function(X, y, start_phi = 10, j = 2, optimizati
 #' dead = rbinom(100, 1, 0.5)
 #' fast_coxph_regression(X, y, dead)
 #' @export
-fast_coxph_regression = function(X, y, dead, use_rcpp = TRUE, estimate_only = FALSE, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL, smart_cold_start = TRUE){
+fast_coxph_regression = function(X, y, dead, estimate_only = FALSE, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL, smart_cold_start = TRUE){
 	optimization_alg = .normalize_optimizer_algorithm(optimization_alg, allow_irls = FALSE, default = "lbfgs")
-	if (use_rcpp) {
-		X = as.matrix(X)
-		res = tryCatch(
-			fast_coxph_regression_cpp(X = X, y = as.numeric(y), dead = as.numeric(dead),
-			                          estimate_only = estimate_only,
-			                          optimization_alg = optimization_alg,
-			                          warm_start_beta = warm_start_beta,
-			                          warm_start_fisher_info = warm_start_fisher_info,
-			                          smart_cold_start = smart_cold_start),
-			error = function(e) stop("Cox PH regression (Rcpp) failed to converge: ", e$message)
-		)
-		if (is.null(res) || !isTRUE(res$converged)) {
-			stop("Cox PH regression (Rcpp) failed to converge.")
-		}
-
-		b = as.numeric(res$coefficients)
-		names(b) = colnames(X)
-
-		return(list(
-			b = b,
-			coefficients = b,
-			vcov = if (estimate_only) NULL else res$vcov,
-			neg_log_lik = as.numeric(res$neg_ll),
-			fisher_information = res$fisher_information
-		))
+	X = as.matrix(X)
+	res = tryCatch(
+		fast_coxph_regression_cpp(X = X, y = as.numeric(y), dead = as.numeric(dead),
+		                          estimate_only = estimate_only,
+		                          optimization_alg = optimization_alg,
+		                          warm_start_beta = warm_start_beta,
+		                          warm_start_fisher_info = warm_start_fisher_info,
+		                          smart_cold_start = smart_cold_start),
+		error = function(e) stop("Cox PH regression (Rcpp) failed to converge: ", e$message)
+	)
+	if (is.null(res) || !isTRUE(res$converged)) {
+		stop("Cox PH regression (Rcpp) failed to converge.")
 	}
-	if (!check_package_installed("glmnet")) {
-		stop("Package 'glmnet' is required for fast_coxph_regression when use_rcpp = FALSE. Please install it.")
-	}
-	mod = glmnet::glmnet(X, survival::Surv(y, dead), family = "cox", lambda = 0)
-	list(b = stats::coef(mod))
+	b = as.numeric(res$coefficients)
+	names(b) = colnames(X)
+	list(
+		b = b,
+		coefficients = b,
+		vcov = if (estimate_only) NULL else res$vcov,
+		neg_log_lik = as.numeric(res$neg_ll),
+		fisher_information = res$fisher_information
+	)
 }
 
 #' Fast Negative Binomial Regression, Estimate-Only (R Wrapper)
@@ -2488,14 +2341,6 @@ NULL
 #' @name exact_jonckheere_terpstra_pval_cpp
 #' @export
 NULL
-
-# Rename fitted-column names that collide with the response columns of the survreg data frame
-# (v1.0.6-TODO-192): "y" -> "y_1", etc., keeping them unique.
-setdiff_safe_names = function(nms, reserved) {
-	clash = nms %in% reserved
-	if (any(clash)) nms = make.unique(c(reserved, nms), sep = "_")[-seq_along(reserved)]
-	nms
-}
 
 # Validate the fitted treatment coefficient and convergence before checking
 # the model-specific mean or linear predictor constraints.

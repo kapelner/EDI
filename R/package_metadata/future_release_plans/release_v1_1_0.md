@@ -4454,3 +4454,18 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     fits per class over the comprehensive-test datasets and the v1.1.0-TODO-288 stress cells) showing the native
     failure rate is no higher than the old native-plus-fallback rate, or the remaining failures are reported
     nonestimable with a reason; tests pin the nonestimable reasons; and NEWS states the behaviour change.
+- [ ] TODO-322 (added 2026-12-14, Claude, owner request; found by the real-data crash corpus, v1.0.7-TODO-102): **The
+  robust MM and stereotype-logit classes now time out on larger real trials.** Since `f0bc7378`, 70 crash-corpus cases
+  exceed the 120 s per-case limit (`R/package_tests/ci/real_data_crash_corpus_baseline.csv` rows citing this TODO):
+  `InferenceContinRobustRegr` on `STAR` (8 outcomes x 5 calls; n subsampled to 2,000 per arm) and
+  `InferenceOrdinalStereotypeLogitRegr` on `causalweight::coffeeleaflet` (6 outcomes x 5 calls).
+  - Robust MM: every fit, including each bootstrap and randomization redraw, runs the full 500-start fast-S search
+    (`edi_fast_s::kS_nsamp`, `R/EDI/src/fast_robust_regression.cpp`). Refining from the warm start alone was tried and
+    rejected (it changed the estimate on about 5% of bootstrap draws; see the comment there). Measured 2026-12-14 on
+    the installed build: about 0.27 s of CPU per fit at n = 4,000, p = 14, and a corpus case makes about 100 fits.
+  - Stereotype logit: cause not yet identified; its fit path was reworked in the same commit (multistart walk and
+    solver-diagnostics classification).
+  - Owner, 2026-12-14: track the slowdown here and accept the timeouts in the corpus baseline meanwhile (rather than
+    raising the per-case timeout or cheapening the redraw search).
+  - Done when: both classes finish these corpus cases within the limit without changing the estimator, and the baseline
+    rows are refreshed (they then show as improved).

@@ -1,5 +1,3 @@
-#' @importFrom randomizr block_ra block_and_cluster_ra cluster_ra
-NULL
 
 # 2026-09-22: diagnostic-only, opt-in tracing for the still-unexplained
 # windows-latest R-CMD-check hang (R-CMD-check.yaml's timeout-minutes

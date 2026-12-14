@@ -50,7 +50,7 @@ Four kinds of evidence appear throughout the suite, matching
 | `fast_ols_with_var_cpp` | `stats::lm` | `test-rcpp-fitting-equivalence.R` |
 | `fast_ols_with_var_cpp` (real data) | `stats::lm` on `MASS::Boston` | `test-rcpp-fitting-real-data.R` |
 | `fast_robust_regression_cpp` (M/MM) | `MASS::rlm` | `test-rcpp-fitting-equivalence.R`, `test-rcpp-fitting-real-data.R` (`mtcars`) |
-| `InferenceContinKKRobustRegrOneLik`/`IVWC` (`use_rcpp` path) | `MASS::rlm` fallback, and Rcpp-vs.-fallback bootstrap-weighted-estimate agreement | `test-kk-robust-regr-use-rcpp.R` |
+| `InferenceContinKKRobustRegrOneLik`/`IVWC` | `MASS::rlm` called directly on the same stacked design, and bootstrap-weighted-estimate agreement | `test-kk-robust-regr-matches-mass-rlm.R` |
 
 ## Incidence / binary
 

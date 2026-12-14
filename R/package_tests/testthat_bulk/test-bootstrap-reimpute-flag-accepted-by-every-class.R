@@ -104,8 +104,8 @@ test_that("a pass-through override forwards TRUE: g-computation re-imputes each 
 	des = reimpute_flag_design("bernoulli", "incidence", with_missing = TRUE, seed = 7L)
 	inf = InferenceIncidGCompRiskDiff$new(des)
 	calls = 0L
-	real = getFromNamespace("missRanger", "missRanger")
-	testthat::local_mocked_bindings(missRanger = function(...) { calls <<- calls + 1L; real(...) }, .package = "EDI")
+	real = getFromNamespace("edi_missranger", "EDI")
+	testthat::local_mocked_bindings(edi_missranger = function(...) { calls <<- calls + 1L; real(...) }, .package = "EDI")
 	invisible(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 6, type = "percentile"), control = edi_control(show_progress = FALSE))))
 	expect_identical(calls, 0L)
 	invisible(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 6, type = "percentile"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))))

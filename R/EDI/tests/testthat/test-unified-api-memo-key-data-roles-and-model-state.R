@@ -137,7 +137,9 @@ test_that("every constructor argument of an exported inference class is declared
 		expect_identical(undeclared, character(0), label = paste0(cl, ": constructor arguments missing from EDI_UNIFIED_MODEL_STATE / EDI_UNIFIED_NON_MODEL_CTOR_ARGS"))
 	}
 	# optimizer and robustness settings are model state, not separate key terms
-	for (nm in c("harden", "optimization_alg", "tau", "use_rcpp")) expect_true(nm %in% names(EDI:::EDI_UNIFIED_MODEL_STATE), label = nm)
+	for (nm in c("harden", "optimization_alg", "tau")) expect_true(nm %in% names(EDI:::EDI_UNIFIED_MODEL_STATE), label = nm)
+	# use_rcpp was removed with the R-package engines (no class takes it any more)
+	expect_false("use_rcpp" %in% names(EDI:::EDI_UNIFIED_MODEL_STATE))
 })
 
 edi_changed_value = function(v) {

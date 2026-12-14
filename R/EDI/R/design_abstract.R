@@ -174,8 +174,9 @@ Design = R6::R6Class("Design",
 		#' @param missingness_method How to handle missing values in covariates when building the
 		#'   model matrix for inference. One of:
 		#'   \describe{
-		#'     \item{\code{"impute"} (default)}{Missing values are filled in using random-forest
-		#'       imputation (\code{missRanger}, falling back to \code{missForest} on failure).
+		#'     \item{\code{"impute"} (default)}{Missing values are filled in using chained
+		#'       random-forest imputation (the algorithm of the \pkg{missRanger} package, run
+		#'       natively on a random-forest engine derived from \pkg{ranger}).
 		#'       Only the covariates are used to impute; the response and the assignment are
 		#'       not, so an imputed covariate stays independent of treatment and adjusting for
 		#'       it does not bias the treatment estimate. The imputation is seeded (this
@@ -1054,9 +1055,13 @@ Design = R6::R6Class("Design",
 		# model-matrix rebuild start from the design's current Ximp (the resampled rows of the
 		# original imputation) instead of re-running the missing-data step on Xraw.
 		rebuild_model_matrix_from_ximp = FALSE,
-		# v1.0.7-TODO-237: a sequential design with sequential_imputation = "incremental" keeps its last missRanger
-		# fit here (see edi_sequential_missranger()); NULL otherwise.
+		# v1.0.7-TODO-237: a sequential design with sequential_imputation = "incremental" keeps its last full
+		# forest-imputation fit here (see edi_sequential_missranger()); NULL otherwise.
 		seq_imputation_state = NULL,
+		# Internal, tests only: "r_compat" draws the imputation's forest seeds from R's RNG exactly as
+		# missRanger did (bit-identical imputations after the same set.seed()); "edi" (default) derives
+		# them from the imputation seed without touching R's RNG. See R/helper_forest_imputation.R.
+		imputation_rng = "edi",
 		assignment_rule_reads_model_matrix = TRUE,
 		preallocate_Xraw = FALSE,
 		Xraw_preallocated = FALSE,
@@ -1233,7 +1238,7 @@ Design = R6::R6Class("Design",
 						private$no_covariates_left_warning_emitted = TRUE
 					}
 				} else {
-					# "impute": random-forest imputation (missRanger with missForest fallback)
+					# "impute": chained random-forest imputation (native port of missRanger; see helper_forest_imputation.R)
 					if (isTRUE(private$verbose)) {
 						all_missing = edi_all_missing_covariates(Xraw_current, names(Xraw_current)[column_has_missingness])
 						if (length(all_missing)) {
@@ -1257,7 +1262,7 @@ Design = R6::R6Class("Design",
 					col_types = get_column_types_cpp(private$Ximp)
 					idx_cols_to_convert_to_factor = which(col_types == "character")
 					private$Ximp[, (idx_cols_to_convert_to_factor) := lapply(.SD, as.factor), .SDcols = idx_cols_to_convert_to_factor]
-					#now do the imputation here by using missRanger (fast but fragile) and if that fails, use missForest (slow but more robust)
+					#now do the imputation here (native port of missRanger; an error propagates, there is no fallback engine)
 					# v1.0.6-TODO-9: impute from the baseline covariates only. The response used to be
 					# an extra predictor; since treated subjects have shifted responses, the imputed
 					# covariate then carried part of the treatment effect, and adjusting for it biased
@@ -1272,13 +1277,7 @@ Design = R6::R6Class("Design",
 					if (had_seed) old_seed = get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
 					private$Ximp = tryCatch({
 											set.seed(impute_seed)
-											tryCatch(
-												edi_sequential_missranger(self, private, impute_seed),
-												error = function(e){
-													set.seed(impute_seed)
-													suppressWarnings(missForest(private$Ximp, num.threads = self$num_cores)$ximp)
-												}
-											)
+											edi_sequential_missranger(self, private, impute_seed)
 										}, finally = {
 											if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv) else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) rm(".Random.seed", envir = .GlobalEnv)
 										}
@@ -1439,17 +1438,20 @@ assert_overwritten_w_always = function(w, t){
 
 # v1.0.7-TODO-237: the "impute" step of covariate_impute_if_necessary_and_then_create_model_matrix().
 # A fixed design, or a sequential design built with sequential_imputation = "full", makes the historical
-# call: missRanger on all t current rows, every time. A sequential design with "incremental" (the default
-# since the owner ruling of 2026-11-27) keeps the forests of its last full fit and imputes only the newly
-# arrived rows from them (missRanger's predict method), keeping the earlier rows' imputed values; it refits
+# call: the chained forest imputation (edi_missranger(), a native port of missRanger) on all t current rows,
+# every time. A sequential design with "incremental" (the default since the owner ruling of 2026-11-27) keeps
+# the forests of its last full fit and imputes only the newly arrived rows from them (edi_missranger_predict(),
+# the port of missRanger's predict method), keeping the earlier rows' imputed values; it refits
 # in full once t has grown by imputation_refit_proportion since the last full fit, or whenever the earlier
 # rows, the columns or the new rows' levels differ from what the forests were fit on. Only subjects 1..t
-# are ever used. The caller has already set the imputation seed.
+# are ever used. The caller has already set the imputation seed (used only under the test-only
+# imputation_rng = "r_compat"; the default "edi" seeding derives every draw from impute_seed itself).
 edi_sequential_missranger = function(self, private, impute_seed) {
 	incremental = inherits(self, "DesignSeqOneByOne") && identical(private$sequential_imputation, "incremental")
+	rng = if (identical(private$imputation_rng, "r_compat")) "r_compat" else "edi"
 	if (!incremental) {
 		private$seq_imputation_state = NULL
-		return(suppressWarnings(missRanger(private$Ximp, verbose = FALSE, num.threads = self$num_cores)))
+		return(as.data.table(edi_missranger(private$Ximp, num_threads = self$num_cores, rng = rng, base_seed = impute_seed)))
 	}
 	Xin = private$Ximp
 	t_now = NROW(Xin)
@@ -1459,7 +1461,7 @@ edi_sequential_missranger = function(self, private, impute_seed) {
 			isTRUE(all.equal(as.data.frame(Xin[seq_len(st$t)]), st$Xin_prev, check.attributes = FALSE))) {
 		new_rows = as.data.frame(Xin[(st$t + 1L):t_now])
 		imp_new = tryCatch(
-			suppressWarnings(stats::predict(st$fit, newdata = new_rows, seed = impute_seed, verbose = 0L, num.threads = self$num_cores)),
+			edi_missranger_predict(st$fit, newdata = new_rows, seed = impute_seed, num_threads = self$num_cores, rng = rng),
 			error = function(e) NULL
 		)
 		if (!is.null(imp_new) && NROW(imp_new) == NROW(new_rows) && !anyNA(imp_new)) {
@@ -1470,8 +1472,7 @@ edi_sequential_missranger = function(self, private, impute_seed) {
 		}
 	}
 	private$seq_imputation_state = NULL
-	fit = suppressWarnings(missRanger(Xin, verbose = FALSE, num.threads = self$num_cores,
-		keep_forests = TRUE, data_only = FALSE))
+	fit = edi_missranger(Xin, num_threads = self$num_cores, keep_forests = TRUE, rng = rng, base_seed = impute_seed)
 	out = as.data.table(fit$data)
 	private$seq_imputation_state = list(t = t_now, t_fit = t_now, names = names(Xin),
 		Xin_prev = as.data.frame(Xin), Ximp = copy(out), fit = fit)

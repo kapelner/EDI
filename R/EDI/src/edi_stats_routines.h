@@ -54,13 +54,41 @@
 #include <numeric>
 #include <vector>
 
-// Keep IEEE evaluation order: fused multiply-adds would change the last bits
-// relative to R's own (uncontracted) build of the same formulas.
+// Floating-point contraction (fused multiply-add). Two kinds of code live here:
+//  * line-by-line ports of R's C sources (nmath, zeroin, rank, the Wilcoxon
+//    count recursions): left to the compiler's default contraction, i.e. to
+//    the same flags R's Makeconf gives R's own C code, so an R built with
+//    -march=native (GCC then fuses multiply-adds in R's C code exactly as it
+//    does here) and a stock R (no FMA) are both reproduced bit for bit;
+//  * ports of R-level code (quantile.default, the wilcox.test helpers,
+//    binom.test) and EDI's own incomplete beta: wrapped in
+//    EDI_STATS_R_ARITH_BEGIN / _END, which turn contraction off, because R's
+//    interpreter evaluates every arithmetic operator separately and never
+//    fuses.
+// This matters for uniroot(): R's asymptotic Hodges-Lehmann interval is found
+// by Brent's method on a step function, so a one-ulp difference in an iterate
+// can move the returned root by up to tol.root = 1e-4 (observed while writing
+// the golden tests on an -march=native R). Define EDI_STATS_NO_FP_CONTRACT to
+// force uncontracted arithmetic everywhere (stock-R results on an FMA build).
+#if defined(EDI_STATS_NO_FP_CONTRACT)
 #if defined(__clang__)
 #pragma STDC FP_CONTRACT OFF
 #elif defined(__GNUC__)
 #pragma GCC push_options
 #pragma GCC optimize("fp-contract=off")
+#define EDI_STATS_POP_GCC_OPTIONS 1
+#endif
+#define EDI_STATS_R_ARITH_BEGIN
+#define EDI_STATS_R_ARITH_END
+#elif defined(__clang__)
+#define EDI_STATS_R_ARITH_BEGIN _Pragma("STDC FP_CONTRACT OFF")
+#define EDI_STATS_R_ARITH_END _Pragma("STDC FP_CONTRACT DEFAULT")
+#elif defined(__GNUC__)
+#define EDI_STATS_R_ARITH_BEGIN _Pragma("GCC push_options") _Pragma("GCC optimize(\"fp-contract=off\")")
+#define EDI_STATS_R_ARITH_END _Pragma("GCC pop_options")
+#else
+#define EDI_STATS_R_ARITH_BEGIN
+#define EDI_STATS_R_ARITH_END
 #endif
 
 namespace edi_stats {
@@ -439,6 +467,8 @@ inline double choose(double n, double k) {
     }
     return kNaN; // non-integer / negative n: not needed by EDI
 }
+
+EDI_STATS_R_ARITH_BEGIN
 
 // ---------------------------------------------------------------------------
 // Regularized incomplete beta I_x(a, b) and its inverse
@@ -853,6 +883,8 @@ inline int quantile(const double* x_in, std::size_t n_in, const double* probs, s
 }
 
 
+EDI_STATS_R_ARITH_END
+
 // ---------------------------------------------------------------------------
 // Normal distribution (R src/nmath/pnorm.c, qnorm.c, dnorm.c), non-log scale
 // ---------------------------------------------------------------------------
@@ -1051,8 +1083,15 @@ inline double qnorm(double p, bool lower_tail = true) {
 // Brent root finder as in R's uniroot() (R src/library/stats/src/zeroin.c)
 // ---------------------------------------------------------------------------
 
-template <class F>
-double zeroin2(double ax, double bx, double fa, double fb, F&& f, double* Tol, int* Maxit) {
+// Not a template, and never inlined: a template would be instantiated (and an
+// inlined copy compiled) under the caller's contraction setting, i.e. inside
+// the R-level EDI_STATS_R_ARITH region, while R's zeroin is C code compiled
+// with R's own flags.
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
+inline double zeroin2(double ax, double bx, double fa, double fb, double (*f)(double, void*), void* info,
+                      double* Tol, int* Maxit) {
     const double EPSILON = DBL_EPSILON;
     double a = ax, b = bx;
     double c = a, fc = fa;
@@ -1096,7 +1135,7 @@ double zeroin2(double ax, double bx, double fa, double fb, F&& f, double* Tol, i
             else new_step = -tol_act;
         }
         a = b; fa = fb;
-        b += new_step; fb = f(b);
+        b += new_step; fb = (*f)(b, info);
         if ((fb > 0 && fc > 0) || (fb < 0 && fc < 0)) {
             c = a; fc = fa;
         }
@@ -1129,7 +1168,7 @@ enum WilcoxStatus {
 // R's uniroot(f, lower, upper, f.lower, f.upper, tol = tol, maxiter = 1000)$root
 // for extendInt = "no". Returns NaN with *status = kWilcoxRootFailed where R stops.
 template <class F>
-double r_uniroot(F&& f, double lower, double upper, double f_lower, double f_upper, double tol,
+double r_uniroot(F f, double lower, double upper, double f_lower, double f_upper, double tol,
                  int* status, int* warnings, int maxiter = 1000) {
     if (!(lower < upper) || std::isnan(f_lower) || std::isnan(f_upper)) {
         *status = kWilcoxRootFailed;
@@ -1142,17 +1181,22 @@ double r_uniroot(F&& f, double lower, double upper, double f_lower, double f_upp
     }
     const double fl = std::max(std::min(f_lower, DBL_MAX), -DBL_MAX);
     const double fu = std::max(std::min(f_upper, DBL_MAX), -DBL_MAX);
-    auto wrapped = [&](double xx) {
-        const double v = f(xx);
+    struct Info {
+        F* f;
+        int* warnings;
+    } info{&f, warnings};
+    auto wrapped = [](double xx, void* p) -> double {
+        Info* in = static_cast<Info*>(p);
+        const double v = (*in->f)(xx);
         if (!std::isfinite(v)) {
-            *warnings |= kWarnRootNonFinite;
+            *in->warnings |= kWarnRootNonFinite;
             return (v == -kInf) ? -DBL_MAX : DBL_MAX;
         }
         return v;
     };
     double t = tol;
     int it = maxiter;
-    const double root = zeroin2(lower, upper, fl, fu, wrapped, &t, &it);
+    const double root = zeroin2(lower, upper, fl, fu, +wrapped, &info, &t, &it);
     if (it < 0) *warnings |= kWarnRootNotConverged;
     return root;
 }
@@ -1447,6 +1491,8 @@ inline double median_of(std::vector<double> v) {
     const long double s = (static_cast<long double>(v[half - 1]) + v[half]) / 2.0L;
     return static_cast<double>(s);
 }
+
+EDI_STATS_R_ARITH_BEGIN
 
 // stats:::.zapsmall.r(x, digits): round to digits significant to the 75%
 // quantile of the finite non-zero |x|.
@@ -2114,10 +2160,16 @@ inline WilcoxTestResult wilcox_test(const double* x_in, std::size_t nx_in, const
     return res;
 }
 
+EDI_STATS_R_ARITH_END
+
 } // namespace edi_stats
 
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(EDI_STATS_POP_GCC_OPTIONS)
 #pragma GCC pop_options
+#undef EDI_STATS_POP_GCC_OPTIONS
 #endif
+
+#undef EDI_STATS_R_ARITH_BEGIN
+#undef EDI_STATS_R_ARITH_END
 
 #endif // EDI_STATS_ROUTINES_H

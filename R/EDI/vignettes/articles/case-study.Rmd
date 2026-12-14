@@ -174,7 +174,7 @@ colSums(des$draw_ws_according_to_design(3))   # each redraw treats the same numb
 
 `r sum(is.na(X))` covariate values are missing (in `nodes` and `differ`). By default
 (`missingness_method = "impute"`) EDI fills them in by random-forest imputation
-(`missRanger`) and adds a missingness indicator column for each affected
+(EDI's native port of the `missRanger` algorithm) and adds a missingness indicator column for each affected
 covariate, so no patient is dropped. The imputation uses only the other
 covariates, never the outcome or the treatment, so the imputed values cannot carry
 part of the treatment effect, and it is seeded, so the same data always impute the

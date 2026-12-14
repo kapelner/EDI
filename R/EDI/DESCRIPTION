@@ -44,14 +44,12 @@ Imports:
     Rcpp,
     data.table,
     survival,
-    missRanger,
-    missForest,
     digest,
     methods,
     MASS,
-    RhpcBLASctl,
-    randomizr
+    RhpcBLASctl
 Suggests:
+    randomizr,
     blockTools,
     clinfun,
     coin,
@@ -66,7 +64,6 @@ Suggests:
     gamlss.dist,
     geepack,
     glmmTMB,
-    glmnet,
     jsonlite,
     knitr,
     lme4,
@@ -92,7 +89,6 @@ Suggests:
     ROI.plugin.glpk,
     clubSandwich,
     dfadjust,
-    merDeriv,
     sandwich,
     withr
 VignetteBuilder: knitr
@@ -295,6 +291,7 @@ Collate:
     'inference_class_registry.R'
     'helper_package_checks.R'
     'helper_math.R'
+    'helper_forest_imputation.R'
     'helper_model_matrix.R'
     'helper_response_asserts.R'
     'helper_robust_regression.R'

@@ -68,7 +68,7 @@ independent_marginal_reference <- function(theta_hat, X_fit, Xzi_fit, y, is_hurd
 test_that("ZIP marginal_mean_diff/marginal_ratio match an independently-rederived delta-method reference", {
 	skip_if_not_installed("numDeriv")
 	des <- zip_marginal_fixture()
-	inf <- InferenceCountZeroInflatedPoisson$new(des, model_formula = ~x1, model_formula_zero = ~1, use_rcpp = TRUE)
+	inf <- InferenceCountZeroInflatedPoisson$new(des, model_formula = ~x1, model_formula_zero = ~1)
 	conditional <- inf$compute_estimate(estimate_only = FALSE)
 	priv <- inf$.__enclos_env__$private
 
@@ -107,7 +107,7 @@ test_that("ZIP marginal_mean_diff/marginal_ratio match an independently-rederive
 test_that("hurdle Poisson's marginal_mean_diff uses the truncated-mean functional, verified independently", {
 	skip_if_not_installed("numDeriv")
 	des <- zip_marginal_fixture()
-	inf <- InferenceCountHurdlePoisson$new(des, model_formula = ~x1, model_formula_hurdle = ~1, use_rcpp = TRUE)
+	inf <- InferenceCountHurdlePoisson$new(des, model_formula = ~x1, model_formula_hurdle = ~1)
 	inf$compute_estimate()
 	edi_test_set_estimand(inf, "marginal_mean_diff")
 	point_pkg <- inf$compute_estimate(estimate_only = FALSE)
@@ -128,7 +128,7 @@ test_that("hurdle Poisson's marginal_mean_diff uses the truncated-mean functiona
 
 test_that("marginal estimand caches the nonestimable vcov-unavailable reason when the sandwich covariance fails", {
 	des <- zip_marginal_fixture()
-	inf <- InferenceCountZeroInflatedPoisson$new(des, model_formula = ~x1, model_formula_zero = ~1, use_rcpp = TRUE)
+	inf <- InferenceCountZeroInflatedPoisson$new(des, model_formula = ~x1, model_formula_zero = ~1)
 	inf$compute_estimate()
 	priv <- inf$.__enclos_env__$private
 	unlockBinding("zero_augmented_poisson_sandwich_vcov_full", priv)

@@ -6,7 +6,7 @@ library(EDI)
 # only caller) being explicitly documented as the mechanism in the class's own roxygen. It dispatches
 # a fast Rcpp Poisson-GLMM weighted refit, with a two-stage fallback: on non-convergence or an
 # unreasonably extreme coefficient, it retries via glmm_predictors_df_candidates() + glmmTMB.
-#   1. With use_rcpp = TRUE, a genuinely weighted refit matches an independently re-derived call to
+#   1. With a genuinely weighted refit matches an independently re-derived call to
 #      fast_poisson_glmm_cpp() with the same construction (dispatch-wiring check, since no simple
 #      external reference package reproduces this exact internal Rcpp Poisson-GLMM parametrization).
 #   2. All-zero (or otherwise unusable) row weights return NA_real_.
@@ -15,24 +15,18 @@ library(EDI)
 #   4. When the Rcpp fit converges but with too-extreme a coefficient (> max_abs_reasonable_coef),
 #      the same glmmTMB fallback engages instead of returning the extreme value.
 #   5. When BOTH the Rcpp fit and every glmmTMB fallback candidate fail, the result is NA_real_.
-#   6. FIXED 2026-09-24 (was: BUG, use_rcpp = FALSE branch called the undefined callSuper() -- an
-#      R5/Reference-Classes construct, not part of R6's API, and there is no `super$` reachable
-#      either under this package's flattened component-composition model). The component's original
-#      glmmTMB-only implementation (InferenceMixinKKGLMMShared$private$compute_weighted_glmm_
-#      bootstrap_estimate) is now aliased as compute_weighted_glmm_bootstrap_estimate_generic and
-#      called directly on the use_rcpp = FALSE branch, matching the compute_lik_ratio_*_generic
-#      alias pattern already used elsewhere in this class.
+#   6. (The glmmTMB-only engine branch was removed by DECISION-v1.1.0-TODO-321.)
 
-kk_glmm_count_fixture <- function(seed, n = 40L, use_rcpp = TRUE) {
+kk_glmm_count_fixture <- function(seed, n = 40L) {
 	set.seed(seed)
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "count", verbose = FALSE)
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 	des$add_all_subject_responses(rpois(n, 3))
-	inf <- InferenceCountKKGLMM$new(des, use_rcpp = use_rcpp, verbose = FALSE)
+	inf <- InferenceCountKKGLMM$new(des, verbose = FALSE)
 	inf$.__enclos_env__$private
 }
 
-test_that("with use_rcpp = TRUE, a genuinely weighted refit matches an independently re-derived fast_poisson_glmm_cpp() call", {
+test_that("with a genuinely weighted refit matches an independently re-derived fast_poisson_glmm_cpp() call", {
 	priv <- kk_glmm_count_fixture(1L)
 	set.seed(2L); row_weights <- runif(priv$n, 0.3, 2)
 	res <- priv$compute_weighted_glmm_bootstrap_estimate(row_weights)
@@ -86,12 +80,4 @@ test_that("when both the Rcpp fit and every glmmTMB fallback candidate fail, the
 	priv$.is_usable_glmm_fit <- function(mod, se) FALSE
 	res <- priv$compute_weighted_glmm_bootstrap_estimate(rep(1, priv$n))
 	expect_true(is.na(res))
-})
-
-test_that("use_rcpp = FALSE dispatches to the glmmTMB-only generic implementation and returns a finite estimate", {
-	priv <- kk_glmm_count_fixture(7L, use_rcpp = FALSE)
-	set.seed(8L); row_weights <- runif(priv$n, 0.3, 2)
-	res <- priv$compute_weighted_glmm_bootstrap_estimate(row_weights)
-	expect_true(is.finite(res))
-	expect_equal(res, priv$compute_weighted_glmm_bootstrap_estimate_generic(row_weights))
 })

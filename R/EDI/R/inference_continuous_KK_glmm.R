@@ -4,24 +4,22 @@
 #' matching-on-the-fly design. The matched-pair strata enter as a subject-level
 #' random intercept \code{(1 | group_id)}, accounting for within-pair correlation.
 #'
-#' When \code{use_rcpp = TRUE} (default) the likelihood is maximised by an
-#' internal Rcpp/L-BFGS routine that requires no external packages. Set
-#' \code{use_rcpp = FALSE} to fall back to \pkg{glmmTMB}.
+#' The likelihood is maximised by an internal Rcpp/L-BFGS routine that
+#' requires no external packages.
 #'
 #' The treatment coefficient \eqn{\beta_T} is on the response's natural
 #' (untransformed) scale — a mean difference, not a ratio or log-scale
-#' effect. \code{likelihood_tier = "full"}: with \code{use_rcpp = TRUE},
+#' effect. \code{likelihood_tier = "full"}:
 #' likelihood-ratio, score, and Wald tests are all available when the model
 #' converges (this class overrides \code{$get_likelihood_test_spec()} to
-#' supply the Rcpp likelihood); with \pkg{glmmTMB}
-#' (\code{use_rcpp = FALSE}) only the Wald test is available. When the Rcpp
+#' supply the Rcpp likelihood). When the Rcpp
 #' fit does not converge the estimate is \code{NA} (reason
-#' \code{"kk_glmm_fit_failed"}); \pkg{glmmTMB} is not tried as a fallback. Validity requires the random-intercept-per-pair
+#' \code{"kk_glmm_fit_failed"}). Validity requires the random-intercept-per-pair
 #' structure to correctly capture the design's matching dependence and the
 #' usual linear mixed model assumptions (conditional normality of responses
 #' and pair effects, correctly specified fixed-effects formula).
 #'
-#' \strong{Wald standard error.} With \code{use_rcpp = TRUE} the Wald standard
+#' \strong{Wald standard error.} The Wald standard
 #' error is from the inverse of the full observed information (the analytic
 #' negative Hessian of the marginal log-likelihood in \eqn{(\beta, \log\sigma_e,
 #' \log\sigma_b)} at the MLE), including the \eqn{\beta}-by-variance-parameter
@@ -29,8 +27,7 @@
 #' conditions on the variance parameters (\eqn{(X^\top V^{-1} X)^{-1}}); the two
 #' agree when \eqn{\hat\sigma_b} is away from 0 and differed by about 5\% in a
 #' fit with \eqn{\hat\sigma_b} near 0. The score test uses the
-#' block-diagonal (expected) information instead. With \pkg{glmmTMB}
-#' (\code{use_rcpp = FALSE}) the standard error is \pkg{glmmTMB}'s. The same standard error is
+#' block-diagonal (expected) information instead. The same standard error is
 #' used by every Wald interval and p-value (\code{compute_ci()}/\code{compute_pval()} with
 #' \code{edi_wald()}) and by \code{InferenceSuite}'s \code{se} column.
 #'
@@ -114,9 +111,6 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use the optimized Rcpp
-		#'   Gaussian LMM implementation (no external package required). If \code{FALSE},
-		#'   use \pkg{glmmTMB}.
 		#' @param use_gls_fast_path Logical. If \code{TRUE} (default), use a fast GLS
 		#'   estimator for randomization inference. Variance components are fitted
 		#'   without treatment and reused when outcomes, nuisance covariates and
@@ -131,28 +125,23 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @param optimization_alg The optimization algorithm to use. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, use_gls_fast_path = TRUE, use_gls_fast_path_bootstrap = FALSE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_gls_fast_path = TRUE, use_gls_fast_path_bootstrap = FALSE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
-				assertFlag(use_rcpp)
 				assertFlag(use_gls_fast_path)
 				assertFlag(use_gls_fast_path_bootstrap)
 			}
-			# If using Rcpp, skip glmmTMB package check in the parent initialize.
-			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_glmm_shared(des_obj)
-			private$use_rcpp = use_rcpp
 			private$use_gls_fast_path = use_gls_fast_path
 			private$use_gls_fast_path_bootstrap = use_gls_fast_path_bootstrap
 		},
 		#' @description Fits the linear mixed model by maximum likelihood and
-		#'   returns \eqn{\hat\beta_T}. When \code{use_rcpp = TRUE} (the
-		#'   default), the log-likelihood
+		#'   returns \eqn{\hat\beta_T}. The log-likelihood
 		#'   \eqn{\ell(\beta, \sigma_b^2, \sigma_e^2)} is maximized directly by an
 		#'   internal Rcpp/L-BFGS routine over \eqn{\beta} and the log-variance
-		#'   components; otherwise \pkg{glmmTMB} performs the fit. If
+		#'   components. If
 		#'   \code{use_gls_fast_path = TRUE} and variance components are already
 		#'   cached from a prior full fit, \code{estimate_only = TRUE} can solve
 		#'   the generalized least-squares problem at those components. The
@@ -179,9 +168,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   weights are effectively constant, this collapses to the unweighted
 		#'   \code{compute_estimate()} call and returns the unweighted estimate
 		#'   without refitting (the cached \code{df} is set to \code{Inf} and the
-		#'   cached summary table is cleared). When
-		#'   \code{use_rcpp = TRUE}, a weighted Rcpp fast path is tried first via
-		#'   \code{private$weighted_rcpp_estimate()}; otherwise
+		#'   cached summary table is cleared). A weighted Rcpp fast path is tried
+		#'   first via \code{private$weighted_rcpp_estimate()}; if it fails,
 		#'   \code{private$compute_weighted_glmm_bootstrap_estimate()} refits via
 		#'   \pkg{glmmTMB}-based machinery.
 		#' @param subject_or_block_weights Numeric vector of nonnegative weights,
@@ -200,20 +188,18 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 					return(private$cached_values$beta_hat_T)
 				}
 			}
-			if (isTRUE(private$use_rcpp)) {
-				rcpp_result = private$weighted_rcpp_estimate(row_weights, estimate_only = estimate_only)
-				if (!is.null(rcpp_result)) {
-					if (is.list(rcpp_result)) {
-						private$cached_values$beta_hat_T = rcpp_result$beta
-						private$cached_values$s_beta_hat_T = rcpp_result$se
-					} else {
-						private$cached_values$beta_hat_T = as.numeric(rcpp_result)[1L]
-						private$cached_values$s_beta_hat_T = NA_real_
-					}
-					private$cached_values$df = Inf
-					private$cached_values$summary_table = NULL
-					return(private$cached_values$beta_hat_T)
+			rcpp_result = private$weighted_rcpp_estimate(row_weights, estimate_only = estimate_only)
+			if (!is.null(rcpp_result)) {
+				if (is.list(rcpp_result)) {
+					private$cached_values$beta_hat_T = rcpp_result$beta
+					private$cached_values$s_beta_hat_T = rcpp_result$se
+				} else {
+					private$cached_values$beta_hat_T = as.numeric(rcpp_result)[1L]
+					private$cached_values$s_beta_hat_T = NA_real_
 				}
+				private$cached_values$df = Inf
+				private$cached_values$summary_table = NULL
+				return(private$cached_values$beta_hat_T)
 			}
 			result = private$compute_weighted_glmm_bootstrap_estimate(row_weights, estimate_only = estimate_only)
 			if (is.list(result)) {
@@ -234,7 +220,6 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		# null fit runs on the imputed control outcomes y - delta w (plan TODO-13; only delta = 0 is cached).
 		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
 			kk_lmm_rand_score_residuals(private, y = y), delta),
-		use_rcpp = TRUE,
 		use_gls_fast_path = TRUE,
 		use_gls_fast_path_bootstrap = FALSE,
 		cached_vc_params = NULL,   # c(log_sigma_e, log_sigma_b) from last full Rcpp fit
@@ -245,7 +230,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			as.numeric(theta)[1L]
 		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
-			if (estimate_only && private$use_rcpp && private$use_gls_fast_path && !edi_estimate_type_is_active(private)) {
+			if (estimate_only && private$use_gls_fast_path && !edi_estimate_type_is_active(private)) {
 				X = private$create_design_matrix()
 				j = match("treatment", colnames(X))
 				if (!is.na(j) && ncol(X) > 1L) {
@@ -281,16 +266,10 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		glmm_response_type = function() "continuous",
 		glmm_family        = function() stats::gaussian(link = "identity"),
 		get_complexity_tier = function() "heavy",
-		supports_likelihood_tests = function(){
-			isTRUE(private$use_rcpp)
-		},
+		supports_likelihood_tests = function() TRUE,
 		# ── Dispatch ─────────────────────────────────────────────────────────
 		shared = function(estimate_only = FALSE){
-			if (private$use_rcpp) {
-				private$shared_rcpp(estimate_only)
-			} else {
-				private$shared_glmm_tmb(estimate_only)
-			}
+			private$shared_rcpp(estimate_only)
 		},
 		# ── Rcpp Gaussian LMM path ────────────────────────────────────────────
 		shared_rcpp = function(estimate_only = FALSE){
@@ -390,7 +369,6 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		}
 		,
 		get_likelihood_test_spec = function(){
-			if (!isTRUE(private$use_rcpp)) return(NULL)
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			if (is.null(ctx) || is.null(private$cached_mod)) return(NULL)
@@ -535,7 +513,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				sqrt(vcov[j_T_r, j_T_r]) else NA_real_
 			list(beta = beta_hat_T, se = se)
 		},
-		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
+		supports_lik_ratio_param_bootstrap = function() TRUE,
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			# fast_gaussian_lmm_cpp bundles all params in $b: c(betas, log_sigma_e, log_sigma_b)
 			# (residual SD first, then pair SD; v1.0.6-TODO-178 fixed a swap here)

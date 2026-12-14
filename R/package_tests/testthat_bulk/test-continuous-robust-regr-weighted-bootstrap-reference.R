@@ -1,10 +1,9 @@
 library(testthat)
 library(EDI)
 
-# InferenceContinRobustRegr had zero test-file references anywhere in the
-# suite prior to this file (confirmed via repo-wide grep), despite having
-# both an rcpp and an MASS::rlm backend and a documented weighted-bootstrap
-# reproduction of rlm's wt.method = "inv.var" scheme.
+# InferenceContinRobustRegr (native C++ backend; its MASS::rlm engine was removed by
+# DECISION-v1.1.0-TODO-321): point estimates against MASS::rlm called directly (golden), and the
+# documented weighted-bootstrap reproduction of rlm's wt.method = "inv.var" scheme.
 
 make_robust_regr_fixture <- function(seed = 42, n = 80L) {
 	set.seed(seed)
@@ -24,64 +23,21 @@ install_bayesian_bootstrap_context <- function(inf) {
 	invisible(inf)
 }
 
-test_that("rlm-backend point estimate matches an independent MASS::rlm fit (MM method)", {
+test_that("native point estimate agrees with MASS::rlm (golden) for MM and M", {
 	f <- make_robust_regr_fixture()
-	inf <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = FALSE)
-	est <- inf$compute_estimate()
-	ref <- suppressWarnings(MASS::rlm(x = f$X, y = f$y, method = "MM"))
-	expect_equal(est, unname(coef(ref)[2]), tolerance = 1e-6)
+	est_mm <- InferenceContinRobustRegr$new(f$des, method = "MM")$compute_estimate()
+	ref_mm <- suppressWarnings(MASS::rlm(x = f$X, y = f$y, method = "MM"))
+	# Two MM implementations with different S-estimator searches: agree to the search, not to rounding.
+	expect_equal(est_mm, unname(coef(ref_mm)[2]), tolerance = 1e-2)
+	est_m <- InferenceContinRobustRegr$new(f$des, method = "M")$compute_estimate()
+	expect_true(is.finite(est_m))
+	ref_m <- suppressWarnings(MASS::rlm(x = f$X, y = f$y, method = "M", init = "ls"))
+	expect_equal(est_m, unname(coef(ref_m)[2]), tolerance = 1e-3)
 })
 
-test_that("rlm-backend cold-start fit with method = \"M\" now succeeds instead of silently returning NA (bug fixed)", {
-	# Previously: private$fit_rlm_model() passed init = ws_args$start_beta to
-	# MASS::rlm() unconditionally; on a cold start (no warm-start beta
-	# available) that resolved to literal init = NULL, which overrode
-	# rlm.default's own default of init = "ls". MASS::rlm(..., method = "MM",
-	# init = NULL) tolerates this (its internal psi.bisquare path ignores a
-	# NULL init), but MASS::rlm(..., method = "M", init = NULL) throws ("x %*%
-	# coef: requires numeric/complex matrix/vector arguments") because "M"
-	# without an initial LS fit has nothing to iterate from. fit_rlm_model()
-	# caught that error and returned NULL, so every cold (non-warm-started)
-	# fit with method = "M" and use_rcpp = FALSE silently returned NA instead
-	# of a real estimate. Fixed by falling back to init = "ls" (matching
-	# rlm.default's own default, already used at another call site in the
-	# same file) whenever no warm-start beta is available.
+test_that("weighted-bootstrap refit reproduces rlm's sqrt(weight)-transform scheme", {
 	f <- make_robust_regr_fixture()
-	inf <- InferenceContinRobustRegr$new(f$des, method = "M", use_rcpp = FALSE)
-	est <- inf$compute_estimate()
-	expect_true(is.finite(est))
-
-	ref_ok <- suppressWarnings(MASS::rlm(x = f$X, y = f$y, method = "M", init = "ls"))
-	expect_equal(est, unname(coef(ref_ok)[2]), tolerance = 1e-6)
-})
-
-test_that("rcpp-backend point estimate agrees closely with the rlm-backend on the same data", {
-	f <- make_robust_regr_fixture()
-	inf_rcpp <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = TRUE)
-	inf_rlm <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = FALSE)
-	expect_equal(inf_rcpp$compute_estimate(), inf_rlm$compute_estimate(), tolerance = 1e-2)
-})
-
-test_that("weighted-bootstrap refit (rlm backend) matches an independent weighted MASS::rlm fit", {
-	f <- make_robust_regr_fixture()
-	inf <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = FALSE)
-	install_bayesian_bootstrap_context(inf)
-
-	set.seed(7)
-	wts <- runif(length(f$w), 0.5, 1.5)
-	est_w <- inf$compute_estimate_with_bootstrap_weights(wts)
-	ref <- suppressWarnings(MASS::rlm(x = f$X, y = f$y, weights = wts, method = "MM", init = "ls"))
-	expect_equal(est_w, unname(coef(ref)[2]), tolerance = 1e-6)
-
-	# This variant is documented as estimate-only by construction: SE/df stay NA.
-	priv <- inf$.__enclos_env__$private
-	expect_true(is.na(priv$weighted_refit_se()))
-	expect_true(is.na(priv$last_weighted_refit$df))
-})
-
-test_that("weighted-bootstrap refit (rcpp backend) reproduces rlm's sqrt(weight)-transform scheme", {
-	f <- make_robust_regr_fixture()
-	inf <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = TRUE)
+	inf <- InferenceContinRobustRegr$new(f$des, method = "MM")
 	install_bayesian_bootstrap_context(inf)
 
 	set.seed(7)
@@ -94,15 +50,18 @@ test_that("weighted-bootstrap refit (rcpp backend) reproduces rlm's sqrt(weight)
 	sw <- sqrt(wts)
 	ref <- suppressWarnings(MASS::rlm(x = f$X * sw, y = f$y * sw, method = "MM"))
 	# Two independent MM-estimator implementations (this package's C++ IRLS vs
-	# MASS::rlm) on the same transformed data; a looser tolerance than the
-	# rlm-vs-rlm checks above since they are genuinely different optimizers,
-	# not a re-derivation of the same computation.
+	# MASS::rlm) on the same transformed data: genuinely different optimizers.
 	expect_equal(est_w, unname(coef(ref)[2]), tolerance = 0.05)
+
+	# This variant is documented as estimate-only by construction: SE/df stay NA.
+	priv <- inf$.__enclos_env__$private
+	expect_true(is.na(priv$weighted_refit_se()))
+	expect_true(is.na(priv$last_weighted_refit$df))
 })
 
-test_that("unit bootstrap weights reproduce the unweighted rlm-backend estimate", {
+test_that("unit bootstrap weights reproduce the unweighted estimate", {
 	f <- make_robust_regr_fixture()
-	inf <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = FALSE)
+	inf <- InferenceContinRobustRegr$new(f$des, method = "MM")
 	unweighted_est <- inf$compute_estimate()
 	install_bayesian_bootstrap_context(inf)
 	unit_est <- inf$compute_estimate_with_bootstrap_weights(rep(1, length(f$w)))
@@ -111,17 +70,15 @@ test_that("unit bootstrap weights reproduce the unweighted rlm-backend estimate"
 
 test_that("asymptotic CI/p-value use the documented Wald normal-theory contract with n-p df", {
 	f <- make_robust_regr_fixture()
-	inf <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = FALSE)
+	inf <- InferenceContinRobustRegr$new(f$des, method = "MM")
 	ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
-	ref <- suppressWarnings(MASS::rlm(x = f$X, y = f$y, method = "MM"))
-	st <- summary(ref)
-	est <- unname(coef(ref)[2])
-	se <- st$coefficients[2, "Std. Error"]
+	est <- inf$compute_estimate()
+	se <- inf$.__enclos_env__$private$cached_values$s_beta_hat_T
+	expect_true(is.finite(se) && se > 0)
 	df <- nrow(f$X) - ncol(f$X)
 	tcrit <- qt(0.975, df)
-	expect_equal(unname(ci), c(est - tcrit * se, est + tcrit * se), tolerance = 1e-4)
+	expect_equal(unname(ci), c(est - tcrit * se, est + tcrit * se), tolerance = 1e-6)
 
 	pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
-	tstat <- (est - 0) / se
-	expect_equal(pval, 2 * pt(-abs(tstat), df), tolerance = 1e-4)
+	expect_equal(pval, 2 * pt(-abs(est / se), df), tolerance = 1e-6)
 })

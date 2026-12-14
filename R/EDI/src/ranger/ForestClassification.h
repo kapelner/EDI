@@ -1,27 +1,25 @@
 /*-------------------------------------------------------------------------------
- This file is part of ranger.
+This file is part of ranger.
 
- Copyright (c) [2014-2018] [Marvin N. Wright]
+Copyright (c) [2014-2018] [Marvin N. Wright]
 
- This software may be modified and distributed under the terms of the MIT license.
+This software may be modified and distributed under the terms of the MIT license.
 
- Please note that the C++ core of ranger is distributed under MIT license and the
- R package "ranger" under GPL3 license.
- #-------------------------------------------------------------------------------*/
-/* EDI: vendored from the C++ core of ranger 0.18.0 (CRAN source tarball,
+Please note that the C++ core of ranger is distributed under MIT license and the
+R package "ranger" under GPL3 license.
+#-------------------------------------------------------------------------------*/
+/* EDI: derived from the C++ core of ranger 0.18.0 (CRAN source tarball,
    https://cran.r-project.org/package=ranger; authors Marvin N. Wright, Stefan
    Wager, Philipp Probst). The ranger R package is GPL-3; its C++ core carries
-   the MIT notice above, which is kept unchanged. EDI changes: .cpp bodies are
-   renamed .inl and compiled once through src/ranger/ranger_impl.h; include
-   guards carry an EDI_RANGER_ prefix; see src/ranger/ranger_impl.h for the full list.
-   The algorithm is unchanged. */
+   the MIT notice above, which is kept unchanged. EDI pruned this file to the
+   regression / classification paths random-forest imputation uses and
+   renamed .cpp bodies to .inl; the kept splitting, bootstrap, prediction and
+   OOB-error code is upstream's statement for statement. See
+   src/ranger/ranger_impl.h for what was removed. */
 
 #ifndef EDI_RANGER_FORESTCLASSIFICATION_H_
 #define EDI_RANGER_FORESTCLASSIFICATION_H_
 
-#include <iostream>
-#include <map>
-#include <utility>
 #include <vector>
 
 #include "globals.h"
@@ -40,14 +38,10 @@ public:
 
   void loadForest(size_t num_trees, std::vector<std::vector<std::vector<size_t>> >& forest_child_nodeIDs,
       std::vector<std::vector<size_t>>& forest_split_varIDs, std::vector<std::vector<double>>& forest_split_values,
-      std::vector<double>& class_values, std::vector<bool>& is_ordered_variable);
+      std::vector<double>& class_values);
 
   const std::vector<double>& getClassValues() const {
     return class_values;
-  }
-
-  void setClassWeights(std::vector<double>& class_weights) {
-    this->class_weights = class_weights;
   }
 
 protected:
@@ -56,26 +50,10 @@ protected:
   void allocatePredictMemory() override;
   void predictInternal(size_t sample_idx) override;
   void computePredictionErrorInternal() override;
-  void writeOutputInternal() override;
-  void writeConfusionFile() override;
-  void writePredictionFile() override;
-  void saveToFileInternal(std::ofstream& outfile) override;
-  void loadFromFileInternal(std::ifstream& infile) override;
 
   // Classes of the dependent variable and classIDs for responses
   std::vector<double> class_values;
   std::vector<uint> response_classIDs;
-  std::vector<std::vector<size_t>> sampleIDs_per_class;
-
-  // Splitting weights
-  std::vector<double> class_weights;
-
-  // Table with classifications and true classes
-  std::map<std::pair<double, double>, size_t> classification_table;
-
-private:
-  double getTreePrediction(size_t tree_idx, size_t sample_idx) const;
-  size_t getTreePredictionTerminalNodeID(size_t tree_idx, size_t sample_idx) const;
 };
 
 } // namespace ranger

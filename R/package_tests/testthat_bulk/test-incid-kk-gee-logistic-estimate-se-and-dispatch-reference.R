@@ -3,8 +3,7 @@ library(EDI)
 
 # InferenceIncidKKGEE (KK logistic GEE, exchangeable working correlation on matched
 # pairs with reservoir singletons): estimate, robust SE, p-value and CI against
-# geepack::geeglm, agreement of the Rcpp solver with the geepack backend, the
-# family/response descriptors, the shared() -> shared_gee_default() dispatch, and
+# geepack::geeglm (called directly), the family/response descriptors, the shared() -> shared_gee_default() dispatch, and
 # the absence of the count-only jackknife-Wald calibration.
 
 kk_fx <- function(seed = 4L, np = 40L, ns = 20L, ...) {
@@ -40,16 +39,6 @@ test_that("Rcpp GEE estimate and robust SE match geepack::geeglm", {
 	z <- est / se
 	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(z)), tolerance = 1e-6)
 	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-6)
-})
-
-test_that("the geepack backend (use_rcpp = FALSE) agrees with the Rcpp solver", {
-	skip_if_not_installed("geepack")
-	a <- kk_fx(); b <- kk_fx(use_rcpp = FALSE)
-	expect_equal(b$inf$compute_estimate(), a$inf$compute_estimate(), tolerance = 1e-3)
-	a$inf$compute_pval(delta = 0, procedure = edi_wald()); b$inf$compute_pval(delta = 0, procedure = edi_wald())
-	expect_equal(b$p$cached_values$s_beta_hat_T, a$p$cached_values$s_beta_hat_T, tolerance = 5e-3)
-	r <- ref_gee(b)
-	expect_equal(b$inf$compute_estimate(), r$b, tolerance = 1e-6)
 })
 
 test_that("descriptors and dispatch: binomial logit family, incidence response, no jackknife-Wald calibration", {

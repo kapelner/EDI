@@ -7,7 +7,10 @@ library(EDI)
 # ictest()'s default method is methodRuleIC1: the exact network-algorithm permutation p-value when
 # n <= 20 (no statistic reported), otherwise the permutational central limit theorem ("pclt") Z.
 # Frozen outputs: fixtures/turnbull_interval_golden.rds (see the generator for versions).
-# Tolerances: scores, estimate, Z and pclt p-values 1e-8 absolute; exact p-values identical.
+# Tolerances (internal engine "interval_compat", which reproduces ictest()'s pooled NPMLE): scores,
+# estimate, Z and pclt p-values 1e-8 absolute; exact p-values identical. The default engine "emicm"
+# (DECISION-v1.2.0-TODO-282c) feeds the scores from the true NPMLE instead; its p-values may move by
+# the scores' sensitivity to the masses where icfit() stopped short of the optimum.
 
 skip_if_no_turnbull_native()
 E = asNamespace("EDI")
@@ -40,7 +43,7 @@ test_that("native score test reproduces every frozen interval::ictest() result (
 	for (cs in G) for (sc in c("logrank1", "wmw")) {
 		ref = cs$ictest[[sc]]
 		n_exact = n_exact + identical(ref$algorithm, "exact.network")
-		compare_test(E$edi_ictest(cs$L, cs$R, cs$g, scores = sc), ref, info = paste(cs$name, sc))
+		compare_test(E$edi_ictest(cs$L, cs$R, cs$g, scores = sc, engine = "interval_compat"), ref, info = paste(cs$name, sc))
 	}
 	expect_gte(n_exact, 6L)  # the n <= 20 cases exercise the exact network p-value
 })
@@ -75,7 +78,27 @@ test_that("live: native score test matches interval::ictest() on fresh seeded fi
 			ref = list(estimate = if (is.null(r$estimate)) NA_real_ else unname(as.numeric(r$estimate)),
 				statistic = if (is.null(r$statistic)) NA_real_ else unname(as.numeric(r$statistic)),
 				p.value = as.numeric(r$p.value), U = r$U, scores = as.numeric(r$scores), algorithm = r$algorithm)
-			compare_test(E$edi_ictest(L, R, g, scores = sc), ref, info = paste("seed", seed, sc))
+			compare_test(E$edi_ictest(L, R, g, scores = sc, engine = "interval_compat"), ref, info = paste("seed", seed, sc))
+		}
+	}
+})
+
+test_that("default EMICM engine: asymptotic p-values move from ictest()'s by no more than the masses do; exact p-values stay valid", {
+	path = find_turnbull_fixture()
+	skip_if(is.null(path), "turnbull_interval_golden.rds not found")
+	cdf_gap = function(a, b) {
+		grid = sort(unique(c(a$intmap, b$intmap))); grid = grid[is.finite(grid)]
+		cdf = function(f) vapply(grid, function(x) sum(f$pf[f$intmap[2, ] <= x]), 0)
+		max(abs(cdf(a) - cdf(b)))
+	}
+	for (cs in readRDS(path)) {
+		dF = cdf_gap(E$edi_icfit(cs$L, cs$R), E$edi_icfit(cs$L, cs$R, engine = "interval_compat"))
+		for (sc in c("logrank1", "wmw")) {
+			em = E$edi_ictest(cs$L, cs$R, cs$g, scores = sc)
+			ref = cs$ictest[[sc]]
+			expect_identical(em$algorithm, ref$algorithm)
+			expect_true(em$p.value >= 0 && em$p.value <= 1, info = paste(cs$name, sc))
+			if (identical(ref$algorithm, "pclt")) expect_lte(abs(em$p.value - ref$p.value), max(1e-8, 10 * dF))
 		}
 	}
 })

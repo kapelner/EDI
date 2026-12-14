@@ -79,7 +79,6 @@ Last updated 2026-12-14.
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
 | [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
-| [DECISION-v1.0.6-TODO-197](#DECISION-v1.0.6-TODO-197) | [v1.0.7-TODO-55](release_v1_0_7.md#todo-55) | Delete or fix the unused ZOIB wrapper `.fit_zero_one_inflated_beta` (`helper_zoib.R`)? |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
 | [DECISION-v1.0.6-TODO-95](#DECISION-v1.0.6-TODO-95) | [v1.0.6-TODO-54](release_v1_0_6.md#todo-54) | Should declared non-estimable results without a warning remain report-only? |
@@ -1338,18 +1337,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   (matches whenever the reservoir is non-empty, 15 pairs of 30).
 - **Options:** (a) confirm the closed [0, 1]; (b) tighten to (0, 1) and change the test.
 - **Raised:** 2026-11-21, by the agent that fixed the TODO (judgment call against the entry's text).
-
-<a id="DECISION-v1.0.6-TODO-197"></a>
-### DECISION-v1.0.6-TODO-197: Delete or fix the unused ZOIB wrapper `.fit_zero_one_inflated_beta` (`helper_zoib.R`)?
-
-- **TODO:** [v1.0.7-TODO-55](release_v1_0_7.md#todo-55): **Every `betareg` call in EDI fails, so the beta fits silently fall
-  back to OLS on logit(y).**
-- **Context:** the 2026-11-17 verdict re-review (`new_feature_plans/v1_0_5/algorithm_choice_audit.md`, section
-  "2026-11-17: verdict re-review") put the ZOIB wrapper on hold. Unverified suspicion there: `helper_zoib.R:135,143`
-  reads `fit$coefficients`, which `fast_zero_one_inflated_beta_cpp` never returns (it returns `params`), so the wrapper
-  would return NULL on real data; it has no callers and the bulk tests mock the kernel.
-- **Options:** (a) delete the wrapper; (b) fix it.
-- **Raised:** 2026-11-17 (verdict re-review); cited as an open owner decision in v1.0.7-TODO-55 (2026-11-19).
 
 <a id="DECISION-v1.0.6-TODO-158"></a>
 ### DECISION-v1.0.6-TODO-158: Confirm the perfect-predictor detection's three judgment calls

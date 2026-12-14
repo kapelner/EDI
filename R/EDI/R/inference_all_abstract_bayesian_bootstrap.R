@@ -12,6 +12,9 @@
 # gains weighted general-censoring fits, give it an opt-out here.
 edi_stop_if_bayesian_bootstrap_under_general_censoring = function(self, private){
 	if (!isTRUE(private$has_general_censoring)) return(invisible(NULL))
+	# Opt-out (DECISION-v1.2.0-TODO-282d): KMDiff and RestrictedMeanDiff refit the weighted Turnbull NPMLE
+	# per Dirichlet draw. LogRank / GehanWilcox keep refusing until a weighted score test exists.
+	if (inherits(self, c("InferenceSurvivalKMDiff", "InferenceSurvivalRestrictedMeanDiff"))) return(invisible(NULL))
 	stop(
 		class(self)[1L], ": the Bayesian bootstrap is not supported for left-/interval-censored survival data ",
 		"(this class's left-/interval-censored fit takes no case weights, so no Dirichlet-weighted draw can be ",

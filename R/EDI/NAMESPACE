@@ -314,16 +314,9 @@ import(Rcpp)
 import(checkmate)
 import(data.table)
 import(methods)
-import(missForest)
-import(missRanger)
 importFrom(MASS,negative.binomial)
 importFrom(digest,digest)
 importFrom(graphics,hist)
-importFrom(randomizr,
-  block_and_cluster_ra,
-  block_ra,
-  cluster_ra
-)
 importFrom(stats,
   IQR,
   as.formula,

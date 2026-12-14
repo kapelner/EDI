@@ -132,10 +132,7 @@ EDI_DESIGN_EVEN_ALLOCATION_ONLY_CLASS_NAMES = c(
 EDI_DESIGN_REQUIRED_PACKAGES_BY_NAME = list(
 	DesignFixedBinaryMatch = "nbpMatching",
 	DesignFixedMatchingGreedyPairSwitching = "nbpMatching",
-	DesignFixedBlocking = "randomizr",
-	DesignFixedCluster = "randomizr",
-	DesignFixedBlockedCluster = "randomizr",
-	DesignFixedOptimalBlocks = c("blockTools", "ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr"),
+	DesignFixedOptimalBlocks = c("blockTools", "ompr", "ompr.roi", "ROI.plugin.glpk"),
 	# Needed only when the "ompr" solver path is actually invoked (lazy check at
 	# solve time via assert_optimal_roi_solver(); the native annealing solver has
 	# no package requirements). Commercial ROI plugins are deliberately NOT

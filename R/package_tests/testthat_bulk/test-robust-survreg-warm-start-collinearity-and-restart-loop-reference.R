@@ -109,10 +109,5 @@ test_that("survreg helpers drop an indicator aliased with the implicit intercept
 	expect_false(anyNA(coef(robust)))
 	expect_equal(unname(coef(robust)[c("x1", "x2")]), unname(coef(ref)[c("x1", "x2")]), tolerance = 1e-6)
 	expect_equal(as.numeric(logLik(robust)), as.numeric(logLik(ref)), tolerance = 1e-6)
-
-	fallback <- EDI:::fast_weibull_regression(f$y, f$dead, X, use_rcpp = FALSE)
-	expect_equal(calls, 2L)
-	expect_false(anyNA(fallback$coefficients))
-	expect_equal(fallback$neg_log_lik, -as.numeric(logLik(ref)), tolerance = 1e-6)
-	expect_equal(unname(fallback$coefficients[c("x1", "x2")]), unname(coef(ref)[c("x1", "x2")]), tolerance = 1e-6)
+	# (fast_weibull_regression()'s survreg engine, checked here before, was removed by DECISION-v1.1.0-TODO-321.)
 })

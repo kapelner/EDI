@@ -6,8 +6,8 @@
 # It replaces the refitted delete-one-unit jackknife (compute_jackknife_summary(unit = "auto"),
 # one multistart refit per KK pair and reservoir subject), which it matches to a median ratio
 # of 0.996 on calibration data. The jackknife is still used where the CR3 kernel does not
-# apply (.kk_count_cluster_cr3_standard_error() returns NULL): InferenceCountKKGLMM's glmmTMB
-# fallback fit, and callers without a class object. The function keeps its old name.
+# apply (.kk_count_cluster_cr3_standard_error() returns NULL): callers without a class object
+# or without a native likelihood context. The function keeps its old name.
 .inflate_kk_onelik_standard_error_with_jackknife = function(private_env, self_obj){
 	if (!is.null(private_env$active_resampling_operation)) return(invisible(NULL))
 	theta_hat = as.numeric(private_env$cached_values$beta_hat_T %||% NA_real_)[1L]
@@ -39,8 +39,7 @@
 # KK count classes, from the fit's likelihood context (C++: kk_glmm_cluster_cr3_se_cpp() /
 # kk_glm_cluster_cr3_se_cpp()). Units are the jackknife's "matched_set" units: one per KK pair
 # (including pairs that add nothing to the likelihood) and one per reservoir subject. Returns
-# NULL when the kernel does not apply (no class object, no native likelihood context: the
-# glmmTMB fallback of InferenceCountKKGLMM), else the kernel's list (se NA when unavailable:
+# NULL when the kernel does not apply (no class object, no native likelihood context), else the kernel's list (se NA when unavailable:
 # fewer than EDI_JACKKNIFE_MIN_DELETION_UNITS units or a non-positive-definite information
 # even with log_sigma held fixed).
 .kk_count_cluster_cr3_standard_error = function(private_env, self_obj){
@@ -380,9 +379,6 @@ CountKKHurdlePoissonIVWCSource = list(
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
 		#'   for shared count-likelihood inference methods.
 		#' @param des_obj A completed \code{Design} object with count responses.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use our internal Rcpp
-		#'   implementations where available. If \code{FALSE}, use \pkg{glmmTMB} for
-		#'   the matched-pair component.
 		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
@@ -391,10 +387,7 @@ CountKKHurdlePoissonIVWCSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				assertFlag(use_rcpp)
-			}
+		initialize = function(des_obj, model_formula = NULL, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Unconditional: ensure_matching_structure_computed() is a no-op by default
@@ -405,14 +398,8 @@ CountKKHurdlePoissonIVWCSource = list(
 			# (fix_design_hierarchy.md, "Class-Identity Dispatch Replacement").
 			des_obj$.__enclos_env__$private$ensure_matching_structure_computed()
 			private$m = des_obj$.__enclos_env__$private$m
-			private$use_rcpp = use_rcpp
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
-			}
-			if (should_run_asserts() && !private$use_rcpp) {
-				if (!check_package_installed("glmmTMB")){
-					stop("Package 'glmmTMB' is required for ", class(self)[1], " when use_rcpp = FALSE. Please install it.")
-				}
 			}
 		},
 		#' @description Compute the IVWC hurdle-Poisson treatment-effect estimate by
@@ -488,7 +475,6 @@ CountKKHurdlePoissonIVWCSource = list(
 		# the KKPassThrough component supplies the real function directly.
 	),
 	private = list(
-		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
 		# Wald-only IVWC combination; the KKPassThrough contract requires the
 		# host to declare this (the old ladder inherited it from InferenceAsymp).
@@ -638,9 +624,8 @@ CountKKHurdlePoissonIVWCSource = list(
 			}
 			# No weighted variant of the Rcpp matched-pair hurdle-GLMM optimizer
 			# exists, so a caller-supplied weights vector always routes through
-			# glmmTMB (which natively accepts prior weights), skipping the
-			# unweighted Rcpp-then-glmmTMB-fallback path entirely.
-			if (private$use_rcpp && is.null(weights)) {
+			# glmmTMB (which natively accepts prior weights).
+			if (is.null(weights)) {
 				res = private$fit_hurdle_for_matched_pairs_rcpp(
 					X_fit = X_fit,
 					y_fit = private$y[matched_idx],
@@ -926,8 +911,6 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#'   and \code{\link[EDI:InferenceParamBootstrap]{InferenceParamBootstrap}}
 		#'   for related likelihood and bootstrap methods.
 		#' @param des_obj A completed \code{Design} object with count responses.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use our internal Rcpp
-		#'   implementations where available. If \code{FALSE}, use \pkg{glmmTMB}.
 		#' @param model_formula   Optional formula for covariate adjustment.
 		#' @param optimization_alg Optimizer for the native combined-likelihood fit:
 		#'   \code{"lbfgs"} (L-BFGS with a strong-Wolfe line search; the default via
@@ -937,9 +920,8 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
-				assertFlag(use_rcpp)
 				# Same KK-design guard as InferenceCountKKCondPoisson /
 				# init_kk_passthrough(): this class was registry-marked inapplicable
 				# to non-KK designs yet constructed fine on them (surfaced by
@@ -948,14 +930,8 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
-			private$use_rcpp = use_rcpp
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
-			}
-			if (should_run_asserts() && !private$use_rcpp) {
-				if (!check_package_installed("glmmTMB")){
-					stop("Package 'glmmTMB' is required for ", class(self)[1], " when use_rcpp = FALSE. Please install it.")
-				}
 			}
 			if (private$has_match_structure) {
 				# Unconditional: ensure_matching_structure_computed() is a no-op by
@@ -1014,7 +990,6 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_two_sided_pval_private,
 		compute_gradient_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_gradient_two_sided_pval_private,
 		cached_mod = NULL,
-		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
 		# Lesson 5 (see SurvivalKKRankRegrIVWCSource): this class never
 		# defined get_standard_error itself -- the old ladder's
@@ -1788,8 +1763,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #' reservoir rows; the hurdle part does not enter the reported estimand):
 #' \eqn{r_i} is a positive matched count's posterior-mean truncated-Poisson
 #' score, a reservoir unit's Poisson residual, and 0 for a matched zero.
-#' The null fit is computed in C++ (the package's own kernels, never
-#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' The null fit is computed in C++ (the package's own kernels) and polished to a stationary point; when it is not
 #' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 #' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 #' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is

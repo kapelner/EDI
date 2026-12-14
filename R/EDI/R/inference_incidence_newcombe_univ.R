@@ -21,9 +21,10 @@
 #' iterative score-test inversion, unlike the Miettinen-Nurminen method in
 #' \code{\link[EDI:InferenceIncidMiettinenNurminenRiskDiff]{InferenceIncidMiettinenNurminenRiskDiff}}).
 #' The two-sided p-value has no closed form here: it is obtained by
-#' numerically inverting the confidence interval (root-finding via
-#' \code{stats::uniroot}) to find the significance level at which \code{delta}
-#' falls exactly on the interval boundary.
+#' numerically inverting the confidence interval (native bracketed
+#' root-finding on \eqn{\log\alpha}, \code{newcombe_independent_pval_cpp}) to
+#' find the significance level at which \code{delta} falls exactly on the
+#' interval boundary.
 #'
 #' @references Newcombe, R. G. (1998). "Interval Estimation for the Difference
 #'   Between Independent Proportions: Comparison of Eleven Methods."

@@ -22,7 +22,6 @@ test_that("auxiliary formulas control zero-inflated and hurdle count submodels",
 		des,
 		model_formula = ~ x1,
 		model_formula_zero = ~ 1,
-		use_rcpp = TRUE,
 		verbose = FALSE,
 		optimization_alg = "lbfgs"
 	)
@@ -34,7 +33,6 @@ test_that("auxiliary formulas control zero-inflated and hurdle count submodels",
 		des,
 		model_formula = ~ x1,
 		model_formula_zero = ~ x1 + x2,
-		use_rcpp = TRUE,
 		verbose = FALSE,
 		optimization_alg = "lbfgs"
 	)
@@ -47,7 +45,6 @@ test_that("auxiliary formulas control zero-inflated and hurdle count submodels",
 		des,
 		model_formula = ~ x1,
 		model_formula_hurdle = ~ 1,
-		use_rcpp = TRUE,
 		verbose = FALSE,
 		optimization_alg = "lbfgs"
 	)
@@ -59,7 +56,6 @@ test_that("auxiliary formulas control zero-inflated and hurdle count submodels",
 		des,
 		model_formula = ~ x1,
 		model_formula_hurdle = ~ x1 + x2,
-		use_rcpp = TRUE,
 		verbose = FALSE,
 		optimization_alg = "lbfgs"
 	)

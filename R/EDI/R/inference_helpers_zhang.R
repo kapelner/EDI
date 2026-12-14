@@ -642,9 +642,10 @@ zhang_compute_ci_bounds_parallel = function(inf_obj, inside, lo_bound, hi_bound,
 # "max_pval" (v1.0.6-TODO-157: before, the rejected maximiser was returned and both
 # bisections collapsed onto it, giving a "CI" of width ~1e-6).
 # The fallback searches run in zhang_ci_inside_point_search_cpp(): the same combined
-# p-value as `p_fn` (the scalar exact kernels, combined by `combination_method`) and
-# the same Brent local maximiser stats::optimize() used, so the point, and the CI
-# found from it, is unchanged. The combined p-value is a product of two discrete,
+# p-value as `p_fn` (the scalar exact kernels, combined by `combination_method` with
+# EDI's own pchisq/qnorm/pnorm) and the same Brent local maximiser stats::optimize()
+# used, so the point, and the CI found from it, is unchanged up to the last-bit
+# differences of those distribution functions (owner decision 2026-12-14). The combined p-value is a product of two discrete,
 # non-smooth exact p-values whose modes sit near the reservoir and matched-pair
 # estimates, so the local maximiser can stop at a local maximum; the grid (2001
 # points, one unit beyond the search range) and the local searches around its five

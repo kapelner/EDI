@@ -2130,7 +2130,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
     updated to match. NEWS under "Changes that alter results". Remaining: rerun the
     Phase 0 bench spec for `beta-regression-mle#43925959437.1` (CI).
   - Owner decision pending: [DECISION-v1.0.7-TODO-55](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-55) (drop `start` as built, or a complete start; `b` without `(phi)`?).
-  - Owner decision pending: [DECISION-v1.0.6-TODO-197](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-197) (related: delete or fix the unused ZOIB wrapper `.fit_zero_one_inflated_beta` in `helper_zoib.R`?).
+  - Decided 2026-12-14 (owner): delete the unused ZOIB wrapper (done in a0609284); see [DECISION-v1.0.6-TODO-197](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-197).
 
 <a id="todo-56"></a>
 <!-- pre-split-id: 1.0.6/198; 2026-11-25 -->

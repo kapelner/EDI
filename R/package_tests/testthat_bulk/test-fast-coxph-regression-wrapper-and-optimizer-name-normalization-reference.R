@@ -3,7 +3,7 @@ library(EDI)
 
 # fast_coxph_regression() (R wrapper over the C++ Cox kernel, Breslow ties): coefficients, covariance and
 # negative partial log-likelihood against survival::coxph(ties = "breslow"), estimate_only dropping the vcov,
-# both optimizers, rejection of the IRLS option, and the glmnet (lambda = 0) fallback. Also
+# both optimizers, rejection of the IRLS option (its glmnet engine was removed by DECISION-v1.1.0-TODO-321). Also
 # .normalize_optimizer_algorithm(): defaults, IRLS permission, partial matching and the error text.
 
 skip_if_not_installed("survival")
@@ -38,12 +38,9 @@ test_that("estimate_only drops the covariance; both optimizers agree with each o
 	expect_error(fast_coxph_regression(f$X, f$t, f$dead, optimization_alg = "irls"), "should be one of")
 })
 
-test_that("the glmnet fallback (use_rcpp = FALSE) returns the same coefficients", {
-	skip_if_not_installed("glmnet")
+test_that("use_rcpp is no longer an argument (the glmnet engine was removed)", {
 	f <- fx()
-	ref <- unname(coef(survival::coxph(survival::Surv(f$t, f$dead) ~ f$X, ties = "breslow")))
-	r <- fast_coxph_regression(f$X, f$t, f$dead, use_rcpp = FALSE)
-	expect_equal(as.numeric(r$b), ref, tolerance = 5e-3)
+	expect_error(fast_coxph_regression(f$X, f$t, f$dead, use_rcpp = FALSE), "unused argument")
 })
 
 test_that(".normalize_optimizer_algorithm applies defaults, the IRLS permission, partial matching and errors", {

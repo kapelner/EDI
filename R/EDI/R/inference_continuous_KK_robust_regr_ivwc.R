@@ -1,7 +1,7 @@
 #' Robust-Regression IVWC Compound Inference for KK Designs
 #'
 #' Fits a variance-weighted compound estimator for KK matching-on-the-fly designs
-#' with continuous responses using robust linear regression (`MASS::rlm`) for the
+#' with continuous responses using robust linear regression (an internal Rcpp IRLS kernel) for the
 #' matched-pair and reservoir components separately.
 #'
 #' @details
@@ -16,11 +16,10 @@
 #' but with robust rather than OLS component fits. A component missing enough
 #' data (e.g. no matched pairs) is dropped from the combination.
 #'
-#' \strong{Robust fitting.} Uses \code{MASS::rlm} (or an internal Rcpp IRLS
-#' kernel when \code{use_rcpp = TRUE}, the default) with \code{method = "M"} or
-#' \code{"MM"}; \code{"MM"} (the default) is the MM-estimator, with a
-#' high-breakdown S-estimator start and scale (\code{MASS::lqs} in the MASS path,
-#' an internal fast-S search in the Rcpp kernel), while \code{"M"} can optionally warm-start from OLS
+#' \strong{Robust fitting.} Uses an internal Rcpp IRLS kernel with
+#' \code{method = "M"} or \code{"MM"}; \code{"MM"} (the default) is the
+#' MM-estimator, with a high-breakdown S-estimator start and scale (an internal
+#' fast-S search), while \code{"M"} can optionally warm-start from OLS
 #' (\code{start_with_ols = TRUE}). \code{likelihood_tier = "quasi"}: the
 #' M/MM objective is not a normalized likelihood, so only Wald-type asymptotic
 #' inference is available (no score/gradient/likelihood-ratio testing types).
@@ -64,30 +63,25 @@ ContinKKRobustRegrIVWCSource = list(
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
-		#' @param method  		Robust-regression fitting method for `MASS::rlm`; one of `"M"` or `"MM"`.
+		#' @param method  		Robust-regression fitting method; one of `"M"` or `"MM"`.
 		#' @param maxit  		Maximum number of robust-regression iterations. If `NULL`, 100
 		#'   (a safety cap: fits stop as soon as the `acc` convergence test passes).
-		#' @param acc  			Convergence tolerance for `MASS::rlm`. If `NULL`, a
+		#' @param acc  			Convergence tolerance (relative residual change). If `NULL`, a
 		#'   data-adaptive default is chosen at fit time.
 		#' @param start_with_ols  Whether to compute an OLS warm start for the robust fit.
 		#'   For `M` it is the start; `MM` uses its own high-breakdown S-estimator
-		#'   start (`MASS::lqs` in the MASS path, an internal fast-S search in the Rcpp
-		#'   kernel, where the OLS fit is one more candidate start). Default `TRUE`.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
-		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}. Both
-		#'   compute the same `M` and `MM` estimators; for `MM` they draw the S-estimator's
-		#'   random starts differently, so they agree up to that search, not to rounding.
+		#'   start (an internal fast-S search, where the OLS fit is one more candidate
+		#'   start). Default `TRUE`.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertChoice(method, c("M", "MM"))
 				if (!is.null(maxit)) assertCount(maxit, positive = TRUE)
 				if (!is.null(acc)) assertNumeric(acc, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertFlag(start_with_ols)
-				assertFlag(use_rcpp)
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration super$initialize()
@@ -103,10 +97,9 @@ ContinKKRobustRegrIVWCSource = list(
 			private$rlm_maxit = maxit
 			private$rlm_acc = acc
 			private$rlm_start_with_ols = start_with_ols
-			private$use_rcpp = use_rcpp
 		},
 		#' @description Point estimate of the treatment effect combining a matched-pair robust
-		#'   regression (\code{MASS::rlm} on within-pair differences) and a reservoir robust
+		#'   regression (on within-pair differences) and a reservoir robust
 		#'   regression (treatment vs. control), combined by inverse-variance weighting: the two
 		#'   component estimates \eqn{\hat\beta_{T,\text{matched}}} and
 		#'   \eqn{\hat\beta_{T,\text{reservoir}}} (each with its own estimated variance) are
@@ -142,7 +135,6 @@ ContinKKRobustRegrIVWCSource = list(
 		rlm_maxit = NULL,
 		rlm_acc = NULL,
 		rlm_start_with_ols = TRUE,
-		use_rcpp = TRUE,
 		# The reduce_design_matrix_once() column selections are keyed on ncol(X)
 		# and are deliberately computed once per worker, so they must survive the
 		# per-draw cache reset in the reused-worker randomization path.
@@ -153,17 +145,16 @@ ContinKKRobustRegrIVWCSource = list(
 			preserve = if (is.null(permutations$m_mat)) private$reused_worker_preserved_cache_keys() else character()
 			private$compute_fast_randomization_distr_via_reused_worker(y, permutations, delta, transform_responses, preserve_cache_keys = preserve, zero_one_logit_clamp = zero_one_logit_clamp)
 		},
-		rlm_force_M = FALSE,
-				
+
 		# reduce_design_matrix_once() is inherited from InferenceMixinKKPassThroughCompound.
 		resolve_rlm_control = function(X){
 			# The iteration cap is only a safeguard: converged fits stop at `acc`
 			# (MASS::rlm's relative residual-change test, which the Rcpp kernel
-			# uses too for method = "M"). The old p-dependent caps of 10/15/20
+			# uses for method = "M"). The old p-dependent caps of 10/15/20
 			# (start_with_ols) were below rlm's own default of 20, and M-estimation
 			# with the MAD scale re-estimated every iteration needed up to 26
-			# iterations on a 20-subject reservoir with outliers, so rlm stopped
-			# unconverged and the fit came back NA (v1.0.6-TODO-15).
+			# iterations on a 20-subject reservoir with outliers, so the fit stopped
+			# unconverged and came back NA (v1.0.6-TODO-15).
 			maxit = private$rlm_maxit
 			if (is.null(maxit)) maxit = 100L
 			acc = private$rlm_acc
@@ -171,11 +162,6 @@ ContinKKRobustRegrIVWCSource = list(
 				acc = if (isTRUE(private$rlm_start_with_ols)) 1e-4 else 1e-3
 			}
 			list(maxit = as.integer(maxit), acc = as.numeric(acc))
-		},
-		is_rlm_nonconvergence_warning = function(w){
-			msg = conditionMessage(w)
-			grepl("'rlm' failed to converge", msg, fixed = TRUE) ||
-				grepl("alternation limit reached", msg, fixed = TRUE)
 		},
 		shared = function(estimate_only = FALSE){
 			if (kk_ivwc_cache_is_current(private, estimate_only)) return(invisible(NULL))
@@ -194,124 +180,38 @@ ContinKKRobustRegrIVWCSource = list(
 			# mean the fit is not estimable, never beta = 0.
 			if (any(!is.finite(y)) || any(!is.finite(X))) return(NULL)
 			ctrl = private$resolve_rlm_control(X)
-			if (private$use_rcpp) {
-				method_to_try = if (estimate_only || isTRUE(private$rlm_force_M)) "M" else private$rlm_method
-				start_coef = NULL
-				# For "MM" the kernel's S search takes this OLS start as one more candidate.
-				if (isTRUE(private$rlm_start_with_ols)) {
-					start_coef = tryCatch(as.numeric(stats::coef(stats::lm.fit(x = X, y = y))), error = function(e) NULL)
-					if (!is.null(start_coef) && (length(start_coef) != ncol(X) || any(!is.finite(start_coef)))) {
-						start_coef = NULL
-					}
-				}
-				fit = tryCatch(
-					fast_robust_regression_cpp(
-						X = X,
-						y = y,
-						warm_start_beta = start_coef,
-						smart_cold_start = is.null(start_coef),
-						method = method_to_try,
-						j = j_treat,
-						maxit = ctrl$maxit,
-						tol = ctrl$acc,
-						estimate_only = estimate_only
-					),
-					error = function(e) NULL
-				)
-				if (is.null(fit)) return(NULL)
-				# Same rule as the MASS::rlm path below: a fit that has not converged
-				# within maxit is nonestimable (v1.0.6-TODO-15).
-				if (!isTRUE(fit$converged)) return(NULL)
-				coef_vec = as.numeric(fit$coefficients)
-				if (length(coef_vec) < j_treat || !is.finite(coef_vec[j_treat])) return(NULL)
-				beta = coef_vec[j_treat]
-				if (estimate_only) return(list(beta = beta, ssq = NA_real_))
-				se = if (is.finite(fit$ssq_b_j) && fit$ssq_b_j > 0) sqrt(fit$ssq_b_j) else NA_real_
-				if (!is.finite(se)) return(NULL)
-				return(list(beta = beta, ssq = se^2))
-			}
-			run_rlm = function(method, init = NULL){
-				nonconverged = FALSE
-				tryCatch({
-					mod = withCallingHandlers({
-						if (identical(method, "M")) {
-							args = list(
-								x = X,
-								y = y,
-								method = "M",
-								psi = MASS::psi.huber,
-								maxit = ctrl$maxit,
-								acc = ctrl$acc
-							)
-							if (!is.null(init)) args$init = init
-							do.call(MASS::rlm, args)
-						} else {
-							do.call(MASS::rlm, list(
-								x = X,
-								y = y,
-								method = method,
-								maxit = ctrl$maxit,
-								acc = ctrl$acc
-							))
-						}
-					}, warning = function(w){
-						if (private$is_rlm_nonconvergence_warning(w)) {
-							nonconverged <<- TRUE
-							invokeRestart("muffleWarning")
-						}
-					})
-					list(mod = mod, nonconverged = nonconverged)
-				}, error = function(e) e)
-			}
-			# When only the point estimate is needed, skip the expensive MM/LQS phase.
-			method_to_try = if (estimate_only || isTRUE(private$rlm_force_M)) "M" else private$rlm_method
+			method_to_try = if (estimate_only) "M" else private$rlm_method
 			start_coef = NULL
+			# For "MM" the kernel's S search takes this OLS start as one more candidate.
 			if (isTRUE(private$rlm_start_with_ols)) {
 				start_coef = tryCatch(as.numeric(stats::coef(stats::lm.fit(x = X, y = y))), error = function(e) NULL)
 				if (!is.null(start_coef) && (length(start_coef) != ncol(X) || any(!is.finite(start_coef)))) {
 					start_coef = NULL
 				}
-				if (!is.null(start_coef)) start_coef = list(coef = unname(start_coef))
 			}
-			if (identical(method_to_try, "M") && is.null(start_coef)) {
-				start_coef = rep(0, ncol(X))
-			}
-			rlm_attempt = run_rlm(method_to_try, init = start_coef)
-			if (!estimate_only && identical(method_to_try, "MM") &&
-					(inherits(rlm_attempt, "error") || isTRUE(rlm_attempt$nonconverged))){
-				msg = if (inherits(rlm_attempt, "error") && length(rlm_attempt$message) > 0L) rlm_attempt$message else ""
-				if (isTRUE(rlm_attempt$nonconverged) || grepl("'lqs' failed", msg, fixed = TRUE) || grepl("singular", msg, ignore.case = TRUE)) {
-					private$rlm_force_M = TRUE
-					rlm_attempt = run_rlm("M", init = start_coef)
-				}
-			}
-			if (inherits(rlm_attempt, "error") || isTRUE(rlm_attempt$nonconverged)) return(NULL)
-			mod = rlm_attempt$mod
-			if (is.null(mod)) return(NULL)
-			coef_table = tryCatch(summary(mod)$coefficients, error = function(e) NULL)
-			if (!estimate_only && (is.null(coef_table) || nrow(coef_table) < j_treat) && identical(method_to_try, "MM")){
-				private$rlm_force_M = TRUE
-				rlm_attempt = run_rlm("M", init = start_coef)
-				if (inherits(rlm_attempt, "error") || isTRUE(rlm_attempt$nonconverged)) return(NULL)
-				mod = rlm_attempt$mod
-				if (is.null(mod)) return(NULL)
-				coef_table = tryCatch(summary(mod)$coefficients, error = function(e) NULL)
-			}
-			if (is.null(coef_table) || nrow(coef_table) < j_treat) return(NULL)
-			beta = as.numeric(coef_table[j_treat, "Value"])
-			se   = as.numeric(coef_table[j_treat, "Std. Error"])
-			if (!estimate_only && (!is.finite(beta) || !is.finite(se) || se <= 0) && identical(method_to_try, "MM")){
-				private$rlm_force_M = TRUE
-				rlm_attempt = run_rlm("M", init = start_coef)
-				if (inherits(rlm_attempt, "error") || isTRUE(rlm_attempt$nonconverged)) return(NULL)
-				mod = rlm_attempt$mod
-				if (is.null(mod)) return(NULL)
-				coef_table = tryCatch(summary(mod)$coefficients, error = function(e) NULL)
-				if (is.null(coef_table) || nrow(coef_table) < j_treat) return(NULL)
-				beta = as.numeric(coef_table[j_treat, "Value"])
-				se   = as.numeric(coef_table[j_treat, "Std. Error"])
-			}
-			if (!is.finite(beta) || !is.finite(se) || se <= 0) return(NULL)
+			fit = tryCatch(
+				fast_robust_regression_cpp(
+					X = X,
+					y = y,
+					warm_start_beta = start_coef,
+					smart_cold_start = is.null(start_coef),
+					method = method_to_try,
+					j = j_treat,
+					maxit = ctrl$maxit,
+					tol = ctrl$acc,
+					estimate_only = estimate_only
+				),
+				error = function(e) NULL
+			)
+			if (is.null(fit)) return(NULL)
+			# A fit that has not converged within maxit is nonestimable (v1.0.6-TODO-15).
+			if (!isTRUE(fit$converged)) return(NULL)
+			coef_vec = as.numeric(fit$coefficients)
+			if (length(coef_vec) < j_treat || !is.finite(coef_vec[j_treat])) return(NULL)
+			beta = coef_vec[j_treat]
+			if (estimate_only) return(list(beta = beta, ssq = NA_real_))
+			se = if (is.finite(fit$ssq_b_j) && fit$ssq_b_j > 0) sqrt(fit$ssq_b_j) else NA_real_
+			if (!is.finite(se)) return(NULL)
 			list(beta = beta, ssq = se^2)
 		},
 		robust_for_matched_pairs = function(estimate_only = FALSE){

@@ -11,8 +11,10 @@
 // These functions mirror what ranger's R wrapper (rangerCpp.cpp + ranger() /
 // predict.ranger.forest()) passes to the C++ core for missRanger's calls:
 // importance "none", splitrule variance (regression) / gini (classification),
-// respect.unordered.factors = "ignore", no split-select weights, no inbag,
-// no regularization, oob.error = TRUE on training. Given the same data, seed
+// respect.unordered.factors = "ignore", no case or class weights, no
+// split-select weights, no inbag, no regularization, save.memory = FALSE,
+// oob.error = TRUE on training. Features must not contain NaN (missRanger
+// only ever trains and predicts on completed features). Given the same data, seed
 // and settings, the results are bit-identical to the ranger R package.
 //
 // Thread-count invariance: ranger seeds tree i with (i + 1) * seed and draws
@@ -32,8 +34,9 @@
 
 namespace edi_ranger {
 
-// A grown forest, in the same layout as ranger's R `forest` object
-// (child.nodeIDs, split.varIDs, split.values, is.ordered, class.values).
+// A grown forest, in the layout of ranger's R `forest` object (child.nodeIDs,
+// split.varIDs, split.values, class.values; every variable is ordered, so
+// is.ordered is not stored).
 struct ForestModel {
 	int treetype = 3;                 // 1 = classification, 3 = regression (ranger's codes)
 	std::size_t num_trees = 0;
@@ -41,7 +44,6 @@ struct ForestModel {
 	std::vector<std::vector<std::vector<std::size_t>>> child_nodeIDs;
 	std::vector<std::vector<std::size_t>> split_varIDs;
 	std::vector<std::vector<double>> split_values;
-	std::vector<bool> is_ordered;
 	std::vector<double> class_values; // classification only
 };
 
@@ -54,7 +56,6 @@ struct TrainSettings {
 	unsigned int max_depth = 0;       // 0 = unlimited
 	bool replace = true;
 	double sample_fraction = 1.0;
-	bool save_memory = false;
 	unsigned int num_threads = 1;
 	std::uint32_t seed = 1;           // must be nonzero
 };

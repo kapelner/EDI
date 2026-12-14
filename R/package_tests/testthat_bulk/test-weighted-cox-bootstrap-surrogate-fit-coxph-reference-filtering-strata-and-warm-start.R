@@ -25,7 +25,7 @@ test_that("plain fit equals weighted coxph and returns the fit object", {
 	# v1.1.0-TODO-320: every fit runs on the native kernels and returns a plain list with the
 	# coxph fields the callers read (coefficients, var, naive.var, loglik).
 	expect_true(is.list(r$fit))
-	expect_equal(r$fit$naive.var, m$naive.var, tolerance = 1e-6, ignore_attr = TRUE)  # coxph: naive.var = model-based
+	expect_equal(unname(r$fit$naive.var), unname(m$naive.var), tolerance = 1e-6)  # coxph: naive.var = model-based
 	expect_true(is.list(f(time, dead, X, wt, strata = rep(1:3, length.out = n))$fit))
 })
 
@@ -48,7 +48,7 @@ test_that("non-positive weights and NA strata/cluster rows are removed before fi
 	m2 <- survival::coxph(survival::Surv(time, dead) ~ treatment + x1 + cluster(cl), data = d2, weights = wt)
 	expect_equal(rc$beta_hat, unname(coef(m2)["treatment"]), tolerance = 1e-7)
 	expect_true(!is.null(rc$fit$naive.var))                 # cluster() switches on the robust variance
-	expect_equal(rc$fit$var, m2$var, tolerance = 1e-6, ignore_attr = TRUE)
+	expect_equal(unname(rc$fit$var), unname(m2$var), tolerance = 1e-6)
 })
 
 test_that("cluster fit keeps the same point estimate as the unclustered fit but adds a robust variance", {

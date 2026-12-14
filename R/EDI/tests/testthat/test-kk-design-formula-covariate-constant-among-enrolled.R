@@ -49,7 +49,7 @@ test_that("KK designs assign when a formula-named numeric or character column st
 })
 
 test_that("DesignFixedOptimalBlocks resolves covariates when a formula-named column is constant", {
-	required = c("ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
+	required = c("ompr", "ompr.roi", "ROI.plugin.glpk")
 	skip_if_not(all(vapply(required, requireNamespace, logical(1), quietly = TRUE)))
 	skip_on_os("windows")
 	X = data.frame(x1 = c(-3, -2.9, -2.8, -2.7, 2.7, 2.8, 2.9, 3), g = factor(rep("a", 8), levels = c("a", "b")))

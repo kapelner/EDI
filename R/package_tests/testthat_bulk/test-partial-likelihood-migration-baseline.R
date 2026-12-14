@@ -320,8 +320,7 @@ test_that("Cox partial-likelihood components expose extracted helper contracts",
 		c(
 			"cox_partial_likelihood_strata_info",
 			"cox_partial_likelihood_reduce_covariates",
-			"cox_partial_likelihood_informative_rows",
-			"cox_partial_likelihood_fit_with_formula"
+			"cox_partial_likelihood_informative_rows"
 		)
 	)
 })

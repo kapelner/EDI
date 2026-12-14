@@ -5,8 +5,8 @@ library(survival)
 # InferenceSurvivalCoxPHRegr's get_likelihood_test_spec() closures (score,
 # observed information, neg-log-likelihood, constrained null fit) against
 # survival::coxph, simulate_under_lik_null()'s guard/shape, the weighted
-# bootstrap estimate (incl. the extreme-coefficient guard) and the use_rcpp
-# capability toggles. Continuous survival times, so there are no ties and
+# bootstrap estimate (incl. the extreme-coefficient guard) and the capability
+# flags. Continuous survival times, so there are no ties and
 # Breslow / Efron partial likelihoods coincide.
 
 cox_fx <- function(seed = 3L, n = 60L) {
@@ -68,16 +68,12 @@ test_that("simulate_under_lik_null returns NULL for a non-finite null fit and ot
 	expect_gte(sim$neg_loglik(n1) - sim$neg_loglik(sim$full_fit), -1e-8)
 })
 
-test_that("capability flags follow use_rcpp; Bartlett approximation is always off", {
+test_that("likelihood capabilities are on; Bartlett approximation is always off", {
 	f <- cox_fx()
 	expect_true(f$p$supports_likelihood_tests())
 	expect_true(f$p$supports_lik_ratio_param_bootstrap())
 	expect_false(f$p$supports_bartlett_likelihood_ratio_approx())
 	expect_true(f$p$supports_interval_or_left_censored_data())
-	f$p$use_rcpp <- FALSE
-	expect_false(f$p$supports_likelihood_tests())
-	expect_false(f$p$supports_lik_ratio_param_bootstrap())
-	expect_false(f$p$supports_bartlett_likelihood_ratio_approx())
 })
 
 test_that("coefficient extremeness uses the instance threshold and rejects non-finite values", {
@@ -120,7 +116,6 @@ test_that("a non-converged C++ Cox fit is retried on the C++ kernel, then nonest
 		.package = "EDI"
 	)
 	f <- cox_fx(seed = 5L)
-	expect_true(f$p$use_rcpp)
 	expect_warning(est <- f$inf$compute_estimate(), class = "edi_estimate_unavailable_warning")
 	expect_identical(calls, 2L)
 	expect_true(is.na(est))

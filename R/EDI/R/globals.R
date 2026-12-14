@@ -387,6 +387,23 @@ kk_ivwc_row_weights = function(w_info, n) {
 # callers read from the old coxph object: coefficients, var (robust when
 # `cluster` is given, else model-based), naive.var (model-based), loglik,
 # converged and iter.
+# Indices of the columns of a Cox design the partial likelihood can estimate
+# (v1.1.0-TODO-320): columns centred (within strata when given) and kept by a
+# pivoted QR in their original order, so a column linearly dependent on earlier
+# ones is dropped. NULL when the treatment column itself is not estimable.
+cox_surrogate_estimable_columns = function(X, strata = NULL, treatment_col = 1L, tol = 1e-7) {
+  if (ncol(X) == 0L || is.na(treatment_col)) return(NULL)
+  Xc = if (is.null(strata)) {
+    sweep(X, 2L, colMeans(X))
+  } else {
+    X - apply(X, 2L, function(col) stats::ave(col, strata))
+  }
+  qr_x = qr(Xc, tol = tol)
+  keep = sort(qr_x$pivot[seq_len(qr_x$rank)])
+  if (!(treatment_col %in% keep)) return(NULL)
+  keep
+}
+
 # Model-based Cox vcov from the kernel's information matrix (the kernel's vcov is
 # the robust one when it is given `cluster`); NULL when it is not invertible.
 cox_naive_var = function(info, nms) {
@@ -421,8 +438,16 @@ weighted_cox_bootstrap_surrogate_fit = function(time, dead, X, row_weights, stra
   w_fit = row_weights[ok]
   strata_fit = if (is.null(strata)) NULL else as.integer(factor(strata[ok]))
   cluster_fit = if (is.null(cluster)) NULL else as.integer(factor(cluster[ok]))
+  # Aliased columns (linearly dependent on earlier columns after the within-stratum
+  # centering the partial likelihood implies, e.g. a covariate constant within
+  # every stratum) are dropped before the fit and reported as NA, as
+  # survival::coxph() reports them; an aliased treatment column fails the draw.
+  all_names = colnames(X_fit)
+  keep = cox_surrogate_estimable_columns(X_fit, strata_fit, treatment_col = match("treatment", all_names))
+  if (is.null(keep)) return(NULL)
+  X_fit = X_fit[, keep, drop = FALSE]
   warm_start_beta = as.numeric(warm_start_beta)
-  cox_init = if (length(warm_start_beta) == ncol(X_fit) && all(is.finite(warm_start_beta))) warm_start_beta else NULL
+  cox_init = if (length(warm_start_beta) == length(all_names) && all(is.finite(warm_start_beta[keep]))) warm_start_beta[keep] else NULL
   # Newton-Raphson with step halving, stopped when the partial log-likelihood
   # changes by less than 1e-10 (survival::coxph.control()'s default is a
   # 1e-9 relative change).
@@ -451,16 +476,22 @@ weighted_cox_bootstrap_surrogate_fit = function(time, dead, X, row_weights, stra
   res = fit_native(cox_init)
   if (is.null(res) && !is.null(cox_init)) res = fit_native(NULL)
   if (is.null(res)) return(NULL)
-  coef_vec = stats::setNames(as.numeric(res$coefficients), colnames(X_fit))
-  V = res$vcov
-  if (!is.null(V)) V = matrix(as.numeric(V), ncol(X_fit), ncol(X_fit), dimnames = list(colnames(X_fit), colnames(X_fit)))
+  coef_vec = stats::setNames(rep(NA_real_, length(all_names)), all_names)
+  coef_vec[keep] = as.numeric(res$coefficients)
+  pad = function(M) {
+    if (is.null(M)) return(NULL)
+    out = matrix(NA_real_, length(all_names), length(all_names), dimnames = list(all_names, all_names))
+    out[keep, keep] = matrix(as.numeric(M), length(keep), length(keep))
+    out
+  }
+  V = pad(res$vcov)
   list(
     beta_hat = as.numeric(coef_vec[["treatment"]]),
     coefficients = coef_vec,
     fit = list(
       coefficients = coef_vec,
       var = V,
-      naive.var = if (is.null(cluster_fit)) V else cox_naive_var(res$fisher_information, colnames(X_fit)),
+      naive.var = if (is.null(cluster_fit)) V else pad(cox_naive_var(res$fisher_information, colnames(X_fit))),
       loglik = -as.numeric(res$neg_ll),
       converged = TRUE,
       iter = as.integer(res$num_iter)

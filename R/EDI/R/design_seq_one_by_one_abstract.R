@@ -34,7 +34,7 @@
 #' the subjects enrolled so far before each assignment, once there are more subjects than
 #' covariates plus two; only subjects \code{1..t} are used at arrival \code{t}. With
 #' \code{sequential_imputation = "incremental"} (the default) the design keeps the forests of
-#' its last full random-forest imputation (\code{missRanger}), imputes each newly arrived
+#' its last full random-forest imputation (the \pkg{missRanger} algorithm, run natively), imputes each newly arrived
 #' subject from them, keeps earlier subjects' imputed values, and refits in full once \code{t}
 #' has grown by \code{imputation_refit_proportion} (default 0.25) since the last fit, or when the
 #' columns or factor levels change. \code{sequential_imputation = "full"} re-imputes all

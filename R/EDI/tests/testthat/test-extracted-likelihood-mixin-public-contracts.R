@@ -173,7 +173,7 @@ test_that("StandardModelCache likelihood tests report an unavailable specificati
 
 test_that("StandardModelCache likelihood tests refuse, with a classed error, when the class does not support likelihood tests at all", {
 	# A testing_type the instance never advertises (supports_likelihood_tests() hard-FALSE, e.g.
-	# InferenceSurvivalCoxPHRegr with use_rcpp = FALSE). This used to be a hard stop; since
+	# InferenceSurvivalCoxPHRegr on interval-censored data). This used to be a hard stop; since
 	# v1.0.7-TODO-221 the public score / lik_ratio / gradient methods refuse it up front with NA
 	# and an edi_unsupported_procedure warning; since the owner ruling of 2026-12-03 the refusal is an
 	# edi_unsupported_procedure_error (a testing type the class never offers is a programming mistake).

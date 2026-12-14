@@ -612,6 +612,84 @@ CoxFitResult cox_fit(
     return fit;
 }
 
+// Case-weighted fits only (v1.1.0-TODO-320): full Newton steps from cox_fit()'s
+// solution until the score norm is below `gtol`. cox_newton_raphson stops on a
+// change of the partial log-likelihood below `tol`, which can leave the
+// coefficients ~1e-8 from the optimum; the weighted Bayesian-bootstrap refits
+// are held to survival::coxph()'s optimum, so they get these extra steps. A
+// step is kept only when it lowers the score norm without raising the negative
+// log-likelihood beyond rounding. An aliased column (e.g. a covariate constant
+// within every stratum, where survival::coxph() reports NA) marks the fit not
+// converged: it is detected on the information at beta = 0, which is singular
+// relative to its scale only under aliasing (a coefficient diverging under a
+// monotone likelihood also shrinks the information at the solution, and
+// survival::coxph() still returns that fit, so the check is not made there).
+// Updates beta, neg_ll, hess_mat, vcov and gradient_norm.
+void cox_weighted_newton_polish(const std::vector<CoxData>& strata_data, CoxFitResult& fit,
+                                const FixedParamSpec& fixed_spec, bool estimate_only, double gtol = 1e-10) {
+    if (strata_data.empty() || fit.beta.empty() ||
+        !std::all_of(fit.beta.begin(), fit.beta.end(), [](double b) { return std::isfinite(b); })) return;
+    const int p = (int)fit.beta.size();
+    std::vector<CoxWorkspace> workspaces = make_cox_workspaces(strata_data);
+    auto eval = [&](const std::vector<double>& beta, Eigen::VectorXd& g, Eigen::MatrixXd& h) {
+        g.setZero(p); h.setZero(p, p);
+        double nll = 0.0;
+        for (std::size_t s = 0; s < strata_data.size(); ++s) {
+            CoxWorkspace& ws = workspaces[s];
+            nll += compute_cox_ll_grad_hess_fast(strata_data[s], beta, ws.grad, ws.hess, false, ws);
+            g.noalias() += ws.grad;
+            h.noalias() += ws.hess;
+        }
+        for (int i = 0; i < (int)fixed_spec.fixed_idx.size(); ++i) g[fixed_spec.fixed_idx[i]] = 0.0;
+        return nll;
+    };
+    std::vector<double> beta = fit.beta, cand(p);
+    Eigen::VectorXd g(p), g_c(p);
+    Eigen::MatrixXd h(p, p), h_c(p, p);
+    {
+        eval(std::vector<double>(p, 0.0), g, h);
+        const Eigen::MatrixXd H0 = subset_matrix(h, fixed_spec.free_idx, fixed_spec.free_idx);
+        if (H0.size() > 0) {
+            Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es0(0.5 * (H0 + H0.transpose()), Eigen::EigenvaluesOnly);
+            if (es0.info() != Eigen::Success ||
+                !(es0.eigenvalues().minCoeff() > 1e-10 * std::max(1e-300, es0.eigenvalues().maxCoeff()))) {
+                fit.converged = false;
+                return;
+            }
+        }
+    }
+    double nll = eval(beta, g, h);
+    double gnorm = g.norm();
+    for (int it = 0; it < 10 && std::isfinite(nll) && std::isfinite(gnorm) && gnorm >= gtol; ++it) {
+        Eigen::MatrixXd H = h;
+        for (int i = 0; i < (int)fixed_spec.fixed_idx.size(); ++i) {
+            const int idx = fixed_spec.fixed_idx[i];
+            H.row(idx).setZero(); H.col(idx).setZero(); H(idx, idx) = 1.0;
+        }
+        Eigen::LLT<Eigen::MatrixXd> llt(H);
+        if (llt.info() != Eigen::Success) break;
+        const Eigen::VectorXd step = llt.solve(g);
+        if (!step.allFinite()) break;
+        for (int q = 0; q < p; ++q) cand[q] = beta[q] - step[q];
+        const double nll_c = eval(cand, g_c, h_c);
+        const double gnorm_c = g_c.norm();
+        if (!std::isfinite(nll_c) || !std::isfinite(gnorm_c) || gnorm_c >= gnorm ||
+            nll_c > nll + 1e-12 * std::max(1.0, std::abs(nll))) break;
+        beta = cand; g = g_c; h = h_c; nll = nll_c; gnorm = gnorm_c;
+    }
+    fit.beta = beta;
+    fit.neg_ll = nll;
+    fit.hess_mat = h;
+    fit.gradient_norm = gnorm;
+    Eigen::MatrixXd H_free = subset_matrix(h, fixed_spec.free_idx, fixed_spec.free_idx);
+    if (!estimate_only) {
+        Eigen::FullPivLU<Eigen::MatrixXd> lu(H_free);
+        fit.vcov = lu.isInvertible()
+            ? expand_free_covariance(p, fixed_spec, Eigen::MatrixXd(lu.inverse()), true)
+            : Eigen::MatrixXd::Constant(p, p, std::numeric_limits<double>::quiet_NaN());
+    }
+}
+
 Eigen::MatrixXd compute_robust_vcov(
     const std::vector<CoxData>& strata_data,
     const std::vector<double>& beta,
@@ -972,6 +1050,7 @@ List fast_coxph_regression_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& 
         nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
         smart_cold_start, fixed_spec, estimate_only, maxit, tol, optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
+    if (case_w.has_value() && fit.converged) cox_weighted_newton_polish(strata_data, fit, fixed_spec, estimate_only);
     Eigen::Map<const Eigen::VectorXd> coef_r(fit.beta.data(), p);
     if (estimate_only) {
         return edi::to_rcpp_list(edi::ResultMap()
@@ -1048,6 +1127,7 @@ List fast_stratified_coxph_regression_cpp(
         nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
         smart_cold_start, fixed_spec, estimate_only, maxit, tol, optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
+    if (case_w.has_value() && fit.converged) cox_weighted_newton_polish(strata_data, fit, fixed_spec, estimate_only);
     Eigen::VectorXd coef_r(p);
     for (int q = 0; q < p; ++q) coef_r[q] = (p > 0 && !fit.beta.empty()) ? fit.beta[q] : NA_REAL;
     if (estimate_only) {

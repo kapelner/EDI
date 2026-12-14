@@ -19,7 +19,7 @@
 install.packages(c(
 	"anticlust", "blockTools", "clinfun", "coin", "dplyr", "mirai", "aftgee",
 	"betareg", "copula", "doParallel", "ggplot2", "fixest", "gamlss.dist",
-	"geepack", "glmmTMB", "glmnet", "icenReg", "interval", "jsonlite",
+	"geepack", "glmmTMB", "icenReg", "interval", "jsonlite",
 	"knitr", "lme4", "multgee", "nbpMatching", "nlme", "nnet", "optmatch",
 	"ordinal", "pscl", "qpdf", "quantreg", "R.utils", "RcppXPtrUtils",
 	"Rfit", "rmarkdown", "testthat", "VGAM", "ompr", "ompr.roi",

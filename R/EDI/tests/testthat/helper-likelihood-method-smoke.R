@@ -303,11 +303,11 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 			"InferenceCountQuasiPoisson"
 		)
 		results$count_zip = call_all_methods(
-			InferenceCountZeroInflatedPoisson$new(make_fixed_count_design(), model_formula = ~ x1, use_rcpp = TRUE, verbose = FALSE, optimization_alg = "lbfgs"),
+			InferenceCountZeroInflatedPoisson$new(make_fixed_count_design(), model_formula = ~ x1, verbose = FALSE, optimization_alg = "lbfgs"),
 			"InferenceCountZeroInflatedPoisson"
 		)
 		results$count_hurdle_poisson = call_all_methods(
-			InferenceCountHurdlePoisson$new(make_fixed_count_design(), model_formula = ~ x1, use_rcpp = TRUE, verbose = FALSE, optimization_alg = "lbfgs"),
+			InferenceCountHurdlePoisson$new(make_fixed_count_design(), model_formula = ~ x1, verbose = FALSE, optimization_alg = "lbfgs"),
 			"InferenceCountHurdlePoisson"
 		)
 		results$count_hurdle_negbin = call_all_methods(
@@ -351,13 +351,13 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 			"InferenceOrdinalCloglogRegr"
 		)
 		results$ordinal_kk_glmm = call_all_methods(
-			InferenceOrdinalKKGLMM$new(make_kk_ordinal_design(), model_formula = ~ x1, use_rcpp = TRUE, verbose = FALSE),
+			InferenceOrdinalKKGLMM$new(make_kk_ordinal_design(), model_formula = ~ x1, verbose = FALSE),
 			"InferenceOrdinalKKGLMM"
 		)
 	}
 	if (should_run("survival")) {
 		results$survival_cox = call_all_methods(
-			InferenceSurvivalCoxPHRegr$new(make_fixed_survival_design(), model_formula = ~ x1, use_rcpp = TRUE, verbose = FALSE),
+			InferenceSurvivalCoxPHRegr$new(make_fixed_survival_design(), model_formula = ~ x1, verbose = FALSE),
 			"InferenceSurvivalCoxPHRegr"
 		)
 		results$survival_weibull = call_all_methods(
@@ -365,7 +365,7 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 			"InferenceSurvivalWeibullRegr"
 		)
 		results$survival_strat_cox = call_all_methods(
-			InferenceSurvivalStratCoxPHRegr$new(make_fixed_survival_design(), model_formula = ~ x1, use_rcpp = TRUE, verbose = FALSE),
+			InferenceSurvivalStratCoxPHRegr$new(make_fixed_survival_design(), model_formula = ~ x1, verbose = FALSE),
 			"InferenceSurvivalStratCoxPHRegr"
 		)
 		results$kk_survival_strat_cox = call_all_methods(

@@ -121,15 +121,6 @@ constraint_studentized_requires_finite_se = function(args, fixture, tier, regist
 	constraint_result(FALSE, "unsupported", "type = 'studentized' requires finite standard errors or documented non-estimable behavior", "constraint_studentized_requires_finite_se")
 }
 
-constraint_use_rcpp_false_optional_backend = function(args, fixture, tier, registry_entry) {
-	use_rcpp = as_logicalish(arg_value(args, "use_rcpp"))
-	if (is.na(use_rcpp) || isTRUE(use_rcpp)) return(valid_result("constraint_use_rcpp_false_optional_backend"))
-	if (isTRUE(fixture_value(fixture, "optional_backend_available", FALSE))) {
-		return(valid_result("constraint_use_rcpp_false_optional_backend", "optional non-Rcpp backend is available"))
-	}
-	constraint_result(FALSE, "skipped_dependency", "use_rcpp = FALSE requires the documented optional backend", "constraint_use_rcpp_false_optional_backend")
-}
-
 constraint_show_progress_true_tier = function(args, fixture, tier, registry_entry) {
 	show_progress = as_logicalish(arg_value(args, "show_progress"))
 	if (is.na(show_progress) || !isTRUE(show_progress)) return(valid_result("constraint_show_progress_true_tier"))
@@ -287,7 +278,6 @@ public_argument_combination_constraints = list(
 	constraint_min_usable_samples_le_B,
 	constraint_bca_requires_jackknife,
 	constraint_studentized_requires_finite_se,
-	constraint_use_rcpp_false_optional_backend,
 	constraint_show_progress_true_tier,
 	constraint_transform_responses,
 	constraint_formula_columns,
@@ -371,7 +361,7 @@ example_constraint_cases = function() {
 		valid = list(args = list(B = 25L, min_number_usable_samples = 5L, type = "basic", show_progress = FALSE), fixture = fixture, tier = "ci", registry_entry = list()),
 		invalid_registry = list(args = list(B = 5L, min_number_usable_samples = 10L), fixture = fixture, tier = "ci", registry_entry = list()),
 		unsupported = list(args = list(type = "bca"), fixture = within(fixture, supports_jackknife <- FALSE), tier = "ci", registry_entry = list()),
-		skipped_dependency = list(args = list(use_rcpp = FALSE), fixture = within(fixture, optional_backend_available <- FALSE), tier = "ci", registry_entry = list()),
+		skipped_dependency = list(args = list(), fixture = fixture, tier = "ci", registry_entry = list(optional_dependencies = "glmmTMB")),
 		skipped_slow = list(args = list(show_progress = TRUE), fixture = fixture, tier = "ci", registry_entry = list())
 	)
 }

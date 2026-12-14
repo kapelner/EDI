@@ -161,7 +161,7 @@ test_that("raw LR parametric bootstrap works for zero-augmented Poisson models (
 	des <- make_param_boot_zero_augmented_poisson_design()
 
 	for (class_gen in list(InferenceCountZeroInflatedPoisson, InferenceCountHurdlePoisson)) {
-		inf <- class_gen$new(des, model_formula = ~ x1 + x2, use_rcpp = TRUE, verbose = FALSE)
+		inf <- class_gen$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
 		assert_param_bootstrap_lr_smoke(inf, B = 21L, min_success = 5L, seed = 9101L)
 	}
 })
@@ -182,7 +182,6 @@ test_that("parametric bootstrap LR smoke tests cover censoring, mixture, ordinal
 		InferenceCountZeroInflatedNegBin$new(
 			make_param_boot_zinb_design(),
 			model_formula = ~ x1 + x2,
-			use_rcpp = TRUE,
 			verbose = FALSE
 		),
 		B = 21L,
@@ -216,7 +215,6 @@ test_that("parametric bootstrap LR smoke tests cover censoring, mixture, ordinal
 		InferenceCountKKGLMM$new(
 			make_param_boot_count_kk_glmm_design(),
 			model_formula = ~ x1 + x2,
-			use_rcpp = TRUE,
 			verbose = FALSE
 		),
 		B = 9L,
@@ -229,7 +227,6 @@ test_that("ordinal KK GLMM likelihood-test spec carries scalar bootstrap simulat
 	inf <- InferenceOrdinalKKGLMM$new(
 		make_param_boot_ordinal_kk_glmm_design(),
 		model_formula = ~ x1 + x2,
-		use_rcpp = TRUE,
 		verbose = FALSE
 	)
 	priv <- inf$.__enclos_env__$private

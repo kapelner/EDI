@@ -1,20 +1,21 @@
 /*-------------------------------------------------------------------------------
- This file is part of ranger.
+This file is part of ranger.
 
- Copyright (c) [2014-2018] [Marvin N. Wright]
+Copyright (c) [2014-2018] [Marvin N. Wright]
 
- This software may be modified and distributed under the terms of the MIT license.
+This software may be modified and distributed under the terms of the MIT license.
 
- Please note that the C++ core of ranger is distributed under MIT license and the
- R package "ranger" under GPL3 license.
- #-------------------------------------------------------------------------------*/
-/* EDI: vendored from the C++ core of ranger 0.18.0 (CRAN source tarball,
+Please note that the C++ core of ranger is distributed under MIT license and the
+R package "ranger" under GPL3 license.
+#-------------------------------------------------------------------------------*/
+/* EDI: derived from the C++ core of ranger 0.18.0 (CRAN source tarball,
    https://cran.r-project.org/package=ranger; authors Marvin N. Wright, Stefan
    Wager, Philipp Probst). The ranger R package is GPL-3; its C++ core carries
-   the MIT notice above, which is kept unchanged. EDI changes: .cpp bodies are
-   renamed .inl and compiled once through src/ranger/ranger_impl.h; include
-   guards carry an EDI_RANGER_ prefix; see src/ranger/ranger_impl.h for the full list.
-   The algorithm is unchanged. */
+   the MIT notice above, which is kept unchanged. EDI pruned this file to the
+   regression / classification paths random-forest imputation uses and
+   renamed .cpp bodies to .inl; the kept splitting, bootstrap, prediction and
+   OOB-error code is upstream's statement for statement. See
+   src/ranger/ranger_impl.h for what was removed. */
 
 #ifndef EDI_RANGER_TREEREGRESSION_H_
 #define EDI_RANGER_TREEREGRESSION_H_
@@ -42,73 +43,17 @@ public:
   void allocateMemory() override;
 
   double estimate(size_t nodeID);
-  void computePermutationImportanceInternal(std::vector<std::vector<size_t>>* permutations);
-  void appendToFileInternal(std::ofstream& file) override;
-
-  double getPrediction(size_t sampleID) const {
-    size_t terminal_nodeID = prediction_terminal_nodeIDs[sampleID];
-    return (split_values[terminal_nodeID]);
-  }
-
-  size_t getPredictionTerminalNodeID(size_t sampleID) const {
-    return prediction_terminal_nodeIDs[sampleID];
-  }
 
 private:
   bool splitNodeInternal(size_t nodeID, std::vector<size_t>& possible_split_varIDs) override;
-  void createEmptyNodeInternal() override;
 
-  double computePredictionAccuracyInternal(std::vector<double>* prediction_error_casewise) override;
-  
   // Called by splitNodeInternal(). Sets split_varIDs and split_values.
   bool findBestSplit(size_t nodeID, std::vector<size_t>& possible_split_varIDs);
   void findBestSplitValueSmallQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
       double& best_value, size_t& best_varID, double& best_decrease);
-  void findBestSplitValueSmallQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-      double& best_value, size_t& best_varID, double& best_decrease, std::vector<double> possible_split_values,
-      std::vector<double>& sums, std::vector<size_t>& counter);
   void findBestSplitValueLargeQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
       double& best_value, size_t& best_varID, double& best_decrease);
-  void findBestSplitValueUnordered(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-      double& best_value, size_t& best_varID, double& best_decrease);
 
-  bool findBestSplitMaxstat(size_t nodeID, std::vector<size_t>& possible_split_varIDs);
-
-  bool findBestSplitExtraTrees(size_t nodeID, std::vector<size_t>& possible_split_varIDs);
-  void findBestSplitValueExtraTrees(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-      double& best_value, size_t& best_varID, double& best_decrease);
-  void findBestSplitValueExtraTrees(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-      double& best_value, size_t& best_varID, double& best_decrease, std::vector<double> possible_split_values,
-      std::vector<double>& sums_right, std::vector<size_t>& n_right);
-  void findBestSplitValueExtraTreesUnordered(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-      double& best_value, size_t& best_varID, double& best_decrease);
-
-  bool findBestSplitBeta(size_t nodeID, std::vector<size_t>& possible_split_varIDs);
-  void findBestSplitValueBeta(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node, double& best_value,
-      size_t& best_varID, double& best_decrease);
-  void findBestSplitValueBeta(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node, double& best_value,
-      size_t& best_varID, double& best_decrease, std::vector<double> possible_split_values,
-      std::vector<double>& sums_right, std::vector<size_t>& n_right);
-  
-  bool findBestSplitPoisson(size_t nodeID, std::vector<size_t>& possible_split_varIDs);
-  void findBestSplitValuePoissonSmallQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-      double& best_value, size_t& best_varID, double& best_decrease);
-  void findBestSplitValuePoissonSmallQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-      double& best_value, size_t& best_varID, double& best_decrease, std::vector<double> possible_split_values,
-      std::vector<double>& sums, std::vector<size_t>& counter);
-
-  void findBestSplitValueNanSmallQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-                                   double& best_value, size_t& best_varID, double& best_decrease);
-  void findBestSplitValueNanSmallQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-                                   double& best_value, size_t& best_varID, double& best_decrease, std::vector<double> possible_split_values,
-                                   std::vector<double>& sums, std::vector<size_t>& counter);
-  void findBestSplitValueNanLargeQ(size_t nodeID, size_t varID, double sum_node, size_t num_samples_node,
-                                   double& best_value, size_t& best_varID, double& best_decrease);
-
-  void addImpurityImportance(size_t nodeID, size_t varID, double decrease);
-
-  double computePredictionMSE();
-  
   // Compute sum of responses in node. As in-class definition, this is inline by default.
   double sumNodeResponse(size_t nodeID) {
     double sum_node = 0;

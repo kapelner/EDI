@@ -3,8 +3,8 @@ library(EDI)
 
 # InferenceContinKKRobustRegrOneLik's private fit_rlm() (inference_continuous_KK_robust_regr_one_lik.R)
 # is the robust-regression fitter behind the combined matched/reservoir likelihood: returns NULL
-# immediately if the design isn't over-determined (nrow(X) <= ncol(X)), before either backend
-# (fast_robust_regression_cpp or MASS::rlm) ever runs. shared() then caches "rlm_fit_unavailable"
+# immediately if the design isn't over-determined (nrow(X) <= ncol(X)), before the backend
+# (fast_robust_regression_cpp) ever runs. shared() then caches "rlm_fit_unavailable"
 # when fit_rlm() returns NULL. Neither fit_rlm()'s own degenerate branch nor this end-to-end wiring
 # had any test reference anywhere -- same shape as the sibling fit_ols()/"ols_fit_unavailable" guard
 # on InferenceContinKKOLSOneLik, closed in a previous iteration. Reached via
@@ -30,7 +30,7 @@ test_that("estimate-only robust fits retain the configured MM estimator", {
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 	des$add_all_subject_responses(rnorm(n) + 0.7 * des$get_w())
-	p <- InferenceContinKKRobustRegrOneLik$new(des, method = "MM", use_rcpp = FALSE, verbose = FALSE)$.__enclos_env__$private
+	p <- InferenceContinKKRobustRegrOneLik$new(des, method = "MM", verbose = FALSE)$.__enclos_env__$private
 	X <- cbind(`(Intercept)` = 1, w = rep(c(0, 1), length.out = n), x1 = rnorm(n))
 	y <- 0.7 * X[, "w"] + rnorm(n)
 	full <- p$fit_rlm(X, y, j_treat = 2L, estimate_only = FALSE)

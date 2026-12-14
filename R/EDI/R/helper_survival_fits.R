@@ -413,9 +413,10 @@
 #   rng = "edi" (default): replicate b draws its resample from its own SplitMix64 stream seeded
 #     from (base_seed, b) inside the C++ kernel -- seed per draw index, never per thread -- so the
 #     result does not depend on the thread count, and R's .Random.seed is neither read nor
-#     advanced. base_seed comes from the inference object (its seed, else the design's seed;
-#     see InferenceSurvivalCoxPHRegr's generate_mod_icen); NULL means unseeded, which uses a
-#     fixed base seed, so unseeded fits are reproducible too.
+#     advanced. base_seed comes from the inference object (its seed, else the design's seed,
+#     else one session-RNG draw taken when an unseeded object is constructed; see
+#     InferenceSurvivalCoxPHRegr's initialize() and generate_mod_icen(), DECISION-v1.2.0-TODO-282b).
+#     NULL (direct internal calls only) uses a fixed base seed.
 #   rng = "r_compat" (internal, golden tests only): draws the resamples through R's RNG with the
 #     same calls in the same order as icenReg::ic_sp() (one runif() seed per replicate, then
 #     set.seed() + sample() per replicate), from the current stream or, when base_seed is given,

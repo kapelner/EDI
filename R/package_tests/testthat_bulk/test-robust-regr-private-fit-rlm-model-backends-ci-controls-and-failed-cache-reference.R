@@ -15,7 +15,7 @@ mk <- function() { inf <- InferenceContinRobustRegr$new(d, verbose = FALSE); lis
 f <- mk(); Xf <- f$p$build_design_matrix()
 
 test_that("defaults: Rcpp backend with MM estimation; design matrix is [1, treatment, covariates]", {
-	expect_true(isTRUE(f$p$use_rcpp)); expect_identical(f$p$rlm_method, "MM")
+	expect_identical(f$p$rlm_method, "MM")
 	expect_identical(colnames(Xf), c("(Intercept)", "treatment", "x1", "x2"))
 })
 
@@ -30,19 +30,10 @@ test_that("Rcpp backend returns the kernel list with finite coefficients and a p
 	expect_lt(abs(a$coefficients[2] - 1), abs(ols - 1) + 0.15)                            # the true effect is 1; not worse than OLS by much
 })
 
-test_that("MASS backend returns an rlm object identical to MASS::rlm with LS start", {
-	g <- mk(); g$p$use_rcpp <- FALSE
-	b <- g$p$fit_rlm_model(Xf)
-	expect_s3_class(b, "rlm")
-	ref <- suppressWarnings(MASS::rlm(x = Xf, y = y, method = "MM", init = "ls"))
-	expect_equal(coef(b), coef(ref), tolerance = 1e-5)
-	expect_equal(g$inf$compute_estimate(), unname(coef(ref)[2]), tolerance = 1e-5)
-})
-
-test_that("a rank-deficient design makes the fit wrapper return NULL instead of erroring (both backends)", {
+test_that("a rank-deficient design makes the fit wrapper return NULL instead of erroring", {
 	Xbad <- cbind(Xf, dup = Xf[, "x1"])
 	g <- mk(); expect_no_error(r <- g$p$fit_rlm_model(Xbad)); expect_true(is.null(r) || is.list(r))
-	h <- mk(); h$p$use_rcpp <- FALSE
+	h <- mk()
 	expect_no_error(h$p$fit_rlm_model(matrix(NA_real_, n, 2)))
 	expect_null(h$p$fit_rlm_model(matrix(NA_real_, n, 2)))
 })

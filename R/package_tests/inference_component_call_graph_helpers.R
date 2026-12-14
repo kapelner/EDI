@@ -784,8 +784,9 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	expect_true(all(rp_gone %in% rp))
 	baseline$private_methods[[rp_row]] <- paste(setdiff(rp, rp_gone), collapse = "|")
 	# v1.1.0-TODO-302 (KK GEE hang on sparse matched data; 124770d7 / 5927ab99): the KK GEE mixin's
-	# pre-fit guards gee_response_is_constant() and gee_data_separated_without_fit(). 4 classes x 2.
-	baseline <- reviewed_gain(baseline, c("gee_response_is_constant", "gee_data_separated_without_fit"), 8L, "v1.1.0-TODO-302")
+	# pre-fit guard gee_data_separated_without_fit(). 4 classes. (Its sibling gee_response_is_constant() went with
+	# the geepack engine, DECISION-v1.1.0-TODO-321.)
+	baseline <- reviewed_gain(baseline, "gee_data_separated_without_fit", 4L, "v1.1.0-TODO-302")
 	# v1.0.7-TODO-138 then v1.1.0-TODO-299: the 5 g-computation classes gained a Wald-only testing-type setter
 	# (v1.0.7-TODO-138; never in this baseline). v1.1.0-TODO-299 Phase 4 made it check_testing_type_private()
 	# (R7 leftover (d)). 5 rows.
@@ -859,6 +860,23 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		priv <- strsplit(baseline$private_methods[[row]], "|", fixed = TRUE)[[1L]]
 		baseline$private_methods[[row]] <- paste(sort(unique(c(priv, paste0(gained, "@", cls)))), collapse = "|")
 	}
+	# DECISION-v1.1.0-TODO-321 (owner 2026-12-14): use_rcpp and the R-package engines it selected were removed, with
+	# their private helpers: the KK GLMM glmmTMB fit (shared_glmm_tmb, fit_glmm; 3 classes), the KK CLMM ordinal::clmm
+	# fit (shared_clmm, fit_clmm, fit_clm_fallback; 4 classes), the count KK GLMM glmmTMB-only weighted alias
+	# (compute_weighted_glmm_bootstrap_estimate_generic), the KK robust MASS warning predicate
+	# (is_rlm_nonconvergence_warning; 2 classes) and the stratified Cox survival::coxph() formula fit
+	# (fit_cox_with_formula, format_mod_output, cox_partial_likelihood_fit_with_formula). Reviewed removal, 24 rows.
+	todo321_gone <- c("shared_glmm_tmb", "fit_glmm", "shared_clmm", "fit_clmm", "fit_clm_fallback",
+		"compute_weighted_glmm_bootstrap_estimate_generic", "is_rlm_nonconvergence_warning", "fit_cox_with_formula",
+		"format_mod_output", "cox_partial_likelihood_fit_with_formula")
+	todo321_n <- 0L
+	baseline$private_methods <- vapply(baseline$private_methods, function(p) {
+		x <- strsplit(p, "|", fixed = TRUE)[[1L]]
+		drop <- sub("@.*$", "", x) %in% todo321_gone
+		todo321_n <<- todo321_n + sum(drop)
+		paste(x[!drop], collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
+	expect_identical(todo321_n, 24L, info = "DECISION-v1.1.0-TODO-321")
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

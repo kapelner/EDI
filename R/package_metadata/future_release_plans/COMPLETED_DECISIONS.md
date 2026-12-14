@@ -46,6 +46,12 @@ Last updated 2026-12-13.
 | [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a) | [v1.3.0-TODO-5](release_v1_3_0.md) | thresholds overridden only on the diagnostics run (`ModelDiagnostics$new(..., thresholds =)`, check-wide plus per-class keys); no global option; defaults in plan §2A (p-value checks 0.10 / 0.05) | 2026-11-27 |
 | [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | hybrid registry (shared check lists, per-class field, resolved per class); typed result row; Incidence GLM pilot approved; SolverDiagnostics' ok/warning/failure/NA scale; every threshold user-settable | 2026-11-27 |
 | [DECISION-v1.2.0-TODO-284a](#DECISION-v1.2.0-TODO-284a) | [v1.2.0-TODO-284](release_v1_2_0.md) | keep user-pluggable Gurobi / CPLEX for the exact MILPs, via a solver callback with no added dependencies | 2026-12-14 |
+| [DECISION-v1.2.0-TODO-282f](#DECISION-v1.2.0-TODO-282f) | [v1.2.0-TODO-282](release_v1_2_0.md) | accept | 2026-12-14 |
+| [DECISION-v1.2.0-TODO-282e](#DECISION-v1.2.0-TODO-282e) | [v1.2.0-TODO-282](release_v1_2_0.md) | fix | 2026-12-14 |
+| [DECISION-v1.2.0-TODO-282d](#DECISION-v1.2.0-TODO-282d) | [v1.2.0-TODO-282](release_v1_2_0.md) | enable for KMDiff and RMST | 2026-12-14 |
+| [DECISION-v1.2.0-TODO-282c](#DECISION-v1.2.0-TODO-282c) | [v1.2.0-TODO-282](release_v1_2_0.md) | native Turnbull NPMLE: fast EMICM is the default; the interval-reproducing EM is kept for golden tests only | 2026-12-14 |
+| [DECISION-v1.2.0-TODO-282b](#DECISION-v1.2.0-TODO-282b) | [v1.2.0-TODO-282](release_v1_2_0.md) | unseeded CoxPH objects draw one base seed from R's RNG at construction for the native ic_sp bootstrap | 2026-12-14 |
+| [DECISION-v1.2.0-TODO-282a](#DECISION-v1.2.0-TODO-282a) | [v1.2.0-TODO-282](release_v1_2_0.md) | native ic_sp bootstrap: EDI per-replicate seeding for users; R-stream mode kept only for golden tests | 2026-12-14 |
 | [DECISION-v1.2.0-TODO-269b](#DECISION-v1.2.0-TODO-269b) | [v1.2.0-TODO-269](release_v1_2_0.md) | (b) CR3-type one-step delete-one-pair jackknife, sigma-fixed fallback | 2026-12-03 |
 | [DECISION-v1.2.0-TODO-269a](#DECISION-v1.2.0-TODO-269a) | [v1.2.0-TODO-269](release_v1_2_0.md) | replace the delete-one jackknife SE floor of the KK count GLMM / hurdle classes with a pair-clustered sandwich (C++, no refits); variant open as -269b | 2026-12-02 |
 | [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
@@ -313,6 +319,7 @@ Last updated 2026-12-13.
 | [DECISION-v1.0.6-TODO-204](#DECISION-v1.0.6-TODO-204) | [v1.0.6-TODO-145](release_v1_0_6.md#todo-145) | add a little noise to both tuning fixtures | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-203](#DECISION-v1.0.6-TODO-203) | [v1.0.6-TODO-144](release_v1_0_6.md#todo-144) | probit on a one-level response returns NA; the old zeros were a bug | 2026-11-20 |
 | [DECISION-v1.0.6-TODO-201](#DECISION-v1.0.6-TODO-201) | [v1.0.6-TODO-142](release_v1_0_6.md#todo-142) | add `supports_fisher_information()` to PropOdds; check cauchit / cloglog; verify the information per link | 2026-11-19 |
+| [DECISION-v1.0.6-TODO-197](#DECISION-v1.0.6-TODO-197) | [v1.0.7-TODO-55](release_v1_0_7.md#todo-55) | delete the unused ZOIB wrapper `.fit_zero_one_inflated_beta` (done, with its dead helpers and tests) | 2026-12-14 |
 | [DECISION-v1.0.6-TODO-195](#DECISION-v1.0.6-TODO-195) | [v1.0.6-TODO-140](release_v1_0_6.md#todo-140) | item (2): drop aliased count-part covariates on the positive rows, as `glm` does | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-191](#DECISION-v1.0.6-TODO-191) | [v1.0.6-TODO-137](release_v1_0_6.md#todo-137) | drop degenerate subsamples, NA above a 5% cap (later 0.8 under v1.0.6-TODO-164); Firth deferred | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-187](#DECISION-v1.0.6-TODO-187) | [v1.0.6-TODO-133](release_v1_0_6.md#todo-133) | disallow `n = NULL` for `DesignSeqOneByOneiBCRD` (breaking) | 2026-11-19 |
@@ -931,6 +938,89 @@ Last updated 2026-12-13.
 - **Why:** owner's words above; no added dependencies.
 - **Rejected:** (c) dropping commercial solvers; (a) keeping ROI and its plugins in Suggests.
 - **Raised:** 2026-12-14, by Claude (v1.2.0-TODO-284).
+
+<a id="DECISION-v1.2.0-TODO-282f"></a>
+### DECISION-v1.2.0-TODO-282f: Accept the tie tolerance on the native exact interval-censored score test?
+
+- **TODO:** [v1.2.0-TODO-282](release_v1_2_0.md): **Native interval-censored survival**
+- **Question:** the 2026-12-14 port treats permutation sums within 1e-11 x the total absolute score as ties, where `perm` uses a 12-significant-digit test that flipped on BLAS-level noise in one golden case (0.9627 vs 0.9654).
+- **Options on the table:** (a) accept the tolerance; (b) reproduce perm's 12-digit rule exactly.
+- **Ruling:** (a) accept. 2026-12-14, owner ("accept tie tolerance").
+- **Why:** the owner's words.
+- **Rejected:** (b).
+- **Raised:** 2026-12-14, by Claude (interval port).
+
+<a id="DECISION-v1.2.0-TODO-282e"></a>
+### DECISION-v1.2.0-TODO-282e: Fix the n <= 20 exact-path error of interval-censored LogRank / GehanWilcox?
+
+- **TODO:** [v1.2.0-TODO-282](release_v1_2_0.md): **Native interval-censored survival**
+- **Question:** with left- or interval-censored data and n <= 20, `compute_estimate()` errors ("missing value where TRUE/FALSE needed") because the exact `ictest` path reports no statistic; this predates the port.
+- **Options on the table:** (a) fix: estimate as usual, NA standard error with the standard reason, and keep the exact permutation p-value; (b) refuse the case.
+- **Ruling:** (a) fix. 2026-12-14, owner ("fix the n <= 20 exact-path bug").
+- **Why:** the owner's words.
+- **Rejected:** (b).
+- **Raised:** 2026-12-14, by Claude (interval port).
+
+<a id="DECISION-v1.2.0-TODO-282d"></a>
+### DECISION-v1.2.0-TODO-282d: Enable the Bayesian bootstrap for interval-censored KMDiff and RMST?
+
+- **TODO:** [v1.2.0-TODO-282](release_v1_2_0.md): **Native interval-censored survival**
+- **Question:** these classes refused the Bayesian bootstrap under interval censoring because `interval::icfit` takes no weights. The native Turnbull NPMLE supports case weights (unit weights reproduce the unweighted fit, zero weights equal dropping the row).
+- **Options on the table:** (a) enable it for KMDiff and RMST; LogRank / GehanWilcox keep refusing until a weighted score test exists; (b) keep the refusals.
+- **Ruling:** (a) enable for KMDiff and RMST. 2026-12-14, owner ("enable the Bayesian bootstrap for interval-censored KMDiff and RMST").
+- **Why:** the owner's words.
+- **Rejected:** (b).
+- **Raised:** 2026-12-14, by Claude (interval port).
+
+<a id="DECISION-v1.2.0-TODO-282c"></a>
+### DECISION-v1.2.0-TODO-282c: Native Turnbull NPMLE engine: exact `interval` reproduction or a fast EMICM?
+
+- **TODO:** [v1.2.0-TODO-282](release_v1_2_0.md): **Native interval-censored survival**
+- **Question:** the 2026-12-14 port reproduces `interval::icfit` / `ictest` exactly by mirroring its EM. That is slow on
+  current-status data, where it runs to 10,000 iterations: 8.6 s at n = 1,000 and 200 s at n = 5,000. A faster EMICM
+  converges to the true NPMLE, but differs from `interval` by up to its 1e-6 tolerance.
+- **Options on the table:** (a) keep exact `interval` reproduction; (b) EMICM as the default, with the
+  `interval`-reproducing EM kept only for golden tests (Claude's recommendation); (c) EMICM only.
+- **Ruling:** (b). 2026-12-14, owner ("make EMICM the default, keeping interval reproduction for golden tests only").
+- **Why:** the owner's words.
+- **Rejected:** (a) and (c).
+- **Consequence:** interval-censored NPMLE masses, medians / RMST and score-test p-values move by up to `interval`'s
+  own tolerance.
+- **Raised:** 2026-12-14, by Claude (interval port).
+
+<a id="DECISION-v1.2.0-TODO-282b"></a>
+### DECISION-v1.2.0-TODO-282b: Where does an unseeded object's native ic_sp bootstrap get its base seed?
+
+- **TODO:** [v1.2.0-TODO-282](release_v1_2_0.md): **Native interval-censored survival**
+- **Question:** under DECISION-v1.2.0-TODO-282a the native bootstrap never reads R's random stream. For objects with
+  no `set_seed()` and no design seed, the port used a fixed default base seed (20141119). That is reproducible, but
+  `set.seed()` no longer changes their SE.
+- **Options on the table:** (a) the fixed default seed; (b) draw one base seed from R's RNG once, at construction,
+  and keep it on the object.
+- **Ruling:** (b). 2026-12-14, owner ("draw one from R once at construction").
+- **Why:** the owner's words; `set.seed()` before construction should make results reproducible, as elsewhere in R.
+- **Rejected:** (a) the fixed default.
+- **Consequence:** an unseeded object consumes one draw from R's stream when constructed. Each bootstrap still
+  never reads R's stream, and seeded objects are unchanged.
+- **Raised:** 2026-12-14, by Claude (icenReg port).
+
+<a id="DECISION-v1.2.0-TODO-282a"></a>
+### DECISION-v1.2.0-TODO-282a: How should the native port of icenReg's ic_sp bootstrap draw its resamples?
+
+- **TODO:** [v1.2.0-TODO-282](release_v1_2_0.md): **Native interval-censored survival**
+- **Question:** `icenReg::ic_sp`'s bootstrap covariance resamples from R's global random stream. In the native
+  port: keep R's stream (bit-identical to icenReg), or use EDI-native per-replicate seeding (thread-count invariant,
+  `.Random.seed` untouched, works the same in Python)?
+- **Options on the table:** (a) R's stream, inside EDI's save/restore; (b) EDI-native seeding from (EDI seed,
+  replicate index) (Claude's recommendation); (c) both.
+- **Ruling:** both. (b) is what users get; (a) is retained only for golden tests, as an internal `rng = "r_compat"`
+  argument. 2026-12-14, owner ("implement both and make (b) what the user gets in EDI. Retain (a) only for golden tests").
+- **Why:** the owner's words.
+- **Rejected:** (a) alone as the user default.
+- **Consequence:** seeded interval-censored CoxPH objects get different (Monte Carlo-equivalent) bootstrap SEs than
+  the old icenReg path. As built (2026-12-14): base seed `seq_design_draw_seed(effective_draw_seed(),
+  "coxph_ic_sp_bootstrap")`, SplitMix64 per replicate, OpenMP-parallel with identical results on any thread count.
+- **Raised:** 2026-12-14, by Claude (icenReg port).
 
 <a id="DECISION-v1.2.0-TODO-269b"></a>
 ### DECISION-v1.2.0-TODO-269b: Which pair-clustered sandwich replaces the jackknife SE floor of the KK count GLMM / hurdle classes?
@@ -8055,6 +8145,25 @@ existing cost while qualifying the adaptive path.
 - **Ruling:** (a) add `supports_fisher_information()` to PropOdds and check cauchit / cloglog for the same gap; verify the Fisher information is mathematically correct for each link, 2026-11-19, owner
 - **Why:** No reason recorded.
 - **Rejected:** (b) leaving PropOdds without the flag.
+
+<a id="DECISION-v1.0.6-TODO-197"></a>
+### DECISION-v1.0.6-TODO-197: Delete or fix the unused ZOIB wrapper `.fit_zero_one_inflated_beta` (`helper_zoib.R`)?
+
+- **TODO:** [v1.0.7-TODO-55](release_v1_0_7.md#todo-55): **Every `betareg` call in EDI fails, so the beta fits silently fall
+  back to OLS on logit(y).**
+- **Context:** the 2026-11-17 verdict re-review (`new_feature_plans/v1_0_5/algorithm_choice_audit.md`, section
+  "2026-11-17: verdict re-review") put the ZOIB wrapper on hold. Unverified suspicion there: `helper_zoib.R:135,143`
+  reads `fit$coefficients`, which `fast_zero_one_inflated_beta_cpp` never returns (it returns `params`), so the wrapper
+  would return NULL on real data; it has no callers and the bulk tests mock the kernel.
+- **Options on the table:** (a) delete the wrapper; (b) fix it.
+- **Ruling:** (a) delete the wrapper. 2026-12-14, owner ("record DECISION-v1.0.6-TODO-197 as option (a), delete").
+- **Why:** the wrapper had no production caller: `InferencePropZeroOneInflatedBetaRegr` calls `fast_zero_one_inflated_beta_cpp`
+  directly and builds its starts in C++.
+- **Rejected:** (b) fix it.
+- **Done:** 2026-12-14, in commit a0609284. `.fit_zero_one_inflated_beta`, `.build_zoib_start`, `.neg_loglik_zoib` and
+  `.softmax_three_from_logits` were deleted from `helper_zoib.R` (with its `numDeriv::hessian` / `MASS::ginv` vcov
+  rungs) together with their five reference test files; `.sanitize_proportion_response` stays.
+- **Raised:** 2026-11-17 (verdict re-review); cited as an open owner decision in v1.0.7-TODO-55 (2026-11-19).
 
 <a id="DECISION-v1.0.6-TODO-195"></a>
 ### DECISION-v1.0.6-TODO-195: Drop aliased count-part covariates on the positive rows, so more small-n zero-augmented fits stay estimable?

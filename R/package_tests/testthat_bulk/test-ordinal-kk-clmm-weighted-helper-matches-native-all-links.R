@@ -3,11 +3,11 @@ library(EDI)
 
 # v1.0.5 TODO-31 (bug_fix_plans/v1_0_5/clmm_sigma_collapse_false_convergence.md TODO-2, E3; G6 #45
 # (ii)(a), 2026-10-22). The Bayesian-bootstrap weighted refit (weighted_ordinal_random_intercept_fit
-# via compute_weighted_clmm_estimate) and the use_rcpp = FALSE path call ordinal::clmm, whose
+# via compute_weighted_clmm_estimate) calls ordinal::clmm, whose
 # cloglog/loglog names are swapped upstream. Before the fix the cloglog BB refit fitted log-log
 # (golden design: 0.2076 vs native 0.0869). With unit weights the refit must reproduce the native
 # point estimate on all four links (20-node adaptive vs non-adaptive GH: within 2e-3), and the
-# use_rcpp = FALSE cloglog fit must be clmm's correctly named model.
+# native cloglog fit must agree with clmm's correctly named model (golden).
 
 skip_if_not_installed("ordinal")
 
@@ -57,22 +57,16 @@ test_that("unit-weight Bayesian-bootstrap CLMM refit equals the native estimate 
 	}
 })
 
-test_that("use_rcpp = FALSE cloglog fits clmm's correctly named model (not log-log)", {
+test_that("native cloglog fit matches clmm's correctly named model (golden), not log-log", {
 	des <- golden_design()
-	infR <- InferenceOrdinalKKCLMMCloglog$new(des, model_formula = ~ x1 + x2, use_rcpp = FALSE, verbose = FALSE)
-	est_R <- unname(infR$compute_estimate())
-	p <- infR$.__enclos_env__$private
+	inf <- InferenceOrdinalKKCLMMCloglog$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
+	est_native <- unname(inf$compute_estimate(estimate_only = TRUE))
+	p <- inf$.__enclos_env__$private
 	d <- data.frame(y = factor(p$y, ordered = TRUE), p$clmm_predictors_df(), group_id = factor(p$clmm_group_id()))
 	right <- suppressWarnings(ordinal::clmm(y ~ w + x1 + x2 + (1 | group_id), data = d,
-		link = EDI:::ordinal_clmm_link_name("cloglog")))
+		link = EDI:::ordinal_clmm_link_name("cloglog"), nAGQ = 20))
 	wrong <- suppressWarnings(ordinal::clmm(y ~ w + x1 + x2 + (1 | group_id), data = d,
-		link = setdiff(c("cloglog", "loglog"), EDI:::ordinal_clmm_link_name("cloglog"))))
-	expect_equal(est_R, unname(coef(right)["w"]), tolerance = 1e-8, scale = 1)
-	expect_gt(abs(est_R - unname(coef(wrong)["w"])), 0.02)         # was the mislabelled 0.1940
-	# On the golden design the Laplace fit (clmm's default nAGQ = 1) is itself 0.06 from the
-	# 20-node optimum (0.146 vs 0.0869); on the larger seed-302 design it agrees within 1e-2.
-	des2 <- design_302()
-	nat2 <- unname(InferenceOrdinalKKCLMMCloglog$new(des2, verbose = FALSE)$compute_estimate(estimate_only = TRUE))
-	r2 <- unname(InferenceOrdinalKKCLMMCloglog$new(des2, use_rcpp = FALSE, verbose = FALSE)$compute_estimate())
-	expect_equal(r2, nat2, tolerance = 1e-2, scale = 1)
+		link = setdiff(c("cloglog", "loglog"), EDI:::ordinal_clmm_link_name("cloglog")), nAGQ = 20))
+	expect_equal(est_native, unname(coef(right)["w"]), tolerance = 5e-3, scale = 1)
+	expect_gt(abs(est_native - unname(coef(wrong)["w"])), 0.02)
 })

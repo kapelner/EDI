@@ -51,13 +51,6 @@ cox_partial_likelihood_informative_rows = function(strata_id, y, dead, w) {
 	which(good)
 }
 
-cox_partial_likelihood_fit_with_formula = function(dat, formula_str) {
-	tryCatch(
-		suppressWarnings(survival::coxph(stats::as.formula(formula_str), data = dat, ties = "breslow")),
-		error = function(e) NULL
-	)
-}
-
 StratifiedCoxPartialLikelihoodSource = list(
 	public = list(),
 	private = list(
@@ -69,9 +62,6 @@ StratifiedCoxPartialLikelihoodSource = list(
 		},
 		cox_partial_likelihood_informative_rows = function(strata_id, y, dead, w) {
 			cox_partial_likelihood_informative_rows(strata_id, y, dead, w)
-		},
-		cox_partial_likelihood_fit_with_formula = function(dat, formula_str) {
-			cox_partial_likelihood_fit_with_formula(dat, formula_str)
 		}
 	)
 )
@@ -90,7 +80,7 @@ StratifiedCoxPartialLikelihoodSource = list(
 #' specified explicitly by the caller. If no suitable stratification covariates
 #' are found, the fit falls back to the corresponding standard (unstratified)
 #' Cox PH model. Fitting uses the package's native C++ (stratified) Cox
-#' partial-likelihood optimizer (\code{survival::coxph()} when \code{use_rcpp = FALSE}).
+#' partial-likelihood optimizer.
 #' There is no fallback to another fitter or to an unstratified model: when
 #' strata exist and the stratified fit fails, only the stratified
 #' treatment-only fit is tried, and if that fails too the estimate is reported
@@ -182,24 +172,16 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#' @param des_obj A completed \code{Design} object with a survival response.
 		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   covariates from the design object are included. Use \code{~ 1} for univariate.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), fit with the internal C++ Cox
-		#'   partial-likelihood optimizer and enable its score/information helpers for likelihood
-		#'   inference, with no fallback to \pkg{survival} when the native fit fails. If \code{FALSE},
-		#'   fit with \pkg{survival}.
 		#' @param optimization_alg Optimizer for the native Cox partial-likelihood fits:
 		#'   \code{"newton_raphson"} or \code{"lbfgs"}. If \code{NULL} (default), it is chosen by
 		#'   the package's optimization dispatch policy, which selects \code{"newton_raphson"}
-		#'   for this class. The \pkg{survival} fits of \code{use_rcpp = FALSE} ignore it.
+		#'   for this class.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL) {
-			if (should_run_asserts()) {
-				assertFlag(use_rcpp)
-			}
+		initialize = function(des_obj, model_formula = NULL, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL) {
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
-			private$use_rcpp = use_rcpp
 			if (isTRUE(des_obj$is_a_kk_matching_capable())) {
 				warning("InferenceSurvivalStratCoxPHRegr stratifies on low-cardinality covariates and ignores the matched pairs of this design; ",
 					"it is NOT coxph(... + strata(pair)). Use InferenceSurvivalKKStratCoxPHOneLik for a pair-stratified Cox model.", call. = FALSE)
@@ -234,7 +216,6 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		}
 	),
 		private = list(
-		use_rcpp = TRUE,
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
 		# shared compute_score_rand_pval(). The stratified Breslow partial likelihood without the treatment column: the
 		# class's covariate strata (compute_survival_strata_ids_cpp(), w-free), the other covariates linear, every unit
@@ -283,10 +264,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				private$cache_nonestimable_se("strat_cox_standard_error_unavailable")
 			}
 		},
-		supports_likelihood_tests = function(){
-			isTRUE(private$use_rcpp)
-		},
-		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
+		supports_likelihood_tests = function() TRUE,
+		supports_lik_ratio_param_bootstrap = function() TRUE,
 		# See InferenceSurvivalCoxPHRegr's matching comment: explicit FALSE, not
 		# just the collision declaration, to keep this class from silently
 		# picking up ParametricLikelihoodBootstrap's delegating (now-TRUE)
@@ -417,25 +396,6 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		get_informative_rows = function(strata_id){
 			cox_partial_likelihood_informative_rows(strata_id, private$y, private$dead, private$w)
 		},
-		fit_cox_with_formula = function(dat, formula_str){
-			cox_partial_likelihood_fit_with_formula(dat, formula_str)
-		},
-		format_mod_output = function(mod){
-			if (is.null(mod)){
-				return(list(b = c(NA_real_, NA_real_), ssq_b_2 = NA_real_, neg_log_lik = NA_real_))
-			}
-			coef_w = tryCatch(as.numeric(stats::coef(mod)["w"]), error = function(e) NA_real_)
-			if (!is.finite(coef_w) || abs(coef_w) > private$max_abs_reasonable_coef) {
-				return(list(beta_hat_T = NA_real_, b = c(NA_real_, NA_real_), ssq_b_2 = NA_real_, neg_log_lik = tryCatch(as.numeric(-stats::logLik(mod)), error = function(e) NA_real_)))
-			}
-			ssq_w = tryCatch(as.numeric(stats::vcov(mod)["w", "w"]), error = function(e) NA_real_)
-			list(
-				beta_hat_T = coef_w,
-				b = c(0, coef_w),
-				ssq_b_2 = if (is.finite(ssq_w) && ssq_w > 0) ssq_w else NA_real_,
-				neg_log_lik = tryCatch(as.numeric(-stats::logLik(mod)), error = function(e) NA_real_)
-			)
-		},
 		# Build (y, dead, X_mat) for a given row set.  X_mat = cbind(w, X_linear).
 		build_rcpp_inputs = function(rows, X_linear){
 			y_r    = as.numeric(private$y[rows])
@@ -556,63 +516,20 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			informative_rows = private$strat_cox_informative_rows_cache
 
 			if (length(informative_rows) >= 4){
-				if (private$use_rcpp){
-					fit = strat_cox_fit_prebuilt(private, estimate_only,
-						private$strat_cox_data_cache, ncol(private$strat_cox_X_fit_cache))
-					if (!is.null(fit) && isTRUE(fit$converged)){
-						return(strat_cox_cache_native_fit(private, fit, estimate_only, TRUE,
-							private$strat_cox_X_fit_cache, private$strat_cox_y_cache, private$strat_cox_dead_cache, private$strat_cox_strata_sub_cache))
-					}
-					# The prebuilt fit failed: the same stratified model on the per-call C++ path (other starts), then
-					# the stratified treatment-only fit below. v1.1.0-TODO-321 (DECISION-v1.1.0-TODO-321b, owner
-					# 2026-12-14): no survival::coxph.fit() rung and no unstratified rung; with strata the model stays
-					# stratified or the estimate is nonestimable.
-					res = private$fit_rcpp_stratified(informative_rows, X_linear, strata_info$strata_id, estimate_only = estimate_only)
-					if (!is.null(res) && isTRUE(res$fit$converged)){
-						return(strat_cox_cache_native_fit(private, res$fit, estimate_only, TRUE,
-							res$X, res$y, res$dead, res$strata))
-					}
-				} else {
-					colnames(X_linear) = paste0("x", seq_len(ncol(X_linear)))
-					dat_full = data.frame(y = private$y, dead = private$dead, w = private$w)
-					if (ncol(X_linear) > 0) dat_full = cbind(dat_full, as.data.frame(X_linear))
-					base_terms   = c("w", setdiff(colnames(dat_full), c("y", "dead", "w")))
-					base_formula = paste("survival::Surv(y, dead) ~", paste(base_terms, collapse = " + "))
-					dat_strat    = dat_full[informative_rows, , drop = FALSE]
-					dat_strat$strata_id = factor(strata_info$strata_id[informative_rows])
-					mod = private$fit_cox_with_formula(dat_strat, paste(base_formula, "+ strata(strata_id)"))
-					if (!is.null(mod)){
-						private$cached_mod = mod
-						private$cached_values$likelihood_test_context = list(
-							X = as.matrix(cbind(w = private$w[informative_rows], X_linear[informative_rows, , drop = FALSE])),
-							y = private$y[informative_rows],
-							dead = private$dead[informative_rows],
-							strata = strata_info$strata_id[informative_rows],
-							stratified = TRUE,
-							j_treat = 1L,
-							full_neg_loglik = as.numeric(-stats::logLik(mod))
-						)
-						return(private$format_mod_output(mod))
-					}
-					if (ncol(X_linear) > 0){
-						mod = private$fit_cox_with_formula(
-							dat_strat[, c("y", "dead", "w", "strata_id"), drop = FALSE],
-							"survival::Surv(y, dead) ~ w + strata(strata_id)"
-						)
-						if (!is.null(mod)){
-							private$cached_mod = mod
-							private$cached_values$likelihood_test_context = list(
-								X = as.matrix(cbind(w = private$w[informative_rows])),
-								y = private$y[informative_rows],
-								dead = private$dead[informative_rows],
-								strata = strata_info$strata_id[informative_rows],
-								stratified = TRUE,
-								j_treat = 1L,
-								full_neg_loglik = as.numeric(-stats::logLik(mod))
-							)
-							return(private$format_mod_output(mod))
-						}
-					}
+				fit = strat_cox_fit_prebuilt(private, estimate_only,
+					private$strat_cox_data_cache, ncol(private$strat_cox_X_fit_cache))
+				if (!is.null(fit) && isTRUE(fit$converged)){
+					return(strat_cox_cache_native_fit(private, fit, estimate_only, TRUE,
+						private$strat_cox_X_fit_cache, private$strat_cox_y_cache, private$strat_cox_dead_cache, private$strat_cox_strata_sub_cache))
+				}
+				# The prebuilt fit failed: the same stratified model on the per-call C++ path (other starts), then
+				# the stratified treatment-only fit below. v1.1.0-TODO-321 (DECISION-v1.1.0-TODO-321b, owner
+				# 2026-12-14): no survival::coxph.fit() rung and no unstratified rung; with strata the model stays
+				# stratified or the estimate is nonestimable.
+				res = private$fit_rcpp_stratified(informative_rows, X_linear, strata_info$strata_id, estimate_only = estimate_only)
+				if (!is.null(res) && isTRUE(res$fit$converged)){
+					return(strat_cox_cache_native_fit(private, res$fit, estimate_only, TRUE,
+						res$X, res$y, res$dead, res$strata))
 				}
 			}
 			all_rows = seq_len(length(private$y))
@@ -620,13 +537,12 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			# stratification variable. With strata, a failed stratified fit goes to the stratified treatment-only
 			# fit, and strata with too few informative rows (two arms and an event in a stratum) are nonestimable.
 			strata_exist = isTRUE(strata_info$num_strata > 1L)
-			if (private$use_rcpp && strata_exist && length(informative_rows) < 4L) {
+			if (strata_exist && length(informative_rows) < 4L) {
 				private$cached_values$strat_cox_failure_reason = "strat_cox_too_few_informative_rows"
 				return(list(b = c(NA_real_, NA_real_), ssq_b_2 = NA_real_, neg_log_lik = NA_real_))
 			}
-			if (private$use_rcpp && strata_exist) {
-				# straight to the stratified treatment-only fit below
-			} else if (private$use_rcpp){
+			# With strata, straight to the stratified treatment-only fit below.
+			if (!strata_exist){
 				if (is.null(private$strat_cox_strata_sub_cache)) {
 					all_rows_cache = list(
 						data = private$strat_cox_data_cache, X = private$strat_cox_X_fit_cache,
@@ -648,32 +564,6 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					return(strat_cox_cache_native_fit(private, res$fit, estimate_only, FALSE,
 						res$X, res$y, res$dead, NULL))
 				}
-			} else {
-				colnames(X_linear) = paste0("x", seq_len(ncol(X_linear)))
-				dat_full = data.frame(y = private$y, dead = private$dead, w = private$w)
-				if (ncol(X_linear) > 0) dat_full = cbind(dat_full, as.data.frame(X_linear))
-				base_terms   = c("w", setdiff(colnames(dat_full), c("y", "dead", "w")))
-				base_formula = paste("survival::Surv(y, dead) ~", paste(base_terms, collapse = " + "))
-				mod = private$fit_cox_with_formula(dat_full, base_formula)
-				if (is.null(mod) && ncol(X_linear) > 0){
-					mod = private$fit_cox_with_formula(
-						dat_full[, c("y", "dead", "w"), drop = FALSE],
-						"survival::Surv(y, dead) ~ w"
-					)
-				}
-				if (!is.null(mod)){
-					private$cached_mod = mod
-					private$cached_values$likelihood_test_context = list(
-						X = as.matrix(cbind(w = private$w, X_linear)),
-						y = private$y,
-						dead = private$dead,
-						strata = NULL,
-						stratified = FALSE,
-						j_treat = 1L,
-						full_neg_loglik = as.numeric(-stats::logLik(mod))
-					)
-				}
-				return(private$format_mod_output(mod))
 			}
 			# Highly collinear covariates can make the multivariable Cox fit fail or
 			# produce a non-finite treatment variance.  Preserve a usable treatment

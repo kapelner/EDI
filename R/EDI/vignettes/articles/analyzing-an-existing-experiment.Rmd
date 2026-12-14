@@ -201,7 +201,7 @@ the p-value.
 Six patients have no BMI. Two design arguments control what happens:
 
 - `missingness_method` decides how the gaps are handled. `"impute"` (the default)
-  fills them in by random-forest imputation (`missRanger`) from the other covariates
+  fills them in by random-forest imputation (EDI's native port of the `missRanger` algorithm) from the other covariates
   only, never the outcome or the treatment, so an imputed value cannot carry part of
   the treatment effect; it is seeded, so the same data always impute the same way.
   `"drop_column"` drops any

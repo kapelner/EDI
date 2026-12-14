@@ -21,29 +21,21 @@ collect_warning_classes = function(expr) {
 }
 
 test_that("InferenceIncidKKGEE warns once and returns NA Wald results under separation", {
-	skip_if_not_installed("geepack")
 	des = make_kk14_design("incidence", function(w) ifelse(w == 1, 1, rbinom(length(w), 1, 0.4)))
 	expect_true(all(des$get_y()[des$get_w() == 1] == 1))
-	for (use_rcpp in c(TRUE, FALSE)) {
-		inf = InferenceIncidKKGEE$new(des, use_rcpp = use_rcpp)
-		res = collect_warning_classes(list(
-			p = inf$compute_pval(procedure = edi_wald()),
-			ci = inf$compute_ci(procedure = edi_wald()),
-			est = inf$compute_estimate()
-		))
-		expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
-		expect_true(is.na(res$value$p))
-		expect_true(all(is.na(res$value$ci)))
-		if (use_rcpp) {
-			# DECISION-v1.1.0-TODO-302: no geepack fallback; the failed C++ fit's estimate is NA.
-			expect_true(is.na(res$value$est))
-		} else {
-			expect_true(is.finite(res$value$est))
-			expect_gt(abs(res$value$est), 10)
-		}
-		# v1.1.0-TODO-299: the verbs run on a work object; the separation reason travels on the result.
-		expect_match(attr(res$value$p, "nonestimable_reason"), "kk_gee_logistic_separation", fixed = TRUE)
-	}
+	inf = InferenceIncidKKGEE$new(des)
+	res = collect_warning_classes(list(
+		p = inf$compute_pval(procedure = edi_wald()),
+		ci = inf$compute_ci(procedure = edi_wald()),
+		est = inf$compute_estimate()
+	))
+	expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
+	expect_true(is.na(res$value$p))
+	expect_true(all(is.na(res$value$ci)))
+	# DECISION-v1.1.0-TODO-302: no fallback engine; the failed C++ fit's estimate is NA.
+	expect_true(is.na(res$value$est))
+	# v1.1.0-TODO-299: the verbs run on a work object; the separation reason travels on the result.
+	expect_match(attr(res$value$p, "nonestimable_reason"), "kk_gee_logistic_separation", fixed = TRUE)
 	expect_warning(InferenceIncidKKGEE$new(des)$compute_estimate(), class = "edi_logistic_separation_warning")
 })
 

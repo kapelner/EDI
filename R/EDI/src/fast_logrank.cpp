@@ -168,17 +168,26 @@ List survdiff_two_group_cpp(const NumericVector& y, const IntegerVector& dead,
 //'
 //' @param L,R interval endpoints (R may be Inf; L == R is an exact time).
 //' @param w optional case weights (length 0 = unweighted, exactly interval::icfit()).
-//' @param epsilon,maxit EM convergence tolerance and iteration cap (icfitControl() defaults).
+//' @param epsilon,maxit interval_compat convergence tolerance (icfitControl() default) and the
+//'   iteration cap of either engine.
+//' @param engine "emicm" (default: EMICM to the true NPMLE) or "interval_compat" (interval::icfit()'s
+//'   own EM, bit for bit; internal, for golden tests).
+//' @param kkt_tol emicm stopping rule: relative Kuhn-Tucker gap.
 //' @return list(intmap = 2 x k matrix, Lin, Rin, pf, numit, error, converge, message,
 //'   anypzero, rows (1-based rows used), row_lo, row_hi (1-based kept-column range per used row)).
 //' @keywords internal
 //' @noRd
 // [[Rcpp::export]]
 List turnbull_npmle_cpp(const NumericVector& L, const NumericVector& R, const NumericVector& w,
-                        double epsilon = 1e-6, int maxit = 10000) {
+                        double epsilon = 1e-6, int maxit = 10000, std::string engine = "emicm",
+                        double kkt_tol = 1e-10) {
   edi_turnbull::TurnbullControl ctl;
   ctl.epsilon = epsilon;
   ctl.maxit = maxit;
+  ctl.kkt_tol = kkt_tol;
+  if (engine == "emicm") ctl.engine = edi_turnbull::TurnbullEngine::emicm;
+  else if (engine == "interval_compat") ctl.engine = edi_turnbull::TurnbullEngine::interval_compat;
+  else Rcpp::stop("turnbull_npmle_cpp: engine must be 'emicm' or 'interval_compat'.");
   edi_turnbull::TurnbullFit f;
   try {
     f = edi_turnbull::turnbull_npmle(std::vector<double>(L.begin(), L.end()), std::vector<double>(R.begin(), R.end()),
@@ -210,6 +219,7 @@ List turnbull_npmle_cpp(const NumericVector& L, const NumericVector& R, const Nu
 //'
 //' @param group integer labels with exactly two distinct values.
 //' @param scores "logrank1" (Sun's scores) or "wmw".
+//' @param engine NPMLE engine under the pooled null, as in turnbull_npmle_cpp().
 //' @return list(estimate, statistic, p.value, first_group, second_group, U, N, exact,
 //'   all_scores_zero, scores). estimate / statistic are for the group that appears first,
 //'   as ictest() reports them; statistic is NA on the exact (n <= 20) path and both are NA
@@ -218,7 +228,11 @@ List turnbull_npmle_cpp(const NumericVector& L, const NumericVector& R, const Nu
 //' @noRd
 // [[Rcpp::export]]
 List ictest_two_sample_cpp(const NumericVector& L, const NumericVector& R, const IntegerVector& group,
-                           const std::string& scores) {
+                           const std::string& scores, std::string engine = "emicm") {
+  edi_turnbull::TurnbullControl ctl;
+  if (engine == "emicm") ctl.engine = edi_turnbull::TurnbullEngine::emicm;
+  else if (engine == "interval_compat") ctl.engine = edi_turnbull::TurnbullEngine::interval_compat;
+  else Rcpp::stop("ictest_two_sample_cpp: engine must be 'emicm' or 'interval_compat'.");
   edi_turnbull::IcScores sc;
   if (scores == "logrank1") sc = edi_turnbull::IcScores::logrank1;
   else if (scores == "wmw") sc = edi_turnbull::IcScores::wmw;
@@ -229,7 +243,7 @@ List ictest_two_sample_cpp(const NumericVector& L, const NumericVector& R, const
   edi_turnbull::IcTestResult r;
   try {
     r = edi_turnbull::ictest_two_sample(std::vector<double>(L.begin(), L.end()), std::vector<double>(R.begin(), R.end()),
-                                        std::vector<int>(group.begin(), group.end()), sc);
+                                        std::vector<int>(group.begin(), group.end()), sc, ctl);
   } catch (const std::exception& e) {
     Rcpp::stop(std::string("ictest_two_sample_cpp: ") + e.what());
   }

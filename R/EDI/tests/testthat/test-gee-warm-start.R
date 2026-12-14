@@ -48,7 +48,7 @@ test_that("KK GEE classes handle warm starts", {
 	}
 	des$add_all_subject_responses(rbinom(n, 1, 0.5))
 	
-	inf <- InferenceIncidKKGEE$new(des, use_rcpp = TRUE)
+	inf <- InferenceIncidKKGEE$new(des)
 	
 	# First compute: No warm start cached
 	inf$compute_estimate()

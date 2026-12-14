@@ -68,7 +68,7 @@ KK_CLMM_N_GH = 60L
 #' pair's integrated log-likelihood.
 #'
 #' The \pkg{ordinal} package's \code{clmm()} (used by the weighted
-#' Bayesian-bootstrap refits and by \code{use_rcpp = FALSE}) fits the log-log
+#' Bayesian-bootstrap refits) fits the log-log
 #' model when asked for \code{link = "cloglog"} and vice versa (observed in
 #' \pkg{ordinal} 2026.7.26; \code{clm()} is correct). EDI detects this once per
 #' session with a small probe and passes \code{clmm()} the link name that fits
@@ -104,24 +104,15 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#'   likelihood used by \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 		#' @param des_obj A completed \code{Design} object.
 		#' @param model_formula   Optional formula for covariate adjustment.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use the internal Rcpp
-		#'   implementation (no external packages required). Set \code{FALSE} to fall
-		#'   back to \pkg{ordinal::clmm}.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param harden Whether to apply robustness measures.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
-			if (!use_rcpp && should_run_asserts()) {
-				if (!check_package_installed("ordinal")){
-					stop("Package 'ordinal' is required for ", class(self)[1], ". Please install it.")
-				}
-			}
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
-			private$use_rcpp = use_rcpp
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Compute the ordinal CLMM treatment-effect estimate by fitting
@@ -212,7 +203,6 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		},
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
 		supports_likelihood_tests = function() FALSE,
-		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
 		# LBFGS gradient tolerance for fast_ordinal_clmm_cpp (observed fit and randomization refits).
 		# 1e-3 reported converged = TRUE with a treatment error vs ordinal::clmm of median 0.05-0.07
@@ -232,34 +222,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		# v1.1.0-TODO-265: the Newton retry keeps the kernel's variance multistart only for a
 		# boundary (log sigma <= -4.5) L-BFGS fit whose gradient norm exceeds this.
 		clmm_retry_multistart_gradient = 1e-3,
-		best_X_colnames = NULL,
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
-			if (private$use_rcpp) {
-				return(private$compute_ri_estimate_rcpp())
-			}
-			# Ensure we have the best design from the original data
-			if (is.null(private$best_X_colnames)){
-				private$shared(estimate_only = TRUE)
-			}
-			# Fallback if initial fit failed
-			if (is.null(private$best_X_colnames)){
-				return(self$compute_estimate(estimate_only = estimate_only))
-			}
-			# Use the same design matrix structure as the original fit
-			X_cols = private$best_X_colnames
-			X_data = private$get_X()
-			X_fit = if (length(X_cols) == 0L){
-				matrix(private$w, ncol = 1, dimnames = list(NULL, "treatment"))
-			} else {
-				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
-				cbind(treatment = private$w, X_cov)
-			}
-			# Add intercept column for clmm internal expectations
-			X_fit_full = cbind("(Intercept)" = 1, X_fit)
-			mod = private$fit_clmm(X_fit_full)
-			if (is.null(mod)) mod = private$fit_clm_fallback(X_fit_full)
-			if (is.null(mod)) return(NA_real_)
-			as.numeric(stats::coef(mod)["w"])
+			private$compute_ri_estimate_rcpp()
 		},
 		compute_ri_estimate_rcpp = function(){
 			X_fit = private$clmm_X_for_rcpp()
@@ -403,11 +367,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			}, error = function(e) NULL)
 		},
 		shared = function(estimate_only = FALSE){
-			if (private$use_rcpp) {
-				private$shared_rcpp(estimate_only)
-			} else {
-				private$shared_clmm(estimate_only)
-			}
+			private$shared_rcpp(estimate_only)
 		},
 		shared_rcpp = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
@@ -471,107 +431,6 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				return(invisible(NULL))
 			}
 			private$clear_nonestimable_state()
-		},
-		shared_clmm = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
-			if (!is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			full_X = private$create_design_matrix()
-			attempt = private$fit_with_hardened_qr_column_dropping(implicit_intercept = TRUE, 
-				X_full = full_X,
-				required_cols = c(1L, 2L),
-				fit_fun = function(X_fit){
-					mod = private$fit_clmm(X_fit)
-					summ = if (!is.null(mod)) tryCatch(summary(mod), error = function(e) NULL) else NULL
-					se = if (!is.null(summ)) as.numeric(summ$coefficients["w", "Std. Error"]) else NA_real_
-					if (is.null(mod) || (!estimate_only && (!is.finite(se) || se <= 0))){
-						mod = private$fit_clm_fallback(X_fit)
-						summ = if (!is.null(mod)) tryCatch(summary(mod), error = function(e) NULL) else NULL
-						se = if (!is.null(summ)) as.numeric(summ$coefficients["w", "Std. Error"]) else NA_real_
-					}
-					list(mod = mod, summ = summ, se = se)
-				},
-				fit_ok = function(fit, X_fit, keep){
-					if (is.null(fit) || is.null(fit$mod)) return(FALSE)
-					beta = tryCatch(as.numeric(stats::coef(fit$mod)["w"]), error = function(e) NA_real_)
-					if (!is.finite(beta)) return(FALSE)
-					if (estimate_only) return(TRUE)
-					is.finite(fit$se) && fit$se > 0
-				}
-			)
-			mod = attempt$fit$mod
-			summ = attempt$fit$summ
-			se = attempt$fit$se
-			if (!is.null(mod)){
-				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
-			}
-			if (is.null(mod) || is.null(summ)){
-				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_fit_unavailable")
-				if (estimate_only) return(invisible(NULL))
-				private$cached_values$s_beta_hat_T = NA_real_
-				return(invisible(NULL))
-			}
-			private$cached_values$beta_hat_T = as.numeric(stats::coef(mod)["w"])
-			private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
-			if (!is.finite(private$cached_values$beta_hat_T) ||
-			    abs(private$cached_values$beta_hat_T) > private$max_abs_reasonable_coef) {
-				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_nonestimable")
-				return(invisible(NULL))
-			}
-			if (!estimate_only &&
-			    (!is.finite(private$cached_values$s_beta_hat_T) ||
-			     private$cached_values$s_beta_hat_T <= 0 ||
-			     private$cached_values$s_beta_hat_T > private$max_abs_reasonable_coef)) {
-				private$cache_nonestimable_se("kk_clmm_standard_error_unavailable")
-				return(invisible(NULL))
-			}
-			private$clear_nonestimable_state()
-		},
-		fit_clmm = function(full_X = private$create_design_matrix()){
-			group_id = private$clmm_group_id()
-			dat = data.frame(
-				y = factor(private$y, ordered = TRUE),
-				private$clmm_predictors_df_from_design(full_X),
-				group_id = factor(group_id)
-			)
-			fixed_terms = setdiff(colnames(dat), c("y", "group_id"))
-			clmm_formula = stats::as.formula(paste("y ~", paste(c(fixed_terms, "(1 | group_id)"), collapse = " + ")))
-			# v1.0.5 TODO-31 (G6 #45 (ii)(a)): ordinal::clmm's cloglog/loglog names are
-			# swapped upstream; ask clmm for the name that fits EDI's link. NA (probe
-			# undecided) -> refuse; the caller then falls back to fit_clm_fallback().
-			clmm_link_name = ordinal_clmm_link_name(private$clmm_link())
-			if (is.na(clmm_link_name)) {
-				warn_ordinal_clmm_link_unverified(private$clmm_link())
-				return(NULL)
-			}
-			tryCatch({
-				utils::capture.output(mod <- suppressMessages(suppressWarnings(
-					ordinal::clmm(
-						clmm_formula,
-						data = dat,
-						link = clmm_link_name
-					)
-				)))
-				mod
-			}, error = function(e) NULL)
-		},
-		fit_clm_fallback = function(full_X = private$create_design_matrix()){
-			dat = data.frame(
-				y = factor(private$y, ordered = TRUE),
-				private$clmm_predictors_df_from_design(full_X)
-			)
-			fixed_terms = setdiff(colnames(dat), "y")
-			clm_formula = stats::as.formula(paste("y ~", paste(fixed_terms, collapse = " + ")))
-			tryCatch({
-				utils::capture.output(mod <- suppressMessages(suppressWarnings(
-					ordinal::clm(
-						clm_formula,
-						data = dat,
-						link = private$clmm_link()
-					)
-				)))
-				mod
-			}, error = function(e) NULL)
 		},
 		# @description Compute the ordinal CLMM asymptotic confidence interval for
 		#   the treatment coefficient using the fitted-model standard error. See
@@ -722,12 +581,11 @@ InferenceOrdinalKKCLMM = R6::R6Class("InferenceOrdinalKKCLMM",
 		#'   \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 		#' @param des_obj A completed \code{Design} object.
 		#' @param model_formula Optional formula for covariate adjustment.
-		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(
@@ -769,12 +627,11 @@ InferenceOrdinalKKCLMMProbit = R6::R6Class("InferenceOrdinalKKCLMMProbit",
 		#'   \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 		#' @param des_obj A completed \code{Design} object.
 		#' @param model_formula Optional formula for covariate adjustment.
-		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(
@@ -816,12 +673,11 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 		#'   \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 		#' @param des_obj A completed \code{Design} object.
 		#' @param model_formula Optional formula for covariate adjustment.
-		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(
@@ -863,12 +719,11 @@ InferenceOrdinalKKCLMMCloglog = R6::R6Class("InferenceOrdinalKKCLMMCloglog",
 		#'   \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 		#' @param des_obj A completed \code{Design} object.
 		#' @param model_formula Optional formula for covariate adjustment.
-		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
 	),
 	private = list(

@@ -3,6 +3,15 @@
 # misleading "too few finite draws" / "non-finite replicates" reason, or (RestrictedMeanDiff's
 # p-value) a silent NA. It now stops up front with one clear error for the CI, the p-value and the
 # draw distribution. Right-censored data keep working.
+# DECISION-v1.2.0-TODO-282d: KMDiff and RestrictedMeanDiff now refit the case-weighted Turnbull NPMLE per
+# draw and are no longer refused (see test-bayesian-bootstrap-interval-censored-km-rmst-weighted-turnbull.R
+# in package_tests); the other classes still refuse.
+
+survival_classes_refusing_bayesian_under_general_censoring = c(
+	"InferenceSurvivalGehanWilcox",
+	"InferenceSurvivalLogRank",
+	"InferenceSurvivalWeibullRegr"
+)
 
 survival_classes_accepting_general_censoring = c(
 	"InferenceSurvivalKMDiff",
@@ -29,9 +38,9 @@ make_bb_censoring_design = function(interval){
 	des
 }
 
-test_that("Bayesian bootstrap refuses interval-censored data up front for every general-censoring survival class", {
+test_that("Bayesian bootstrap refuses interval-censored data up front for the general-censoring survival classes without a weighted fit", {
 	des = make_bb_censoring_design(interval = TRUE)
-	for (cl in survival_classes_accepting_general_censoring) {
+	for (cl in survival_classes_refusing_bayesian_under_general_censoring) {
 		gen = get(cl)
 		expect_error(
 			gen$new(des)$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)),

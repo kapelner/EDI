@@ -78,11 +78,7 @@ test_that("spec closures: zero score at the MLE, symmetric positive-definite inf
 	expect_gt(abs(sc[2]), 1)                                   # the constrained coordinate is far from stationary
 })
 
-test_that("likelihood tests are unavailable without the Rcpp path", {
-	f <- lmm_fx(use_rcpp = FALSE)
-	expect_false(f$p$supports_likelihood_tests())
-	expect_false(f$p$supports_lik_ratio_param_bootstrap())
-	expect_null(f$p$get_likelihood_test_spec())
+test_that("likelihood tests are always available (native fit only)", {
 	g <- lmm_fx()
 	expect_true(g$p$supports_likelihood_tests()); expect_true(g$p$supports_lik_ratio_param_bootstrap())
 	expect_equal(g$p$get_complexity_tier(), "heavy")

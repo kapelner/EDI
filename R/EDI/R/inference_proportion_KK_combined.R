@@ -9,7 +9,7 @@
 #' Each GEE cluster is either a matched pair (2 members) or a reservoir singleton
 #' (1 member), with an \strong{exchangeable} working correlation structure — see
 #' \code{$compute_estimate()}'s method-level documentation for the full fitting
-#' contract (internal Rcpp solver vs. \pkg{geepack} fallback, hardening/retry
+#' contract (internal Rcpp solver, hardening/retry
 #' behavior). Inference is quasi-likelihood/estimating-equation based
 #' (\code{likelihood_tier = "quasi"}): standard errors are GEE sandwich (robust)
 #' standard errors, not model-likelihood-based.
@@ -52,8 +52,7 @@
 #' Here \eqn{r_i = \mu_i(1 - \mu_i) [V_g^{-1}(y_g - \mu_g)]_i}, the treatment
 #' component of the quasi-binomial GEE estimating function at the null GEE fit,
 #' with the exchangeable working correlation estimated at that fit.
-#' The null fit is computed in C++ (the package's own kernels, never
-#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' The null fit is computed in C++ (the package's own kernels) and polished to a stationary point; when it is not
 #' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 #' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 #' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
@@ -84,21 +83,11 @@ InferencePropKKGEE = define_inference_class(
 		#' @param des_obj A completed \code{Design} object with a proportion response.
 		#' @param model_formula   Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
-		#' @param use_rcpp Whether to use the internal Rcpp GEE solver (\code{TRUE},
-		#'   default) or \code{geepack::geeglm} (\code{FALSE}, requires
-		#'   \pkg{geepack} to be installed). When the Rcpp solver does not
-		#'   converge the estimate is \code{NA} (reason \code{"kk_gee_fit_failed"});
-		#'   there is no \pkg{geepack} fallback.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts() && !use_rcpp) {
-				if (!check_package_installed("geepack")){
-					stop("Package 'geepack' is required for ", class(self)[1], ". Please install it.")
-				}
-			}
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
-			private$init_kk_gee_shared(des_obj, use_rcpp = use_rcpp, model_formula = model_formula)
+			private$init_kk_gee_shared(des_obj, model_formula = model_formula)
 		}
 	),
 	private = kk_binomial_gee_private("proportion"),
@@ -163,8 +152,7 @@ InferencePropKKGEE = define_inference_class(
 #' logistic quasi-likelihood row with its group's random intercept; \eqn{r_i} is
 #' the posterior mean of \eqn{y_i - \mathrm{expit}(\eta_i + b)} over that
 #' intercept.
-#' The null fit is computed in C++ (the package's own kernels, never
-#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' The null fit is computed in C++ (the package's own kernels) and polished to a stationary point; when it is not
 #' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
 #' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
 #' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is

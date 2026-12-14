@@ -120,7 +120,7 @@
       "randomization_family": "optimal_blocks",
       "seed_reproducible_draw": "TRUE",
       "seed_reproducible_single_thread_only": "FALSE",
-      "required_packages": "anticlust|blockTools|ompr|ompr.roi|randomizr|ROI.plugin.glpk"
+      "required_packages": "blockTools|ompr|ompr.roi|randomizr|ROI.plugin.glpk"
     },
     {
       "design_class": "DesignFixedRerandomization",

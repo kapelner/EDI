@@ -159,10 +159,10 @@ test_that("InferenceContinRobustRegr get_summary() shows every coefficient and m
 	Xm = cbind("(Intercept)" = 1, treatment = dat$treatment, x1 = dat$x1, x2 = dat$x2)
 	# The C++ MM backend uses its own S-estimator start, so its MM coefficients are
 	# not MASS's; compare it to MASS under method = "M" only.
-	cases = list(list(use_rcpp = TRUE, method = "M"), list(use_rcpp = FALSE, method = "M"), list(use_rcpp = FALSE, method = "MM"))
+	cases = list(list(method = "M"))
 	for (cs in cases) {
-		info = paste("use_rcpp", cs$use_rcpp, "method", cs$method)
-		inf = InferenceContinRobustRegr$new(des, use_rcpp = cs$use_rcpp, method = cs$method)
+		info = paste("method", cs$method)
+		inf = InferenceContinRobustRegr$new(des, method = cs$method)
 		inf$compute_pval(procedure = edi_wald())
 		tab = quiet_summary(inf)
 		expect_identical(rownames(tab), c("(Intercept)", "treatment", "x1", "x2"), info = info)

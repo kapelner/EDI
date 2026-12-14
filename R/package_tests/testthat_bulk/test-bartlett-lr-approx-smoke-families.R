@@ -180,7 +180,6 @@ test_that("Bartlett approx smoke: InferenceCountZeroInflatedNegBin", {
 	inf <- InferenceCountZeroInflatedNegBin$new(
 		make_bartlett_smoke_zinb_design(),
 		model_formula = ~ x1,
-		use_rcpp = TRUE,
 		verbose = FALSE
 	)
 	assert_bartlett_approx_smoke(inf, B = 21L, seed = 51006L)
@@ -190,7 +189,7 @@ test_that("Bartlett approx smoke: InferenceCountZeroInflatedPoisson and Inferenc
 	des <- make_bartlett_smoke_zero_augmented_poisson_design()
 
 	for (class_gen in list(InferenceCountZeroInflatedPoisson, InferenceCountHurdlePoisson)) {
-		inf <- class_gen$new(des, model_formula = ~ x1, use_rcpp = TRUE, verbose = FALSE)
+		inf <- class_gen$new(des, model_formula = ~ x1, verbose = FALSE)
 		assert_bartlett_approx_smoke(inf, B = 21L, seed = 51007L)
 	}
 })

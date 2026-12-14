@@ -4,8 +4,7 @@
 #' Fits a Poisson GLMM for count responses under a KK matching-on-the-fly design.
 #' The random intercept per matched pair is integrated out via Gauss-Hermite quadrature.
 #'
-#' When \code{use_rcpp = TRUE} (default) the likelihood is maximised by an internal
-#' Rcpp routine. Set \code{use_rcpp = FALSE} to fall back to \pkg{glmmTMB}.
+#' The likelihood is maximised by an internal Rcpp routine.
 #'
 #' @details
 #' \strong{Model.} \eqn{Y_{ij} \mid b_i \sim \mathrm{Poisson}(\mu_{ij})} with
@@ -28,8 +27,7 @@
 #'
 #' \strong{Wald standard error.} The model standard error is from the inverse
 #' of the observed information (the negative Hessian of the quadrature
-#' marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE; with
-#' \code{use_rcpp = FALSE}, \pkg{glmmTMB}'s). Outside resampling it is then
+#' marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling it is then
 #' replaced by the delete-one jackknife standard error (automatic unit) when
 #' that is larger, so the Wald standard error is the larger of the two (on
 #' three simulated n = 60 KK14 fits 9\% to 26\% above the model value). The same
@@ -123,9 +121,6 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   count response.
 		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL}
 		#'   (default), the formula from the design object is used.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), maximize the Gauss-Hermite-quadrature
-		#'   marginal likelihood with the internal Rcpp Poisson-GLMM routine; if \code{FALSE},
-		#'   fall back to \pkg{glmmTMB}.
 		#' @param optimization_alg Optimization algorithm passed to the likelihood maximizer:
 		#'   \code{"newton_raphson"} or \code{"lbfgs"} (\code{"irls"} is not available for this
 		#'   model). If \code{NULL} (default), an algorithm is dispatched via the package's
@@ -133,24 +128,20 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
-				assertFlag(use_rcpp)
 			}
-			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
 			# allow_irls = FALSE: the native Poisson-GLMM kernel optimizes the quadrature
 			# marginal likelihood with Newton-Raphson or L-BFGS only and rejects "irls"
 			# (every fit would come back unconverged), so refuse it here at construction.
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_glmm_shared(des_obj)
-			private$use_rcpp = use_rcpp
 		},
 		#' @description Point estimate of the treatment log-rate coefficient \eqn{\beta_T} from a
 		#'   Poisson GLMM with a matched-pair random intercept, fit by maximizing the
-		#'   Gauss-Hermite-quadrature-integrated marginal likelihood (internal Rcpp routine when
-		#'   \code{use_rcpp = TRUE}, else \pkg{glmmTMB}). See the class topic for the model form.
+		#'   Gauss-Hermite-quadrature-integrated marginal likelihood (internal Rcpp routine). See the class topic for the model form.
 		#' @param estimate_only If \code{TRUE}, skip variance-component calculations.
 		#' @return Numeric scalar: the treatment coefficient on the log-rate (link) scale, i.e.
 		#'   \eqn{\exp(\hat\beta_T)} is a rate ratio.
@@ -205,22 +196,9 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		# CountKKCondPoissonOneLikLikelihoodSource earlier this stretch.
 		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_confidence_interval_private,
 		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_two_sided_pval_private,
-		use_rcpp = TRUE,
 		cached_vc_params = NULL,
 		glmm_response_type = function() "count",
-		# Aliased so the use_rcpp = FALSE branch below can reach the component's
-		# original glmmTMB-only implementation, which this class's own
-		# compute_weighted_glmm_bootstrap_estimate() override (same name)
-		# otherwise shadows -- there is no callSuper()/super$ under the flattened
-		# component-composition model (same rationale as the compute_lik_ratio_*_generic
-		# aliases above).
-		compute_weighted_glmm_bootstrap_estimate_generic = function(row_weights, estimate_only = TRUE){
-			kk_glmm_shared_compute_weighted_glmm_bootstrap_estimate(private, row_weights, estimate_only)
-		},
 		compute_weighted_glmm_bootstrap_estimate = function(row_weights){
-			if (!isTRUE(private$use_rcpp)) {
-				return(private$compute_weighted_glmm_bootstrap_estimate_generic(row_weights))
-			}
 			group_id = kk_glmm_group_ids(private$m, private$n)
 			# drop rows with zero or non-finite weight
 			ok = is.finite(row_weights) & row_weights > 0 & is.finite(as.numeric(private$y))
@@ -266,19 +244,17 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			NA_real_
 		},
 		glmm_family        = function() stats::poisson(link = "log"),
-		supports_likelihood_tests = function(){
-			isTRUE(private$use_rcpp)
-		},
+		supports_likelihood_tests = function() TRUE,
 		get_supported_testing_types_impl = function(){
-			if (isTRUE(private$use_rcpp)) c("wald", "score", "lik_ratio", "gradient") else "wald"
+			c("wald", "score", "lik_ratio", "gradient")
 		},
 		shared = function(estimate_only = FALSE){
 			fit_kk_glmm(private, estimate_only)
 			if (!estimate_only) {
 				.inflate_kk_onelik_standard_error_with_jackknife(private, self)
-				# v1.0.7-TODO-137: the glmmTMB (use_rcpp = FALSE) summary table carries
-				# glmmTMB's model SE; show the Wald SE (the larger of model and
-				# jackknife) in its treatment row so get_summary() matches the Wald CI.
+				# v1.0.7-TODO-137: a cached summary table carries the model SE; show the
+				# Wald SE (the larger of model and jackknife) in its treatment row so
+				# get_summary() matches the Wald CI.
 				kk_glmm_sync_summary_treatment_se(private)
 			}
 		},
@@ -341,7 +317,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			private$cached_values$s_beta_hat_T = if (!is.null(ssq) && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
 		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
-			if (!isTRUE(private$use_rcpp) || is.null(private$cached_vc_params)) {
+			if (is.null(private$cached_vc_params)) {
 				return(self$compute_estimate(estimate_only = estimate_only))
 			}
 			group_id = kk_glmm_group_ids(private$m, private$n)
@@ -380,7 +356,6 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			self$compute_estimate(estimate_only = estimate_only)
 		},
 		get_likelihood_test_spec = function(){
-			if (!isTRUE(private$use_rcpp)) return(NULL)
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			if (is.null(ctx) || is.null(private$cached_mod)) return(NULL)
@@ -439,7 +414,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 				}
 			)
 		},
-		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
+		supports_lik_ratio_param_bootstrap = function() TRUE,
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			b_null = as.numeric(null_fit$b)
 			sigma_u = exp(as.numeric(null_fit$log_sigma))

@@ -6,8 +6,8 @@ library(EDI)
 # near-perfect (noise-free) linear fit collapses the robust-regression SE toward machine epsilon,
 # which would otherwise report a spuriously zero-width CI with a finite p-value, so the estimate is
 # instead marked nonestimable ("model_standard_error_unavailable") while still keeping the point
-# estimate itself. This SE-floor guard -- present for both the use_rcpp = TRUE (fast_robust_
-# regression_cpp) and use_rcpp = FALSE (MASS::rlm) backends -- had no test reference anywhere; every
+# estimate itself. This SE-floor guard (fast_robust_regression_cpp backend) had no test reference
+# anywhere; every
 # located InferenceContinRobustRegr reference test uses a genuinely noisy response.
 
 robust_fixture <- function(seed = 1L, n = 40L, noise_sd = 0) {
@@ -24,31 +24,18 @@ robust_fixture <- function(seed = 1L, n = 40L, noise_sd = 0) {
 	des
 }
 
-test_that("a noise-free (exact linear) response collapses the SE below the floor and is marked nonestimable, for both backends", {
+test_that("a noise-free (exact linear) response collapses the SE below the floor and is marked nonestimable", {
 	des <- robust_fixture()
-	for (use_rcpp in c(TRUE, FALSE)) {
-		# Use M to reach the SE floor on the R backend. MM can fail earlier on exact fits.
-		inf <- InferenceContinRobustRegr$new(des, use_rcpp = use_rcpp, method = if (use_rcpp) "MM" else "M", verbose = FALSE)
-		est <- inf$compute_estimate()
-		expect_equal(est, 2, tolerance = 1e-6, info = paste("use_rcpp =", use_rcpp))  # the point estimate is still reported
-		expect_identical(inf$get_nonestimable_reason(), "model_standard_error_unavailable", info = paste("use_rcpp =", use_rcpp))
-		expect_true(is.na(inf$.__enclos_env__$private$cached_values$s_beta_hat_T), info = paste("use_rcpp =", use_rcpp))
-	}
-})
-
-test_that("an exact fit that MASS MM cannot fit returns NA with an estimate warning and reason", {
-	skip_if_not_installed("MASS")
-	inf <- InferenceContinRobustRegr$new(robust_fixture(), use_rcpp = FALSE, verbose = FALSE)
-	expect_warning(est <- inf$compute_estimate(), 'MASS::rlm', class = "edi_estimate_unavailable_warning")
-	expect_identical(est, NA_real_)
-	expect_true(inf$is_nonestimable("estimate"))
-	expect_identical(inf$get_nonestimable_reason(), "robust_regression_fit_unavailable")
-	expect_warning(inf$compute_estimate(estimate_only = TRUE), class = "edi_estimate_unavailable_warning")
+	inf <- InferenceContinRobustRegr$new(des, method = "MM", verbose = FALSE)
+	est <- inf$compute_estimate()
+	expect_equal(est, 2, tolerance = 1e-6)  # the point estimate is still reported
+	expect_identical(inf$get_nonestimable_reason(), "model_standard_error_unavailable")
+	expect_true(is.na(inf$.__enclos_env__$private$cached_values$s_beta_hat_T))
 })
 
 test_that("a genuinely noisy response stays estimable (the guard is not simply always-on)", {
 	des <- robust_fixture(seed = 2L, noise_sd = 1)
-	inf <- InferenceContinRobustRegr$new(des, use_rcpp = TRUE, verbose = FALSE)
+	inf <- InferenceContinRobustRegr$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
 	expect_true(is.finite(est))
 	expect_null(inf$get_nonestimable_reason())

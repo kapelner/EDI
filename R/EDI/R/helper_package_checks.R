@@ -11,7 +11,7 @@ package_cache = new.env(parent = emptyenv())
 #' for the same package within an R session pay the namespace-lookup cost
 #' only once. EDI uses this to guard optional code paths that depend on
 #' Suggests-only packages (e.g. \pkg{quantreg}, \pkg{betareg},
-#' \pkg{nbpMatching}, \pkg{geepack}, \pkg{interval}) that are not installed
+#' \pkg{nbpMatching}, \pkg{glmmTMB}, \pkg{interval}) that are not installed
 #' automatically with the package, issuing an informative
 #' \code{stop()}/\code{warning()} and falling back to an internal
 #' implementation when the dependency is absent, rather than failing with an
@@ -72,7 +72,7 @@ assert_nbpmatching_installed = function(caller) {
 }
 
 assert_optimal_blocks_libraries_installed = function(caller) {
-	required_pkgs = c("ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
+	required_pkgs = c("ompr", "ompr.roi", "ROI.plugin.glpk")
 	missing_pkgs = required_pkgs[!vapply(required_pkgs, check_package_installed, logical(1))]
 	if (length(missing_pkgs) > 0L) {
 		stop("Packages ", paste(missing_pkgs, collapse = ", "), " are required for ", caller, ".")

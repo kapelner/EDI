@@ -1,5 +1,5 @@
 test_that("DesignFixedOptimalBlocks is gated behind required libraries", {
-	required = c("ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
+	required = c("ompr", "ompr.roi", "ROI.plugin.glpk")
 	all_installed = all(vapply(required, requireNamespace, logical(1), quietly = TRUE))
 	if (!all_installed) {
 		expect_error(
@@ -30,7 +30,7 @@ test_that("DesignFixedOptimalBlocks is gated behind required libraries", {
 })
 
 test_that("DesignFixedOptimalBlocks errors when roughly equal block sizes are infeasible", {
-	required = c("ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
+	required = c("ompr", "ompr.roi", "ROI.plugin.glpk")
 	skip_if_not(all(vapply(required, requireNamespace, logical(1), quietly = TRUE)))
 
 	expect_error(

@@ -1,5 +1,6 @@
 # v1.0.6-TODO-126: under left-/interval-censoring several survival classes fit through a
-# Suggests package (interval for KMDiff, RestrictedMeanDiff, LogRank and GehanWilcox;
+# Suggests package (KMDiff, RestrictedMeanDiff, LogRank and GehanWilcox used 'interval' until
+# v1.2.0-TODO-282 ported the Turnbull NPMLE and its score tests into EDI;
 # CoxPHRegr used icenReg until v1.2.0-TODO-282 ported its fit into EDI) and stop with "Package 'X' is required for <class>" when it is
 # absent. The R-devel valgrind and ASAN/UBSAN runners install only EDI's hard
 # dependencies, so the randomization / rand-bootstrap slow-path-vs-worker tests on

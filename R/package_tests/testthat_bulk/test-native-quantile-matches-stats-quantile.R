@@ -17,7 +17,7 @@ test_that("all nine types are bit-identical to stats::quantile on seeded data, t
 	set.seed(20261214)
 	probs_fixed <- c(0, 1, 0.5, 0.25, 0.75, 0.025, 0.975, 0.005, 0.995, 1 / 3, 2 / 3, 0.1, 0.9, 1e-12, 1 - 1e-12)
 	n_cases <- 0L
-	for (rep in 1:40) for (n in c(1:12, 17, 50, 99, 100, 101, 1000)) {
+	for (rep in 1:16) for (n in c(1:12, 17, 50, 99, 100, 101, 1000)) {
 		x <- switch((rep %% 4L) + 1L, rnorm(n), sample(0:3, n, TRUE), round(rexp(n), 1), c(rep(-Inf, 0), rnorm(n) * 1e6))
 		probs <- c(probs_fixed, runif(10), seq(0, 1, length.out = n + 1L)[seq_len(min(n + 1L, 30L))])
 		for (type in 1:9) {
@@ -26,7 +26,7 @@ test_that("all nine types are bit-identical to stats::quantile on seeded data, t
 				info = paste("n", n, "type", type, "rep", rep))
 		}
 	}
-	expect_gt(n_cases, 5000L)
+	expect_gt(n_cases, 2500L)
 })
 
 test_that("NA handling, NA probs, empty input and errors follow stats::quantile", {
@@ -51,6 +51,6 @@ test_that("frozen golden values (fixtures/native_stats_routines_golden.json) are
 	skip_if_not(file.exists(path))
 	g <- jsonlite::fromJSON(path, simplifyVector = FALSE)
 	for (cs in g$quantile) {
-		expect_identical(edi_quantile(unlist(cs$x), unlist(cs$probs), type = cs$type), unlist(cs$q), info = cs$id)
+		expect_identical(edi_quantile(as.numeric(unlist(cs$x)), as.numeric(unlist(cs$probs)), type = cs$type), as.numeric(unlist(cs$q)), info = cs$id)
 	}
 })

@@ -159,7 +159,11 @@ edi_quantile = function(x, probs = seq(0, 1, 0.25), na.rm = FALSE, names = FALSE
 	if (!isFALSE(names)) stop("edi_quantile() supports names = FALSE only")
 	if (length(type) != 1L || is.na(type) || !is.numeric(type) || !any(type == 1:9))
 		stop("'type' must be an integer in 1..9")
-	edi_quantile_cpp(as.numeric(x), as.numeric(probs), as.integer(type), isTRUE(na.rm))
+	x = as.numeric(x)
+	out = edi_quantile_cpp(x, as.numeric(probs), as.integer(type), isTRUE(na.rm))
+	# R indexes an empty x and gets NA_real_ (not NaN) for every finite prob
+	if (length(out) && !any(!is.na(x))) out[!is.na(probs)] = NA_real_
+	out
 }
 
 # stats::wilcox.test(x, y, alternative, mu, paired, exact, correct, conf.int,

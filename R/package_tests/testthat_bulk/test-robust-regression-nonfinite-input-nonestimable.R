@@ -22,19 +22,15 @@ robust_fixture = function(design_name = "DesignFixedBernoulli", n = 30L, seed = 
 
 test_that("InferenceContinRobustRegr fit_rlm_model returns NULL on non-finite rows", {
 	des = robust_fixture()
-	for (use_rcpp in c(TRUE, FALSE)) {
-		inf = InferenceContinRobustRegr$new(des, use_rcpp = use_rcpp, verbose = FALSE)
-		priv = inf$.__enclos_env__$private
-		X_fit = priv$build_design_matrix()
-		expect_false(is.null(priv$fit_rlm_model(X_fit, estimate_only = TRUE)), info = use_rcpp)
-		X_bad = X_fit
-		X_bad[4L, ncol(X_bad)] = NA_real_
-		expect_null(priv$fit_rlm_model(X_bad, estimate_only = TRUE), info = use_rcpp)
-		y_saved = priv$y
-		priv$y[2L] = NaN
-		expect_null(priv$fit_rlm_model(X_fit, estimate_only = TRUE), info = use_rcpp)
-		priv$y = y_saved
-	}
+	inf = InferenceContinRobustRegr$new(des, verbose = FALSE)
+	priv = inf$.__enclos_env__$private
+	X_fit = priv$build_design_matrix()
+	expect_false(is.null(priv$fit_rlm_model(X_fit, estimate_only = TRUE)))
+	X_bad = X_fit
+	X_bad[4L, ncol(X_bad)] = NA_real_
+	expect_null(priv$fit_rlm_model(X_bad, estimate_only = TRUE))
+	priv$y[2L] = NaN
+	expect_null(priv$fit_rlm_model(X_fit, estimate_only = TRUE))
 })
 
 test_that("InferenceContinRobustRegr weighted-bootstrap estimate is NA, not 0, on non-finite input", {

@@ -58,55 +58,43 @@ test_that("a high-leverage subject with fitted probability ~1 does not blank the
 	g = suppressWarnings(stats::glm(f$y ~ f$X[, -1], family = stats::binomial))
 	expect_true(g$converged)
 	expect_true(all(abs(stats::coef(g)) < 5))
-	for (use_rcpp in c(TRUE, FALSE)) {
-		if (!use_rcpp && !requireNamespace("geepack", quietly = TRUE)) next
-		inf = EDI::InferenceIncidKKGEE$new(f$des, use_rcpp = use_rcpp)
-		priv = inf$.__enclos_env__$private
-		mod = priv$fit_gee_with_fallback(std_err = TRUE)
-		eta = priv$gee_fitted_linear_predictor(mod)
-		expect_gte(EDI:::edi_logistic_n_fitted_extreme(matrix(eta, ncol = 1L), 1), 1L)
-		# ... but the data are not separated, so the Wald results stay finite, silently
-		expect_false(priv$gee_fit_data_separated(mod))
-		res = separation_warning_count(list(
-			est = inf$compute_estimate(),
-			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
-			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
-		))
-		expect_identical(res$n, 0L)
-		expect_lt(abs(res$value$est), 5)
-		expect_true(is.finite(res$value$p))
-		expect_true(all(is.finite(res$value$ci)))
-		expect_false(inf$is_nonestimable("se"))
-	}
+	inf = EDI::InferenceIncidKKGEE$new(f$des)
+	priv = inf$.__enclos_env__$private
+	mod = priv$fit_gee_with_fallback(std_err = TRUE)
+	eta = priv$gee_fitted_linear_predictor(mod)
+	expect_gte(EDI:::edi_logistic_n_fitted_extreme(matrix(eta, ncol = 1L), 1), 1L)
+	# ... but the data are not separated, so the Wald results stay finite, silently
+	expect_false(priv$gee_fit_data_separated(mod))
+	res = separation_warning_count(list(
+		est = inf$compute_estimate(),
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
+	))
+	expect_identical(res$n, 0L)
+	expect_lt(abs(res$value$est), 5)
+	expect_true(is.finite(res$value$p))
+	expect_true(all(is.finite(res$value$ci)))
+	expect_false(inf$is_nonestimable("se"))
 })
 
 test_that("a separated KK GEE fit still warns once and returns NA Wald results", {
 	des = kk14_incidence_separated()
-	for (use_rcpp in c(TRUE, FALSE)) {
-		if (!use_rcpp && !requireNamespace("geepack", quietly = TRUE)) next
-		inf = EDI::InferenceIncidKKGEE$new(des, use_rcpp = use_rcpp)
-		res = separation_warning_count(list(
-			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
-			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
-			est = inf$compute_estimate()
-		))
-		expect_identical(res$n, 1L)
-		expect_true(is.na(res$value$p))
-		expect_true(all(is.na(res$value$ci)))
-		priv = inf$.__enclos_env__$private
-		if (use_rcpp) {
-			# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback, so the C++ fit fails on separated
-			# data; the exact data check still names separation, and the estimate is NA rather than a huge value.
-			expect_true(is.na(res$value$est))
-			expect_true(inf$is_nonestimable("estimate"))
-			expect_identical(inf$get_nonestimable_reason(), "kk_gee_logistic_separation")
-			expect_true(priv$gee_data_separated_without_fit())
-		} else {
-			expect_gt(abs(res$value$est), 10)
-			expect_true(inf$is_nonestimable("se"))
-			expect_true(priv$gee_fit_data_separated(priv$fit_gee_with_fallback(std_err = TRUE)))
-		}
-	}
+	inf = EDI::InferenceIncidKKGEE$new(des)
+	res = separation_warning_count(list(
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+		est = inf$compute_estimate()
+	))
+	expect_identical(res$n, 1L)
+	expect_true(is.na(res$value$p))
+	expect_true(all(is.na(res$value$ci)))
+	priv = inf$.__enclos_env__$private
+	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no fallback engine, so the C++ fit fails on separated
+	# data; the exact data check still names separation, and the estimate is NA rather than a huge value.
+	expect_true(is.na(res$value$est))
+	expect_true(inf$is_nonestimable("estimate"))
+	expect_identical(inf$get_nonestimable_reason(), "kk_gee_logistic_separation")
+	expect_true(priv$gee_data_separated_without_fit())
 })
 
 test_that("the separation check falls back to the screen when the fit data cannot be recovered", {

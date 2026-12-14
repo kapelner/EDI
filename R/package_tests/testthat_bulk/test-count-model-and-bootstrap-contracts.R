@@ -55,5 +55,6 @@ make_count_mixture_design <- function(seed = 20260919L, n = 64L) {
 
 test_that("KK combined count constructor validates formula and backend flag early", {
   expect_error(InferenceCountKKGLMM$new(NULL, model_formula = 2), "formula")
-  expect_error(InferenceCountKKGLMM$new(NULL, use_rcpp = NA), "May not be NA")
+  # use_rcpp was removed with the glmmTMB engine: passing it is an unused-argument error.
+  expect_error(InferenceCountKKGLMM$new(NULL, use_rcpp = TRUE), "unused argument")
 })

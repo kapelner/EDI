@@ -6,7 +6,7 @@ library(EDI)
 # Class-level continuous results against independent fits: OLS equals lm (estimate and confint), the Lin
 # regression-adjusted class equals OLS to 1e-4 on a randomized design, the quantile-regression class equals
 # quantreg::rq(tau = 0.5) (estimate exactly; interval close to rq's nid-based interval), and the robust class
-# equals MASS::rlm for method "M" and "MM" when use_rcpp = FALSE (and within 0.5% for the C++ backend).
+# is within 0.5% of MASS::rlm (called directly) for method "M" and "MM".
 
 skip_if_not_installed("quantreg")
 skip_if_not_installed("MASS")
@@ -50,13 +50,11 @@ test_that("quantile-regression class equals rq's median-regression treatment coe
 	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))), ref, tolerance = 0.02, scale = 1)
 })
 
-test_that("robust class equals MASS::rlm for M and MM (use_rcpp = FALSE), and the C++ backend is within 0.5%", {
+test_that("robust class (C++ backend) is within 0.5% of MASS::rlm for M and MM", {
 	f <- fx()
 	for (mt in c("M", "MM")) {
 		ref <- unname(coef(MASS::rlm(y ~ w + x, data = f$d, method = mt))["w"])
-		slow <- K("InferenceContinRobustRegr")$new(f$des, method = mt, use_rcpp = FALSE, verbose = FALSE)
-		fast <- K("InferenceContinRobustRegr")$new(f$des, method = mt, use_rcpp = TRUE, verbose = FALSE)
-		expect_equal(unname(slow$compute_estimate()), ref, tolerance = 1e-5, info = mt)
+		fast <- K("InferenceContinRobustRegr")$new(f$des, method = mt, verbose = FALSE)
 		expect_equal(unname(fast$compute_estimate()), ref, tolerance = 5e-3, scale = 1, info = mt)
 	}
 	# The Huber (M) and bisquare (MM) fits differ on this heavy-tailed sample.

@@ -6,10 +6,10 @@
 # The NPMLE is EDI's native port (survival_turnbull_npmle.h, v1.2.0-TODO-282) of the
 # 'interval' package's icfit() (Fay and Shaw 2010; Turnbull 1976): same support, same
 # self-consistency EM and stopping rule, golden-tested against interval::icfit() in
-# test-native-turnbull-npmle-icfit-golden.R. The native kernel accepts case weights, but
-# the helpers below stay unweighted: compute_estimate_with_bootstrap_weights()
-# (Bayesian-bootstrap re-estimation) is still refused for both classes under general
-# censoring (enabling it is an owner decision, v1.2.0-TODO-282).
+# test-native-turnbull-npmle-icfit-golden.R. The default engine is EMICM to the true NPMLE
+# (DECISION-v1.2.0-TODO-282c). The kernel accepts case weights; the helpers below pass
+# row_weights through, which is how compute_estimate_with_bootstrap_weights() re-estimates
+# both classes under general censoring (Bayesian bootstrap, DECISION-v1.2.0-TODO-282d).
 #
 # Exact events (y finite, y_L/y_R NA in the design's storage) are folded in as
 # degenerate intervals [y, y] by turnbull_effective_interval(); passing only
@@ -30,10 +30,14 @@
 
 # Native Turnbull NPMLE with interval::icfit()'s output fields (intmap: 2 x k matrix of
 # support intervals; pf: their masses). w: optional case weights (NULL = unweighted).
+# engine: "emicm" (default; EMICM to the true NPMLE, DECISION-v1.2.0-TODO-282c) or the internal
+# "interval_compat" (interval::icfit()'s own EM, bit for bit; golden tests only).
 #' @keywords internal
 #' @noRd
-edi_icfit = function(L, R, w = NULL) {
-	turnbull_npmle_cpp(as.numeric(L), as.numeric(R), if (is.null(w)) numeric(0) else as.numeric(w))
+edi_icfit = function(L, R, w = NULL, engine = c("emicm", "interval_compat")) {
+	engine = match.arg(engine)
+	turnbull_npmle_cpp(as.numeric(L), as.numeric(R), if (is.null(w)) numeric(0) else as.numeric(w),
+		1e-6, 10000L, engine)
 }
 
 #' Fold exact events into the (y_L, y_R) interval representation as [y, y].
@@ -61,11 +65,17 @@ turnbull_arm_horizon = function(y_L, y_R) {
 
 #' @keywords internal
 #' @noRd
-turnbull_npmle_group_stat = function(y_L, y_R, requested_stat = c("median", "restricted_mean"), tau = NULL) {
+turnbull_npmle_group_stat = function(y_L, y_R, requested_stat = c("median", "restricted_mean"), tau = NULL, row_weights = NULL) {
 	requested_stat = match.arg(requested_stat)
 	# y_R == y_L is an exact event (degenerate interval); y_R = Inf is
 	# right-censored. Rows that cannot be used are excluded with a warning.
+	# row_weights (Bayesian bootstrap, DECISION-v1.2.0-TODO-282d): case weights for the weighted
+	# NPMLE; rows with weight <= 0 carry no information and are dropped.
 	usable = is.finite(y_L) & y_L >= 0 & !is.na(y_R) & y_R >= y_L
+	if (!is.null(row_weights)) {
+		usable = usable & is.finite(row_weights)
+		row_weights = row_weights[usable]
+	}
 	n_bad = sum(!usable)
 	if (n_bad > 0L) {
 		warning("Turnbull NPMLE: excluded ", n_bad, " row(s) with a missing/invalid (y_L, y_R) interval.", call. = FALSE)
@@ -74,8 +84,13 @@ turnbull_npmle_group_stat = function(y_L, y_R, requested_stat = c("median", "res
 	if (sum(keep) < 2L) return(NA_real_)
 	y_L = y_L[keep]
 	y_R = y_R[keep]
+	if (!is.null(row_weights)) {
+		pos = row_weights > 0
+		if (sum(pos) < 2L) return(NA_real_)
+		y_L = y_L[pos]; y_R = y_R[pos]; row_weights = row_weights[pos]
+	}
 	if (is.null(tau)) tau = turnbull_arm_horizon(y_L, y_R)
-	fit = tryCatch(edi_icfit(y_L, y_R), error = function(e) NULL)
+	fit = tryCatch(edi_icfit(y_L, y_R, w = row_weights), error = function(e) NULL)
 	if (is.null(fit) || is.null(fit$intmap) || is.null(fit$pf)) return(NA_real_)
 	intmap = fit$intmap
 	pf = as.numeric(fit$pf)
@@ -136,10 +151,11 @@ turnbull_npmle_group_lowest_survival = function(y_L, y_R) {
 
 #' @param y optional exact responses (NA for censored); exact events are
 #'   folded in as [y, y]. @param tau optional shared horizon; default is the
-#'   smaller of the two arms' maximum follow-up times.
+#'   smaller of the two arms' maximum follow-up times. @param row_weights optional
+#'   case weights (Bayesian bootstrap) for the weighted NPMLE in each arm.
 #' @keywords internal
 #' @noRd
-turnbull_npmle_stat_diff = function(y_L, y_R, w, requested_stat = c("median", "restricted_mean"), y = NULL, tau = NULL) {
+turnbull_npmle_stat_diff = function(y_L, y_R, w, requested_stat = c("median", "restricted_mean"), y = NULL, tau = NULL, row_weights = NULL) {
 	requested_stat = match.arg(requested_stat)
 	iv = turnbull_effective_interval(y_L, y_R, y)
 	y_L = iv$y_L
@@ -151,8 +167,10 @@ turnbull_npmle_stat_diff = function(y_L, y_R, w, requested_stat = c("median", "r
 		# One horizon shared by both arms (TODO-23 convention).
 		tau = min(turnbull_arm_horizon(y_L[idx_t], y_R[idx_t]), turnbull_arm_horizon(y_L[idx_c], y_R[idx_c]))
 	}
-	stat_t = turnbull_npmle_group_stat(y_L[idx_t], y_R[idx_t], requested_stat, tau)
-	stat_c = turnbull_npmle_group_stat(y_L[idx_c], y_R[idx_c], requested_stat, tau)
+	stat_t = turnbull_npmle_group_stat(y_L[idx_t], y_R[idx_t], requested_stat, tau,
+		if (is.null(row_weights)) NULL else row_weights[idx_t])
+	stat_c = turnbull_npmle_group_stat(y_L[idx_c], y_R[idx_c], requested_stat, tau,
+		if (is.null(row_weights)) NULL else row_weights[idx_c])
 	if (!is.finite(stat_t) || !is.finite(stat_c)) return(NA_real_)
 	as.numeric(stat_t - stat_c)
 }

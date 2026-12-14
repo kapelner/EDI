@@ -247,7 +247,6 @@ Rcpp::List edi_ranger_forest_to_list(const edi_ranger::ForestModel& f) {
 		Rcpp::Named("child.nodeIDs") = Rcpp::wrap(f.child_nodeIDs),
 		Rcpp::Named("split.varIDs") = Rcpp::wrap(f.split_varIDs),
 		Rcpp::Named("split.values") = Rcpp::wrap(f.split_values),
-		Rcpp::Named("is.ordered") = Rcpp::wrap(f.is_ordered),
 		Rcpp::Named("class.values") = Rcpp::wrap(f.class_values));
 }
 
@@ -259,7 +258,6 @@ edi_ranger::ForestModel edi_ranger_forest_from_list(const Rcpp::List& l) {
 	f.child_nodeIDs = Rcpp::as<std::vector<std::vector<std::vector<std::size_t>>>>(l["child.nodeIDs"]);
 	f.split_varIDs = Rcpp::as<std::vector<std::vector<std::size_t>>>(l["split.varIDs"]);
 	f.split_values = Rcpp::as<std::vector<std::vector<double>>>(l["split.values"]);
-	f.is_ordered = Rcpp::as<std::vector<bool>>(l["is.ordered"]);
 	f.class_values = Rcpp::as<std::vector<double>>(l["class.values"]);
 	return f;
 }

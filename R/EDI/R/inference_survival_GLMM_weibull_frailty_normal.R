@@ -112,7 +112,8 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		best_X_colnames_reservoir = NULL,
 		max_abs_reasonable_coef = 1e4,
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
-		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
+		# Always FALSE: the IVWC class never offered the likelihood-ratio parametric bootstrap.
+		supports_lik_ratio_param_bootstrap = function() FALSE,
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			# Use private fields (survive duplicate()) instead of cached_values
 			if (is.null(private$best_X_colnames_matched) && is.null(private$best_X_colnames_reservoir)){
@@ -393,13 +394,11 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#'   \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalOneLik]{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}.
 		#' @param des_obj A completed KK survival design object.
 		#' @param model_formula Optional formula for covariate adjustment.
-		#' @param use_rcpp Logical. If \code{TRUE}, use the internal Rcpp backend.
 		#' @param verbose Whether to print progress messages.
 		#' @param optimization_alg Optimization algorithm to use.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL, smart_cold_start_default = NULL){
-			private$use_rcpp = use_rcpp
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, optimization_alg = NULL, smart_cold_start_default = NULL){
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_passthrough(des_obj)
@@ -464,7 +463,6 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		compute_asymp_confidence_interval_generic = InferenceAsympLik$private_methods$compute_asymp_confidence_interval_private,
 		compute_asymp_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_asymp_two_sided_pval_private,
 		is_a_kk_weibull_frailty_one_lik = function() TRUE,
-		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
 		shared_combined_likelihood = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
@@ -588,7 +586,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 			as.numeric(private$cached_values$s_beta_hat_T)
 		},
 		get_degrees_of_freedom = function() Inf,
-		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
+		supports_lik_ratio_param_bootstrap = function() TRUE,
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			p = ncol(spec$X)
 			b_null = as.numeric(null_fit$b)
@@ -846,12 +844,11 @@ SurvivalGLMMWeibullFrailtyNormalOneLikLeafSource = list(
 		#' @description Initialize the one-likelihood Weibull-frailty inference object.
 		#' @param des_obj A completed KK survival design object.
 		#' @param model_formula Optional formula for covariate adjustment.
-		#' @param use_rcpp Logical. If \code{TRUE}, use the internal Rcpp backend.
 		#' @param verbose Whether to print progress messages.
 		#' @param optimization_alg Optimization algorithm to use.
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, optimization_alg = NULL){
 			self$set_optimization_alg(optimization_alg)
-			super$initialize(des_obj = des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose)
+			super$initialize(des_obj = des_obj, model_formula = model_formula, verbose = verbose)
 		}
 	),
 	private = list()

@@ -181,12 +181,13 @@ test_that("required_packages matches the known Suggests-only dependencies", {
 
 	expect_setequal(registry$DesignFixedBinaryMatch$required_packages, "nbpMatching")
 	expect_setequal(registry$DesignFixedMatchingGreedyPairSwitching$required_packages, "nbpMatching")
-	expect_setequal(registry$DesignFixedCluster$required_packages, "randomizr")
-	expect_setequal(registry$DesignFixedBlockedCluster$required_packages, "randomizr")
-	expect_setequal(registry$DesignFixedBlocking$required_packages, "randomizr")
+	# randomizr is no longer required: these designs draw with EDI's own block_ra_batch().
+	expect_identical(registry$DesignFixedCluster$required_packages, character())
+	expect_identical(registry$DesignFixedBlockedCluster$required_packages, character())
+	expect_identical(registry$DesignFixedBlocking$required_packages, character())
 	expect_setequal(
 		registry$DesignFixedOptimalBlocks$required_packages,
-		c("blockTools", "ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
+		c("blockTools", "ompr", "ompr.roi", "ROI.plugin.glpk")
 	)
 	expect_identical(registry$DesignFixedBernoulli$required_packages, character())
 })

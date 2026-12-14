@@ -14,7 +14,14 @@
 //     from the pooled NPMLE, "logrank1" = Sun's scores, "wmw" = Wilcoxon-Mann-Whitney scores;
 //     permutation central-limit ("pclt") and exact network-algorithm permutation p-values.)
 //
-// The computations follow the 'interval' package (Michael P. Fay; GPL >= 2) and its
+// Two NPMLE engines (TurnbullControl::engine), both on the same support construction:
+//   * emicm (the default, DECISION-v1.2.0-TODO-282c): EMICM (Wellner and Zhan 1997) run to the
+//     true NPMLE, stopping when the Kuhn-Tucker / Frank-Wolfe gap (max_j d_j - W) / W <= 1e-10.
+//     Much faster than interval's EM where that EM crawls (current-status data), and closer to the
+//     maximum: masses agree with interval::icfit() to its own tolerance, not bit for bit.
+//   * interval_compat (internal, golden tests only): interval::icfit()'s own EM and stopping rule,
+//     reproduced iteration for iteration as described next.
+// The interval_compat computations follow the 'interval' package (Michael P. Fay; GPL >= 2) and its
 // dependency 'perm' (Michael P. Fay; GPL >= 2) step for step so that results agree with
 // interval::icfit() / interval::ictest() at their defaults to rounding error, including the
 // details that decide which iterate is reported:
@@ -28,7 +35,9 @@
 //     Kuhn-Tucker repair; zero masses dropped at the end.
 //   * scoresFromFit(), ictest()'s two-group branch, perm::permTS() with methodRuleIC1 (exact
 //     network algorithm when n <= 20, otherwise the permutational central limit theorem),
-//     twosample.pclt(), twosample.exact.network() and calcPvals() (12 significant digits).
+//     twosample.pclt(), twosample.exact.network() and calcPvals() (12 significant digits; sums
+//     within a tiny tolerance of the observed one also count as ties on the exact path, see
+//     twosample_exact_network()).
 // R's long-double accumulators (sum, mean with its second-pass correction, cumsum) are
 // mirrored with long double so the EM path, and so the stopping iteration, is the same.
 // Golden tests: test-native-turnbull-npmle-icfit-golden.R and
@@ -149,9 +158,15 @@ struct TurnbullFit {
   std::string message;
 };
 
+// emicm (default, DECISION-v1.2.0-TODO-282c): EMICM to the true NPMLE (Wellner and Zhan 1997).
+// interval_compat: interval::icfit()'s own EM and stopping rule, bit for bit (golden tests).
+enum class TurnbullEngine { emicm, interval_compat };
+
 struct TurnbullControl {
-  double epsilon = 1e-6;
-  int maxit = 10000;
+  TurnbullEngine engine = TurnbullEngine::emicm;
+  double epsilon = 1e-6;     // interval_compat: icfitControl()$epsilon
+  int maxit = 10000;         // both engines: iteration cap
+  double kkt_tol = 1e-10;    // emicm: stop when (max_j d_j - W) / W <= kkt_tol
 };
 
 namespace detail {
@@ -227,6 +242,128 @@ inline void aintmap(const std::vector<double>& L, const std::vector<double>& R,
   }
 }
 
+// Weighted pool-adjacent-violators: isotonic (non-decreasing) least squares fit of y with
+// weights w; returns the fitted values.
+inline std::vector<double> weighted_pava(const std::vector<double>& y, const std::vector<double>& w) {
+  const std::size_t m = y.size();
+  std::vector<double> val, wt;
+  std::vector<std::size_t> len;
+  val.reserve(m); wt.reserve(m); len.reserve(m);
+  for (std::size_t i = 0; i < m; ++i) {
+    val.push_back(y[i]); wt.push_back(w[i]); len.push_back(1);
+    while (val.size() > 1 && val[val.size() - 2] > val.back()) {
+      const double w2 = wt.back(), v2 = val.back();
+      const std::size_t l2 = len.back();
+      val.pop_back(); wt.pop_back(); len.pop_back();
+      const double wsum = wt.back() + w2;
+      val.back() = (wsum > 0.0) ? (wt.back() * val.back() + w2 * v2) / wsum : 0.5 * (val.back() + v2);
+      wt.back() = wsum;
+      len.back() += l2;
+    }
+  }
+  std::vector<double> out;
+  out.reserve(m);
+  for (std::size_t b = 0; b < val.size(); ++b) out.insert(out.end(), len[b], val[b]);
+  return out;
+}
+
+// EMICM (Wellner, J. A. and Zhan, Y. (1997). A hybrid algorithm for computation of the
+// nonparametric maximum likelihood estimator from censored data. JASA 92, 945-959), written from
+// the paper: each iteration takes one iterative-convex-minorant step on the cumulative masses
+// F_m = p_0 + ... + p_m, m < k - 1 (Groeneboom and Wellner 1992; Jongbloed 1998: the Newton step
+// with the Hessian's diagonal, i.e. a weighted isotonic regression of F + g / h on weights h,
+// clipped to [0, 1], accepted with step halving only if the log-likelihood does not fall), then
+// one self-consistency EM step. Maximises sum_i w_i log(sum_{j = lo_i}^{hi_i} p_j), sum w_i = W.
+// Stops when the Frank-Wolfe / Kuhn-Tucker gap (max_j d_j - W) / W <= kkt_tol, where
+// d_j = sum_{i covers j} w_i / P_i; the gap bounds loglik(NPMLE) - loglik(p) by kkt_tol * W.
+inline void emicm(const std::vector<int>& lo, const std::vector<int>& hi, const std::vector<double>& wt,
+                  std::vector<double>& p, double kkt_tol, int maxit,
+                  int& numit, double& gap, bool& converged, std::string& message) {
+  const std::size_t n = lo.size();
+  const int k = (int)p.size();
+  ldouble Wl = 0.0L;
+  for (double v : wt) Wl += v;
+  const double W = (double)Wl;
+  std::vector<double> F(k), Fs(k), Fn(k), pr(n), d(k), dd(k + 1), g(k), h(k), y(k), hw(k);
+  auto cum = [&](const std::vector<double>& q, std::vector<double>& out) {
+    ldouble c = 0.0L;
+    for (int j = 0; j < k; ++j) { c += q[j]; out[j] = (double)c; }
+    out[k - 1] = 1.0;
+  };
+  auto probs_from_F = [&](const std::vector<double>& FF, ldouble& ll) {
+    ll = 0.0L;
+    for (std::size_t i = 0; i < n; ++i) {
+      const double v = FF[hi[i]] - (lo[i] > 0 ? FF[lo[i] - 1] : 0.0);
+      if (!(v > 0.0)) return false;
+      pr[i] = v;
+      ll += wt[i] * std::log((ldouble)v);
+    }
+    return true;
+  };
+  auto scores_d = [&]() {  // d_j from pr, by a difference array
+    std::fill(dd.begin(), dd.end(), 0.0);
+    for (std::size_t i = 0; i < n; ++i) { const double b = wt[i] / pr[i]; dd[lo[i]] += b; dd[hi[i] + 1] -= b; }
+    ldouble run = 0.0L;
+    for (int j = 0; j < k; ++j) { run += dd[j]; d[j] = (double)run; }
+  };
+  converged = false;
+  message = "maxit reached";
+  numit = 0;
+  gap = std::numeric_limits<double>::infinity();
+  for (int it = 1; it <= maxit; ++it) {
+    numit = it;
+    // Kuhn-Tucker gap at the current p.
+    ldouble ll0;
+    cum(p, F);
+    if (!probs_from_F(F, ll0)) throw std::invalid_argument("EMICM: an observation has zero probability");
+    scores_d();
+    double dmax = -std::numeric_limits<double>::infinity();
+    for (int j = 0; j < k; ++j) dmax = std::max(dmax, d[j]);
+    gap = (dmax - W) / W;
+    if (gap <= kkt_tol) { converged = true; message = "normal convergence"; numit = it - 1; break; }
+    // ICM step on F_0..F_{k-2}.
+    std::fill(g.begin(), g.end(), 0.0);
+    std::fill(h.begin(), h.end(), 0.0);
+    for (std::size_t i = 0; i < n; ++i) {
+      const double a = wt[i] / pr[i], a2 = a / pr[i];
+      if (hi[i] < k - 1) { g[hi[i]] += a; h[hi[i]] += a2; }
+      if (lo[i] > 0) { g[lo[i] - 1] -= a; h[lo[i] - 1] += a2; }
+    }
+    const int m = k - 1;
+    double hmax = 0.0;
+    for (int j = 0; j < m; ++j) hmax = std::max(hmax, h[j]);
+    std::vector<double> ym(m), wm(m);
+    for (int j = 0; j < m; ++j) {
+      const double hh = std::max(h[j], hmax > 0.0 ? 1e-12 * hmax : 1e-300);
+      ym[j] = F[j] + g[j] / hh;
+      wm[j] = hh;
+    }
+    std::vector<double> Fiso = weighted_pava(ym, wm);
+    for (int j = 0; j < m; ++j) Fs[j] = std::min(1.0, std::max(0.0, Fiso[j]));
+    Fs[k - 1] = 1.0;
+    double alpha = 1.0;
+    ldouble ll_new;
+    bool accepted = false;
+    while (alpha >= 1e-12) {
+      for (int j = 0; j < k; ++j) Fn[j] = F[j] + alpha * (Fs[j] - F[j]);
+      Fn[k - 1] = 1.0;
+      if (probs_from_F(Fn, ll_new) && ll_new >= ll0) { accepted = true; break; }
+      alpha *= 0.5;
+    }
+    if (accepted) {
+      double prev = 0.0;
+      for (int j = 0; j < k; ++j) { p[j] = std::max(0.0, Fn[j] - prev); prev = std::max(prev, Fn[j]); }
+    }
+    // EM step.
+    cum(p, F);
+    if (!probs_from_F(F, ll0)) throw std::invalid_argument("EMICM: an observation has zero probability");
+    scores_d();
+    ldouble s = 0.0L;
+    for (int j = 0; j < k; ++j) { p[j] = p[j] * d[j] / W; s += p[j]; }
+    for (int j = 0; j < k; ++j) p[j] = (double)(p[j] / s);
+  }
+}
+
 }  // namespace detail
 
 // L, R: interval endpoints (R may be +Inf). w: optional case weights (empty = unweighted,
@@ -288,19 +425,39 @@ inline TurnbullFit turnbull_npmle(const std::vector<double>& L_in, const std::ve
       const double s = r_sum(pbar);
       for (double& v : pbar) v = v / s;
     }
+    if (ctl.engine == TurnbullEngine::emicm) {
+      detail::emicm(lo, hi, wt, pbar, ctl.kkt_tol, ctl.maxit, fit.numit, fit.error, fit.converge, fit.message);
+    } else {
     const double nd = (double)n;
     const double inv_n = 1.0 / nd;
     std::vector<double> Apbar(n), newpbar(k), d(k), u(k);
+    // Speed without changing a bit: zero masses stay zero under EM, and adding an exact 0 to a
+    // positive running sum is a no-op, so A p and the new masses are summed over the columns
+    // with positive mass only ("act", ascending; [act_a[i], act_b[i]) are row i's entries),
+    // in the same order as the dense products. Only the score d_j of a zero-mass column (used
+    // for the Kuhn-Tucker check alone) comes from a difference array, which may differ from the
+    // dense sum in the last bits.
+    std::vector<int> act, act_a(n), act_b(n);
+    auto set_active = [&](const std::vector<double>& p) {
+      act.clear();
+      for (int j = 0; j < k; ++j) if (p[j] != 0.0) act.push_back(j);
+      for (std::size_t i = 0; i < n; ++i) {
+        act_a[i] = (int)(std::lower_bound(act.begin(), act.end(), lo[i]) - act.begin());
+        act_b[i] = (int)(std::upper_bound(act.begin(), act.end(), hi[i]) - act.begin());
+      }
+    };
     auto compute_Apbar = [&](const std::vector<double>& p) {
+      set_active(p);
       bool any_zero = false;
       for (std::size_t i = 0; i < n; ++i) {
         double s = 0.0;
-        for (int j = lo[i]; j <= hi[i]; ++j) s += p[j];
+        for (int a = act_a[i]; a < act_b[i]; ++a) s += p[act[a]];
         Apbar[i] = s;
         if (s == 0.0) any_zero = true;
       }
       return any_zero;
     };
+    std::vector<double> d_diff(k + 1);
     // Self-consistency EM for one lower bound (interval's em()). Returns via the captured state.
     int count = 0;
     double error = 0.0;
@@ -313,12 +470,26 @@ inline TurnbullFit turnbull_npmle(const std::vector<double>& L_in, const std::ve
       int i_it = startcount;
       // R's for (i in startcount:maxit); startcount <= maxit whenever this is reached.
       for (i_it = startcount; i_it <= ctl.maxit; ++i_it) {
+        // act / act_a / act_b describe pbar here (set by the last compute_Apbar(pbar or newpbar)).
         std::vector<double> np_d(k, 0.0), d_d(k, 0.0);
+        const bool all_active = ((int)act.size() == k);
+        if (!all_active) std::fill(d_diff.begin(), d_diff.end(), 0.0);
         for (std::size_t i = 0; i < n; ++i) {
           const double b = 1.0 / Apbar[i];       // (A / A.pbar)[i, j] for A_ij = 1
-          for (int j = lo[i]; j <= hi[i]; ++j) {
-            np_d[j] += (b * pbar[j]) * (weighted ? wt[i] * inv_n : inv_n);
-            d_d[j] += weighted ? b * wt[i] : b;
+          const double bw = weighted ? b * wt[i] : b;
+          const double fac = weighted ? wt[i] * inv_n : inv_n;
+          for (int a = act_a[i]; a < act_b[i]; ++a) {
+            const int j = act[a];
+            np_d[j] += (b * pbar[j]) * fac;
+            d_d[j] += bw;
+          }
+          if (!all_active) { d_diff[lo[i]] += bw; d_diff[hi[i] + 1] -= bw; }
+        }
+        if (!all_active) {
+          ldouble run = 0.0L;
+          for (int j = 0; j < k; ++j) {
+            run += d_diff[j];
+            if (pbar[j] == 0.0) d_d[j] = (double)run;
           }
         }
         for (int j = 0; j < k; ++j) { newpbar[j] = np_d[j]; d[j] = d_d[j]; }
@@ -370,6 +541,7 @@ inline TurnbullFit turnbull_npmle(const std::vector<double>& L_in, const std::ve
     fit.error = error;
     fit.converge = converge;
     fit.message = message;
+    }  // interval_compat
   }
   // Drop zero masses (interval keeps pf != 0) and re-index each row's column range.
   std::vector<int> new_index(k, -1);
@@ -540,11 +712,22 @@ inline double twosample_exact_network(const std::vector<double>& x, const std::v
   const double denom = (double)den;
   const double mu = (double)mus / denom;
   const double T0 = r_signif(T0_raw - mu, 12);
+  // perm compares the sums after signif(., 12) only. Two configurations whose sums are equal in
+  // exact arithmetic can still differ there by the ~1e-16 rounding noise carried by the scores
+  // (it depends on the BLAS that ran the EM), so whether such a tie counts flips between
+  // machines. EDI also counts sums within tie_tol of T0 as ties: 1e-11 times the total absolute
+  // score mass, far above rounding noise and far below the gap between genuinely distinct sums
+  // (a deliberate deviation from perm, which only shows on those knife-edge ties; accepted by the
+  // owner, DECISION-v1.2.0-TODO-282f).
+  ldouble abs_mass = 0.0L;
+  for (const Lev& l : lev) abs_mass += std::fabs(l.v) * (double)l.T;
+  const double tie_tol = 1e-11 * std::max(1.0, (double)abs_mass);
   ldouble lte = 0.0L, gte = 0.0L;
   for (std::size_t p = 0; p < Tj.size(); ++p) {
     const double tj = r_signif(Tj[p] - mu, 12);
-    if (tj <= T0) lte += wg[p];
-    if (tj >= T0) gte += wg[p];
+    const bool tie = std::fabs(tj - T0) <= tie_tol;
+    if (tie || tj <= T0) lte += wg[p];
+    if (tie || tj >= T0) gte += wg[p];
   }
   const double p_lte = (double)lte / denom, p_gte = (double)gte / denom;
   return std::min(1.0, 2.0 * std::min(p_lte, p_gte));

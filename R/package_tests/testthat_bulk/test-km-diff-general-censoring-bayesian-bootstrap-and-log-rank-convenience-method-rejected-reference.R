@@ -3,7 +3,7 @@ library(EDI)
 
 # InferenceSurvivalKMDiff under left-/interval-censored data (has_general_censoring = TRUE): two convenience
 # methods explicitly refuse to run rather than silently misusing right-censoring-only machinery --
-# compute_estimate_with_bootstrap_weights() (interval::icfit() has no weights argument) and
+# compute_estimate_with_bootstrap_weights() (enabled since DECISION-v1.2.0-TODO-282d, see below) and
 # compute_asymp_log_rank_two_sided_pval_for_treatment_effect() (survival::survdiff() assumes ordinary
 # right-censoring; interval-censored log-rank inference should go through InferenceSurvivalLogRank instead,
 # which dispatches through interval::ictest()). Existing general-censoring coverage for this class
@@ -20,14 +20,18 @@ ic_fx <- function(seed = 3006L, n = 60L) {
 	des
 }
 
-test_that("under general censoring, compute_estimate_with_bootstrap_weights() is rejected with an informative error", {
+# DECISION-v1.2.0-TODO-282d: compute_estimate_with_bootstrap_weights() is no longer rejected under
+# general censoring; it refits the weighted Turnbull NPMLE, so unit weights give compute_estimate().
+test_that("under general censoring, compute_estimate_with_bootstrap_weights() with unit weights equals compute_estimate()", {
+	skip_if_no_turnbull_native()
 	des <- ic_fx()
 	inf <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$has_general_censoring)
-	expect_error(
-		inf$compute_estimate_with_bootstrap_weights(rep(1, des$get_n())),
-		"Bayesian bootstrap is not yet supported for left-/interval-censored survival data"
-	)
+	est <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)$compute_estimate()
+	expect_identical(inf$compute_estimate_with_bootstrap_weights(rep(1, des$get_n())), est)
+	set.seed(1)
+	wb <- inf$compute_estimate_with_bootstrap_weights(rexp(des$get_n()))
+	expect_true(is.numeric(wb) && length(wb) == 1L)
 })
 
 test_that("under general censoring, compute_asymp_log_rank_two_sided_pval_for_treatment_effect() is rejected, naming InferenceSurvivalLogRank as the alternative", {

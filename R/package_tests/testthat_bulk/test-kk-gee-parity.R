@@ -38,25 +38,30 @@ simulate_kk_response_for_gee_test <- function(des, family = c("binomial", "poiss
 	as.integer(cut(latent, breaks = c(-Inf, cuts, Inf), labels = FALSE, right = TRUE))
 }
 
-compare_kk_gee_wrapper_paths <- function(class_name, des, use_rcpp_tolerance_est, use_rcpp_tolerance_se) {
-	inf_fast <- get(class_name)$new(des, use_rcpp = TRUE, verbose = FALSE)
-	inf_ref  <- get(class_name)$new(des, use_rcpp = FALSE, verbose = FALSE)
-
+# Golden: geepack::geeglm called directly on the class's own sorted fit data (the classes' geepack
+# engine was removed by DECISION-v1.1.0-TODO-321).
+compare_kk_gee_wrapper_paths <- function(class_name, des, tolerance_est, tolerance_se, compare_p = TRUE) {
+	inf_fast <- get(class_name)$new(des, verbose = FALSE)
 	est_fast <- inf_fast$compute_estimate()
-	est_ref  <- inf_ref$compute_estimate()
 	p_fast <- edi_result_strip(inf_fast$compute_pval(procedure = edi_wald()))
-	p_ref  <- edi_result_strip(inf_ref$compute_pval(procedure = edi_wald()))
-	se_fast <- inf_fast$.__enclos_env__$private$cached_values$s_beta_hat_T
-	se_ref  <- inf_ref$.__enclos_env__$private$cached_values$s_beta_hat_T
+	priv <- inf_fast$.__enclos_env__$private
+	se_fast <- priv$cached_values$s_beta_hat_T
 
-	expect_equal(est_fast, est_ref, tolerance = use_rcpp_tolerance_est)
+	fd <- priv$build_gee_fit_data()
+	ref <- suppressWarnings(geepack::geeglm(y ~ ., family = priv$gee_family(), data = data.frame(y = fd$y_sorted, fd$dat),
+		id = fd$id_sorted, corstr = "exchangeable"))
+	ct <- summary(ref)$coefficients
+	est_ref <- unname(stats::coef(ref)["w"])
+	se_ref <- unname(ct["w", "Std.err"])
+	p_ref <- unname(ct["w", "Pr(>|W|)"])
+
+	expect_equal(est_fast, est_ref, tolerance = tolerance_est)
+	expect_true(is.finite(se_fast))
+	expect_true(is.finite(p_fast))
 	if (is.finite(se_ref) && is.finite(p_ref)) {
-		expect_equal(se_fast, se_ref, tolerance = use_rcpp_tolerance_se)
-		expect_equal(p_fast, p_ref, tolerance = 5e-3)
-	} else {
-		expect_true(inf_ref$is_nonestimable("se"))
-		expect_true(is.finite(se_fast))
-		expect_true(is.finite(p_fast))
+		expect_equal(se_fast, se_ref, tolerance = tolerance_se)
+		# The count class's Wald p-value is jackknife-calibrated (not the sandwich Wald geepack reports).
+		if (compare_p) expect_equal(p_fast, p_ref, tolerance = 5e-3)
 	}
 }
 
@@ -157,8 +162,7 @@ test_that("incidence, count, and proportion KK GEE wrappers match backend fits",
 
 	des_incid <- make_kk_design_for_gee_test("incidence")
 	des_incid$add_all_subject_responses(simulate_kk_response_for_gee_test(des_incid, "binomial"))
-	# use_rcpp=TRUE (EDI's own GEE solver) vs FALSE (geepack::geeglm) are two
-	# independently-implemented optimizers, not two code paths expected to
+	# EDI's own GEE solver vs geepack::geeglm are two independently-implemented optimizers, not two code paths expected to
 	# agree to numerical precision -- 1e-4 was unrealistically tight (observed
 	# diff ~1.8e-4, a ~0.05% relative difference on this fixture, confirmed
 	# stable and not a regression); loosened to match the same comparison's
@@ -168,20 +172,19 @@ test_that("incidence, count, and proportion KK GEE wrappers match backend fits",
 	# v1.0.6-TODO-12 (2026-11-24): that gap is the alpha moment-estimator convention (EDI subtracts p,
 	# geepack does not), not a solver error: see "with alpha fixed at EDI's value geepack reproduces
 	# EDI's GEE beta" above.
-	compare_kk_gee_wrapper_paths("InferenceIncidKKGEE", des_incid, use_rcpp_tolerance_est = 5e-3, use_rcpp_tolerance_se = 1e-4)
+	compare_kk_gee_wrapper_paths("InferenceIncidKKGEE", des_incid, tolerance_est = 5e-3, tolerance_se = 1e-4)
 
 	des_count <- make_kk_design_for_gee_test("count")
 	des_count$add_all_subject_responses(simulate_kk_response_for_gee_test(des_count, "poisson"))
-	compare_kk_gee_wrapper_paths("InferenceCountPoissonKKGEE", des_count, use_rcpp_tolerance_est = 2e-2, use_rcpp_tolerance_se = 2e-3)
+	compare_kk_gee_wrapper_paths("InferenceCountPoissonKKGEE", des_count, tolerance_est = 2e-2, tolerance_se = 2e-3, compare_p = FALSE)
 
 	des_prop <- make_kk_design_for_gee_test("proportion")
 	des_prop$add_all_subject_responses(simulate_kk_response_for_gee_test(des_prop, "proportion"))
-	compare_kk_gee_wrapper_paths("InferencePropKKGEE", des_prop, use_rcpp_tolerance_est = 2e-2, use_rcpp_tolerance_se = 2e-2)
+	compare_kk_gee_wrapper_paths("InferencePropKKGEE", des_prop, tolerance_est = 2e-2, tolerance_se = 2e-2)
 })
 
 test_that("ordinal KK GEE wrapper sign-adjusts the direct multgee backend fit", {
 	skip_if_not_installed("multgee")
-	skip_if_not_installed("geepack")
 	set.seed(20260423)
 
 	des <- make_kk_design_for_gee_test("ordinal")
@@ -219,7 +222,6 @@ test_that("ordinal KK GEE wrapper sign-adjusts the direct multgee backend fit", 
 
 test_that("ordinal KK GEE randomization p-value is estimable for >2-level responses", {
 	skip_if_not_installed("multgee")
-	skip_if_not_installed("geepack")
 	set.seed(20260423)
 
 	des <- make_kk_design_for_gee_test("ordinal", n_pairs = 20L, n_single = 10L)
@@ -230,27 +232,4 @@ test_that("ordinal KK GEE randomization p-value is estimable for >2-level respon
 
 	expect_true(is.finite(pval))
 	expect_true(pval >= 0 && pval <= 1)
-})
-
-test_that("geepack (use_rcpp = FALSE) refits survive a cached warm start (2026-10-22)", {
-	skip_if_not_installed("geepack")
-	# geeglm() forwards `start` to model.frame(); passing the cached length-p
-	# warm-start beta made every refit after the first fail with "variable
-	# lengths differ (found for '(start)')", so the count jackknife-Wald p-value
-	# and every weighted refit on the geepack path came back NA.
-	set.seed(20260423)
-	des <- make_kk_design_for_gee_test("count")
-	des$add_all_subject_responses(simulate_kk_response_for_gee_test(des, "poisson"))
-	inf <- InferenceCountPoissonKKGEE$new(des, use_rcpp = FALSE, verbose = FALSE)
-	expect_true(is.finite(inf$compute_estimate()))
-	p <- inf$compute_pval(procedure = edi_wald())
-	expect_true(is.finite(p))
-	expect_null(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$jackknife)
-	jk <- inf$.__enclos_env__$private$cached_values$jackknife_summary$matched_set$distribution
-	expect_true(all(is.finite(jk)))
-	priv <- inf$.__enclos_env__$private
-	w <- rep(1, des$get_n())
-	w[1:2] <- 0
-	expect_true(is.finite(priv$fit_weighted_gee_with_fallback(w)))
-	expect_true(is.finite(priv$fit_weighted_gee_with_fallback(rep(1, des$get_n()))))
 })

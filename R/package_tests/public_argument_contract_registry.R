@@ -232,9 +232,6 @@ constraints_for_entry = function(arg_names, value_table) {
 	if ("type" %in% arg_names && any(grepl("studentized", value_table$value_expr, fixed = TRUE))) {
 		constraints = c(constraints, "type != 'studentized' || fixture$has_finite_standard_errors")
 	}
-	if ("use_rcpp" %in% arg_names) {
-		constraints = c(constraints, "use_rcpp != FALSE || fixture$optional_backend_available")
-	}
 	if ("show_progress" %in% arg_names) {
 		constraints = c(constraints, "show_progress != TRUE || tier %in% c('nightly', 'release')")
 	}
@@ -272,9 +269,6 @@ invariants_for_entry = function(method_name) {
 
 optional_dependencies_for_entry = function(arg_names, value_table) {
 	deps = character()
-	if ("use_rcpp" %in% arg_names && any(value_table$value_expr == "FALSE")) {
-		deps = c(deps, "optional_non_rcpp_backend")
-	}
 	if (!length(deps)) deps = "none"
 	unique(deps)
 }

@@ -24,7 +24,6 @@ test_that("factorial assignment decodes to its documented factor levels", {
 })
 
 test_that("cluster randomization is constant within each cluster", {
-  skip_if_not_installed("randomizr")
   X <- data.frame(cluster = rep(letters[1:4], each = 3), x = seq_len(12))
   des <- DesignFixedCluster$new("cluster", "continuous", n = 12, seed = 92)
   des$add_all_subjects_to_experiment(X)
@@ -37,7 +36,6 @@ test_that("cluster randomization is constant within each cluster", {
 })
 
 test_that("blocked-cluster randomization preserves cluster assignments", {
-  skip_if_not_installed("randomizr")
   X <- data.frame(stratum = rep(c("north", "south"), each = 8),
                   cluster = rep(letters[1:8], each = 2), x = rnorm(16))
   des <- DesignFixedBlockedCluster$new("stratum", "cluster", "continuous", n = 16,

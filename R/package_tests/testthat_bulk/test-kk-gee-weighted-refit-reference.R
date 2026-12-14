@@ -34,12 +34,12 @@ install_subject_bayesian_bootstrap_context <- function(inf, n) {
 	invisible(inf)
 }
 
-test_that("KK GEE weighted-bootstrap refit (use_rcpp=TRUE) matches an independent weighted geepack fit", {
+test_that("KK GEE weighted-bootstrap refit matches an independent weighted geepack fit", {
 	skip_if_not_installed("geepack")
 	set.seed(20260918)
 	f <- make_kk_gee_design()
 
-	inf <- InferencePropKKGEE$new(f$des, use_rcpp = TRUE, verbose = FALSE)
+	inf <- InferencePropKKGEE$new(f$des, verbose = FALSE)
 	install_subject_bayesian_bootstrap_context(inf, f$n)
 	weights <- runif(f$n, 0.3, 2.5)
 	est_pkg <- inf$compute_estimate_with_bootstrap_weights(weights)
@@ -70,7 +70,7 @@ test_that("KK GEE weighted-bootstrap refit (use_rcpp=TRUE) matches an independen
 	expect_equal(as.numeric(est_pkg), as.numeric(coef(mod_ref)["w"]), tolerance = 5e-2)
 
 	# Unit weights reproduce the unweighted estimate.
-	inf_u <- InferencePropKKGEE$new(f$des, use_rcpp = TRUE, verbose = FALSE)
+	inf_u <- InferencePropKKGEE$new(f$des, verbose = FALSE)
 	est_unweighted <- inf_u$compute_estimate()
 	install_subject_bayesian_bootstrap_context(inf_u, f$n)
 	est_unit <- inf_u$compute_estimate_with_bootstrap_weights(rep(1, f$n))
@@ -79,16 +79,16 @@ test_that("KK GEE weighted-bootstrap refit (use_rcpp=TRUE) matches an independen
 	# Scale-invariance: multiplying every weight by a positive constant does
 	# not change the treatment coefficient (only the working correlation's
 	# effective dispersion changes, not beta).
-	inf_a <- InferencePropKKGEE$new(f$des, use_rcpp = TRUE, verbose = FALSE)
+	inf_a <- InferencePropKKGEE$new(f$des, verbose = FALSE)
 	install_subject_bayesian_bootstrap_context(inf_a, f$n)
 	est_a <- inf_a$compute_estimate_with_bootstrap_weights(weights)
-	inf_b <- InferencePropKKGEE$new(f$des, use_rcpp = TRUE, verbose = FALSE)
+	inf_b <- InferencePropKKGEE$new(f$des, verbose = FALSE)
 	install_subject_bayesian_bootstrap_context(inf_b, f$n)
 	est_b <- inf_b$compute_estimate_with_bootstrap_weights(7 * weights)
 	expect_equal(as.numeric(est_a), as.numeric(est_b), tolerance = 1e-6)
 
 	# All-zero weights are nonestimable.
-	inf_z <- InferencePropKKGEE$new(f$des, use_rcpp = TRUE, verbose = FALSE)
+	inf_z <- InferencePropKKGEE$new(f$des, verbose = FALSE)
 	install_subject_bayesian_bootstrap_context(inf_z, f$n)
 	est_z <- inf_z$compute_estimate_with_bootstrap_weights(rep(0, f$n))
 	expect_true(is.na(est_z))
@@ -106,7 +106,7 @@ test_that("KK GEE weighted refit equals geepack with the working correlation fix
 		set.seed(seed)
 		f <- make_kk_gee_design()
 		weights <- runif(f$n, 0.3, 2.5)
-		inf <- InferencePropKKGEE$new(f$des, use_rcpp = TRUE, verbose = FALSE)
+		inf <- InferencePropKKGEE$new(f$des, verbose = FALSE)
 		install_subject_bayesian_bootstrap_context(inf, f$n)
 		est_pkg <- inf$compute_estimate_with_bootstrap_weights(weights)
 		ord <- order(f$group_id)
@@ -121,37 +121,4 @@ test_that("KK GEE weighted refit equals geepack with the working correlation fix
 			family = binomial("logit"), corstr = "fixed", zcor = rep(fit_edi$alpha, n_pairs)))
 		expect_equal(as.numeric(coef(mod_fixed)), as.numeric(fit_edi$beta), tolerance = 1e-6, info = seed)
 	}
-})
-
-test_that("KK GEE weighted-bootstrap refit's use_rcpp=FALSE geepack fallback now matches an independent weighted geepack fit (bug fixed)", {
-	# Previously: private$fit_weighted_gee_on_data() (inference_mixin_kk_gee_shared.R)
-	# called geepack::geeglm(..., std.err = "none") on the weighted path.
-	# geepack::geeglm only accepts std.err %in% c("san.se", "jack", "j1s", "fij")
-	# -- internally it does `if (std.err == "jack") ...` unconditionally, and
-	# "none" made an unrelated downstream comparison receive a value of the
-	# wrong length, raising "the condition has length > 1". That error was
-	# silently swallowed by fit_weighted_gee_on_data()'s own
-	# tryCatch(..., error = private$kk_gee_error_to_null), so every
-	# use_rcpp=FALSE weighted-bootstrap-weights call on any class composing
-	# this shared GEE mixin (proportion/incidence/count/ordinal KK GEE)
-	# silently returned a nonestimable NA instead of a real geepack-backed
-	# weighted estimate. Fixed by passing std.err = "san.se" (matching the
-	# unweighted fallback's own default at fit_gee_on_data()).
-	skip_if_not_installed("geepack")
-	set.seed(20260918)
-	f <- make_kk_gee_design()
-	weights <- runif(f$n, 0.3, 2.5)
-
-	inf <- InferencePropKKGEE$new(f$des, use_rcpp = FALSE, verbose = FALSE)
-	install_subject_bayesian_bootstrap_context(inf, f$n)
-	est <- inf$compute_estimate_with_bootstrap_weights(weights)
-
-	df <- data.frame(y = f$y, w = f$w, x1 = f$x1, x2 = f$x2)
-	suppressWarnings({
-		mod_ref <- geepack::geeglm(
-			y ~ w + x1 + x2, data = df, id = f$group_id, weights = weights,
-			family = binomial("logit"), corstr = "exchangeable", std.err = "san.se"
-		)
-	})
-	expect_equal(as.numeric(est), as.numeric(coef(mod_ref)["w"]), tolerance = 1e-8)
 })

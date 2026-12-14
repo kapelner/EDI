@@ -8,11 +8,8 @@ library(EDI)
 #      full fit already populated private$cached_vc_params, with
 #      cached_values$beta_hat_T cleared in between -- e.g. during permutation-
 #      based randomization tests);
-#   2. a glmmTMB fallback (shared_glmm_tmb(), defined in
-#      inference_mixin_kk_glmm_shared.R), reached only via use_rcpp=FALSE.
-# Neither is exercised anywhere in the suite (confirmed via repo-wide grep:
-# every existing InferenceContinKKGLMM test uses the default use_rcpp=TRUE and
-# never triggers the fast-path branch).
+#   2. (a glmmTMB engine, removed by DECISION-v1.1.0-TODO-321).
+# The fast path was not exercised anywhere else in the suite.
 
 make_contin_kk_glmm_fixture <- function(n = 30L, seed) {
 	set.seed(seed)
@@ -27,7 +24,7 @@ make_contin_kk_glmm_fixture <- function(n = 30L, seed) {
 
 test_that("GLS fast path reproduces an independent generalized-least-squares beta_T at cached variance components", {
 	des <- make_contin_kk_glmm_fixture(seed = 1)
-	inf <- InferenceContinKKGLMM$new(des, use_rcpp = TRUE, verbose = FALSE)
+	inf <- InferenceContinKKGLMM$new(des, verbose = FALSE)
 	inf$compute_estimate(estimate_only = FALSE)
 	priv <- inf$.__enclos_env__$private
 
@@ -66,14 +63,14 @@ test_that("GLS fast path reproduces an independent generalized-least-squares bet
 
 test_that("use_gls_fast_path=FALSE bypasses the GLS branch and re-runs the full L-BFGS fit instead", {
 	des <- make_contin_kk_glmm_fixture(seed = 5)
-	inf_fast <- InferenceContinKKGLMM$new(des, use_rcpp = TRUE, use_gls_fast_path = TRUE, verbose = FALSE)
+	inf_fast <- InferenceContinKKGLMM$new(des, use_gls_fast_path = TRUE, verbose = FALSE)
 	inf_fast$compute_estimate(estimate_only = FALSE)
 	priv_fast <- inf_fast$.__enclos_env__$private
 	priv_fast$cached_values$beta_hat_T <- NULL
 	inf_fast$compute_estimate(estimate_only = TRUE)
 	fast_path_beta <- priv_fast$cached_values$beta_hat_T
 
-	inf_full <- InferenceContinKKGLMM$new(des, use_rcpp = TRUE, use_gls_fast_path = FALSE, verbose = FALSE)
+	inf_full <- InferenceContinKKGLMM$new(des, use_gls_fast_path = FALSE, verbose = FALSE)
 	inf_full$compute_estimate(estimate_only = FALSE)
 	priv_full <- inf_full$.__enclos_env__$private
 	priv_full$cached_values$beta_hat_T <- NULL
@@ -122,39 +119,4 @@ test_that("KK GLMM draws and observed statistic use the same treatment-free GLS 
 	expected <- vapply(1:2, function(i) ref(redraws$w_mat[, i], inverse_covariance(redraws$m_mat[, i])), numeric(1L))
 	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 2L, permutations = redraws, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
 	expect_equal(got, expected, tolerance = 1e-8)
-})
-
-test_that("use_rcpp=FALSE dispatches to an independent glmmTMB fit for both estimate and standard error", {
-	skip_if_not_installed("glmmTMB")
-	des <- make_contin_kk_glmm_fixture(n = 30L, seed = 2)
-	inf <- InferenceContinKKGLMM$new(des, use_rcpp = FALSE, verbose = FALSE)
-	inf$compute_estimate(estimate_only = FALSE)
-	priv <- inf$.__enclos_env__$private
-
-	m_vec <- priv$m
-	m_vec[is.na(m_vec)] <- 0L
-	group_id <- m_vec
-	reservoir_idx <- which(group_id == 0L)
-	if (length(reservoir_idx) > 0L) group_id[reservoir_idx] <- max(group_id) + seq_along(reservoir_idx)
-	predictors_df <- as.data.frame(priv$create_design_matrix()[, -1, drop = FALSE])
-	colnames(predictors_df)[colnames(predictors_df) == "treatment"] <- "w"
-	dat <- data.frame(y = as.numeric(priv$y), predictors_df, group_id = factor(group_id))
-	ref_mod <- suppressWarnings(glmmTMB::glmmTMB(y ~ x1 + x2 + w + (1 | group_id), family = gaussian(), data = dat))
-	ref_beta <- glmmTMB::fixef(ref_mod)$cond["w"]
-	ref_se <- summary(ref_mod)$coefficients$cond["w", "Std. Error"]
-
-	expect_equal(priv$cached_values$beta_hat_T, unname(ref_beta), tolerance = 1e-6)
-	expect_equal(priv$cached_values$s_beta_hat_T, unname(ref_se), tolerance = 1e-6)
-	expect_identical(priv$cached_values$df, Inf)
-})
-
-test_that("use_rcpp=FALSE's estimate_only call skips the standard-error computation", {
-	skip_if_not_installed("glmmTMB")
-	des <- make_contin_kk_glmm_fixture(n = 30L, seed = 3)
-	inf <- InferenceContinKKGLMM$new(des, use_rcpp = FALSE, verbose = FALSE)
-	inf$compute_estimate(estimate_only = TRUE)
-	priv <- inf$.__enclos_env__$private
-
-	expect_true(is.finite(priv$cached_values$beta_hat_T))
-	expect_null(priv$cached_values$s_beta_hat_T)
 })

@@ -10,20 +10,19 @@ library(EDI)
 # branches -- matched pairs only (no reservoir) and reservoir only (no matched pairs) -- had no
 # reference anywhere. Forced here by mutating the class's own already-cached KKstats partition (a
 # legitimate ground truth, same technique already used for the sibling CondPoisson cascade tests) to
-# zero out the other source, with use_rcpp = FALSE so the reference matches exactly (the use_rcpp =
-# TRUE fast path's own small numerical gap from MASS::rlm() is already established/tested elsewhere
-# in this session for this class's weighted-refit sibling).
+# zero out the other source. Golden: MASS::rlm() called directly (the class's own MASS engine was
+# removed by DECISION-v1.1.0-TODO-321; the native kernel agrees with it to optimizer tolerance).
 #   1. Matched-pairs-only (nRT or nRC forced to 0): the design is the pair-difference matrix with no
 #      reservoir rows, matching an independent MASS::rlm(x = cbind(1, X_matched_diffs), ...) exactly.
 #   2. Reservoir-only (m forced to 0): the design is the reservoir treatment+covariate matrix, matching
 #      an independent MASS::rlm(x = cbind(1, w_reservoir, X_reservoir), ...) exactly.
 
-robust_onelik_fixture <- function(seed, n = 40L, use_rcpp = FALSE, method = "MM") {
+robust_onelik_fixture <- function(seed, n = 40L, method = "MM") {
 	set.seed(seed)
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 	des$add_all_subject_responses(rnorm(n))
-	inf <- InferenceContinKKRobustRegrOneLik$new(des, method = method, use_rcpp = use_rcpp, verbose = FALSE)
+	inf <- InferenceContinKKRobustRegrOneLik$new(des, method = method, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
 	priv$compute_basic_match_data()
 	list(inf = inf, priv = priv, KKstats = priv$cached_values$KKstats)
@@ -41,8 +40,8 @@ test_that("matched-pairs-only (no reservoir) matches an independent MASS::rlm() 
 
 	f$priv$fit_combined(estimate_only = TRUE)
 	Xd <- as.matrix(f$KKstats$X_matched_diffs)
-	ref <- MASS::rlm(x = cbind(1, Xd), y = f$KKstats$y_matched_diffs, method = "M", maxit = 20, acc = 1e-4)
-	expect_equal(f$priv$cached_values$beta_hat_T, unname(coef(ref)[1]), tolerance = 1e-8)
+	ref <- MASS::rlm(x = cbind(1, Xd), y = f$KKstats$y_matched_diffs, method = "M", maxit = 100, acc = 1e-8)
+	expect_equal(f$priv$cached_values$beta_hat_T, unname(coef(ref)[1]), tolerance = 1e-3)
 })
 
 test_that("reservoir-only (no matched pairs) matches an independent MASS::rlm() fit on the reservoir design exactly", {
@@ -53,19 +52,19 @@ test_that("reservoir-only (no matched pairs) matches an independent MASS::rlm() 
 
 	f$priv$fit_combined(estimate_only = TRUE)
 	X_r <- as.matrix(f$KKstats$X_reservoir)
-	ref <- MASS::rlm(x = cbind(1, f$KKstats$w_reservoir, X_r), y = f$KKstats$y_reservoir, method = "M", maxit = 20, acc = 1e-4)
-	expect_equal(f$priv$cached_values$beta_hat_T, unname(coef(ref)[2]), tolerance = 1e-8)
+	ref <- MASS::rlm(x = cbind(1, f$KKstats$w_reservoir, X_r), y = f$KKstats$y_reservoir, method = "M", maxit = 100, acc = 1e-8)
+	expect_equal(f$priv$cached_values$beta_hat_T, unname(coef(ref)[2]), tolerance = 1e-3)
 })
 
 test_that("weighted robust resampling retains the configured MM estimator", {
-	f <- robust_onelik_fixture(3L, use_rcpp = FALSE)
+	f <- robust_onelik_fixture(3L)
 	captured_method <- NULL
 	local_mocked_bindings(
-		rlm = function(x, y, weights, method, ...) {
+		fast_robust_regression_cpp = function(X, y, method, ...) {
 			captured_method <<- method
-			structure(list(coefficients = rep(0, ncol(x))), class = "rlm")
+			list(coefficients = rep(0, ncol(X)), converged = TRUE)
 		},
-		.package = "MASS"
+		.package = "EDI"
 	)
 	result <- f$priv$fit_weighted_combined(seq_len(length(f$priv$y)), estimate_only = TRUE)
 	expect_identical(captured_method, "MM")

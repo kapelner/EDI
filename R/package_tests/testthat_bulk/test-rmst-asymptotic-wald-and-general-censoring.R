@@ -162,14 +162,13 @@ test_that("general (interval-/left-) censoring routes compute_estimate through t
   expect_equal(inf$compute_estimate(estimate_only = TRUE), reference, tolerance = 1e-8)
 })
 
-test_that("general censoring rejects Bayesian-bootstrap weighted estimation and falls back to bootstrap SE", {
-  skip_if_not_installed("interval")
+test_that("general censoring: weighted re-estimation refits the weighted Turnbull NPMLE (DECISION-v1.2.0-TODO-282d), and Wald / native asymptotic procedures are refused", {
+  skip_if_no_turnbull_native()
   des <- general_censoring_design()
   inf <- InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)
-  expect_error(
-    inf$compute_estimate_with_bootstrap_weights(rep(1, 6L)),
-    "Bayesian bootstrap is not yet supported for left-/interval-censored survival data"
-  )
+  est <- InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)$compute_estimate()
+  expect_identical(inf$compute_estimate_with_bootstrap_weights(rep(1, des$get_n())), est)
+  inf <- InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE)
 
   # v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299x (d): 1.0.x compute_asymp_*() silently fell back to the
   # bootstrap here (no closed-form SE from interval::icfit()); under the verbs there is no default and the

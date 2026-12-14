@@ -3,7 +3,7 @@ library(EDI)
 
 # docs-claims audit, finding docs-claims-dc2095879 (InferenceCountPoissonKKGEE, R/EDI/R/inference_count_KK_gee.R):
 #   - initialize validates the matched/reservoir (KK matching) design;
-#   - use_rcpp = TRUE (default) uses the internal Rcpp solver; since v1.1.0-TODO-302 a failed fit is NA (no geepack fallback).
+#   - the internal Rcpp solver is the only engine; since v1.1.0-TODO-302 a failed fit is NA (no fallback engine).
 
 kk_count_design <- function(seed = 20260423L, n_pairs = 30L, n_single = 10L) {
 	set.seed(seed)
@@ -27,22 +27,18 @@ test_that("a completed non-KK count design is rejected at construction", {
 	expect_error(InferenceCountPoissonKKGEE$new(d), "requires a KK matching")
 })
 
-test_that("use_rcpp defaults to TRUE and returns NA without geepack when the Rcpp solver fails", {
-	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback; a failed C++ fit is NA.
-	skip_if_not_installed("geepack")
+test_that("a failed Rcpp GEE fit returns NA (no fallback engine)", {
+	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no fallback engine; a failed C++ fit is NA.
 	f <- kk_count_design()
 	inf <- InferenceCountPoissonKKGEE$new(f$des, verbose = FALSE)
-	expect_true(inf$.__enclos_env__$private$use_rcpp)
+	expect_error(InferenceCountPoissonKKGEE$new(f$des, use_rcpp = TRUE), "unused argument")
 	rcpp_calls <- 0L
-	n_geeglm <- 0L
 	local_mocked_bindings(
 		gee_pairs_singletons_cpp = function(...) { rcpp_calls <<- rcpp_calls + 1L; stop("mocked Rcpp GEE failure") },
 		.package = "EDI"
 	)
-	local_mocked_bindings(geeglm = function(...) { n_geeglm <<- n_geeglm + 1L; stop("geeglm must not be called") }, .package = "geepack")
 	est <- suppressWarnings(inf$compute_estimate())
 	expect_gt(rcpp_calls, 0L)
-	expect_identical(n_geeglm, 0L)
 	expect_true(is.na(est))
 	expect_identical(inf$get_nonestimable_reason(), "kk_gee_fit_failed")
 })

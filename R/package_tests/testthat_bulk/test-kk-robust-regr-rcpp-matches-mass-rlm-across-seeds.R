@@ -1,6 +1,6 @@
 # v1.0.6-TODO-15: the Rcpp robust-regression path of the KK robust-regression
-# classes (use_rcpp = TRUE) must reproduce MASS::rlm (use_rcpp = FALSE) for
-# method = "M", across seeds rather than on one lucky seed.
+# classes must reproduce MASS::rlm for method = "M", across seeds rather than
+# on one lucky seed.
 #
 # Before the fix the C++ kernel fixed the MAD scale at the OLS residuals while
 # rlm re-estimates it every IRLS iteration (a different estimator: the gap stayed
@@ -38,38 +38,56 @@ make_kk_robust_sweep_design <- function(seed, n_pairs = 40L, n_single = 20L) {
 
 kk_robust_sweep_seeds <- c(20260729, 1:19)
 
-test_that("KK robust IVWC: use_rcpp = TRUE matches MASS::rlm for method M across seeds", {
+# DECISION-v1.1.0-TODO-321 removed the classes' own MASS::rlm engine, so the golden reference is
+# MASS::rlm called directly with the settings that engine used (Huber psi, OLS start, maxit 100,
+# acc 1e-4), on the component designs the classes fit.
+ref_rlm_M <- function(X, y, j) {
+	start <- as.numeric(stats::coef(stats::lm.fit(x = X, y = y)))
+	mod <- MASS::rlm(x = X, y = y, method = "M", psi = MASS::psi.huber, maxit = 100L, acc = 1e-4,
+		init = list(coef = start))
+	ct <- summary(mod)$coefficients
+	c(beta = unname(ct[j, "Value"]), se = unname(ct[j, "Std. Error"]))
+}
+
+kk_robust_component_designs <- function(p) {
+	p$compute_basic_match_data()
+	KK <- p$cached_values$KKstats
+	list(
+		Xm = cbind(1, as.matrix(KK$X_matched_diffs)), ym = KK$y_matched_diffs,
+		Xr = cbind(1, KK$w_reservoir, as.matrix(KK$X_reservoir)), yr = KK$y_reservoir
+	)
+}
+
+test_that("KK robust IVWC: the native M fit matches MASS::rlm (golden) across seeds", {
 	skip_if_not_installed("MASS")
 	for (seed in kk_robust_sweep_seeds) {
 		des <- make_kk_robust_sweep_design(seed)
-		fast <- InferenceContinKKRobustRegrIVWC$new(des, method = "M", use_rcpp = TRUE, verbose = FALSE)
-		ref  <- InferenceContinKKRobustRegrIVWC$new(des, method = "M", use_rcpp = FALSE, verbose = FALSE)
-		est_fast <- fast$compute_estimate()
-		est_ref  <- ref$compute_estimate()
-		expect_true(is.finite(est_fast), info = paste("seed", seed))
-		expect_true(is.finite(est_ref), info = paste("seed", seed))
-		expect_equal(est_fast, est_ref, tolerance = 1e-6, info = paste("seed", seed))
-		cv_fast <- fast$.__enclos_env__$private$cached_values
-		cv_ref  <- ref$.__enclos_env__$private$cached_values
-		expect_equal(cv_fast$beta_T_reservoir, cv_ref$beta_T_reservoir, tolerance = 1e-6, info = paste("seed", seed))
-		expect_equal(cv_fast$ssq_beta_T_matched, cv_ref$ssq_beta_T_matched, tolerance = 1e-6, info = paste("seed", seed))
-		expect_equal(cv_fast$ssq_beta_T_reservoir, cv_ref$ssq_beta_T_reservoir, tolerance = 1e-6, info = paste("seed", seed))
+		fast <- InferenceContinKKRobustRegrIVWC$new(des, method = "M", verbose = FALSE)
+		expect_true(is.finite(fast$compute_estimate()), info = paste("seed", seed))
+		p <- fast$.__enclos_env__$private
+		d <- kk_robust_component_designs(p)
+		fm <- p$fit_rlm_with_treatment(d$Xm, d$ym, 1L)
+		fr <- p$fit_rlm_with_treatment(d$Xr, d$yr, 2L)
+		rm <- ref_rlm_M(d$Xm, d$ym, 1L)
+		rr <- ref_rlm_M(d$Xr, d$yr, 2L)
+		expect_equal(fm$beta, rm[["beta"]], tolerance = 1e-6, info = paste("seed", seed))
+		expect_equal(fr$beta, rr[["beta"]], tolerance = 1e-6, info = paste("seed", seed))
+		expect_equal(fm$ssq, rm[["se"]]^2, tolerance = 1e-6, info = paste("seed", seed))
+		expect_equal(fr$ssq, rr[["se"]]^2, tolerance = 1e-6, info = paste("seed", seed))
 	}
 })
 
-test_that("KK robust OneLik: use_rcpp = TRUE matches MASS::rlm for method M across seeds", {
+test_that("KK robust OneLik: the native M fit matches MASS::rlm (golden) across seeds", {
 	skip_if_not_installed("MASS")
 	for (seed in kk_robust_sweep_seeds) {
 		des <- make_kk_robust_sweep_design(seed)
-		fast <- InferenceContinKKRobustRegrOneLik$new(des, method = "M", use_rcpp = TRUE, verbose = FALSE)
-		ref  <- InferenceContinKKRobustRegrOneLik$new(des, method = "M", use_rcpp = FALSE, verbose = FALSE)
-		est_fast <- fast$compute_estimate()
-		est_ref  <- ref$compute_estimate()
-		expect_true(is.finite(est_fast), info = paste("seed", seed))
-		expect_true(is.finite(est_ref), info = paste("seed", seed))
-		expect_equal(est_fast, est_ref, tolerance = 1e-6, info = paste("seed", seed))
-		se_fast <- fast$.__enclos_env__$private$get_standard_error()
-		se_ref  <- ref$.__enclos_env__$private$get_standard_error()
-		expect_equal(se_fast, se_ref, tolerance = 1e-6, info = paste("seed", seed))
+		fast <- InferenceContinKKRobustRegrOneLik$new(des, method = "M", verbose = FALSE)
+		expect_true(is.finite(fast$compute_estimate()), info = paste("seed", seed))
+		p <- fast$.__enclos_env__$private
+		d <- kk_robust_component_designs(p)
+		fr <- p$fit_rlm(d$Xr, d$yr, 2L)
+		rr <- ref_rlm_M(d$Xr, d$yr, 2L)
+		expect_equal(fr$beta, rr[["beta"]], tolerance = 1e-6, info = paste("seed", seed))
+		expect_equal(fr$se, rr[["se"]], tolerance = 1e-6, info = paste("seed", seed))
 	}
 })

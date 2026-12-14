@@ -593,8 +593,7 @@ EDI_COMPONENT_SPECS = list(
 		file = "inference_continuous_KK_robust_regr_ivwc.R",
 		dependencies = "KKCompound",
 		owns_state = c(
-			"rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols",
-			"use_rcpp", "rlm_force_M"
+			"rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols"
 		),
 		provides_public_methods = c(
 			"initialize", "compute_estimate", 
@@ -605,9 +604,8 @@ EDI_COMPONENT_SPECS = list(
 			"compute_asymp_two_sided_pval_private",
 			"compute_fast_randomization_distr", "reused_worker_preserved_cache_keys",
 			"resolve_rlm_control",
-			"is_rlm_nonconvergence_warning", "shared",			"fit_rlm_with_treatment", "robust_for_matched_pairs", "robust_for_reservoir",
-			"rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols",
-			"use_rcpp", "rlm_force_M"
+			"shared",			"fit_rlm_with_treatment", "robust_for_matched_pairs", "robust_for_reservoir",
+			"rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols"
 		),
 		provides_capabilities = character(),
 		allowed_likelihood_tiers = "quasi",
@@ -851,7 +849,7 @@ EDI_COMPONENT_SPECS = list(
 		source_name = "CountKKHurdlePoissonIVWCSource",
 		file = "inference_count_KK_cond_poisson.R",
 		dependencies = "KKPassThrough",
-		owns_state = c("use_rcpp", "max_abs_reasonable_coef"),
+		owns_state = "max_abs_reasonable_coef",
 		provides_public_methods = c(
 			"initialize", "compute_estimate", 
 			"compute_estimate_with_bootstrap_weights"
@@ -865,7 +863,7 @@ EDI_COMPONENT_SPECS = list(
 			"fit_hurdle_for_matched_pairs", "fit_hurdle_for_matched_pairs_rcpp",
 			"fit_hurdle_for_matched_pairs_glmm_tmb", "fit_poisson_for_reservoir",
  "supports_likelihood_tests",
-			"use_rcpp", "max_abs_reasonable_coef"
+			"max_abs_reasonable_coef"
 		),
 		provides_capabilities = character(),
 		allowed_likelihood_tiers = "full",
@@ -1061,8 +1059,7 @@ EDI_COMPONENT_SPECS = list(
 		provides_private_methods = c(
 			"cox_partial_likelihood_strata_info",
 			"cox_partial_likelihood_reduce_covariates",
-			"cox_partial_likelihood_informative_rows",
-			"cox_partial_likelihood_fit_with_formula"
+			"cox_partial_likelihood_informative_rows"
 		),
 		provides_capabilities = character(),
 		allowed_likelihood_tiers = "partial",
@@ -1186,7 +1183,7 @@ EDI_COMPONENT_SPECS = list(
 		# setup rather than calling init_kk_passthrough() (preserved verbatim,
 		# no Lesson-1 fix needed here).
 		dependencies = c("KKPassThrough", "ParametricLikelihoodBootstrap"),
-		owns_state = c("cached_mod", "use_rcpp", "max_abs_reasonable_coef"),
+		owns_state = c("cached_mod", "max_abs_reasonable_coef"),
 		requires_state = "m",
 		provides_public_methods = c(
 			"initialize",
@@ -1209,7 +1206,7 @@ EDI_COMPONENT_SPECS = list(
 			"compute_gradient_confidence_interval_generic",
 			"compute_lik_ratio_confidence_interval_generic",
 			"compute_score_confidence_interval_generic",
-			"cached_mod", "use_rcpp", "max_abs_reasonable_coef",
+			"cached_mod", "max_abs_reasonable_coef",
 			"get_standard_error", "supports_likelihood_tests",
 			"supports_lik_ratio_param_bootstrap", "get_supported_testing_types_impl",
 			"compute_basic_match_data",
@@ -1398,7 +1395,7 @@ EDI_COMPONENT_SPECS = list(
 		# compute_basic_match_data()/init_kk_passthrough(); no
 		# ParametricLikelihoodBootstrap, same "quasi" tier as the IVWC sibling.
 		dependencies = "KKCompound",
-		owns_state = c("rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols", "use_rcpp", "rlm_force_M"),
+		owns_state = c("rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols"),
 		provides_public_methods = c(
 			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
 			"duplicate"
@@ -1408,10 +1405,9 @@ EDI_COMPONENT_SPECS = list(
 			"compute_wald_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_wald_confidence_interval_private",
-			"rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols", "use_rcpp",
+			"rlm_method", "rlm_maxit", "rlm_acc", "rlm_start_with_ols",
 			"compute_fast_randomization_distr", "reused_worker_preserved_cache_keys",
-			"rlm_force_M",
-			"resolve_rlm_control", "is_rlm_nonconvergence_warning",			"get_standard_error", "get_degrees_of_freedom", "fit_rlm", "fit_combined",
+			"resolve_rlm_control",			"get_standard_error", "get_degrees_of_freedom", "fit_rlm", "fit_combined",
 			"fit_weighted_combined"
 		),
 		provides_capabilities = character(),
@@ -1543,7 +1539,7 @@ EDI_COMPONENT_SPECS = list(
 				dependencies = "CountLikelihoodPlumbing",
 				owns_state = c(
 					"cached_mod", "za_X_cov_all", "za_Xzi_cov_all",
-					"best_X_colnames", "best_Xzi_colnames", "use_rcpp",
+					"best_X_colnames", "best_Xzi_colnames",
 					"model_formula_zero"
 				),
 				requires_state = "cached_vc_params",
@@ -1608,7 +1604,6 @@ EDI_COMPONENT_SPECS = list(
 					"za_Xzi_cov_all",
 					"best_X_colnames",
 					"best_Xzi_colnames",
-					"use_rcpp",
 					"model_formula_zero"
 				),
 				provides_capabilities = character(),
@@ -2298,7 +2293,7 @@ EDI_COMPONENT_SPECS = list(
 					# surface arrives through this dependency and root-owned state
 					# is required, never redeclared (Source Invariant 15).
 					dependencies = "KKPassThrough",
-					owns_state = c("use_rcpp", "max_abs_reasonable_coef"),
+					owns_state = "max_abs_reasonable_coef",
 					requires_state = c(
 						"m", "y_temp", "dead", "w", "X", "any_censoring",
 						"optimization_alg", "cached_vc_params"
@@ -2317,7 +2312,7 @@ EDI_COMPONENT_SPECS = list(
 						"supports_likelihood_tests", "get_likelihood_test_spec", "get_standard_error",
 						"get_degrees_of_freedom", "supports_lik_ratio_param_bootstrap",
 						"simulate_under_lik_null", "compute_treatment_estimate_during_randomization_inference",
-						"use_rcpp", "max_abs_reasonable_coef"
+						"max_abs_reasonable_coef"
 					),
 					provides_capabilities = character(),
 					allowed_likelihood_tiers = "full",
@@ -2340,7 +2335,7 @@ EDI_COMPONENT_SPECS = list(
 					source_name = "InferenceMixinKKGEEShared",
 		file = "inference_mixin_kk_gee_shared.R",
 		dependencies = c("BayesianBootstrap", "Wald"),
-		owns_state = c("use_rcpp", "max_abs_reasonable_coef", "kk_gee_engine"),
+		owns_state = c("max_abs_reasonable_coef", "kk_gee_engine"),
 		# des_obj_priv_int added 2026-08-19 (fix_inference_hierarchy.md "KK And
 		# IVWC Estimators", "finish declaring every KKPassThrough/KKCompound/
 		# KKGEE/KKGLMM host requirement"): compute_rand_two_sided_pval()
@@ -2433,7 +2428,6 @@ EDI_COMPONENT_SPECS = list(
 		file = "inference_mixin_kk_glmm_shared.R",
 		dependencies = character(),
 		owns_state = c(
-			"skip_glmm_pkg_check",
 			"max_abs_reasonable_coef", "kk_glmm_engine"
 		),
 		provides_public_methods = c(
@@ -2442,11 +2436,10 @@ EDI_COMPONENT_SPECS = list(
 		provides_private_methods = c(
 			"compute_asymp_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
-			"skip_glmm_pkg_check",
 			"max_abs_reasonable_coef", "kk_glmm_engine",
 			"is_a_glmm_family", "init_kk_glmm_shared", "glmm_predictors_df",
 			"glmm_predictors_df_candidates", "get_standard_error",
-			"get_degrees_of_freedom", "shared_glmm_tmb",			"fit_glmm_on_data", "fit_weighted_glmm_on_data", "fit_glmm",
+			"get_degrees_of_freedom",			"fit_glmm_on_data", "fit_weighted_glmm_on_data",
 			"compute_weighted_glmm_bootstrap_estimate", ".is_usable_glmm_fit"
 		),
 		requires_state = c("any_censoring", "cached_values", "harden", "n", "y", "m", "optimization_alg"),

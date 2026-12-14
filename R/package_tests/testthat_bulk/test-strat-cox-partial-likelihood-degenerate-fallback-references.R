@@ -60,7 +60,7 @@ test_that("cox_partial_likelihood_strata_info groups rows by distinct covariate 
 	expect_identical(empty_info$num_strata, 1L)
 })
 
-test_that("the formula stratified-Cox fit (use_rcpp = FALSE) uses Breslow ties", {
+test_that("the native stratified-Cox kernel uses Breslow ties (golden: survival::coxph)", {
 	set.seed(20260919)
 	n <- 40L
 	w <- rep(c(0, 1), n / 2)
@@ -73,13 +73,10 @@ test_that("the formula stratified-Cox fit (use_rcpp = FALSE) uses Breslow ties",
 	expect_true(any(duplicated(y[strat == 1])) || any(duplicated(y[strat == 2])), "fixture must contain tied event times to test tie-handling divergence")
 
 	dat <- data.frame(y = y, dead = dead, w = w, x1 = x1, strat = strat)
-	fit_formula <- EDI:::cox_partial_likelihood_fit_with_formula(
-		dat, "survival::Surv(y, dead) ~ w + x1 + survival::strata(strat)"
-	)
-	expect_true(!is.null(fit_formula))
-
-	# v1.1.0-TODO-321: the coxph.fit estimate-only fallback (cox_partial_likelihood_fit_estimate_only_fast)
-	# was deleted; only the formula fit (the use_rcpp = FALSE engine) remains here.
+	# DECISION-v1.1.0-TODO-321: the survival::coxph() engine was removed from EDI; the native kernel is
+	# checked against survival::coxph() called directly.
+	fit_native <- EDI:::fast_stratified_coxph_regression_cpp(cbind(w = w, x1 = x1), y, dead, strata = as.integer(strat))
+	expect_true(isTRUE(fit_native$converged))
 	ref_breslow <- survival::coxph(
 		survival::Surv(y, dead) ~ w + x1 + survival::strata(strat), data = dat, ties = "breslow"
 	)
@@ -87,12 +84,13 @@ test_that("the formula stratified-Cox fit (use_rcpp = FALSE) uses Breslow ties",
 	# The formula fit must fit the same Breslow likelihood. Keep the
 	# default-Efron result as a contrast so tied data make this regression
 	# sensitive to an omitted ties argument.
-	expect_equal(unname(coef(fit_formula)), unname(coef(ref_breslow)), tolerance = 1e-6)
+	b_native <- as.numeric(fit_native$coefficients %||% fit_native$b)
+	expect_equal(b_native, unname(coef(ref_breslow)), tolerance = 1e-5)
 	ref_efron <- survival::coxph(survival::Surv(y, dead) ~ w + x1 + survival::strata(strat), data = dat)
-	expect_gt(max(abs(unname(coef(fit_formula)) - unname(coef(ref_efron)))), 1e-4)
+	expect_gt(max(abs(b_native - unname(coef(ref_efron)))), 1e-4)
 })
 
-test_that("InferenceSurvivalCoxPHRegr R fallback uses Breslow ties", {
+test_that("InferenceSurvivalCoxPHRegr uses Breslow ties (golden: survival::coxph)", {
 	set.seed(20261009)
 	n <- 80L
 	des <- DesignFixedBernoulli$new(response_type = "survival", n = n, seed = 91L, verbose = FALSE)
@@ -105,17 +103,11 @@ test_that("InferenceSurvivalCoxPHRegr R fallback uses Breslow ties", {
 	expect_true(any(duplicated(y)), "fixture must contain tied event times")
 	add_all_subject_responses_seq(des, y, deads = dead)
 
-	fit <- InferenceSurvivalCoxPHRegr$new(des, use_rcpp = FALSE, verbose = FALSE)
+	fit <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 	estimate <- unname(fit$compute_estimate())
 	ref_breslow <- survival::coxph(survival::Surv(y, dead) ~ w + x1, ties = "breslow")
 	ref_efron <- survival::coxph(survival::Surv(y, dead) ~ w + x1, ties = "efron")
 
 	expect_equal(estimate, unname(coef(ref_breslow)["w"]), tolerance = 1e-6)
 	expect_gt(abs(estimate - unname(coef(ref_efron)["w"])), 1e-4)
-})
-
-test_that("fit_with_formula returns NULL on a formula it cannot fit rather than raising", {
-	dat <- data.frame(y = c(1, 2), dead = c(1, 1), w = c(0, 1))
-	res <- EDI:::cox_partial_likelihood_fit_with_formula(dat, "survival::Surv(y, dead) ~ not_a_column")
-	expect_null(res)
 })

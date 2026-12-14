@@ -76,11 +76,11 @@ test_that("assert_blocktools_installed stops with the caller name when the cache
 	}
 })
 
-test_that("assert_optimal_blocks_libraries_installed succeeds when all four required packages are installed, and reports every missing package together when several are absent", {
+test_that("assert_optimal_blocks_libraries_installed succeeds when all three required packages are installed, and reports every missing package together when several are absent", {
 	expect_silent(EDI:::assert_optimal_blocks_libraries_installed("test caller"))
 
-	required_pkgs <- c("ompr", "ompr.roi", "ROI.plugin.glpk", "randomizr")
-	missing_subset <- c("ompr", "randomizr")
+	required_pkgs <- c("ompr", "ompr.roi", "ROI.plugin.glpk")
+	missing_subset <- c("ompr", "ROI.plugin.glpk")
 	old_vals <- list()
 	for (pkg in missing_subset) {
 		had_key <- exists(pkg, envir = cache_env(), inherits = FALSE)
@@ -101,7 +101,7 @@ test_that("assert_optimal_blocks_libraries_installed succeeds when all four requ
 	expect_true(inherits(err, "error"))
 	# Both missing packages named together in one error, not just the first.
 	expect_true(grepl("ompr", conditionMessage(err), fixed = TRUE))
-	expect_true(grepl("randomizr", conditionMessage(err), fixed = TRUE))
+	expect_true(grepl("ROI.plugin.glpk", conditionMessage(err), fixed = TRUE))
 	expect_true(grepl("MyCaller", conditionMessage(err), fixed = TRUE))
 })
 

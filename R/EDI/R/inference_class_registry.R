@@ -17,8 +17,8 @@ EDI_INFERENCE_ESTIMATE_TYPES_CACHE = new.env(parent = emptyenv())
 # provides_capabilities) can disagree with a specific constructed object,
 # because the private method that actually gates the capability is
 # conditional on a constructor argument rather than a fixed TRUE/FALSE (e.g.
-# InferenceSurvivalCoxPHRegr/InferenceContinKKGLMM's supports_lik_ratio_
-# param_bootstrap() = isTRUE(private$use_rcpp), settable at construction).
+# InferenceSurvivalCoxPHRegr's supports_likelihood_tests() is FALSE for a
+# left- or interval-censored response).
 # get_effective_capabilities() consults this mapping only when called with a
 # live object (see below) -- never for the name-only, cached fast path, so
 # it can't affect that path's cost or behavior.
@@ -1401,8 +1401,6 @@ infer_inference_likelihood_concave = function(name) {
 # own constructor guards (check_package_installed() + stop("Package 'X' is
 # required ...")) and confirmed by constructing and fitting every exported
 # class with all Suggests packages removed from the library path.
-# InferenceOrdinalKKGEE needs geepack only because the shared KK GEE
-# constructor guard checks it (the class fits with multgee::ordLORgee).
 # Tested by test-inference-required-packages-registry.R.
 EDI_INFERENCE_REQUIRED_PACKAGES = list(
 	InferenceContinQuantileRegr = "quantreg",
@@ -1411,7 +1409,7 @@ EDI_INFERENCE_REQUIRED_PACKAGES = list(
 	InferenceContinKKQuantileRegrOneLik = "quantreg",
 	InferencePropKKQuantileRegrIVWC = "quantreg",
 	InferencePropKKQuantileRegrOneLik = "quantreg",
-	InferenceOrdinalKKGEE = c("multgee", "geepack"),
+	InferenceOrdinalKKGEE = "multgee",
 	InferenceSurvivalKKRankRegrIVWC = "aftgee",
 	InferenceBaiAdjustedTKK14 = "nbpMatching",
 	InferenceBaiAdjustedTKK21 = "nbpMatching"
@@ -1423,19 +1421,15 @@ EDI_INFERENCE_REQUIRED_PACKAGES = list(
 # when that path is asked for. Each entry says which path.
 EDI_INFERENCE_OPTIONAL_PATH_PACKAGES = list(
 	glmmTMB = paste(
-		"use_rcpp = FALSE in the KK GLMM, KK conditional-Poisson / hurdle-Poisson and",
-		"zero-augmented Poisson classes; weighted (bootstrap) refits of the hurdle and",
-		"zero-augmented count models"
+		"weighted (bootstrap) refits of the KK GLMM, KK hurdle-Poisson and zero-augmented",
+		"count models (after a failed native weighted fit where one exists)"
 	),
-	# v1.1.0-TODO-302
-	geepack = "use_rcpp = FALSE in the KK GEE classes other than InferenceOrdinalKKGEE (no fallback after an Rcpp GEE failure)",
 	ordinal = paste(
-		"use_rcpp = FALSE in the KK CLMM classes; weighted ordinal mixed-model refits;",
+		"weighted ordinal mixed-model refits;",
 		"alternative fits in InferenceOrdinalPartialProportionalOdds"
 	),
 	VGAM = "alternative fits in InferenceOrdinalPartialProportionalOdds",
 	betareg = "fallback after the Rcpp beta-regression kernel fails (beta and zero-one-inflated beta regression)",
-	glmnet = "fast_coxph_regression(use_rcpp = FALSE)",
 	interval = "interval-censored responses in the log-rank, KM-difference, RMST and Turnbull-based paths"
 )
 
@@ -4014,7 +4008,7 @@ apply_inference_design_restrictions = function(self, des_obj) {
 #'   answer with that object's own live-checkable capability gates (see
 #'   EDI_INFERENCE_LIVE_CAPABILITY_GATES) -- some supports_*() private
 #'   methods are conditional on constructor arguments (e.g.
-#'   InferenceSurvivalCoxPHRegr's use_rcpp), which a class-name-only,
+#'   InferenceSurvivalCoxPHRegr's response censoring), which a class-name-only,
 #'   cached lookup can never reflect. The name-only path's cost and cached
 #'   result are unaffected by this -- a live object is never written into
 #'   EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE, since the answer for one

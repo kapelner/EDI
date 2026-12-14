@@ -58,10 +58,9 @@
 #' equal to \eqn{\tau}. The Bayesian bootstrap
 #' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
 #' \code{$compute_ci()}, \code{$compute_pval()} and
-#' \code{$compute_se()}) stops
-#' with an error on left- or interval-censored data, because \code{icfit()} has no weights argument; use the
-#' nonparametric bootstrap there instead. On right-censored data it is
-#' unaffected.
+#' \code{$compute_se()}) refits the case-weighted Turnbull NPMLE on each
+#' Dirichlet draw for left- or interval-censored data (no standard error on
+#' that path, so its studentized types are unavailable there).
 #'
 #' @references Royston, P., and Parmar, M. K. B. (2013). "Restricted mean
 #'   survival time: an alternative to the hazard ratio for the design and
@@ -199,16 +198,18 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#' @return The restricted-mean-survival-time difference (treatment minus control) under the
 		#'   supplied weights, a numeric scalar on the response-time scale; it is cached together with its
 		#'   weighted Greenwood-type standard error (the standard error is skipped when
-		#'   \code{estimate_only = TRUE}). Does not return for left- or interval-censored data: it raises an
-		#'   error.
+		#'   \code{estimate_only = TRUE}). For left- or interval-censored data the restricted means come
+		#'   from the weighted Turnbull NPMLE and the standard error is \code{NA}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			if (isTRUE(private$has_general_censoring)) {
-				stop(
-					"Bayesian bootstrap is not yet supported for left-/interval-censored survival data ",
-					"(the Turnbull NPMLE re-estimate under bootstrap weights is not enabled for this class)."
-				)
-			}
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
+			if (isTRUE(private$has_general_censoring)) {
+				# Weighted Turnbull NPMLE restricted-mean contrast at the observed horizon
+				# (DECISION-v1.2.0-TODO-282d); no closed-form SE on this path, so it stays NA.
+				private$cached_values$beta_hat_T = turnbull_npmle_stat_diff(private$y_L, private$y_R, private$w,
+					"restricted_mean", y = private$y, tau = private$rmst_horizon(), row_weights = row_weights)
+				private$cached_values$s_beta_hat_T = NA_real_
+				return(private$cached_values$beta_hat_T)
+			}
 			private$cached_values$beta_hat_T = private$weighted_survival_stat_diff(
 				row_weights,
 				requested_stat = "restricted_mean"

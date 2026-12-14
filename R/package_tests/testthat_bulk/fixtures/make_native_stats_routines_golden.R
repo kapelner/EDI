@@ -43,23 +43,28 @@ for (n in c(1, 2, 3, 5, 8, 15, 30, 49, 50, 80)) for (kind in 1:3) for (design in
 	correct <- list(TRUE, FALSE, 2L)[[(length(wil) %/% 3L %% 3L) + 1L]]
 	mu <- c(0, 0.2)[(length(wil) %% 2L) + 1L]
 	cl <- c(0.95, 0.9, 0.8)[(length(wil) %% 3L) + 1L]
+	# R's exact interval under ties (kinds 2-3) is a slow search; keep it to small n
+	exact_path <- isTRUE(exact) || (is.null(exact) && n < 50)
+	ci <- !(exact_path && kind != 1L && n > 15)
 	args <- list(x = x, y = y, alternative = alt, mu = mu, paired = design == "paired", exact = exact,
-		correct = correct, conf.int = TRUE, conf.level = cl)
+		correct = correct, conf.int = ci, conf.level = cl)
 	r <- tryCatch(suppressWarnings(do.call(stats::wilcox.test, args)), error = function(e) NULL)
 	if (is.null(r)) next
 	wil[[length(wil) + 1L]] <- list(id = sprintf("wilcox_%d", length(wil) + 1L), x = x, y = if (is.null(y)) list() else y,
 		has_y = !is.null(y), alternative = alt, mu = mu, paired = design == "paired",
-		exact = if (is.null(exact)) "NULL" else exact, correct = correct, conf_level = cl,
-		statistic = unname(r$statistic), p_value = r$p.value, conf_int = as.numeric(r$conf.int),
-		achieved_conf_level = attr(r$conf.int, "conf.level"), estimate = unname(r$estimate))
+		exact = if (is.null(exact)) "NULL" else exact, correct = correct, conf_int_requested = ci, conf_level = cl,
+		statistic = unname(r$statistic), p_value = r$p.value,
+		conf_int = if (ci) as.numeric(r$conf.int) else list(),
+		achieved_conf_level = if (ci) attr(r$conf.int, "conf.level") else list(),
+		estimate = if (ci) unname(r$estimate) else list())
 }
 
 out <- list(r_version = R.version.string, svn_rev = R.version[["svn rev"]], generated = format(Sys.Date()),
 	binom = binom, quantile = quant, wilcox = wil)
 path <- file.path("fixtures", "native_stats_routines_golden.json")
-txt <- jsonlite::toJSON(out, auto_unbox = TRUE, digits = NA, null = "null", na = "string")
+txt <- jsonlite::toJSON(out, auto_unbox = TRUE, digits = I(17), null = "null", na = "string")
 writeLines(txt, path)
 # round-trip check: every double must come back bit-identical
 back <- jsonlite::fromJSON(path, simplifyVector = FALSE)
-stopifnot(identical(unlist(back$binom[[length(binom)]]$conf_int), binom[[length(binom)]]$conf_int))
+for (k in seq_along(binom)) stopifnot(identical(as.numeric(unlist(back$binom[[k]]$conf_int)), binom[[k]]$conf_int), identical(as.numeric(back$binom[[k]]$p_value), binom[[k]]$p_value))
 cat("wrote", path, ":", length(binom), "binom,", length(quant), "quantile,", length(wil), "wilcox cases\n")

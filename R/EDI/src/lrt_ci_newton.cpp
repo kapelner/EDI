@@ -1,4 +1,4 @@
-// First, so its NDEBUG define precedes every Eigen include; provides edi_brent_root() (v1.1.0-TODO-17w).
+// First, so its NDEBUG define precedes every Eigen include; provides edi_root_1d() (v1.1.0-TODO-17w).
 #include "_helper_functions_core.h"
 #include <RcppEigen.h>
 #include <cmath>
@@ -249,16 +249,11 @@ NumericVector lrt_ci_nr_cpp(
 	return ci;
 }
 
-// v1.1.0-TODO-17w: the polishing phase of pval_invert_ci_cpp() is bracketed root finding from
-// _helper_functions_core.h on f(delta) = p(delta) - alpha by default; method = "bisection" keeps the earlier loop
-// verbatim as an escape hatch. This is the one call site of the shared root finders (Brent-Dekker or ITP): repoint
-// it here (e.g. at the planned edi_root_1d() dispatcher) and nowhere else. Both share edi_brent_root()'s contract:
-// known endpoint values, no re-evaluation, NaN -> EDI_BRENT_NONFINITE with the last finite bracket kept.
-template <typename F>
-static inline EdiBrentRootResult pval_invert_root_1d(F&& f, double a, double b, double fa, double fb, double tol, int maxit, bool use_itp) {
-	return use_itp ? edi_itp_root(f, a, b, fa, fb, tol, maxit) : edi_brent_root(f, a, b, fa, fb, tol, maxit);
-}
-
+// v1.1.0-TODO-17w: the polishing phase of pval_invert_ci_cpp() is bracketed root finding through the shared
+// dispatcher edi_root_1d() (_helper_functions_core.h; its default, Brent-Dekker) on f(delta) = p(delta) - alpha;
+// method = "itp" selects edi_root_1d()'s ITP for comparisons, and method = "bisection" keeps the earlier loop verbatim
+// as an escape hatch (not edi_root_1d()'s bisection, whose midpoint and stopping rule differ). edi_root_1d() takes the
+// known endpoint values (no re-evaluation) and stops on NaN with EDI_BRENT_NONFINITE, keeping the last finite bracket.
 
 //' CI inversion by p-value bracket search + Brent (default) or bisection (Rcpp implementation)
 //'
@@ -406,9 +401,9 @@ NumericVector pval_invert_ci_cpp(
 			continue;
 		}
 
-		// Phase 2 (v1.1.0-TODO-17w): pval_invert_root_1d() (Brent-Dekker or ITP) on f(delta) = p(delta) - alpha over the Phase-1 bracket, with the
+		// Phase 2 (v1.1.0-TODO-17w): edi_root_1d() (Brent-Dekker by default) on f(delta) = p(delta) - alpha over the Phase-1 bracket, with the
 		// endpoint values already known (f(a) = p_est - alpha > 0 or == 0, f(b) = p(b) - alpha <= 0), so no endpoint
-		// is re-evaluated. A non-finite p (including +-Inf, which edi_brent_root() would otherwise clamp) is NaN to
+		// is re-evaluated. A non-finite p (including +-Inf, which edi_root_1d() would otherwise clamp) is NaN to
 		// the root finder, which then stops with the last finite bracket (EDI_BRENT_NONFINITE); the 311h probe above
 		// is applied to that bracket and Brent restarts on the narrowed one. The iteration budget max_bisect counts
 		// the root finder's evaluations (the failed one included) across restarts; the probes, as in the bisection
@@ -422,7 +417,9 @@ NumericVector pval_invert_ci_cpp(
 		int budget = max_bisect;
 		bool collapsed = false;
 		for (;;) {
-			const EdiBrentRootResult r = pval_invert_root_1d(f_brent, x_in, x_out, f_in, f_out, tol, std::max(budget, 0), use_itp);
+			const EdiBrentRootResult r = use_itp
+				? edi_root_1d(f_brent, x_in, x_out, f_in, f_out, tol, std::max(budget, 0), EDI_ROOT_ITP)
+				: edi_root_1d(f_brent, x_in, x_out, f_in, f_out, tol, std::max(budget, 0));
 			budget -= r.iterations;
 			if (r.status != EDI_BRENT_CONVERGED && r.status != EDI_BRENT_MAXIT && r.status != EDI_BRENT_NONFINITE) break;
 			// The final bracket [root, bracket_other] has f of opposite sign (or f(root) == 0); its f <= 0 end is the

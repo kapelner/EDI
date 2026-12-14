@@ -3,7 +3,7 @@
 # self$num_cores OpenMP threads. The per-thread partial sums of the negative log-likelihood and
 # gradient are combined in a thread-count-dependent order, so the fitted coefficients differ in the
 # low bits between 1 and 2 cores. The bootstrap-weighted estimate of InferenceCountHurdlePoisson (and
-# the other zero-augmented subclasses, plus their use_rcpp = FALSE fits) therefore changes with
+# the other zero-augmented subclasses) therefore changes with
 # set_num_cores(), and so do the seeded bootstrap distributions built from it.
 # Where: R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1094 (kind: core_count_dependence).
 # On commit 4fc58cd063bc this test failed with: Expected `r1$est` to be identical to `r2$est`.

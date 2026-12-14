@@ -26,9 +26,9 @@ make_reimpute_case = function(with_missing = TRUE, seed = 1L) {
 
 count_missranger_calls = function(expr) {
 	calls = 0L
-	real = getFromNamespace("missRanger", "missRanger")
+	real = getFromNamespace("edi_missranger", "EDI")
 	testthat::local_mocked_bindings(
-		missRanger = function(...) { calls <<- calls + 1L; real(...) },
+		edi_missranger = function(...) { calls <<- calls + 1L; real(...) },
 		.package = "EDI"
 	)
 	force(expr)

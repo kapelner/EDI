@@ -22,7 +22,7 @@ zip_weighted_fixture <- function(seed = 20260921L, n = 70L) {
 		y_i <- if (stats::runif(1) > p0) stats::rpois(1, mu_i) else 0L
 		des$add_one_subject_response(i, y_i)
 	}
-	inf <- InferenceCountZeroInflatedPoisson$new(des, model_formula = ~x1, model_formula_zero = ~1, use_rcpp = TRUE)
+	inf <- InferenceCountZeroInflatedPoisson$new(des, model_formula = ~x1, model_formula_zero = ~1)
 	inf$compute_estimate()
 	private <- inf$.__enclos_env__$private
 	private$current_bayesian_bootstrap_context <- private$build_bayesian_bootstrap_context()
@@ -40,7 +40,7 @@ zinb_weighted_fixture <- function(seed = 20260921L, n = 70L) {
 		y_i <- if (stats::runif(1) > p0) stats::rnbinom(1, mu = mu_i, size = 4) else 0L
 		des$add_one_subject_response(i, y_i)
 	}
-	inf <- InferenceCountZeroInflatedNegBin$new(des, model_formula = ~x1, model_formula_zero = ~1, use_rcpp = TRUE)
+	inf <- InferenceCountZeroInflatedNegBin$new(des, model_formula = ~x1, model_formula_zero = ~1)
 	inf$compute_estimate()
 	private <- inf$.__enclos_env__$private
 	private$current_bayesian_bootstrap_context <- private$build_bayesian_bootstrap_context()

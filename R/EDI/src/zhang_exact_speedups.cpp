@@ -678,9 +678,9 @@ namespace {
 
 // The combined two-sided exact p-value p_fn(delta) of zhang_ci_exact_combined() in R, mapped to 0 when not
 // finite as its p_at() does: the scalar component kernels above, combined as zhang_combine_exact_pvals() does.
-// The combination calls R's own pchisq/qnorm/pnorm (Rmath) on purpose: the search below must return the very
-// point stats::optimize() returned on the R closure, since the CI bisections start from it, and EDI's
-// full-precision distribution functions differ from R's in the last bit on a few percent of inputs.
+// The combination uses EDI's full-precision pchisq/qnorm/pnorm (edi_distributions.h), not R's: they differ from
+// R's in the last bit on some inputs, which can move the start point, and with it the CI bounds, by about one ulp
+// (owner decision 2026-12-14: accepted).
 struct ZhangInsidePointObjective {
   int m, d_plus, d_minus, nRT, nRC, n11, n10, n01, n00, method;
   double operator()(double delta) const {
@@ -698,12 +698,11 @@ struct ZhangInsidePointObjective {
     if (has_M && has_R) {
       switch (method) {
         case 0:
-          p = R::pchisq(-2.0 * (std::log(p_M) + std::log(p_R)), 4.0, 0, 0);
+          p = edi_pchisq_upper_df4(-2.0 * (std::log(p_M) + std::log(p_R)));
           break;
         case 1: {
-          const double z = (R::qnorm(1.0 - p_M / 2.0, 0.0, 1.0, 1, 0) +
-                            R::qnorm(1.0 - p_R / 2.0, 0.0, 1.0, 1, 0)) / std::sqrt(2.0);
-          p = 2.0 * R::pnorm(-std::fabs(z), 0.0, 1.0, 1, 0);
+          const double z = (edi_qnorm(1.0 - p_M / 2.0) + edi_qnorm(1.0 - p_R / 2.0)) / std::sqrt(2.0);
+          p = 2.0 * edi_pnorm(-std::fabs(z));
           break;
         }
         case 2: {

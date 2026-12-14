@@ -25,8 +25,6 @@
 #' @import      checkmate
 #' @import      data.table
 #' @import      R6
-#' @import      missForest
-#' @import      missRanger
 #' @import      Rcpp
 #' @import      methods
 #' @importFrom     stats coef cor glm.control make.link nlminb pnorm pt rnorm qnorm qf rbinom

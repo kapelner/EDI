@@ -386,15 +386,18 @@ edi_survdiff_two_group = function(y, dead, w, rho = 0) {
 # appears first in `group` (NULL statistic on the exact n <= 20 network path, NULL estimate
 # and statistic when every score is 0, as ictest() gives), p.value, and U named by the group
 # labels in order of appearance (what ictest_treatment_minus_control_sign() reads).
+# engine: the pooled-null NPMLE engine; the default "emicm" (DECISION-v1.2.0-TODO-282c) feeds the
+# scores from the true NPMLE, "interval_compat" reproduces ictest() bit for bit (golden tests).
 #' @keywords internal
 #' @noRd
-edi_ictest = function(L, R, group, scores = c("logrank1", "wmw")) {
+edi_ictest = function(L, R, group, scores = c("logrank1", "wmw"), engine = c("emicm", "interval_compat")) {
 	scores = match.arg(scores)
+	engine = match.arg(engine)
 	if (is.logical(group)) group = as.integer(group)
 	if (!is.numeric(group) || any(is.na(group)) || any(group != round(group))) {
 		stop("edi_ictest: group must be integer-valued with two levels.")
 	}
-	r = ictest_two_sample_cpp(as.numeric(L), as.numeric(R), as.integer(group), scores)
+	r = ictest_two_sample_cpp(as.numeric(L), as.numeric(R), as.integer(group), scores, engine)
 	U = r$U
 	names(U) = as.character(c(r$first_group, r$second_group))
 	list(

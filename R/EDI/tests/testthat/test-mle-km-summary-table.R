@@ -195,7 +195,7 @@ test_that("InferenceCountHurdlePoisson: model_formula = ~.", {
 	w   = des$get_w(); X = as.matrix(des$get_X())
 	y   = rpois(60L, exp(0.3 * w + 0.2 * X[, 1L]))
 	des$add_all_subject_responses(y)
-	inf = InferenceCountHurdlePoisson$new(des, model_formula = ~., use_rcpp = TRUE, verbose = FALSE)
+	inf = InferenceCountHurdlePoisson$new(des, model_formula = ~., verbose = FALSE)
 	expect_valid_ci(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_no_error(suppressWarnings(inf$get_summary()))
 })

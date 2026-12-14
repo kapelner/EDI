@@ -1,31 +1,26 @@
 #' Robust (M/MM-Estimator) Regression Inference for Continuous Responses
 #'
-#' Fits a robust linear regression — by default via this package's
-#' \code{\link{fast_robust_regression_cpp}} C++ backend (\code{use_rcpp = TRUE};
-#' see that page for the full M/MM-estimator model, weight functions, and
-#' asymptotic variance formula), or via \code{MASS::rlm} when \code{use_rcpp =
-#' FALSE} — for a continuous response using the treatment indicator and,
+#' Fits a robust linear regression — via this package's
+#' \code{\link{fast_robust_regression_cpp}} C++ backend (see that page for the
+#' full M/MM-estimator model, weight functions, and asymptotic variance
+#' formula) — for a continuous response using the treatment indicator and,
 #' optionally, all recorded covariates as predictors. This provides a
 #' Huber/MM-style robustness upgrade over ordinary least squares when outcomes
 #' are heavy-tailed or outlier-prone, down-weighting large residuals rather
 #' than letting them dominate the fit the way squared-error loss does.
 #'
 #' @details
-#' The \code{method} argument is passed through to either backend and may be
-#' either \code{"M"} (Huber's psi function with a MAD scale) or \code{"MM"}
+#' The \code{method} argument may be either \code{"M"} (Huber's psi function with a MAD scale) or \code{"MM"}
 #' (the default): Yohai's MM-estimator, an S-estimate with breakdown point 0.5
 #' followed by Tukey bisquare IRLS at 95\% normal efficiency with the S scale
 #' held fixed. \code{"M"} resists outlying responses but not outlying
 #' covariate rows (leverage points); \code{"MM"} resists both, for up to half
-#' the data. Both backends compute the same \code{"MM"} estimator; they draw
-#' the S-estimator's random starts differently (\code{MASS::lqs} from R's
-#' random number stream, the C++ backend from a fixed internal stream, so its
-#' result is reproducible), so they agree up to that search, not to rounding.
-#' When \code{use_rcpp = TRUE}
-#' (the default), coefficient standard errors come from the C++ backend's own
-#' M-estimator asymptotic variance (\code{ssq_b_j}); when \code{FALSE}, they
-#' come from the coefficient table returned by \code{summary.rlm()}. Either
-#' way, confidence intervals and p-values use that standard error with
+#' the data. The S-estimator's random starts come from a fixed internal
+#' stream, so the result is reproducible. It computes the same \code{"MM"}
+#' estimator as \code{MASS::rlm}, which draws its starts (\code{MASS::lqs})
+#' from R's random number stream, so the two agree up to that search, not to
+#' rounding. Coefficient standard errors come from the C++ backend's own
+#' M-estimator asymptotic variance (\code{ssq_b_j}); confidence intervals and p-values use that standard error with
 #' residual degrees of freedom \eqn{n - p} in a normal-theory Wald
 #' approximation (not an exact finite-sample distribution).
 #'
@@ -89,16 +84,13 @@ InferenceContinRobustRegr = define_inference_class(
 		#' @param method Robust estimation method, \code{"M"} (Huber) or \code{"MM"}
 		#'   (S-estimate start and scale, then Tukey bisquare; breakdown point 0.5).
 		#'   Default \code{"MM"}.
-		#' @param use_rcpp Whether to use the \code{\link{fast_robust_regression_cpp}}
-		#'   C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, method = "MM", use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, method = "MM", verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertChoice(method, c("M", "MM"))
 				assertFormula(model_formula, null.ok = TRUE)
-				assertFlag(use_rcpp)
 			}
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
@@ -107,11 +99,10 @@ InferenceContinRobustRegr = define_inference_class(
 
 			
 			private$rlm_method = method
-			private$use_rcpp = use_rcpp
 		},
 		#' @description Computes the robust-regression treatment coefficient
 		#'   \eqn{\hat\beta_T} from an M/MM-estimator fit (see class documentation
-		#'   for the full model and \code{use_rcpp} backend choice). Rank-deficient
+		#'   for the full model). Rank-deficient
 		#'   covariate columns are dropped before fitting via
 		#'   \code{private$fit_with_hardened_qr_column_dropping()}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
@@ -123,10 +114,8 @@ InferenceContinRobustRegr = define_inference_class(
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			if (identical(private$cached_values$nonestimable_reason, "robust_regression_fit_unavailable")) {
-				backend = if (private$use_rcpp) "the C++ robust regression backend" else
-					sprintf('MASS::rlm(method = "%s")', private$rlm_method)
 				return(edi_estimate_unavailable_na(self, private,
-					detail = paste0("No usable fit was found by ", backend, ".")))
+					detail = "No usable fit was found by the C++ robust regression backend."))
 			}
 			private$cached_values$beta_hat_T
 		},
@@ -134,13 +123,12 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   subject/block bootstrap weights, used by the Bayesian bootstrap and
 		#'   related weighted-resampling machinery; see
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-		#'   When \code{use_rcpp = TRUE}, reproduces \code{MASS::rlm}'s default
+		#'   Reproduces \code{MASS::rlm}'s default
 		#'   \code{wt.method = "inv.var"} weighting exactly by pre-multiplying
 		#'   \code{X} and \code{y} by \eqn{\sqrt{\text{weight}}} and running
 		#'   unweighted M-estimation on the transformed data via the C++ backend
-		#'   (rather than adding native weight support to that backend); when
-		#'   \code{use_rcpp = FALSE}, passes \code{weights} directly to
-		#'   \code{MASS::rlm}. This variant never populates a standard error or
+		#'   (rather than adding native weight support to that backend); if that
+		#'   fit fails, \code{MASS::rlm} is run with the \code{weights}. This variant never populates a standard error or
 		#'   degrees of freedom (both left \code{NA}) — it is estimate-only by
 		#'   construction, matching the \code{estimate_only} default of the fast
 		#'   path it always uses internally.
@@ -157,31 +145,29 @@ InferenceContinRobustRegr = define_inference_class(
 				private$set_failed_fit_cache()
 				return(NA_real_)
 			}
-			if (private$use_rcpp) {
-				# MASS::rlm's default wt.method = "inv.var" transforms (X, y) by sqrt(weight)
-				# and runs ordinary (unweighted) M-estimation on the transformed data; this
-				# reproduces that exactly using the existing unweighted C++ IRLS kernel.
-				sw = sqrt(row_weights)
-				Xs = X_fit * sw
-				ys = as.numeric(private$y) * sw
-				fit_cpp = tryCatch(
-					fast_robust_regression_cpp(
-						X = Xs,
-						y = ys,
-						method = private$rlm_method,
-						warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X_fit)),
-						estimate_only = TRUE
-					),
-					error = function(e) NULL
-				)
-				coef_vec = if (!is.null(fit_cpp)) as.numeric(fit_cpp$coefficients) else NULL
-				if (!is.null(coef_vec) && length(coef_vec) >= 2L && is.finite(coef_vec[2L])) {
-					private$set_fit_warm_start(coef_vec, "beta")
-					private$cached_values$beta_hat_T = coef_vec[2L]
-					private$cached_values$s_beta_hat_T = NA_real_
-					private$cached_values$df = NA_real_
-					return(private$cached_values$beta_hat_T)
-				}
+			# MASS::rlm's default wt.method = "inv.var" transforms (X, y) by sqrt(weight)
+			# and runs ordinary (unweighted) M-estimation on the transformed data; this
+			# reproduces that exactly using the existing unweighted C++ IRLS kernel.
+			sw = sqrt(row_weights)
+			Xs = X_fit * sw
+			ys = as.numeric(private$y) * sw
+			fit_cpp = tryCatch(
+				fast_robust_regression_cpp(
+					X = Xs,
+					y = ys,
+					method = private$rlm_method,
+					warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X_fit)),
+					estimate_only = TRUE
+				),
+				error = function(e) NULL
+			)
+			coef_vec = if (!is.null(fit_cpp)) as.numeric(fit_cpp$coefficients) else NULL
+			if (!is.null(coef_vec) && length(coef_vec) >= 2L && is.finite(coef_vec[2L])) {
+				private$set_fit_warm_start(coef_vec, "beta")
+				private$cached_values$beta_hat_T = coef_vec[2L]
+				private$cached_values$s_beta_hat_T = NA_real_
+				private$cached_values$df = NA_real_
+				return(private$cached_values$beta_hat_T)
 			}
 			warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X_fit))
 			fit = tryCatch(
@@ -208,13 +194,12 @@ InferenceContinRobustRegr = define_inference_class(
 		}
 	),
 	private = list(
-		use_rcpp = TRUE,
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: the class's M / "MM" regression of y on 1 + X (treatment
 		# column dropped; "M": least-squares start and MAD scale, "MM": fast-S start and S scale; the kernel's default
 		# maxit 50 and tol 1e-7); the estimating
 		# equation of beta_T is sum_i w_i psi(e_i / s) / s, so r_i = psi(e_i / s), s the null fit's scale (C++
-		# robust_null_unit_scores_cpp(); the same C++ fit whichever backend, use_rcpp, the class's own fit uses).
+		# robust_null_unit_scores_cpp()).
 		# NULL (null fit unavailable) when the null IRLS does not converge. Plan TODO-13: at delta != 0 one IRLS (and
 		# its own scale) on y - delta w; the score CI searches delta (the scores are not linear in delta).
 		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
@@ -244,20 +229,9 @@ InferenceContinRobustRegr = define_inference_class(
 				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
 				X_fit = cbind(1, treatment = private$w, X_cov)
 			}
-			if (private$use_rcpp) {
-				fit = private$fit_rlm_model(X_fit, estimate_only = estimate_only, warm_start = TRUE)
-				if (is.null(fit)) return(NA_real_)
-				return(as.numeric(fit$coefficients[2]))
-			} else {
-				fit = tryCatch(
-					suppressWarnings(MASS::rlm(x = X_fit, y = as.numeric(private$y), method = private$rlm_method, scale.est = "mad", maxit = 20)),
-					error = function(e) NULL
-				)
-				if (is.null(fit) || !is.finite(stats::coef(fit)[2])){
-					return(NA_real_)
-				}
-				return(as.numeric(stats::coef(fit)[2]))
-			}
+			fit = private$fit_rlm_model(X_fit, estimate_only = estimate_only, warm_start = TRUE)
+			if (is.null(fit)) return(NA_real_)
+			as.numeric(fit$coefficients[2])
 		},
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
@@ -308,26 +282,18 @@ InferenceContinRobustRegr = define_inference_class(
 			# non-finite rows as a failed (nonestimable) fit, never beta = 0.
 			if (any(!is.finite(X_fit)) || any(!is.finite(as.numeric(private$y)))) return(NULL)
 
-			if (private$use_rcpp) {
-				tryCatch(
-					fast_robust_regression_cpp(
-						X = X_fit,
-						y = as.numeric(private$y),
-						warm_start_beta = ws_args$start_beta,
-						smart_cold_start = private$smart_cold_start_default,
-						warm_start_fisher_info = ws_args$warm_start_fisher_info,
-						method = private$rlm_method,
-						j = 2L
-					),
-					error = function(e) NULL
-				)
-			} else {
-				tryCatch(
-					suppressWarnings(MASS::rlm(x = X_fit, y = as.numeric(private$y), method = private$rlm_method,
-						init = if (is.null(ws_args$start_beta)) "ls" else ws_args$start_beta)),
-					error = function(e) NULL
-				)
-			}
+			tryCatch(
+				fast_robust_regression_cpp(
+					X = X_fit,
+					y = as.numeric(private$y),
+					warm_start_beta = ws_args$start_beta,
+					smart_cold_start = private$smart_cold_start_default,
+					warm_start_fisher_info = ws_args$warm_start_fisher_info,
+					method = private$rlm_method,
+					j = 2L
+				),
+				error = function(e) NULL
+			)
 		},
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
@@ -347,17 +313,10 @@ InferenceContinRobustRegr = define_inference_class(
 					},
 					fit_ok = function(mod, X_fit, keep){
 						j_treat = mod$j_treat
-						beta_hat = as.numeric(if (private$use_rcpp) mod$coefficients else stats::coef(mod))
+						beta_hat = as.numeric(mod$coefficients)
 						if (is.null(mod) || length(beta_hat) < j_treat || !is.finite(beta_hat[j_treat])) return(FALSE)
 						if (estimate_only) return(TRUE)
-
-						if (private$use_rcpp) {
-							se_w = as.numeric(sqrt(mod$ssq_b_j))
-						} else {
-							st = tryCatch(summary(mod), error = function(e) NULL)
-							if (is.null(st)) return(FALSE)
-							se_w = as.numeric(st$coefficients[j_treat, "Std. Error"])
-						}
+						se_w = as.numeric(sqrt(mod$ssq_b_j))
 						is.finite(se_w) && se_w > 0
 					}
 				)
@@ -370,11 +329,7 @@ InferenceContinRobustRegr = define_inference_class(
 				X_fit = attempt$X
 				j_treat = fit$j_treat
 				private$best_X_colnames = setdiff(colnames(X_fit), c("(Intercept)", "treatment"))
-				private$set_fit_warm_start(
-					as.numeric(if (private$use_rcpp) fit$coefficients else stats::coef(fit)),
-					"beta",
-					fisher = if (private$use_rcpp) fit$fisher_information else NULL
-				)
+				private$set_fit_warm_start(as.numeric(fit$coefficients), "beta", fisher = fit$fisher_information)
 			} else {
 				# Reuse structure
 				X_data = private$get_X()
@@ -391,21 +346,12 @@ InferenceContinRobustRegr = define_inference_class(
 					private$set_failed_fit_cache("robust_regression_fit_unavailable")
 					return(invisible(NULL))
 				}
-				private$set_fit_warm_start(
-					as.numeric(if (private$use_rcpp) fit$coefficients else stats::coef(fit)),
-					"beta",
-					fisher = if (private$use_rcpp) fit$fisher_information else NULL
-				)
+				private$set_fit_warm_start(as.numeric(fit$coefficients), "beta", fisher = fit$fisher_information)
 			}
-			beta_hat = as.numeric(if (private$use_rcpp) fit$coefficients else stats::coef(fit))
+			beta_hat = as.numeric(fit$coefficients)
 			private$cached_values$beta_hat_T = beta_hat[j_treat]
 			if (estimate_only) return(invisible(NULL))
-			if (private$use_rcpp) {
-				private$cached_values$s_beta_hat_T = as.numeric(sqrt(fit$ssq_b_j))
-			} else {
-				st = summary(fit)
-				private$cached_values$s_beta_hat_T = as.numeric(st$coefficients[j_treat, "Std. Error"])
-			}
+			private$cached_values$s_beta_hat_T = as.numeric(sqrt(fit$ssq_b_j))
 			private$cached_values$df = nrow(X_fit) - ncol(X_fit)
 			# A perfect/constant-response fit collapses the SE to ~0 (e.g. 1e-17), which
 			# would give a zero-width CI with a finite p. The SE is in the response's
@@ -452,8 +398,8 @@ InferenceContinRobustRegr = define_inference_class(
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
 		# @description Computes a \eqn{1-\alpha} level confidence interval for the
 		#   robust-regression treatment coefficient \eqn{\hat\beta_T}, using the
-		#   M/MM-estimator's asymptotic standard error (see class documentation
-		#   for its source depending on \code{use_rcpp}) and residual degrees of
+		#   M/MM-estimator's asymptotic standard error (see class documentation)
+		#   and residual degrees of
 		#   freedom \eqn{n - p} in a normal-theory Wald approximation. See
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#   asymptotic confidence-interval contract this delegates to.
@@ -498,10 +444,10 @@ InferenceContinRobustRegr = define_inference_class(
 )
 
 # v1.0.7-TODO-86: cache the named coefficient vector and covariance of a robust
-# regression fit so get_summary() prints every coefficient row. Both backends
-# use summary.rlm's default "XXinv" covariance, stddev^2 * (X'X)^{-1} on the
-# unweighted design: MASS directly via summary(); the C++ backend returns only
-# the treatment variance ssq_b_j, so stddev^2 = ssq_b_j / [(X'X)^{-1}]_jj.
+# regression fit so get_summary() prints every coefficient row. It uses
+# summary.rlm's default "XXinv" covariance, stddev^2 * (X'X)^{-1} on the
+# unweighted design: the C++ backend returns only the treatment variance
+# ssq_b_j, so stddev^2 = ssq_b_j / [(X'X)^{-1}]_jj.
 # Any failure leaves the one-row treatment summary in place.
 robust_regr_cache_full_coefficients = function(private, X_fit, j_treat, beta_hat, fit) {
 	private$cached_values$full_coefficients = NULL
@@ -512,14 +458,9 @@ robust_regr_cache_full_coefficients = function(private, X_fit, j_treat, beta_hat
 	if (!nzchar(nms[1L])) nms[1L] = "(Intercept)"
 	if (anyNA(nms) || any(!nzchar(nms)) || anyDuplicated(nms) || nms[j_treat] != "treatment") return(invisible(FALSE))
 	V = tryCatch({
-		if (private$use_rcpp) {
-			XtX_inv = solve(crossprod(X_fit))
-			ssq = as.numeric(fit$ssq_b_j)
-			if (length(ssq) == 1L && is.finite(ssq) && XtX_inv[j_treat, j_treat] > 0) ssq / XtX_inv[j_treat, j_treat] * XtX_inv else NULL
-		} else {
-			st = summary(fit)
-			st$stddev^2 * st$cov.unscaled
-		}
+		XtX_inv = solve(crossprod(X_fit))
+		ssq = as.numeric(fit$ssq_b_j)
+		if (length(ssq) == 1L && is.finite(ssq) && XtX_inv[j_treat, j_treat] > 0) ssq / XtX_inv[j_treat, j_treat] * XtX_inv else NULL
 	}, error = function(e) NULL)
 	private$cached_values$full_coefficients = stats::setNames(as.numeric(beta_hat), nms)
 	if (is.matrix(V) && all(dim(V) == p)) {

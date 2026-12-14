@@ -10,7 +10,7 @@ make_cox_cache_fixture <- function(stratified = FALSE, seed = 20261007L) {
 	t_censor <- rexp(n, rate = 0.12)
 	EDI:::add_all_subject_responses_seq(des, pmin(t_event, t_censor), deads = as.numeric(t_event <= t_censor))
 	generator <- if (stratified) InferenceSurvivalStratCoxPHRegr else InferenceSurvivalCoxPHRegr
-	inf <- generator$new(des, model_formula = ~ x1 + stratum, use_rcpp = TRUE, verbose = FALSE)
+	inf <- generator$new(des, model_formula = ~ x1 + stratum, verbose = FALSE)
 	list(inf = inf, priv = inf$.__enclos_env__$private)
 }
 

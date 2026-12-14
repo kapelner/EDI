@@ -5,8 +5,8 @@ library(EDI)
 # ZIP / HurdlePoisson used to print the model-based fit$vcov SE while the Wald path
 # uses a sandwich; InferenceCountHurdleNegBin cached no table, so every SE was NA,
 # the hurdle part was missing and the labels differed from HurdlePoisson's; KK
-# GLMM (use_rcpp = FALSE) printed glmmTMB's model SE while its Wald SE is the larger
-# of the model and jackknife SEs.
+# GLMM printed the model SE while its Wald SE is the larger of the model and
+# jackknife SEs.
 
 sse_wald_se = function(inf, alpha = 0.05) {
 	ci = inf$compute_ci(alpha = alpha, procedure = edi_wald())
@@ -75,12 +75,9 @@ test_that("InferenceCountKKGLMM: get_summary treatment SE equals the Wald SE for
 	des = DesignSeqOneByOneKK14$new(n = n, response_type = "count", verbose = FALSE)
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 	des$add_all_subject_responses(rpois(n, 3))
-	for (use_rcpp in c(TRUE, FALSE)) {
-		inf = InferenceCountKKGLMM$new(des, use_rcpp = use_rcpp)
-		capture.output(tab <- inf$get_summary())
-		se_summary = sse_treatment_se(tab)
-		label = paste("use_rcpp =", use_rcpp)
-		expect_true(is.finite(se_summary) && se_summary > 0, info = label)
-		expect_equal(se_summary, sse_wald_se(inf), tolerance = 1e-6, info = label)
-	}
+	inf = InferenceCountKKGLMM$new(des)
+	capture.output(tab <- inf$get_summary())
+	se_summary = sse_treatment_se(tab)
+	expect_true(is.finite(se_summary) && se_summary > 0)
+	expect_equal(se_summary, sse_wald_se(inf), tolerance = 1e-6)
 })

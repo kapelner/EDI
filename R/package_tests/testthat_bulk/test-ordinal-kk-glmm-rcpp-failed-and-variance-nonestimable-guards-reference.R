@@ -1,8 +1,8 @@
 library(testthat)
 library(EDI)
 
-# InferenceOrdinalKKGLMM's private shared_rcpp() (inference_ordinal_KK_combined.R, the use_rcpp =
-# TRUE dispatch's own fitter, distinct from InferenceOrdinalKKGEE's/the shared generic KK-GLMM
+# InferenceOrdinalKKGLMM's private shared_rcpp() (inference_ordinal_KK_combined.R, the class's own
+# native fitter, distinct from InferenceOrdinalKKGEE's/the shared generic KK-GLMM
 # mixin's already-covered "kk_glmm_fit_failed") has two distinct nonestimable guards, neither of
 # which had a test reference anywhere:
 #   1. "kk_glmm_rcpp_failed": fast_ordinal_glmm_cpp() itself fails -- returns NULL, doesn't converge,
@@ -10,7 +10,7 @@ library(EDI)
 #   2. "kk_glmm_rcpp_variance_nonestimable": the fit succeeds (converged, finite coefficients), but
 #      neither the direct ssq_b_T estimate nor the Fisher-information-inverse fallback gives a
 #      usable (finite, positive, within-threshold) standard error.
-# Reached via InferenceOrdinalKKGLMM (use_rcpp = TRUE) by mocking fast_ordinal_glmm_cpp() directly,
+# Reached via InferenceOrdinalKKGLMM by mocking fast_ordinal_glmm_cpp() directly,
 # the same local_mocked_bindings(..., .package = "EDI") technique already used elsewhere in this
 # suite for analogous unreachable-in-practice failure paths.
 
@@ -20,7 +20,7 @@ ordinal_kk_glmm_fixture <- function(seed = 1L, n = 30L) {
 	X <- data.frame(x1 = rnorm(n))
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 	des$add_all_subject_responses(sample(1:4, n, replace = TRUE))
-	InferenceOrdinalKKGLMM$new(des, use_rcpp = TRUE, verbose = FALSE)
+	InferenceOrdinalKKGLMM$new(des, verbose = FALSE)
 }
 
 test_that("'kk_glmm_rcpp_failed' fires when fast_ordinal_glmm_cpp() itself fails", {

@@ -1,7 +1,7 @@
-# Before/after benchmark for KK robust-regression classes.
-# "Before": use_rcpp = FALSE (MASS::rlm) — the only engine these classes used
-#   prior to this change.
-# "After":  use_rcpp = TRUE (fast_robust_regression_cpp) — now the default.
+# Benchmark for KK robust-regression classes: EDI's native fit (fast_robust_regression_cpp) against
+# MASS::rlm called directly on the same matched-pair-difference and reservoir component designs.
+# (The classes' own MASS::rlm engine was removed by DECISION-v1.1.0-TODO-321; the comparison now
+# calls MASS directly instead of going through EDI.)
 library(EDI)
 
 make_kk_robust_design <- function(n_pairs, n_single, seed = 20260729) {
@@ -20,12 +20,17 @@ make_kk_robust_design <- function(n_pairs, n_single, seed = 20260729) {
 
 bench_one <- function(n_pairs, n_single, reps = 10L, class_name = "InferenceContinKKRobustRegrOneLik") {
 	des <- make_kk_robust_design(n_pairs, n_single)
+	p <- get(class_name)$new(des, method = "M", verbose = FALSE)$.__enclos_env__$private
+	p$compute_basic_match_data()
+	KK <- p$cached_values$KKstats
+	Xm <- cbind(1, as.matrix(KK$X_matched_diffs)); ym <- KK$y_matched_diffs
+	Xr <- cbind(1, KK$w_reservoir, as.matrix(KK$X_reservoir)); yr <- KK$y_reservoir
 	t_mass <- system.time(for (i in seq_len(reps)) {
-		inf <- get(class_name)$new(des, method = "M", use_rcpp = FALSE, verbose = FALSE)
-		inf$compute_estimate()
+		MASS::rlm(x = Xm, y = ym, method = "M", psi = MASS::psi.huber, maxit = 100L, acc = 1e-4)
+		MASS::rlm(x = Xr, y = yr, method = "M", psi = MASS::psi.huber, maxit = 100L, acc = 1e-4)
 	})[["elapsed"]]
 	t_cpp <- system.time(for (i in seq_len(reps)) {
-		inf <- get(class_name)$new(des, method = "M", use_rcpp = TRUE, verbose = FALSE)
+		inf <- get(class_name)$new(des, method = "M", verbose = FALSE)
 		inf$compute_estimate()
 	})[["elapsed"]]
 	data.frame(class = class_name, n = 2L * n_pairs + n_single, reps = reps,

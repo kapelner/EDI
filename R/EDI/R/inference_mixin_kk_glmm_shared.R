@@ -7,8 +7,8 @@
 #' The daughter must inherit from \code{InferenceAsympLik} and call
 #' \code{private$init_kk_glmm_shared(des_obj)} from its \code{initialize}
 #' after \code{super$initialize(...)}.  Each daughter is responsible for
-#' providing its own \code{shared()} dispatcher that calls either its
-#' Rcpp path or \code{private$shared_glmm_tmb()} as the glmmTMB fallback.
+#' providing its own \code{shared()} dispatcher that calls its Rcpp path.
+#' The glmmTMB helpers left here serve only the weighted (bootstrap) refits.
 #'
 #' @keywords internal
 #' @noRd
@@ -75,9 +75,6 @@ InferenceMixinKKGLMMShared = list(
 		}
 	),
 	private = list(
-		# Subclasses that provide their own Rcpp fitter set this to TRUE before
-		# calling super$initialize() to suppress the glmmTMB package check.
-		skip_glmm_pkg_check = FALSE,
 		max_abs_reasonable_coef = 1e4,
 		kk_glmm_engine = TRUE,
 		is_a_glmm_family = function() TRUE,
@@ -101,11 +98,6 @@ InferenceMixinKKGLMMShared = list(
 			}
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
-			}
-			if (should_run_asserts() && !isTRUE(private$skip_glmm_pkg_check)) {
-				if (!check_package_installed("glmmTMB")){
-					stop("Package 'glmmTMB' is required for ", class(self)[1], ". Please install it.")
-				}
 			}
 		},
 		# Default (multivariate): all covariates + treatment.
@@ -157,34 +149,6 @@ InferenceMixinKKGLMMShared = list(
 		get_degrees_of_freedom = function(){
 			private$shared(estimate_only = FALSE)
 			private$cached_values$df
-		},
-		# glmmTMB fallback implementation (used by daughter shared() dispatchers).
-		# Daughters call private$shared_glmm_tmb() rather than super$shared().
-		shared_glmm_tmb = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-			if (!estimate_only && isTRUE(private$cached_values$s_beta_hat_T > 0)) return(invisible(NULL))
-			private$clear_nonestimable_state()
-			mod = private$fit_glmm(se = !estimate_only)
-			if (is.null(mod)){
-				private$cache_nonestimable_estimate("kk_glmm_fit_failed")
-				return(invisible(NULL))
-			}
-			# glmmTMB fixed effects for the conditional model
-			beta = glmmTMB::fixef(mod)$cond
-			if ("w" %in% names(beta)){
-				private$cached_values$beta_hat_T = as.numeric(beta["w"])
-			} else {
-				private$cached_values$beta_hat_T = NA_real_
-			}
-			if (estimate_only) return(invisible(NULL))
-			coef_table = summary(mod)$coefficients$cond
-			if ("w" %in% rownames(coef_table) && "Std. Error" %in% colnames(coef_table)){
-				private$cached_values$s_beta_hat_T = as.numeric(coef_table["w", "Std. Error"])
-			} else {
-				private$cached_values$s_beta_hat_T = NA_real_
-			}
-			private$cached_values$df = Inf
-			private$cached_values$summary_table = coef_table
 		},
 		fit_glmm_on_data = function(predictors_df, se = TRUE){
 			m_vec = private$m
@@ -267,13 +231,6 @@ InferenceMixinKKGLMMShared = list(
 				mod
 			}, error = function(e) NULL)
 		},
-		fit_glmm = function(se = TRUE){
-			for (predictors_df in private$glmm_predictors_df_candidates()){
-				mod = private$fit_glmm_on_data(predictors_df, se = se)
-				if (private$.is_usable_glmm_fit(mod, se)) return(mod)
-			}
-			NULL
-		},
 		compute_weighted_glmm_bootstrap_estimate = function(row_weights, estimate_only = TRUE){
 			kk_glmm_shared_compute_weighted_glmm_bootstrap_estimate(private, row_weights, estimate_only)
 		},
@@ -313,11 +270,7 @@ InferenceMixinKKGLMMShared = list(
 )
 
 fit_kk_glmm = function(private, estimate_only) {
-	if (private$use_rcpp) {
-		private$shared_rcpp(estimate_only)
-	} else {
-		private$shared_glmm_tmb(estimate_only)
-	}
+	private$shared_rcpp(estimate_only)
 }
 
 prepare_kk_glmm_fit = function(private, estimate_only) {
@@ -348,8 +301,8 @@ kk_glmm_group_ids = function(group_id, n) {
 # fit and the scores are C++ (src/rand_score_kk_mixed.cpp; DECISION-v1.1.0-TODO-300b: no R fallback): the class's own
 # C++ kernel (or the GLM kernel of its family, on the null design) gives the start, the core polishes it by damped
 # Newton to max |null score| <= 1e-10 n and accepts it at <= 1e-6 n (DECISION-v1.1.0-TODO-300q); scores below 1e-6 are
-# zeroed (DECISION-v1.1.0-TODO-300o). The null fit never goes through glmmTMB / geepack, also when the class's own fit
-# does (use_rcpp = FALSE; DECISION-v1.1.0-TODO-300j, -302, -304). A hook returns NULL when the null fit is unavailable
+# zeroed (DECISION-v1.1.0-TODO-300o). The null fit never goes through glmmTMB / geepack (DECISION-v1.1.0-TODO-300j,
+# -302, -304). A hook returns NULL when the null fit is unavailable
 # (the shared method then returns NA with reason rand_score_null_fit_unavailable).
 # ---------------------------------------------------------------------------------------------------------------------
 

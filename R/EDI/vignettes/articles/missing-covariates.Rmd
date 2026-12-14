@@ -31,7 +31,7 @@ inference classes use:
 
 | `missingness_method` | What happens |
 |---|---|
-| `"impute"` (default) | Missing values are filled in by random-forest imputation ([missRanger](https://cran.r-project.org/package=missRanger), falling back to [missForest](https://cran.r-project.org/package=missForest)), using **only the other covariates**. |
+| `"impute"` (default) | Missing values are filled in by chained random-forest imputation (the algorithm of [missRanger](https://cran.r-project.org/package=missRanger), run natively in EDI on a forest engine derived from [ranger](https://cran.r-project.org/package=ranger)), using **only the other covariates**. |
 | `"drop_column"` | Every covariate column with at least one `NA` is left out of the model. Nothing is invented. |
 | `"error"` | Inference stops with an error naming the incomplete columns, so nothing is changed without your knowledge. |
 
@@ -152,7 +152,7 @@ random (MAR): the chance that it is missing rises with `x1`, from about 10% to a
 - `complete`: the data before any values went missing (the benchmark);
 - `impute`: EDI's default;
 - `drop_column`: `x2` left out;
-- `impute_with_y`: `x2` imputed by missRanger with the outcome as an extra predictor,
+- `impute_with_y`: `x2` imputed by the same random-forest imputation with the outcome as an extra predictor,
   then handed to EDI as if complete (what the EDI 1.0.4 release and earlier did by default).
 
 ```{r sim-setup}
@@ -173,8 +173,9 @@ one_trial = function(n = 100, tau = 1) {
     inf$num_cores = 1L
     c(inf$compute_estimate(), inf$compute_ci(alpha = 0.05))
   }
-  X_with_y = missRanger::missRanger(data.frame(X_obs, y = y), num.trees = 100,
-                                    num.threads = 1, verbose = 0)[, c("x1", "x2")]
+  # EDI's internal port of missRanger (500 trees, as the design's own imputation uses)
+  X_with_y = EDI:::edi_missranger(data.frame(X_obs, y = y), num_threads = 1L,
+                                  base_seed = 1L)[, c("x1", "x2")]
   rbind(complete      = fit(data.frame(x1 = x1, x2 = x2)),
         impute        = fit(X_obs),
         drop_column   = fit(X_obs, "drop_column"),

@@ -188,6 +188,17 @@ class Parsers(unittest.TestCase):
         # a template function's return type no longer hides that it is Eigen's
         self.assertTrue(cc.short_name("void Eigen::internal::call_dense_assignment_loop<Eigen::Matrix<double, -1, 1> "
                                       ">(A&)").startswith(cc.LIBRARY_PREFIXES))
+        # run 49230929237: a SIMD return type ("double __vector(4)") was read as the name "__vector",
+        # so Eigen's pexp_double passed the library filter
+        pexp = "double __vector(4) Eigen::internal::pexp_double<double __vector(4)>(double __vector(4))"
+        self.assertEqual(cc.short_name(pexp), "Eigen::internal::pexp_double<double __vector(4)>")
+        self.assertTrue(cc.is_library(pexp))
+        # ... and a lambda inside fast_poisson_internal took its parent's unit (decision id "-2")
+        lam = ("(anonymous namespace)::fast_poisson_internal(Eigen::Ref<X> const&, bool)::{lambda(Eigen::Matrix<"
+               "double, -1, 1, 0, -1, 1> const&)#1}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const")
+        self.assertEqual(cc.short_name(lam), "(anonymous namespace)::fast_poisson_internal::{lambda#1}")
+        self.assertNotEqual(cc.unit_id("R/EDI/src/p.cpp", lam),
+                            cc.unit_id("R/EDI/src/p.cpp", "(anonymous namespace)::fast_poisson_internal(int)"))
         long = "R/EDI/src/x.cpp::" + "a" * 300
         self.assertLessEqual(len(cc.unit_id("R/EDI/src/x.cpp", "a" * 300 + "(int)")), 160)
         self.assertNotEqual(cc.unit_id("R/EDI/src/x.cpp", "a" * 300 + "b(int)"),
@@ -310,6 +321,17 @@ class Stages(unittest.TestCase):
         self.assertEqual((d["unit"], d["key"]), ("R/EDI/src/fast_work.cpp::work", "detectors"))
         self.assertEqual(len(cc.apply(self.ctx, [], [])["human"]), 1)  # unchanged: still listed
         self.assertIn("became_hot", cc.SPEC["mechanical_sticky_kinds"])
+
+    def test_a_clone_adds_no_second_unit_or_decision(self):
+        # a GCC clone of work() shares its unit; it must not add a "-2" decision or replace the
+        # hotter entry's hash (run 49230929237 had a "-2" decision for a lambda named like its parent)
+        clone = {**HOT["hot"][0], "symbol": "_Z4workPKdii.isra.0", "samples": 2, "share": 3.0,
+                 "function": "work(double const*, int, int) [clone .isra.0]", "asm_hash": "zzz"}
+        (self.work / cc.WORK_SUB / "hot.json").write_text(json.dumps({**HOT, "hot": HOT["hot"] + [clone]}))
+        self.assertEqual(cc.units(self.ctx)["R/EDI/src/fast_work.cpp::work"]["hash"], "abc")
+        human = cc.apply(self.ctx, [], [])["human"]
+        self.assertEqual(len(human), 1)
+        self.assertIn("58.2%", human[0]["text"])
 
     def test_proposal_that_does_not_apply(self):
         r = self.results()

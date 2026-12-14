@@ -5,22 +5,20 @@ library(EDI)
 # robust_regr_one_lik.R) had no test reference anywhere -- every existing test file that mentions the
 # class targets rlm-control resolution, fit-unavailable guards, or the unweighted happy path, never
 # compute_estimate_with_bootstrap_weights()/fit_weighted_combined() with genuinely varying weights.
-# This is a three-tier cascade: (1) use_rcpp = TRUE uses a sqrt(weight)-transformed fast C++ M-
-# estimator kernel, documented in source as reproducing MASS::rlm()'s default wt.method = "inv.var"
-# weighting exactly; (2) use_rcpp = FALSE (or the fast path failing) falls back to MASS::rlm() itself;
-# (3) if that also fails, a final stats::lm.wfit() fallback.
-#   1. use_rcpp = FALSE matches an independently constructed MASS::rlm(weights = ...) call exactly,
-#      built from the same matched-pair-difference + reservoir combined design the method itself uses.
-#   2. use_rcpp = TRUE (the fast C++ path) closely approximates the same independent MASS::rlm()
-#      reference (small numerical differences between the IRLS implementations, as already
-#      established for this class's unweighted/randomization-inference paths elsewhere in this
-#      session).
-#   3. estimate_only = FALSE returns list(beta, se) matching summary(rlm_fit)'s own reported SE.
+# This is a three-tier cascade: (1) a sqrt(weight)-transformed fast C++ M-estimator kernel,
+# documented in source as reproducing MASS::rlm()'s default wt.method = "inv.var" weighting exactly;
+# (2) if that fails, MASS::rlm() itself; (3) if that also fails, a final stats::lm.wfit() fallback.
+# (The class's own MASS engine was removed by DECISION-v1.1.0-TODO-321; tiers 2-3 are reached here by
+# mocking the C++ kernel to fail.)
+#   1. With the C++ kernel failing, the MASS::rlm() tier matches an independently constructed
+#      MASS::rlm(weights = ...) call exactly, built from the same combined design the method uses.
+#   2. The fast C++ path closely approximates the same independent MASS::rlm() reference (golden).
+#   3. estimate_only = FALSE on the MASS tier returns list(beta, se) matching summary(rlm_fit)'s SE.
 #   4. All-zero (or otherwise unusable) row weights return NA_real_.
-#   5. When MASS::rlm() itself fails, the final stats::lm.wfit() fallback engages and matches an
-#      independently constructed lm.wfit() call on the same combined design exactly.
+#   5. When both the C++ kernel and MASS::rlm() fail, the final stats::lm.wfit() fallback engages and
+#      matches an independently constructed lm.wfit() call on the same combined design exactly.
 
-robust_onelik_weighted_fixture <- function(seed, n = 60L, use_rcpp = TRUE) {
+robust_onelik_weighted_fixture <- function(seed, n = 60L) {
 	set.seed(seed)
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
@@ -30,7 +28,7 @@ robust_onelik_weighted_fixture <- function(seed, n = 60L, use_rcpp = TRUE) {
 	# plus an M-step, not generally equivalent), so without this the tests were
 	# comparing an MM fit to an M reference -- same fix as the sibling
 	# ...fit-combined-pairs-and-reservoir-only-branches-reference.R.
-	inf <- InferenceContinKKRobustRegrOneLik$new(des, method = "M", use_rcpp = use_rcpp, verbose = FALSE)
+	inf <- InferenceContinKKRobustRegrOneLik$new(des, method = "M", verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
 	invisible(inf$compute_estimate())
 	list(inf = inf, priv = priv)
@@ -50,9 +48,10 @@ robust_combined_design <- function(priv, row_weights) {
 	list(X = X_comb, y = y_comb, w = w_comb, j_treat = 2L)
 }
 
-test_that("use_rcpp = FALSE matches an independently constructed MASS::rlm(weights = ...) call exactly", {
-	f <- robust_onelik_weighted_fixture(1L, use_rcpp = FALSE)
+test_that("with the C++ kernel failing, the MASS::rlm() tier matches an independent MASS::rlm(weights = ...) call exactly", {
+	f <- robust_onelik_weighted_fixture(1L)
 	set.seed(2L); row_weights <- runif(f$priv$n, 0.3, 2)
+	local_mocked_bindings(fast_robust_regression_cpp = function(...) stop("forced C++ failure"), .package = "EDI")
 	res <- f$priv$fit_weighted_combined(row_weights, estimate_only = TRUE)
 
 	d <- robust_combined_design(f$priv, row_weights)
@@ -60,8 +59,8 @@ test_that("use_rcpp = FALSE matches an independently constructed MASS::rlm(weigh
 	expect_equal(res, unname(coef(ref)[d$j_treat]), tolerance = 1e-8)
 })
 
-test_that("use_rcpp = TRUE closely approximates the same independent MASS::rlm() reference", {
-	f <- robust_onelik_weighted_fixture(1L, use_rcpp = TRUE)
+test_that("the fast C++ path closely approximates the same independent MASS::rlm() reference (golden)", {
+	f <- robust_onelik_weighted_fixture(1L)
 	set.seed(2L); row_weights <- runif(f$priv$n, 0.3, 2)
 	res <- f$priv$fit_weighted_combined(row_weights, estimate_only = TRUE)
 
@@ -70,9 +69,10 @@ test_that("use_rcpp = TRUE closely approximates the same independent MASS::rlm()
 	expect_equal(res, unname(coef(ref)[d$j_treat]), tolerance = 0.01)
 })
 
-test_that("estimate_only = FALSE returns list(beta, se) matching summary(rlm_fit)'s own reported SE", {
-	f <- robust_onelik_weighted_fixture(3L, use_rcpp = FALSE)
+test_that("estimate_only = FALSE on the MASS tier returns list(beta, se) matching summary(rlm_fit)'s own reported SE", {
+	f <- robust_onelik_weighted_fixture(3L)
 	set.seed(4L); row_weights <- runif(f$priv$n, 0.3, 2)
+	local_mocked_bindings(fast_robust_regression_cpp = function(...) stop("forced C++ failure"), .package = "EDI")
 	res <- f$priv$fit_weighted_combined(row_weights, estimate_only = FALSE)
 
 	d <- robust_combined_design(f$priv, row_weights)
@@ -88,12 +88,13 @@ test_that("all-zero row weights return NA_real_", {
 	expect_true(is.na(res))
 })
 
-test_that("when MASS::rlm() itself fails, the final stats::lm.wfit() fallback engages and matches an independent lm.wfit() call exactly", {
-	f <- robust_onelik_weighted_fixture(6L, use_rcpp = FALSE)
+test_that("when the C++ kernel and MASS::rlm() both fail, the final stats::lm.wfit() fallback engages and matches an independent lm.wfit() call exactly", {
+	f <- robust_onelik_weighted_fixture(6L)
 	set.seed(7L); row_weights <- runif(f$priv$n, 0.3, 2)
 	d <- robust_combined_design(f$priv, row_weights)
 	ref <- lm.wfit(x = d$X, y = d$y, w = d$w)
 
+	local_mocked_bindings(fast_robust_regression_cpp = function(...) stop("forced C++ failure"), .package = "EDI")
 	local_mocked_bindings(rlm = function(...) stop("forced failure"), .package = "MASS")
 	res <- f$priv$fit_weighted_combined(row_weights, estimate_only = TRUE)
 	expect_equal(res, unname(coef(ref)[d$j_treat]), tolerance = 1e-8)

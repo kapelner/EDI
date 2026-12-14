@@ -1958,6 +1958,13 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     `helper_inference_survival_turnbull.R`, plus the Bayesian bootstrap in
     `inference_all_abstract_bayesian_bootstrap.R`) and `InferenceSurvivalCoxPHRegr` (`icenReg::ic_sp(model = "ph")`
     with bootstrap SE). Right-censored data is native already, or will be after the `survfit` / `survdiff` work.
+  - Decided 2026-12-14 (owner): the native ic_sp bootstrap uses EDI per-replicate seeding for users, with the R-stream mode kept only for golden tests; see [DECISION-v1.2.0-TODO-282a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-282a).
+  - Decided 2026-12-14 (owner): unseeded objects draw one base seed from R's RNG at construction; see [DECISION-v1.2.0-TODO-282b](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-282b).
+  - Decided 2026-12-14 (owner): fast EMICM is the default Turnbull engine, and the interval-reproducing EM is kept for golden tests only; see [DECISION-v1.2.0-TODO-282c](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-282c).
+  - Decided 2026-12-14 (owner): (a) enable for KMDiff and RMST.; see [DECISION-v1.2.0-TODO-282d](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-282d).
+  - Decided 2026-12-14 (owner): (a) fix.; see [DECISION-v1.2.0-TODO-282e](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-282e).
+  - Decided 2026-12-14 (owner): (a) accept.; see [DECISION-v1.2.0-TODO-282f](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-282f).
+  - Progress 2026-12-14: `icenReg::ic_sp(model = "ph")` ported to `src/icenreg_ic_sp.h`, giving bit-identical point fits; icenReg removed from Suggests.
   - Owner direction: take existing open-source C++ wholesale where the license allows. Checked 2026-12-14:
     - `icenReg` 2.0.16: LGPL (>= 2.0, < 3), with C++ (Rcpp / RcppEigen) for the semiparametric PH fit (`ic_sp`,
       ICM / EM) and the NPMLE (`ic_np`, EMICM). LGPL-2.1 code may be combined into a GPL-3 package (LGPL-2.1 sec. 3

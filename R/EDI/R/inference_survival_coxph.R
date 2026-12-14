@@ -227,8 +227,7 @@ CoxPartialLikelihoodSource = list(
 #' and, optionally, all recorded covariates as predictors, by maximizing the
 #' \strong{Breslow-tie-corrected partial likelihood}. For exact/right-censored
 #' data, fitting uses this package's internal Newton-Raphson C++ solver
-#' (\code{fast_coxph_regression_prebuilt_cpp}) by default (\code{use_rcpp =
-#' TRUE}), or \code{survival::coxph()} when \code{use_rcpp = FALSE}. There is no
+#' (\code{fast_coxph_regression_prebuilt_cpp}). There is no
 #' fallback to another fitter: if the native fit does not converge (also after a
 #' restart from zero), the estimate is reported as not estimable (\code{NA},
 #' reason \code{coxph_fit_failed}) with a warning. For \strong{left- or
@@ -320,8 +319,8 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 	# machinery (use_deterministic_param_bootstrap, compute_param_bootstrap_lr_impl,
 	# create_param_bootstrap_worker_state, etc.) -- but the component itself was
 	# never listed here, so none of that public+private surface existed on this
-	# class at all (supports_lik_ratio_param_bootstrap() = isTRUE(private$use_rcpp)
-	# unconditionally claimed support anyway, so every call errored with "attempt
+	# class at all (supports_lik_ratio_param_bootstrap() unconditionally
+	# claimed support anyway, so every call errored with "attempt
 	# to apply non-function" instead of the intended "does not support" message).
 	# Listed before CoxPartialLikelihood, same relative position as the working
 	# InferenceSurvivalWeibullRegr template (inference_survival_weibull.R), so
@@ -347,19 +346,22 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), enable internal Rcpp score/information helpers for likelihood inference.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
-				assertFlag(use_rcpp)
 			}
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
-
-			
-			private$use_rcpp = use_rcpp
+			# DECISION-v1.2.0-TODO-282b: an unseeded object (no inference seed, no design seed) on
+			# left-/interval-censored data takes ONE draw from the session RNG here, at construction,
+			# as the base seed of every later interval-censored Cox bootstrap on this object. So
+			# set.seed() before construction makes its Wald SE reproducible, while the bootstraps
+			# themselves never read the session RNG. Seeded designs and right-censored data draw nothing.
+			if (is.null(private$effective_draw_seed()) && isTRUE(private$des_obj$has_general_censoring())) {
+				private$icen_unseeded_base_seed = sample.int(.Machine$integer.max, 1L)
+			}
 		},
 		#' @description Computes the Cox PH treatment coefficient \eqn{\hat\beta_T}
 		#'   (log hazard ratio) — see class documentation for the fitting backend
@@ -424,7 +426,6 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		}
 	),
 	private = list(
-		use_rcpp = TRUE,
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
 		# shared compute_score_rand_pval(). The Breslow partial likelihood without the treatment column on the w-free
 		# null covariates (every unit); r_i = the null fit's Breslow martingale residual, so with no covariates T(w) is
@@ -445,6 +446,9 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		# generate_mod_icen below); the semi-parametric NPMLE fit has no
 		# closed-form SE, so icenReg estimates it this way itself.
 		icen_bs_samples = 200L,
+		# Base seed for the interval-censored bootstrap of an unseeded object, drawn once at
+		# construction (see initialize(); DECISION-v1.2.0-TODO-282b). NULL when not needed.
+		icen_unseeded_base_seed = NULL,
 		supports_interval_or_left_censored_data = function(){
 			TRUE
 		},
@@ -574,9 +578,9 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			private$cached_values$s_beta_hat_T
 		},
 		supports_likelihood_tests = function(){
-			isTRUE(private$use_rcpp) && !isTRUE(private$has_general_censoring)
+			!isTRUE(private$has_general_censoring)
 		},
-		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
+		supports_lik_ratio_param_bootstrap = function() TRUE,
 		compute_likelihood_test_two_sided_pval = function(delta, testing_type, bartlett_B = NULL){
 			coxph_assert_partial_likelihood_available(private)
 			private$shared(estimate_only = FALSE)
@@ -612,8 +616,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		# body here, ParametricLikelihoodBootstrap's delegating version
 		# (supports_bartlett_likelihood_ratio_approx() = supports_lik_ratio_
 		# param_bootstrap()) wins the merge over LikelihoodTests' hardcoded-
-		# FALSE default -- silently turning TRUE now that use_rcpp defaults
-		# TRUE, a previously-inert, unvalidated Monte-Carlo Bartlett-correction
+		# FALSE default -- silently turning TRUE, a previously-inert, unvalidated Monte-Carlo Bartlett-correction
 		# code path this fix was never meant to newly enable. Matches
 		# path_audits_source.R's InferenceSurvivalCoxPHRegr row
 		# (bartlett_approx_override=FALSE), which documents FALSE as this
@@ -720,140 +723,85 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			}
 			X_fit = private$cox_X_fit_cache
 
-			if (private$use_rcpp) {
+			fit = tryCatch(
+				fast_coxph_regression_prebuilt_cpp(
+					private$cox_data_cache,
+					estimate_only = estimate_only,
+					warm_start_beta = private$get_fit_warm_start_for_length("params", ncol(X_fit)),
+					warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X_fit)),
+					smart_cold_start = private$smart_cold_start_default %||% TRUE,
+					optimization_alg = "newton_raphson"
+				),
+				error = function(e) NULL
+			)
+
+			# v1.1.0-TODO-321: no survival::coxph.fit() fallback. A Newton fit that fails is retried once on the
+			# same C++ kernel from beta = 0 (the partial likelihood is concave, so a failure from a far-off warm
+			# or smart start is not a failure of the model); a fit that still fails is nonestimable.
+			if (is.null(fit) || !isTRUE(fit$converged)) {
 				fit = tryCatch(
 					fast_coxph_regression_prebuilt_cpp(
 						private$cox_data_cache,
 						estimate_only = estimate_only,
-						warm_start_beta = private$get_fit_warm_start_for_length("params", ncol(X_fit)),
-						warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X_fit)),
-						smart_cold_start = private$smart_cold_start_default %||% TRUE,
+						smart_cold_start = FALSE,
 						optimization_alg = "newton_raphson"
 					),
 					error = function(e) NULL
 				)
+			}
+			# An unconverged fit is kept only when its treatment coefficient diverged (a monotone partial
+			# likelihood): the extreme-coefficient branch below then names the cause.
+			if (!is.null(fit) && !isTRUE(fit$converged)) {
+				b_T = as.numeric(fit$coefficients %||% fit$b)[1L]
+				if (!(isTRUE(is.finite(b_T)) && private$cox_coefficients_extreme(b_T))) fit = NULL
+			}
 
-				# v1.1.0-TODO-321: no survival::coxph.fit() fallback. A Newton fit that fails is retried once on the
-				# same C++ kernel from beta = 0 (the partial likelihood is concave, so a failure from a far-off warm
-				# or smart start is not a failure of the model); a fit that still fails is nonestimable.
-				if (is.null(fit) || !isTRUE(fit$converged)) {
-					fit = tryCatch(
-						fast_coxph_regression_prebuilt_cpp(
-							private$cox_data_cache,
-							estimate_only = estimate_only,
-							smart_cold_start = FALSE,
-							optimization_alg = "newton_raphson"
-						),
-						error = function(e) NULL
-					)
-				}
-				# An unconverged fit is kept only when its treatment coefficient diverged (a monotone partial
-				# likelihood): the extreme-coefficient branch below then names the cause.
-				if (!is.null(fit) && !isTRUE(fit$converged)) {
-					b_T = as.numeric(fit$coefficients %||% fit$b)[1L]
-					if (!(isTRUE(is.finite(b_T)) && private$cox_coefficients_extreme(b_T))) fit = NULL
-				}
+			if (is.null(fit)) {
+				private$cached_values$likelihood_test_context = NULL
+				private$warn_coxph_nonestimable("coxph_fit_failed")
+				# v1.1.0-TODO-321: a NULL model with this reason, so the shared fit path records coxph_fit_failed.
+				private$cached_values$generate_mod_nonestimable_reason = "coxph_fit_failed"
+				return(NULL)
+			}
 
-				if (is.null(fit)) {
-					private$cached_values$likelihood_test_context = NULL
-					private$warn_coxph_nonestimable("coxph_fit_failed")
-					# v1.1.0-TODO-321: a NULL model with this reason, so the shared fit path records coxph_fit_failed.
-					private$cached_values$generate_mod_nonestimable_reason = "coxph_fit_failed"
-					return(NULL)
-				}
+			private$cached_mod = fit
+			private$cached_values$likelihood_test_context = list(
+				X = X_fit,
+				full_neg_loglik = fit$neg_ll %||% fit$neg_log_lik
+			)
 
-				private$cached_mod = fit
-				private$cached_values$likelihood_test_context = list(
-					X = X_fit,
-					full_neg_loglik = fit$neg_ll %||% fit$neg_log_lik
-				)
-
-				coefs = as.numeric(fit$coefficients %||% fit$b)
-				if (private$cox_coefficients_extreme(coefs)) {
-					private$cache_nonestimable_estimate("coxph_extreme_coefficients")
-					private$warn_coxph_nonestimable("coxph_extreme_coefficients", coefs, colnames(X_fit))
-					private$cached_values$likelihood_test_context = NULL
-					return(list(
-						beta_hat_T = NA_real_,
-						ssq_b_2 = NA_real_,
-						b = rep(NA_real_, ncol(X_fit) + 1L),
-						params = rep(NA_real_, ncol(X_fit)),
-						neg_log_lik = NA_real_,
-						fisher_information = NULL,
-						vcov = if (estimate_only) NULL else matrix(NA_real_, ncol(X_fit) + 1L, ncol(X_fit) + 1L)
-					))
-				}
-				# DECISION-v1.0.7-TODO-240: a diverged nuisance coefficient no longer voids the fit; the
-				# treatment estimate is reported with a generalized-inverse Wald variance (or NA) and a warning.
-				ssq_b_2 = private$coxph_treatment_ssq(X_fit, coefs, estimate_only,
-					default = if (estimate_only) NA_real_ else fit$vcov[1, 1], information = fit$fisher_information)
+			coefs = as.numeric(fit$coefficients %||% fit$b)
+			if (private$cox_coefficients_extreme(coefs)) {
+				private$cache_nonestimable_estimate("coxph_extreme_coefficients")
+				private$warn_coxph_nonestimable("coxph_extreme_coefficients", coefs, colnames(X_fit))
+				private$cached_values$likelihood_test_context = NULL
 				return(list(
-					beta_hat_T = coefs[1L],
-					ssq_b_2 = ssq_b_2,
-					b = c(0, coefs),
-					params = coefs,
-					neg_log_lik = as.numeric(fit$neg_ll %||% fit$neg_log_lik),
-					fisher_information = fit$fisher_information,
-					vcov = if (estimate_only) NULL else {
-						v = matrix(0, ncol(X_fit) + 1, ncol(X_fit) + 1)
-						v[2:(ncol(X_fit) + 1), 2:(ncol(X_fit) + 1)] = fit$vcov
-						v
-					}
+					beta_hat_T = NA_real_,
+					ssq_b_2 = NA_real_,
+					b = rep(NA_real_, ncol(X_fit) + 1L),
+					params = rep(NA_real_, ncol(X_fit)),
+					neg_log_lik = NA_real_,
+					fisher_information = NULL,
+					vcov = if (estimate_only) NULL else matrix(NA_real_, ncol(X_fit) + 1L, ncol(X_fit) + 1L)
 				))
 			}
-			surv_obj = survival::Surv(private$y, private$dead)
-			tryCatch({
-				coxph_mod = suppressWarnings(survival::coxph(surv_obj ~ X_fit, ties = "breslow"))
-				if (estimate_only) {
-					coefs = stats::coef(coxph_mod)
-					if (private$cox_coefficients_extreme(coefs)) {
-						private$cache_nonestimable_estimate("coxph_extreme_coefficients")
-						private$warn_coxph_nonestimable("coxph_extreme_coefficients", coefs, colnames(X_fit))
-						return(list(beta_hat_T = NA_real_, b = rep(NA_real_, ncol(X_fit) + 1L), ssq_b_2 = NA_real_, vcov = NULL))
-					}
-					# survival::coxph() reports an aliased covariate's coefficient as NA; it is out of the
-					# fit (zero), not diverged (DECISION-v1.0.7-TODO-240 judges the treatment only).
-					coefs[is.na(coefs)] = 0
-					private$coxph_treatment_ssq(X_fit, coefs, estimate_only = TRUE, default = NA_real_)
-					list(
-						beta_hat_T = as.numeric(coefs[1]),
-						b = c(0, coefs),
-						ssq_b_2 = NA_real_,
-						vcov = NULL
-					)
-				} else {
-					coefs = stats::coef(coxph_mod)
-					if (private$cox_coefficients_extreme(coefs)) {
-						private$cache_nonestimable_estimate("coxph_extreme_coefficients")
-						private$warn_coxph_nonestimable("coxph_extreme_coefficients", coefs, colnames(X_fit))
-						return(list(
-							beta_hat_T = NA_real_,
-							ssq_b_2 = NA_real_,
-							b = rep(NA_real_, ncol(X_fit) + 1L),
-							vcov = matrix(NA_real_, ncol(X_fit) + 1L, ncol(X_fit) + 1L),
-							neg_log_lik = NA_real_
-						))
-					}
-					coefs[is.na(coefs)] = 0 # aliased, as in the estimate_only branch
-					vcov_mat = stats::vcov(coxph_mod)
-					vcov_mat[!is.finite(vcov_mat)] = 0
+			# DECISION-v1.0.7-TODO-240: a diverged nuisance coefficient no longer voids the fit; the
+			# treatment estimate is reported with a generalized-inverse Wald variance (or NA) and a warning.
+			ssq_b_2 = private$coxph_treatment_ssq(X_fit, coefs, estimate_only,
+				default = if (estimate_only) NA_real_ else fit$vcov[1, 1], information = fit$fisher_information)
+			list(
+				beta_hat_T = coefs[1L],
+				ssq_b_2 = ssq_b_2,
+				b = c(0, coefs),
+				params = coefs,
+				neg_log_lik = as.numeric(fit$neg_ll %||% fit$neg_log_lik),
+				fisher_information = fit$fisher_information,
+				vcov = if (estimate_only) NULL else {
 					v = matrix(0, ncol(X_fit) + 1, ncol(X_fit) + 1)
-					v[2:(ncol(X_fit) + 1), 2:(ncol(X_fit) + 1)] = vcov_mat
-					list(
-						beta_hat_T = as.numeric(coefs[1]),
-						ssq_b_2 = private$coxph_treatment_ssq(X_fit, coefs, estimate_only = FALSE,
-							default = as.numeric(vcov_mat[1, 1])),
-						b = c(0, coefs),
-						vcov = v,
-						neg_log_lik = as.numeric(-stats::logLik(coxph_mod))
-					)
+					v[2:(ncol(X_fit) + 1), 2:(ncol(X_fit) + 1)] = fit$vcov
+					v
 				}
-			}, error = function(e){
-				list(
-					b = rep(NA_real_, ncol(X_fit) + 1),
-					vcov = matrix(NA_real_, ncol(X_fit) + 1, ncol(X_fit) + 1)
-				)
-			})
+			)
 		},
 		# Semiparametric interval-censored Cox fit for left-/interval-censored data (TODO-6,
 		# interval_censored_survival_response.md): .fit_icsp_ph(), EDI's C++ port of
@@ -895,9 +843,10 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			# from (base seed, b) in C++ (seed per draw index, never per thread), so it neither reads
 			# nor advances the session RNG and does not depend on the thread count (owner decision
 			# 2026-12-14, v1.2.0-TODO-282; v1.0.6-TODO-195 for the object-seed rule). The base seed
-			# is the inference seed (set_seed()), else the design's seed, keyed for this draw; unseeded
-			# objects use .fit_icsp_ph()'s fixed default base seed.
+			# is the inference seed (set_seed()), else the design's seed, else (unseeded object) the one
+			# session-RNG draw taken at construction (DECISION-v1.2.0-TODO-282b), keyed for this draw.
 			draw_seed = private$effective_draw_seed()
+			if (is.null(draw_seed)) draw_seed = private$icen_unseeded_base_seed
 			base_seed = if (is.null(draw_seed)) NULL else seq_design_draw_seed(draw_seed, "coxph_ic_sp_bootstrap")
 			fit = tryCatch(
 				suppressWarnings(.fit_icsp_ph(L, R, X_fit, bs_samples = bs_samples, base_seed = base_seed)),

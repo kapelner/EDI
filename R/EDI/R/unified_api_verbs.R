@@ -517,7 +517,6 @@ EDI_UNIFIED_MODEL_STATE = list(
 	model_formula = "model_formula",
 	# class constructor arguments
 	tau = c("tau", "rmst_tau"),
-	use_rcpp = "use_rcpp",
 	max_resample_attempts = "max_resample_attempts",
 	max_abs_log_sigma = "max_abs_log_sigma",
 	max_abs_reasonable_coef = "max_abs_reasonable_coef",

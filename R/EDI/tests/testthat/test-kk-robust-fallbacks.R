@@ -44,7 +44,7 @@ test_that("KK hurdle-Poisson combined-likelihood Wald gives NA, never a bootstra
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(c(0L, 1L, 2L, 0L))
 
-	inf = InferenceCountKKHurdlePoissonOneLik$new(des, verbose = FALSE, use_rcpp = TRUE)
+	inf = InferenceCountKKHurdlePoissonOneLik$new(des, verbose = FALSE)
 	priv = inf$.__enclos_env__$private
 	suppressWarnings(inf$compute_estimate())
 	priv$cached_values$s_beta_hat_T = NA_real_
@@ -68,7 +68,7 @@ test_that("KK count one-likelihood paths produce finite estimates", {
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(c(1, 3, 2, 1, 4, 2))
 
-	inf_hurdle = InferenceCountKKHurdlePoissonOneLik$new(des, verbose = FALSE, use_rcpp = TRUE)
+	inf_hurdle = InferenceCountKKHurdlePoissonOneLik$new(des, verbose = FALSE)
 	inf_cpois = InferenceCountKKCondPoissonOneLik$new(des, verbose = FALSE)
 
 	beta_hurdle = inf_hurdle$compute_estimate()

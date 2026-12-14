@@ -158,7 +158,7 @@ test_that("additional near-term weighted hooks return finite estimates and recov
 	n_cont = des_cont$get_n()
 	ctx_cont = list(row_to_unit = seq_len(n_cont), unit_group_id = rep(1L, n_cont), n_units = n_cont)
 
-	inf_rob = InferenceContinRobustRegr$new(des_cont, use_rcpp = FALSE)
+	inf_rob = InferenceContinRobustRegr$new(des_cont)
 	inf_rob$.__enclos_env__$private$current_bayesian_bootstrap_context = ctx_cont
 	expect_true(is.finite(as.numeric(inf_rob$compute_estimate_with_bootstrap_weights(rep(1, n_cont)))))
 
@@ -174,7 +174,7 @@ test_that("remaining near-term weighted hooks return finite estimates", {
 	n_count = des_count$get_n()
 	ctx_count = list(row_to_unit = seq_len(n_count), unit_group_id = rep(1L, n_count), n_units = n_count)
 
-	inf_hp = InferenceCountHurdlePoisson$new(des_count, use_rcpp = FALSE)
+	inf_hp = InferenceCountHurdlePoisson$new(des_count)
 	inf_hp$.__enclos_env__$private$current_bayesian_bootstrap_context = ctx_count
 	expect_true(is.finite(as.numeric(inf_hp$compute_estimate_with_bootstrap_weights(rep(1, n_count)))))
 
@@ -182,11 +182,11 @@ test_that("remaining near-term weighted hooks return finite estimates", {
 	inf_hnb$.__enclos_env__$private$current_bayesian_bootstrap_context = ctx_count
 	expect_true(is.finite(as.numeric(inf_hnb$compute_estimate_with_bootstrap_weights(rep(1, n_count)))))
 
-	inf_zip = InferenceCountZeroInflatedPoisson$new(des_count, use_rcpp = FALSE)
+	inf_zip = InferenceCountZeroInflatedPoisson$new(des_count)
 	inf_zip$.__enclos_env__$private$current_bayesian_bootstrap_context = ctx_count
 	expect_true(is.finite(as.numeric(inf_zip$compute_estimate_with_bootstrap_weights(rep(1, n_count)))))
 
-	inf_zinb = InferenceCountZeroInflatedNegBin$new(des_count, use_rcpp = FALSE)
+	inf_zinb = InferenceCountZeroInflatedNegBin$new(des_count)
 	inf_zinb$.__enclos_env__$private$current_bayesian_bootstrap_context = ctx_count
 	expect_true(is.finite(as.numeric(inf_zinb$compute_estimate_with_bootstrap_weights(rep(1, n_count)))))
 
@@ -420,7 +420,7 @@ test_that("next-wave weighted hooks return finite estimates on KK GEE paths", {
 	skip_if_not_installed("geepack")
 
 	des_incid = make_kk_design_for_weighted_bayes_boot("incidence", c(0L, 1L, 0L, 1L, 1L, 0L, 1L, 0L))
-	inf_incid = InferenceIncidKKGEE$new(des_incid, use_rcpp = TRUE, verbose = FALSE)
+	inf_incid = InferenceIncidKKGEE$new(des_incid, verbose = FALSE)
 	n_incid = des_incid$get_n()
 	inf_incid$.__enclos_env__$private$current_bayesian_bootstrap_context = list(
 		row_to_unit = seq_len(n_incid),
@@ -430,7 +430,7 @@ test_that("next-wave weighted hooks return finite estimates on KK GEE paths", {
 	expect_true(is.finite(as.numeric(inf_incid$compute_estimate_with_bootstrap_weights(rep(1, n_incid)))))
 
 	des_count = make_kk_design_for_weighted_bayes_boot("count", c(0L, 1L, 1L, 2L, 3L, 1L, 0L, 2L))
-	inf_count = InferenceCountPoissonKKGEE$new(des_count, use_rcpp = TRUE, verbose = FALSE)
+	inf_count = InferenceCountPoissonKKGEE$new(des_count, verbose = FALSE)
 	n_count = des_count$get_n()
 	inf_count$.__enclos_env__$private$current_bayesian_bootstrap_context = list(
 		row_to_unit = seq_len(n_count),
@@ -440,7 +440,7 @@ test_that("next-wave weighted hooks return finite estimates on KK GEE paths", {
 	expect_true(is.finite(as.numeric(inf_count$compute_estimate_with_bootstrap_weights(rep(1, n_count)))))
 
 	des_prop = make_kk_design_for_weighted_bayes_boot("proportion", c(0.1, 0.8, 0.2, 0.7, 0.6, 0.3, 0.9, 0.4))
-	inf_prop = InferencePropKKGEE$new(des_prop, use_rcpp = TRUE, verbose = FALSE)
+	inf_prop = InferencePropKKGEE$new(des_prop, verbose = FALSE)
 	n_prop = des_prop$get_n()
 	inf_prop$.__enclos_env__$private$current_bayesian_bootstrap_context = list(
 		row_to_unit = seq_len(n_prop),

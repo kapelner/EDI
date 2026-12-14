@@ -355,8 +355,14 @@ ANON = "(anonymous namespace)"
 def short_name(demangled):
     """`ret ns::f(args) const` -> `ns::f`; keeps templates' outer name. `(anonymous namespace)`
     and `operator()` are kept whole: cutting at their parenthesis gave an empty name (two hot
-    functions of fast_coxph_regression.cpp then shared one unit) or a bare `operator`."""
-    s = demangled.replace(ANON, "\x01").replace("operator()", "operator\x02")
+    functions of fast_coxph_regression.cpp then shared one unit) or a bare `operator`.
+    A SIMD type (`double __vector(4)`) is kept whole, so it is not read as the name; a lambda keeps
+    its parent's name plus `::{lambda#N}` (run 49230929237: both had been misnamed)."""
+    lam = re.search(r"\)(?: const)?::\{lambda\(.*?\)#(\d+)\}", demangled)
+    if lam:
+        return short_name(demangled[:lam.start() + 1]) + "::{lambda#" + lam.group(1) + "}"
+    s = re.sub(r" __vector\((\d+)\)", "\x03\\1\x04", demangled)
+    s = s.replace(ANON, "\x01").replace("operator()", "operator\x02")
     depth, cut, space = 0, None, None
     for k, c in enumerate(s):
         if c == "<":
@@ -371,7 +377,8 @@ def short_name(demangled):
     head = s[:cut] if cut is not None else s
     if space is not None and space < len(head):
         head = head[space + 1:]
-    return head.strip().replace("\x01", ANON).replace("\x02", "()")
+    head = head.strip().replace("\x01", ANON).replace("\x02", "()")
+    return re.sub("\x03(\\d+)\x04", r" __vector(\1)", head)
 
 
 # libm calls in loops are the math of a likelihood: kept in the detector output as context for the
@@ -555,7 +562,9 @@ def stage12(ctx):
         src_lines = (ctx.read(source_rel) or "").splitlines()
         start = line or 1
         if not line:
-            m = re.search(r"\b" + re.escape(short_name(dm).split("::")[-1]) + r"\s*\(", "\n".join(src_lines))
+            # a lambda has no name in the source: look for the function that holds it
+            base = re.sub(r"::\{lambda#\d+\}", "", short_name(dm)).split("::")[-1]
+            m = re.search(r"\b" + re.escape(base) + r"\s*\(", "\n".join(src_lines))
             start = "\n".join(src_lines)[:m.start()].count("\n") + 1 if m else 1
         end = brace_end(src_lines, start)
         insns = parse_objdump(disassemble(so, sym))
@@ -634,8 +643,8 @@ def units(ctx):
         if is_library(h["function"]) or not ctx.path(h["source_file"]).is_file():
             continue          # library code (Eigen, std, Rcpp): never audited
         uid = unit_id(h["source_file"], h["function"])
-        if uid in pending:
-            continue
+        if uid in pending or uid in out:
+            continue          # hottest entry first; a GCC clone shares its parent's unit
         out[uid] = {
             "hash": h["asm_hash"],
             # No rotation: an unchanged assembly is not re-read (plan Part 5).
@@ -663,7 +672,10 @@ def applied_marker(old, new, original):
 def apply(ctx, results, mech):
     res = _load_stage(ctx) or {"hot": [], "notes": [], "errors": []}
     human, info, mechanical_lines = [], [], [m.get("text", "") for m in mech]
-    hot_by_unit = {unit_id(h["source_file"], h["function"]): h for h in res.get("hot", []) if h.get("function") and h.get("source_file")}
+    hot_by_unit = {}
+    for h in res.get("hot", []):     # hottest first: a GCC clone ([clone .isra.0]) shares its parent's unit
+        if h.get("function") and h.get("source_file"):
+            hot_by_unit.setdefault(unit_id(h["source_file"], h["function"]), h)
     proposals_for = set()
     followup, proposed, applied = [], [], []
     n_prop = 0
@@ -711,12 +723,14 @@ def apply(ctx, results, mech):
     # Detector findings with no proposal this run: a decision for the owner on every run (owner
     # 2026-11-19), keyed on the function, so it reaches the audit-decisions issue and stays until the
     # detectors no longer fire, an open release TODO cites its id, or DISMISSED_DECISIONS.md lists it.
+    decided = set()
     for h in res.get("hot", []):
         if h.get("skip") or not actionable(h.get("detectors")) or is_library(h.get("function", "")):
             continue
         uid = unit_id(h["source_file"], h["function"])
-        if uid in proposals_for:
-            continue
+        if uid in proposals_for or uid in decided:
+            continue          # one decision per unit, from its hottest entry (a clone adds none)
+        decided.add(uid)
         det = "; ".join(f"{k}: " + ", ".join(f"{t} x{n}" for t, n in sorted(v.items())[:6])
                         for k, v in sorted(h["detectors"].items()))
         human.append(ac.decision(

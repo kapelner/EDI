@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceOrdinalKKGLMM's private shared_rcpp() (inference_ordinal_KK_combined.R, use_rcpp = TRUE
+# InferenceOrdinalKKGLMM's private shared_rcpp() (inference_ordinal_KK_combined.R
 # dispatcher) has a third nonestimable guard, "kk_glmm_rcpp_nonestimable", distinct from the two
 # already covered in test-ordinal-kk-glmm-rcpp-failed-and-variance-nonestimable-guards-reference.R
 # ("kk_glmm_rcpp_failed" for a failed/non-converged solver call, "kk_glmm_rcpp_variance_nonestimable"
@@ -10,8 +10,7 @@ library(EDI)
 # a non-finite fitted parameter anywhere (alpha/b/log_sigma), a treatment coefficient beyond
 # max_abs_reasonable_coef, or the random-effect variance (log_sigma) sitting at its optimizer upper
 # boundary (>= 8 - 1e-4) -- none of which had a test reference anywhere. Reached the same way as the
-# sibling guard tests: mocking fast_ordinal_glmm_cpp() directly on InferenceOrdinalKKGLMM (use_rcpp =
-# TRUE).
+# sibling guard tests: mocking fast_ordinal_glmm_cpp() directly on InferenceOrdinalKKGLMM.
 #   1. A treatment coefficient beyond max_abs_reasonable_coef triggers the guard.
 #   2. log_sigma at (or past) the upper variance boundary triggers the guard, even with an otherwise
 #      well-behaved coefficient.
@@ -25,7 +24,7 @@ ordinal_kk_glmm_fixture <- function(seed, n = 30L) {
 	X <- data.frame(x1 = rnorm(n))
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 	des$add_all_subject_responses(sample(1:4, n, replace = TRUE))
-	InferenceOrdinalKKGLMM$new(des, use_rcpp = TRUE, verbose = FALSE)
+	InferenceOrdinalKKGLMM$new(des, verbose = FALSE)
 }
 
 mock_fit <- function(b1, log_sigma, alpha1 = 0) {

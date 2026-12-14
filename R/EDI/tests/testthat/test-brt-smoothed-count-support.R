@@ -139,7 +139,7 @@ test_that("historically flagged smoothed classes follow their response and estim
 	n <- 30L
 	continuous_des <- binary_match_test_design(data.frame(x1 = rnorm(n)), "continuous")
 	continuous_des$add_all_subject_responses(rnorm(n))
-	continuous_inf <- InferenceContinKKRobustRegrOneLik$new(continuous_des, use_rcpp = FALSE, verbose = FALSE)
+	continuous_inf <- InferenceContinKKRobustRegrOneLik$new(continuous_des, verbose = FALSE)
 	expect_true("smoothed" %in% edi_test_removed_method(continuous_inf, "get_supported_rand_bootstrap_pval_types")())
 	expect_true(is.finite(continuous_inf$compute_pval(procedure = edi_rand_bootstrap(B = 21L, type = "smoothed"), control = edi_control(show_progress = FALSE))))
 })
@@ -158,22 +158,4 @@ test_that("survival CoxPH retains its smoothed bootstrap path", {
 	# v1.0.7-TODO-48: survival noise is multiplicative (times stay positive).
 	expect_equal(inf$.__enclos_env__$private$add_rand_bootstrap_smooth_noise(c(1, 2), c(0.1, -0.2), "survival"), c(1, 2) * exp(c(0.1, -0.2)))
 	expect_true(is.finite(inf$compute_pval(procedure = edi_rand_bootstrap(B = 21L, type = "smoothed"), control = edi_control(show_progress = FALSE))))
-})
-
-test_that("smoothed BRT p-value for a glmmTMB Poisson GLMM emits no GLMM fit errors", {
-	skip_if_not_installed("glmmTMB")
-	des <- make_smoothed_count_kk_design()
-	# use_rcpp = FALSE routes every null-draw refit through glmmTMB, whose Poisson
-	# family rejects negative responses outright: before the fix all B draws failed
-	# ("GLMM FIT ERROR: negative values not allowed for the 'Poisson' family") and the
-	# p-value was NA. (With use_rcpp = TRUE the same failure surfaced only at the CI
-	# inversion's large null shifts, where round(y_noisy * e^delta) went far negative.)
-	inf <- InferenceCountKKGLMM$new(des, model_formula = ~ x1 + x2, use_rcpp = FALSE, verbose = FALSE)
-	inf$set_seed(20260915L)
-	msgs <- capture_messages(
-		pval <- inf$compute_pval(procedure = edi_rand_bootstrap(B = 12L, type = "smoothed"), control = edi_control(show_progress = FALSE))
-	)
-	expect_false(any(grepl("GLMM FIT ERROR", msgs, fixed = TRUE)), info = paste(head(msgs, 3), collapse = "\n"))
-	expect_true(is.finite(pval))
-	expect_true(pval >= 0 && pval <= 1)
 })

@@ -2,8 +2,8 @@ library(testthat)
 library(EDI)
 
 # docs-claims audit, finding docs-claims-d334f1c8f (InferenceIncidKKGEE): initialize validates the
-# matched/reservoir design and the incidence response; use_rcpp = TRUE (the default) uses the Rcpp
-# GEE solver, and (since v1.1.0-TODO-302) does not fall back to geepack::geeglm when that solver fails.
+# matched/reservoir design and the incidence response; the Rcpp GEE solver is the only engine, and
+# (since v1.1.0-TODO-302) a failed fit is NA.
 
 make_kk_gee_design <- function(seed, n = 40L) {
 	set.seed(seed)
@@ -26,33 +26,30 @@ test_that("InferenceIncidKKGEE initialize rejects a non-KK design and a non-inci
 	expect_error(InferenceIncidKKGEE$new(kk_cont), "does not support response type 'continuous'")
 })
 
-test_that("InferenceIncidKKGEE defaults to use_rcpp = TRUE and returns NA without geepack when the Rcpp solver fails", {
-	skip_if_not_installed("geepack")
+test_that("InferenceIncidKKGEE matches geepack::geeglm (golden) and returns NA when the Rcpp solver fails", {
 	des <- make_kk_gee_design(21L)
 	inf_default <- InferenceIncidKKGEE$new(des, verbose = FALSE)
-	expect_true(inf_default$.__enclos_env__$private$use_rcpp)
+	expect_error(InferenceIncidKKGEE$new(des, use_rcpp = FALSE), "unused argument")
+	est_native <- inf_default$compute_estimate()
+	expect_true(is.finite(est_native))
 
-	inf_geepack <- InferenceIncidKKGEE$new(des, use_rcpp = FALSE, verbose = FALSE)
-	est_geepack <- inf_geepack$compute_estimate()
-	expect_true(is.finite(est_geepack))
-
-	# Independent geepack reference on the class's own sorted fit data.
-	fd <- inf_geepack$.__enclos_env__$private$build_gee_fit_data()
-	ref <- suppressWarnings(geepack::geeglm(y ~ ., family = binomial(), data = data.frame(y = fd$y_sorted, fd$dat),
-		id = fd$id_sorted, corstr = "exchangeable"))
-	expect_equal(est_geepack, unname(coef(ref)["w"]), tolerance = 1e-8)
+	# Golden: an independent geepack fit on the class's own sorted fit data (skipped without geepack).
+	if (requireNamespace("geepack", quietly = TRUE)) {
+		fd <- inf_default$.__enclos_env__$private$build_gee_fit_data()
+		ref <- suppressWarnings(geepack::geeglm(y ~ ., family = binomial(), data = data.frame(y = fd$y_sorted, fd$dat),
+			id = fd$id_sorted, corstr = "exchangeable"))
+		# Two GEE implementations whose exchangeable-alpha moment estimators differ (EDI subtracts p): close, not equal.
+		expect_equal(est_native, unname(coef(ref)["w"]), tolerance = 2e-2)
+	}
 
 	calls <- 0L
 	local_mocked_bindings(
 		gee_pairs_singletons_cpp = function(...) { calls <<- calls + 1L; list(converged = FALSE, beta = NA_real_) },
 		.package = "EDI"
 	)
-	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no geepack fallback; a failed C++ fit is NA.
-	n_geeglm <- 0L
-	local_mocked_bindings(geeglm = function(...) { n_geeglm <<- n_geeglm + 1L; stop("geeglm must not be called") }, .package = "geepack")
+	# v1.1.0-TODO-302 (DECISION-v1.1.0-TODO-302): no fallback engine; a failed C++ fit is NA.
 	inf_fb <- InferenceIncidKKGEE$new(des, verbose = FALSE)
 	est_fb <- suppressWarnings(inf_fb$compute_estimate())
 	expect_gt(calls, 0L)
-	expect_identical(n_geeglm, 0L)
 	expect_true(is.na(est_fb))
 })

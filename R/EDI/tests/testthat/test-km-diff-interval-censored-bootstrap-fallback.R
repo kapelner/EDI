@@ -6,8 +6,8 @@ library(EDI)
 # fallback. The cause was the bootstrap outcome scale (all-NA private$y -> scale 1 -> any CI wider
 # than 5 time units discarded as "extreme"), fixed for general censoring under v1.0.6-TODO-50 /
 # v1.0.6-TODO-69. This file pins every KMDiff result on the visit-schedule repro as finite, or NA
-# with a warning / clear error; the Bayesian-bootstrap p-value (which cannot weight interval::icfit())
-# now stops up front instead of returning a silent NA.
+# with a warning / clear error. The Bayesian bootstrap refits the weighted Turnbull NPMLE per draw
+# (DECISION-v1.2.0-TODO-282d; it used to stop up front, and before that returned a silent NA).
 
 make_km_visit_schedule_design = function(){
 	set.seed(7); n = 120
@@ -90,15 +90,14 @@ test_that("KMDiff results without a usable interval-censored method warn or stop
 		class = "edi_km_jackknife_na_warning"
 	)
 	expect_true(all(is.na(ci_jk)))
-	# Bayesian bootstrap cannot weight interval::icfit(): stop up front (was a silent NA p-value).
+	# Bayesian bootstrap: weighted Turnbull NPMLE per Dirichlet draw (DECISION-v1.2.0-TODO-282d).
 	inf = InferenceSurvivalKMDiff$new(des)
-	expect_error(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)), "Bayesian bootstrap is not supported")
-	# The inherited CI also stops up front now (v1.0.6-TODO-94; was an NA with the misleading
-	# "bayesian_bootstrap_too_few_finite_estimates" reason).
-	expect_error(
-		InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)),
-		"Bayesian bootstrap is not supported"
-	)
+	set.seed(3)
+	p_bb = inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))
+	expect_true(is.finite(p_bb) && p_bb >= 0 && p_bb <= 1)
+	set.seed(3)
+	ci_bb = InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))
+	expect_true(all(is.finite(ci_bb)) && ci_bb[1] <= ci_bb[2])
 	expect_error(inf$compute_ci(procedure = edi_randomization()), class = "edi_unsupported_procedure_error")
 })
 

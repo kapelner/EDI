@@ -48,10 +48,8 @@
 #' p-value there. The Bayesian bootstrap
 #' (\code{procedure = edi_bootstrap(weights = "bayesian")} in
 #' \code{$compute_ci()}, \code{$compute_pval()} and
-#' \code{$compute_se()}) stops
-#' with an error on left- or interval-censored data, because the Turnbull NPMLE re-estimate under bootstrap weights is not enabled; use the
-#' nonparametric bootstrap there instead. On right-censored data it is
-#' unaffected.
+#' \code{$compute_se()}) refits the case-weighted Turnbull NPMLE on each
+#' Dirichlet draw for left- or interval-censored data.
 #' Randomization confidence intervals are not supported (the median
 #' difference's units are not commensurate with the randomization CI bisection
 #' algorithm's transformed-scale null search).
@@ -153,16 +151,18 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @return The difference in weighted Kaplan-Meier medians (treated minus control) refit under
 		#'   \code{subject_or_block_weights}, a numeric scalar on the same scale as
 		#'   \code{compute_estimate()}, or \code{NA_real_} when a weighted curve never reaches 0.5. The
-		#'   cached standard error is reset to \code{NA}. Raises an error for left- or interval-censored
-		#'   data, which the weighted fit does not support.
+		#'   cached standard error is reset to \code{NA}. For left- or interval-censored data the
+		#'   medians come from the weighted Turnbull NPMLE.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			if (isTRUE(private$has_general_censoring)) {
-				stop(
-					"Bayesian bootstrap is not yet supported for left-/interval-censored survival data ",
-					"(the Turnbull NPMLE re-estimate under bootstrap weights is not enabled for this class)."
-				)
-			}
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
+			if (isTRUE(private$has_general_censoring)) {
+				# Weighted Turnbull NPMLE median contrast (DECISION-v1.2.0-TODO-282d); unit weights give
+				# compute_estimate()'s value exactly.
+				private$cached_values$beta_hat_T = turnbull_npmle_stat_diff(private$y_L, private$y_R, private$w, "median",
+					y = private$y, row_weights = row_weights)
+				private$cached_values$s_beta_hat_T = NA_real_
+				return(private$cached_values$beta_hat_T)
+			}
 			private$cached_values$beta_hat_T = private$weighted_survival_stat_diff(row_weights, requested_stat = "median")
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$beta_hat_T
@@ -566,15 +566,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#   finite draws remain.
 		compute_bayesian_bootstrap_two_sided_pval_private = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
-			# v1.0.6-TODO-49: under left-/interval-censoring every weighted draw stops (see
-			# compute_estimate_with_bootstrap_weights()), the draw loop turns those errors into NA
-			# draws, and with na.rm = TRUE the p-value came back NA with no warning. Stop up front.
-			if (isTRUE(private$has_general_censoring)) {
-				stop(
-					class(self)[1L], ": the Bayesian bootstrap is not supported for left-/interval-censored survival data ",
-					"(the Turnbull NPMLE re-estimate under bootstrap weights is not enabled for this class). Use compute_pval(procedure = edi_bootstrap()) instead."
-				)
-			}
+			# v1.0.6-TODO-49 refused left-/interval-censored data here; since DECISION-v1.2.0-TODO-282d each
+			# weighted draw refits the weighted Turnbull NPMLE (compute_estimate_with_bootstrap_weights()).
 			private$bayesian_boot_compute_two_sided_pval(
 				delta = delta,
 				B = B,

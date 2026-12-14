@@ -1485,7 +1485,7 @@
 "fast_continuation_ratio_regression_cpp","function","","","","",10,"fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_continuation_ratio_regression_with_var_cpp","function","","","","",10,"fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_coxph_regression","function","","","","",9,"dead;estimate_only;optimization_alg;smart_cold_start;use_rcpp;warm_start_beta;warm_start_fisher_info;X;y",TRUE,TRUE,FALSE,TRUE,"",FALSE
-"fast_coxph_regression_cpp","function","","","","",13,"cluster;dead;estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"fast_coxph_regression_cpp","function","","","","",14,"cluster;dead;estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_coxph_regression_prebuilt_cpp","function","","","","",10,"cox_data_xptr;estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_cpoisson_combined_with_var_cpp","function","","","","",14,"estimate_only;fixed_idx;fixed_values;maxit;n_k_v_r;tol;w_r_r;warm_start_beta;warm_start_fisher_info;warm_start_params;X_diff_v_r;X_r_r;y_r_r;yT_v_r",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_digamma_vec_cpp","function","","","","",1,"x",FALSE,FALSE,FALSE,FALSE,"",FALSE
@@ -1536,7 +1536,7 @@
 "fast_stereotype_profile_loglik_cpp","function","","","","",7,"beta_fixed;maxit;tol;warm_start_beta;warm_start_params;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_trigamma_vec_cpp","function","","","","",1,"x",FALSE,FALSE,FALSE,FALSE,"",FALSE
 "fast_weibull_regression","function","","","","",8,"dead;estimate_only;optimization_alg;use_rcpp;warm_start_fisher_info;warm_start_params;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
-"fast_weibull_regression_cpp","function","","","","",12,"dead;estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_fisher_info;warm_start_params;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"fast_weibull_regression_cpp","function","","","","",14,"cluster;dead;estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_fisher_info;warm_start_params;weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_weibull_regression_general_cpp","function","","","","",13,"estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_fisher_info;warm_start_params;X;y;y_L;y_R",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_zero_augmented_poisson_cpp","function","","","","",13,"estimate_only;fixed_idx;fixed_values;is_hurdle;maxit;optimization_alg;smart_cold_start;tol;warm_start_fisher_info;warm_start_params;X;Xzi;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_zero_one_inflated_beta_cpp","function","","","","",10,"estimate_only;fixed_idx;fixed_values;optimization_alg;smart_cold_start;warm_start_fisher_info;warm_start_params;X;X_zero_one;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
@@ -5592,7 +5592,7 @@
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","clear_randomization_cache","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","clone","InferenceSurvivalRestrictedMeanDiff","class_local",1,"deep",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","compute_ci","Inference","inherited",6,"alpha;control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","compute_estimate","InferenceSurvivalRestrictedMeanDiff","class_local",1,"estimate_only",TRUE,FALSE,TRUE,FALSE,"",TRUE
+"InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","compute_estimate","InferenceSurvivalRestrictedMeanDiff","class_local",1,"estimate_only",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","compute_estimate_with_bootstrap_weights","InferenceSurvivalRestrictedMeanDiff","class_local",2,"estimate_only;subject_or_block_weights",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","compute_pval","Inference","inherited",7,"alternative;control;delta;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalRestrictedMeanDiff","r6_public_method","InferenceSurvivalRestrictedMeanDiff","compute_se","Inference","inherited",5,"control;estimand;estimate_type;fit;procedure",FALSE,TRUE,TRUE,FALSE,"",TRUE

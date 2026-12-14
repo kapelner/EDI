@@ -23,7 +23,7 @@ make_glmm_weibull_frailty_normal_onelik_fixture <- function(n = 26L, seed = 2026
 			des$add_one_subject_response(i, y_L = max(cens, 0.05), y_R = Inf)
 		}
 	}
-	inf <- InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(des, model_formula = ~x1, use_rcpp = TRUE, verbose = FALSE)
+	inf <- InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(des, model_formula = ~x1, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
 	priv$current_bayesian_bootstrap_context <- priv$build_bayesian_bootstrap_context()
 	list(inf = inf, priv = priv)

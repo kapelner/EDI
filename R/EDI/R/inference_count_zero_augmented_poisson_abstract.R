@@ -1,5 +1,6 @@
 # Internal base class for non-KK zero-inflated and hurdle Poisson regression
-# models fit using the \pkg{glmmTMB} fitter. The reported treatment effect is the
+# models fit by EDI's native C++ fitters (\pkg{glmmTMB} only for the weighted
+# bootstrap refits). The reported treatment effect is the
 # treatment coefficient from the conditional count component, on the log-rate
 # scale, \strong{conditional on the response coming from the count process, not
 # the structural/excess-zero mechanism}: it is not, and should not be read as,
@@ -36,15 +37,13 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @param model_formula_zero Formula for the zero/hurdle auxiliary component.
 		#'   If \code{NULL} (default), the auxiliary component uses the same formula as
 		#'   the conditional count component.
-		#' @param use_rcpp Whether to use Rcpp speedup.
 		#' @param verbose Whether to print progress messages.
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFormula(model_formula_zero, null.ok = TRUE)
-				assertFlag(use_rcpp)
 			}
 			edi_refuse_formula_offset(model_formula_zero, context = "model_formula_zero")
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
@@ -58,14 +57,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
-			if (should_run_asserts() && !use_rcpp) {
-				if (!check_package_installed("glmmTMB")){
-					stop("Package 'glmmTMB' is required for ", class(self)[1], " when use_rcpp = FALSE. Please install it.")
-				}
-			}
-
 			
-			private$use_rcpp = use_rcpp
 			private$model_formula_zero = model_formula_zero
 			# 2026-11-04: a zero-inflated mixture needs zeros -- with none, the
 			# structural-zero probability's MLE is pi = 0 (logits at -Inf) and the
@@ -367,7 +359,6 @@ ZeroAugmentedCountLikelihoodSource = list(
 		},
 		best_X_colnames = NULL,
 		best_Xzi_colnames = NULL,
-		use_rcpp = TRUE,
 		model_formula_zero = NULL,
 		get_complexity_tier = function() "light",
 		build_component_matrix = function(model_formula, selected_colnames = NULL, treatment_name = "treatment"){
@@ -773,7 +764,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 			if (!zero_augmented_count_treatment_identified(X_fit, private$y, j_treat = 2L)) return(NA_real_)
 			# v1.0.6-TODO-140 (3): no finite hurdle count-part treatment MLE.
 			if (identical(private$za_description(), "Hurdle Poisson") && zero_augmented_count_mle_infinite(X_fit, private$y, j_treat = 2L)) return(NA_real_)
-			if (private$use_rcpp && identical(private$za_description(), "Zero-Inflated Negative Binomial")) {
+			if (identical(private$za_description(), "Zero-Inflated Negative Binomial")) {
 				n_params = ncol(X_fit) + ncol(Xzi_fit) + 1L
 				ws_args = private$get_backend_warm_start_args(n_params)
 				vc_start = ncol(X_fit) + 1L
@@ -794,7 +785,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				if (is.null(fit) || !isTRUE(fit$converged)) return(NA_real_)
 				private$set_fit_warm_start(as.numeric(fit$params), "params")
 				return(as.numeric(fit$params[2]))
-			} else if (private$use_rcpp && !grepl("Negative Binomial", private$za_description())) {
+			} else {
 				is_hurdle = identical(private$za_description(), "Hurdle Poisson")
 				n_params = ncol(X_fit) + ncol(Xzi_fit)
 				ws_args = private$get_backend_warm_start_args(n_params)
@@ -842,18 +833,6 @@ ZeroAugmentedCountLikelihoodSource = list(
 					return(edi_rand_statistic_marginal_point(function() private$zero_augmented_poisson_marginal_functional(
 						as.numeric(fit$params), X_fit, Xzi_fit, is_hurdle, estimand
 					)))
-			} else {
-				# v1.0.6-TODO-135: the glmmTMB path has no marginal functional (the
-				# marginal estimate needs the Rcpp fit's stacked params), so it gives
-				# no statistic rather than the conditional coefficient.
-				if (!identical(edi_effective_estimand(private), "conditional")) return(NA_real_)
-				dat = private$build_component_frame(X_fit, Xzi_fit)
-				mod = private$fit_zero_augmented_model(dat, X_fit, Xzi_fit)
-				if (is.null(mod)) return(NA_real_)
-
-				cond_coef = tryCatch(glmmTMB::fixef(mod)$cond, error = function(e) NULL)
-				if (is.null(cond_coef) || !("w" %in% names(cond_coef))) return(NA_real_)
-				return(as.numeric(cond_coef["w"]))
 			}
 		},
 		za_family = function() stop(class(self)[1], " must implement za_family()."),
@@ -887,7 +866,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 		},
 		za_description = function() stop(class(self)[1], " must implement za_description()."),
 		supports_likelihood_tests = function(){
-			isTRUE(private$use_rcpp) && private$za_description() %in% c(
+			private$za_description() %in% c(
 				"Zero-Inflated Negative Binomial",
 				"Zero-Inflated Poisson",
 				"Hurdle Poisson"
@@ -1169,7 +1148,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				private$cached_values$zero_inflation_fallback = NULL
 				zi_fix = private$zero_inflation_fixed_args(private$y, ncol(X_fit), ncol(Xzi_fit))
 				if (!is.null(zi_fix)) private$cached_values$zero_inflation_fallback = TRUE
-			if (private$use_rcpp && identical(private$za_description(), "Zero-Inflated Negative Binomial")) {
+			if (identical(private$za_description(), "Zero-Inflated Negative Binomial")) {
 				n_params = ncol(X_fit) + ncol(Xzi_fit) + 1L
 				ws_args = private$get_backend_warm_start_args(n_params)
 				fit_error = NULL
@@ -1244,7 +1223,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				out$fisher_information = fit$fisher_information
 				out$information_invertible = fit$information_invertible %||% NA
 				out$mod = fit
-			} else if (private$use_rcpp && !grepl("Negative Binomial", private$za_description())) {
+			} else {
 				is_hurdle = identical(private$za_description(), "Hurdle Poisson")
 				n_params = ncol(X_fit) + ncol(Xzi_fit)
 				ws_args = private$get_backend_warm_start_args(n_params)
@@ -1379,33 +1358,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 				out$fisher_information = fit$fisher_information
 				out$information_invertible = fit$information_invertible %||% NA
 				out$mod = fit
-			} else {
-				dat = private$build_component_frame(X_fit, Xzi_fit)
-				mod = private$fit_zero_augmented_model(dat, X_fit, Xzi_fit)
-				if (is.null(mod)){
-					private$cache_nonestimable_estimate("zero_augmented_poisson_fit_unavailable")
-					return(NULL)
-				}
-
-				private$clear_nonestimable_state()
-				private$cached_values$likelihood_test_context = NULL
-				cond_coef = tryCatch(glmmTMB::fixef(mod)$cond, error = function(e) NULL)
-				if (is.null(cond_coef) || !("w" %in% names(cond_coef)) || !is.finite(cond_coef["w"])){
-					private$cache_nonestimable_estimate("zero_augmented_poisson_treatment_missing")
-					return(NULL)
-				}
-				out$beta_hat_T = as.numeric(cond_coef["w"])
-				if (!estimate_only) {
-					coef_table = tryCatch(summary(mod)$coefficients$cond, error = function(e) NULL)
-					se = if (!is.null(coef_table) && ("w" %in% rownames(coef_table))) as.numeric(coef_table["w", "Std. Error"]) else NA_real_
-					out$ssq_b_j = if (is.finite(se) && se > 0) se^2 else NA_real_
-				}
-				out$mod = mod
 			}
 			out
 		},
 		supports_lik_ratio_param_bootstrap = function(){
-			isTRUE(private$use_rcpp) && private$za_description() %in% c(
+			private$za_description() %in% c(
 				"Zero-Inflated Negative Binomial",
 				"Zero-Inflated Poisson",
 				"Hurdle Poisson"

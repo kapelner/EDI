@@ -255,14 +255,12 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		#'   and a fit can stop at an interior local maximum without a warning;
 		#'   prefer \code{~ 1} (treatment only) there (see "Small samples with
 		#'   covariates in the zero-inflation formula" in the class Details).
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use our internal Rcpp
-		#'   implementation. If \code{FALSE}, use \pkg{glmmTMB}.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Optimization algorithm. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
-			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
+		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		},
 		#' @description Fits the zero-inflated Poisson model. Under the default
 		#'   \code{estimand = "conditional"}, returns \eqn{\hat\beta_T}, the
@@ -516,14 +514,12 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 		#'   \code{NULL} (default), it uses the same formula as \code{model_formula}.
 		#'   The treatment is always included, so \code{~ 1} fits the zero-inflation
 		#'   probability on the treatment only.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use our internal Rcpp
-		#'   implementation. If \code{FALSE}, use \pkg{glmmTMB}.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Optimization algorithm. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
-			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
+		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_zero, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
 		},
 		#' @description Fits the zero-inflated negative binomial model and returns
 		#'   \eqn{\hat\beta_T}, the treatment log-rate coefficient from the

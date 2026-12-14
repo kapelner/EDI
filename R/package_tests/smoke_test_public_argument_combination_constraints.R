@@ -35,7 +35,6 @@ expect_true(all(c(
 	"constraint_min_usable_samples_le_B",
 	"constraint_bca_requires_jackknife",
 	"constraint_studentized_requires_finite_se",
-	"constraint_use_rcpp_false_optional_backend",
 	"constraint_show_progress_true_tier",
 	"constraint_transform_responses",
 	"constraint_formula_columns",
