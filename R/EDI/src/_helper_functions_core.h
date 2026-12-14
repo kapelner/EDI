@@ -591,43 +591,35 @@ inline void score_weighted_crossprod_colwise_assign(const Eigen::MatrixXd& X,
     const int p = X.cols();
     score.setZero();
     out.setZero();
+    if (p == 0) return;
+    // Loop interchange: one pass over the rows, rank-1 update of the lower
+    // triangle (column j, rows j..p-1, contiguous). Every accumulator out(k,j)
+    // is still 0.0 + sum over i in i-order of (xj[i]*w[i])*xk[i], and score[j]
+    // of xj[i]*residual[i], so each entry has the same operation sequence as
+    // the per-column passes; but for a fixed i the updates over k are
+    // independent, so the inner loop vectorizes instead of being bound by a
+    // serial add-latency chain per accumulator.
+    Eigen::VectorXd row(p);
+    double* rw = row.data();
+    const double* Xd = X.data();
+    const Eigen::Index ldx = X.outerStride();
+    double* od = out.data();
+    const Eigen::Index ldo = out.outerStride();
+    double* sc = score.data();
+    for (int i = 0; i < n; ++i) {
+        for (int k = 0; k < p; ++k) rw[k] = Xd[i + static_cast<Eigen::Index>(k) * ldx];
+        const double wi = w[i];
+        const double ri = residual[i];
+        for (int j = 0; j < p; ++j) {
+            const double xij = rw[j];
+            sc[j] += xij * ri;
+            const double xjw = xij * wi;
+            double* oj = od + static_cast<Eigen::Index>(j) * ldo;
+            for (int k = j; k < p; ++k) oj[k] += xjw * rw[k];
+        }
+    }
     for (int j = 0; j < p; ++j) {
-        const double* xj = X.col(j).data();
-        {
-            double acc = 0.0;
-            double score_acc = 0.0;
-            for (int i = 0; i < n; ++i) {
-                acc += xj[i] * w[i] * xj[i];
-                score_acc += xj[i] * residual[i];
-            }
-            score[j] = score_acc;
-            out(j, j) = acc;
-        }
-        int k = j + 1;
-        // Two off-diagonal columns per pass over i: each accumulator is still
-        // summed in the same i-order with the same expression, so results are
-        // bit-identical, but the two add-latency chains overlap.
-        for (; k + 1 < p; k += 2) {
-            const double* xk0 = X.col(k).data();
-            const double* xk1 = X.col(k + 1).data();
-            double acc0 = 0.0;
-            double acc1 = 0.0;
-            for (int i = 0; i < n; ++i) {
-                acc0 += xj[i] * w[i] * xk0[i];
-                acc1 += xj[i] * w[i] * xk1[i];
-            }
-            out(j, k) = acc0;
-            out(k, j) = acc0;
-            out(j, k + 1) = acc1;
-            out(k + 1, j) = acc1;
-        }
-        for (; k < p; ++k) {
-            const double* xk = X.col(k).data();
-            double acc = 0.0;
-            for (int i = 0; i < n; ++i) acc += xj[i] * w[i] * xk[i];
-            out(j, k) = acc;
-            out(k, j) = acc;
-        }
+        for (int k = j + 1; k < p; ++k) out(j, k) = out(k, j);
     }
 }
 
