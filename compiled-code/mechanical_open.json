@@ -1,4 +1,46 @@
 {
+ "compiled-code-m0b928f10": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`edi_fast_s::i_step` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`edi_fast_s::i_step` is newly hot: 2.03% of the EDI.so samples.",
+  "unit": "edi_fast_s::i_step(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, double, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, double&, edi_fast_s::SWork&)"
+ },
+ "compiled-code-m122c7559": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian` is newly hot: 0.76% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const"
+ },
+ "compiled-code-m4c88021d": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`__vector` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`__vector` is newly hot: 3.23% of the EDI.so samples.",
+  "unit": "double __vector(4) Eigen::internal::pexp_double<double __vector(4)>(double __vector(4))"
+ },
+ "compiled-code-m691c9715": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::NBLogLik::hessian` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`(anonymous namespace)::NBLogLik::hessian` is newly hot: 1.07% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::NBLogLik::hessian(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&)"
+ },
+ "compiled-code-m6c5c661c": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms` is newly hot: 0.84% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms(int, double, double) const"
+ },
+ "compiled-code-m70947604": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::WeibullAFTLikelihoodGeneral::operator()` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`(anonymous namespace)::WeibullAFTLikelihoodGeneral::operator()` is newly hot: 0.58% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::WeibullAFTLikelihoodGeneral::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)"
+ },
  "compiled-code-m71afd8e2": {
   "first_seen": "2026-11-28T16:10:26+00:00",
   "key": "became_hot:`void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -#, #, #, -#, #>, Eigen::Matrix<double, -#, #, #, -#, #> >` is newly hot: #% of the EDI.so samples.",
@@ -6,11 +48,53 @@
   "text": "`void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 7.57% of the EDI.so samples.",
   "unit": "void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::Matrix<double, -1, 1, 0, -1, 1> >(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&)"
  },
+ "compiled-code-m86b29d16": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::project_increment_off_active_bounds` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`(anonymous namespace)::project_increment_off_active_bounds` is newly hot: 0.47% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::project_increment_off_active_bounds(Eigen::LDLT<Eigen::Matrix<double, -1, -1, 0, -1, -1>, 1> const&, Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, BinomialConstrainedLink, Eigen::Matrix<double, -1, 1, 0, -1, 1> const*)"
+ },
+ "compiled-code-m88413fc7": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::fast_poisson_internal` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`(anonymous namespace)::fast_poisson_internal` is newly hot: 0.46% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::fast_poisson_internal(Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, bool, int, double, std::optional<Eigen::Matrix<int, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, -1, 0, -1, -1> >, bool)::{lambda(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&)#1}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const"
+ },
  "compiled-code-maa804081": {
   "first_seen": "2026-11-28T16:10:26+00:00",
   "key": "became_hot:`edi_ordinal::cdf` is newly hot: #% of the EDI.so samples.",
   "last_seen": "2026-11-28T16:10:26+00:00",
   "text": "`edi_ordinal::cdf` is newly hot: 1.05% of the EDI.so samples.",
   "unit": "edi_ordinal::cdf(edi_ordinal::Link, double)"
+ },
+ "compiled-code-mc3c8538a": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`weighted_crossprod<Eigen::Ref<Eigen::Matrix<double, -#, -#, #, -#, -#> const, #, Eigen::OuterStride<-#> >, Eigen::Matrix<double, -#, #, #, -#, #> >` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`weighted_crossprod<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 0.61% of the EDI.so samples.",
+  "unit": "Eigen::Matrix<double, -1, -1, 0, -1, -1> weighted_crossprod<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >(Eigen::MatrixBase<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > > const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&)"
+ },
+ "compiled-code-me4d09821": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`fast_logistic_regression_impl` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`fast_logistic_regression_impl` is newly hot: 0.94% of the EDI.so samples.",
+  "unit": "fast_logistic_regression_impl(Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, bool, int, double, std::optional<Eigen::Matrix<int, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, -1, 0, -1, -1> >, bool, int*)::{lambda(bool)#1}::operator()(bool) const"
+ },
+ "compiled-code-mebb4fbb7": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`fit_constrained_binomial<false>` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`fit_constrained_binomial<false>` is newly hot: 2.36% of the EDI.so samples.",
+  "unit": "edi::ResultMap fit_constrained_binomial<false>(Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const*, BinomialConstrainedLink, int, double, std::optional<Eigen::Matrix<int, -1, 1, 0, -1, 1> > const&, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, bool, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, std::optional<Eigen::Matrix<double, -1, -1, 0, -1, -1> > const&, bool)"
+ },
+ "compiled-code-mf4485ca0": {
+  "first_seen": "2026-12-14T08:08:31+00:00",
+  "key": "became_hot:`edi_fast_s::fast_s_estimate` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-14T08:08:31+00:00",
+  "text": "`edi_fast_s::fast_s_estimate` is newly hot: 1.46% of the EDI.so samples.",
+  "unit": "edi_fast_s::fast_s_estimate(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, std::vector<Eigen::Matrix<double, -1, 1, 0, -1, 1>, std::allocator<Eigen::Matrix<double, -1, 1, 0, -1, 1> > > const&, int)::{lambda(Eigen::Matrix<double, -1, 1, 0, -1, 1>)#2}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1>) const"
  }
 }
