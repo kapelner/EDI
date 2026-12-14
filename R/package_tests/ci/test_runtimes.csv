@@ -7,6 +7,8 @@ R/package_tests/testthat_bulk/test-abstract-inference-small-privates-signed-w-ca
 R/package_tests/testthat_bulk/test-abstract-reduce-design-matrix-fixed-covariates.R,correctness,1.1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-abstract-signature-dollar-path-and-null-warm-state-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-adaptive-weighting-and-fixture-contracts.R,correctness,2.2,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-additive-delta-shift-ols-native-qr-resid-crossprods-match-qr-resid.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-adjacent-category-and-stereotype-logit-kernels-weighted-likelihood.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-adjacent-category-and-stereotype-logit-single-level-response-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-adjacent-category-empty-and-binary-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-adjacent-category-logit-kernel-vglm-acat-reference-score-hessian-and-fixed-coefficients.R,correctness,1.1,measured_with_30_percent_headroom
@@ -62,6 +64,7 @@ R/package_tests/testthat_bulk/test-beta-regr-marginal-estimand-delta-method.R,co
 R/package_tests/testthat_bulk/test-beta-regr-marginal-estimand-fit-point-and-se-unavailable-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-beta-regr-marginal-se-covariate-rescaling-invariance.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-beta-regr-randomization-estimate-refit-no-covariates-and-fixed-phi-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-beta-regression-converged-means-small-gradient-and-weighted-refit-has-no-ols-fallback.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-fisher-information-is-observed-hessian.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-likelihood-spec-exact-field-lookup.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-with-var-kernel-betareg-vcov-information-fixed-coefficients-and-flags-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -457,6 +460,7 @@ R/package_tests/testthat_bulk/test-hurdle-negbin-glmmtmb-weighted-bootstrap.R,co
 R/package_tests/testthat_bulk/test-hurdle-negbin-jackknife-methods-all-report-explicit-nonestimability-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-hurdle-negbin-kernel-pscl-agreement-and-variances-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-hurdle-negbin-poisson-boundary-rescue-acceptance-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-hurdle-negbin-unconverged-unweighted-fit-is-nonestimable.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-glmmtmb-core-count-invariance.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-refit-count-mle-not-finite-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-score-hessian-neg-loglik-unweighted-input-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -603,6 +607,7 @@ R/package_tests/testthat_bulk/test-information-matrix-extraction-order-and-varia
 R/package_tests/testthat_bulk/test-information-score-analytic-references.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-interval-censored-logrank-gehan-small-n-exact-path.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-interval-censored-survival-classes-run-without-interval-package.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-inverse-information-diagonal-entry-native-without-r-fallback.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-jackknife-auto-unit-few-permuted-blocks-per-stratum-deletes-subjects.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-jackknife-deletion-draws-and-summary-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-jackknife-non-reused-worker-per-iteration-error-message-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -629,10 +634,12 @@ R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-shared-discordant-only-j-t
 R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-shared-nonestimable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-weighted-refit-constant-weights-shortcircuit-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-weighted-refit-extreme-coefficient-guard-reference.R,correctness,1.4,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk-cond-logit-ivwc-bayesian-bootstrap-native-weighted-logit-matches-glm-fit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-logit-ivwc-se-after-estimate-only-call.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-logit-ivwc-shared-matched-reservoir-combination-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-combined-data-likelihood-and-fit-reference.R,correctness,1.8,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-fit-cascade-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-weighted-bootstrap-refit-native.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-poisson-pairs-only-fallback-standard-error.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-count-cluster-cr3-standard-error-floor.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-design-lambda-and-t0-pct-argument-validation.R,correctness,15,bootstrap
@@ -885,7 +892,9 @@ R/package_tests/testthat_bulk/test-native-kaplan-meier-survfit-golden.R,correctn
 R/package_tests/testthat_bulk/test-native-least-squares-matches-lm-fit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-native-lm-fit-paths-match-stats-lm-fit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-native-location-scale-aft-matches-survreg-golden.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-native-null-space-matches-mass-null.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-native-quantile-matches-stats-quantile.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-native-summary-statistics-match-stats.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-native-survdiff-log-rank-g-rho-golden.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-native-turnbull-npmle-icfit-golden.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-native-weighted-cox-weibull-bootstrap-refits-match-survival.R,correctness,120,bootstrap
@@ -1159,6 +1168,7 @@ R/package_tests/testthat_bulk/test-rand-test-and-ci-shift-censoring-bounds-under
 R/package_tests/testthat_bulk/test-rand-two-sided-pval-observed-statistic-unavailable-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-random-block-size-design-block-decomposition-balance-and-argument-validation-reference.R,correctness,3.0,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-random-block-unbalanced-allocation.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-random-effect-kernels-case-weights-multiply-cluster-loglik.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-randomization-cache-key-distinguishes-integer-permutation-matrices-of-every-shape-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-ci-component-is-a-rand-ci-marker-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-ci-search-control-and-seed-bounds-reference.R,correctness,1.1,measured_with_30_percent_headroom
@@ -1490,6 +1500,7 @@ R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-zinb-zip-limit-fit-also-tries-full-zinb-start.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zoib-conditional-interior-estimand-and-zero-one-formula-default.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zoib-endpoint-only-information.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-jackknife-reusable-worker-migration-golden.R,correctness,120,bootstrap
@@ -2023,6 +2034,8 @@ R/package_tests/testthat_bulk/test-abstract-inference-small-privates-signed-w-ca
 R/package_tests/testthat_bulk/test-abstract-reduce-design-matrix-fixed-covariates.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-abstract-signature-dollar-path-and-null-warm-state-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-adaptive-weighting-and-fixture-contracts.R,coverage,4.4,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-additive-delta-shift-ols-native-qr-resid-crossprods-match-qr-resid.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-adjacent-category-and-stereotype-logit-kernels-weighted-likelihood.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-adjacent-category-and-stereotype-logit-single-level-response-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-adjacent-category-empty-and-binary-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-adjacent-category-logit-kernel-vglm-acat-reference-score-hessian-and-fixed-coefficients.R,coverage,240,bootstrap
@@ -2078,6 +2091,7 @@ R/package_tests/testthat_bulk/test-beta-regr-marginal-estimand-delta-method.R,co
 R/package_tests/testthat_bulk/test-beta-regr-marginal-estimand-fit-point-and-se-unavailable-branches-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-beta-regr-marginal-se-covariate-rescaling-invariance.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-beta-regr-randomization-estimate-refit-no-covariates-and-fixed-phi-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-beta-regression-converged-means-small-gradient-and-weighted-refit-has-no-ols-fallback.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-fisher-information-is-observed-hessian.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-likelihood-spec-exact-field-lookup.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-beta-regression-with-var-kernel-betareg-vcov-information-fixed-coefficients-and-flags-reference.R,coverage,240,bootstrap
@@ -2473,6 +2487,7 @@ R/package_tests/testthat_bulk/test-hurdle-negbin-glmmtmb-weighted-bootstrap.R,co
 R/package_tests/testthat_bulk/test-hurdle-negbin-jackknife-methods-all-report-explicit-nonestimability-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-kernel-pscl-agreement-and-variances-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-poisson-boundary-rescue-acceptance-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-hurdle-negbin-unconverged-unweighted-fit-is-nonestimable.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-glmmtmb-core-count-invariance.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-refit-count-mle-not-finite-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-score-hessian-neg-loglik-unweighted-input-guards-reference.R,coverage,240,bootstrap
@@ -2619,6 +2634,7 @@ R/package_tests/testthat_bulk/test-information-matrix-extraction-order-and-varia
 R/package_tests/testthat_bulk/test-information-score-analytic-references.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-interval-censored-logrank-gehan-small-n-exact-path.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-interval-censored-survival-classes-run-without-interval-package.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-inverse-information-diagonal-entry-native-without-r-fallback.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-jackknife-auto-unit-few-permuted-blocks-per-stratum-deletes-subjects.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-jackknife-deletion-draws-and-summary-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-jackknife-non-reused-worker-per-iteration-error-message-reference.R,coverage,240,bootstrap
@@ -2645,10 +2661,12 @@ R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-shared-discordant-only-j-t
 R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-shared-nonestimable-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-weighted-refit-constant-weights-shortcircuit-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-weighted-refit-extreme-coefficient-guard-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-kk-cond-logit-ivwc-bayesian-bootstrap-native-weighted-logit-matches-glm-fit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-logit-ivwc-se-after-estimate-only-call.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-logit-ivwc-shared-matched-reservoir-combination-branches-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-combined-data-likelihood-and-fit-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-fit-cascade-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-kk-cond-poisson-onelik-weighted-bootstrap-refit-native.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-cond-poisson-pairs-only-fallback-standard-error.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-count-cluster-cr3-standard-error-floor.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-design-lambda-and-t0-pct-argument-validation.R,coverage,240,bootstrap
@@ -2901,7 +2919,9 @@ R/package_tests/testthat_bulk/test-native-kaplan-meier-survfit-golden.R,coverage
 R/package_tests/testthat_bulk/test-native-least-squares-matches-lm-fit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-native-lm-fit-paths-match-stats-lm-fit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-native-location-scale-aft-matches-survreg-golden.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-native-null-space-matches-mass-null.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-native-quantile-matches-stats-quantile.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-native-summary-statistics-match-stats.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-native-survdiff-log-rank-g-rho-golden.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-native-turnbull-npmle-icfit-golden.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-native-weighted-cox-weibull-bootstrap-refits-match-survival.R,coverage,240,bootstrap
@@ -3175,6 +3195,7 @@ R/package_tests/testthat_bulk/test-rand-test-and-ci-shift-censoring-bounds-under
 R/package_tests/testthat_bulk/test-rand-two-sided-pval-observed-statistic-unavailable-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-random-block-size-design-block-decomposition-balance-and-argument-validation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-random-block-unbalanced-allocation.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-random-effect-kernels-case-weights-multiply-cluster-loglik.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-cache-key-distinguishes-integer-permutation-matrices-of-every-shape-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-ci-component-is-a-rand-ci-marker-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-ci-search-control-and-seed-bounds-reference.R,coverage,240,bootstrap
@@ -3506,6 +3527,7 @@ R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-zinb-zip-limit-fit-also-tries-full-zinb-start.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-conditional-interior-estimand-and-zero-one-formula-default.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-endpoint-only-information.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-jackknife-reusable-worker-migration-golden.R,coverage,240,bootstrap
