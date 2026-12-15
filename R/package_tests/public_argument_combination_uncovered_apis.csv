@@ -119,7 +119,7 @@
 "InferencePropQuantileRegr::initialize","r6_public_method","InferencePropQuantileRegr","initialize",4,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceSuite::get_results","r6_public_method","InferenceSuite","get_results",2,TRUE,TRUE,2,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceSuite::initialize","r6_public_method","InferenceSuite","initialize",3,TRUE,TRUE,2,2,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"InferenceSuite::run_all_inference","r6_public_method","InferenceSuite","run_all_inference",24,TRUE,TRUE,11,25,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"InferenceSuite::run_all_inference","r6_public_method","InferenceSuite","run_all_inference",22,TRUE,TRUE,11,25,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceSurvivalCoxPHRegr::initialize","r6_public_method","InferenceSurvivalCoxPHRegr","initialize",4,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceSurvivalDepCensTransformRegr::initialize","r6_public_method","InferenceSurvivalDepCensTransformRegr","initialize",4,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceSurvivalKKLWACoxPHIVWC::initialize","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","initialize",3,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
@@ -141,5 +141,5 @@
 "set_optimization_dispatch_policy","function","","",2,TRUE,TRUE,2,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "set_parallel_dispatch_policy","function","","",2,TRUE,TRUE,2,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "set_warm_start_dispatch_policy","function","","",2,TRUE,TRUE,2,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"SimulationFramework::initialize","r6_public_method","SimulationFramework","initialize",51,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"SimulationFramework::initialize","r6_public_method","SimulationFramework","initialize",49,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "tune_EDI_for_this_machine","function","","",10,TRUE,TRUE,7,11,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
