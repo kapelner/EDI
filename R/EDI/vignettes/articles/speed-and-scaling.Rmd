@@ -401,7 +401,7 @@ Costs for one inference object, from cheapest to most expensive:
 
 ### Choosing `r` and `B`
 
-With `r = "auto"` / `B = "auto"` (the default), a p-value gets 999 draws. An
+With `r` and `B` left at `"auto"` (the default), a p-value gets 999 draws. An
 interval gets 1999 from `edi_randomization()` and `edi_rand_bootstrap()`, and
 from `edi_bootstrap()` enough for 25 draws in each tail, $B = 25/(\alpha/2) - 1$
 (999 at $\alpha = 0.05$; 50 per tail, 1999, for BCa and the studentized types).

@@ -167,6 +167,40 @@ render_one = function(input, out_dir, load_all_dir) {
 }
 
 run_all = function(files, opts) {
+  # Before a timed-out worker is killed, show what it is doing: the process tree under it (CPU time
+  # and kernel wait channel tell a busy loop from a wait) and, where gdb can attach, a native
+  # backtrace of every thread in each process. A timeout alone says only which chunk was running.
+  # Linux only; on GitHub runners gdb attaches through passwordless sudo.
+  dump_stuck_worker = function(pid, label) {
+    if (!identical(Sys.info()[["sysname"]], "Linux") || !nzchar(Sys.which("ps"))) return(invisible())
+    say = function(...) cat(..., "\n", sep = "", file = stderr())
+    say("::group::stuck worker for ", label, " (pid ", pid, ")")
+    tree = pid
+    repeat {
+      kids = suppressWarnings(system2("ps", c("-o", "pid=", "--ppid", paste(tree, collapse = ",")), stdout = TRUE))
+      kids = setdiff(as.integer(trimws(kids)), c(tree, NA))
+      if (!length(kids)) break
+      tree = c(tree, kids)
+    }
+    say(paste(system2("ps", c("-o", "pid,ppid,stat,pcpu,time,nlwp,wchan:24,args", "-p", paste(tree, collapse = ",")),
+                      stdout = TRUE, stderr = TRUE), collapse = "\n"))
+    gdb = Sys.which("gdb")
+    if (nzchar(gdb)) {
+      sudo = nzchar(Sys.which("sudo")) && identical(suppressWarnings(system2("sudo", c("-n", "true"), stdout = FALSE, stderr = FALSE)), 0L)
+      for (p in tree) {
+        args = c("-batch", "-p", p, "-ex", shQuote("thread apply all bt 30"))
+        bt = if (sudo) suppressWarnings(system2("sudo", c("-n", gdb, args), stdout = TRUE, stderr = TRUE))
+             else suppressWarnings(system2(gdb, args, stdout = TRUE, stderr = TRUE))
+        say("---- gdb backtrace, pid ", p, " ----")
+        frames = grep("^(Thread|#)", bt, value = TRUE)
+        say(paste(if (length(frames)) frames else utils::tail(bt, 3L), collapse = "\n"))
+      }
+    } else {
+      say("(gdb not installed: no native backtraces)")
+    }
+    say("::endgroup::")
+    invisible()
+  }
   n = length(files)
   res = data.frame(file = files, seconds = NA_real_, status = NA_character_, stringsAsFactors = FALSE)
   res$problems = vector("list", n)
@@ -187,7 +221,8 @@ run_all = function(files, opts) {
     i = job$i
     secs = as.numeric(difftime(Sys.time(), job$t0, units = "secs"))
     if (timed_out) {
-      job$proc$kill()
+      dump_stuck_worker(job$proc$get_pid(), rel_path(files[i]))
+      job$proc$kill_tree()
       msg = sprintf("timed out after %.0f s", opts$timeout)
       log_file = file.path(opts$out_dir, paste0(basename(files[i]), ".stderr.log"))
       progress = if (file.exists(log_file)) grep("^strict-render: chunk ", readLines(log_file, warn = FALSE), value = TRUE) else character()

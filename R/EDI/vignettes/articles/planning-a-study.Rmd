@@ -168,7 +168,8 @@ for (k in names(curve1)) {
   d = curve1[[k]]
   x = d$n + offs1[k]
   lines(x, d$power, type = "b", pch = 19, lwd = 2, col = cols1[k])
-  arrows(x, d$lower, x, d$upper, angle = 90, code = 3, length = 0.03, col = cols1[k])
+  bar = d$upper > d$lower    # an interval of width zero (power 0 or 1) has no bar to draw
+  arrows(x[bar], d$lower[bar], x[bar], d$upper[bar], angle = 90, code = 3, length = 0.03, col = cols1[k])
 }
 legend("bottomright", bty = "n", lwd = 2, pch = 19, col = cols1,
        legend = c("complete randomization + OLS", "matched pairs + OLS (ignores pairs)",
@@ -288,7 +289,8 @@ for (k in colnames(pow2)) {
   b = mc_bounds(pow2[, k], R2)
   x = ns2 + offs2[k]
   lines(x, pow2[, k], type = "b", pch = 19, lwd = 2, col = cols2[k])
-  arrows(x, b$lower, x, b$upper, angle = 90, code = 3, length = 0.03, col = cols2[k])
+  bar = b$upper > b$lower
+  arrows(x[bar], b$lower[bar], x[bar], b$upper[bar], angle = 90, code = 3, length = 0.03, col = cols2[k])
 }
 legend("bottomright", bty = "n", lwd = 2, pch = 19, col = cols2,
        legend = c("adjusted (g-computation risk difference)", "unadjusted (Newcombe risk difference)"))

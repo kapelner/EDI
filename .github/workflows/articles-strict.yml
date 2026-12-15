@@ -73,7 +73,7 @@ jobs:
       - name: Switch to OpenBLAS (see R-CMD-check's identical step for why)
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y libopenblas0-serial
+          sudo apt-get install -y libopenblas0-serial gdb
           sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/openblas-serial/libblas.so.3
           sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/openblas-serial/liblapack.so.3
 
