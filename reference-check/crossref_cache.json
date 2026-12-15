@@ -44,6 +44,29 @@
   },
   "status": "ok"
  },
+ "10.1002/sim.2576": {
+  "doi": "10.1002/sim.2576",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1002/sim.2576",
+   "authors": [
+    "B. M. Brown",
+    "You\u2010Gan Wang"
+   ],
+   "container": "Statistics in Medicine",
+   "issue": "4",
+   "issued": 2006,
+   "n_authors": 2,
+   "page": "828-836",
+   "published-online": 2006,
+   "published-print": 2007,
+   "subtitle": "",
+   "title": "Induced smoothing for rank regression with censored survival times",
+   "type": "journal-article",
+   "volume": "26"
+  },
+  "status": "ok"
+ },
  "10.1002/sim.3095": {
   "doi": "10.1002/sim.3095",
   "fetched_at": "2026-11-17T08:59:34+00:00",
@@ -87,6 +110,26 @@
    "title": "Comparative analysis of two rates",
    "type": "journal-article",
    "volume": "4"
+  },
+  "status": "ok"
+ },
+ "10.1007/978-0-387-35099-8": {
+  "doi": "10.1007/978-0-387-35099-8",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1007/978-0-387-35099-8",
+   "authors": [],
+   "container": "Statistics for Social and Behavioral Sciences",
+   "issue": null,
+   "issued": 2007,
+   "n_authors": 0,
+   "page": null,
+   "published-online": null,
+   "published-print": 2007,
+   "subtitle": "",
+   "title": "Introduction to Variance Estimation",
+   "type": "book",
+   "volume": null
   },
   "status": "ok"
  },
@@ -157,6 +200,53 @@
    "title": "Inflated beta distributions",
    "type": "journal-article",
    "volume": "51"
+  },
+  "status": "ok"
+ },
+ "10.1007/s11222-013-9388-2": {
+  "doi": "10.1007/s11222-013-9388-2",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1007/s11222-013-9388-2",
+   "authors": [
+    "Sy Han Chiou",
+    "Sangwook Kang",
+    "Jun Yan"
+   ],
+   "container": "Statistics and Computing",
+   "issue": "4",
+   "issued": 2013,
+   "n_authors": 3,
+   "page": "559-568",
+   "published-online": 2013,
+   "published-print": 2014,
+   "subtitle": "",
+   "title": "Fast accelerated failure time modeling for case-cohort data",
+   "type": "journal-article",
+   "volume": "24"
+  },
+  "status": "ok"
+ },
+ "10.1007/s11749-017-0571-1": {
+  "doi": "10.1007/s11749-017-0571-1",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1007/s11749-017-0571-1",
+   "authors": [
+    "Jesse Hemerik",
+    "Jelle Goeman"
+   ],
+   "container": "TEST",
+   "issue": "4",
+   "issued": 2017,
+   "n_authors": 2,
+   "page": "811-825",
+   "published-online": 2017,
+   "published-print": 2018,
+   "subtitle": "",
+   "title": "Exact testing with random permutations",
+   "type": "journal-article",
+   "volume": "27"
   },
   "status": "ok"
  },
@@ -293,6 +383,74 @@
   },
   "status": "ok"
  },
+ "10.1017/cbo9780511802843": {
+  "doi": "10.1017/CBO9780511802843",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1017/cbo9780511802843",
+   "authors": [
+    "A. C. Davison",
+    "D. V. Hinkley"
+   ],
+   "container": "",
+   "issue": null,
+   "issued": 1997,
+   "n_authors": 2,
+   "page": null,
+   "published-online": 2013,
+   "published-print": 1997,
+   "subtitle": "",
+   "title": "Bootstrap Methods and their Application",
+   "type": "monograph",
+   "volume": null
+  },
+  "status": "ok"
+ },
+ "10.1017/s0305004100023987": {
+  "doi": "10.1017/S0305004100023987",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1017/s0305004100023987",
+   "authors": [
+    "C. Radhakrishna Rao"
+   ],
+   "container": "Mathematical Proceedings of the Cambridge Philosophical Society",
+   "issue": "1",
+   "issued": 1948,
+   "n_authors": 1,
+   "page": "50-57",
+   "published-online": 2008,
+   "published-print": 1948,
+   "subtitle": "",
+   "title": "Large sample tests of statistical hypotheses concerning several parameters with applications to problems of estimation",
+   "type": "journal-article",
+   "volume": "44"
+  },
+  "status": "ok"
+ },
+ "10.1037/1082-989x.11.1.54": {
+  "doi": "10.1037/1082-989X.11.1.54",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1037/1082-989x.11.1.54",
+   "authors": [
+    "Michael Smithson",
+    "Jay Verkuilen"
+   ],
+   "container": "Psychological Methods",
+   "issue": "1",
+   "issued": 2006,
+   "n_authors": 2,
+   "page": "54-71",
+   "published-online": 2006,
+   "published-print": null,
+   "subtitle": "",
+   "title": "A better lemon squeezer? Maximum-likelihood regression with beta-distributed dependent variables.",
+   "type": "journal-article",
+   "volume": "11"
+  },
+  "status": "ok"
+ },
  "10.1073/pnas.1510504113": {
   "doi": "10.1073/pnas.1510504113",
   "fetched_at": "2026-11-17T08:59:34+00:00",
@@ -314,6 +472,28 @@
    "title": "Improving massive experiments with threshold blocking",
    "type": "journal-article",
    "volume": "113"
+  },
+  "status": "ok"
+ },
+ "10.1080/00031305.1992.10475921": {
+  "doi": "10.1080/00031305.1992.10475921",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1080/00031305.1992.10475921",
+   "authors": [
+    "Dennis D. Boos"
+   ],
+   "container": "The American Statistician",
+   "issue": "4",
+   "issued": 1992,
+   "n_authors": 1,
+   "page": "327-333",
+   "published-online": null,
+   "published-print": 1992,
+   "subtitle": "",
+   "title": "On Generalized Score Tests",
+   "type": "journal-article",
+   "volume": "46"
   },
   "status": "ok"
  },
@@ -561,6 +741,28 @@
   },
   "status": "ok"
  },
+ "10.1093/biomet/61.2.343": {
+  "doi": "10.1093/biomet/61.2.343",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1093/biomet/61.2.343",
+   "authors": [
+    "HOWARD L. JONES"
+   ],
+   "container": "Biometrika",
+   "issue": "2",
+   "issued": 1974,
+   "n_authors": 1,
+   "page": "343-348",
+   "published-online": null,
+   "published-print": 1974,
+   "subtitle": "",
+   "title": "Jacknife estimation of functions of stratum means",
+   "type": "journal-article",
+   "volume": "61"
+  },
+  "status": "ok"
+ },
  "10.1093/biomet/65.1.141": {
   "doi": "10.1093/biomet/65.1.141",
   "fetched_at": "2026-11-17T08:59:34+00:00",
@@ -580,6 +782,51 @@
    "title": "A model for association in bivariate life tables and its application in epidemiological studies of familial tendency in chronic disease incidence",
    "type": "journal-article",
    "volume": "65"
+  },
+  "status": "ok"
+ },
+ "10.1093/biomet/65.3.457": {
+  "doi": "10.1093/biomet/65.3.457",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1093/biomet/65.3.457",
+   "authors": [
+    "BRADLEY EFRON",
+    "DAVID V. HINKLEY"
+   ],
+   "container": "Biometrika",
+   "issue": "3",
+   "issued": 1978,
+   "n_authors": 2,
+   "page": "457-483",
+   "published-online": null,
+   "published-print": 1978,
+   "subtitle": "",
+   "title": "Assessing the accuracy of the maximum likelihood estimator: Observed versus expected Fisher information",
+   "type": "journal-article",
+   "volume": "65"
+  },
+  "status": "ok"
+ },
+ "10.1093/biomet/69.1.19": {
+  "doi": "10.1093/biomet/69.1.19",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1093/biomet/69.1.19",
+   "authors": [
+    "JOHN T. KENT"
+   ],
+   "container": "Biometrika",
+   "issue": "1",
+   "issued": 1982,
+   "n_authors": 1,
+   "page": "19-27",
+   "published-online": null,
+   "published-print": 1982,
+   "subtitle": "",
+   "title": "Robust properties of likelihood ratio tests",
+   "type": "journal-article",
+   "volume": "69"
   },
   "status": "ok"
  },
@@ -720,6 +967,29 @@
   },
   "status": "ok"
  },
+ "10.1093/jrsssb/qkaf014": {
+  "doi": "10.1093/jrsssb/qkaf014",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1093/jrsssb/qkaf014",
+   "authors": [
+    "Lasse Fischer",
+    "Aaditya Ramdas"
+   ],
+   "container": "Journal of the Royal Statistical Society Series B: Statistical Methodology",
+   "issue": "4",
+   "issued": 2025,
+   "n_authors": 2,
+   "page": "1200-1220",
+   "published-online": 2025,
+   "published-print": 2025,
+   "subtitle": "",
+   "title": "Sequential Monte Carlo testing by betting",
+   "type": "journal-article",
+   "volume": "87"
+  },
+  "status": "ok"
+ },
  "10.1111/biom.12148": {
   "doi": "10.1111/biom.12148",
   "fetched_at": "2026-11-17T08:59:34+00:00",
@@ -855,6 +1125,75 @@
   },
   "status": "ok"
  },
+ "10.1198/000313007x242972": {
+  "doi": "10.1198/000313007X242972",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1198/000313007x242972",
+   "authors": [
+    "B. J. T Morgan",
+    "K. J Palmer",
+    "M. S Ridout"
+   ],
+   "container": "The American Statistician",
+   "issue": "4",
+   "issued": 2007,
+   "n_authors": 3,
+   "page": "285-288",
+   "published-online": null,
+   "published-print": 2007,
+   "subtitle": "",
+   "title": "Negative Score Test Statistic",
+   "type": "journal-article",
+   "volume": "61"
+  },
+  "status": "ok"
+ },
+ "10.1198/000313007x243061": {
+  "doi": "10.1198/000313007X243061",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1198/000313007x243061",
+   "authors": [
+    "David A Freedman"
+   ],
+   "container": "The American Statistician",
+   "issue": "4",
+   "issued": 2007,
+   "n_authors": 1,
+   "page": "291-295",
+   "published-online": null,
+   "published-print": 2007,
+   "subtitle": "",
+   "title": "How Can the Score Test Be Inconsistent?",
+   "type": "journal-article",
+   "volume": "61"
+  },
+  "status": "ok"
+ },
+ "10.1198/000313007x243089": {
+  "doi": "10.1198/000313007X243089",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1198/000313007x243089",
+   "authors": [
+    "Geert Verbeke",
+    "Geert Molenberghs"
+   ],
+   "container": "The American Statistician",
+   "issue": "4",
+   "issued": 2007,
+   "n_authors": 2,
+   "page": "289-290",
+   "published-online": null,
+   "published-print": 2007,
+   "subtitle": "",
+   "title": "What Can Go Wrong With the Score Test?",
+   "type": "journal-article",
+   "volume": "61"
+  },
+  "status": "ok"
+ },
  "10.1214/12-aoas583": {
   "doi": "10.1214/12-AOAS583",
   "fetched_at": "2026-11-17T08:59:34+00:00",
@@ -942,6 +1281,29 @@
    "title": "The Adaptive Biased Coin Design for Sequential Experiments",
    "type": "journal-article",
    "volume": "6"
+  },
+  "status": "ok"
+ },
+ "10.1214/aos/1176345580": {
+  "doi": "10.1214/aos/1176345580",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.1214/aos/1176345580",
+   "authors": [
+    "D. Krewski",
+    "J. N. K. Rao"
+   ],
+   "container": "The Annals of Statistics",
+   "issue": "5",
+   "issued": 1981,
+   "n_authors": 2,
+   "page": "1010-1019",
+   "published-online": null,
+   "published-print": 1981,
+   "subtitle": "",
+   "title": "Inference From Stratified Samples: Properties of the Linearization, Jackknife and Balanced Repeated Replication Methods",
+   "type": "journal-article",
+   "volume": "9"
   },
   "status": "ok"
  },
@@ -1056,6 +1418,29 @@
   },
   "status": "ok"
  },
+ "10.18637/jss.v034.i02": {
+  "doi": "10.18637/jss.v034.i02",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.18637/jss.v034.i02",
+   "authors": [
+    "Francisco Cribari-Neto",
+    "Achim Zeileis"
+   ],
+   "container": "Journal of Statistical Software",
+   "issue": "2",
+   "issued": 2010,
+   "n_authors": 2,
+   "page": null,
+   "published-online": 2010,
+   "published-print": null,
+   "subtitle": "",
+   "title": "Beta Regression in\n                    <i>R</i>",
+   "type": "journal-article",
+   "volume": "34"
+  },
+  "status": "ok"
+ },
  "10.18637/jss.v064.i08": {
   "doi": "10.18637/jss.v064.i08",
   "fetched_at": "2026-11-17T08:59:34+00:00",
@@ -1075,6 +1460,29 @@
    "title": "<i>R</i>Package<b>multgee</b>: A Generalized Estimating Equations Solver for Multinomial Responses",
    "type": "journal-article",
    "volume": "64"
+  },
+  "status": "ok"
+ },
+ "10.2202/1544-6115.1585": {
+  "doi": "10.2202/1544-6115.1585",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.2202/1544-6115.1585",
+   "authors": [
+    "Belinda Phipson",
+    "Gordon K Smyth"
+   ],
+   "container": "Statistical Applications in Genetics and Molecular Biology",
+   "issue": "1",
+   "issued": 2010,
+   "n_authors": 2,
+   "page": null,
+   "published-online": 2010,
+   "published-print": null,
+   "subtitle": "",
+   "title": "Permutation P-values Should Never Be Zero: Calculating Exact P-values When Permutations Are Randomly Drawn",
+   "type": "journal-article",
+   "volume": "9"
   },
   "status": "ok"
  },
@@ -1436,6 +1844,50 @@
    "title": "Individual Comparisons by Ranking Methods",
    "type": "journal-article",
    "volume": "1"
+  },
+  "status": "ok"
+ },
+ "10.2307/3315916": {
+  "doi": "10.2307/3315916",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.2307/3315916",
+   "authors": [
+    "Helge Blaker"
+   ],
+   "container": "Canadian Journal of Statistics",
+   "issue": "4",
+   "issued": 2000,
+   "n_authors": 1,
+   "page": "783-798",
+   "published-online": null,
+   "published-print": 2000,
+   "subtitle": "",
+   "title": "Confidence curves and improved exact confidence intervals for discrete distributions",
+   "type": "journal-article",
+   "volume": "28"
+  },
+  "status": "ok"
+ },
+ "10.32614/rj-2010-008": {
+  "doi": "10.32614/RJ-2010-008",
+  "fetched_at": "2026-12-15T01:22:47+00:00",
+  "record": {
+   "DOI": "10.32614/rj-2010-008",
+   "authors": [
+    "Michael,P. Fay"
+   ],
+   "container": "The R Journal",
+   "issue": "1",
+   "issued": 2010,
+   "n_authors": 1,
+   "page": "53",
+   "published-online": 2010,
+   "published-print": null,
+   "subtitle": "",
+   "title": "Two-sided Exact Tests and Matching Confidence Intervals for Discrete Data",
+   "type": "journal-article",
+   "volume": "2"
   },
   "status": "ok"
  }

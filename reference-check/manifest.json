@@ -1,6 +1,6 @@
 {
- "issue_hash": null,
- "last_run": "2026-11-18T20:17:28+00:00",
+ "issue_hash": "f080a021049b76e3",
+ "last_run": "2026-12-15T01:26:37+00:00",
  "units": {
   "R/EDI/R/RcppExports.R#10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -17,11 +17,11 @@
    "run": "44048308591"
   },
   "R/EDI/R/RcppExports.R#10.1080/0266476042000214501": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "99bdb7024f4e6bb8",
    "hash": "a05fb348f00dd2eb",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/RcppExports.R#10.1080/10618600.1995.10474663": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -73,11 +73,11 @@
    "run": "44048308591"
   },
   "R/EDI/R/design_fixed_optimal_blocks.R#10.1073/pnas.1510504113": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "1e21ae0931d83460",
    "hash": "3c7d04cbbb09f30d",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/design_fixed_rerandomization.R#10.1214/12-AOS1008": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -87,11 +87,18 @@
    "run": "44358334291"
   },
   "R/EDI/R/design_seq_one_by_one_KK14.R#10.1111/biom.12148": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "68b7dfa01e33a26b",
    "hash": "2b7da2030e87746c",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
+  },
+  "R/EDI/R/design_seq_one_by_one_KK21.R#10.1037/1082-989X.11.1.54": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "d6d8a349aef30706",
+   "hash": "1509f49b9400c887",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/R/design_seq_one_by_one_KK21.R#10.1111/biom.12148": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -101,11 +108,25 @@
    "run": "44358334291"
   },
   "R/EDI/R/design_seq_one_by_one_KK21.R#10.1111/biom.13561": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "090cd7285be3c57d",
    "hash": "6284f44337350b0c",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
+  },
+  "R/EDI/R/design_seq_one_by_one_KK21.R#10.18637/jss.v034.i02": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "3273cf8bd81c18e4",
+   "hash": "8508dc89271b02d3",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R#10.1037/1082-989X.11.1.54": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "d6d8a349aef30706",
+   "hash": "71da94601fb05aae",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R#10.1111/biom.12148": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -178,11 +199,11 @@
    "run": "44048308591"
   },
   "R/EDI/R/inference_all_KK_wilcox_ivwc.R#10.1111/biom.12148": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "68b7dfa01e33a26b",
    "hash": "b889dc2787ecf065",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_all_KK_wilcox_ivwc.R#10.1214/aoms/1177704172": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -191,26 +212,40 @@
    "open_findings": 0,
    "run": "44358334291"
   },
-  "R/EDI/R/inference_all_abstract_rand_ci.R#10.1093/biomet/77.4.845": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
-   "deps": "a42ec1e9d918ea59",
-   "hash": "5b2ddcf07f7356a9",
+  "R/EDI/R/inference_all_abstract_asymp_lik.R#10.1093/biomet/65.3.457": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "c60110b99a31570c",
+   "hash": "22d80912c08e192a",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
-  "R/EDI/R/inference_all_abstract_rand_ci.R#10.1093/biomet/90.2.341": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
-   "deps": "c6a9161c9fad750f",
-   "hash": "0c632c0916d64b70",
+  "R/EDI/R/inference_all_abstract_jackknife.R#10.1007/978-0-387-35099-8": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "60f1f69a613e5319",
+   "hash": "cc25c23b03b8f578",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
-  "R/EDI/R/inference_all_abstract_rand_ci.R#10.1214/aos/1176347504": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
-   "deps": "040ff5ae9a957ef8",
-   "hash": "aa81cba36c3744ee",
+  "R/EDI/R/inference_all_abstract_jackknife.R#10.1017/CBO9780511802843": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "6e391b16588b20c0",
+   "hash": "6c69bb15391704f1",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_all_abstract_jackknife.R#10.1093/biomet/61.2.343": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "a62f678fbc964787",
+   "hash": "734d80b81f74a601",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_all_abstract_jackknife.R#10.1214/aos/1176345580": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "e06d7f4db7866083",
+   "hash": "95c35cd05201e8b5",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/R/inference_all_average_diff.R#10.1093/biomet/34.1-2.28": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -220,11 +255,11 @@
    "run": "44048308591"
   },
   "R/EDI/R/inference_all_simple_mean_diff_pooled_var.R#10.1093/biomet/6.1.1": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "6d3ee27b2ed3ae17",
    "hash": "c0e55265e19aa99b",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_all_simple_wilcox.R#10.1214/aoms/1177704172": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -255,18 +290,18 @@
    "run": "44048308591"
   },
   "R/EDI/R/inference_continuous_KK_robust_regr_ivwc.R#10.1111/biom.12148": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "68b7dfa01e33a26b",
    "hash": "535a099003cb0472",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R#10.1111/biom.12148": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "68b7dfa01e33a26b",
    "hash": "535a099003cb0472",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_continuous_lin.R#10.1214/12-AOAS583": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -276,11 +311,11 @@
    "run": "44358334291"
   },
   "R/EDI/R/inference_continuous_quantile_regr.R#10.2307/1913643": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "5cb1835e221f948c",
    "hash": "d08a18ea13f73933",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_count_KK_combined.R#10.1111/biom.12148": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -290,11 +325,11 @@
    "run": "44048308591"
   },
   "R/EDI/R/inference_count_KK_cond_poisson.R#10.1016/0304-4076(86)90002-3": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "25bd9534bce09b12",
    "hash": "896f425c238d1c29",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_count_KK_cond_poisson.R#10.1111/biom.12148": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -324,6 +359,41 @@
    "open_findings": 0,
    "run": "44048308591"
   },
+  "R/EDI/R/inference_count_hurdle.R#10.1080/00031305.1992.10475921": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "6a7c43eb472049fc",
+   "hash": "4e6f03b2ebc454fa",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_count_hurdle.R#10.1093/biomet/69.1.19": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "f7547edb754b91e8",
+   "hash": "9ef6c0877b56b746",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_count_poisson.R#10.1007/978-0-387-35099-8": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "60f1f69a613e5319",
+   "hash": "412c548ba50213fb",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_count_zero_inflated.R#10.1080/00031305.1992.10475921": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "6a7c43eb472049fc",
+   "hash": "4e6f03b2ebc454fa",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_count_zero_inflated.R#10.1093/biomet/69.1.19": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "f7547edb754b91e8",
+   "hash": "2c6e69d27d4a0ba0",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/R/inference_count_zero_inflated.R#10.2307/1269547": {
    "audited_at": "2026-11-17T10:36:09+00:00",
    "deps": "6e1189d408dab719",
@@ -332,11 +402,11 @@
    "run": "44048308591"
   },
   "R/EDI/R/inference_count_zero_inflated.R#10.2307/1269547#2": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "6e1189d408dab719",
    "hash": "3efacb0cd20a2591",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_incidence_KK_combined.R#10.1093/biomet/73.1.13": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -367,11 +437,11 @@
    "run": "44173489712"
   },
   "R/EDI/R/inference_incidence_KK_marginal.R#10.1093/aje/kwh090": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "1c1442e7306cc4e2",
    "hash": "6ad1247b9d3ac360",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_incidence_KK_marginal.R#10.1111/biom.12148": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -381,11 +451,32 @@
    "run": "44358334291"
   },
   "R/EDI/R/inference_incidence_KK_newcombe_ivwc_univ.R#10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "5cf030cc73126d72",
-   "hash": "a162c56d5bcfa5d7",
+   "hash": "584399fd84a55d0e",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_incidence_KK_newcombe_ivwc_univ.R#10.1002/sim.3095": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "1bbc68612698510d",
+   "hash": "628511e424f00893",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_incidence_exact_zhang.R#10.2307/3315916": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "ae9b73fcfdf94271",
+   "hash": "9d439affe655c013",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_incidence_exact_zhang.R#10.32614/RJ-2010-008": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "0dcf640e53db2bde",
+   "hash": "f885740a0febf5d1",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/R/inference_incidence_miettinen_nurminen_univ.R#10.1002/sim.4780040211": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -402,11 +493,11 @@
    "run": "44048308591"
   },
   "R/EDI/R/inference_incidence_newcombe_univ.R#10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I": {
-   "audited_at": "2026-11-17T10:36:09+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "5cf030cc73126d72",
    "hash": "704e8ec96f5b02dc",
    "open_findings": 0,
-   "run": "44048308591"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_indicidence_exact_fisher.R#10.2307/2342435": {
    "audited_at": "2026-11-17T10:36:09+00:00",
@@ -478,6 +569,13 @@
    "open_findings": 0,
    "run": "44146480855"
   },
+  "R/EDI/R/inference_ordinal_partial_proportional_odds.R#10.1093/biomet/65.3.457": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "c60110b99a31570c",
+   "hash": "4d2ab2ea01052459",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/R/inference_ordinal_partial_proportional_odds.R#10.1111/j.2517-6161.1980.tb01109.x": {
    "audited_at": "2026-11-18T20:17:28+00:00",
    "deps": "c96a2cb23b8c2e22",
@@ -486,11 +584,11 @@
    "run": "44358334291"
   },
   "R/EDI/R/inference_ordinal_partial_proportional_odds.R#10.2307/2347760": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "cbc0bd8aa8c1fac8",
-   "hash": "42383d6d2b3fc0bc",
+   "hash": "78b12736941ac504",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_ordinal_proportional_odds.R#10.1111/j.2517-6161.1980.tb01109.x": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -500,18 +598,18 @@
    "run": "44146480855"
   },
   "R/EDI/R/inference_ordinal_ridit.R#10.2307/2527727": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "94222d536540a088",
    "hash": "280f826b31c99f9a",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_ordinal_stereotype_logit.R#10.1111/j.2517-6161.1984.tb01276.x": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "f61217a2cc69d108",
    "hash": "0f44994c649d7999",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_proportion_KK_combined.R#10.1093/biomet/73.1.13": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -540,6 +638,13 @@
    "hash": "c8f10b38564513b5",
    "open_findings": 0,
    "run": "44146480855"
+  },
+  "R/EDI/R/inference_proportion_beta.R#10.1037/1082-989X.11.1.54": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "d6d8a349aef30706",
+   "hash": "f99539afbc3bc414",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/R/inference_proportion_beta.R#10.1080/0266476042000214501": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -611,6 +716,27 @@
    "open_findings": 0,
    "run": "44358334291"
   },
+  "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R#10.1002/sim.2576": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "d8382ae2517b6810",
+   "hash": "545f486e4454fc8a",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R#10.1007/s11222-013-9388-2": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "c3297d0c75d0346a",
+   "hash": "2ee2740f3d19ce7e",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R#10.1093/biomet/90.2.341": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "c6a9161c9fad750f",
+   "hash": "35b373c278942de4",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/R/inference_survival_KK_strat_cox.R#10.1007/978-94-015-7983-4_14": {
    "audited_at": "2026-11-18T20:17:28+00:00",
    "deps": "cecf478972ef7815",
@@ -661,11 +787,11 @@
    "run": "44358334291"
   },
   "R/EDI/R/inference_survival_km_diff.R#10.2307/2281868": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "526ded055a4793eb",
    "hash": "add2e92be7159387",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_survival_km_diff.R#10.2307/2530286": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -675,11 +801,11 @@
    "run": "44146480855"
   },
   "R/EDI/R/inference_survival_log_rank.R#10.2307/2344317": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "73d2071c893d7839",
    "hash": "93562003be77c408",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_survival_rmst.R#10.1186/1471-2288-13-152": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -696,25 +822,25 @@
    "run": "44146480855"
   },
   "R/EDI/R/inference_survival_weibull.R#10.1093/biomet/77.4.845": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "a42ec1e9d918ea59",
    "hash": "5b2ddcf07f7356a9",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_survival_weibull.R#10.1093/biomet/90.2.341": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "c6a9161c9fad750f",
    "hash": "29215f17f13907b6",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/inference_survival_weibull.R#10.1214/aos/1176347504": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "040ff5ae9a957ef8",
-   "hash": "5fbfeee6f76d26cf",
+   "hash": "6eab0276db3d33dc",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/R/simulations_framework.R#10.1214/aos/1176347963": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -736,6 +862,13 @@
    "hash": "2ae8165fd51b3188",
    "open_findings": 0,
    "run": "44358334291"
+  },
+  "R/EDI/REFERENCES.md#[Blaker2000]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "ae9b73fcfdf94271",
+   "hash": "3a92603c1e8dadea",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Breslow1974]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -765,12 +898,33 @@
    "open_findings": 0,
    "run": "44146480855"
   },
+  "R/EDI/REFERENCES.md#[BrownWang2007]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "d8382ae2517b6810",
+   "hash": "4aac75b68a8b41f0",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/REFERENCES.md#[ChiouKangYan2014]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "c3297d0c75d0346a",
+   "hash": "082988b3528f3888",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/REFERENCES.md#[Clayton1978]": {
    "audited_at": "2026-11-18T20:17:28+00:00",
    "deps": "65c2710604e02a76",
    "hash": "36f7e767ebff8580",
    "open_findings": 0,
    "run": "44358334291"
+  },
+  "R/EDI/REFERENCES.md#[DavisonHinkley1997]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "6e391b16588b20c0",
+   "hash": "d7c146b9511530bf",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Dinkelbach1967]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -780,18 +934,32 @@
    "run": "44146480855"
   },
   "R/EDI/REFERENCES.md#[DixonMood1946]": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "d1075bab15b2df6b",
    "hash": "2d768263edfa83f2",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Efron1971]": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "d2433b393af52e99",
    "hash": "a3f5cee2dd26b356",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
+  },
+  "R/EDI/REFERENCES.md#[EfronHinkley1978]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "c60110b99a31570c",
+   "hash": "a02c57ef11cb6f72",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
+  "R/EDI/REFERENCES.md#[Fay2010]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "0dcf640e53db2bde",
+   "hash": "621ab2eb4a9de9e3",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[FerrariCribariNeto2004]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -800,12 +968,26 @@
    "open_findings": 0,
    "run": "44146480855"
   },
+  "R/EDI/REFERENCES.md#[FischerRamdas2025]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "6ee35d7d1d0ace07",
+   "hash": "84a3cdfa1afb188a",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/REFERENCES.md#[Fisher1935Logic]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
    "deps": "d9cafb13203671e9",
    "hash": "3be3cdaf14e443ec",
    "open_findings": 0,
    "run": "44146480855"
+  },
+  "R/EDI/REFERENCES.md#[Freedman2007]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "753885ead410f8fb",
+   "hash": "63207dfe08979a78",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Freedman2008]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -849,6 +1031,13 @@
    "open_findings": 0,
    "run": "44146480855"
   },
+  "R/EDI/REFERENCES.md#[HemerikGoeman2017]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "f6f6fee75fd77586",
+   "hash": "71d37441e7f63627",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/REFERENCES.md#[HigginsSavjeSekhon2016]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
    "deps": "1e21ae0931d83460",
@@ -871,11 +1060,11 @@
    "run": "44146480855"
   },
   "R/EDI/REFERENCES.md#[JinLinWeiYing2003]": {
-   "audited_at": "2026-11-17T19:41:11+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "c6a9161c9fad750f",
-   "hash": "159e77febbff1e6e",
+   "hash": "df83545e706183d1",
    "open_findings": 0,
-   "run": "44146480855"
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Jonckheere1954]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -883,6 +1072,13 @@
    "hash": "edb1500d2f391384",
    "open_findings": 0,
    "run": "44146480855"
+  },
+  "R/EDI/REFERENCES.md#[Jones1974]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "a62f678fbc964787",
+   "hash": "1f6a50ba481781fb",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[KK14]": {
    "audited_at": "2026-11-17T19:41:11+00:00",
@@ -911,6 +1107,13 @@
    "hash": "5ec088dfbf70528d",
    "open_findings": 0,
    "run": "44173489712"
+  },
+  "R/EDI/REFERENCES.md#[KrewskiRao1981]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "e06d7f4db7866083",
+   "hash": "e780947012f4a84d",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[KriegerAzrielKapelner2019]": {
    "audited_at": "2026-11-17T22:48:47+00:00",
@@ -975,6 +1178,13 @@
    "open_findings": 0,
    "run": "44173489712"
   },
+  "R/EDI/REFERENCES.md#[MorganPalmerRidout2007]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "1798391a4b157bdd",
+   "hash": "d83928a3d32b8859",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/REFERENCES.md#[MorganRubin2012]": {
    "audited_at": "2026-11-17T22:48:47+00:00",
    "deps": "4d458e6427e5f9d9",
@@ -990,11 +1200,11 @@
    "run": "44173489712"
   },
   "R/EDI/REFERENCES.md#[Newcombe1998]": {
-   "audited_at": "2026-11-17T22:48:47+00:00",
+   "audited_at": "2026-12-15T01:26:37+00:00",
    "deps": "5cf030cc73126d72",
-   "hash": "ed7f020512a39528",
+   "hash": "8641a0ada831306a",
    "open_findings": 0,
-   "run": "44173489712"
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Oakes1989]": {
    "audited_at": "2026-11-17T22:48:47+00:00",
@@ -1031,12 +1241,26 @@
    "open_findings": 0,
    "run": "44173489712"
   },
+  "R/EDI/REFERENCES.md#[PhipsonSmyth2010]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "e7187315120c1f5e",
+   "hash": "8ce2ac2350bff00d",
+   "open_findings": 0,
+   "run": "49437602158"
+  },
   "R/EDI/REFERENCES.md#[PinheiroBates1995]": {
    "audited_at": "2026-11-17T22:48:47+00:00",
    "deps": "d152054bd041b00e",
    "hash": "573cd3af4a148e4a",
    "open_findings": 0,
    "run": "44173489712"
+  },
+  "R/EDI/REFERENCES.md#[Rao1948]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "1e01a73124e5cc4f",
+   "hash": "92ce07854ce2befd",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Robins1986]": {
    "audited_at": "2026-11-17T22:48:47+00:00",
@@ -1051,6 +1275,13 @@
    "hash": "14ac31111db20adf",
    "open_findings": 0,
    "run": "44173489712"
+  },
+  "R/EDI/REFERENCES.md#[SmithsonVerkuilen2006]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "e2fc2f97e25098c2",
+   "hash": "b49ce9163bfd6002",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Student1908]": {
    "audited_at": "2026-11-18T20:17:28+00:00",
@@ -1079,6 +1310,13 @@
    "hash": "8873f8331830e86d",
    "open_findings": 0,
    "run": "44173489712"
+  },
+  "R/EDI/REFERENCES.md#[VerbekeMolenberghs2007]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "deaf61bc47f48220",
+   "hash": "8d4e550d20feab13",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Wei1977]": {
    "audited_at": "2026-11-17T22:48:47+00:00",
@@ -1114,6 +1352,13 @@
    "hash": "ee6f86d70d8fe355",
    "open_findings": 0,
    "run": "44358334291"
+  },
+  "R/EDI/REFERENCES.md#[Wolter2007]": {
+   "audited_at": "2026-12-15T01:26:37+00:00",
+   "deps": "60f1f69a613e5319",
+   "hash": "a0f1d57a73326055",
+   "open_findings": 0,
+   "run": "49437602158"
   },
   "R/EDI/REFERENCES.md#[Zelen1974]": {
    "audited_at": "2026-11-17T22:48:47+00:00",
