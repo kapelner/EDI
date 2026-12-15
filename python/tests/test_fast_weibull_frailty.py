@@ -42,7 +42,9 @@ def _synthetic_data():
     ])
     group_id = (np.repeat(np.arange(n // 2), 2) + 1).astype(np.int32)
     beta_true = np.array([0.4, -0.3])
-    b_re = np.repeat(rng.normal(scale=0.3, size=n // 2), 2)
+    # scale 0.8 (was 0.3): with 0.3 the frailty variance estimate sits at its boundary (sigma_u -> 0), where the
+    # likelihood is flat and, under DECISION-v1.1.0-TODO-325, the fit is reported non-converged with a NaN vcov.
+    b_re = np.repeat(rng.normal(scale=0.8, size=n // 2), 2)
     eta = X @ beta_true + b_re
     scale = np.exp(-eta)
     y = rng.exponential(scale)
@@ -52,15 +54,13 @@ def _synthetic_data():
     return X, y_obs, dead, group_id
 
 
-# R reference, EDI 1.0.4 (dev, after the v1.0.6-TODO-117 / v1.0.6-TODO-118 Newton-decrement
-# convergence rule in _helper_functions_core.h), recomputed 2026-11-21 via:
+# R reference, EDI 1.0.6 (development), computed 2026-12-15 (after DECISION-v1.1.0-TODO-325) via:
 #   EDI:::fast_weibull_frailty_cpp(X, y, dead, group_id)
-# The rule lets the fit go further along the flat log_sigma_u direction and
-# lowers neg_loglik from 200.386107163062 (EDI 1.0.0 fixture) to the value below.
-R_B = np.array([-0.314664711933378, 0.240735771491293])
-R_LOG_SIGMA_EPS = 0.0239644878547815
-R_LOG_SIGMA_U = -5.21232809552373
-R_NEG_LOGLIK = 200.38491423701
+# on an interior fit (frailty spread 0.8): converged, finite vcov.
+R_B = np.array([-0.365273303906529, 0.215116709046664])
+R_LOG_SIGMA_EPS = 0.032567308785517
+R_LOG_SIGMA_U = -0.471886875194883
+R_NEG_LOGLIK = 209.992834597202
 
 
 def test_matches_r_fixture():

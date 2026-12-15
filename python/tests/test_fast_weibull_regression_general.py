@@ -33,6 +33,8 @@ def _general_response(y_obs, dead):
     return y, y_L, y_R
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.3, computed 2026-10-12 with the same general response
 # (EDI:::fast_weibull_regression_general_cpp(X, y, y_L, y_R) at its defaults on
 # the exact arrays _synthetic_data()/_general_response() produce; verified
@@ -42,9 +44,9 @@ def _general_response(y_obs, dead):
 # which moves LBFGS's converged point by ~1e-5 relative (new neg_loglik is
 # slightly lower, i.e. a marginally better optimum), so the old snapshot no
 # longer described what R itself returns.
-R_PARAMS = np.array([-0.580573515413595, 0.353629028146913, 0.115501190444471])
-R_NEG_LOGLIK = 100.088153199747
-R_VCOV_DIAG = np.array([0.021092630686265, 0.01052599002121961, 0.00435392424062992])
+R_PARAMS = np.array([-0.580574089200534, 0.353629331616069, 0.115501059684794])
+R_NEG_LOGLIK = 100.08815319973
+R_VCOV_DIAG = np.array([0.0210926171344456, 0.0105259833333896, 0.0043539228118421])
 
 
 def test_matches_r_fixture():

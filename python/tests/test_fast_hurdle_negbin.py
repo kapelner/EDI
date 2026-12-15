@@ -54,11 +54,13 @@ def _synthetic_data():
     return X, y, X_hurdle
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-04 via:
 #   EDI:::fast_hurdle_negbin_cpp(X, y, X_hurdle)
-R_B = np.array([0.444387907923267, 0.48344186998546, -0.257048212113382])
-R_HURDLE_B = np.array([-0.559785934856885, 0.653844825842017, -0.142486317032633])
-R_THETA_HAT = 2.62142098732817
+R_B = np.array([0.444389379421926, 0.483441754349889, -0.257047671962814])
+R_HURDLE_B = np.array([-0.559786163693934, 0.653845209813157, -0.142486350222408])
+R_THETA_HAT = 2.62144030868504
 
 
 def test_matches_r_fixture():

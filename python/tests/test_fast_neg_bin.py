@@ -61,18 +61,20 @@ def _synthetic_data():
     return X, y
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-04 via:
 #   EDI:::fast_neg_bin_cpp(X, as.integer(y), estimate_only = FALSE, smart_cold_start = TRUE)
-R_B = np.array([0.362440207398258, 0.376465607321876, -0.0794374115758531])
-R_DISPERSION = 6.44141227855442  # R's $theta_hat
-R_NUM_ITER = 18
+R_B = np.array([0.362430635558409, 0.376487987187742, -0.0794406283969729])
+R_DISPERSION = 6.44049838058816  # R's $theta_hat
+R_NUM_ITER = 19
 
 # R reference, EDI 1.0.0, computed 2026-08-05 via (smart_cold_start omitted
 # -- exercises R's own default, FALSE, on the exact same fixture data):
 #   EDI:::fast_neg_bin_cpp(X, as.integer(y), estimate_only = FALSE)
-R_B_DEFAULT_COLD_START = np.array([0.36241919053302, 0.376530201068749, -0.0794330300265768])
-R_DISPERSION_DEFAULT_COLD_START = 6.44090879821874
-R_NUM_ITER_DEFAULT_COLD_START = 12
+R_B_DEFAULT_COLD_START = np.array([0.362430635173287, 0.376487988733834, -0.0794406283647238])
+R_DISPERSION_DEFAULT_COLD_START = 6.44049851873339
+R_NUM_ITER_DEFAULT_COLD_START = 13
 
 # NOTE (2026-08-17): num_iter (renamed from "iterations") should be unchanged
 # by the optimizer_diagnostics_report.md TODO-4 convergence-field rework --
@@ -135,17 +137,17 @@ def test_estimate_only_true_still_returns_b():
 #   r$logLik; exp(X %*% r$b)[1:5]; sum(exp(X %*% r$b))
 # r$logLik equals sum(dnbinom(y, size = r$theta_hat, mu = exp(X %*% r$b), log = TRUE))
 # to all printed digits, so it is the full log-likelihood (constants included).
-R_LOGLIK_DEFAULT = -339.948271823945
-R_MU_HEAD_DEFAULT = np.array([2.07190750063714, 2.07913574568202, 1.29193228869451,
-                              1.23692392086066, 1.32599092972169])
-R_MU_SUM_DEFAULT = 351.919480436027
+R_LOGLIK_DEFAULT = -339.948271730117
+R_MU_HEAD_DEFAULT = np.array([2.07184167686234, 2.07907038488462, 1.29193394001573, 1.2369203535783,
+                              1.32599592510871])
+R_MU_SUM_DEFAULT = 351.914798778285
 #   EDI:::fast_neg_bin_cpp(X, y, smart_cold_start = TRUE, estimate_only = FALSE)$logLik
-R_LOGLIK_SMART = -339.948271787222
+R_LOGLIK_SMART = -339.948271730117
 #   w <- the weights from _weights() below
 #   EDI:::fast_neg_bin_weighted_cpp(X, y, weights = w)
-R_LOGLIK_WEIGHTED = -341.369117036619
-R_B_WEIGHTED = np.array([0.3701083211288, 0.411451369397426, -0.0997686733118449])
-R_MU_SUM_WEIGHTED = 362.316309172961
+R_LOGLIK_WEIGHTED = -341.36908579617
+R_B_WEIGHTED = np.array([0.369670972669123, 0.412304128859338, -0.0998060079689799])
+R_MU_SUM_WEIGHTED = 362.343573477623
 
 
 def _weights(n):

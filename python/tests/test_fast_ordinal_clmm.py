@@ -53,6 +53,8 @@ def _synthetic_data():
     return X, y.astype(np.int32), group_id
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, re-pinned 2026-11-23 after the kernel's projected-gradient (KKT) polish
 # (v1.1.0-TODO-265, clmm_sigma_collapse_false_convergence.md TODO-5): the old fixture
 # (2026-10-11, e706c6f6) was L-BFGS's relative-f stop at eps_g = 1e-6 with gradient norm
@@ -60,10 +62,10 @@ def _synthetic_data():
 # neg_loglik 304.434804750277 (b moves 4.3e-4). Computed from R with the working-tree
 # fast_ordinal_clmm.cpp (sourceCpp; the HEAD kernel reproduced the old values exactly) via:
 #   EDI:::fast_ordinal_clmm_cpp(X, y, group_id, K = 3L, j_T = 0L, link = "logit")
-R_B = np.array([0.558458581299922, -0.490902311732509])
-R_ALPHA = np.array([-1.10615886517463, 0.44538335886387])
-R_LOG_SIGMA = -0.460209473643548
-R_NEG_LOGLIK = 304.434804750277
+R_B = np.array([0.558458579510559, -0.490902310396369])
+R_ALPHA = np.array([-1.10615886217838, 0.445383355729178])
+R_LOG_SIGMA = -0.460209508443877
+R_NEG_LOGLIK = 304.434804750276
 
 
 def test_matches_r_fixture():

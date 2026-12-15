@@ -60,11 +60,13 @@ def _synthetic_data():
     return X, y, dead, pair_idx, singleton_rows, warm_start_params
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-03 via:
 #   EDI:::fast_clayton_weibull_aft_optim_cpp(X, y, dead, pair_idx, singleton_rows, warm_start_params)
 # (pair_idx/singleton_rows passed 0-based, matching the Python/binding convention)
-R_PARAMS = np.array([0.276881674797705, 0.5928472709728, 0.113338358330275])
-R_NEG_LOGLIK = 207.431114196846
+R_PARAMS = np.array([0.276882264063991, 0.592847762206661, 0.113353274197946])
+R_NEG_LOGLIK = 207.431114195564
 
 
 def test_matches_r_fixture():

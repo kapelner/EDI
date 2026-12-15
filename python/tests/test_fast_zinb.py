@@ -47,15 +47,14 @@ def _synthetic_data():
     return X, Xz, y
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-04 via:
 #   EDI:::fast_zinb_cpp(Xc, Xz, y)
 # params = [beta_cond (3), beta_zi (3), log_theta]
-R_PARAMS = np.array([
-    0.548385872088908, 0.452758008008324, -0.0943453756487485,
-    0.209582564701352, -0.349470389920744, -0.111976267188071,
-    2.93221168997351,
-])
-R_NEG_LOGLIK = 413.741399696402
+R_PARAMS = np.array([0.54840861966776, 0.45272843043852, -0.0943452465611393, 0.209776074606925,
+                     -0.349704775103203, -0.111977056602113, 2.93280398742844])
+R_NEG_LOGLIK = 413.74139922111
 
 
 def test_matches_r_fixture():

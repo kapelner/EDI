@@ -47,6 +47,8 @@ def _synthetic_data():
     return X_full[:, 1:], y.astype(float)
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, recomputed 2026-08-25 via:
 #   EDI:::fast_continuation_ratio_regression_cpp(X, y)
 # on the exact same synthetic dataset (numpy.random.default_rng(123), n=300).
@@ -56,9 +58,9 @@ def _synthetic_data():
 # ~1e-4 relative -- a legitimate consequence of a tighter/different stopping
 # rule, not a regression -- so the old fixture's ~1e-9 tolerance started
 # failing. Re-verified directly against a fresh R run.
-R_B = np.array([0.634848970198333, -0.35883780437739])
-R_ALPHA = np.array([1.01766215084293, 0.218050190112327, -0.67841794656])
-R_NEG_LOGLIK = 399.173515180668
+R_B = np.array([0.634850777882116, -0.358836224609589])
+R_ALPHA = np.array([1.01766668466751, 0.218044596544168, -0.678420016008481])
+R_NEG_LOGLIK = 399.173515179039
 
 
 def test_matches_r_fixture():

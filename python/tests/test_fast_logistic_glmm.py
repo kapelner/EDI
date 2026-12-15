@@ -54,13 +54,15 @@ def _synthetic_data():
     return X, y, group_id
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.5, re-pinned 2026-10-11 after the log-sigma Hessian
 # chain-rule fix + multistart over log_sigma (e706c6f6); the old 2026-08-04
 # fixture had sigma stuck at its -3 start (neg_loglik 184.90 vs 183.78 now). Via:
 #   EDI:::fast_logistic_glmm_cpp(X, y, group_id, j_T = 1L)
-R_B = np.array([0.527142637556341, 0.471202902953106, -0.578533926548495])
-R_LOG_SIGMA = -0.152281121338829
-R_NEG_LOGLIK = 183.783660194322
+R_B = np.array([0.527177868213745, 0.471144115147023, -0.578377736643741])
+R_LOG_SIGMA = -0.152196976523105
+R_NEG_LOGLIK = 183.783659517055
 
 
 def test_matches_r_fixture():

@@ -47,13 +47,15 @@ def _synthetic_data():
     return X_full[:, 1:], y.astype(float)
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-03 via:
 #   EDI:::fast_ordinal_regression_cpp(X, y)
-R_B = np.array([0.746048853778645, -0.403753252367445])
-R_ALPHA = np.array([-1.00692105860466, 0.368033067942919, 1.70976960260878])
-R_NEG_LOGLIK = 400.548667410759
-R_VCOV_00 = 0.0260708285429491
-R_VCOV_11 = 0.0225646931130649
+R_B = np.array([0.745932546427506, -0.403747622272157])
+R_ALPHA = np.array([-1.00691231071969, 0.367994975862898, 1.70957439368353])
+R_NEG_LOGLIK = 400.548666537011
+R_VCOV_00 = 0.0260700714496053
+R_VCOV_11 = 0.0225638749690739
 
 
 def test_matches_r_fixture():

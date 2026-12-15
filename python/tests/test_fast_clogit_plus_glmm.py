@@ -53,10 +53,12 @@ def _synthetic_data():
     return X_disc, y_disc, X_conc, y_conc, group_conc
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-03 via:
 #   EDI:::fast_clogit_plus_glmm_cpp(X_disc, y_disc, X_conc, y_conc, group_conc, TRUE, TRUE)
-R_B = np.array([0.757061395065093, 0.141544204860354, -0.353967177233617])
-R_NEG_LOGLIK = 105.177227452469
+R_B = np.array([0.757060713969395, 0.141547897443117, -0.3539576387581])
+R_NEG_LOGLIK = 105.177227451492
 
 
 def test_matches_r_fixture():

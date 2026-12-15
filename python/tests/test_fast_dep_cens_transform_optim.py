@@ -38,14 +38,13 @@ def _synthetic_data():
     return X, y, dead
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-03 via:
 #   EDI:::fast_dep_cens_transform_optim_cpp(X, y, dead)
-R_PARAMS = np.array([
-    -0.386563443389422, -0.205453049292381, 2.37533966048015,
-    -0.102197528898895, 0.506734651472898, 0.774679274179001,
-    -0.654186559210211,
-])
-R_NEG_LOGLIK = 167.102935134467
+R_PARAMS = np.array([-0.386525285353405, -0.205435467432591, 2.3753337121847, -0.102233776264789,
+                     0.506742386580209, 0.774687204179622, -0.654235618564544])
+R_NEG_LOGLIK = 167.102935086397
 
 
 def test_matches_r_fixture():

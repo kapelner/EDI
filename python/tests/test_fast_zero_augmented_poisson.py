@@ -50,19 +50,17 @@ def _synthetic_data():
     return X, y, Xzi
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, EDI 1.0.0, computed 2026-08-04 via:
 #   EDI:::fast_zero_augmented_poisson_cpp(X, y, Xzi, is_hurdle = FALSE/TRUE)
-R_ZIP_PARAMS = np.array([
-    0.454031351041028, 0.380676748540686, -0.348763233239726,
-    -0.117788283549738, -0.325753378018191, -0.0712384642478158,
-])
-R_ZIP_NEG_LOGLIK = 207.744362282367
+R_ZIP_PARAMS = np.array([0.454034994727383, 0.380667510311791, -0.348764672241683, -0.117806372657058,
+                         -0.325724452504809, -0.0712506140060869])
+R_ZIP_NEG_LOGLIK = 207.744362268377
 
-R_HURDLE_PARAMS = np.array([
-    0.458817047452881, 0.371801420635466, -0.351153719656712,
-    0.361886124223062, -0.519088193215444, 0.155301714950873,
-])
-R_HURDLE_NEG_LOGLIK = 207.81619218983
+R_HURDLE_PARAMS = np.array([0.458830889052226, 0.371794298533686, -0.351138944168341, 0.361858868683349,
+                            -0.519073846990909, 0.155301027290757])
+R_HURDLE_NEG_LOGLIK = 207.81619214713
 
 
 def test_matches_r_fixture_zero_inflated():

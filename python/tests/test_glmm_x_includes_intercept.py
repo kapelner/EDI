@@ -30,7 +30,9 @@ from edi_kernels import fast_gaussian_lmm
 
 STUB = Path(__file__).resolve().parents[1] / "src" / "edi_kernels" / "_core.pyi"
 
-R_CLASS_ESTIMATE = 1.03901849258417  # InferenceContinKKGLMM, EDI 1.0.4
+# InferenceContinKKGLMM's estimate = EDI:::fast_gaussian_lmm_cpp(cbind(1, w, x1), y, m)$b[2]; recomputed
+# 2026-12-15 after DECISION-v1.1.0-TODO-325 (was 1.03901849258417, EDI 1.0.4).
+R_CLASS_ESTIMATE = 1.03871847635397
 GLMM_WITH_INTERCEPT = ("fast_gaussian_lmm", "fast_poisson_glmm", "fast_logistic_glmm", "fast_hurdle_poisson_glmm")
 NO_INTERCEPT = ("fast_continuation_ratio_regression", "fast_coxph_regression", "fast_stratified_coxph_regression",
                 "fast_ordinal_clmm", "fast_ordinal_glmm")

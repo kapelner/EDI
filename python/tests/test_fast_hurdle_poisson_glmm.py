@@ -52,15 +52,17 @@ def _synthetic_data():
     return X, y, group_id
 
 
+# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
+# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
 # R reference, recomputed 2026-12-15 (v1.1.0-TODO-324: the default rule became 40-node adaptive
 # Gauss-Hermite) via:
 #   EDI:::fast_hurdle_poisson_glmm_cpp(X, y, group_id, j_T = 1L)
 # on this dataset exported from numpy. The old pins (EDI 1.0.0, 7 plain nodes) were
 # b = [0.668790651794333, 0.397003368297639, -0.280651086672844], log_sigma = -1.11401467283622,
 # neg_loglik = 317.46109281751; the old kernel at n_gh = 7 still reproduces them, which checks the data match.
-R_B = np.array([0.668613073548484, 0.397092872616052, -0.280335234705828])
-R_LOG_SIGMA = -1.11412947189641
-R_NEG_LOGLIK = 317.460999869482
+R_B = np.array([0.668994183267067, 0.396795845419481, -0.280494336338678])
+R_LOG_SIGMA = -1.11524822770318
+R_NEG_LOGLIK = 317.460980095818
 
 
 def test_matches_r_fixture():
