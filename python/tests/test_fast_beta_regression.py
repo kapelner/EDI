@@ -41,11 +41,13 @@ def _synthetic_data():
     return X, y
 
 
-# R reference, EDI 1.0.0, computed 2026-08-04 via:
+# R reference, EDI 1.0.6 (development), recomputed 2026-12-15 via:
 #   EDI:::fast_beta_regression_cpp(X, y, estimate_only = FALSE)
-R_B = np.array([0.156834383591728, 0.635923722518058, 0.191089027510867])
-R_DISPERSION = 8.75339119583672  # R's $phi
-R_NEG_LOGLIK = -95.516475061820216
+# (the kernel now finishes every fit with Newton steps, so it reaches the optimum the
+# 2026-08-04 values, from an L-BFGS stop about 2e-4 short of it, did not)
+R_B = np.array([0.156667591690067, 0.635978684526905, 0.191155680469774])
+R_DISPERSION = 8.75422493999032  # R's $phi
+R_NEG_LOGLIK = -95.516480949798506
 
 
 def test_matches_r_fixture():

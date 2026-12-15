@@ -48,15 +48,17 @@ def _synthetic_data():
 
 # R reference, EDI 1.0.0, computed 2026-08-03 via:
 #   EDI:::fast_gaussian_lmm_cpp(X, y, group_id)
+# ssq_b_T and vcov recomputed 2026-12-15 (EDI 1.0.6 development) after the kernel's
+# variance change; b, niter and neg_loglik are unchanged.
 R_B = np.array([
     1.00773196170803, 0.445034732202075, -0.27302794853661,
     -0.736898694315722, -1.00781610999521,
 ])
 R_NITER = 8
-R_SSQ_B_T = 0.00623585036175557
+R_SSQ_B_T = 0.00630290303677451
 R_NEG_LOGLIK = 174.999915889948
-R_VCOV_00 = 0.0038835084661506
-R_VCOV_11 = 0.00623585036175557
+R_VCOV_00 = 0.00389880580252633
+R_VCOV_11 = 0.00630290303677451
 
 
 def test_matches_r_fixture():

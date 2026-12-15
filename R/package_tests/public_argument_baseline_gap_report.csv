@@ -13,7 +13,7 @@
 "edi_numerics","function","","","","",18,"ci_search_seed;fit_reuse_factorizations;fit_warm_start_enable;high_precision_confirm;max_expansions;max_radius_scale_mult;max_radius_se_mult;max_root_iterations;mc_batch_size;mc_conf_level;mc_enable;mc_min_draws;pval_cache_enable;pval_cache_resolution;root_tolerance;seed_boot_B;timeout_deadline;zero_one_logit_clamp",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "edi_param_bootstrap","function","","","","",4,"B;max_attempts_per_replicate;seed;statistic",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "edi_rand_bootstrap","function","","","","",6,"B;pval_epsilon;resample;se;seed;type",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
-"edi_randomization","function","","","","",9,"enumeration;on_search_failure;permutations;pval_epsilon;r;se;seed;statistic;type",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
+"edi_randomization","function","","","","",10,"enumeration;max_N_W_exact_enumeration;on_search_failure;permutations;pval_epsilon;r;se;seed;statistic;type",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "edi_subsampling","function","","","","",6,"b;B;resample;scaling;seed;type",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "edi_wald","function","","","","",4,"df;information;nuisance;se",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "exact_jonckheere_terpstra_pval_cpp","function","","","","",2,"w;y",FALSE,FALSE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""

@@ -38,6 +38,7 @@
 "registry_arg_without_contract","edi_rand_bootstrap::edi_rand_bootstrap","seed","registry target/arg absent from extracted contracts"
 "registry_arg_without_contract","edi_rand_bootstrap::edi_rand_bootstrap","type","registry target/arg absent from extracted contracts"
 "registry_arg_without_contract","edi_randomization::edi_randomization","enumeration","registry target/arg absent from extracted contracts"
+"registry_arg_without_contract","edi_randomization::edi_randomization","max_N_W_exact_enumeration","registry target/arg absent from extracted contracts"
 "registry_arg_without_contract","edi_randomization::edi_randomization","on_search_failure","registry target/arg absent from extracted contracts"
 "registry_arg_without_contract","edi_randomization::edi_randomization","permutations","registry target/arg absent from extracted contracts"
 "registry_arg_without_contract","edi_randomization::edi_randomization","pval_epsilon","registry target/arg absent from extracted contracts"

@@ -2244,6 +2244,9 @@
 "registry_value_never_selected","report","edi_randomization::edi_randomization","enumeration","'exact'","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","edi_randomization::edi_randomization","enumeration","'monte_carlo'","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","edi_randomization::edi_randomization","enumeration","""auto""","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","edi_randomization::edi_randomization","max_N_W_exact_enumeration","5L","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","edi_randomization::edi_randomization","max_N_W_exact_enumeration","10000L","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
+"registry_value_never_selected","report","edi_randomization::edi_randomization","max_N_W_exact_enumeration","1L","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","edi_randomization::edi_randomization","on_search_failure","'error'","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","edi_randomization::edi_randomization","on_search_failure","'fallback'","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
 "registry_value_never_selected","report","edi_randomization::edi_randomization","on_search_failure","'na'","Registry value is not selected by any valid generated case in the current tier/artifact set.",FALSE
