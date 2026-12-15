@@ -296,6 +296,7 @@ Ferrari, S., and Cribari-Neto, F. (2004). "Beta regression for
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_convergence_tol'><code>Inference$get_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -312,6 +313,7 @@ Ferrari, S., and Cribari-Neto, F. (2004). "Beta regression for
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_convergence_tol'><code>Inference$set_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -367,7 +369,8 @@ Ferrari, S., and Cribari-Neto, F. (2004). "Beta regression for
   model_formula = NULL,
   verbose = FALSE,
   smart_cold_start_default = NULL,
-  optimization_alg = NULL
+  optimization_alg = NULL,
+  convergence_tol = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -383,6 +386,8 @@ design's imputed covariates.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
       \item{\code{optimization_alg}}{Character scalar specifying the optimization algorithm. 
 Default is dispatched via policy.}
+      \item{\code{convergence_tol}}{Stopping tolerance of the likelihood optimizer, in standard-error units (see
+\code{set_convergence_tol()}); \code{NULL} (default) follows the package-wide value (\code{1e-6}).}
     }
     \if{html}{\out{</div>}}
   }

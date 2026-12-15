@@ -4793,10 +4793,14 @@ fast_zinb_cpp <- function(X, Xzi, y, warm_start_params = NULL, maxit = 1000L, to
 #' @param tol Convergence tolerance on the free gradient (relative to
 #'   \code{1 + |nll|}).
 #' @param weights Optional nonnegative case weights.
-#' @param poisson_limit Logical; \code{TRUE} fits the size parameter's
-#'   Poisson limit (\eqn{\theta \to \infty}, the ridge fit at its Poisson
-#'   boundary): exact Poisson count densities, the dispersion coordinate held
-#'   at its input value and given unit information.
+#' @param poisson_limit Logical; \code{TRUE} fits only the size parameter's
+#'   Poisson limit (\eqn{\theta \to \infty}): exact Poisson count densities,
+#'   the dispersion coordinate held at its input value and given unit
+#'   information. With \code{FALSE} (the default) \eqn{\theta} is fitted, and
+#'   the Poisson limit is used instead when the fitted \eqn{\log\theta} runs
+#'   past the ZINB fit's Poisson boundary (\eqn{\log 10^4}), or when the
+#'   finite-\eqn{\theta} fit fails or is no better: the reduced likelihood's
+#'   supremum over \eqn{\theta \in (0, \infty]}.
 #' @return A likelihood-fit list (\code{params}, \code{neg_loglik},
 #'   \code{converged}, \code{score}, \code{observed_information},
 #'   \code{information}, \code{vcov}) plus \code{ridge_face},

@@ -137,6 +137,8 @@ Defaults to the global budget unless overridden on the object.}
     \item \href{#method-Inference-get_model_formula}{\code{Inference$get_model_formula()}}
     \item \href{#method-Inference-set_optimization_alg}{\code{Inference$set_optimization_alg()}}
     \item \href{#method-Inference-get_optimization_alg}{\code{Inference$get_optimization_alg()}}
+    \item \href{#method-Inference-set_convergence_tol}{\code{Inference$set_convergence_tol()}}
+    \item \href{#method-Inference-get_convergence_tol}{\code{Inference$get_convergence_tol()}}
     \item \href{#method-Inference-set_seed}{\code{Inference$set_seed()}}
     \item \href{#method-Inference-clear_randomization_cache}{\code{Inference$clear_randomization_cache()}}
     \item \href{#method-Inference-clone}{\code{Inference$clone()}}
@@ -979,6 +981,55 @@ unless the policy names another optimizer for the class (for example
   }
   \subsection{Returns}{
     A character string naming the optimizer, or \code{NULL} when none has been set.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-set_convergence_tol"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-set_convergence_tol}{}}}
+\subsection{\code{Inference$set_convergence_tol()}}{
+  Set the stopping tolerance of the likelihood optimizers for this object. A fit is
+  converged when its gradient, measured in standard-error units (the Newton decrement
+  \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)}), is at most \code{convergence_tol}, so the
+  estimate is within about that many standard errors of the maximum likelihood estimate, whatever
+  the sample size or the scale of the data. The value is used by every fit the object runs
+  (the estimate, null and constrained refits, bootstrap and randomization replicates, and
+  confidence-interval inversion). Changing it clears the object's cached results and warm starts.
+  Only classes fitted by EDI's L-BFGS / Newton-Raphson likelihood optimizers use it; for the
+  others it has no effect.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$set_convergence_tol(convergence_tol = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{convergence_tol}}{A single number between \code{1e-12} and \code{1e-2}, or \code{NULL}
+(the default) to follow the package-wide value (\code{1e-6} unless changed with
+\code{set_optimization_dispatch_policy(list(convergence_tol = ...))}). Values above
+\code{1e-4} warn.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns \code{self}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-get_convergence_tol"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-get_convergence_tol}{}}}
+\subsection{\code{Inference$get_convergence_tol()}}{
+  Return the stopping tolerance of the likelihood optimizers this object uses (see
+  \code{set_convergence_tol()}): its own value, else the package-wide one.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$get_convergence_tol()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single number.
   }
 }
 

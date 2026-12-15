@@ -18,7 +18,8 @@ fast_weibull_regression_cpp(
   optimization_alg = "lbfgs",
   warm_start_fisher_info = NULL,
   weights = NULL,
-  cluster = NULL
+  cluster = NULL,
+  convergence_tol = 1e-06
 )
 }
 \arguments{
@@ -46,6 +47,8 @@ fast_weibull_regression_cpp(
 \item{optimization_alg}{Optimization algorithm: \code{"lbfgs"} (default) or \code{"newton_raphson"}.}
 
 \item{warm_start_fisher_info}{Optional initial Fisher Information matrix.}
+
+\item{convergence_tol}{Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).}
 }
 \value{
 A list. If \code{estimate_only = TRUE}: \code{b} (the coefficients

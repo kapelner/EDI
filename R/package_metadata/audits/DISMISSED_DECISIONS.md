@@ -186,3 +186,5 @@ dismissed item, with the reason, so the next reader knows why it was let go:
 - `compiled-code-mc3c8538a` (`weighted_crossprod`): newly hot after the cap increase; PR #109's proposal for it failed a related test and was dropped (2026-12-15)
 - `compiled-code-maa804081` (`edi_ordinal::cdf`): newly hot since 2026-11-28; its detector finding is dismissed as `compiled-code-df8e49946`, and the callers' waste is v1.0.7-TODO-266 and v1.0.7-TODO-269 (2026-12-15)
 - `compiled-code-m6c5c661c` (Weibull `censored_row_terms`) and `compiled-code-m86b29d16` (`project_increment_off_active_bounds`): newly hot only because the cap went from 20 to 30; no detector decision in run 49245051280 (2026-12-15)
+- `compiled-code-dab0783fd` (fast-S `evaluate` lambda, `fast_s_estimate::{lambda#2}`): a reused residual buffer was bit-identical but met the 2% rule at no workload (v1.0.7-TODO-275) (2026-12-16)
+- `compiled-code-de2f5c756` (fast-S `mad_of`): a reused |r| buffer was bit-identical but met the 2% rule at no workload (v1.0.7-TODO-275) (2026-12-16)

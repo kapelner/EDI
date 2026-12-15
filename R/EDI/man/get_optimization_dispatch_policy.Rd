@@ -8,10 +8,11 @@ get_optimization_dispatch_policy()
 }
 \value{
 A named list with components \code{default_alg} (the fallback
-  algorithm, \code{"newton_raphson"} in the built-in policy) and
+  algorithm, \code{"newton_raphson"} in the built-in policy),
   \code{inference_class_overrides} (a named character vector: regular-expression
   pattern names to algorithm-name values, matched against the inference class
-  name).
+  name) and \code{convergence_tol} (the optimizers' stopping tolerance in
+  standard-error units, \code{1e-6}).
 }
 \description{
 Returns EDI's built-in policy table, consulted by the internal (non-exported)
@@ -44,6 +45,16 @@ The dispatcher checks the inference class name against
   own machine — it will only switch a family's algorithm when the
   candidate converges on every benchmark replicate, never trading speed
   for a convergence failure.
+
+  The policy also holds \code{convergence_tol}, the stopping rule of the
+  likelihood optimizers (L-BFGS and Newton-Raphson): a fit is converged when
+  its gradient, measured in standard-error units (the Newton decrement
+  \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)}), is at most
+  \code{convergence_tol}; the estimate is then within about that many
+  standard errors of the maximum likelihood estimate, whatever the sample
+  size or the scale of the data. The default is \code{1e-6}. An inference
+  object can override it with its \code{convergence_tol} constructor argument
+  or \code{set_convergence_tol()}.
 }
 \examples{
 get_optimization_dispatch_policy()

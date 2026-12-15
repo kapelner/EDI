@@ -34,7 +34,11 @@ Component that records how the reported model fit ended: whether the optimizer
   \code{hit_iteration_cap}, \code{iterations}, \code{gradient_norm},
   \code{information_min_eigenvalue}, \code{information_condition_number},
   \code{coefficient_abs_max}, \code{boundary_hit}, \code{boundary_type}, \code{optimizer},
-  \code{optimizer_code}, \code{diagnostic_category} and \code{diagnostic_severity}
+  \code{optimizer_code}, \code{newton_decrement} (the gradient in standard-error units at the
+  returned estimate, which a converged fit keeps at or below the object's
+  \code{get_convergence_tol()}), \code{decrement_plateau} (\code{TRUE} when the fit was accepted
+  because rounding stopped progress above that tolerance, at most \code{1e-4}),
+  \code{diagnostic_category} and \code{diagnostic_severity}
   (\code{"ok"}, \code{"warning"} or \code{"failure"}). A field the fit does not report is
   \code{NA}. When the fit failed, \code{diagnostic_category} says how: for example
   \code{"separation"} (the treatment coefficient diverged), \code{"near_singular_information"}

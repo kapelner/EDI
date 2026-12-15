@@ -60,7 +60,6 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-200a](#DECISION-v1.1.0-TODO-200a) | [v1.1.0-TODO-200](release_v1_1_0.md) | Which reservoir rule is right for the two KK conditional-logit OneLik classes? |
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
-| [DECISION-v1.0.7-TODO-275](#DECISION-v1.0.7-TODO-275) | [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | Fast-S LDLT reuse in `SWork`: keep it (bit-identical; meets the 2% rule only for the `-O2` `"MM"` fit at 40×2), or revert it and dismiss the three audit decisions? |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
 | [DECISION-v1.0.7-TODO-272b](#DECISION-v1.0.7-TODO-272b) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | Identity-binomial calibration data: confirm P = 0.3 + 0.05 eta (covariates weakly prognostic, never near 0 or 1), or use a steeper slope? |
 | [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | ZIP with no count above 1 is not identified: refuse the estimate with a classed warning (as the hurdle classes do), or keep it? |
@@ -981,34 +980,6 @@ Last updated 2026-12-15.
 
 ## v1.0.7
 
-<a id="DECISION-v1.0.7-TODO-275"></a>
-### DECISION-v1.0.7-TODO-275: Fast-S LDLT reuse in `SWork`: keep it, or revert it and dismiss the three audit decisions?
-
-- **TODO:** [v1.0.7-TODO-275](release_v1_0_7.md#todo-275): **Fast-S robust estimator: keep the I-step's LDLT and the
-  per-start residual and MAD buffers in `SWork`.**
-- **Context:** three parts were measured separately against the old file, in single-core ABBA runs (3 runs of 20 blocks,
-  8 workloads, portable `-O2` and native flags). Each part was bit-identical on 7,236 comparisons per build. The
-  residual buffer and the MAD buffer met the 2% rule at no workload and were dropped. The LDLT reuse (`ldlt`, `d`, `wy`
-  in `SWork`, `LDLT::compute`) cut allocations per start from 19.0 to 11.3. It met the rule at one workload only: the
-  `-O2` `"MM"` fit at 40×2, 5.86% (2.76% to 10.97%). Three more runs there did not reproduce it alone (3.65%, −2.43% to
-  11.46%), and the six-run pool is 5.24% (2.22% to 9.28%). The same build's `"MM"` fit at 1,000×5 is 3.08% slower over
-  six runs (−4.25% to −0.09%). No native workload meets the rule. The change is in the working tree
-  (`R/EDI/src/fast_robust_regression.cpp`, `SWork` and `i_step`).
-- **Options:**
-  - (a) Keep the LDLT reuse; dismiss the other two parts' decisions. Consequence: fewer allocations, no result change,
-    a gain only for small fits with `-O2` and a measured 3% loss at 1,000×5 with `-O2`. The detector still sees 7
-    `malloc` sites (same-size resize paths) in `i_step`, so the audit may report it again.
-  - (b) Revert the LDLT reuse and dismiss all three decisions (`compiled-code-df303568a`, `compiled-code-dab0783fd`,
-    `compiled-code-de2f5c756`) in `R/package_metadata/audits/DISMISSED_DECISIONS.md`. Draft line: "fast-S `i_step`, the
-    `evaluate` lambda and `mad_of` (v1.0.7-TODO-275): LDLT reuse and the residual and MAD buffers were bit-identical
-    but missed the 2% bar; LDLT reuse met it only for one -O2 workload and was 3% slower at 1,000×5 (date)".
-    Consequence: the source stays as at HEAD, as v1.0.7-TODO-270 ruled for the same kind of change.
-- **Evidence:** full timing table, harness description and allocation counts in the TODO (2026-12-15).
-- **Recommendation (agent):** (b). The one passing cell is the smallest workload with `-O2` only, and it held in the
-  pool but not in the replication alone. The same build is measurably slower at 1,000×5, and nothing passes with native
-  flags. The allocation arithmetic predicts well under 1%.
-- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-275.
-
 <a id="DECISION-v1.0.7-TODO-273b"></a>
 ### DECISION-v1.0.7-TODO-273b: The shared `weighted_crossprod()` body changes NaN sign bits in native builds: accept it, or go back to an inline body?
 
@@ -1039,6 +1010,15 @@ Last updated 2026-12-15.
   12-17% faster at 40×2 and 7-10% at 1,000×5 (mostly v1.0.7-TODO-268). Poisson 200×5 was within noise (+0.41%,
   −0.05%), against an old-against-old control of +2.51% and +1.88%. `test_crossprod_copies` passed 2 of 2 tests. Its
   inputs do not hit the native NaN case, so the guard does not catch this difference.
+- **Reachability (2026-12-16, Claude, by reading the callers):** only two callers pass row blocks:
+  `fast_logistic_glmm.cpp` ~L322 and `fast_clogit_plus_glmm.cpp` ~L402 (`middleRows`). The others pass whole matrices,
+  `Map`s or contiguous `Ref`s, which showed no difference. At both block callers the weights are formed in C++ as
+  mu(1 - mu) from a plogis of eta, so they lie in [0, 0.25]. They are NaN only if eta is, and eta cannot carry R's `NA`:
+  every `missingness_method` (`"impute"`, `"drop_column"`, `"error"`) keeps `NA` out of X. An `Inf` covariate can still
+  reach X (open, [DECISION-v1.0.6-TODO-317](#DECISION-v1.0.6-TODO-317)). It makes freshly computed NaNs, which carry no
+  `NA` payload, so only the sign bit could differ. R cannot see the sign bit (`is.na()`, `is.nan()` and `identical()`
+  ignore it), and that Hessian is NaN in both versions anyway. So no reachable path turns `NA` into `NaN`. That matters
+  because `unified_api_family_wald_asymp.R` ~L244 does tell an `NA` SE from a NaN one.
 - **Recommendation (agent):** (a). The difference is only the sign or payload of a NaN, in native builds, with
   non-finite weights. No fitted value, SE or finite entry changed in any check.
 - **Raised:** 2026-12-15, by the agent verifying the DECISION-v1.0.7-TODO-273 (b) implementation.

@@ -19,6 +19,13 @@ to all four link-function siblings
 \code{\link[EDI:InferenceOrdinalKKCLMMCloglog]{...Cloglog}}); this class
 supplies only the link-function choice (\code{private$clmm_link() ==
 "logit"}).
+
+When the design formed no matched pair (every subject in the reservoir, e.g. a KK
+design with no covariates) the pair variance is not identified and this class fits
+\eqn{\sigma_b = 0}, the fixed-effects logit-link cumulative model on all subjects, in every
+procedure, with a warning of class \code{edi_kk_no_matched_pairs_warning}; see
+"No matched pairs" in
+\code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 }
 \section{Small-sample behaviour}{
 
@@ -132,6 +139,7 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_convergence_tol'><code>Inference$get_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -149,6 +157,7 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_convergence_tol'><code>Inference$set_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>

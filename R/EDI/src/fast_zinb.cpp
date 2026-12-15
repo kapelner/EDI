@@ -849,6 +849,24 @@ bool accept_zinb_poisson_boundary_convergence(
 
 namespace {
 
+// v1.0.6-TODO-243 (2026-12-16): the fit must depend on the data's values only, not on where R
+// happens to keep them. Eigen's vectorized sums and matrix-vector products over a Map/Ref start
+// with a scalar "peel" up to the first packet-aligned element, so the order of the floating-point
+// additions (and so the last bits of every likelihood, gradient and Hessian) depends on the data
+// pointer's address modulo the packet size (32 or 64 bytes with -march=native; R only aligns
+// vectors to 8 or 16). On a ZINB likelihood whose zero part is separated, the fit's path along
+// the flat ridge amplifies those last bits: on one diamonds-type dataset (n = 148, 24 + 24
+// columns) bit-identical copies of the same X gave negative log-likelihoods 202.26, 174.90 and
+// 174.40 and treatment estimates -0.249 / -0.231 / -0.236, so an InferenceCountZeroInflatedNegBin
+// object's estimate looked as if it depended on which method had been called first (the earlier
+// calls only changed R's allocation pattern). Owned Eigen matrices are always packet aligned, so
+// fitting a copy makes the result a function of the values alone. The copy is O(n p) once per fit.
+template <typename Derived>
+inline Eigen::Matrix<double, Derived::RowsAtCompileTime, Derived::ColsAtCompileTime>
+zinb_aligned_copy(const Eigen::MatrixBase<Derived>& m) {
+    return Eigen::Matrix<double, Derived::RowsAtCompileTime, Derived::ColsAtCompileTime>(m);
+}
+
 struct ZinbScaling {
     Eigen::MatrixXd count_design, zi_design;
     Eigen::MatrixXd to_original, to_fit;
@@ -1259,23 +1277,27 @@ bool zinb_candidate_wins(const LikelihoodFitResult& alt, const LikelihoodFitResu
     return alt.value < incumbent.value - margin;
 }
 
-LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_count,
-                            const Eigen::Ref<const Eigen::MatrixXd>& original_zi,
-                            const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_count_in,
+                            const Eigen::Ref<const Eigen::MatrixXd>& original_zi_in,
+                            const Eigen::Ref<const Eigen::VectorXd>& y_vec_in,
                             const std::optional<Eigen::VectorXd>& warm_start_params,
                             int maxit, double tol, const FixedParamSpec& fixed_spec,
                             const std::string& optimization_alg, bool smart_cold_start,
                             const std::optional<Eigen::MatrixXd>& warm_start_fisher_info,
                             ZinbScaling& scaling,
                             const Eigen::VectorXd* weights = nullptr) {
+    // v1.0.6-TODO-243: fit owned, Eigen-aligned copies of the data (see zinb_aligned_copy()).
+    const Eigen::MatrixXd original_count = zinb_aligned_copy(original_count_in);
+    const Eigen::MatrixXd original_zi = zinb_aligned_copy(original_zi_in);
+    const Eigen::VectorXd y_vec = zinb_aligned_copy(y_vec_in);
     const int n_par = original_count.cols() + original_zi.cols() + 1;
     require_square_matrix(warm_start_fisher_info, n_par, "warm_start_fisher_info");
     scaling.count_design = scale_zinb_block(original_count, 0, n_par, fixed_spec, scaling);
     scaling.zi_design = scale_zinb_block(original_zi, original_count.cols(), n_par, fixed_spec, scaling);
     const Eigen::Ref<const Eigen::MatrixXd> Xc = scaling.count_design.size()
-        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : original_count;
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : Eigen::Ref<const Eigen::MatrixXd>(original_count);
     const Eigen::Ref<const Eigen::MatrixXd> Xz = scaling.zi_design.size()
-        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : original_zi;
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : Eigen::Ref<const Eigen::MatrixXd>(original_zi);
     ZeroInflatedNegBin obj(y_vec, Xc, Xz, weights);
     Eigen::VectorXd par = Eigen::VectorXd::Zero(n_par);
 
@@ -1506,16 +1528,20 @@ bool zinb_ridge_count_covariance(const Eigen::MatrixXd& H_free, const FixedParam
     return true;
 }
 
-ZinbInformation zinb_information(const Eigen::Ref<const Eigen::MatrixXd>& original_count,
-                                 const Eigen::Ref<const Eigen::MatrixXd>& original_zi,
-                                 const Eigen::Ref<const Eigen::VectorXd>& y,
+ZinbInformation zinb_information(const Eigen::Ref<const Eigen::MatrixXd>& original_count_in,
+                                 const Eigen::Ref<const Eigen::MatrixXd>& original_zi_in,
+                                 const Eigen::Ref<const Eigen::VectorXd>& y_in,
                                  const LikelihoodFitResult& fit, const FixedParamSpec& fixed,
                                  const ZinbScaling& scaling, bool with_score,
                                  const Eigen::VectorXd* weights = nullptr) {
+    // v1.0.6-TODO-243: see zinb_aligned_copy().
+    const Eigen::MatrixXd original_count = zinb_aligned_copy(original_count_in);
+    const Eigen::MatrixXd original_zi = zinb_aligned_copy(original_zi_in);
+    const Eigen::VectorXd y = zinb_aligned_copy(y_in);
     const Eigen::Ref<const Eigen::MatrixXd> Xc = scaling.count_design.size()
-        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : original_count;
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.count_design) : Eigen::Ref<const Eigen::MatrixXd>(original_count);
     const Eigen::Ref<const Eigen::MatrixXd> Xz = scaling.zi_design.size()
-        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : original_zi;
+        ? Eigen::Ref<const Eigen::MatrixXd>(scaling.zi_design) : Eigen::Ref<const Eigen::MatrixXd>(original_zi);
     const int p_cond = Xc.cols(), p_zi = Xz.cols();
     const int dispersion = p_cond + p_zi;
     const int n_par = dispersion + 1;
@@ -2040,7 +2066,7 @@ bool zinb_ridge_limit_certified(const Eigen::Ref<const Eigen::MatrixXd>& Xz, con
 
 } // namespace
 
-static List fast_zinb_ridge_limit_impl(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y,
+static List fast_zinb_ridge_limit_impl(const Eigen::Map<Eigen::MatrixXd>& X_in, const Eigen::Map<Eigen::MatrixXd>& Xzi_in, SEXP y,
                                const Eigen::Map<Eigen::VectorXd>& face_params,
                                Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,
                                Rcpp::Nullable<Rcpp::IntegerVector> face = R_NilValue,
@@ -2050,7 +2076,10 @@ static List fast_zinb_ridge_limit_impl(const Eigen::Map<Eigen::MatrixXd>& X, con
                                Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
                                bool poisson_limit = false) {
     NumericVector y_r(y);
-    Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
+    // v1.0.6-TODO-243: owned, aligned copies, so the fit depends on the values only (zinb_aligned_copy()).
+    const Eigen::MatrixXd X = zinb_aligned_copy(X_in);
+    const Eigen::MatrixXd Xzi = zinb_aligned_copy(Xzi_in);
+    const Eigen::VectorXd y_vec = Eigen::Map<const Eigen::VectorXd>(y_r.begin(), y_r.size());
     const int n = static_cast<int>(y_vec.size());
     const int pc = static_cast<int>(X.cols()), pz = static_cast<int>(Xzi.cols());
     const int n_par = pc + pz + 1;

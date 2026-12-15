@@ -49,6 +49,14 @@ p-value (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and b
 model to be correctly specified over the covariate range actually observed
 (an identity-link fit can be well-behaved in-sample yet imply
 out-of-range probabilities for other covariate values).
+When the data do not follow an identity-link model (for example, when the
+risk is logistic in the covariates), the constrained maximum-likelihood
+estimate with covariates often lies on the boundary
+\eqn{0 \le X_i^\top \hat\beta \le 1}, and the score, likelihood-ratio and
+gradient tests then reject a true null too often (anti-conservative), more
+so as n grows: in a five-covariate null study on logistic data at n = 1000,
+98\% of fits were on the boundary and the three tests rejected 8.7\% to
+11.7\% of the time at a nominal 5\%, against 3.3\% on identity-link data.
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
@@ -87,7 +95,7 @@ shrink as n grows. With so few subjects in one arm, use a larger or more
 balanced sample, or a randomization or bootstrap test. Source: the first
 calibration campaign (2026-11-09-8c32d060; provisional, 1000 screening
 replicates per cell, Monte Carlo standard error about 0.007; measured at n =
-50 only), \url{https://github.com/kapelner/EDI/tree/calibration-results}.
+50 only, on data drawn from a logistic model), \url{https://github.com/kapelner/EDI/tree/calibration-results}.
 
 \strong{Dropped covariates.} When the fit with all covariates fails or does not
 pass the fit checks and the hardened refit drops covariates to get a usable
@@ -283,6 +291,7 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_convergence_tol'><code>Inference$get_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -299,6 +308,7 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_convergence_tol'><code>Inference$set_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>

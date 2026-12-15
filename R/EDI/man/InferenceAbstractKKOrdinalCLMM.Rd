@@ -63,10 +63,25 @@ log-likelihood by its weight, so an integer weight equals replicating the whole
 pair. This differs from \code{ordinal::clmm(weights = )}, which weights each
 observation's term inside the random-effect integral; the two agree only for
 constant weights. A weighted refit that fails is nonestimable (\code{NA}); no
-other fitter is substituted. When the design formed no matched pair (every
-subject in the reservoir, e.g. a design formula with no covariate),
-\eqn{\sigma_b} is not identified, so the weighted refits hold
-\eqn{\log\sigma_b} at the value of the unweighted fit.
+other fitter is substituted.
+
+\strong{No matched pairs.} A KK design can form no matched pair at all: with
+no covariates (\code{design_formula = ~ 1}) or with covariates under which no
+subject matched, every subject goes to the reservoir, so every random-intercept
+group is a single subject. The pair variance \eqn{\sigma_b^2} is then not
+identified by any within-pair correlation (under the probit link not at all,
+under the other links only through the shape of the link), and the fit can
+slide to an arbitrary \eqn{\sigma_b}, which rescales \eqn{\hat\beta_T}. In
+that case these classes fit \eqn{\sigma_b = 0}: the fixed-effects
+cumulative-link model with the same link on all subjects (the model of
+\code{ordinal::clm()}), in every procedure (the estimate, Wald, the
+randomization tests, the bootstraps and the jackknife). \eqn{\sigma_b} is
+then not estimated and has no standard error. The estimate is the marginal
+fixed-effects estimate, with no within-pair correlation used, and equals the
+one of the corresponding non-KK class (e.g.
+\code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}} for
+the logit link) up to the optimizer tolerance. A warning of class
+\code{edi_kk_no_matched_pairs_warning} says so, once per object.
 }
 \keyword{internal}
 \section{Super class}{
@@ -93,6 +108,7 @@ subject in the reservoir, e.g. a design formula with no covariate),
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_convergence_tol'><code>Inference$get_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -110,6 +126,7 @@ subject in the reservoir, e.g. a design formula with no covariate),
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_convergence_tol'><code>Inference$set_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>

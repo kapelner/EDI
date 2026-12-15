@@ -34,6 +34,24 @@ with sandwich-based inference; the two need not numerically agree even on the
 same data, and the correct choice depends on whether a
 subject-specific/conditional or population-averaged/marginal treatment
 effect is of interest.
+
+\strong{No matched pairs.} A KK design can form no matched pair at all: with
+no covariates (\code{design_formula = ~ 1}) or with covariates under which no
+subject matched, every subject goes to the reservoir and every random-intercept
+group is a single subject. \eqn{\sigma_b^2} is then identified only through
+the shape of the logit link, not by any within-pair correlation, and the fit
+can slide to an arbitrary \eqn{\sigma_b}, which rescales \eqn{\hat\beta_T}.
+In that case the class fits \eqn{\sigma_b = 0}: the fixed-effects
+proportional-odds model on all subjects (the model of \code{ordinal::clm()} and
+\code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}}), in
+every procedure: the estimate, the Wald, score, likelihood-ratio and gradient
+tests and their intervals (whose null fits also have \eqn{\sigma_b = 0}, so
+\eqn{\sigma_b} is not a free parameter), the parametric bootstrap (simulated
+without a pair effect), the randomization tests, the other bootstraps and the
+jackknife. \eqn{\sigma_b} is then not estimated and has no standard error. The
+estimate is the marginal fixed-effects estimate, with no within-pair
+correlation used. A warning of class \code{edi_kk_no_matched_pairs_warning}
+says so, once per object.
 }
 \section{Score randomization test}{
 
@@ -202,6 +220,7 @@ Comparable Python API:
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_coefficients'><code>Inference$get_coefficients()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_convergence_tol'><code>Inference$get_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
@@ -219,6 +238,7 @@ Comparable Python API:
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_vcov'><code>Inference$get_vcov()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_convergence_tol'><code>Inference$set_convergence_tol()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -347,8 +367,8 @@ replicate.}
   conditional treatment-coefficient estimand reported by the unweighted fit.
   A failed weighted fit is nonestimable (\code{NA}, reason
   \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When the design formed no
-  matched pair (every group a singleton), the random-intercept variance is not identified and the
-  weighted refit holds its log standard deviation at the unweighted fit's value. When weights are effectively constant, this
+  matched pair (every group a singleton), the weighted refit is the fixed-effects (\eqn{\sigma_b = 0})
+  fit, as in every other procedure (see the class details). When weights are effectively constant, this
   collapses to the unweighted \code{compute_estimate()} call (returns
   \code{df = Inf} to signal a degenerate/skipped bootstrap replicate
   rather than refitting). Rows with non-finite or non-positive weight, or

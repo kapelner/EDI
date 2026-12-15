@@ -659,7 +659,9 @@ interval upper bound.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Same as \code{Xraw} except with imputations.
+    Same as \code{Xraw} except with imputations. This is the design's own table, not a copy:
+			treat it as read-only. An in-place edit (for example with \code{data.table}'s \code{:=}) is not
+			detected and leaves the design's model matrix out of step with it.
   }
 }
 

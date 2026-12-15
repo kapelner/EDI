@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-15.
+Last updated 2026-12-16.
 
 ## Summary
 
@@ -258,6 +258,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-3b](#DECISION-v1.1.0-TODO-3b) | [v1.1.0-TODO-3](release_v1_1_0.md) | `get_last_fit_diagnostics()` public now, on the classes that compose `SolverDiagnostics` | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-3a](#DECISION-v1.1.0-TODO-3a) | [v1.1.0-TODO-3](release_v1_1_0.md) | non-estimable reasons are `<family prefix>_<code>`, codes from one fixed list | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
+| [DECISION-v1.0.7-TODO-275](#DECISION-v1.0.7-TODO-275) | [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | (a): keep the fast-S LDLT reuse in `SWork`; drop the residual and MAD buffers and dismiss their two audit decisions | 2026-12-16 |
 | [DECISION-v1.0.7-TODO-273](#DECISION-v1.0.7-TODO-273) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | (b): share the robust crossprod body via `weighted_crossprod_colmajor_into()`; keep the probit copy under its guard | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-272](#DECISION-v1.0.7-TODO-272) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | (c) identity-link calibration data for the identity-binomial class, plus a doc sentence on boundary-MLE anti-conservative tests | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-269](#DECISION-v1.0.7-TODO-269) | [v1.0.7-TODO-269](release_v1_0_7.md#todo-269) | (a): keep the logit Hessian fusion although one `-O2` workload misses 2% on its own | 2026-12-15 |
@@ -7347,6 +7348,41 @@ a spec object").
 - **Rejected:** (b) a corrected inversion. (A second item, the null construction, was withdrawn 2026-09-05: the code already uses impute-then-permute, verified by test.)
 
 ## v1.0.7
+
+<a id="DECISION-v1.0.7-TODO-275"></a>
+### DECISION-v1.0.7-TODO-275: Fast-S LDLT reuse in `SWork`: keep it, or revert it and dismiss the three audit decisions?
+
+- **Ruling (2026-12-16, owner):** option (a): keep the LDLT reuse (`ldlt`, `d`, `wy` in `SWork`, `LDLT::compute`) in
+  `i_step`; drop the residual and MAD buffers and dismiss their audit decisions (`compiled-code-dab0783fd`,
+  `compiled-code-de2f5c756`).
+- **Why:** No reason recorded.
+- **Rejected:** (b) revert the LDLT reuse and dismiss all three decisions (the agent's recommendation).
+- **Revisit if:** the next compiled-code run reports `compiled-code-df303568a` again only for `i_step`'s same-size resize
+  `malloc` sites, or a later timing shows the LDLT reuse measurably slower at larger n.
+- **TODO:** [v1.0.7-TODO-275](release_v1_0_7.md#todo-275): **Fast-S robust estimator: keep the I-step's LDLT and the
+  per-start residual and MAD buffers in `SWork`.**
+- **Context:** three parts were measured separately against the old file, in single-core ABBA runs (3 runs of 20 blocks,
+  8 workloads, portable `-O2` and native flags). Each part was bit-identical on 7,236 comparisons per build. The
+  residual buffer and the MAD buffer met the 2% rule at no workload and were dropped. The LDLT reuse (`ldlt`, `d`, `wy`
+  in `SWork`, `LDLT::compute`) cut allocations per start from 19.0 to 11.3. It met the rule at one workload only: the
+  `-O2` `"MM"` fit at 40×2, 5.86% (2.76% to 10.97%). Three more runs there did not reproduce it alone (3.65%, −2.43% to
+  11.46%), and the six-run pool is 5.24% (2.22% to 9.28%). The same build's `"MM"` fit at 1,000×5 is 3.08% slower over
+  six runs (−4.25% to −0.09%). No native workload meets the rule. The change is in the working tree
+  (`R/EDI/src/fast_robust_regression.cpp`, `SWork` and `i_step`).
+- **Options:**
+  - (a) Keep the LDLT reuse; dismiss the other two parts' decisions. Consequence: fewer allocations, no result change,
+    a gain only for small fits with `-O2` and a measured 3% loss at 1,000×5 with `-O2`. The detector still sees 7
+    `malloc` sites (same-size resize paths) in `i_step`, so the audit may report it again.
+  - (b) Revert the LDLT reuse and dismiss all three decisions (`compiled-code-df303568a`, `compiled-code-dab0783fd`,
+    `compiled-code-de2f5c756`) in `R/package_metadata/audits/DISMISSED_DECISIONS.md`. Draft line: "fast-S `i_step`, the
+    `evaluate` lambda and `mad_of` (v1.0.7-TODO-275): LDLT reuse and the residual and MAD buffers were bit-identical
+    but missed the 2% bar; LDLT reuse met it only for one -O2 workload and was 3% slower at 1,000×5 (date)".
+    Consequence: the source stays as at HEAD, as v1.0.7-TODO-270 ruled for the same kind of change.
+- **Evidence:** full timing table, harness description and allocation counts in the TODO (2026-12-15).
+- **Recommendation (agent):** (b). The one passing cell is the smallest workload with `-O2` only, and it held in the
+  pool but not in the replication alone. The same build is measurably slower at 1,000×5, and nothing passes with native
+  flags. The allocation arithmetic predicts well under 1%.
+- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-275.
 
 <a id="DECISION-v1.0.7-TODO-273"></a>
 ### DECISION-v1.0.7-TODO-273: Workspace crossprod copies: keep both under the bit-for-bit guard test, or share the robust copy's body through `weighted_crossprod()`?

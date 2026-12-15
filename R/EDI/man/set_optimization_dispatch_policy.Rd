@@ -30,9 +30,10 @@ table and the empirical rationale behind its per-family choices.
 Call with no arguments (\code{policy = NULL}, \code{reset = FALSE})
   to retrieve the current configuration without changing it. Pass a named
   list to \code{policy} to merge new/overriding entries into the current
-  configuration via \code{\link[utils]{modifyList}} (\code{default_alg}
-  and/or \code{inference_class_overrides} can each be supplied
-  independently). Pass \code{reset = TRUE} to discard any accumulated
+  configuration via \code{\link[utils]{modifyList}} (\code{default_alg},
+  \code{inference_class_overrides} and \code{convergence_tol} can each be
+  supplied independently; \code{convergence_tol} must be between
+  \code{1e-12} and \code{1e-2}, and values above \code{1e-4} warn). Pass \code{reset = TRUE} to discard any accumulated
   overrides and restore the package's built-in default policy exactly as
   returned by \code{\link{get_optimization_dispatch_policy}}. Note that this
   only changes the \emph{default} algorithm consulted when a fitting call

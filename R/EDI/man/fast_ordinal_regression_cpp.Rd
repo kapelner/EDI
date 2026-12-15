@@ -16,7 +16,8 @@ fast_ordinal_regression_cpp(
   fixed_values = NULL,
   optimization_alg = "lbfgs",
   warm_start_fisher_info = NULL,
-  estimate_only = FALSE
+  estimate_only = FALSE,
+  convergence_tol = 1e-06
 )
 }
 \arguments{
@@ -45,6 +46,8 @@ values matters, not their numeric coding.}
 return only point estimates (faster). If \code{FALSE} (the default), also compute and
 return the observed information matrix and (if the resulting free-parameter information
 submatrix is invertible via \code{Eigen::FullPivLU}) the full variance-covariance matrix.}
+
+\item{convergence_tol}{Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).}
 }
 \value{
 A list with components \code{b} (the \eqn{\beta} coefficients), \code{alpha}

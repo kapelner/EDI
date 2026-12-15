@@ -18,7 +18,8 @@ fast_zero_augmented_poisson_cpp(
   fixed_values = NULL,
   optimization_alg = "lbfgs",
   warm_start_fisher_info = NULL,
-  weights = NULL
+  weights = NULL,
+  convergence_tol = 1e-06
 )
 }
 \arguments{
@@ -59,6 +60,8 @@ and return only \code{params}, \code{converged}, \code{neg_ll}/\code{neg_loglik}
 default, is the unweighted fit). Each row's log-likelihood, score and
 information contribution is multiplied by its weight, so integer weights equal
 row replication; zero-weight rows drop out.}
+
+\item{convergence_tol}{Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).}
 }
 \value{
 On optimizer failure (an internal exception, never an R error), and
