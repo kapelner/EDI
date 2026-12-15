@@ -410,7 +410,7 @@ def fast_hurdle_negbin(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], 
         If True, skip variance-covariance computation and return only
         coefficients.
     j : int, default 2
-        1-based index of the count-component coefficient whose individual
+        1-based index of the coefficient (count component; also selects hurdle_ssq_b_j) whose individual
         variance (ssq_b_j) is returned.
     """
 def fast_hurdle_poisson_glmm(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, n]", "flags.f_contiguous"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], "[m, 1]"], group_id: typing.Annotated[numpy.typing.NDArray[numpy.int32], "[m, 1]"], j_T: typing.SupportsInt | typing.SupportsIndex, warm_start_params: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"] | None = None, smart_cold_start: bool = True, estimate_only: bool = False, n_gh: typing.SupportsInt | typing.SupportsIndex = 7, maxit: typing.SupportsInt | typing.SupportsIndex = 300, eps_g: typing.SupportsFloat | typing.SupportsIndex = 1e-06, optimization_alg: str = 'lbfgs', fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, "[m, 1]"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, 1]"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, "[m, n]"] | None = None) -> dict:
