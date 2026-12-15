@@ -34,26 +34,19 @@ test_that("ictest_treatment_minus_control_sign orients by arm, not by row order"
 })
 
 test_that("InferenceSurvivalLogRank interval-censored estimate is treatment minus control whichever arm comes first", {
-	skip_if_not_installed("interval")
+	# The exact comparison against interval::ictest() is in package_tests/testthat_bulk/
+	# test-interval-censored-logrank-gehan-rmst-match-interval-package.R (interval is not in Suggests).
 	for (first_arm in c(0L, 1L)) {
 		setup = make_icen_logrank_design(seed = 11700L, first_arm = first_arm)
 		inf = InferenceSurvivalLogRank$new(setup$des, verbose = FALSE)
 		expect_true(isTRUE(inf$.__enclos_env__$private$has_general_censoring))
 		est = inf$compute_estimate()
-		fit = interval::ictest(setup$y_L, setup$y_R, setup$w, scores = "logrank1")
-		t_minus_c = mean(fit$scores[setup$w == 1]) - mean(fit$scores[setup$w == 0])
-		expect_equal(est, t_minus_c, tolerance = 1e-10)
 		# treated have the higher hazard, so they score higher (earlier events)
 		expect_gt(est, 0)
-		expect_equal(
-			edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "log_rank"))),
-			as.numeric(fit$p.value)
-		)
 	}
 })
 
 test_that("InferenceSurvivalLogRank interval-censored bootstrap draws keep the estimate's sign under a strong effect", {
-	skip_if_not_installed("interval")
 	setup = make_icen_logrank_design(seed = 11710L, first_arm = 0L)
 	inf = InferenceSurvivalLogRank$new(setup$des, verbose = FALSE)
 	est = inf$compute_estimate()

@@ -85,7 +85,8 @@ edi::ResultMap fast_ordinal_regression_internal(
     std::optional<Eigen::VectorXd> fixed_values,
     std::string optimization_alg,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
-    bool estimate_only
+    bool estimate_only,
+    double convergence_tol = 1e-6  // DECISION-v1.1.0-TODO-325
 );
 
 edi::ResultMap fast_ordinal_probit_regression_internal(
@@ -99,7 +100,8 @@ edi::ResultMap fast_ordinal_probit_regression_internal(
     std::optional<Eigen::VectorXi> fixed_idx,
     std::optional<Eigen::VectorXd> fixed_values,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
-    bool estimate_only
+    bool estimate_only,
+    double convergence_tol = 1e-6  // DECISION-v1.1.0-TODO-325
 );
 
 edi::ResultMap fast_ordinal_cauchit_regression_internal(
@@ -113,7 +115,8 @@ edi::ResultMap fast_ordinal_cauchit_regression_internal(
     std::optional<Eigen::VectorXi> fixed_idx,
     std::optional<Eigen::VectorXd> fixed_values,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
-    bool estimate_only
+    bool estimate_only,
+    double convergence_tol = 1e-6  // DECISION-v1.1.0-TODO-325
 );
 
 edi::ResultMap fast_ordinal_cloglog_regression_internal(
@@ -127,7 +130,8 @@ edi::ResultMap fast_ordinal_cloglog_regression_internal(
     std::optional<Eigen::VectorXi> fixed_idx,
     std::optional<Eigen::VectorXd> fixed_values,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
-    bool estimate_only
+    bool estimate_only,
+    double convergence_tol = 1e-6  // DECISION-v1.1.0-TODO-325
 );
 
 edi::ResultMap fast_ordinal_clmm_internal(

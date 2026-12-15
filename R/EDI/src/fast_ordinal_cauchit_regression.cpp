@@ -77,14 +77,16 @@ edi::ResultMap fast_ordinal_cauchit_regression_internal(
     std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
     std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
-    bool estimate_only = false
+    bool estimate_only = false,
+    double convergence_tol = kEdiDefaultConvergenceTol
 ) {
     // Shared pipeline: ordinal_fixed_link_internal.h (v1.0.7-TODO-54).
     static const edi_ordinal::FixedLinkFitSpec spec = {
         edi_ordinal::Link::Cauchit, cauchit_legacy_alpha};
     return edi_ordinal::fixed_link_ordinal_internal<OrdinalCauchitRegression>(
         spec, X, y, std::move(warm_start_params), smart_cold_start, maxit, tol, std::move(optimization_alg),
-        std::move(fixed_idx), std::move(fixed_values), std::move(warm_start_fisher_info), estimate_only);
+        std::move(fixed_idx), std::move(fixed_values), std::move(warm_start_fisher_info), estimate_only,
+        convergence_tol);
 }
 
 #ifndef EDI_CORE_ONLY
@@ -133,6 +135,7 @@ edi::ResultMap fast_ordinal_cauchit_regression_internal(
 //' @param warm_start_params Optional starting values for \eqn{[\alpha, \beta]}. If provided, \code{smart_cold_start} is ignored.
 //' @param smart_cold_start Logical. If \code{TRUE}, use an initial OLS-based guess when starting from scratch (a "cold start") with no prior knowledge. This is ignored if a warm start is provided.
 //' @param maxit Maximum number of optimizer iterations.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param tol Convergence tolerance on the gradient norm.
 //' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
 //' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
@@ -175,7 +178,8 @@ List fast_ordinal_cauchit_regression_cpp(const Rcpp::NumericMatrix& X,
                                           Nullable<IntegerVector> fixed_idx = R_NilValue,
                                           Nullable<NumericVector> fixed_values = R_NilValue,
                                           Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-                                          bool estimate_only = false) {
+                                          bool estimate_only = false,
+                                          double convergence_tol = 1e-6) {
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
 
@@ -186,7 +190,7 @@ List fast_ordinal_cauchit_regression_cpp(const Rcpp::NumericMatrix& X,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only);
+        estimate_only, convergence_tol);
     return edi::to_rcpp_list(res);
 }
 
@@ -217,6 +221,7 @@ List fast_ordinal_cauchit_regression_cpp(const Rcpp::NumericMatrix& X,
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 //' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 //' @param maxit Maximum number of optimizer iterations (default 100).
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 //'
 //' @return The same list as \code{\link{fast_ordinal_cauchit_regression_cpp}} with
@@ -245,7 +250,8 @@ List fast_ordinal_cauchit_regression_with_var_cpp(const Rcpp::NumericMatrix& X,
                                                    Nullable<NumericVector> fixed_values = R_NilValue,
                                                    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
                                                    int maxit = 100,
-                                                   double tol = 1e-6) {
+                                                   double tol = 1e-6,
+                                                   double convergence_tol = 1e-6) {
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
 
@@ -256,7 +262,7 @@ List fast_ordinal_cauchit_regression_with_var_cpp(const Rcpp::NumericMatrix& X,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        false);
+        false, convergence_tol);
     return edi_ordinal::fixed_link_ordinal_with_var_list(res);
 }
 #endif // EDI_CORE_ONLY

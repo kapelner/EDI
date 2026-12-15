@@ -440,7 +440,21 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' (no pseudo-inverse is used). When the count part is not identified in that
 #' limit either, the standard error is \code{NA} with the reason
 #' \code{"zero_part_separated_count_unidentified"}. The score, Wald and gradient
-#' tests use the same limit information. It never warm-starts a randomization, bootstrap or parametric-bootstrap
+#' tests use the same limit information. The score, likelihood-ratio and
+#' gradient tests and their intervals are computed from the limit of the fit
+#' along the ridge, not from the point where the optimizer stopped: the
+#' subjects the ridge drives to a zero-inflation probability of 1 (zeros only)
+#' or 0 are held there (a structural zero then contributes nothing to the
+#' likelihood, and the others contribute their negative-binomial likelihood),
+#' and the count part, the size parameter and the zero-part directions the
+#' other subjects still identify are fitted to that reduced likelihood. The fits
+#' with the treatment effect held at a hypothesized value use the same reduced
+#' likelihood, so the likelihood profile is a smooth function of that value and
+#' each interval is the inversion of its test. The separating direction is read
+#' from the fit (the subjects whose fitted zero-inflation logit is 10 or more
+#' in absolute value) and must be confirmed as a direction along which exactly
+#' those subjects separate; when it is not, or the limit fit fails, the tests
+#' use the fit itself as before. It never warm-starts a randomization, bootstrap or parametric-bootstrap
 #' refit from a full-data fit whose zero part is on the ridge (a fitted
 #' zero-inflation logit of 10 or more in absolute value): such a refit could not
 #' move its zero part, so it is cold-started like a fresh fit.

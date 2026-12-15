@@ -111,6 +111,12 @@ edi_classify_fit = function(mod, j_treat, policy = edi_fit_usability_policy(), r
 		require_information_pd, optimizer, EDI_SOLVER_DIAGNOSTIC_CODES)
 	if (is.null(cls)) cls = .edi_classify_fit_coerced(mod, j_treat, policy, require_variance, check_treatment,
 		fixed_idx, require_information_pd, optimizer)
+	# DECISION-v1.1.0-TODO-325: the Newton decrement (gradient in standard-error units) the shared optimizers
+	# reached, and whether the fit was accepted on the rounding-plateau rule; NA when the kernel does not report it.
+	if (is.list(cls$diagnostics)) {
+		cls$diagnostics$newton_decrement = if (is.list(mod)) .edi_scalar_or_na(mod$newton_decrement) else NA_real_
+		cls$diagnostics$decrement_plateau = if (is.list(mod)) .edi_scalar_or_na(mod$decrement_plateau, as.logical) else NA
+	}
 	cls
 }
 
@@ -232,7 +238,11 @@ InferenceSolverDiagnostics = R6::R6Class("InferenceSolverDiagnostics",
 		#'   \code{hit_iteration_cap}, \code{iterations}, \code{gradient_norm},
 		#'   \code{information_min_eigenvalue}, \code{information_condition_number},
 		#'   \code{coefficient_abs_max}, \code{boundary_hit}, \code{boundary_type}, \code{optimizer},
-		#'   \code{optimizer_code}, \code{diagnostic_category} and \code{diagnostic_severity}
+		#'   \code{optimizer_code}, \code{newton_decrement} (the gradient in standard-error units at the
+		#'   returned estimate, which a converged fit keeps at or below the object's
+		#'   \code{get_convergence_tol()}), \code{decrement_plateau} (\code{TRUE} when the fit was accepted
+		#'   because rounding stopped progress above that tolerance, at most \code{1e-4}),
+		#'   \code{diagnostic_category} and \code{diagnostic_severity}
 		#'   (\code{"ok"}, \code{"warning"} or \code{"failure"}). A field the fit does not report is
 		#'   \code{NA}. When the fit failed, \code{diagnostic_category} says how: for example
 		#'   \code{"separation"} (the treatment coefficient diverged), \code{"near_singular_information"}

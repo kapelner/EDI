@@ -17,7 +17,8 @@ fast_coxph_regression_cpp(
   fixed_idx = NULL,
   fixed_values = NULL,
   optimization_alg = "newton_raphson",
-  warm_start_fisher_info = NULL
+  warm_start_fisher_info = NULL,
+  weights = NULL
 )
 }
 \arguments{
@@ -58,6 +59,11 @@ than estimate.}
 
 \item{warm_start_fisher_info}{Optional initial Fisher Information matrix to
 warm-start curvature information for the optimizer.}
+
+\item{weights}{Optional nonnegative case weights, one per row, used as
+\code{survival::coxph(weights = , ties = "breslow")} uses them. With
+\code{cluster}, the robust variance is the weighted sandwich. \code{NULL}
+(default) gives every row weight 1.}
 }
 \value{
 A list containing the following components:

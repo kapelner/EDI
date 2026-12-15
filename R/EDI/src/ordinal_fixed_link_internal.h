@@ -78,7 +78,8 @@ edi::ResultMap fixed_link_ordinal_internal(
     std::optional<Eigen::VectorXi> fixed_idx,
     std::optional<Eigen::VectorXd> fixed_values,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
-    bool estimate_only
+    bool estimate_only,
+    double convergence_tol = kEdiDefaultConvergenceTol
 ) {
     using Eigen::MatrixXd;
     using Eigen::VectorXd;
@@ -121,7 +122,9 @@ edi::ResultMap fixed_link_ordinal_internal(
         info_start_ptr = &info_start;
     }
 
-    LikelihoodFitResult fit = optimize_fixed_likelihood(model, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_start_ptr);
+    // DECISION-v1.1.0-TODO-325: converged iff the gradient in SE units is <= convergence_tol.
+    LikelihoodFitResult fit = optimize_fixed_likelihood(model, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_start_ptr,
+                                                        convergence_tol);
     params = fit.params;
     if (fit.converged && ordinal_covariates_badly_scaled(X) &&
         !ordinal_newton_decrement_ok(model, fit.params, fixed_spec, tol)) fit.converged = false;
@@ -136,6 +139,8 @@ edi::ResultMap fixed_link_ordinal_internal(
             .set("num_iter", fit.niter)
             .set("hit_iteration_cap", fit.hit_iteration_cap)
             .set("gradient_norm", fit.gradient_norm)
+            .set("newton_decrement", fit.newton_decrement)
+            .set("decrement_plateau", fit.decrement_plateau)
             .set("min_eigenvalue_information", fit.min_eigenvalue_information);
     }
 
@@ -172,6 +177,8 @@ edi::ResultMap fixed_link_ordinal_internal(
         .set("num_iter", fit.niter)
         .set("hit_iteration_cap", fit.hit_iteration_cap)
         .set("gradient_norm", fit.gradient_norm)
+        .set("newton_decrement", fit.newton_decrement)
+        .set("decrement_plateau", fit.decrement_plateau)
         .set("min_eigenvalue_information", fit.min_eigenvalue_information)
         .set("ssq_b_j", ssq_b_2)
         .set("observed_information", H_full)

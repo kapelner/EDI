@@ -128,7 +128,8 @@ edi::ResultMap fast_weibull_regression_left_interval_censoring_internal(
     std::optional<Eigen::VectorXi> fixed_idx,
     std::optional<Eigen::VectorXd> fixed_values,
     std::string optimization_alg,
-    std::optional<Eigen::MatrixXd> warm_start_fisher_info
+    std::optional<Eigen::MatrixXd> warm_start_fisher_info,
+    double convergence_tol = 1e-6  // DECISION-v1.1.0-TODO-325
 );
 
 void bind_survival(py::module_& m) {

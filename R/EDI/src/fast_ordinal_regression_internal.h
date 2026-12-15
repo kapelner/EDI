@@ -20,6 +20,8 @@ edi::ResultMap fast_ordinal_regression_internal(
     std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
     std::string optimization_alg = "lbfgs",
     std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
-    bool estimate_only = false);
+    bool estimate_only = false,
+    // DECISION-v1.1.0-TODO-325: the optimizer's stopping tolerance in standard-error units.
+    double convergence_tol = 1e-6);
 
 #endif

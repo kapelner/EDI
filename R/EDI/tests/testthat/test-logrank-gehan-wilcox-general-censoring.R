@@ -7,6 +7,9 @@ library(EDI)
 # tests (no covariate adjustment), which is exactly what ictest() supports --
 # confirmed against ictest()'s formula/default method signatures before
 # writing this dispatch (same check TODO-6 did for icenReg).
+# The comparisons against interval::ictest() itself live in
+# package_tests/testthat_bulk/test-interval-censored-logrank-gehan-rmst-match-interval-package.R
+# (interval is not in Suggests, so CRAN tests may not call it).
 
 make_right_censored_design = function(seed, n = 150L){
 	set.seed(seed)
@@ -60,46 +63,7 @@ test_that("InferenceSurvivalGehanWilcox is unaffected by the general-censoring d
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })
 
-test_that("InferenceSurvivalLogRank matches direct interval::ictest() under interval censoring", {
-	skip_if_not_installed("interval")
-	setup = make_interval_censored_design(seed = 3003L)
-	inf = InferenceSurvivalLogRank$new(setup$des, verbose = FALSE)
-	priv = inf$.__enclos_env__$private
-	expect_true(isTRUE(priv$has_general_censoring))
-
-	est = inf$compute_estimate()
-	pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "log_rank")))
-	ci = inf$compute_ci(procedure = edi_wald())
-
-	fit_direct = interval::ictest(setup$y_L, setup$y_R, setup$w, scores = "logrank1")
-	# ictest()'s estimate is "arm in row 1 minus the other"; EDI reports
-	# treatment minus control (v1.0.6-TODO-71)
-	expect_equal(est, mean(fit_direct$scores[setup$w == 1]) - mean(fit_direct$scores[setup$w == 0]))
-	expect_equal(pv, as.numeric(fit_direct$p.value))
-	expect_true(all(is.finite(ci)))
-})
-
-test_that("InferenceSurvivalGehanWilcox matches direct interval::ictest() under interval censoring", {
-	skip_if_not_installed("interval")
-	setup = make_interval_censored_design(seed = 3004L)
-	inf = InferenceSurvivalGehanWilcox$new(setup$des, verbose = FALSE)
-	priv = inf$.__enclos_env__$private
-	expect_true(isTRUE(priv$has_general_censoring))
-
-	est = inf$compute_estimate()
-	pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "native")))
-	ci = inf$compute_ci(procedure = edi_asymp(test = "native"))
-
-	fit_direct = interval::ictest(setup$y_L, setup$y_R, setup$w, scores = "wmw")
-	# ictest()'s estimate is "arm in row 1 minus the other"; EDI reports
-	# treatment minus control (v1.0.6-TODO-75)
-	expect_equal(est, mean(fit_direct$scores[setup$w == 1]) - mean(fit_direct$scores[setup$w == 0]))
-	expect_equal(pv, as.numeric(fit_direct$p.value))
-	expect_true(all(is.finite(ci)))
-})
-
 test_that("guards fire under general censoring for LogRank and GehanWilcox", {
-	skip_if_not_installed("interval")
 	setup = make_interval_censored_design(seed = 3005L, n = 100L)
 	inf_lr = InferenceSurvivalLogRank$new(setup$des, verbose = FALSE)
 	inf_gw = InferenceSurvivalGehanWilcox$new(setup$des, verbose = FALSE)
@@ -111,10 +75,9 @@ test_that("guards fire under general censoring for LogRank and GehanWilcox", {
 })
 
 test_that("InferenceSurvivalKMDiff now accepts interval-censored data (TODO-7 predates, TODO-8 supersedes)", {
-	skip_if_not_installed("interval")
 	# At the time TODO-7 landed, InferenceSurvivalKMDiff had no interval-censoring
 	# support at all and this test correctly expected construction to error. TODO-8
-	# later gave it a real interval::icfit()-based dispatch (supports_interval_or_
+	# later gave it a real Turnbull (icfit()-style) dispatch (supports_interval_or_
 	# left_censored_data() = TRUE) -- construction now succeeds by design; full
 	# coverage of that dispatch lives in test-km-rmst-general-censoring.R.
 	setup = make_interval_censored_design(seed = 3006L, n = 80L)

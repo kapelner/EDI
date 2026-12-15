@@ -107,7 +107,8 @@ test_that("invalid tau errors", {
 })
 
 test_that("Turnbull path integrates exactly to tau", {
-	skip_if_not_installed("interval")
+	# The comparison against interval::icfit()'s NPMLE is in package_tests/testthat_bulk/
+	# test-interval-censored-logrank-gehan-rmst-match-interval-package.R (interval is not in Suggests).
 	set.seed(7)
 	n = 200L
 	des = DesignFixedBernoulli$new(n = n, response_type = "survival", verbose = FALSE)
@@ -118,14 +119,9 @@ test_that("Turnbull path integrates exactly to tau", {
 	y_L = floor(tt / 0.5) * 0.5
 	y_R = y_L + 0.5
 	des$add_all_subject_responses(y_Ls = y_L, y_Rs = y_R)
-	inf = InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 3)
-	est = inf$compute_estimate()
-	ref_arm = function(idx){
-		fit = interval::icfit(y_L[idx], y_R[idx])
-		o = order(fit$intmap[1, ]); L = fit$intmap[1, o]; s = 1 - cumsum(fit$pf[o])
-		t_ = c(0, L); s_ = c(1, s); k = t_ < 3
-		sum(s_[k] * (c(t_[k][-1L], 3) - t_[k]))
-	}
-	expect_equal(est, ref_arm(w == 1) - ref_arm(w == 0), tolerance = 1e-10)
+	est = InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 3)$compute_estimate()
+	expect_true(is.finite(est))
+	# a horizon before every interval's upper end leaves only the always-at-risk area
+	expect_equal(InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 0.25)$compute_estimate(), 0)
 	expect_error(InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 1e6), "exceeds")
 })

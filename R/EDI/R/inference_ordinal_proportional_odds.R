@@ -323,6 +323,25 @@ ordinal_caller_optimization_alg = function(env){
 	NULL
 }
 
+# DECISION-v1.1.0-TODO-325: the calling object's convergence_tol (its set_convergence_tol() value, else the
+# package-wide policy), found the way ordinal_caller_optimization_alg() finds the optimizer; NULL (the kernels'
+# default, 1e-6) when no inference object is on the call stack.
+ordinal_caller_convergence_tol = function(env){
+	top = topenv(env)
+	e = env
+	while (!identical(e, top) && !identical(e, emptyenv())) {
+		if (exists("private", envir = e, inherits = FALSE)) {
+			p = get("private", envir = e, inherits = FALSE)
+			if (is.environment(p) && exists("convergence_tol", envir = p, inherits = FALSE)) {
+				return(get("convergence_tol", envir = p, inherits = FALSE) %||% edi_convergence_tol_policy())
+			}
+			return(NULL)
+		}
+		e = parent.env(e)
+	}
+	NULL
+}
+
 # v1.0.7-TODO-148 / DECISION-v1.0.7-TODO-148a (e): at the kernels' default relative tolerance (1e-6) L-BFGS
 # stopped 1e-5 to 1e-3 short of the MLE (cauchit worst, against ordinal::clm). Ordinal L-BFGS fits now run at
 # tol = 1e-14 with up to 5000 iterations (unless the caller sets tol / maxit): on 80 well-scaled fits that ended
@@ -355,8 +374,13 @@ ordinal_fit_run = function(fit_fun, args, warm_arg){
 # covariates and returns its result in the original parameterization.
 ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_start_fisher_info = NULL,
 		fixed_idx = NULL, fixed_values = NULL, force = FALSE, linpred_sign = -1,
-		warm_arg = "warm_start_params", optimization_alg = ordinal_caller_optimization_alg(parent.frame()), ...){
+		warm_arg = "warm_start_params", optimization_alg = ordinal_caller_optimization_alg(parent.frame()),
+		convergence_tol = ordinal_caller_convergence_tol(parent.frame()), ...){
 	p = ncol(X)
+	# DECISION-v1.1.0-TODO-325: passed only when it differs from the kernels' default (see edi_call_kernel_ct()) and
+	# the kernel takes it.
+	ct_arg = if (is.null(convergence_tol) || identical(as.numeric(convergence_tol), 1e-6) ||
+		!("convergence_tol" %in% names(formals(fit_fun)))) list() else list(convergence_tol = convergence_tol)
 	plan = ordinal_center_scale_plan(X, force = force)
 	if (!is.null(plan)) plan$sgn = linpred_sign
 	# a fixed non-treatment parameter would need its own value mapped; only the
@@ -366,8 +390,8 @@ ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_star
 		if (any(fixed_idx != n_alpha_guess + 1L)) plan = NULL
 	}
 	if (is.null(plan)) {
-		args = list(X, y, warm_start_fisher_info = warm_start_fisher_info,
-			fixed_idx = fixed_idx, fixed_values = fixed_values, ...)
+		args = c(list(X, y, warm_start_fisher_info = warm_start_fisher_info,
+			fixed_idx = fixed_idx, fixed_values = fixed_values, ...), ct_arg)
 		args[warm_arg] = list(warm_start_params)
 		if (!is.null(optimization_alg)) args$optimization_alg = optimization_alg
 		return(ordinal_fit_run(fit_fun, args, warm_arg))
@@ -384,8 +408,8 @@ ordinal_fit_scaled = function(fit_fun, X, y, warm_start_params = NULL, warm_star
 			wf = crossprod(Mi, warm_start_fisher_info %*% Mi)
 		}
 	}
-	args = list(X_s, y, warm_start_fisher_info = wf,
-		fixed_idx = fixed_idx, fixed_values = fixed_values, ...)
+	args = c(list(X_s, y, warm_start_fisher_info = wf,
+		fixed_idx = fixed_idx, fixed_values = fixed_values, ...), ct_arg)
 	args[warm_arg] = list(ws)
 	if (!is.null(optimization_alg)) args$optimization_alg = optimization_alg
 	res = ordinal_fit_run(fit_fun, args, warm_arg)

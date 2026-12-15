@@ -336,7 +336,8 @@ LikelihoodFitResult fit_weibull_aft_with_column_scaling(
     int maxit,
     double tol,
     const std::string& optimization_alg,
-    const std::optional<Eigen::MatrixXd>& warm_start_fisher_info) {
+    const std::optional<Eigen::MatrixXd>& warm_start_fisher_info,
+    double convergence_tol = kEdiDefaultConvergenceTol) {
     const int p = (int)X.cols();
     Eigen::VectorXd params;
     if (warm_start_params.has_value()) {
@@ -354,7 +355,9 @@ LikelihoodFitResult fit_weibull_aft_with_column_scaling(
             info = *warm_start_fisher_info;
             info_ptr = &info;
         }
-        return optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_ptr);
+        // DECISION-v1.1.0-TODO-325: converged iff the gradient in SE units is <= convergence_tol.
+        return optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_ptr,
+                                         convergence_tol);
     }
 
     // Standardized scale. Fixed parameters map to themselves (see
@@ -369,7 +372,8 @@ LikelihoodFitResult fit_weibull_aft_with_column_scaling(
         info_ptr = &info;
     }
     auto fun_s = make_fun_s(sc.Xs);
-    LikelihoodFitResult fit = optimize_fixed_likelihood(fun_s, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_ptr);
+    LikelihoodFitResult fit = optimize_fixed_likelihood(fun_s, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_ptr,
+                                                        convergence_tol);
     if (fit.params.size() != p + 1) return fit;
 
     // Newton polish on the standardized scale. L-BFGS stops on its relative
@@ -701,6 +705,8 @@ static edi::ResultMap weibull_aft_fit_result(WeibullLikelihood& fun, const Likel
             .set("num_iter", fit.niter)
             .set("hit_iteration_cap", fit.hit_iteration_cap)
             .set("gradient_norm", fit.gradient_norm)
+            .set("newton_decrement", fit.newton_decrement)
+            .set("decrement_plateau", fit.decrement_plateau)
             .set("min_eigenvalue_information", fit.min_eigenvalue_information);
     }
 
@@ -722,6 +728,8 @@ static edi::ResultMap weibull_aft_fit_result(WeibullLikelihood& fun, const Likel
         .set("num_iter", fit.niter)
         .set("hit_iteration_cap", fit.hit_iteration_cap)
         .set("gradient_norm", fit.gradient_norm)
+        .set("newton_decrement", fit.newton_decrement)
+        .set("decrement_plateau", fit.decrement_plateau)
         .set("min_eigenvalue_information", fit.min_eigenvalue_information)
         .set("score", score)
         .set("observed_information", hess)
@@ -752,7 +760,8 @@ edi::ResultMap fast_weibull_regression_internal(
     std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
     std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
     std::string optimization_alg = "lbfgs",
-    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt
+    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
+    double convergence_tol = kEdiDefaultConvergenceTol
 ) {
     int p = (int)X.cols();
     require_square_matrix(warm_start_fisher_info, p + 1, "warm_start_fisher_info");
@@ -771,7 +780,7 @@ edi::ResultMap fast_weibull_regression_internal(
             WeibullStart start = smart_cold_start ? weibull_aft_start_or_legacy(Xfit, y, dead, legacy_start, fixed_spec) : legacy_start;
             return weibull_start_to_params(start);
         },
-        X, fixed_spec, warm_start_params, maxit, tol, optimization_alg, warm_start_fisher_info);
+        X, fixed_spec, warm_start_params, maxit, tol, optimization_alg, warm_start_fisher_info, convergence_tol);
 
     return weibull_aft_fit_result(fun, fit, fixed_spec, p, estimate_only);
 }
@@ -894,6 +903,7 @@ Eigen::MatrixXd get_weibull_regression_hessian_cpp(SEXP X,
 //' @param smart_cold_start Logical. If TRUE, use an initial OLS-based guess.
 //' @param estimate_only Logical. If TRUE, do not compute variance-covariance.
 //' @param maxit Maximum number of iterations.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param tol Convergence tolerance.
 //' @param fixed_idx Optional indices of fixed parameters.
 //' @param fixed_values Optional values for fixed parameters.
@@ -924,7 +934,8 @@ List fast_weibull_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
                                  std::string optimization_alg = "lbfgs",
                                  Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
                                  Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
-                                 Rcpp::Nullable<Rcpp::IntegerVector> cluster = R_NilValue) {
+                                 Rcpp::Nullable<Rcpp::IntegerVector> cluster = R_NilValue,
+                                 double convergence_tol = 1e-6) {
     NumericVector y_r(y);
     NumericVector dead_r(dead);
     Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
@@ -969,7 +980,8 @@ List fast_weibull_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
                 WeibullStart start = smart_cold_start ? weibull_aft_start_or_legacy(Xfit, y_vec, dead_vec, legacy_start, fixed_spec) : legacy_start;
                 return weibull_start_to_params(start);
             },
-            X, fixed_spec, nullable_to_optional<Eigen::VectorXd>(warm_start_params), maxit, tol, optimization_alg, info0);
+            X, fixed_spec, nullable_to_optional<Eigen::VectorXd>(warm_start_params), maxit, tol, optimization_alg, info0,
+            convergence_tol);
         edi_weibull_newton_polish(fun, fit, fixed_spec, tol);
         edi::ResultMap res = weibull_aft_fit_result(fun, fit, fixed_spec, p, estimate_only);
         if (!estimate_only && !cl.empty()) {
@@ -998,7 +1010,8 @@ List fast_weibull_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
-        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info)));
+        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
+        convergence_tol));
 }
 
 // Fast location-scale AFT regression, R entry point of
@@ -1045,7 +1058,8 @@ edi::ResultMap fast_weibull_regression_left_interval_censoring_internal(
     std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
     std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
     std::string optimization_alg = "lbfgs",
-    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt
+    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
+    double convergence_tol = kEdiDefaultConvergenceTol
 ) {
     int p = (int)X.cols();
     require_square_matrix(warm_start_fisher_info, p + 1, "warm_start_fisher_info");
@@ -1067,7 +1081,7 @@ edi::ResultMap fast_weibull_regression_left_interval_censoring_internal(
             WeibullStart start = smart_cold_start ? weibull_aft_start_or_legacy(Xfit, y_eff, dead_eff, legacy_start, fixed_spec) : legacy_start;
             return weibull_start_to_params(start);
         },
-        X, fixed_spec, warm_start_params, maxit, tol, optimization_alg, warm_start_fisher_info);
+        X, fixed_spec, warm_start_params, maxit, tol, optimization_alg, warm_start_fisher_info, convergence_tol);
 
     return weibull_aft_fit_result(fun, fit, fixed_spec, p, estimate_only);
 }
@@ -1155,6 +1169,7 @@ Eigen::MatrixXd get_weibull_regression_general_hessian_cpp(const Eigen::Map<Eige
 //' @param smart_cold_start Logical. If TRUE, use an initial OLS-based guess.
 //' @param estimate_only Logical. If TRUE, do not compute variance-covariance.
 //' @param maxit Maximum number of iterations.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param tol Convergence tolerance.
 //' @param fixed_idx Optional indices of fixed parameters.
 //' @param fixed_values Optional values for fixed parameters.
@@ -1184,7 +1199,8 @@ List fast_weibull_regression_general_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
                                          Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
                                          Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
                                          std::string optimization_alg = "lbfgs",
-                                         Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+                                         Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+                                         double convergence_tol = 1e-6) {
     NumericVector y_r(y);
     NumericVector y_L_r(y_L);
     NumericVector y_R_r(y_R);
@@ -1199,7 +1215,8 @@ List fast_weibull_regression_general_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
-        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info)));
+        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
+        convergence_tol));
 }
 
 // [[Rcpp::export]]

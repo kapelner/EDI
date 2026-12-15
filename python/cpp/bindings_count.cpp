@@ -39,7 +39,8 @@ ModelResult fast_neg_bin_internal(
     std::string optimization_alg,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
     bool estimate_only,
-    const Eigen::VectorXd* weights
+    const Eigen::VectorXd* weights,
+    double convergence_tol = 1e-6  // DECISION-v1.1.0-TODO-325
 );
 
 LikelihoodFitResult fast_zinb_internal(

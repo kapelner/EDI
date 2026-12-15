@@ -314,6 +314,27 @@
 
 ## Changes that alter results
 
+* The ordinal KK mixed models (`InferenceOrdinalKKCLMM`, `InferenceOrdinalKKCLMMProbit`,
+  `InferenceOrdinalKKCLMMCauchit`, `InferenceOrdinalKKCLMMCloglog` and
+  `InferenceOrdinalKKGLMM`) now fit the fixed-effects cumulative-link model
+  (pair variance sigma_b = 0) when the KK design formed no matched pair. That
+  happens with a KK design that has no covariates (`design_formula = ~ 1`) or
+  none that matched: every subject is in the reservoir, so every pair random
+  intercept belongs to one subject and sigma_b is not identified (under the
+  probit link not at all, under the other links only through the link's
+  shape). The fit used to drift to an arbitrary sigma_b, which rescales the
+  treatment estimate: on one dataset (KK21stepwise, true effect 0.5) three
+  replicates gave `NA`, 9.86 and 18.4, and the Bayesian-bootstrap interval sat
+  0.6 to 0.9 away from the estimate. Now every procedure (the estimate, Wald,
+  the score, likelihood-ratio and gradient tests and intervals of
+  `InferenceOrdinalKKGLMM`, whose null fits drop sigma_b too, the parametric
+  bootstrap, the randomization tests, the Bayesian bootstrap and the
+  jackknife) uses the sigma_b = 0 fit, which equals `ordinal::clm()` with the
+  same link. The estimate is then the marginal fixed-effects estimate, with no
+  within-pair correlation used, and sigma_b is not estimated. A warning of
+  class `edi_kk_no_matched_pairs_warning` says so, once per object. Designs
+  with pairs are unchanged.
+
 * The hurdle-Poisson random-intercept fits (`InferenceCountKKHurdlePoissonIVWC`,
   `InferenceCountKKHurdlePoissonOneLik`, `fast_hurdle_poisson_glmm_cpp()`,
   `fast_kk_combined_hurdle_poisson_cpp()` and the `get_hurdle_poisson_glmm_*`

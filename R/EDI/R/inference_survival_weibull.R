@@ -96,12 +96,15 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   class). \code{NULL} (the default) uses the optimization dispatch policy
 		#'   (\code{\link{get_optimization_dispatch_policy}}), which gives \code{"lbfgs"}.
 		#'   Can be changed later with \code{$set_optimization_alg()}.
+		#' @param convergence_tol Stopping tolerance of the likelihood optimizer, in standard-error units (see
+		#'   \code{set_convergence_tol()}); \code{NULL} (default) follows the package-wide value (\code{1e-6}).
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, convergence_tol = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
+			self$set_convergence_tol(convergence_tol)
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 		},
 		#' @description Fits the Weibull AFT model by maximum likelihood and returns
@@ -180,20 +183,20 @@ SurvivalWeibullLikelihoodSource = list(
 		                               fixed_idx = NULL, fixed_values = NULL, estimate_only = FALSE,
 		                               smart_cold_start = TRUE, optimization_alg = "lbfgs") {
 			if (isTRUE(private$has_general_censoring)) {
-				fast_weibull_regression_general_cpp(
+				edi_call_kernel_ct(fast_weibull_regression_general_cpp,
 					X = X, y = y, y_L = private$y_L, y_R = private$y_R,
 					warm_start_params = warm_start_params, warm_start_fisher_info = warm_start_fisher_info,
 					fixed_idx = fixed_idx, fixed_values = fixed_values,
 					smart_cold_start = smart_cold_start, estimate_only = estimate_only,
-					optimization_alg = optimization_alg
+					optimization_alg = optimization_alg, convergence_tol = self$get_convergence_tol()
 				)
 			} else {
-				fast_weibull_regression_cpp(
+				edi_call_kernel_ct(fast_weibull_regression_cpp,
 					X = X, y = y, dead = dead,
 					warm_start_params = warm_start_params, warm_start_fisher_info = warm_start_fisher_info,
 					fixed_idx = fixed_idx, fixed_values = fixed_values,
 					smart_cold_start = smart_cold_start, estimate_only = estimate_only,
-					optimization_alg = optimization_alg
+					optimization_alg = optimization_alg, convergence_tol = self$get_convergence_tol()
 				)
 			}
 		},
@@ -279,10 +282,11 @@ SurvivalWeibullLikelihoodSource = list(
 			# through the fast exact/right-censored-only kernel directly --
 			# no y_exact/y_L/y_R conversion needed (TODO-28).
 			full_res = tryCatch(
-				fast_weibull_regression_cpp(
+				edi_call_kernel_ct(fast_weibull_regression_cpp,
 					y = y_sim, dead = dead_sim, X = X_fit,
 					smart_cold_start = private$smart_cold_start_default,
-					estimate_only = FALSE, optimization_alg = private$optimization_alg
+					estimate_only = FALSE, optimization_alg = private$optimization_alg,
+					convergence_tol = self$get_convergence_tol()
 				),
 				error = function(e) NULL
 			)
@@ -298,12 +302,13 @@ SurvivalWeibullLikelihoodSource = list(
 				full_fit = full_fit_boot,
 				fit_null = function(d, start = NULL){
 					res = tryCatch(
-						fast_weibull_regression_cpp(
+						edi_call_kernel_ct(fast_weibull_regression_cpp,
 							y = y_sim, dead = dead_sim, X = X_fit,
 							warm_start_params = start %||% as.numeric(full_res$params),
 							fixed_idx = j, fixed_values = d,
 							smart_cold_start = TRUE,
-							estimate_only = FALSE, optimization_alg = private$optimization_alg
+							estimate_only = FALSE, optimization_alg = private$optimization_alg,
+							convergence_tol = self$get_convergence_tol()
 						),
 						error = function(e) NULL
 					)
@@ -796,9 +801,11 @@ weibull_rand_score_residuals = function(private, detail = FALSE) {
 	dead = as.numeric(private$dead)
 	if (NROW(X) != length(y)) return(NULL)
 	fit = tryCatch(suppressWarnings(if (general) {
-		fast_weibull_regression_general_cpp(X, y, as.numeric(private$y_L), as.numeric(private$y_R), estimate_only = TRUE)
+		edi_call_kernel_ct(fast_weibull_regression_general_cpp, X, y, as.numeric(private$y_L), as.numeric(private$y_R), estimate_only = TRUE,
+			convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy())
 	} else {
-		fast_weibull_regression_cpp(X, y, dead, estimate_only = TRUE)
+		edi_call_kernel_ct(fast_weibull_regression_cpp, X, y, dead, estimate_only = TRUE,
+			convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy())
 	}), error = function(e) NULL)
 	start = as.numeric(fit$params %||% c(fit$b, fit$log_sigma))
 	if (!isTRUE(fit$converged) || length(start) != ncol(X) + 1L || !all(is.finite(start))) start = NULL

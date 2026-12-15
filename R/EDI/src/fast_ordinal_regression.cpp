@@ -159,7 +159,8 @@ edi::ResultMap fast_ordinal_regression_internal(
     std::optional<Eigen::VectorXd> fixed_values,
     std::string optimization_alg,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info,
-    bool estimate_only
+    bool estimate_only,
+    double convergence_tol
 ) {
     if (weights.has_value() && weights->size() != X.rows())
         throw std::invalid_argument("weights must have length equal to nrow(X)");
@@ -209,7 +210,9 @@ edi::ResultMap fast_ordinal_regression_internal(
         h_ptr = &H_start;
     }
 
-    LikelihoodFitResult fit = optimize_fixed_likelihood(model, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, h_ptr);
+    // DECISION-v1.1.0-TODO-325: converged iff the gradient in SE units is <= convergence_tol.
+    LikelihoodFitResult fit = optimize_fixed_likelihood(model, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, h_ptr,
+                                                        convergence_tol);
     params = fit.params;
     if (fit.converged && ordinal_covariates_badly_scaled(X) &&
         !ordinal_newton_decrement_ok(model, fit.params, fixed_spec, tol)) fit.converged = false;
@@ -224,6 +227,8 @@ edi::ResultMap fast_ordinal_regression_internal(
             .set("num_iter", fit.niter)
             .set("hit_iteration_cap", fit.hit_iteration_cap)
             .set("gradient_norm", fit.gradient_norm)
+            .set("newton_decrement", fit.newton_decrement)
+            .set("decrement_plateau", fit.decrement_plateau)
             .set("min_eigenvalue_information", fit.min_eigenvalue_information);
     }
 
@@ -239,6 +244,8 @@ edi::ResultMap fast_ordinal_regression_internal(
         .set("num_iter", fit.niter)
         .set("hit_iteration_cap", fit.hit_iteration_cap)
         .set("gradient_norm", fit.gradient_norm)
+        .set("newton_decrement", fit.newton_decrement)
+        .set("decrement_plateau", fit.decrement_plateau)
         .set("min_eigenvalue_information", fit.min_eigenvalue_information)
         .set("observed_information", H)
         .set("information", H)
@@ -311,6 +318,7 @@ edi::ResultMap fast_ordinal_regression_internal(
 //' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 //' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 //' @param estimate_only If \code{TRUE}, skip the post-fit Hessian/variance computation and
 //'   return only point estimates (faster). If \code{FALSE} (the default), also compute and
@@ -339,7 +347,8 @@ List fast_ordinal_regression_cpp(const Rcpp::NumericMatrix& X, const Rcpp::Numer
                                   Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
                                   std::string optimization_alg = "lbfgs",
                                   Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-                                  bool estimate_only = false) {
+                                  bool estimate_only = false,
+                                  double convergence_tol = 1e-6) {
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
 
@@ -351,7 +360,7 @@ List fast_ordinal_regression_cpp(const Rcpp::NumericMatrix& X, const Rcpp::Numer
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only);
+        estimate_only, convergence_tol);
     return edi::to_rcpp_list(res);
 }
 
@@ -380,6 +389,7 @@ List fast_ordinal_regression_cpp(const Rcpp::NumericMatrix& X, const Rcpp::Numer
 //' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 //' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 //'
 //' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -400,7 +410,8 @@ List fast_ordinal_regression_weighted_cpp(const Rcpp::NumericMatrix& X, const Rc
                                           Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
                                           Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
                                           std::string optimization_alg = "lbfgs",
-                                          Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+                                          Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+                                          double convergence_tol = 1e-6) {
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_weights(weights.begin(), weights.size());
@@ -417,7 +428,7 @@ List fast_ordinal_regression_weighted_cpp(const Rcpp::NumericMatrix& X, const Rc
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        false);
+        false, convergence_tol);
     return edi::to_rcpp_list(res);
 }
 
@@ -444,6 +455,7 @@ List fast_ordinal_regression_weighted_cpp(const Rcpp::NumericMatrix& X, const Rc
 //' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 //' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 //'
 //' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -466,7 +478,8 @@ List fast_ordinal_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rc
                                            Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
                                            Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
                                            std::string optimization_alg = "lbfgs",
-                                           Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+                                           Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
+                                           double convergence_tol = 1e-6) {
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
 
@@ -478,7 +491,7 @@ List fast_ordinal_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rc
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        false);
+        false, convergence_tol);
     return edi::to_rcpp_list(res);
 }
 

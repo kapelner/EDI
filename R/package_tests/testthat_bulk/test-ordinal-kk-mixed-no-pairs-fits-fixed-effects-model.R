@@ -55,11 +55,10 @@ test_that("with no matched pair the estimate and SE are the fixed-effects cumula
 test_that("with no matched pair every procedure runs on the sigma_b = 0 fit", {
   skip_on_cran()
   des <- kk_ordinal_no_pairs_fixture()
+  # (the nonparametric bootstrap and the jackknife are not offered on a KK21stepwise design)
   procs <- list(
     edi_wald(),
     edi_bootstrap(weights = "bayesian", B = 19, seed = 1),
-    edi_bootstrap(B = 19, seed = 1),
-    edi_jackknife(),
     edi_randomization(r = 19, seed = 1),
     edi_randomization(r = 19, statistic = "score", seed = 1)
   )
