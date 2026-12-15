@@ -2,22 +2,22 @@
  "rpy-parity-d39157c10": {
   "first_seen": "2026-12-14T06:58:01+00:00",
   "key": "behaviour_mismatch",
-  "last_seen": "2026-12-15T07:26:59+00:00",
-  "text": "`python/cpp/bindings_binary.cpp::<name>` (behaviour_mismatch): Python docstring (both the plain and with_var variants): \"warm_start_weights : Optional initial working weights for the first iteration.\" In the kernel, has_warm_start_weights = weighted && warm_start_weights.has_value() (fast_log_binomial_regression.cpp:670), so the unweighted fit (weights=None, and the _with_var variants, which call the unweighted impl) only length-checks warm_start_weights and ignores it. The R Rd for fast_log_binomial_regression_cpp says \"Ignored by this unweighted fit (accepted for symmetry with the...\". Suggested: Change both docstring parameter lines to say warm_start_weights is used only when weights is supplied (weighted fit) and is ignored otherwise, including by the *_with_var functions. The line is duplicated at lines 102 and 135, so the edit can't be applied automatically.",
+  "last_seen": "2026-12-15T13:01:24+00:00",
+  "text": "`python/cpp/bindings_binary.cpp::<name>` (behaviour_mismatch): Python docstring (bindings_binary.cpp:101-102 and 134-135) says \"warm_start_weights : ndarray, optional / Optional initial working weights for the first iteration.\" for all four bindings. The kernel uses it only in the weighted fit: `const bool has_warm_start_weights = weighted && warm_start_weights.has_value();` (fast_log_binomial_regression.cpp:670). The unweighted fit, which is the binding with weights=None, only length-checks it. fit_constrained_binomial_with_var_cpp_impl (line 920) calls the unweighted impl, so in both *_with_var bindings it is always ignored. The R roxygen for the unweighted exports says \"warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the ...\" (lines 1447, 1522, 1677, 1757), and only the *_weighted exports say \"Optional initial working weights for the first IRLS iteration\" (lines 1585, 1823). Suggested: Reword the warm_start_weights entry. In the fast_log_binomial_regression and fast_identity_binomial_regression docstring (bindings_binary.cpp:101-102), say the weights are used only when `weights` is given and are ignored for an unweighted fit. In the *_with_var docstring (lines 134-135), say the argument is accepted for symmetry and ignored. The two literal lines are identical, so a single-occurrence docstring fix cannot be applied automatically. Edit each block by hand.",
   "unit": "python/cpp/bindings_binary.cpp::<name>"
  },
- "rpy-parity-da39ede15": {
-  "first_seen": "2026-12-14T06:58:01+00:00",
+ "rpy-parity-d4ebe3683": {
+  "first_seen": "2026-12-15T13:01:24+00:00",
   "key": "argument_mismatch",
-  "last_seen": "2026-12-15T07:26:59+00:00",
-  "text": "`python/cpp/bindings_survival.cpp::fast_stratified_coxph_regression` (argument_mismatch): The R export fast_stratified_coxph_regression_cpp takes a trailing `Nullable<NumericVector> weights = R_NilValue` (fast_coxph_regression.cpp, signature in the batch). The Python binding and fast_stratified_coxph_regression_internal (bindings_survival.cpp:49-63) have no weights argument, so a weighted stratified Cox fit that R can run cannot be reproduced from Python. The docstring does not say weights are unsupported. Suggested: Expose an optional weights argument in the binding (and its internal declaration), or note in the docstring that case weights are R-only.",
-  "unit": "python/cpp/bindings_survival.cpp::fast_stratified_coxph_regression"
+  "last_seen": "2026-12-15T13:01:24+00:00",
+  "text": "`python/cpp/bindings_count.cpp::fast_zinb` (argument_mismatch): R's fast_zinb_cpp takes `Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue`. Its roxygen says: \"Optional nonnegative case weights, one per observation ... integer weights equal row replication\". The Python `fast_zinb` binding has no weights argument. Its py::arg list ends at `warm_start_fisher_info`, and it calls `fast_zinb_internal`, which has no weights parameter. The kernel `fit_zinb` accepts a `weights_ptr` that only the R path passes. A Python user cannot reproduce a weighted R ZINB fit. The Python docstring does not say weights are unsupported. Suggested: Add an optional `weights` argument to `fast_zinb_internal` and the Python binding, as `fast_gaussian_lmm` and `fast_poisson_glmm` already do. Alternatively, state in the docstring that case weights are R-only.",
+  "unit": "python/cpp/bindings_count.cpp::fast_zinb"
  },
- "rpy-parity-ddc02a0dc": {
-  "first_seen": "2026-12-14T23:18:32+00:00",
-  "key": "return_mismatch",
-  "last_seen": "2026-12-15T07:26:59+00:00",
-  "text": "`python/cpp/bindings_ordinal.cpp::fast_adjacent_category_logit` (return_mismatch): The R export fast_adjacent_category_logit_cpp returns .set(\"min_eigenvalue_information\", fit.min_eigenvalue_information) (fast_adjacent_category_logit.cpp:506). The Python binding's dict (bindings_ordinal.cpp:213-220) returns b, alpha, params, neg_loglik, num_iter, hit_iteration_cap, converged and gradient_norm, and drops min_eigenvalue_information. The R export also accepts a weights argument (line 404) that the Python binding does not expose; it passes std::nullopt (line 210). Only the C++ declaration comment mentions this (\"not yet exposed here\"); the docstring does not. Suggested: Add out[\"min_eigenvalue_information\"] = fit.min_eigenvalue_information to the Python dict, and either expose weights or say in the docstring that row weights are R-only.",
-  "unit": "python/cpp/bindings_ordinal.cpp::fast_adjacent_category_logit"
+ "rpy-parity-db75ebb28": {
+  "first_seen": "2026-12-15T13:01:24+00:00",
+  "key": "argument_mismatch",
+  "last_seen": "2026-12-15T13:01:24+00:00",
+  "text": "`python/cpp/bindings_glmm.cpp::fast_hurdle_poisson_glmm` (argument_mismatch): The R export fast_hurdle_poisson_glmm_cpp takes a trailing `Rcpp::Nullable<Rcpp::NumericVector> row_weights = R_NilValue`. It selects the case-weighted fit (fast_hurdle_poisson_glmm_weighted_internal), which multiplies each pair's marginal log-likelihood by the mean weight of its positive-weight rows and drops weight-0 rows, so it changes the estimates. The Python binding has no `row_weights` or `weights` argument. It always calls the unweighted entry point with a null row_weights, and the docstring does not say weighting is unavailable. Suggested: Either add an optional `row_weights` py::arg (default None) that calls fast_hurdle_poisson_glmm_weighted_internal, as R does, or state in the Python docstring that case weights are not supported and the fit is unweighted. A human should choose which. fast_hurdle_poisson_glmm_weighted_internal is static, so the first option needs it exposed.",
+  "unit": "python/cpp/bindings_glmm.cpp::fast_hurdle_poisson_glmm"
  }
 }
