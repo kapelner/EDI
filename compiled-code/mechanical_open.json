@@ -13,6 +13,13 @@
   "text": "`(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian` is newly hot: 0.76% of the EDI.so samples.",
   "unit": "(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const"
  },
+ "compiled-code-m1cbd6e15": {
+  "first_seen": "2026-12-15T06:01:04+00:00",
+  "key": "became_hot:`(anonymous namespace)::BetaRegression::hessian` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-15T06:01:04+00:00",
+  "text": "`(anonymous namespace)::BetaRegression::hessian` is newly hot: 1.6% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::BetaRegression::hessian(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&)"
+ },
  "compiled-code-m4c88021d": {
   "first_seen": "2026-12-14T08:08:31+00:00",
   "key": "became_hot:`__vector` is newly hot: #% of the EDI.so samples.",
@@ -30,8 +37,8 @@
  "compiled-code-m6c5c661c": {
   "first_seen": "2026-12-14T08:08:31+00:00",
   "key": "became_hot:`(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms` is newly hot: #% of the EDI.so samples.",
-  "last_seen": "2026-12-14T08:08:31+00:00",
-  "text": "`(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms` is newly hot: 0.84% of the EDI.so samples.",
+  "last_seen": "2026-12-15T06:01:04+00:00",
+  "text": "`(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms` is newly hot: 0.7% of the EDI.so samples.",
   "unit": "(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms(int, double, double) const"
  },
  "compiled-code-m70947604": {
@@ -69,6 +76,13 @@
   "text": "`(anonymous namespace)::fast_poisson_internal` is newly hot: 0.46% of the EDI.so samples.",
   "unit": "(anonymous namespace)::fast_poisson_internal(Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, bool, int, double, std::optional<Eigen::Matrix<int, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, -1, 0, -1, -1> >, bool)::{lambda(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&)#1}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const"
  },
+ "compiled-code-m955364e0": {
+  "first_seen": "2026-12-15T06:01:04+00:00",
+  "key": "became_hot:`(anonymous namespace)::compute_cox_ll_grad_hess<false>` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-15T06:01:04+00:00",
+  "text": "`(anonymous namespace)::compute_cox_ll_grad_hess<false>` is newly hot: 6.39% of the EDI.so samples.",
+  "unit": "double (anonymous namespace)::compute_cox_ll_grad_hess<false>((anonymous namespace)::CoxData const&, std::vector<double, std::allocator<double> > const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&, bool, (anonymous namespace)::CoxWorkspace&) [clone .isra.0]"
+ },
  "compiled-code-maa804081": {
   "first_seen": "2026-11-28T16:10:26+00:00",
   "key": "became_hot:`edi_ordinal::cdf` is newly hot: #% of the EDI.so samples.",
@@ -82,6 +96,13 @@
   "last_seen": "2026-12-14T08:08:31+00:00",
   "text": "`weighted_crossprod<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 0.61% of the EDI.so samples.",
   "unit": "Eigen::Matrix<double, -1, -1, 0, -1, -1> weighted_crossprod<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >(Eigen::MatrixBase<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > > const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&)"
+ },
+ "compiled-code-md3857b93": {
+  "first_seen": "2026-12-15T06:01:04+00:00",
+  "key": "became_hot:`fast_trigamma_vec` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-15T06:01:04+00:00",
+  "text": "`fast_trigamma_vec` is newly hot: 0.98% of the EDI.so samples.",
+  "unit": "fast_trigamma_vec(Eigen::Array<double, -1, 1, 0, -1, 1> const&)"
  },
  "compiled-code-me4d09821": {
   "first_seen": "2026-12-14T08:08:31+00:00",
