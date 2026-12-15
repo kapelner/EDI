@@ -654,7 +654,8 @@ EDI_COMPONENT_SPECS = list(
 			"compute_bootstrap_confidence_interval_generic",
 			"approximate_bootstrap_distribution_beta_hat_T_generic",
 			"is_a_incid_kk_gcomp", "is_a_kk_marginal_incid", "supports_likelihood_tests",
-			"compute_basic_match_data", "compute_treatment_estimate_during_randomization_inference",
+			# compute_basic_match_data comes from KKPassThrough (v1.1.0-TODO-333)
+			"compute_treatment_estimate_during_randomization_inference",
 			"max_abs_reasonable_coef", "default_null_value",
 			"compute_rr_bootstrap_basic_confidence_interval",
 			"compute_rr_bayesian_bootstrap_log_confidence_interval",
@@ -2777,6 +2778,7 @@ optional_package_available = function(pkg) {
 clear_inference_component_implementation_cache = function() {
 	rm(list = ls(EDI_INFERENCE_COMPONENT_IMPLEMENTATION_CACHE), envir = EDI_INFERENCE_COMPONENT_IMPLEMENTATION_CACHE)
 	rm(list = ls(EDI_INFERENCE_LAZY_DISPATCH_CACHE), envir = EDI_INFERENCE_LAZY_DISPATCH_CACHE)
+	rm(list = ls(EDI_INFERENCE_LAZY_INITIALIZE_CACHE, all.names = TRUE), envir = EDI_INFERENCE_LAZY_INITIALIZE_CACHE)
 	rm(list = ls(EDI_INFERENCE_COMPONENT_LOAD_TRACE), envir = EDI_INFERENCE_COMPONENT_LOAD_TRACE)
 	rm(list = ls(EDI_OPTIONAL_PACKAGE_AVAILABILITY_CACHE), envir = EDI_OPTIONAL_PACKAGE_AVAILABILITY_CACHE)
 	invisible(TRUE)
@@ -3233,8 +3235,58 @@ install_lazy_inference_component = function(self, private, class_name, component
 	invisible(dispatch)
 }
 
+EDI_INFERENCE_LAZY_INITIALIZE_CACHE = new.env(parent = emptyenv())
+
+# v1.1.0-TODO-333: when a lazy component provides `initialize`, the class's
+# constructor is that component's stub. Installing the whole component there
+# (every method onto the new object, plus the verb and weighted-refit wrappers)
+# cost 4-14% of `$new()` on the 40 classes built this way, and was paid even
+# for objects that are never fitted. The initialize stub now runs only the
+# component's real `initialize`, closed over the same environment
+# install_lazy_inference_component() would give it (the stub's own R6
+# enclosing environment, so `self`, `private` and `super` are unchanged), and
+# leaves the rest to the first other stub that is called. The component's
+# owned-state defaults are set first, as the full install did before
+# `initialize` ran, so an `initialize` that reads one sees the same value.
+# Returns the method to call.
+lazy_component_initialize_method = function(self, private, class_name, component_name, method_env) {
+	key = paste0(class_name, "\r", component_name)
+	entry = get0(key, envir = EDI_INFERENCE_LAZY_INITIALIZE_CACHE, inherits = FALSE)
+	if (is.null(entry)) {
+		dispatch = get_lazy_component_dispatch(component_name, class_name)
+		state = Filter(function(value) !is.function(value) && !is.null(value), dispatch$private)
+		entry = list(initialize = dispatch$public$initialize, state = state)
+		assign(key, entry, envir = EDI_INFERENCE_LAZY_INITIALIZE_CACHE)
+	}
+	if (!identical(get0("self", envir = method_env, inherits = FALSE), self)) {
+		method_env = self$.__enclos_env__
+	}
+	for (name in names(entry$state)) {
+		if (exists(name, envir = private, inherits = FALSE)) {
+			if (!is.null(get(name, envir = private, inherits = FALSE))) next
+			was_locked = bindingIsLocked(name, private)
+			if (isTRUE(was_locked)) edi_unlock_binding_cpp(name, private)
+			private[[name]] = entry$state[[name]]
+			if (isTRUE(was_locked)) lockBinding(name, private)
+		} else if (!environmentIsLocked(private)) {
+			private[[name]] = entry$state[[name]]
+		}
+	}
+	init = entry$initialize
+	environment(init) = method_env
+	init
+}
+
 lazy_component_public_stub = function(component_name, method_name) {
 	fn = function(...) NULL
+	if (identical(method_name, "initialize")) {
+		body(fn) = substitute(
+			lazy_component_initialize_method(self, private, class(self)[1L], .component_name, parent.env(environment()))(...),
+			list(.component_name = component_name)
+		)
+		attr(fn, "inference_lazy_component_stub") = component_name
+		return(fn)
+	}
 	body(fn) = substitute({
 		install_lazy_inference_component(self, private, class(self)[1L], .component_name)
 		self[[.method_name]](...)

@@ -6480,6 +6480,8 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
     fail identically with the old kernel, so no golden pins the old vcov. Remaining: the next campaign's KK GLMM Wald cells.
   - Done when: the column bug is fixed (`fast_gaussian_lmm.cpp`, NEWS under changes that alter results); a regression test in `R/package_tests/testthat_bulk/` checks the KK GLMM Wald SE against a numerical-Hessian SE on a boundary fit (for example BinaryMatch n = 50 `~.`, study seed replicate 41: correct SE 0.2825, current 0.105); and the KK GLMM Wald cells of the next campaign are back near the old values (n = 50 `~.` about 0.09, n = 200 and 1000 near 0.05).
 
+<a id="todo-243"></a>
+
 - [ ] TODO-243 (added 2026-12-16, Claude, owner request; found by the v1.0.6-TODO-240 agent): **`InferenceCountZeroInflatedNegBin`'s own fit depends on call order.**
   - Seen 2026-12-15 on the separated diamonds-type ZINB data (beta = 0, n = 148, Bernoulli, `~.`; scripts in
     `/tmp/claude-1000/zinb240/`): in replicate 7 the class fit's negative log-likelihood is 202.26 when

@@ -652,22 +652,32 @@ edi::ResultMap fast_clogit_plus_glmm_internal(
 		// that boundary on the identified block: hold the intercept and log sigma at their values, finish the
 		// remaining free coefficients (the conditional-logit block that carries the treatment effect) with Newton,
 		// and accept when that block's decrement passes and the objective did not rise.
+		// L-BFGS uses operator(), which has no wall, so log sigma can end past the cap (e.g. -8.4 at sigma -> 0, a
+		// pair-free fit equal to the plain logistic MLE); there hessian() is NaN and the block Newton cannot run. The
+		// block is therefore certified with log sigma clamped to the cap, where the objective is flat in log sigma,
+		// and the clamp is accepted only if it does not raise the objective beyond rounding.
 		if (!converged && std::isfinite(neg_ll) && has_concordant && n_par >= 3 && par.allFinite() &&
 			std::abs(par[n_par - 1]) >= max_abs_log_sigma - 1.0) {
+			Eigen::VectorXd par_c = par;
+			par_c[n_par - 1] = std::max(-max_abs_log_sigma, std::min(max_abs_log_sigma, par[n_par - 1]));
+			Eigen::VectorXd grad_c(n_par);
+			const double neg_ll_c = obj(par_c, grad_c);
+			const double tol_c = 1e-9 * std::max(1.0, std::abs(neg_ll));
 			std::vector<int> fix_list;
 			std::vector<double> fix_vals;
 			for (int k = 0; k < n_par; ++k) {
 				bool is_free = false;
 				for (int i = 0; i < fixed_spec.free_idx.size(); ++i) if (fixed_spec.free_idx[i] == k) { is_free = true; break; }
-				if (!is_free || k == 0 || k == n_par - 1) { fix_list.push_back(k); fix_vals.push_back(par[k]); }
+				// make_fixed_param_spec() takes one-based indices (as from R); a zero-based k made it throw, and the
+				// catch below then discarded the whole fit.
+				if (!is_free || k == 0 || k == n_par - 1) { fix_list.push_back(k + 1); fix_vals.push_back(par_c[k]); }
 			}
-			if ((int)fix_list.size() < n_par) {
+			if ((int)fix_list.size() < n_par && std::isfinite(neg_ll_c) && neg_ll_c <= neg_ll + tol_c) {
 				Eigen::VectorXi fidx = Eigen::Map<const Eigen::VectorXi>(fix_list.data(), (Eigen::Index)fix_list.size());
 				Eigen::VectorXd fval = Eigen::Map<const Eigen::VectorXd>(fix_vals.data(), (Eigen::Index)fix_vals.size());
 				FixedParamSpec block_spec = make_fixed_param_spec(n_par, fidx, fval);
-				LikelihoodFitResult bf = optimize_fixed_likelihood(obj, par, block_spec, maxit, eps_g, "newton_raphson", "lbfgs");
-				if (bf.converged && std::isfinite(bf.value) && bf.params.allFinite() &&
-					bf.value <= neg_ll + 1e-9 * std::max(1.0, std::abs(neg_ll))) {
+				LikelihoodFitResult bf = optimize_fixed_likelihood(obj, par_c, block_spec, maxit, eps_g, "newton_raphson", "lbfgs");
+				if (bf.converged && std::isfinite(bf.value) && bf.params.allFinite() && bf.value <= neg_ll + tol_c) {
 					par = bf.params;
 					neg_ll = bf.value;
 					converged = true;

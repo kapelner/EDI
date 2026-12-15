@@ -457,7 +457,9 @@ incidence_kk_gcomp_worker_overrides = list(
 incidence_kk_gcomp_marginal_incid_overrides = list(
 	is_a_kk_marginal_incid = function() TRUE,
 	supports_likelihood_tests = function() FALSE,
-	compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
+	# v1.1.0-TODO-333: no compute_basic_match_data() here. The KKPassThrough component's (eager) one is the same
+	# function, and the constructor calls it (init_kk_passthrough()), so a lazy copy here made every `$new()`
+	# install this whole component.
 	get_covariate_names = function(){
 		kk_incid_covariate_names(private)
 	},

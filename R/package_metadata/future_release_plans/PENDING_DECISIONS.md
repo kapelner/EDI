@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-15.
+Last updated 2026-12-16.
 
 ## Summary
 
@@ -86,6 +86,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
 | [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
+| [DECISION-v1.0.6-TODO-243](#DECISION-v1.0.6-TODO-243) | [v1.0.6-TODO-243](release_v1_0_6.md#todo-243) | ZINB on a separated zero part: keep the fitter's deterministic stopping point as the estimate (documented), report the ridge-limit fit, or add a deterministic multistart? |
 | [DECISION-v1.0.6-TODO-240b](#DECISION-v1.0.6-TODO-240b) | [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) | ZINB ridge-limit tests: hold every null fit on the full fit's separation face (as built), or search faces per hypothesized value? |
 | [DECISION-v1.0.6-TODO-238a](#DECISION-v1.0.6-TODO-238a) | [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) | KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw? |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
@@ -1472,6 +1473,44 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   (matches whenever the reservoir is non-empty, 15 pairs of 30).
 - **Options:** (a) confirm the closed [0, 1]; (b) tighten to (0, 1) and change the test.
 - **Raised:** 2026-11-21, by the agent that fixed the TODO (judgment call against the entry's text).
+
+<a id="DECISION-v1.0.6-TODO-243"></a>
+### DECISION-v1.0.6-TODO-243: ZINB on a separated zero part: keep the fitter's deterministic stopping point as the estimate (documented), report the ridge-limit fit, or add a deterministic multistart?
+
+- **TODO:** [v1.0.6-TODO-243](release_v1_0_6.md#todo-243) (open): **`InferenceCountZeroInflatedNegBin`'s own fit
+  depends on call order.**
+- **Context:** the call-order dependence was not a cache or a shared warm start: `fast_zinb_cpp()` gave different fits
+  for bit-identical data at different memory addresses (Eigen's vectorized sums over a `Map` of R memory peel to the
+  first aligned element, so the rounding followed the pointer), and on a separated zero part the fit's path along the
+  flat ridge amplifies those last bits. Fixed in `fast_zinb.cpp` (the fit and its information now run on owned,
+  aligned copies; `zinb_aligned_copy()`), so a fresh object now gives the same estimate and SE whatever is called
+  first. Left: the fit is deterministic but it is not the best fit there is. Judgment call (agent, 2026-12-16): keep
+  it and document the rule ("the best of the fits reached from the fitter's fixed starts; on a ridge it need not have
+  the highest likelihood"), now in the class's roxygen.
+- **Evidence** (diamonds-type DGP of v1.0.6-TODO-240: n = 148, Bernoulli, `~.`, beta = 0; replicates 1-40, 24 with a
+  usable likelihood spec, 22 of them on the ridge; kernel swap of the fixed `fast_zinb.cpp`): refitting each dataset
+  ten times with `X` multiplied by 1 +/- 2e-16 entrywise (`fast_zinb_cpp_guarded()`, the class's call) found a fit
+  more than 1 unit of negative log-likelihood better than the class fit in 15 of 24 replicates (median gap 3.4, max
+  32.7; replicate 7: class 202.26, best 179.47; replicate 6: 205.44 vs 172.75). The treatment estimate moved by a
+  median 0.013 (max 0.33) between the class fit and the best perturbed fit, and its SD over the ten perturbations had
+  median 0.022 (max 0.19), against a Wald SE of about 0.15. The ridge-limit full fit of DECISION-v1.0.6-TODO-240b
+  (best of two faces) improved the class fit by more than 1 in 5 of 22 ridge replicates and was itself more than 1
+  below the best perturbed fit in 8 of 22.
+- **Options:**
+  - (a) **keep the deterministic fit, documented (as built):** no further result change; estimates on separated
+    data remain sensitive to the last digits of the data and to the platform's arithmetic (the fit is reproducible
+    on one machine, not across machines).
+  - (b) **report the ridge-limit fit's treatment estimate and count-block SE when the zero part is separated:** the
+    estimate, Wald SE and the score / LR / gradient intervals then come from the same fit; better likelihood in 5 of
+    22 ridge replicates, unchanged elsewhere; still one face, so still below the best fit found in 8 of 22. Changes
+    results (NEWS).
+  - (c) **a deterministic multistart on a separated zero part** (for example the face of each of several fixed
+    starts, or fixed scaled perturbations of the start, keeping the lowest negative log-likelihood), possibly
+    combined with (b): closest to "the best fit found", several times the cost of a separated fit, changes results,
+    and needs a design and a study first.
+- **Recommendation (agent):** (a) for v1.0.6; (b) or (c) as a follow-up if separated ZINB fits matter, since the
+  remaining spread (SD 0.02 against an SE of 0.15) is the estimator's, not the code's.
+- **Raised:** 2026-12-16, by the agent working on v1.0.6-TODO-243.
 
 <a id="DECISION-v1.0.6-TODO-240b"></a>
 ### DECISION-v1.0.6-TODO-240b: ZINB ridge-limit tests: hold every null fit on the full fit's separation face (as built), or search faces per hypothesized value?

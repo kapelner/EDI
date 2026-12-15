@@ -1440,9 +1440,28 @@ set_cold_start_dispatch_policy = function(policy = NULL, reset = FALSE) {
   edi_env$cold_start_dispatch_policy_config = utils::modifyList(edi_env$cold_start_dispatch_policy_config, policy)
   invisible(NULL)
 }
+# v1.1.0-TODO-332: answers are memoized per class name, keyed on the config they were computed
+# from. Any change to edi_env$cold_start_dispatch_policy_config (the setter, a reset, the tuner,
+# or a direct assignment) makes the stored config differ, and the memo starts again.
+# clear_inference_effective_metadata_cache() also drops it.
 edi_cold_start_dispatch_policy = function(inference_class) {
   config = edi_env$cold_start_dispatch_policy_config
   inference_class = as.character(inference_class[[1]])
+  memo = edi_env$cold_start_dispatch_policy_memo
+  memo_ok = !is.na(inference_class) && nzchar(inference_class)
+  if (memo_ok) {
+    if (is.null(memo) || !identical(memo$config, config)) {
+      memo = list(config = config, answers = new.env(parent = emptyenv()))
+      edi_env$cold_start_dispatch_policy_memo = memo
+    }
+    hit = memo$answers[[inference_class]]
+    if (!is.null(hit)) return(hit)
+  }
+  answer = edi_cold_start_dispatch_policy_uncached(config, inference_class)
+  if (memo_ok) assign(inference_class, answer, envir = memo$answers)
+  answer
+}
+edi_cold_start_dispatch_policy_uncached = function(config, inference_class) {
   overrides = config$inference_class_overrides
   default_val = if (isTRUE(config$default)) TRUE else FALSE
   if (!is.null(overrides) && length(overrides) > 0L) {

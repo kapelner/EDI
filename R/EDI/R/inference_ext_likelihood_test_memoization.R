@@ -310,7 +310,24 @@ edi_robust_likelihood_adjustment = function(score, information, contributions, j
 	if (any(!is.finite(A)) || any(!is.finite(S)) || any(!is.finite(U))) return(NULL)
 	if (length(meat_scale) != 1L || !is.finite(meat_scale) || meat_scale <= 0) return(NULL)
 	A_inv = tryCatch(solve((A + t(A)) / 2), error = function(e) NULL)
-	if (is.null(A_inv) || any(!is.finite(A_inv))) return(NULL)
+	if (is.null(A_inv) || any(!is.finite(A_inv))) {
+		# A nuisance parameter that has run off towards +-Inf (e.g. the zero-part coefficient of
+		# an arm with no zeros, a separated zero part) has numerically nil information and nil
+		# score contributions. A is PSD, so its row and column are nil too (|A_kl| <=
+		# sqrt(A_kk A_ll)): the parameter decouples, and the limit of a and V as it diverges is
+		# the same computation without it. Since DECISION-v1.1.0-TODO-325 the shared optimizer
+		# walks such a coefficient far enough out (about -30 instead of -22 on the ZIP unified-API
+		# fixture) that solve() refuses A; drop exactly those parameters and retry once. Only on
+		# that failure, so a nonsingular A is never changed.
+		d = abs(diag(A))
+		s2 = colSums(S^2)
+		nil = d <= 1e-10 * max(d) & s2 <= 1e-10 * max(s2)
+		nil[j] = FALSE
+		if (!any(nil) || all(nil[-j])) return(NULL)
+		keep = which(!nil)
+		return(edi_robust_likelihood_adjustment(U[keep], A[keep, keep, drop = FALSE], S[, keep, drop = FALSE],
+			match(j, keep), meat_scale))
+	}
 	a = A_inv[j, ]
 	model_var = as.numeric(A_inv[j, j])
 	robust_var = meat_scale * sum(as.numeric(S %*% a)^2)

@@ -9,6 +9,8 @@
 #' @noRd
 EDI_INFERENCE_CLASS_REGISTRY = new.env(parent = emptyenv())
 EDI_INFERENCE_EFFECTIVE_COMPONENTS_CACHE = new.env(parent = emptyenv())
+# v1.1.0-TODO-332: get_design_class_excluded_inference_capabilities() answers, per design class vector.
+EDI_DESIGN_EXCLUDED_INFERENCE_CAPABILITIES_CACHE = new.env(parent = emptyenv())
 EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE = new.env(parent = emptyenv())
 # Per-class supported estimate types (get_inference_class_estimate_types()).
 EDI_INFERENCE_ESTIMATE_TYPES_CACHE = new.env(parent = emptyenv())
@@ -1142,8 +1144,10 @@ EDI_INFERENCE_RESPONSE_TYPE_EXCLUSIONS = list(
 # from the registry, or registered with no response types, is not gated.
 edi_assert_inference_design_registry_compatible = function(self, des_obj) {
 	cls = class(self)[1L]
-	metadata = tryCatch(get_inference_class_metadata(cls), error = function(e) NULL)
-	if (is.null(metadata)) return(invisible(NULL))
+	# v1.1.0-TODO-332: an exists() check instead of tryCatch() around the lookup (the lookup
+	# only errors for an unregistered class); this runs on every $new().
+	if (!exists(cls, envir = EDI_INFERENCE_CLASS_REGISTRY, inherits = FALSE)) return(invisible(NULL))
+	metadata = get_inference_class_metadata(cls)
 	response_types = metadata$response_types %||% character()
 	response_type = des_obj$get_response_type()
 	if (length(response_types) > 0L && !(response_type %in% response_types)) {
@@ -3733,14 +3737,7 @@ register_inference_class = function(name, parent = NULL, metadata = list(), dire
 
 inference_class_registry_as_list = function() {
 	records = mget(ls(EDI_INFERENCE_CLASS_REGISTRY), envir = EDI_INFERENCE_CLASS_REGISTRY, inherits = FALSE)
-	unresolved = vapply(records, function(r) is.na(r$exported), logical(1))
-	if (any(unresolved)) {
-		live_exports = tryCatch(getNamespaceExports("EDI"), error = function(e) character())
-		for (name in names(records)[unresolved]) {
-			records[[name]]$exported = name %in% live_exports
-		}
-	}
-	records
+	edi_registry_resolve_exported(records, EDI_INFERENCE_CLASS_REGISTRY)
 }
 
 validate_inference_class_registry = function(registry = inference_class_registry_as_list()) {
@@ -3770,8 +3767,10 @@ get_inference_class_metadata = function(name) {
 	# design_class_registry.R for why (confirmed empirically both registries share this
 	# defect and fix). A non-NA value means the record was registered explicitly (e.g. a
 	# test's register_inference_class() call) and is trusted as-is, not overwritten.
+	# v1.1.0-TODO-332: stored back once the exports are known (edi_registry_resolve_exported() in
+	# design_class_registry.R), so the export lookup runs once per class, not on every $new().
 	if (is.na(record$exported)) {
-		record$exported = name %in% tryCatch(getNamespaceExports("EDI"), error = function(e) character())
+		record = edi_registry_resolve_exported(stats::setNames(list(record), name), EDI_INFERENCE_CLASS_REGISTRY)[[1L]]
 	}
 	record
 }
@@ -3784,6 +3783,10 @@ clear_inference_effective_metadata_cache = function() {
 	rm(list = ls(EDI_INFERENCE_EFFECTIVE_COMPONENTS_CACHE), envir = EDI_INFERENCE_EFFECTIVE_COMPONENTS_CACHE)
 	rm(list = ls(EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE), envir = EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE)
 	rm(list = ls(EDI_INFERENCE_ESTIMATE_TYPES_CACHE), envir = EDI_INFERENCE_ESTIMATE_TYPES_CACHE)
+	# v1.1.0-TODO-332: the per-class cold-start policy memo (edi_cold_start_dispatch_policy()) and
+	# the per-design-class excluded capabilities.
+	edi_env$cold_start_dispatch_policy_memo = NULL
+	rm(list = ls(EDI_DESIGN_EXCLUDED_INFERENCE_CAPABILITIES_CACHE), envir = EDI_DESIGN_EXCLUDED_INFERENCE_CAPABILITIES_CACHE)
 	invisible(TRUE)
 }
 
@@ -3902,9 +3905,19 @@ EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES = list(
 # these are the ones apply_inference_design_restrictions() stubs out at
 # construction.
 get_design_class_excluded_inference_capabilities = function(des_obj) {
-	if (identical(class(des_obj)[1L], "DesignSeqOneByOneBernoulli")) return(character())
-	ancestors = intersect(class(des_obj), names(EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES))
-	unique(as.character(unlist(EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES[ancestors], use.names = FALSE)))
+	# v1.1.0-TODO-332: the answer depends only on the class vector and the constant table
+	# above, so it is memoized per class vector (cleared by clear_inference_effective_metadata_cache()).
+	classes = class(des_obj)
+	key = paste(classes, collapse = "\r")
+	if (!nzchar(key)) return(character())
+	hit = EDI_DESIGN_EXCLUDED_INFERENCE_CAPABILITIES_CACHE[[key]]
+	if (!is.null(hit)) return(hit)
+	answer = if (identical(classes[1L], "DesignSeqOneByOneBernoulli")) character() else {
+		ancestors = intersect(classes, names(EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES))
+		unique(as.character(unlist(EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES[ancestors], use.names = FALSE)))
+	}
+	assign(key, answer, envir = EDI_DESIGN_EXCLUDED_INFERENCE_CAPABILITIES_CACHE)
+	answer
 }
 
 # v1.0.7-TODO-139: capabilities the design instance itself refuses, asked of the

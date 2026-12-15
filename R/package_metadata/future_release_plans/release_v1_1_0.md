@@ -5246,3 +5246,33 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Closed 2026-12-16 (owner): measured; lazy loading does not lower the per-object R6 cost, so the done-when as
     worded cannot be met. No package code changed. The remaining lever (pure, never-overridden, no-`super` helpers
     to namespace functions, about 1 ms per object at most) was not taken up.
+- [ ] TODO-332 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
+  finding 6): **Registry and policy lookups are recomputed on every Inference `$new()`, about 0.3-0.4 ms.**
+  - Where: `edi_cold_start_dispatch_policy()` (`globals.R` ~1400) loops `grepl()` over the override patterns per
+    construction; `get_inference_class_metadata()` / `get_design_class_metadata()`
+    (`inference_class_registry.R` ~3763, `design_class_registry.R` ~412) re-resolve `getNamespaceExports("EDI")`
+    while a record's `exported` is `NA`.
+  - Fix: resolve `exported` once and store it back; memoize the per-class policy and per-(class, design class) gate
+    answers in an environment cleared by `clear_inference_effective_metadata_cache()` (and by anything that changes
+    the registries or the override options).
+  - Done when: identical behaviour (registry, gate and dispatch tests pass), a test shows a policy/option change
+    clears the memo, and `$new()` CPU time is remeasured.
+- [ ] TODO-333 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
+  finding 7): **The KK g-computation classes install lazy components during `initialize()`, 11-14% of their
+  `$new()` (about 1.4 ms).**
+  - Seen on `InferenceIncidKKGCompRiskDiff` / `RiskRatio` (`install_lazy_inference_component()` called from
+    `initialize()`), and at 4-6% on `InferenceIncidLogRegr`, `InferenceOrdinalPropOddsRegr`,
+    `InferenceContinKKRobustRegrOneLik` and `InferenceIncidKKCondLogitOneLik`.
+  - Fix: find which constructor step calls a lazy stub (a component method or field read at construction) and defer
+    it to first use, or make that component eager if it is always needed.
+  - Done when: those classes no longer install components at construction (or the reason is documented), results
+    are identical, and their `$new()` CPU time is remeasured.
+- [ ] TODO-334 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`):
+  **`InferenceCountPoissonKKGEE`'s Wald p-value costs about 24 s per call at n = 1000 with `~ .` (3 s with `~ 1`),
+  because its standard error comes from a jackknife.** Probably the largest single per-call cost left in the
+  calibration campaigns.
+  - Questions: why the Wald SE is a jackknife rather than the GEE sandwich (unavailable for this model, a fallback,
+    or a deliberate choice); whether an analytic sandwich in C++ is correct here; otherwise whether the calibration
+    harness should budget the cell as a jackknife (tier, replicate count, shard sizing) or skip it.
+  - Done when: the cause is explained, and either the SE is computed without the jackknife (results change: NEWS,
+    calibration rows) or the harness budgets it, with the per-call time remeasured.

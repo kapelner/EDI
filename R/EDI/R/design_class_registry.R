@@ -380,16 +380,32 @@ register_design_class = function(name, parent = NULL, metadata = list(), direct_
 	invisible(record)
 }
 
-design_class_registry_as_list = function() {
-	records = mget(ls(EDI_DESIGN_CLASS_REGISTRY), envir = EDI_DESIGN_CLASS_REGISTRY, inherits = FALSE)
+# v1.1.0-TODO-332: the live export list, or NULL while it is not known yet. Before the
+# namespace's exports are attached (during sourcing, .onLoad() or load_all()),
+# getNamespaceExports("EDI") is empty; an `exported = NA` record resolved then must not be
+# stored, or it would stay FALSE for the session.
+edi_registry_live_exports = function() {
+	live_exports = tryCatch(getNamespaceExports("EDI"), error = function(e) character())
+	if (length(live_exports)) live_exports else NULL
+}
+
+# v1.1.0-TODO-332: resolve the `exported = NA` sentinel of `records` (a named list read from
+# `registry_env`) against the live exports, and store the resolved records back in
+# `registry_env` once the exports are known, so later reads skip getNamespaceExports().
+edi_registry_resolve_exported = function(records, registry_env) {
 	unresolved = vapply(records, function(r) is.na(r$exported), logical(1))
-	if (any(unresolved)) {
-		live_exports = tryCatch(getNamespaceExports("EDI"), error = function(e) character())
-		for (name in names(records)[unresolved]) {
-			records[[name]]$exported = name %in% live_exports
-		}
+	if (!any(unresolved)) return(records)
+	live_exports = edi_registry_live_exports()
+	for (name in names(records)[unresolved]) {
+		records[[name]]$exported = name %in% live_exports
+		if (!is.null(live_exports)) assign(name, records[[name]], envir = registry_env)
 	}
 	records
+}
+
+design_class_registry_as_list = function() {
+	records = mget(ls(EDI_DESIGN_CLASS_REGISTRY), envir = EDI_DESIGN_CLASS_REGISTRY, inherits = FALSE)
+	edi_registry_resolve_exported(records, EDI_DESIGN_CLASS_REGISTRY)
 }
 
 validate_design_class_registry = function(registry = design_class_registry_as_list()) {
@@ -423,10 +439,19 @@ get_design_class_metadata = function(name) {
 	# R/ sourcing sequence; read-time is late enough that exports are always attached by
 	# then). A non-NA value means the record was registered explicitly (e.g. a test's
 	# register_design_class() call) and is trusted as-is, not overwritten.
+	# v1.1.0-TODO-332: the resolved record is stored back once the exports are known, so this
+	# runs once per class per session instead of on every read (every Design/Inference $new()).
 	if (is.na(record$exported)) {
-		record$exported = name %in% tryCatch(getNamespaceExports("EDI"), error = function(e) character())
+		record = edi_registry_resolve_exported(stats::setNames(list(record), name), EDI_DESIGN_CLASS_REGISTRY)[[1L]]
 	}
 	record
+}
+
+# v1.1.0-TODO-332: one field of a class's record, or `missing` for an unregistered class,
+# without the tryCatch() the per-object design methods used to pay.
+design_class_metadata_field = function(name, field, missing) {
+	if (!exists(name, envir = EDI_DESIGN_CLASS_REGISTRY, inherits = FALSE)) return(missing)
+	get_design_class_metadata(name)[[field]]
 }
 
 get_direct_design_components = function(name) {

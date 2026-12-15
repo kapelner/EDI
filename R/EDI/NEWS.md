@@ -348,6 +348,21 @@
 
 ## Changes that alter results
 
+* `InferenceCountZeroInflatedNegBin`: the fit no longer depends on where R
+  happens to keep the data in memory. When the zero-inflation part is
+  separated, the optimizer's path along the flat ridge amplified differences
+  in the last bits of the arithmetic, and those bits depended on the memory
+  address of the covariate matrices. So two objects built on the same design
+  could return different estimates, standard errors, tests and intervals, and
+  it looked as if the result depended on which method had been called first
+  (on one simulated dataset the negative log-likelihood was 202.26 or 174.40
+  and the treatment estimate -0.249 or -0.236). The fit now runs on its own
+  aligned copy of the data, so for the same data it always gives the same
+  result. On separated data that result can differ from what an earlier run
+  happened to give, and it is not always the fit with the highest likelihood
+  along the ridge (see the help page). Fits whose zero part is not separated
+  were already reproducible and change at most in the last digits.
+
 * `InferenceCountZeroInflatedNegBin`: when the zero-inflation part is
   separated (its coefficients have no finite maximum, so some fitted
   zero-inflation probabilities run off to 0 or 1), the score,

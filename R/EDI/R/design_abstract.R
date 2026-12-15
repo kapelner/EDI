@@ -797,7 +797,7 @@ Design = R6::R6Class("Design",
 		#' @return A single character string (or \code{NA_character_}).
 		randomization_family = function(){
 			class_name = class(self)[1L]
-			tryCatch(get_design_class_metadata(class_name)$randomization_family, error = function(e) NA_character_)
+			design_class_metadata_field(class_name, "randomization_family", NA_character_)
 		},
 		#' @description Check if the design supports resampling at all -- \code{FALSE}
 		#'   only for the abstract timing-family bases themselves (\code{DesignFixed},
@@ -1145,7 +1145,7 @@ Design = R6::R6Class("Design",
 			# other than the abstract bases themselves, so an unknown-to-the-registry
 			# class should fail open (supports resampling) to match that, not fail
 			# closed.
-			!isTRUE(tryCatch(get_design_class_metadata(class_name)$abstract, error = function(e) FALSE))
+			!isTRUE(design_class_metadata_field(class_name, "abstract", FALSE))
 		},
 		seed = NULL,
 		# DECISION-v1.1.0-TODO-328: with no seed on an Inference object or on this design, seed = "auto"

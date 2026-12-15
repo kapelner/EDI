@@ -803,6 +803,7 @@ R/package_tests/testthat_bulk/test-km-diff-mover-asymmetric-confidence-interval.
 R/package_tests/testthat_bulk/test-km-diff-weighted-restricted-mean-stat.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-km-group-and-diff-kernels-restricted-mean-median-and-arm-split-survfit-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-km-rmst-general-censoring.R,correctness,7.8,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-lazy-component-initialize-defers-install.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-lazy-component-raw-clone-isolation.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-lik-ratio-bartlett-approx-design-conservative-testing-type.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-lik-ratio-param-bootstrap-preflight-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1206,6 +1207,7 @@ R/package_tests/testthat_bulk/test-randomization-worker-loading-sync-and-iterati
 R/package_tests/testthat_bulk/test-ratio-subsampling-m-out-of-n-min-fraction-usable-samples-argument.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-read-csv-fast-compressed-without-r-utils.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-register-design-and-inference-class-already-registered-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-registry-and-cold-start-policy-memoization.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-regression-rank-and-stratified-cox-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-rerandomization-mahal-constant-column-same-criterion-every-path.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rerandomization-obj-val-cutoff-and-prop-acceptable-mutually-exclusive-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1517,6 +1519,7 @@ R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zinb-multistart-reaches-higher-likelihood.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-separated-zero-part-ridge-limit-fit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-separation-ridge-count-block-se.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,correctness,120,bootstrap
@@ -2851,6 +2854,7 @@ R/package_tests/testthat_bulk/test-km-diff-mover-asymmetric-confidence-interval.
 R/package_tests/testthat_bulk/test-km-diff-weighted-restricted-mean-stat.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-km-group-and-diff-kernels-restricted-mean-median-and-arm-split-survfit-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-km-rmst-general-censoring.R,coverage,11.7,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-lazy-component-initialize-defers-install.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-lazy-component-raw-clone-isolation.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-lik-ratio-bartlett-approx-design-conservative-testing-type.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-lik-ratio-param-bootstrap-preflight-guards-reference.R,coverage,240,bootstrap
@@ -3254,6 +3258,7 @@ R/package_tests/testthat_bulk/test-randomization-worker-loading-sync-and-iterati
 R/package_tests/testthat_bulk/test-ratio-subsampling-m-out-of-n-min-fraction-usable-samples-argument.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-read-csv-fast-compressed-without-r-utils.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-register-design-and-inference-class-already-registered-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-registry-and-cold-start-policy-memoization.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-regression-rank-and-stratified-cox-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-rerandomization-mahal-constant-column-same-criterion-every-path.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rerandomization-obj-val-cutoff-and-prop-acceptable-mutually-exclusive-guard-reference.R,coverage,240,bootstrap
@@ -3565,6 +3570,7 @@ R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-multistart-reaches-higher-likelihood.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-separated-zero-part-ridge-limit-fit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-separation-ridge-count-block-se.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,coverage,240,bootstrap
