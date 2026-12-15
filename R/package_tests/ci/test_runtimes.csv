@@ -456,6 +456,7 @@ R/package_tests/testthat_bulk/test-greedy-and-greedy-d-optimal-same-draws-withou
 R/package_tests/testthat_bulk/test-greedy-d-optimal-get-interest-returns-validated-interest.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-greedy-d-optimal-projection-rank-deficient-intercept-collinear.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-greedy-design-search-kernel-local-optimality-pair-mode-and-seed-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-greedy-exhaustive-search-near-tie-draws-are-pinned.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-greedy-pair-switching-matching-blocking-flags-and-jackknife-unit-dispatch-reference.R,correctness,1.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-greedy-pair-switching-pair-structure-and-print-assignment-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R,correctness,120,bootstrap
@@ -2360,6 +2361,7 @@ R/package_tests/testthat_bulk/test-design-class-registry-inference-functions-and
 R/package_tests/testthat_bulk/test-design-component-allowed-host-overrides-and-functional-owned-state-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-component-registry-clear-and-restore-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-component-validator-remaining-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-design-construction-caches-invalidate-on-design-mutation.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-core-helper-contracts.R,coverage,1.7,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-covariate-impute-character-matrix-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-covariate-missingness-methods-and-subject-data-cache-reference.R,coverage,240,bootstrap
@@ -2502,6 +2504,7 @@ R/package_tests/testthat_bulk/test-greedy-and-greedy-d-optimal-same-draws-withou
 R/package_tests/testthat_bulk/test-greedy-d-optimal-get-interest-returns-validated-interest.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-greedy-d-optimal-projection-rank-deficient-intercept-collinear.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-greedy-design-search-kernel-local-optimality-pair-mode-and-seed-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-greedy-exhaustive-search-near-tie-draws-are-pinned.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-greedy-pair-switching-matching-blocking-flags-and-jackknife-unit-dispatch-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-greedy-pair-switching-pair-structure-and-print-assignment-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R,coverage,240,bootstrap
