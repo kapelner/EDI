@@ -152,9 +152,16 @@ TEST_CASE("weighted_crossprod_colmajor_into and weighted_crossprod match the pre
         check(same_bits(ref_w, weighted_crossprod(c.X, c.w)), "weighted_crossprod");
         const int n = static_cast<int>(c.X.rows());
         const int s0 = n / 4, sz = n - n / 4 - n / 5;
-        check(same_bits(reference_weighted_crossprod_colmajor(c.X.middleRows(s0, sz), c.w.segment(s0, sz)),
-                        weighted_crossprod(c.X.middleRows(s0, sz), c.w.segment(s0, sz))),
-              "weighted_crossprod, block");
+        // An empty X (n = 0 or p = 0) has a null data pointer, and middleRows() at a nonzero offset
+        // computes null + offset, which UBSan rejects (Eigen's own code, not the kernel under test).
+        // The block of an empty matrix is empty too, so that comparison holds trivially.
+        if (c.X.size() == 0) {
+            check(true, "weighted_crossprod, block (empty X)");
+        } else {
+            check(same_bits(reference_weighted_crossprod_colmajor(c.X.middleRows(s0, sz), c.w.segment(s0, sz)),
+                            weighted_crossprod(c.X.middleRows(s0, sz), c.w.segment(s0, sz))),
+                  "weighted_crossprod, block");
+        }
     });
     INFO(n_cases << " comparisons");
     CHECK(n_cases == 4 * 10 * 9 * 3 * 6);
