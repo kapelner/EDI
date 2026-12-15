@@ -2,7 +2,7 @@
 # src/ranger/, derived from ranger 0.18.0), through the public edi_missranger() /
 # edi_missranger_predict(). EDI-native seeding: reproducible from the seed,
 # identical across thread counts, never touches R's RNG, fills every gap and keeps observed values.
-# Bit-identity against the ranger and missRanger packages (rng = "r_compat") is checked in
+# Accuracy against the ranger and missRanger packages is checked in
 # package_tests/testthat_bulk/test-forest-imputation-golden-vs-ranger-missranger.R.
 
 skip_if_no_native_forest = function() {

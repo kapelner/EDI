@@ -5,8 +5,8 @@ library(EDI)
 #   1. The forest core in src/ranger/ (pruned from ranger 0.18.0) is as accurate as the ranger R
 #      package (out-of-bag error and predictions on new data), for regression and classification.
 #   2. Its output does not depend on the thread count, and a fixed seed gives pinned values.
-#   3. .edi_missranger_impl() / .edi_missranger_predict_impl(), under both rng = "edi" and
-#      rng = "r_compat", impute about as well as missRanger 2.6.1 and are seed-reproducible.
+#   3. .edi_missranger_impl() / .edi_missranger_predict_impl() impute about as well as
+#      missRanger 2.6.1 and are seed-reproducible.
 # Owner ruling 2026-12-15: the forest core draws from edi_rng::RRng (portable across standard
 # libraries) instead of std::mt19937_64 + <random>, so forests are no longer bit-identical to
 # ranger's; the tests check equivalent accuracy instead of identity.
@@ -108,7 +108,7 @@ test_that("the forest core does not depend on the thread count and is pinned for
 	expect_identical(as.numeric(fits[[1]]$cls$predictions[1:8]), c(2, 1, 1, 1, 1, 1, 1, 2))
 })
 
-test_that("rng = 'r_compat' and the incremental predict impute about as well as missRanger and are reproducible", {
+test_that("the incremental predict imputes about as well as missRanger and is reproducible", {
 	skip_if_no_native_forest()
 	skip_if_not_installed("missRanger", "2.6.1")
 	rmse = function(a, b) sqrt(mean((a - b)^2))
@@ -124,16 +124,13 @@ test_that("rng = 'r_compat' and the incremental predict impute about as well as 
 		set.seed(7 + k)
 		ref_fit = suppressWarnings(missRanger::missRanger(old, verbose = 0, num.threads = 1L, keep_forests = TRUE,
 			data_only = FALSE))
-		set.seed(7 + k)
-		got_fit = EDI:::.edi_missranger_impl(old, num_threads = 1L, keep_forests = TRUE, rng = "r_compat")
-		set.seed(7 + k)
-		again = EDI:::.edi_missranger_impl(old, num_threads = 2L, keep_forests = TRUE, rng = "r_compat")
+		got_fit = EDI:::.edi_missranger_impl(old, num_threads = 1L, keep_forests = TRUE, base_seed = 7L + k)
+		again = EDI:::.edi_missranger_impl(old, num_threads = 2L, keep_forests = TRUE, base_seed = 7L + k)
 		expect_identical(got_fit$data, again$data)
 		new_rows = X[101:160, ]
 		ref = suppressWarnings(stats::predict(ref_fit, newdata = new_rows, seed = 13L, verbose = 0L, num.threads = 1L))
-		got = EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 1L, rng = "r_compat")
-		expect_identical(got, EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 2L,
-			rng = "r_compat"))
+		got = EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 1L)
+		expect_identical(got, EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 2L))
 		expect_false(anyNA(got))
 		m2 = is.na(new_rows$x2)
 		c(m = rmse(ref$x2[m2], full$x2[101:160][m2]), e = rmse(got$x2[m2], full$x2[101:160][m2]),
@@ -178,19 +175,16 @@ test_that("seeded designs with missing covariates are reproducible under the nat
 	X$x2[sample(n, 5)] = NA
 	X$f[sample(n, 4)] = NA
 	y = rnorm(n)
-	run_design = function(rng) {
+	run_design = function() {
 		des = DesignSeqOneByOneAtkinson$new(response_type = "continuous", n = n, seed = 9L, verbose = FALSE)
-		des$.__enclos_env__$private$imputation_rng = rng
 		set.seed(21)
 		for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 		des$add_all_subject_responses(y)
 		inf = InferenceContinOLS$new(des, verbose = FALSE)
 		list(w = des$get_w(), ximp = as.data.frame(des$.__enclos_env__$private$Ximp), est = inf$compute_estimate())
 	}
-	for (rng in c("edi", "r_compat")) {
-		a = run_design(rng)
-		expect_identical(a, run_design(rng))
-		expect_false(anyNA(a$ximp))
-		expect_true(is.finite(a$est))
-	}
+	a = run_design()
+	expect_identical(a, run_design())
+	expect_false(anyNA(a$ximp))
+	expect_true(is.finite(a$est))
 })

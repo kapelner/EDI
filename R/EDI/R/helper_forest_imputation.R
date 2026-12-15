@@ -11,53 +11,36 @@
 # Ported: formula . ~ . (every column), pmm.k = 0 (no predictive mean matching),
 # num.trees / mtry / min.node.size / max.depth / replace / sample.fraction /
 # maxiter, no case weights, and predict(iter = ...). The public entry points are
-# edi_missranger() and edi_missranger_predict() (always rng = "edi"); EDI's
+# edi_missranger() and edi_missranger_predict(); EDI's
 # designs and the golden tests call the internal .edi_missranger_impl() /
 # .edi_missranger_predict_impl().
 #
-# Seeding (rng):
-#   "edi"      (default) every forest seed and every univariate draw is derived
-#              from base_seed and a draw counter (SplitMix64, then EDI's
-#              portable Mersenne-Twister); R's RNG is never used, so
-#              .Random.seed is untouched and results do not depend on the
-#              thread count.
-#   "r_compat" (tests only) the seeds are drawn from R's RNG exactly as
-#              missRanger + ranger draw them when seed = NULL (one runif() per
-#              forest fit and per prediction, sample() for univariate
-#              imputation). Since the forest core draws from EDI's portable
-#              generator (2026-12-15) the imputed values are no longer
-#              bit-identical to missRanger's; only the seeding scheme matches.
+# Seeding: every forest seed and every univariate draw is derived from base_seed
+# and a draw counter (SplitMix64, then EDI's portable Mersenne-Twister); R's RNG
+# is never used, so .Random.seed is untouched and results do not depend on the
+# thread count. (An rng = "r_compat" test mode that drew the seeds from R's RNG
+# as missRanger did was removed on 2026-12-15, once the forest core moved to
+# edi_rng::RRng and could no longer reproduce missRanger's imputations.)
 
-# Counter offset for the draws of the incremental predict step under rng = "edi",
+# Counter offset for the draws of the incremental predict step,
 # so they never reuse a full fit's streams.
 edi_forest_imputation_predict_stream = 2^40
 
 # A draw source shared by one imputation call: next_seed() gives the next forest
 # seed, sample_from(x, k) draws k values with replacement from x.
-edi_forest_rng = function(rng, base_seed, counter_start = 0) {
+edi_forest_rng = function(base_seed, counter_start = 0) {
 	counter = counter_start
-	if (identical(rng, "r_compat")) {
-		list(
-			next_seed = function() {
-				s = floor(stats::runif(1, 0, .Machine$integer.max))
-				if (s < 1) 1 else s
-			},
-			# sample() as missRanger calls it (including its length-one quirk)
-			sample_from = function(x, k) sample(x, k, replace = TRUE)
-		)
-	} else {
-		base = if (is.null(base_seed) || is.na(base_seed)) 1 else as.numeric(base_seed)
-		list(
-			next_seed = function() {
-				counter <<- counter + 1
-				edi_imputation_seed_cpp(base, counter)
-			},
-			sample_from = function(x, k) {
-				counter <<- counter + 1
-				x[edi_sample_with_replacement_cpp(length(x), as.integer(k), edi_imputation_seed_cpp(base, counter))]
-			}
-		)
-	}
+	base = if (is.null(base_seed) || is.na(base_seed)) 1 else as.numeric(base_seed)
+	list(
+		next_seed = function() {
+			counter <<- counter + 1
+			edi_imputation_seed_cpp(base, counter)
+		},
+		sample_from = function(x, k) {
+			counter <<- counter + 1
+			x[edi_sample_with_replacement_cpp(length(x), as.integer(k), edi_imputation_seed_cpp(base, counter))]
+		}
+	)
 }
 
 # ranger()'s conversion of a feature data frame to its numeric matrix under
@@ -140,9 +123,8 @@ edi_forest_check_feature = function(x) mode(x) %in% c("numeric", "character", "l
 # "edi_missranger" list with the imputed data and what the predict step needs.
 .edi_missranger_impl = function(data, num_trees = 500L, mtry = NULL, min_node_size = NULL, max_depth = NULL,
 		replace = TRUE, sample_fraction = if (replace) 1 else 0.632, maxiter = 10L, num_threads = 1L,
-		keep_forests = FALSE, rng = c("edi", "r_compat"), base_seed = 1L) {
-	rng = match.arg(rng)
-	draws = edi_forest_rng(rng, base_seed)
+		keep_forests = FALSE, base_seed = 1L) {
+	draws = edi_forest_rng(base_seed)
 	settings = edi_forest_settings(num_trees, mtry, min_node_size, max_depth, replace, sample_fraction)
 	new_fit = function(data, data_raw, forests, to_impute, impute_by, best_iter, pred_errors) {
 		structure(list(data = data, data_raw = data_raw, forests = forests, to_impute = to_impute,
@@ -253,11 +235,8 @@ edi_forest_check_feature = function(x) mode(x) %in% c("numeric", "character", "l
 
 # predict.missRanger(object, newdata, pmm.k = 0, iter = iter, seed = seed,
 # verbose = 0, num.threads = num_threads): imputes the missing values of
-# newdata from the forests of .edi_missranger_impl(keep_forests = TRUE). Under
-# rng = "r_compat" the caller passes the seed missRanger would set.seed() with.
-.edi_missranger_predict_impl = function(object, newdata, seed, num_threads = 1L, iter = 4L,
-		rng = c("edi", "r_compat")) {
-	rng = match.arg(rng)
+# newdata from the forests of .edi_missranger_impl(keep_forests = TRUE).
+.edi_missranger_predict_impl = function(object, newdata, seed, num_threads = 1L, iter = 4L) {
 	newdata = as.data.frame(newdata)
 	stopifnot(
 		"'newdata' should have at least one row!" = nrow(newdata) >= 1L
@@ -295,12 +274,7 @@ edi_forest_check_feature = function(x) mode(x) %in% c("numeric", "character", "l
 		}
 	}
 
-	if (identical(rng, "r_compat")) {
-		set.seed(seed)
-		draws = edi_forest_rng("r_compat", NULL)
-	} else {
-		draws = edi_forest_rng("edi", seed, counter_start = edi_forest_imputation_predict_stream)
-	}
+	draws = edi_forest_rng(seed, counter_start = edi_forest_imputation_predict_stream)
 
 	# Univariate imputation
 	for (v in to_impute) {
@@ -447,7 +421,7 @@ edi_missranger = function(data, num_trees = 500L, mtry = NULL, min_node_size = N
 	assertCount(num_threads, positive = TRUE)
 	out = .edi_missranger_impl(data, num_trees = num_trees, mtry = mtry, min_node_size = min_node_size,
 		max_depth = max_depth, replace = replace, sample_fraction = sample_fraction, maxiter = maxiter,
-		num_threads = num_threads, keep_forests = keep_forests, rng = "edi", base_seed = seed)
+		num_threads = num_threads, keep_forests = keep_forests, base_seed = seed)
 	if (keep_forests) return(out)
 	edi_forest_restore_class(out, data)
 }
@@ -489,8 +463,7 @@ edi_missranger_predict = function(object, newdata, iter = 4L, seed = NULL, num_t
 	assertCount(seed, null.ok = TRUE)
 	assertCount(num_threads, positive = TRUE)
 	if (is.null(seed)) seed = object$seed
-	out = .edi_missranger_predict_impl(object, newdata, seed = seed, num_threads = num_threads, iter = iter,
-		rng = "edi")
+	out = .edi_missranger_predict_impl(object, newdata, seed = seed, num_threads = num_threads, iter = iter)
 	edi_forest_restore_class(out, newdata)
 }
 
