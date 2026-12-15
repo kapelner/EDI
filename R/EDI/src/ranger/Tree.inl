@@ -50,7 +50,7 @@ void Tree::init(const Data* data, uint mtry, size_t num_samples, uint seed, uint
   createEmptyNode();
 
   // Initialize random number generator and set seed
-  random_number_generator.seed(seed);
+  random_number_generator = edi_rng::RRng(static_cast<std::uint32_t>(seed));
 
   this->min_node_size = min_node_size;
   this->min_bucket = min_bucket;
@@ -221,14 +221,13 @@ void Tree::bootstrap() {
   sampleIDs.reserve(num_samples_inbag);
   oob_sampleIDs.reserve(num_samples * (exp(-sample_fraction) + 0.1));
 
-  std::uniform_int_distribution<size_t> unif_dist(0, num_samples - 1);
 
   // Start with all samples OOB
   std::vector<size_t> inbag_counts(num_samples, 0);
 
   // Draw num_samples samples with replacement (num_samples_inbag out of n) as inbag and mark as not OOB
   for (size_t s = 0; s < num_samples_inbag; ++s) {
-    size_t draw = unif_dist(random_number_generator);
+    size_t draw = edi_rng::bounded_rand(random_number_generator, static_cast<std::uint32_t>(num_samples));
     sampleIDs.push_back(draw);
     ++inbag_counts[draw];
   }

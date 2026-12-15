@@ -21,7 +21,7 @@ R package "ranger" under GPL3 license.
 #define EDI_RANGER_UTILITY_H_
 
 #include <vector>
-#include <random>
+#include "../RNG.h" // EDI: portable R-compatible Mersenne-Twister (edi_rng::RRng), not <random>
 #include <unordered_map>
 #include <cstddef>
 
@@ -45,19 +45,19 @@ void equalSplit(std::vector<uint>& result, uint start, uint end, uint num_parts)
  * @param range_length Length of range. Interval to draw from: 0..max-1
  * @param num_samples Number of samples to draw
  */
-void drawWithoutReplacement(std::vector<size_t>& result, std::mt19937_64& random_number_generator, size_t range_length,
+void drawWithoutReplacement(std::vector<size_t>& result, edi_rng::RRng& random_number_generator, size_t range_length,
     size_t num_samples);
 
 /**
  * Simple algorithm for sampling without replacement, faster for smaller num_samples
  */
-void drawWithoutReplacementSimple(std::vector<size_t>& result, std::mt19937_64& random_number_generator, size_t max,
+void drawWithoutReplacementSimple(std::vector<size_t>& result, edi_rng::RRng& random_number_generator, size_t max,
     size_t num_samples);
 
 /**
  * Fisher Yates algorithm for sampling without replacement.
  */
-void drawWithoutReplacementFisherYates(std::vector<size_t>& result, std::mt19937_64& random_number_generator,
+void drawWithoutReplacementFisherYates(std::vector<size_t>& result, edi_rng::RRng& random_number_generator,
     size_t max, size_t num_samples);
 
 /**
@@ -67,7 +67,7 @@ void drawWithoutReplacementFisherYates(std::vector<size_t>& result, std::mt19937
  * @return Most frequent class index. Out of range index if all 0.
  */
 template<typename T>
-size_t mostFrequentClass(const std::vector<T>& class_count, std::mt19937_64 random_number_generator) {
+size_t mostFrequentClass(const std::vector<T>& class_count, edi_rng::RRng random_number_generator) {
   std::vector<size_t> major_classes;
 
 // Find maximum count
@@ -89,8 +89,7 @@ size_t mostFrequentClass(const std::vector<T>& class_count, std::mt19937_64 rand
     return major_classes[0];
   } else {
     // Choose randomly
-    std::uniform_int_distribution<size_t> unif_dist(0, major_classes.size() - 1);
-    return major_classes[unif_dist(random_number_generator)];
+    return major_classes[edi_rng::bounded_rand(random_number_generator, static_cast<std::uint32_t>(major_classes.size()))];
   }
 }
 
@@ -101,7 +100,7 @@ size_t mostFrequentClass(const std::vector<T>& class_count, std::mt19937_64 rand
  * @return Most frequent value
  */
 double mostFrequentValue(const std::unordered_map<double, size_t>& class_count,
-    std::mt19937_64 random_number_generator);
+    edi_rng::RRng random_number_generator);
 
 /**
  * Create numbers from 0 to n_all-1, shuffle and split in two parts.
@@ -112,7 +111,7 @@ double mostFrequentValue(const std::unordered_map<double, size_t>& class_count,
  * @param random_number_generator Random number generator (by value, as upstream)
  */
 void shuffleAndSplit(std::vector<size_t>& first_part, std::vector<size_t>& second_part, size_t n_all, size_t n_first,
-    std::mt19937_64 random_number_generator);
+    edi_rng::RRng random_number_generator);
 
 } // namespace ranger
 

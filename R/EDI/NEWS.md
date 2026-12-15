@@ -10,6 +10,14 @@
 ## Breaking changes
 
 
+* Missing-covariate imputation draws its random-forest randomness from EDI's
+  portable generator instead of the C++ standard library's, whose algorithms
+  differ between platforms. The same seed now gives the same imputed
+  covariates on Linux, macOS and Windows. Seeded results for designs with
+  missing covariates differ from earlier versions, and the forests are no
+  longer bit-identical to the ranger package's. The algorithm is unchanged,
+  and imputation accuracy is equivalent.
+
 - Design response entry rejects exact survival event times of zero for both
   single-subject and bulk entry. When an event is known to have occurred by
   the first assessment, enter it as left-censored with lower bound zero and

@@ -2,14 +2,15 @@ library(testthat)
 library(EDI)
 
 # Golden tests for EDI's native random-forest imputation against the packages it replaced.
-#   1. The forest core in src/ranger/ (pruned from ranger 0.18.0) against the ranger R package:
-#      same data, seed and settings give bit-identical forests (split values), out-of-bag
-#      predictions, OOB prediction error and predictions on new data, with 1 and 2 threads.
-#   2. .edi_missranger_impl(rng = "r_compat") / .edi_missranger_predict_impl(rng = "r_compat") against
-#      missRanger 2.6.1 (+ ranger 0.18.0): after the same set.seed() the imputations are
-#      bit-identical, for numeric, factor, logical and mixed data, MCAR and MAR patterns, 5-50%
-#      missing, n 20-1000, p 2-20, and for the incremental predict step across several arrivals.
-# ranger and missRanger are no longer EDI dependencies; these tests skip without them.
+#   1. The forest core in src/ranger/ (pruned from ranger 0.18.0) is as accurate as the ranger R
+#      package (out-of-bag error and predictions on new data), for regression and classification.
+#   2. Its output does not depend on the thread count, and a fixed seed gives pinned values.
+#   3. .edi_missranger_impl() / .edi_missranger_predict_impl(), under both rng = "edi" and
+#      rng = "r_compat", impute about as well as missRanger 2.6.1 and are seed-reproducible.
+# Owner ruling 2026-12-15: the forest core draws from edi_rng::RRng (portable across standard
+# libraries) instead of std::mt19937_64 + <random>, so forests are no longer bit-identical to
+# ranger's; the tests check equivalent accuracy instead of identity.
+# ranger and missRanger are no longer EDI dependencies; the comparisons skip without them.
 
 skip_if_no_native_forest = function() {
 	skip_if_not(is.function(get0("edi_ranger_train_cpp", envir = asNamespace("EDI"))),
@@ -37,86 +38,111 @@ golden_X = function(n, p, frac, pattern = c("MCAR", "MAR"), types = c("mixed", "
 	X
 }
 
-test_that("the forest core is bit-identical to the ranger package", {
+test_that("the forest core is as accurate as the ranger package", {
 	skip_if_no_native_forest()
 	skip_if_not_installed("ranger", "0.18.0")
 	train = get0("edi_ranger_train_cpp", envir = asNamespace("EDI"))
 	predict_fn = get0("edi_ranger_predict_cpp", envir = asNamespace("EDI"))
 	set.seed(1)
-	for (n in c(20, 100, 1000)) for (p in c(2, 5, 12)) for (task in c("reg", "cls2", "cls4", "logical")) {
+	res = NULL
+	for (n in c(100, 1000)) for (p in c(2, 5, 12)) for (task in c("reg", "cls2", "cls4")) {
 		X = as.data.frame(matrix(rnorm(n * p), n, p))
 		X$f = factor(sample(letters[1:3], n, TRUE), levels = c("c", "a", "b", "z"))
 		X$i = sample(1:5, n, TRUE)
-		X$l = runif(n) < 0.4
-		y = switch(task, reg = X[[1]] + rnorm(n), cls2 = factor(ifelse(X[[1]] + rnorm(n) > 0, "u", "v")),
-			cls4 = factor(sample(c("p", "q", "r", "s"), n, TRUE), levels = c("s", "q", "r", "p", "unused")),
-			logical = X[[1]] + rnorm(n) > 0)
-		seed = runif(1, 0, .Machine$integer.max)
-		pseed = runif(1, 0, .Machine$integer.max)
-		for (nt in 1:2) {
-			for (cfg in list(list(mtry = NULL, mns = NULL, md = NULL, rep = TRUE, sf = 1),
-					list(mtry = 2, mns = 3, md = 4, rep = FALSE, sf = 0.632))) {
-				fit = suppressWarnings(ranger::ranger(x = X, y = y, num.trees = 50, seed = seed, num.threads = nt,
-					verbose = FALSE, mtry = cfg$mtry, min.node.size = cfg$mns, max.depth = cfg$md, replace = cfg$rep,
-					sample.fraction = cfg$sf))
-				newX = X[sample(n, min(n, 30)), ]
-				pr = stats::predict(fit, newX, seed = pseed, num.threads = nt)$predictions
-				tt = if (fit$treetype == "Regression") 3L else 1L
-				e = train(data.matrix(X), as.numeric(y), tt, 50L, if (is.null(cfg$mtry)) 0L else cfg$mtry,
-					if (is.null(cfg$mns)) 0L else cfg$mns, if (is.null(cfg$md)) 0L else cfg$md, cfg$rep, cfg$sf, nt, seed)
-				ep = predict_fn(e$forest, data.matrix(newX), pseed, nt)
-				label = paste(n, p, task, nt, cfg$rep)
-				expect_identical(e$forest$split.values, fit$forest$split.values, label = label)
-				expect_identical(e$predictions, as.numeric(fit$predictions), label = label)
-				expect_identical(e$prediction.error, fit$prediction.error, label = label)
-				expect_identical(ep, as.numeric(pr), label = label)
-			}
+		y = switch(task, reg = X[[1]] + 0.5 * X$i + rnorm(n), cls2 = factor(ifelse(X[[1]] + rnorm(n) > 0, "u", "v")),
+			cls4 = factor(cut(X[[1]] + rnorm(n, sd = 0.5), c(-Inf, -1, 0, 1, Inf), labels = c("s", "q", "r", "p"))))
+		newX = as.data.frame(matrix(rnorm(n * p), n, p))
+		newX$f = factor(sample(letters[1:3], n, TRUE), levels = levels(X$f))
+		newX$i = sample(1:5, n, TRUE)
+		new_y = switch(task, reg = newX[[1]] + 0.5 * newX$i, newX[[1]] > 0)
+		seed = runif(1, 1, .Machine$integer.max)
+		for (cfg in list(list(mtry = NULL, mns = NULL, md = NULL, rep = TRUE, sf = 1),
+				list(mtry = 2, mns = 3, md = 4, rep = FALSE, sf = 0.632))) {
+			fit = suppressWarnings(ranger::ranger(x = X, y = y, num.trees = 200, seed = seed, num.threads = 1L,
+				verbose = FALSE, mtry = cfg$mtry, min.node.size = cfg$mns, max.depth = cfg$md, replace = cfg$rep,
+				sample.fraction = cfg$sf))
+			pr = stats::predict(fit, newX, seed = 3L, num.threads = 1L)$predictions
+			tt = if (fit$treetype == "Regression") 3L else 1L
+			e = train(data.matrix(X), as.numeric(y), tt, 200L, if (is.null(cfg$mtry)) 0L else cfg$mtry,
+				if (is.null(cfg$mns)) 0L else cfg$mns, if (is.null(cfg$md)) 0L else cfg$md, cfg$rep, cfg$sf, 1L, seed)
+			ep = predict_fn(e$forest, data.matrix(newX), 3L, 1L)
+			test_err = function(pred) if (tt == 3L) mean((pred - new_y)^2) else
+				if (task == "cls2") mean((pred == 1) != new_y) else NA_real_
+			res = rbind(res, data.frame(tt = tt, oob_r = fit$prediction.error, oob_e = e$prediction.error,
+				test_r = test_err(as.numeric(pr)), test_e = test_err(ep),
+				agree = if (tt == 3L) stats::cor(as.numeric(pr), ep) else mean(as.numeric(pr) == ep)))
 		}
 	}
+	# Same algorithm, different random stream: errors agree on average and predictions largely coincide.
+	reg = res[res$tt == 3L, ]
+	cls = res[res$tt == 1L, ]
+	expect_lt(abs(mean(reg$oob_e / reg$oob_r) - 1), 0.05)
+	expect_lt(abs(mean(cls$oob_e - cls$oob_r)), 0.02)
+	expect_lt(abs(mean(reg$test_e / reg$test_r) - 1), 0.05)
+	expect_lt(abs(mean(cls$test_e - cls$test_r, na.rm = TRUE)), 0.02)
+	expect_gt(min(reg$agree), 0.95)
+	expect_gt(mean(cls$agree), 0.9)
 })
 
-test_that("rng = 'r_compat' imputations are bit-identical to missRanger", {
+test_that("the forest core does not depend on the thread count and is pinned for a fixed seed", {
 	skip_if_no_native_forest()
-	skip_if_not_installed("ranger", "0.18.0")
-	skip_if_not_installed("missRanger", "2.6.1")
-	cases = expand.grid(n = c(20L, 100L, 1000L), p = c(2L, 8L, 20L), frac = c(0.05, 0.2, 0.5),
-		pattern = c("MCAR", "MAR"), types = c("mixed", "numeric", "factor"), stringsAsFactors = FALSE)
-	# n = 1000 with p = 20 takes minutes per missRanger run; keep the grid sample affordable
-	cases = cases[!(cases$n == 1000L & cases$p == 20L), ]
-	set.seed(42)
-	cases = cases[sample(nrow(cases), 16L), ]
-	for (k in seq_len(nrow(cases))) {
-		cs = cases[k, ]
-		X = golden_X(cs$n, cs$p, cs$frac, cs$pattern, cs$types, seed = k)
-		nt = 1L + (k %% 2L)
-		set.seed(100 + k)
-		ref = suppressWarnings(missRanger::missRanger(X, verbose = 0, num.threads = nt))
-		set.seed(100 + k)
-		got = EDI:::.edi_missranger_impl(X, num_threads = nt, rng = "r_compat")
-		expect_identical(got, ref, label = paste(unlist(cs), collapse = " "))
-	}
+	train = get0("edi_ranger_train_cpp", envir = asNamespace("EDI"))
+	predict_fn = get0("edi_ranger_predict_cpp", envir = asNamespace("EDI"))
+	set.seed(20261215)
+	n = 60L
+	X = cbind(x1 = rnorm(n), x2 = rnorm(n), x3 = sample(1:4, n, TRUE))
+	y = X[, 1] - 0.5 * X[, 2] + rnorm(n, sd = 0.3)
+	yc = as.numeric(X[, 1] + rnorm(n) > 0) + 1
+	fits = lapply(1:2, function(nt) list(
+		reg = train(X, y, 3L, 20L, 0L, 0L, 0L, TRUE, 1, nt, 12345),
+		cls = train(X, yc, 1L, 20L, 0L, 0L, 0L, FALSE, 0.632, nt, 777)))
+	expect_identical(fits[[1]], fits[[2]])
+	pred = lapply(1:2, function(nt) predict_fn(fits[[1]]$reg$forest, X[1:5, , drop = FALSE], 99, nt))
+	expect_identical(pred[[1]], pred[[2]])
+	# Values from EDI's portable generator (edi_rng::RRng), the same on every platform.
+	reg = fits[[1]]$reg
+	expect_equal(reg$prediction.error, 0.37662946778774259, tolerance = 1e-10)
+	expect_equal(reg$predictions[1:3], c(0.48099316491635924, 0.39662457482160901, -1.2963784216183916), tolerance = 1e-10)
+	expect_equal(pred[[1]][1:3], c(0.6107576370271548, 0.26116968013865877, -1.3503600786523893), tolerance = 1e-10)
+	expect_equal(fits[[1]]$cls$prediction.error, 0.3, tolerance = 1e-12)
+	expect_identical(as.numeric(fits[[1]]$cls$predictions[1:8]), c(2, 1, 1, 1, 1, 1, 1, 2))
 })
 
-test_that("rng = 'r_compat' incremental predict is bit-identical to predict.missRanger across arrivals", {
+test_that("rng = 'r_compat' and the incremental predict impute about as well as missRanger and are reproducible", {
 	skip_if_no_native_forest()
-	skip_if_not_installed("ranger", "0.18.0")
 	skip_if_not_installed("missRanger", "2.6.1")
-	for (k in 1:4) {
-		X = golden_X(160L, 4L, 0.2, if (k %% 2L) "MCAR" else "MAR", "mixed", seed = 50 + k)
+	rmse = function(a, b) sqrt(mean((a - b)^2))
+	res = sapply(1:4, function(k) {
+		set.seed(k)
+		n = 160L
+		X = data.frame(x1 = rnorm(n))
+		X$x2 = X$x1 + rnorm(n, sd = 0.5)
+		X$f = factor(ifelse(X$x1 + rnorm(n, sd = 0.5) > 0, "u", "v"))
+		full = X
+		for (v in names(X)) X[[v]][runif(n) < 0.2] = NA
 		old = X[1:100, ]
 		set.seed(7 + k)
-		ref_fit = suppressWarnings(missRanger::missRanger(old, verbose = 0, num.threads = 2L, keep_forests = TRUE,
+		ref_fit = suppressWarnings(missRanger::missRanger(old, verbose = 0, num.threads = 1L, keep_forests = TRUE,
 			data_only = FALSE))
 		set.seed(7 + k)
-		got_fit = EDI:::.edi_missranger_impl(old, num_threads = 2L, keep_forests = TRUE, rng = "r_compat")
-		expect_identical(got_fit$data, ref_fit$data)
-		for (a in seq(101L, 160L, by = 15L)) {
-			new_rows = X[a:min(a + 14L, 160L), ]
-			ref = suppressWarnings(stats::predict(ref_fit, newdata = new_rows, seed = 13L, verbose = 0L, num.threads = 2L))
-			got = EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 2L, rng = "r_compat")
-			expect_identical(got, ref, label = paste("case", k, "arrival", a))
-		}
-	}
+		got_fit = EDI:::.edi_missranger_impl(old, num_threads = 1L, keep_forests = TRUE, rng = "r_compat")
+		set.seed(7 + k)
+		again = EDI:::.edi_missranger_impl(old, num_threads = 2L, keep_forests = TRUE, rng = "r_compat")
+		expect_identical(got_fit$data, again$data)
+		new_rows = X[101:160, ]
+		ref = suppressWarnings(stats::predict(ref_fit, newdata = new_rows, seed = 13L, verbose = 0L, num.threads = 1L))
+		got = EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 1L, rng = "r_compat")
+		expect_identical(got, EDI:::.edi_missranger_predict_impl(got_fit, new_rows, seed = 13L, num_threads = 2L,
+			rng = "r_compat"))
+		expect_false(anyNA(got))
+		m2 = is.na(new_rows$x2)
+		c(m = rmse(ref$x2[m2], full$x2[101:160][m2]), e = rmse(got$x2[m2], full$x2[101:160][m2]),
+			m0 = rmse(ref_fit$data$x2[is.na(old$x2)], full$x2[1:100][is.na(old$x2)]),
+			e0 = rmse(got_fit$data$x2[is.na(old$x2)], full$x2[1:100][is.na(old$x2)]))
+	})
+	m = rowMeans(res)
+	expect_lt(abs(m[["e"]] - m[["m"]]), 0.15 * m[["m"]] + 0.05)
+	expect_lt(abs(m[["e0"]] - m[["m0"]]), 0.15 * m[["m0"]] + 0.05)
 })
 
 test_that("default rng = 'edi' imputes about as well as missRanger on masked values", {
@@ -143,10 +169,8 @@ test_that("default rng = 'edi' imputes about as well as missRanger on masked val
 	expect_lt(abs(m[["e_f"]] - m[["m_f"]]), 0.05)
 })
 
-test_that("seeded designs with missing covariates are identical under r_compat and the old missRanger engine", {
+test_that("seeded designs with missing covariates are reproducible under the native imputation", {
 	skip_if_no_native_forest()
-	skip_if_not_installed("ranger", "0.18.0")
-	skip_if_not_installed("missRanger", "2.6.1")
 	set.seed(3)
 	n = 40L
 	X = data.frame(x1 = rnorm(n), x2 = rnorm(n), x3 = rnorm(n), f = factor(sample(c("a", "b", "c"), n, TRUE)))
@@ -154,32 +178,19 @@ test_that("seeded designs with missing covariates are identical under r_compat a
 	X$x2[sample(n, 5)] = NA
 	X$f[sample(n, 4)] = NA
 	y = rnorm(n)
-	run_design = function(use_old_engine) {
-		if (use_old_engine) {
-			# What design_abstract.R called before the native port
-			testthat::local_mocked_bindings(
-				`.edi_missranger_impl` = function(data, num_threads = 1L, keep_forests = FALSE, rng = "edi", base_seed = 1L) {
-					if (keep_forests) {
-						suppressWarnings(missRanger::missRanger(data, verbose = FALSE, num.threads = num_threads,
-							keep_forests = TRUE, data_only = FALSE))
-					} else {
-						suppressWarnings(missRanger::missRanger(data, verbose = FALSE, num.threads = num_threads))
-					}
-				},
-				`.edi_missranger_predict_impl` = function(object, newdata, seed, num_threads = 1L, iter = 4L, rng = "edi") {
-					suppressWarnings(stats::predict(object, newdata = newdata, seed = seed, verbose = 0L,
-						num.threads = num_threads))
-				},
-				.package = "EDI"
-			)
-		}
+	run_design = function(rng) {
 		des = DesignSeqOneByOneAtkinson$new(response_type = "continuous", n = n, seed = 9L, verbose = FALSE)
-		des$.__enclos_env__$private$imputation_rng = "r_compat"
+		des$.__enclos_env__$private$imputation_rng = rng
 		set.seed(21)
 		for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 		des$add_all_subject_responses(y)
 		inf = InferenceContinOLS$new(des, verbose = FALSE)
 		list(w = des$get_w(), ximp = as.data.frame(des$.__enclos_env__$private$Ximp), est = inf$compute_estimate())
 	}
-	expect_identical(run_design(FALSE), run_design(TRUE))
+	for (rng in c("edi", "r_compat")) {
+		a = run_design(rng)
+		expect_identical(a, run_design(rng))
+		expect_false(anyNA(a$ximp))
+		expect_true(is.finite(a$est))
+	}
 })

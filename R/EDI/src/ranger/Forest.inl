@@ -47,7 +47,7 @@ void Forest::init(std::unique_ptr<Data> input_data, uint mtry, uint num_trees, u
   if (seed == 0) {
     throw std::runtime_error("seed must be nonzero.");
   }
-  random_number_generator.seed(seed);
+  random_number_generator = edi_rng::RRng(static_cast<std::uint32_t>(seed));
 
   // Set number of threads (EDI: always explicit, at least 1)
   this->num_threads = num_threads < 1 ? 1 : num_threads;
@@ -103,7 +103,9 @@ void Forest::grow() {
 
   // Init trees, create a seed for each tree, based on main seed
   for (size_t i = 0; i < num_trees; ++i) {
-    uint tree_seed = (i + 1) * seed;
+    // EDI: per-tree streams from the tree index (edi_rng::seed_for_index), so a tree's draws do not
+    // depend on which thread grows it or on the platform's <random>.
+    uint tree_seed = edi_rng::seed_for_index(seed, i);
     trees[i]->init(data.get(), mtry, num_samples, tree_seed, min_node_size, min_bucket, sample_with_replacement,
         sample_fraction, max_depth);
   }

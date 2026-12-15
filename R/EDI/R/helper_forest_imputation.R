@@ -24,8 +24,9 @@
 #   "r_compat" (tests only) the seeds are drawn from R's RNG exactly as
 #              missRanger + ranger draw them when seed = NULL (one runif() per
 #              forest fit and per prediction, sample() for univariate
-#              imputation), so after the same set.seed() the imputed values are
-#              bit-identical to missRanger's.
+#              imputation). Since the forest core draws from EDI's portable
+#              generator (2026-12-15) the imputed values are no longer
+#              bit-identical to missRanger's; only the seeding scheme matches.
 
 # Counter offset for the draws of the incremental predict step under rng = "edi",
 # so they never reuse a full fit's streams.

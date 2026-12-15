@@ -20,7 +20,6 @@ R package "ranger" under GPL3 license.
 #include <cmath>
 #include <algorithm>
 #include <numeric>
-#include <random>
 #include <unordered_map>
 #include <vector>
 
@@ -64,7 +63,7 @@ void equalSplit(std::vector<uint>& result, uint start, uint end, uint num_parts)
   }
 }
 
-void drawWithoutReplacement(std::vector<size_t>& result, std::mt19937_64& random_number_generator, size_t max,
+void drawWithoutReplacement(std::vector<size_t>& result, edi_rng::RRng& random_number_generator, size_t max,
     size_t num_samples) {
   if (num_samples < max / 10) {
     drawWithoutReplacementSimple(result, random_number_generator, max, num_samples);
@@ -73,7 +72,7 @@ void drawWithoutReplacement(std::vector<size_t>& result, std::mt19937_64& random
   }
 }
 
-void drawWithoutReplacementSimple(std::vector<size_t>& result, std::mt19937_64& random_number_generator, size_t max,
+void drawWithoutReplacementSimple(std::vector<size_t>& result, edi_rng::RRng& random_number_generator, size_t max,
     size_t num_samples) {
 
   result.reserve(num_samples);
@@ -82,18 +81,17 @@ void drawWithoutReplacementSimple(std::vector<size_t>& result, std::mt19937_64& 
   std::vector<bool> temp;
   temp.resize(max, false);
 
-  std::uniform_int_distribution<size_t> unif_dist(0, max - 1);
   for (size_t i = 0; i < num_samples; ++i) {
     size_t draw;
     do {
-      draw = unif_dist(random_number_generator);
+      draw = edi_rng::bounded_rand(random_number_generator, static_cast<std::uint32_t>(max));
     } while (temp[draw]);
     temp[draw] = true;
     result.push_back(draw);
   }
 }
 
-void drawWithoutReplacementFisherYates(std::vector<size_t>& result, std::mt19937_64& random_number_generator,
+void drawWithoutReplacementFisherYates(std::vector<size_t>& result, edi_rng::RRng& random_number_generator,
     size_t max, size_t num_samples) {
 
   // Create indices
@@ -101,9 +99,8 @@ void drawWithoutReplacementFisherYates(std::vector<size_t>& result, std::mt19937
   std::iota(result.begin(), result.end(), 0);
 
   // Draw without replacement using Fisher Yates algorithm
-  std::uniform_real_distribution<double> distribution(0.0, 1.0);
   for (size_t i = 0; i < num_samples; ++i) {
-    size_t j = i + distribution(random_number_generator) * (max - i);
+    size_t j = i + edi_rng::bounded_rand(random_number_generator, static_cast<std::uint32_t>(max - i));
     std::swap(result[i], result[j]);
   }
 
@@ -111,7 +108,7 @@ void drawWithoutReplacementFisherYates(std::vector<size_t>& result, std::mt19937
 }
 
 double mostFrequentValue(const std::unordered_map<double, size_t>& class_count,
-    std::mt19937_64 random_number_generator) {
+    edi_rng::RRng random_number_generator) {
   std::vector<double> major_classes;
 
   // Find maximum count
@@ -130,20 +127,19 @@ double mostFrequentValue(const std::unordered_map<double, size_t>& class_count,
     return major_classes[0];
   } else {
     // Choose randomly
-    std::uniform_int_distribution<size_t> unif_dist(0, major_classes.size() - 1);
-    return major_classes[unif_dist(random_number_generator)];
+    return major_classes[edi_rng::bounded_rand(random_number_generator, static_cast<std::uint32_t>(major_classes.size()))];
   }
 }
 
 void shuffleAndSplit(std::vector<size_t>& first_part, std::vector<size_t>& second_part, size_t n_all, size_t n_first,
-    std::mt19937_64 random_number_generator) {
+    edi_rng::RRng random_number_generator) {
 
   // Reserve space
   first_part.resize(n_all);
 
   // Fill with 0..n_all-1 and shuffle
   std::iota(first_part.begin(), first_part.end(), 0);
-  std::shuffle(first_part.begin(), first_part.end(), random_number_generator);
+  edi_rng::fisher_yates_shuffle(first_part.begin(), first_part.end(), random_number_generator);
 
   // Copy to second part
   second_part.resize(n_all - n_first);

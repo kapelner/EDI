@@ -22,7 +22,7 @@ R package "ranger" under GPL3 license.
 
 #include <vector>
 #include <memory>
-#include <random>
+#include "../RNG.h" // EDI: portable R-compatible Mersenne-Twister (edi_rng::RRng), not <random>
 #include <thread>
 #include <exception>
 
@@ -160,7 +160,7 @@ protected:
   double overall_prediction_error;
 
   // Random number generator
-  std::mt19937_64 random_number_generator;
+  edi_rng::RRng random_number_generator{1u}; // EDI: reseeded in init()
 };
 
 } // namespace ranger

@@ -21,7 +21,7 @@ R package "ranger" under GPL3 license.
 #define EDI_RANGER_TREE_H_
 
 #include <vector>
-#include <random>
+#include "../RNG.h" // EDI: portable R-compatible Mersenne-Twister (edi_rng::RRng), not <random>
 #include <cstddef>
 
 #include "globals.h"
@@ -121,7 +121,7 @@ protected:
   std::vector<size_t> oob_sampleIDs;
 
   // Random number generator
-  std::mt19937_64 random_number_generator;
+  edi_rng::RRng random_number_generator{1u}; // EDI: reseeded in init()
 
   // Pointer to original data
   const Data* data;

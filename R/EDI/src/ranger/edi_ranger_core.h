@@ -14,12 +14,17 @@
 // respect.unordered.factors = "ignore", no case or class weights, no
 // split-select weights, no inbag, no regularization, save.memory = FALSE,
 // oob.error = TRUE on training. Features must not contain NaN (missRanger
-// only ever trains and predicts on completed features). Given the same data, seed
-// and settings, the results are bit-identical to the ranger R package.
+// only ever trains and predicts on completed features).
 //
-// Thread-count invariance: ranger seeds tree i with (i + 1) * seed and draws
-// classification ties from a copy of the forest generator, so the forest, its
-// out-of-bag predictions and its predictions do not depend on num_threads.
+// Random numbers (owner, 2026-12-15): every draw comes from edi_rng::RRng (RNG.h)
+// through edi_rng::bounded_rand / fisher_yates_shuffle, not from std::mt19937_64
+// and <random> distributions, whose algorithms differ between standard
+// libraries. A seed therefore gives the same forest on every platform, but no
+// longer the same forest as the ranger R package (whose algorithm this still is).
+//
+// Thread-count invariance: tree i is seeded with edi_rng::seed_for_index(seed, i)
+// and classification ties are drawn from a copy of the forest generator, so the
+// forest, its out-of-bag predictions and its predictions do not depend on num_threads.
 // A seed of 0 makes ranger draw from std::random_device; callers must never
 // pass 0.
 //

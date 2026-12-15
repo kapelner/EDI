@@ -1059,7 +1059,7 @@ Design = R6::R6Class("Design",
 		# forest-imputation fit here (see edi_sequential_missranger()); NULL otherwise.
 		seq_imputation_state = NULL,
 		# Internal, tests only: "r_compat" draws the imputation's forest seeds from R's RNG exactly as
-		# missRanger did (bit-identical imputations after the same set.seed()); "edi" (default) derives
+		# missRanger did (the forests themselves now use EDI's portable generator); "edi" (default) derives
 		# them from the imputation seed without touching R's RNG. See R/helper_forest_imputation.R.
 		imputation_rng = "edi",
 		assignment_rule_reads_model_matrix = TRUE,

@@ -18,7 +18,6 @@ R package "ranger" under GPL3 license.
    src/ranger/ranger_impl.h for what was removed. */
 
 #include <unordered_map>
-#include <random>
 #include <algorithm>
 #include <iterator>
 #include <stdexcept>
