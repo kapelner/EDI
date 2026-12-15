@@ -317,8 +317,8 @@ cal_clean_msg <- function(x) {
 #   rand_score: the KK CLMM classes' opt-in score-at-the-null randomization statistic,
 #               compute_pval(procedure = edi_randomization(statistic = "score")) (DECISION-v1.1.0-TODO-267 (a);
 #               the 1.0.x randomization p-value with type = "score"). Same r as `rand` (the spec's default: 999 since DECISION-v1.1.0-TODO-299g, or every assignment where it enumerates),
-#               but its own draws: each task builds its own Inference object, and under seed = "auto"
-#               (DECISION-v1.1.0-TODO-299ag) an object without a seed on a design without one draws its own seed, so
+#               but its own draws: cal_run_rep() gives every task of a replicate one shared seed (so the classes
+#               share the design's cached redraws) and cal_task_seed() gives extra procedures seed + 1, so
 #               `rand` and `rand_score` use independent permutations (deterministic per replicate, not shared).
 #               Accepted by the owner 2026-12-12 (DECISION-v1.1.0-TODO-299ao (a)); each size is estimated on its own.
 # `procedure` builds the spec (v1.1.0-TODO-299: a spec, no longer a method name and its arguments).
@@ -410,7 +410,18 @@ cal_task_list <- function(des, classes, methods = CAL_METHODS) {
 # status: "ok" (a finite p-value or CI), "nonestimable" (the procedure ran and returned NA), "unsupported" (the class
 # refused the procedure: an edi_unsupported_procedure warning, or a testing type it does not support; its p-value and CI
 # are recorded as NA even when the class handed back a substitute interval, v1.0.7-TODO-219), "error" (the fit errored).
-cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, methods = CAL_METHODS, pval_only = character(), tasks = NULL) {
+# `seed` (optional): the resampling seed set on every task's Inference object (set_seed()), so the classes of one
+# replicate share the design's cached randomization redraws. NULL = each object resolves its own (seed = "auto").
+# Extra procedures in CAL_EXTRA_PVAL_PROCEDURES get seed + 1 so they keep their own, independent draws
+# (DECISION-v1.1.0-TODO-299ao (a): `rand` and `rand_score` sizes are estimated on independent permutations).
+cal_task_seed <- function(seed, method, extras = CAL_EXTRA_PVAL_PROCEDURES) {
+	if (is.null(seed)) return(NULL)
+	if (method %in% names(extras)) seed <- (as.numeric(seed) %% (.Machine$integer.max - 1)) + 1
+	as.integer(seed)
+}
+
+cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, methods = CAL_METHODS, pval_only = character(), tasks = NULL,
+		seed = NULL) {
 	if (is.null(tasks)) tasks <- cal_task_list(des, classes, methods)
 	if (!length(tasks)) return(NULL)
 	rows <- lapply(tasks, function(task) {
@@ -423,6 +434,8 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 		res <- tryCatch(suppressWarnings({
 			params <- if (is.null(task$model_formula)) list() else list(model_formula = task$model_formula)
 			inf_obj <- do.call(get(task$cls_name, envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))
+			task_seed <- cal_task_seed(seed, task$method)
+			if (!is.null(task_seed)) inf_obj$set_seed(task_seed)
 			row$estimate <- as.numeric(inf_obj$compute_estimate())[1L]
 			row$null_value <- cal_null_value(inf_obj)
 			refusal <- NULL
@@ -490,7 +503,14 @@ cal_run_rep <- function(response_type, n, rep, plan, keep = NULL, effect = 0, en
 			X <- cal_gen_X(n)
 			des <- cal_new_design(design_name, response_type, n, X, prob_T = entry$prob_T)
 			do.call(des$add_all_subject_responses, cal_gen_y(response_type, X, des$get_w(), cal_dgp_effect(effect, dgp), dgp = dgp))
-			tab <- rbind(tab, cal_run_tasks(des, dgp_classes, alpha = alpha, endpoints = endpoints))
+			# One resampling seed per replicate and design, shared by every class and formula (owner, 2026-12-15).
+			# Under seed = "auto" (DECISION-v1.1.0-TODO-299ag) an object with no seed on a design with no seed
+			# draws its own, and the seed is part of the design's permutation-cache key, so each class
+			# regenerated all r randomization redraws: ~50 s per class at n = 1000 on DesignFixedGreedy, where
+			# campaign 2026-11-15-e36c7710 paid it once per replicate. A shared seed restores the sharing. It is
+			# drawn after y, from the replicate's own stream, so X, w and y are unchanged.
+			draw_seed <- sample.int(.Machine$integer.max, 1L)
+			tab <- rbind(tab, cal_run_tasks(des, dgp_classes, alpha = alpha, endpoints = endpoints, seed = draw_seed))
 		}
 		if (is.null(tab)) next
 		tab$response_type <- response_type

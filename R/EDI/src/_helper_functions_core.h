@@ -197,31 +197,50 @@ struct ModelResult {
 };
 
 // Pure C++ internal helpers
-inline double compute_diagonal_inverse_entry(const Eigen::Ref<const Eigen::MatrixXd>& M, int j) {
-    Eigen::VectorXd b = Eigen::VectorXd::Unit(M.rows(), j - 1);
 
-    // Prefer a direct LDLT decomposition for well-behaved symmetric systems.
-    Eigen::LDLT<Eigen::MatrixXd> ldlt(M);
+// (M + M^T) / 2, returned as M itself when M is exactly symmetric (so a symmetric input is used bit for bit, with no
+// rounding or overflow from the averaging). DECISION-v1.1.0-TODO-321m: both solver branches below must see the same
+// matrix; Eigen's LDLT reads only the lower triangle, the LU the whole matrix.
+inline Eigen::MatrixXd edi_symmetrize_square_matrix(const Eigen::Ref<const Eigen::MatrixXd>& M) {
+    if (M.rows() != M.cols() || (M.array() == M.transpose().array()).all()) return M;
+    return 0.5 * (M + M.transpose());
+}
 
-    if (ldlt.info() == Eigen::Success) {
-        Eigen::VectorXd x = ldlt.solve(b);
-        if (x.allFinite()) {
-            return x(j - 1);
-        }
+// Entry (j, j) (1-based) of S^{-1} for a symmetric S, the one solver rule shared by compute_diagonal_inverse_entry()
+// and edi_inverse_information_diagonal_entry_internal() (fast_ols.cpp). DECISION-v1.1.0-TODO-321n:
+//  - the diagonally pivoted LDLT succeeds with no negative D (S positive semidefinite): its solve, exactly as before.
+//    For positive definite S that is the inverse. A D of exactly 0 with info() == Success means the remaining
+//    column was exactly zero (structural singularity, e.g. an exactly duplicated or all-zero column); the solve then
+//    zeroes that component, a generalized inverse whose entry is the true variance for any coefficient that is
+//    still estimable, and is kept unchanged (DECISION-v1.1.0-TODO-321o).
+//  - otherwise (a negative D, or a zero pivot with a nonzero column, i.e. S indefinite): partial-pivoting LU, R's
+//    solve() algorithm (LAPACK dgesv). Eigen's LDLT has no 2x2 pivots, so on an indefinite S its solve could act as
+//    a silent pseudo-inverse (e.g. [[1e-12, 1], [1, 1e-12]] gave entry [1,1] = 0, solve() gives -1e-12).
+// Returns NaN when S has a non-finite entry or the LU solve is not finite (indefinite and exactly singular); a
+// negative value (indefinite S) is returned as is, the caller decides what a non-positive variance means. used_lu,
+// when given, says which branch ran (in-session instrumentation and tests).
+inline double edi_symmetric_inverse_diagonal_entry(const Eigen::MatrixXd& S, int j, bool* used_lu = nullptr) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    if (used_lu) *used_lu = false;
+    const Eigen::Index n = S.rows();
+    if (n == 0 || S.cols() != n || j < 1 || j > n || !S.allFinite()) return nan;
+    const Eigen::VectorXd e = Eigen::VectorXd::Unit(n, j - 1);
+    Eigen::LDLT<Eigen::MatrixXd> ldlt(S);
+    if (ldlt.info() == Eigen::Success && (ldlt.vectorD().array() >= 0.0).all()) {
+        const Eigen::VectorXd x = ldlt.solve(e);
+        if (x.allFinite()) return x(j - 1);
     }
-
-    // Fall back to a rank-revealing solve for near-singular or indefinite systems.
-    Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(M);
-    if (qr.rank() == 0) {
-        return std::numeric_limits<double>::quiet_NaN();
-    }
-
-    Eigen::VectorXd x = qr.solve(b);
-    if (!x.allFinite()) {
-        return std::numeric_limits<double>::quiet_NaN();
-    }
-
+    if (used_lu) *used_lu = true;
+    Eigen::PartialPivLU<Eigen::MatrixXd> lu(S);
+    const Eigen::VectorXd x = lu.solve(e);
+    if (!x.allFinite()) return nan;
     return x(j - 1);
+}
+
+// Variance entry used by about 25 C++ fitters: entry (j, j) of M^{-1}, M symmetrized first. NaN is the failure
+// signal (callers map NaN and non-positive values to NA / -1 / a fallback).
+inline double compute_diagonal_inverse_entry(const Eigen::Ref<const Eigen::MatrixXd>& M, int j) {
+    return edi_symmetric_inverse_diagonal_entry(edi_symmetrize_square_matrix(M), j);
 }
 
 struct WeibullStart {
@@ -286,6 +305,34 @@ inline bool should_parallelize_replicates(int n_work_items,
            static_cast<long long>(n_work_items) * static_cast<long long>(item_size) >= min_total_work;
 }
 
+// Column-major branch of weighted_crossprod() below, writing X'diag(w)X into
+// caller-owned storage: `out` is resized to p x p and `wXj` (the column buffer)
+// to n, both no-ops once they have those sizes, so an IRLS loop can reuse them
+// across iterations without allocating (v1.0.7-TODO-268). weighted_crossprod()
+// calls this for column-major X, so there is one body and the two cannot drift
+// (v1.0.7-TODO-273). Works for any X but is only fast for column-major storage.
+template<typename Derived, typename WDerived>
+inline void weighted_crossprod_colmajor_into(const Eigen::MatrixBase<Derived>& X,
+                                             const Eigen::MatrixBase<WDerived>& w,
+                                             Eigen::MatrixXd& out,
+                                             Eigen::VectorXd& wXj) {
+    const int n = X.rows();
+    const int p = X.cols();
+    if (w.rows() != n) {
+        throw std::invalid_argument("weighted_crossprod: weight vector has incompatible dimensions");
+    }
+    out.resize(p, p);
+    wXj.resize(n);
+    for (int j = 0; j < p; ++j) {
+        wXj.noalias() = (w.array() * X.col(j).array()).matrix();
+        for (int k = j; k < p; ++k) {
+            const double acc = wXj.dot(X.col(k));
+            out(j, k) = acc;
+            if (k != j) out(k, j) = acc;
+        }
+    }
+}
+
 template<typename Derived, typename WDerived>
 inline Eigen::MatrixXd weighted_crossprod(const Eigen::MatrixBase<Derived>& X,
                                           const Eigen::MatrixBase<WDerived>& w) {
@@ -323,16 +370,9 @@ EDI_SIMD
     }
 
     // col-major: column-pair DSYR — upper triangle only, halves FLOPs vs full GEMM
-    Eigen::MatrixXd res(p, p);
-    Eigen::VectorXd wXj(n);
-    for (int j = 0; j < p; ++j) {
-        wXj.noalias() = (w.array() * X.col(j).array()).matrix();
-        for (int k = j; k < p; ++k) {
-            const double acc = wXj.dot(X.col(k));
-            res(j, k) = acc;
-            if (k != j) res(k, j) = acc;
-        }
-    }
+    Eigen::MatrixXd res;
+    Eigen::VectorXd wXj;
+    weighted_crossprod_colmajor_into(X, w, res, wXj);
     return res;
 }
 

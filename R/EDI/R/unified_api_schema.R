@@ -207,7 +207,11 @@ edi_schema_check = function(arg, x) {
 			}
 			checkmate::checkChoice(x, c(arg$values, names(arg$aliases)))
 		},
-		count = checkmate::checkCount(x, positive = isTRUE((arg$lower %||% 0) >= 1)),
+		count = {
+			chk = checkmate::checkCount(x, positive = isTRUE((arg$lower %||% 0) >= 1))
+			# a lower bound above 1 (edi_randomization(max_N_W_exact_enumeration = ), DECISION-v1.1.0-TODO-299aq)
+			if (isTRUE(chk) && !is.null(arg$lower) && arg$lower > 1 && x < arg$lower) sprintf("Must be >= %s", format(arg$lower)) else chk
+		},
 		number = checkmate::checkNumber(x, lower = arg$lower %||% -Inf, upper = arg$upper %||% Inf, finite = TRUE),
 		flag = checkmate::checkFlag(x),
 		seed = checkmate::checkCount(x),

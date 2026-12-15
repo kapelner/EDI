@@ -102,6 +102,11 @@ inference_procedure_regime = function(procedure) {
 # For every design x inference class x procedure triple: how fast the two-sided
 # size / coverage error and the bias of the point estimate go to zero, and in
 # which sample size. Same file as the regime above so the two cannot disagree.
+# Two more orders (v1.1.0-TODO-323): `mse_order`, of the point estimate's mean squared error
+# (a property of the estimator, like the bias), and `se_ratio_order`, of the relative error of
+# the procedure's standard error (the CI-width-implied SE, width / (2 z_0.975), over the
+# estimate's true SD, minus 1). Both are reported by the calibration study's convergence fit,
+# not gated.
 # Still base R only and side-effect-free (sys.source()d by the calibration job).
 #
 # Layered, composed by inference_convergence_expectation(). Precedence, most
@@ -146,18 +151,40 @@ EDI_CONVERGENCE_LAYERS = c(procedure = 0L, design = 1L, class = 2L, class_design
 EDI_CONVERGENCE_PROCEDURE_DEFAULTS = {
 	# `reference_key`: comma-separated REFERENCES.md citation keys for the size order
 	# (v1.0.5 TODO-195); `bias_reference_key` is the same for the bias order.
-	r = function(procedure, size_order, bias_order, basis, reference, reference_key, class_independent = FALSE) {
+	# v1.1.0-TODO-323: `mse_*` (mean squared error of the estimate, the same for every procedure: it is a
+	# property of the estimator) and `se_ratio_*` (relative error of the CI-width-implied standard error)
+	# carry their own order, basis, reference and keys. The resolver reports both as "assumed_default"
+	# at this layer whatever the basis here says, since the class and design were not examined.
+	r = function(procedure, size_order, bias_order, basis, reference, reference_key, class_independent = FALSE,
+			se_ratio_order = 1, se_ratio_basis = "assumed_default", se_ratio_reference = se_ratio_ref_default,
+			se_ratio_reference_key = "Hall1992") {
 		data.frame(procedure = procedure, size_order = size_order, bias_order = bias_order,
 			n_eff = "n", regularity = "regular", basis = basis, reference = reference,
 			reference_key = reference_key, bias_reference_key = "CoxSnell1968",
+			mse_order = 1, mse_basis = "theory", mse_reference = mse_ref, mse_reference_key = "BarndorffNielsenCox1994, CoxSnell1968",
+			se_ratio_order = se_ratio_order, se_ratio_basis = se_ratio_basis, se_ratio_reference = se_ratio_reference,
+			se_ratio_reference_key = se_ratio_reference_key,
 			class_independent = class_independent, stringsAsFactors = FALSE)
 	}
 	bias_ref = "MLE bias O(n^-1): Cox & Snell (1968)"
+	mse_ref = paste("MSE = variance + bias^2: the variance of a root-n consistent estimate is O(n^-1) (Barndorff-Nielsen & Cox 1994)",
+		"and its bias O(n^-1) (Cox & Snell 1968), so the MSE goes to zero at O(n^-1)")
+	se_ratio_ref_default = paste("SE implied by the interval's width; no derivation of the order of its relative error was found for this",
+		"procedure, the O(n^-1) relative bias of a consistent variance estimate (Hall 1992 ch. 2) is assumed")
 	rbind(
-		r("exact", Inf, 1, "theory", "Exact by construction (finite-sample validity)", "LehmannRomano2005", TRUE),
-		r("rand", Inf, 1, "theory", "Randomization test exact under the sharp null: Fisher (1935); Lehmann & Romano (2005) ch. 15", "Fisher1935, LehmannRomano2005", TRUE),
-		r("wald", 1, 1, "theory", paste("Two-sided Edgeworth error O(n^-1): Hall (1992) The Bootstrap and Edgeworth Expansion, ch. 2;", bias_ref), "Hall1992"),
-		r("jackknife", 1, 1, "literature", paste("Jackknife variance in a Wald interval, same order as Wald: Shao & Tu (1995) The Jackknife and Bootstrap, ch. 2;", bias_ref), "ShaoTu1995"),
+		r("exact", Inf, 1, "theory", "Exact by construction (finite-sample validity)", "LehmannRomano2005", TRUE,
+			se_ratio_reference = paste("Exactness is a property of the coverage, not of the interval's width; no derivation of the order of the",
+				"width-implied SE's relative error was found, O(n^-1) assumed (Hall 1992 ch. 2)")),
+		r("rand", Inf, 1, "theory", "Randomization test exact under the sharp null: Fisher (1935); Lehmann & Romano (2005) ch. 15", "Fisher1935, LehmannRomano2005", TRUE,
+			se_ratio_reference = paste("Exactness is a property of the test's size, not of an interval's width; no derivation of the order of the",
+				"width-implied SE's relative error was found, O(n^-1) assumed (Hall 1992 ch. 2)")),
+		r("wald", 1, 1, "theory", paste("Two-sided Edgeworth error O(n^-1): Hall (1992) The Bootstrap and Edgeworth Expansion, ch. 2;", bias_ref), "Hall1992",
+			se_ratio_basis = "literature", se_ratio_reference_key = "Hall1992, MacKinnonWhite1985",
+			se_ratio_reference = paste("Wald interval: the width-implied SE is the reported SE. A consistent model-based or sandwich variance",
+				"estimate has relative bias O(n^-1): Hall (1992) ch. 2; MacKinnon & White (1985) for the HC sandwich")),
+		r("jackknife", 1, 1, "literature", paste("Jackknife variance in a Wald interval, same order as Wald: Shao & Tu (1995) The Jackknife and Bootstrap, ch. 2;", bias_ref), "ShaoTu1995",
+			se_ratio_basis = "literature", se_ratio_reference_key = "ShaoTu1995",
+			se_ratio_reference = "Jackknife variance estimate: relative bias O(n^-1) (upward), Shao & Tu (1995) ch. 2"),
 		r("score", 1, 1, "theory", paste("Chi-square approximation error O(n^-1): Barndorff-Nielsen & Cox (1994) Inference and Asymptotics, ch. 6;", bias_ref), "BarndorffNielsenCox1994"),
 		r("lik_ratio", 1, 1, "theory", paste("Chi-square approximation error O(n^-1): Barndorff-Nielsen & Cox (1994) ch. 6;", bias_ref), "BarndorffNielsenCox1994"),
 		r("gradient", 1, 1, "literature", paste("Same first-order chi-square error as LR/score: Terrell (2002); Lemonte (2016) The Gradient Test;", bias_ref), "Terrell2002, Lemonte2016"),
@@ -165,7 +192,9 @@ EDI_CONVERGENCE_PROCEDURE_DEFAULTS = {
 		r("lik_ratio_bartlett_exact", 2, 1, "literature", paste("Bartlett-corrected LR error O(n^-2): Lawley (1956); Barndorff-Nielsen & Hall (1988);", bias_ref), "Lawley1956, BarndorffNielsenHall1988"),
 		r("param_boot", 2, 1, "literature", paste("Parametric-bootstrap calibration of an asymptotically pivotal two-sided statistic: Beran (1988); DiCiccio, Martin & Stern (2001);", bias_ref), "Beran1988, DiCiccioMartinStern2001, Hall1992"),
 		r("param_boot_direct", 1, 1, "literature", paste("Basic (reflected-quantile) interval, inference_ext_param_bootstrap_estimate.R; percentile-type two-sided error O(n^-1): Hall (1992) ch. 3;", bias_ref), "Hall1992"),
-		r("bootstrap", 1, 1, "literature", paste("Equal-tailed percentile, BC, BCa and percentile-t intervals all have two-sided coverage error O(n^-1): Hall (1992) ch. 3. BCa (the default type, globals.R get_bootstrap_dispatch_policy) improves only the one-sided error, O(n^-1) vs O(n^-1/2); it falls back to percentile and several classes are pinned to percentile;", bias_ref), "Hall1992"),
+		r("bootstrap", 1, 1, "literature", paste("Equal-tailed percentile, BC, BCa and percentile-t intervals all have two-sided coverage error O(n^-1): Hall (1992) ch. 3. BCa (the default type, globals.R get_bootstrap_dispatch_policy) improves only the one-sided error, O(n^-1) vs O(n^-1/2); it falls back to percentile and several classes are pinned to percentile;", bias_ref), "Hall1992",
+			se_ratio_basis = "literature",
+			se_ratio_reference = "Bootstrap interval width: the bootstrap variance estimate has relative bias O(n^-1), Hall (1992) ch. 3"),
 		r("bayes_boot", 1, 1, "literature", paste("Bayesian-bootstrap percentile interval, same order as the percentile bootstrap: Rubin (1981); Lo (1987);", bias_ref), "Rubin1981, Lo1987"),
 		r("rand_bootstrap", 1, 1, "assumed_default", paste("Resamples the data; no derivation of its order was found, bootstrap-type O(n^-1) assumed;", bias_ref), "Hall1992, Kallus2018")
 	)
@@ -177,16 +206,21 @@ EDI_CONVERGENCE_PROCEDURE_DEFAULTS = {
 EDI_CONVERGENCE_ASYMPTOTIC_PROCEDURES = names(EDI_INFERENCE_PROCEDURE_REGIME)[EDI_INFERENCE_PROCEDURE_REGIME == "asymptotic"]
 
 #' Builds override rows. Vector `design` / `class` / `procedure` arguments
-#' expand to one row per combination (`NA` = any). `size_order = "unknown"` /
-#' `bias_order = "unknown"` record an explicit unknown (order `NA`).
+#' expand to one row per combination (`NA` = any). `size_order = "unknown"`,
+#' `bias_order = "unknown"`, `mse_order = "unknown"` and `se_ratio_order =
+#' "unknown"` record an explicit unknown (order `NA`). The entry's basis,
+#' reference and keys apply to every order it sets.
 #' @keywords internal
 #' @noRd
 edi_convergence_entry = function(layer, design = NA_character_, class = NA_character_, procedure = NA_character_,
 		size_order = NA, bias_order = NA, n_eff = NA_character_, regularity = NA_character_,
-		basis = NA_character_, reference = NA_character_, reference_key = NA_character_) {
+		basis = NA_character_, reference = NA_character_, reference_key = NA_character_,
+		mse_order = NA, se_ratio_order = NA) {
 	grid = expand.grid(design = design, class = class, procedure = procedure, stringsAsFactors = FALSE)
 	size_unknown = identical(size_order, "unknown")
 	bias_unknown = identical(bias_order, "unknown")
+	mse_unknown = identical(mse_order, "unknown")
+	se_ratio_unknown = identical(se_ratio_order, "unknown")
 	data.frame(
 		layer = layer, grid,
 		size_order = if (size_unknown) NA_real_ else as.numeric(size_order),
@@ -196,6 +230,10 @@ edi_convergence_entry = function(layer, design = NA_character_, class = NA_chara
 		n_eff = as.character(n_eff), regularity = as.character(regularity),
 		basis = as.character(basis), reference = as.character(reference),
 		reference_key = as.character(reference_key),
+		mse_order = if (mse_unknown) NA_real_ else as.numeric(mse_order),
+		mse_unknown = mse_unknown,
+		se_ratio_order = if (se_ratio_unknown) NA_real_ else as.numeric(se_ratio_order),
+		se_ratio_unknown = se_ratio_unknown,
 		stringsAsFactors = FALSE
 	)
 }
@@ -281,37 +319,39 @@ EDI_CONVERGENCE_OVERRIDES = local({
 			reference_key = "Neyman1923, ImbensRubin2015",
 			reference = "Neyman (1923); Imbens & Rubin (2015) Causal Inference ch. 6: the difference in means is unbiased under randomization"),
 		# Density-based (Powell "nid" kernel sparsity) Wald standard error.
-		e("class", class = quantile_regr, procedure = "wald", size_order = 2 / 3, regularity = "nonparametric_rate",
+		# v1.1.0-TODO-323: the same sparsity estimate is the SE, so its relative error has the same order.
+		e("class", class = quantile_regr, procedure = "wald", size_order = 2 / 3, se_ratio_order = 2 / 3, regularity = "nonparametric_rate",
 			basis = "literature",
 			reference_key = "HallSheather1988, Koenker1994, Koenker2005",
 			reference = paste("Wald SE is the quantreg 'nid' kernel-sparsity estimate (inference_continuous_quantile_regr.R:16).",
 				"Hall & Sheather (1988): studentized sample-quantile interval with estimated sparsity has coverage error O(n^-2/3);",
 				"Koenker (1994) uses the same bandwidth for regression quantiles; extension to the regression Wald is by analogy, not proved here")),
 		# Random-effect variance near zero.
-		e("class", class = variance_component, procedure = asy, size_order = "unknown", regularity = "variance_component",
+		# v1.1.0-TODO-323: an unknown size order of these procedures leaves the order of their SE's error unknown too.
+		e("class", class = variance_component, procedure = asy, size_order = "unknown", se_ratio_order = "unknown", regularity = "variance_component",
 			basis = "unknown",
 			reference_key = "SelfLiang1987, StramLee1994",
 			reference = paste("Random-intercept variance near zero is a non-standard limit for variance tests (Self & Liang 1987; Stram & Lee 1994);",
 				"its effect on the fixed-effect treatment test is not characterised here. Documented excess: inference_continuous_KK_glmm.R:21 (Wald up to 8.5% at nominal 5%, n = 50)")),
 		# Zero / one inflation mixtures.
 		e("class", class = c("InferenceCountZeroInflatedPoisson", "InferenceCountZeroInflatedNegBin", "InferencePropZeroOneInflatedBetaRegr"),
-			procedure = asy, size_order = "unknown", regularity = "mixture", basis = "unknown",
+			procedure = asy, size_order = "unknown", se_ratio_order = "unknown", regularity = "mixture", basis = "unknown",
 			reference_key = "SelfLiang1987",
 			reference = "Mixture likelihood: the inflation probability can sit on the boundary (inference_count_zero_inflated.R:37), where the information is singular; no rate known"),
 		# Boundary MLE.
-		e("class", class = "InferenceIncidLogBinomial", procedure = asy, size_order = "unknown", regularity = "boundary", basis = "unknown",
+		e("class", class = "InferenceIncidLogBinomial", procedure = asy, size_order = "unknown", se_ratio_order = "unknown", regularity = "boundary", basis = "unknown",
 			reference_key = "SelfLiang1987",
 			reference = "MLE on the exp(X beta) <= 1 boundary; documented Wald size about 0.17 in boundary fits (inference_incidence_log_binomial.R:729)"),
-		e("class", class = "InferenceIncidBinomialIdentityRiskDiff", procedure = asy, size_order = "unknown", regularity = "boundary", basis = "unknown",
+		e("class", class = "InferenceIncidBinomialIdentityRiskDiff", procedure = asy, size_order = "unknown", se_ratio_order = "unknown", regularity = "boundary", basis = "unknown",
 			reference_key = "SelfLiang1987",
 			reference = "Identity-link MLE can sit on the probability boundary (inference_incidence_binomial_identity.R:411)"),
 		# Davies (1977) non-regular case.
-		e("class", class = "InferenceOrdinalStereotypeLogitRegr", procedure = asy, size_order = "unknown", regularity = "other", basis = "unknown",
+		e("class", class = "InferenceOrdinalStereotypeLogitRegr", procedure = asy, size_order = "unknown", se_ratio_order = "unknown", regularity = "other", basis = "unknown",
 			reference_key = "Davies1977",
 			reference = "Category-score parameters are unidentified under the null (Davies 1977), so the LR limit need not be chi-square (inference_ordinal_stereotype_logit.R:792)"),
 		# M-estimators with estimated scale.
 		e("class", class = c("InferenceContinRobustRegr", "InferenceContinKKRobustRegrIVWC", "InferenceContinKKRobustRegrOneLik"),
-			procedure = asy, size_order = "unknown", regularity = "other", basis = "unknown",
+			procedure = asy, size_order = "unknown", se_ratio_order = "unknown", regularity = "other", basis = "unknown",
 			reference_key = "Huber1981",
 			reference = "Robust regression with estimated scale: Huber (1981) gives the first-order limit; no Edgeworth order was found. Documented excess: inference_continuous_KK_robust_regr_one_lik.R:589"),
 
@@ -320,8 +360,9 @@ EDI_CONVERGENCE_OVERRIDES = local({
 		# covariate balancing. When the balanced covariates are prognostic (they are in the
 		# calibration study) it is conservative by an amount that does not vanish with n.
 		# Zero when the covariates are not prognostic: this is an upper-bound statement.
+		# v1.1.0-TODO-323: the same two-sample SE overstates the SD by an amount that does not vanish either (order 0).
 		e("class_design", class = simple_unadjusted, design = covariate_balancing, procedure = model_based,
-			size_order = 0, regularity = "design_mismatch", basis = "literature",
+			size_order = 0, se_ratio_order = 0, regularity = "design_mismatch", basis = "literature",
 			reference_key = "BaiRomanoShaikh2021, BugniCanayShaikh2018, MaHuZhang2015, LiDingRubin2018",
 			reference = paste("Conservative two-sample variance under matching / stratification / rerandomization: Bai, Romano & Shaikh (2021 JASA),",
 				"Bugni, Canay & Shaikh (2018 JASA), Ma, Hu & Zhang (2015), Li, Ding & Rubin (2018 PNAS)"))
@@ -352,6 +393,13 @@ inference_convergence_validate = function(defaults = EDI_CONVERGENCE_PROCEDURE_D
 	if (any(fin & !is.infinite(d$size_order)) || any(!fin & is.infinite(d$size_order))) add("procedure layer: size_order is Inf exactly for finite-sample procedures")
 	if (!all(d$n_eff %in% EDI_CONVERGENCE_N_EFF) || !all(d$regularity %in% EDI_CONVERGENCE_REGULARITY)) add("procedure layer: n_eff / regularity outside vocabulary")
 	if (!all(d$basis %in% setdiff(EDI_CONVERGENCE_BASIS, "unknown")) || any(is.na(d$reference) | !nzchar(d$reference))) add("procedure layer: basis outside vocabulary (or 'unknown') or empty reference")
+	# v1.1.0-TODO-323: the MSE and SE-ratio orders (optional columns: a table without them resolves them to NA / "unknown").
+	for (f in c("mse", "se_ratio")) {
+		oc = paste0(f, "_order"); bc = paste0(f, "_basis"); rc = paste0(f, "_reference")
+		if (!(oc %in% names(d))) next
+		if (!all(order_ok(d[[oc]])) || any(is.infinite(d[[oc]]))) add("procedure layer: %s must be a finite number >= 0", oc)
+		if (!all(d[[bc]] %in% setdiff(EDI_CONVERGENCE_BASIS, "unknown")) || any(is.na(d[[rc]]) | !nzchar(d[[rc]]))) add("procedure layer: %s outside vocabulary (or 'unknown') or empty %s", bc, rc)
+	}
 	o = overrides
 	if (NROW(o) == 0L) return(prob)
 	if (!all(o$layer %in% setdiff(names(EDI_CONVERGENCE_LAYERS), "procedure"))) add("override layer must be one of design, class, class_design, triple")
@@ -370,18 +418,28 @@ inference_convergence_validate = function(defaults = EDI_CONVERGENCE_PROCEDURE_D
 	if (any(!is.na(o$size_order) & !order_ok(o$size_order)) || any(!is.na(o$bias_order) & !order_ok(o$bias_order))) add("override orders must be numeric >= 0 or Inf")
 	sets_size = !is.na(o$size_order) | o$size_unknown
 	sets_bias = !is.na(o$bias_order) | o$bias_unknown
-	bearing = sets_size | sets_bias | !is.na(o$regularity)
+	# v1.1.0-TODO-323: optional columns (absent = the entry sets neither order).
+	ocol = function(nm, default) if (nm %in% names(o)) o[[nm]] else rep(default, NROW(o))
+	mse_unknown = ocol("mse_unknown", FALSE); se_ratio_unknown = ocol("se_ratio_unknown", FALSE)
+	mse_order = ocol("mse_order", NA_real_); se_ratio_order = ocol("se_ratio_order", NA_real_)
+	sets_mse = !is.na(mse_order) | mse_unknown
+	sets_se_ratio = !is.na(se_ratio_order) | se_ratio_unknown
+	any_unknown = o$size_unknown | o$bias_unknown | mse_unknown | se_ratio_unknown
+	bearing = sets_size | sets_bias | sets_mse | sets_se_ratio | !is.na(o$regularity)
 	if (any(bearing & (is.na(o$basis) | is.na(o$reference) | !nzchar(o$reference)))) add("an entry that sets an order or regularity needs a basis and a reference")
-	if (any((o$size_unknown | o$bias_unknown) & !(o$basis %in% "unknown"))) add("an explicit unknown order must carry basis 'unknown'")
-	if (any(o$basis %in% "unknown" & !(o$size_unknown | o$bias_unknown))) add("basis 'unknown' needs an explicit unknown order")
+	if (any(any_unknown & !(o$basis %in% "unknown"))) add("an explicit unknown order must carry basis 'unknown'")
+	if (any(o$basis %in% "unknown" & !any_unknown)) add("basis 'unknown' needs an explicit unknown order")
+	if (any(!is.na(mse_order) & (!order_ok(mse_order) | is.infinite(mse_order))) ||
+		any(!is.na(se_ratio_order) & (!order_ok(se_ratio_order) | is.infinite(se_ratio_order)))) add("override MSE / SE-ratio orders must be finite numbers >= 0")
 	if (any(sets_size & is.na(o$procedure))) add("an entry that sets the size order must name its procedures")
+	if (any(sets_se_ratio & is.na(o$procedure))) add("an entry that sets the SE-ratio order must name its procedures")
 	pr = match(o$procedure, names(regime))
 	if (any(sets_size & !is.na(pr) & regime[pr] == "finite_sample")) add("finite-sample procedures keep size_order Inf; an override may not set it")
 	if (any(!is.na(o$size_order) & is.infinite(o$size_order))) add("an override may not set an infinite size order")
 	# v1.0.5 TODO-195: citation keys are REFERENCES.md keys; only their shape is checked here
 	# (this file is base R and cannot read REFERENCES.md; the test suite resolves them).
 	key_ok = function(k) is.na(k) | grepl("^[A-Za-z][A-Za-z0-9]*(, [A-Za-z][A-Za-z0-9]*)*$", k)
-	for (cn in c("reference_key", "bias_reference_key")) {
+	for (cn in c("reference_key", "bias_reference_key", "mse_reference_key", "se_ratio_reference_key")) {
 		if (cn %in% names(d) && !all(key_ok(d[[cn]]))) add("procedure layer: malformed %s", cn)
 		if (cn %in% names(o) && !all(key_ok(o[[cn]]))) add("override: malformed %s", cn)
 	}
@@ -395,6 +453,10 @@ inference_convergence_validate = function(defaults = EDI_CONVERGENCE_PROCEDURE_D
 # `regularity`, `basis` / `reference` (of the size order), `bias_basis` /
 # `bias_reference`, the matching `reference_key` / `bias_reference_key` (comma-separated
 # REFERENCES.md citation keys), and `<field>_layer` = the layer that supplied each field.
+# v1.1.0-TODO-323 adds `mse_order` / `mse_basis` / `mse_reference` / `mse_reference_key` /
+# `mse_layer` and the same five for `se_ratio`; at the procedure layer their basis is always
+# "assumed_default" (the class and design were not examined). A defaults table without
+# those columns (a synthetic one) resolves them to NA with basis "unknown".
 # An unregistered procedure stops with an error. A variant label
 # (EDI_INFERENCE_PROCEDURE_VARIANTS) is resolved as its sentinel in every
 # layer; the returned `procedure` column keeps the label as given.
@@ -426,7 +488,18 @@ inference_convergence_expectation = function(design, class, procedure,
 		reference_key = col_or_na(defaults, "reference_key", pi), bias_reference_key = col_or_na(defaults, "bias_reference_key", pi),
 		size_layer = rep("procedure", n), bias_layer = rep("procedure", n), n_eff_layer = rep("procedure", n),
 		regularity_layer = rep("procedure", n), stringsAsFactors = FALSE)
-	score = list(size = numeric(n), bias = numeric(n), n_eff = numeric(n), regularity = numeric(n))
+	# v1.1.0-TODO-323: MSE and SE-ratio orders, "assumed_default" at the procedure layer.
+	for (f in c("mse", "se_ratio")) {
+		oc = paste0(f, "_order")
+		has = oc %in% names(defaults)
+		out[[oc]] = if (has) as.numeric(defaults[[oc]][pi]) else rep(NA_real_, n)
+		out[[paste0(f, "_basis")]] = if (has) rep("assumed_default", n) else rep("unknown", n)
+		out[[paste0(f, "_reference")]] = if (!has) rep("not in this registry table", n) else
+			paste0(rep_len("procedure default, class and design not examined: ", n), defaults[[paste0(f, "_reference")]][pi])
+		out[[paste0(f, "_reference_key")]] = col_or_na(defaults, paste0(f, "_reference_key"), pi)
+		out[[paste0(f, "_layer")]] = rep("procedure", n)
+	}
+	score = list(size = numeric(n), bias = numeric(n), n_eff = numeric(n), regularity = numeric(n), mse = numeric(n), se_ratio = numeric(n))
 	for (i in seq_len(NROW(overrides))) {
 		e = overrides[i, , drop = FALSE]
 		hit = (is.na(e$design) | D == e$design | D_base == e$design |
@@ -449,6 +522,17 @@ inference_convergence_expectation = function(design, class, procedure,
 			out$bias_basis[k] = e$basis; out$bias_reference[k] = e$reference
 			out$bias_reference_key[k] = col_or_na(e, "reference_key", 1L)
 			out$bias_layer[k] = e$layer; score$bias[k] = s
+		}
+		for (f in c("mse", "se_ratio")) {
+			unk = isTRUE(e[[paste0(f, "_unknown")]])
+			ord = if (paste0(f, "_order") %in% names(e)) e[[paste0(f, "_order")]] else NA_real_
+			k = if (unk || !is.na(ord)) take(f) else integer(0L)
+			if (length(k)) {
+				out[[paste0(f, "_order")]][k] = if (unk) NA_real_ else ord
+				out[[paste0(f, "_basis")]][k] = e$basis; out[[paste0(f, "_reference")]][k] = e$reference
+				out[[paste0(f, "_reference_key")]][k] = col_or_na(e, "reference_key", 1L)
+				out[[paste0(f, "_layer")]][k] = e$layer; score[[f]][k] = s
+			}
 		}
 		k = if (!is.na(e$n_eff)) take("n_eff") else integer(0L)
 		if (length(k)) { out$n_eff[k] = e$n_eff; out$n_eff_layer[k] = e$layer; score$n_eff[k] = s }

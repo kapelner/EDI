@@ -7,8 +7,8 @@ library(EDI)
 # partial-pivoting LU (R's solve() algorithm) otherwise. The former R fallbacks, solve() and then
 # qr.solve(), are gone (owner policy: no silent fallback to another engine): a failure is NA with a reason.
 # Golden references: base solve() / qr(). Covers PD, indefinite (including a zero diagonal, where Eigen's LDLT
-# without 2x2 pivots breaks down), singular, near-singular-by-tolerance, non-symmetric, integer-storage, 1 x 1
-# and non-finite information matrices.
+# without 2x2 pivots breaks down), singular, near-singular-by-tolerance, non-symmetric (symmetrized first,
+# DECISION-v1.1.0-TODO-321m), integer-storage, 1 x 1 and non-finite information matrices.
 
 ns <- asNamespace("EDI")
 native_inverse_information_entry_available <- function() {
@@ -56,17 +56,19 @@ test_that("indefinite but invertible information matches solve(), including a ze
 	expect_lt(inv_entry(neg, 1L)$value, 0)
 })
 
-test_that("non-symmetric information: the PD branch reads the lower triangle (as before), the LU branch the whole matrix", {
+test_that("non-symmetric information is symmetrized, (M + t(M)) / 2, before both branches", {
+	# DECISION-v1.1.0-TODO-321m (owner 2026-12-15): before, the PD branch read only the lower triangle and the LU
+	# branch the whole matrix; now both see (M + t(M)) / 2.
 	skip_unless_native_inverse_information_entry()
-	lower_sym <- function(M) { M[upper.tri(M)] <- t(M)[upper.tri(M)]; M }
-	# Lower triangle positive definite: LDLT on the lower triangle, exactly what
-	# compute_diagonal_inverse_entry() always returned for this input.
-	M <- matrix(c(4, 1, 0.5, 2, 3, 0.2, 0.1, 0.7, 5), 3)
-	for (j in 1:3) expect_equal(inv_entry(M, j)$value, solve(lower_sym(M))[j, j], tolerance = 1e-12)
-	# Lower triangle indefinite: partial-pivoting LU on M as given, i.e. solve(M).
-	N <- matrix(c(1, 3, 0.5, 2, 1, 0.2, 0.1, 0.7, 2), 3)
-	expect_true(any(eigen(lower_sym(N), symmetric = TRUE)$values < 0))
-	for (j in 1:3) expect_equal(inv_entry(N, j)$value, solve(N)[j, j], tolerance = 1e-12)
+	sym <- function(M) (M + t(M)) / 2
+	M <- matrix(c(4, 1, 0.5, 2, 3, 0.2, 0.1, 0.7, 5), 3)      # symmetric part positive definite: LDLT branch
+	expect_true(all(eigen(sym(M), symmetric = TRUE)$values > 0))
+	for (j in 1:3) expect_equal(inv_entry(M, j)$value, solve(sym(M))[j, j], tolerance = 1e-12)
+	N <- matrix(c(1, 3, 0.5, 2, 1, 0.2, 0.1, 0.7, 2), 3)      # symmetric part indefinite: LU branch
+	expect_true(any(eigen(sym(N), symmetric = TRUE)$values < 0))
+	for (j in 1:3) expect_equal(inv_entry(N, j)$value, solve(sym(N))[j, j], tolerance = 1e-12)
+	# M and t(M) give the same answer
+	for (j in 1:3) expect_identical(inv_entry(N, j)$value, inv_entry(t(N), j)$value)
 })
 
 test_that("singular and rank-deficient-by-tolerance information is NA with a rank reason", {

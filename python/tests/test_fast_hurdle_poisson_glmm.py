@@ -52,11 +52,15 @@ def _synthetic_data():
     return X, y, group_id
 
 
-# R reference, EDI 1.0.0, computed 2026-08-04 via:
+# R reference, recomputed 2026-12-15 (v1.1.0-TODO-324: the default rule became 40-node adaptive
+# Gauss-Hermite) via:
 #   EDI:::fast_hurdle_poisson_glmm_cpp(X, y, group_id, j_T = 1L)
-R_B = np.array([0.668790651794333, 0.397003368297639, -0.280651086672844])
-R_LOG_SIGMA = -1.11401467283622
-R_NEG_LOGLIK = 317.46109281751
+# on this dataset exported from numpy. The old pins (EDI 1.0.0, 7 plain nodes) were
+# b = [0.668790651794333, 0.397003368297639, -0.280651086672844], log_sigma = -1.11401467283622,
+# neg_loglik = 317.46109281751; the old kernel at n_gh = 7 still reproduces them, which checks the data match.
+R_B = np.array([0.668613073548484, 0.397092872616052, -0.280335234705828])
+R_LOG_SIGMA = -1.11412947189641
+R_NEG_LOGLIK = 317.460999869482
 
 
 def test_matches_r_fixture():

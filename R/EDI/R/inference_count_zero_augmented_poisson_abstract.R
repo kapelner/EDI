@@ -922,14 +922,33 @@ ZeroAugmentedCountLikelihoodSource = list(
 					# too-high nll -- the LR/score CI stops being the inversion of the
 					# test. Also refit from the full fit with element j set to delta and
 					# keep the lower nll.
+					# v1.0.6-TODO-240 (2026-12-15): for ZINB this refit also runs for the
+					# test's own null fit (start = NULL), and calls the raw kernel. With
+					# covariates in the zero formula the zero part is usually separated and
+					# the full fit sits on that ridge. fast_zinb_cpp_guarded() drops a warm
+					# start on the ridge (v1.0.6-TODO-6), so the refit "from the full fit"
+					# had become a second cold start, and the cold start stops far below the
+					# ridge (one diamonds-type dataset at delta = 0: nll 179.13 cold vs
+					# 169.87 from the full fit, full nll 169.20; LR p 8e-6 vs 0.25). The CI
+					# search, chained along the ridge, tracked the full-fit profile, so the
+					# test rejected at 0 while the interval contained it.
 					full_start = as.numeric(private$cached_mod$params %||% NULL)
-					if (!is.null(start) && length(full_start) == start_len && all(is.finite(full_start))) {
+					if ((!is.null(start) || is_zinb) && length(full_start) == start_len && all(is.finite(full_start))) {
 						full_start[j_treat] = delta
 						nll_of = function(f) {
 							v = if (is.null(f)) NA_real_ else suppressWarnings(as.numeric(f[["neg_loglik"]] %||% f[["neg_ll"]] %||% NA_real_)[1L])
 							if (is.finite(v)) v else Inf
 						}
-						alt = tryCatch(fit_from(full_start), error = function(e) NULL)
+						alt = tryCatch(
+							if (is_zinb) {
+								alt_fit = fast_zinb_cpp(X = X_fit, y = y, Xzi = Xzi_fit,
+									warm_start_params = full_start, warm_start_fisher_info = NULL,
+									smart_cold_start = private$smart_cold_start_default, estimate_only = FALSE,
+									optimization_alg = private$optimization_alg, fixed_idx = j_treat, fixed_values = delta)
+								if (isTRUE(alt_fit$converged)) alt_fit else NULL
+							} else fit_from(full_start),
+							error = function(e) NULL
+						)
 						if (nll_of(alt) < nll_of(fit)) fit = alt
 					}
 					if (!is.null(fit) && is.null(fit$b) && is.null(fit$params) && !is.null(fit$coefficients)) {

@@ -106,10 +106,11 @@ cal_plan_read_roster <- function(path) {
 
 # The campaign plan: one row per unit, in run order. Columns: response_type, design (label), n,
 # effect, inf_class, family, reps (screening replicates), rep_from (1), n_tests (the unit's upper bound
-# on tests: size + coverage under the null, coverage away from it), secs_n50, key, block, rank.
+# on tests: size + coverage under the null, coverage away from it; with gate_bias also the null bias tests), n_bias
+# (v1.1.0-TODO-323: those bias tests, 0 without gate_bias), secs_n50, key, block, rank.
 cal_plan_units <- function(roster, rts = CAL_PLAN_RESPONSE_TYPES, designs = unique(roster$design), ns = c(50L, 200L, 1000L),
 		effects = CAL_PLAN_EFFECTS, power_ns = c(50L, 200L), null_reps = 1000L, power_reps = 500L, slow_null_reps = 500L,
-		slow_reduced_n = 1000L, slow_power_ns = 50L, real_null_reps = CAL_REAL_NULL_REPS) {
+		slow_reduced_n = 1000L, slow_power_ns = 50L, real_null_reps = CAL_REAL_NULL_REPS, gate_bias = FALSE) {
 	if (!"matched" %in% names(roster) || anyNA(as.logical(roster$matched))) stop("the roster needs a logical `matched` column")
 	cal_plan_set_matched(roster$design[as.logical(roster$matched)])
 	# Real-data rows (v1.1.0-TODO-271): only effect real_null, at the outcome's own n (n_fixed), whatever --designs / --ns
@@ -122,10 +123,10 @@ cal_plan_units <- function(roster, rts = CAL_PLAN_RESPONSE_TYPES, designs = uniq
 	if (!nrow(r) && !nrow(rr)) return(NULL)
 	g <- expand.grid(i = seq_len(nrow(r)), n = as.integer(ns), effect = effects, stringsAsFactors = FALSE)
 	u <- data.frame(response_type = r$response_type[g$i], design = r$design[g$i], design_rank = r$design_rank[g$i], n = g$n, effect = g$effect, inf_class = r$inf_class[g$i],
-		n_size = r$n_size[g$i], n_cov = r$n_cov[g$i], secs_n50 = r$secs_n50[g$i], stringsAsFactors = FALSE)
+		n_size = r$n_size[g$i], n_cov = r$n_cov[g$i], n_est_tests = cal_plan_n_est(r)[g$i], secs_n50 = r$secs_n50[g$i], stringsAsFactors = FALSE)
 	if (nrow(rr)) u <- rbind(data.frame(response_type = rr$response_type, design = rr$design, design_rank = rr$design_rank,
 		n = as.integer(rr$n_fixed), effect = "real_null", inf_class = rr$inf_class, n_size = rr$n_size, n_cov = rr$n_cov,
-		secs_n50 = rr$secs_n50, stringsAsFactors = FALSE), u)
+		n_est_tests = cal_plan_n_est(rr), secs_n50 = rr$secs_n50, stringsAsFactors = FALSE), u)
 	slow <- cal_plan_is_slow(u$design, u$inf_class)
 	keep <- u$effect %in% CAL_PLAN_NULL_EFFECTS | (!slow & u$n %in% power_ns) | (slow & u$n %in% slow_power_ns)
 	u <- u[keep, , drop = FALSE]
@@ -135,6 +136,9 @@ cal_plan_units <- function(roster, rts = CAL_PLAN_RESPONSE_TYPES, designs = uniq
 	u$reps[slow & u$effect == "null" & u$n >= slow_reduced_n] <- as.integer(min(null_reps, slow_null_reps))
 	u$rep_from <- 1L
 	u$n_tests <- ifelse(u$effect %in% CAL_PLAN_NULL_EFFECTS, u$n_size + u$n_cov, u$n_cov)
+	# v1.1.0-TODO-323: null bias tests (simulated null only; the real-data null's bias is not gated).
+	u$n_bias <- if (isTRUE(gate_bias)) ifelse(u$effect == "null", as.integer(u$n_est_tests), 0L) else rep(0L, nrow(u))
+	u$n_tests <- u$n_tests + u$n_bias
 	u$key <- cal_plan_key(u$response_type, u$design, u$n, u$effect, u$inf_class)
 	u$block <- cal_plan_block(u$effect, u$response_type, u$inf_class)
 	o <- order(match(u$effect, CAL_PLAN_EFFECTS), cal_rt_rank(u$response_type), u$inf_class, u$design_rank,
@@ -142,7 +146,38 @@ cal_plan_units <- function(roster, rts = CAL_PLAN_RESPONSE_TYPES, designs = uniq
 	u <- u[o, , drop = FALSE]
 	u$rank <- seq_len(nrow(u))
 	rownames(u) <- NULL
-	u[c("response_type", "design", "design_rank", "n", "effect", "inf_class", "family", "reps", "rep_from", "n_tests", "secs_n50", "key", "block", "rank")]
+	u[c("response_type", "design", "design_rank", "n", "effect", "inf_class", "family", "reps", "rep_from", "n_tests", "n_bias", "secs_n50", "key", "block", "rank")]
+}
+
+# Bias tests per (roster row's) class unit (v1.1.0-TODO-323): one per formula, the roster's n_est (rosters from
+# v1.1.0-TODO-323 on), else n_size, an upper bound (a class has at most one formula per p-value row).
+cal_plan_n_est <- function(roster) if ("n_est" %in% names(roster)) as.integer(roster$n_est) else as.integer(roster$n_size)
+
+# A follow-up's units (plan_calibration_study.R --units, v1.1.0-TODO-323): the listed (response type, design, n, effect,
+# class) with their replicates (reps from rep_from), completed from the roster like cal_plan_units() rows, in the file's
+# order (its priority). A unit whose class is not in the roster stops the plan.
+cal_plan_units_from_file <- function(path, roster, gate_bias = FALSE) {
+	f <- read_csv_fast(path, stringsAsFactors = FALSE)
+	need <- c("response_type", "design", "n", "effect", "inf_class", "reps")
+	if (!all(need %in% names(f))) stop("units file ", path, " lacks columns ", paste(setdiff(need, names(f)), collapse = ", "))
+	if (!nrow(f)) return(NULL)
+	cal_plan_set_matched(roster$design[as.logical(roster$matched)])
+	ri <- match(paste(f$response_type, f$design, f$inf_class), paste(roster$response_type, roster$design, roster$inf_class))
+	if (anyNA(ri)) stop("units file ", path, ": not in the roster: ", paste(unique(paste(f$response_type, f$design, f$inf_class)[is.na(ri)]), collapse = "; "))
+	r <- roster[ri, , drop = FALSE]
+	u <- data.frame(response_type = f$response_type, design = f$design, design_rank = r$design_rank, n = as.integer(f$n), effect = f$effect,
+		inf_class = f$inf_class, family = cal_plan_family(f$design), reps = as.integer(f$reps),
+		rep_from = if ("rep_from" %in% names(f)) as.integer(f$rep_from) else 1L, stringsAsFactors = FALSE)
+	u$n_bias <- if (isTRUE(gate_bias)) ifelse(u$effect == "null", cal_plan_n_est(r), 0L) else rep(0L, nrow(u))
+	u$n_tests <- ifelse(u$effect %in% CAL_PLAN_NULL_EFFECTS, r$n_size + r$n_cov, r$n_cov) + u$n_bias
+	u$secs_n50 <- r$secs_n50
+	if ("secs_source" %in% names(r)) u$secs_source <- r$secs_source
+	if ("cost_est" %in% names(f)) u$cost_est <- as.numeric(f$cost_est)
+	u$key <- cal_plan_key(u$response_type, u$design, u$n, u$effect, u$inf_class)
+	u$block <- cal_plan_block(u$effect, u$response_type, u$inf_class)
+	u$rank <- seq_len(nrow(u))
+	rownames(u) <- NULL
+	u
 }
 
 # Replicates of a flagged unit's confirmation: --confirm-reps, or the smaller slow-class number.
@@ -152,6 +187,52 @@ cal_plan_confirm_reps <- function(design_label, inf_class, confirm_reps = 5000L,
 
 # Number of tests of the whole plan (the m of the screen and of the confirmation level).
 cal_plan_m_total <- function(units) if (is.null(units)) 0L else as.integer(sum(units$n_tests))
+
+# Pilot only at the largest planned n of each simulated-null series. Stopping
+# there can change its convergence verdict, but that verdict can re-level only
+# the largest n, whose tests then contribute p = 1 to the screening family.
+cal_plan_early_stop <- function(units, tests, done_by_unit) {
+	first_look <- 500L
+	pending <- stopped <- rep(FALSE, nrow(units))
+	null <- units$effect == "null"
+	if (!any(null)) return(list(pending = pending, stopped = stopped))
+	largest <- rep(FALSE, nrow(units))
+	series <- with(units[null, ], paste(response_type, design, inf_class, sep = "\r"))
+	largest[null] <- units$n[null] == ave(units$n[null], series, FUN = max)
+	eligible <- which(largest & units$rep_from == 1L & units$reps == 1000L & units$n_tests > 0L)
+	if (!length(eligible)) return(list(pending = pending, stopped = stopped))
+
+	# Only use statistics for an exact 1:500 ledger prefix. Aggregated counts
+	# cannot reconstruct the first look once any later trial has been merged.
+	completed <- vapply(units$key[eligible], function(key) {
+		reps <- done_by_unit[[key]]
+		if (any(reps > first_look)) return(NA)
+		all(seq_len(first_look) %in% reps)
+	}, logical(1L))
+	pending[eligible[completed %in% FALSE]] <- TRUE
+	ready <- eligible[completed %in% TRUE]
+	if (!length(ready) || is.null(tests) || !nrow(tests)) return(list(pending = pending, stopped = stopped))
+
+	tests <- tests[tests$stage == "screen" & tests$effect_label == "null", , drop = FALSE]
+	keys <- with(tests, cal_plan_key(response_type, cal_plan_design_label(design, prob_T), n_nominal, effect_label, inf_class))
+	rows <- split(seq_len(nrow(tests)), keys)
+	for (i in ready) {
+		look <- tests[rows[[units$key[i]]], , drop = FALSE]
+		if (!nrow(look) || anyNA(look[c("reps", "n_p", "n_ci", "rej", "cov")]) ||
+				any(look$reps != first_look) || anyDuplicated(look[c("formula", "inf_procedure")])) next
+		# The frozen roster counts all eligible tests. Zero finite results do not
+		# distinguish unsupported tests from eligible tests that failed to run.
+		# Require the full planned count before treating the remaining slots as unsupported.
+		finite <- c(look$n_p, look$n_ci)
+		adverse <- c(look$rej, look$n_ci - look$cov)
+		observed <- finite > 0L
+		if (sum(observed) != units$n_tests[i] || any(finite[observed] < first_look / 2) ||
+				any(finite < 0L | finite > first_look | adverse < 0L | adverse > finite)) next
+		# The nominal 5% adverse-rate bound also covers a later, tighter rate gate.
+		stopped[i] <- all(adverse[observed] / finite[observed] <= 0.045)
+	}
+	list(pending = pending, stopped = stopped)
+}
 
 # Largest planned n per null / non-null effect group (the "campaign's largest n" of the gate's unknown-rate rule and of the
 # bias flag: fixed by the plan, not by how far the campaign has got).

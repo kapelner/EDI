@@ -124,3 +124,39 @@ Implemented 2026-11-10. No gate, level, `analyze_calibration_study.R` or `infere
 * The figure cut is Bernoulli / `~ .` like the existing dot plots; every other cell is in the CSV and the verdict grid.
 * Ordering of the "worst verdict" in the grids (slower > faster > consistent > undetermined > not applicable) is my choice.
 * With three sizes the profile CI is wide (the fit has 2 parameters on 3 points): `consistent` often means "cannot reject", not "confirms"; read it with `n_measurable`, `a_ci_lo` / `a_ci_hi`.
+
+## Amendment (v1.1.0-TODO-323, 2026-12-15): MSE, SE-ratio, bias gate, follow-up campaigns
+
+Owner request 2026-12-15. Details and decisions: [release_v1_1_0.md TODO-323](../../future_release_plans/release_v1_1_0.md#todo-323).
+
+* Two more metrics, reported only (DECISION-v1.1.0-TODO-323a): `mse` (est `sum_d2 / n_est`, normal-theory SE) and
+  `se_ratio` (mean CI-width-implied SE over the estimate's SD, minus 1). Expected orders from the registry's new
+  `mse_order` / `se_ratio_order`. The SE-ratio needs the new optional shard columns `n_se`, `sum_se`, `sum_se2`
+  (`cal_stats_from_rows()`), so it starts with the first campaign whose pinned commit has them; older stats skip it.
+* The rate check now also reads the bias verdict (`analyze_calibration_study.R --gate-bias`, campaigns with
+  `GATE_BIAS=1`); see the Amendment in `calibration_rate_derived_gate.md`.
+* Follow-up campaigns (`plan_calibration_followup.R`, `calibration-study.yml` `followup_of`) re-run the `slower` null
+  cells at n = 100, 400, 2000, 5000 and refit on all points.
+
+**Verification on campaign 2026-11-15-e36c7710** (results-branch clone of 2026-12-01; local run, 2 cores, accepted list
+of the current checkout for every run; convergence 650 s):
+
+* The new convergence script reproduces all 67,015 published size / coverage / bias verdicts exactly. Old-format stats
+  (no SE columns) run without error; the SE-ratio is skipped with a note.
+* Verdicts (consistent / slower / faster / undetermined / not applicable): size 640 / 1,948 / 33 / 5,879 / 4,349;
+  coverage 1,897 / 4,731 / 155 / 27,388 / 3,357; bias 813 / 239 / 723 / 11,959 / 2,904; **MSE** (new) 9,232 / 1,280 /
+  5,541 / 585 / 0; **SE-ratio** none (no SE columns in this campaign).
+* Gate (`gate_failures.txt`, failing cells): before 825, after without `--gate-bias` 825 (identical tables), with
+  `--gate-bias` 851. Failing tests by metric: size 201 and coverage 700 before; with `--gate-bias` size 201, coverage
+  697 (the larger BH family drops 3 cap-rule coverage cells) and **bias 29**: 25 by the bias rate check (24
+  `InferenceSurvivalRestrictedMeanDiff` cells at n = 1000 on 12 designs, |bias| 0.12-0.18 SD, consistent with the known
+  RMST horizon bias, and 1 `InferencePropGCompMeanDiff` on `DesignSeqOneByOneSPBR`) and 4 under the "finite" rule
+  (the two difference-in-means classes on `DesignSeqOneByOneSPBR`, proportion, n = 1000, bias 0.11 SD where the
+  registry says unbiased by construction: either SPBR's sequential assignment breaks the unbiasedness or the registry
+  entry is too broad for it; not investigated). Bias tests: 13,043 cells, rules cap 4,504 / rate 6,592 / finite 2,178 /
+  rate check 36; 29 flagged. These are screen results under `--final` with the campaign's own confirmation data; bias
+  flags had no confirmation replicates of their own, so they count as "confirmation could not run".
+* Follow-up dry run: `select` with the defaults picks 224 units (885 unit-sizes, 909,170 replicates, 2,000 core-hours,
+  about 600 shard-hours); the planner cuts them into 1,592 shards (7 waves of 256), about 2-2.5 days on 16 runners. All
+  697 units: about 15,200 core-hours (4,560 shard-hours, about 12 days). `--priority borderline`: 67 units, 268
+  unit-sizes, 972,619 replicates for the same budget.

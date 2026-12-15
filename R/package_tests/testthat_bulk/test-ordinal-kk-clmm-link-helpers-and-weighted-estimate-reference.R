@@ -67,23 +67,40 @@ test_that("clmm_warm_start maps the fixed-effects ordinal MLE for every link", {
 	}
 })
 
-test_that("weighted estimates retain the random intercept and track weighted clmm", {
+# DECISION-v1.1.0-TODO-321c (owner, 2026-12-15): the native weighted refit multiplies each pair's integrated
+# log-likelihood by the mean of its rows' weights (outside the random-effect integral); ordinal::clmm(weights = )
+# weights each row inside it. Per DECISION-v1.1.0-TODO-321h the row-weighted values are pinned to the native fit
+# (computed 2026-12-15); old pins (clmm weighted, tolerance 1e-6): logit beta 0.638231495856 / ssq 0.324603618359,
+# probit beta 0.362702287037 / ssq 0.105897705509. The package golden uses integer pair weights against
+# ordinal::clmm on the pair-replicated data (the same likelihood; observed gaps <= 5e-6).
+test_that("weighted estimates retain the random intercept: native pins and a pair-replication clmm golden", {
+	skip_if_not_installed("ordinal")
 	des <- clmm_fixture()
 	n <- des$get_n()
 	set.seed(12)
 	wts <- runif(n, 0.3, 2)
-	for (cls in c("InferenceOrdinalKKCLMM", "InferenceOrdinalKKCLMMProbit")) {
+	pinned <- list(InferenceOrdinalKKCLMM = c(0.417169970606, 0.248564858771),
+		InferenceOrdinalKKCLMMProbit = c(0.261391109589, 0.0887994212648))
+	for (cls in names(pinned)) {
 		priv <- make_leaf(cls, des)
 		res <- suppressWarnings(priv$compute_weighted_clmm_estimate(wts))
+		expect_equal(res$beta_hat_T, pinned[[cls]][1L], tolerance = 1e-6, info = cls)
+		expect_equal(res$ssq_b_j, pinned[[cls]][2L], tolerance = 1e-5, info = cls)
+		g <- priv$clmm_group_id()
+		unit <- match(g, unique(g))
+		k <- rep(c(1L, 2L, 3L), length.out = max(unit))
+		res_k <- suppressWarnings(priv$compute_weighted_clmm_estimate(k[unit]))
+		members <- lapply(seq_along(k), function(u) which(unit == u))
+		copies <- rep(seq_along(k), k)
 		Xf <- priv$clmm_X_for_rcpp()
-		dat <- data.frame(y = ordered(priv$y), Xf,
-			group_id = factor(priv$clmm_group_id()), wt = wts)
+		dat <- data.frame(y = ordered(priv$y), Xf)[unlist(members[copies]), ]
+		dat$group_id <- factor(rep(seq_along(copies), lengths(members[copies])))
 		ref <- suppressWarnings(ordinal::clmm(
-			y ~ w + x1 + (1 | group_id), data = dat, weights = wt,
+			y ~ w + x1 + (1 | group_id), data = dat,
 			link = clmm_leaves[[cls]][["link"]], nAGQ = 20L, Hess = TRUE
 		))
-		expect_equal(res$beta_hat_T, unname(coef(ref)["w"]), tolerance = 1e-6, info = cls)
-		expect_equal(res$ssq_b_j, unname(vcov(ref)["w", "w"]), tolerance = 1e-6, info = cls)
+		expect_equal(res_k$beta_hat_T, unname(coef(ref)["w"]), tolerance = 1e-4, info = cls)
+		expect_equal(res_k$ssq_b_j, unname(vcov(ref)["w", "w"]), tolerance = 1e-4, info = cls)
 	}
 })
 

@@ -40,9 +40,12 @@ test_that("zero-inflated NegBin gradient CI: the lower bound is the cold-refit r
 	ci = as.numeric(edi_result_strip(suppressWarnings(InferenceCountZeroInflatedNegBin$new(des, verbose = FALSE)$compute_ci(alpha = 0.05,
 		procedure = edi_asymp(test = "gradient")))))
 	expect_true(all(is.finite(ci)))
-	# cold p crosses alpha between -0.700 (0.0483) and -0.695 (0.0507); the warm search alone returned -0.7173
-	expect_gt(ci[1L], -0.700)
-	expect_lt(ci[1L], -0.695)
+	# Re-pinned 2026-12-15 (DECISION-v1.1.0-TODO-321h) after the ZINB multistart (v1.1.0-TODO-326). Before it, cold
+	# null refits stopped at a worse local optimum, so cold p crossed alpha between -0.700 (0.0483) and -0.695 (0.0507)
+	# and the warm search's -0.7173 looked wrong. With the multistart the cold refits reach the better optimum
+	# (cold p at -0.700 is 0.0576), and the cold-refit root is -0.71733, where the warm search also lands.
+	expect_gt(ci[1L], -0.720)
+	expect_lt(ci[1L], -0.715)
 	expect_equal(cold_pval(InferenceCountZeroInflatedNegBin, des, ci[1L], "gradient"), 0.05, tolerance = 1e-3 / 0.05)
 	expect_equal(cold_pval(InferenceCountZeroInflatedNegBin, des, ci[2L], "gradient"), 0.05, tolerance = 1e-3 / 0.05)
 })

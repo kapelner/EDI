@@ -46,52 +46,6 @@ inline double log_one_minus_exp_neg_hp(double lam, double eneg, double eta) {
 	return (eneg < 1e-7) ? -eneg : std::log1p(-eneg);
 }
 
-template<typename XDerived, typename WDerived, typename OutDerived>
-inline void crossprod_rhs_assign_hp(const Eigen::MatrixBase<XDerived>& X,
-                                    const Eigen::MatrixBase<WDerived>& w,
-                                    Eigen::MatrixBase<OutDerived>& out) {
-	const int n = X.rows();
-	const int p = X.cols();
-	out.derived().setZero();
-	for (int j = 0; j < p; ++j) {
-		double acc = 0.0;
-		for (int i = 0; i < n; ++i) acc += X(i, j) * w(i);
-		out(j) = acc;
-	}
-}
-
-template<typename XDerived, typename WDerived, typename OutDerived>
-inline void weighted_crossprod_assign_hp(const Eigen::MatrixBase<XDerived>& X,
-                                         const Eigen::MatrixBase<WDerived>& w,
-                                         Eigen::MatrixBase<OutDerived>& out) {
-	const int n = X.rows();
-	const int p = X.cols();
-	out.derived().setZero();
-	for (int j = 0; j < p; ++j) {
-		for (int k = j; k < p; ++k) {
-			double acc = 0.0;
-			for (int i = 0; i < n; ++i) acc += X(i, j) * w(i) * X(i, k);
-			out(j, k) = acc;
-			if (k != j) out(k, j) = acc;
-		}
-	}
-}
-
-template<typename XDerived, typename WDerived>
-inline void crossprod_rhs_to_col_hp(const Eigen::MatrixBase<XDerived>& X,
-                                    const Eigen::MatrixBase<WDerived>& w,
-                                    Eigen::MatrixXd& out,
-                                    int col,
-                                    double scale) {
-	const int n = X.rows();
-	const int p = X.cols();
-	for (int j = 0; j < p; ++j) {
-		double acc = 0.0;
-		for (int i = 0; i < n; ++i) acc += X(i, j) * w(i);
-		out(j, col) = acc * scale;
-	}
-}
-
 struct HurdlePoissonGLMMData {
 	Eigen::MatrixXd X_s;
 	Eigen::VectorXd y_s;
@@ -109,7 +63,7 @@ struct HurdlePoissonGLMMData {
 		const std::vector<int>& group_id,
 		int n_gh,
 		const Eigen::VectorXd* row_weights = nullptr
-	) : n((int)X.rows()), p((int)X.cols()), gh(glmm::gauss_hermite_rule(n_gh)) {
+	) : n((int)X.rows()), p((int)X.cols()), gh(glmm::gauss_hermite_rule_accurate(n_gh)) {
 
 		std::vector<int> ord(n);
 		std::iota(ord.begin(), ord.end(), 0);
@@ -149,26 +103,119 @@ struct HurdlePoissonGLMMData {
 	}
 };
 
+// v1.1.0-TODO-324 (2026-12-15): adaptive Gauss-Hermite quadrature. The plain rule (nodes sqrt(2) sigma x_k,
+// what this kernel used with 7 nodes) does not converge on matched pairs with a large pair variance or large
+// counts: there a pair's posterior for u is far narrower than its N(0, sigma^2) prior, and even 200 plain nodes
+// left the treatment estimate tens of SEs from the converged value. Each pair's integral
+//   I_g = int prod_i f(y_gi | u) phi(u; 0, sigma^2) du
+// is now computed with the rule centred at the pair's conditional mode mu_g and scaled by
+// s_g = (-h_g''(mu_g))^(-1/2), h_g(u) = sum_i log f(y_gi | u) + log phi(u; 0, sigma^2):
+//   u_gk = mu_g + sqrt(2) s_g x_k,
+//   I_g ~ sum_k w_k exp(x_k^2) sqrt(2) s_g phi(u_gk; 0, sigma^2) prod_i f(y_gi | u_gk)
+// (mu_g = 0, s_g = sigma is the plain rule), with weights accurate in relative terms
+// (glmm::gauss_hermite_rule_accurate()). Every evaluation recentres at its own parameter
+// (glmm::adaptive_gh_centre(): Newton from u = 0, so the result does not depend on the evaluation history).
+// The gradient is the exact gradient of this quadrature, including the terms from the centres' and scales'
+// own dependence on the parameter (implicit-function derivatives of the mode, which need the third
+// derivative of the zero-truncated Poisson log density, glmm::ztpoisson_d3()). The Hessian is central
+// differences of that gradient (see hessian()). Two simpler schemes
+// were tried and dropped: holding the centres fixed through a whole optimizer run and recentring between runs
+// (on pairs with counts in the hundreds s_g is ~0.02, the fixed nodes pin each pair's mode near its old centre,
+// and the alternation stalled 0.4 log-likelihood units short of the maximum), and recentring every evaluation
+// but leaving out the centre terms of the gradient (at 30-40 nodes the L-BFGS line search failed outright on
+// such data, and at 10-20 nodes a fifth of fits ended unconverged). The centres do not depend on the case
+// weights, which multiply each pair's integrated log-likelihood (DECISION-v1.1.0-TODO-321c).
 class HurdlePoissonGLMMObjective {
 	const HurdlePoissonGLMMData& dat;
 	// Preallocated column-major buffers: element [i + k*max_grp_sz] = obs i at node k.
 	// Sized once at construction; reused across every operator() and hessian() call
 	// to eliminate G*K heap allocations per optimizer step.
-	std::vector<double> m_lam;   // exp(eta0[i] + b_vals[k])
+	std::vector<double> m_lam;   // exp(eta0[i] + u_gk)
 	std::vector<double> m_eneg;  // exp(-lam[i,k]) — shared by ll and gradient
 	std::vector<double> m_w;     // per-obs gradient weight accumulator
 	std::vector<double> m_exp_bvals;
-	Eigen::VectorXd m_b_vals;
+	std::vector<double> m_exp_eta0;
+	std::vector<double> m_mu;    // per-pair quadrature centre (conditional mode of u)
+	std::vector<double> m_scale; // per-pair quadrature scale s_g
+	Eigen::VectorXd m_base_log_w; // log(w_k) + x_k^2, w_k the raw Gauss-Hermite weight
+	Eigen::VectorXd m_b_vals;     // u_gk of the current pair
+	Eigen::VectorXd m_dprior;     // d log phi(u_gk; 0, sigma^2) / d log sigma = u_gk^2 / sigma^2 - 1
 	Eigen::VectorXd m_log_terms;
 	Eigen::VectorXd m_post_weights;
 	Eigen::VectorXd m_eta0;
-	Eigen::VectorXd m_res_k;
-	Eigen::VectorXd m_d2e_k;
-	Eigen::VectorXd m_G_ik;
-	Eigen::MatrixXd m_H_ik;
-	Eigen::MatrixXd m_E_Hik;
-	Eigen::MatrixXd m_E_GiGiT;
-	Eigen::VectorXd m_G_avg;
+	Eigen::VectorXd m_hut, m_huut, m_dmu, m_ds; // centre / scale parameter-derivatives of the current pair
+
+	// Score and second derivative of log f(y | eta) for the zero-truncated Poisson (same guards as before).
+	static inline void ztp_derivs(double y, double lam, double eneg, double& res, double& d2e) {
+		if (lam > 30.0) {
+			res = y - lam;
+			d2e = -lam;
+		} else if (lam < 1e-8) {
+			res = y - 1.0;
+			d2e = -lam / 2.0;
+		} else {
+			const double one_minus = 1.0 - eneg;
+			res = y - lam / one_minus;
+			d2e = -lam * (one_minus - lam * eneg) / (one_minus * one_minus);
+		}
+	}
+
+	// h_g(u) up to a constant, with its first and second derivatives.
+	inline void pair_log_posterior(int sz, const double* y_g, double u, double inv_s2,
+	                               double& h, double& d1, double& d2) const {
+		h = -0.5 * u * u * inv_s2;
+		d1 = -u * inv_s2;
+		d2 = -inv_s2;
+		for (int i = 0; i < sz; ++i) {
+			const double eta = m_eta0[i] + u;
+			const double lam = std::exp(std::min(eta, 700.0));
+			const double eneg = std::exp(-lam);
+			h += y_g[i] * eta - lam - log_one_minus_exp_neg_hp(lam, eneg, eta);
+			double res, d2e;
+			ztp_derivs(y_g[i], lam, eneg, res, d2e);
+			d1 += res;
+			d2 += d2e;
+		}
+	}
+
+	// Nodes u_gk, d log phi / d log sigma and the node log-weights (prior and Jacobian included) of pair gi.
+	inline void pair_nodes(int gi, double sigma, double log_sigma) {
+		const int K = (int)dat.gh.nodes.size();
+		const double mu = m_mu[gi];
+		const double s = m_scale[gi];
+		const double inv_s2 = 1.0 / (sigma * sigma);
+		const double log_jac = std::log(std::sqrt(2.0) * s) - 0.5 * std::log(2.0 * M_PI) - log_sigma;
+		for (int k = 0; k < K; ++k) {
+			const double b = mu + std::sqrt(2.0) * s * dat.gh.nodes[k];
+			m_b_vals[k] = b;
+			m_exp_bvals[k] = std::exp(std::min(b, 700.0));
+			m_dprior[k] = b * b * inv_s2 - 1.0;
+			m_log_terms[k] = m_base_log_w[k] + log_jac - 0.5 * b * b * inv_s2;
+		}
+	}
+
+	// Fills m_lam / m_eneg for pair gi (m_eta0 must hold X_g beta) and adds the data log-likelihood to m_log_terms.
+	inline void pair_forward(int sz, const double* y_g, const double* lfg) {
+		const int K = (int)dat.gh.nodes.size();
+		for (int i = 0; i < sz; ++i) m_exp_eta0[i] = std::exp(std::min(m_eta0[i], 700.0));
+		for (int k = 0; k < K; ++k) {
+			const double eb = m_exp_bvals[k];
+			const double bk = m_b_vals[k];
+			double* lam_k  = m_lam.data()  + k * dat.max_grp_sz;
+			double* eneg_k = m_eneg.data() + k * dat.max_grp_sz;
+			double ll_k = 0.0;
+			for (int i = 0; i < sz; ++i) {
+				const double lam = m_exp_eta0[i] * eb;
+				const double eneg = std::exp(-lam);
+				lam_k[i]  = lam;
+				eneg_k[i] = eneg;
+				const double eta_ki = m_eta0[i] + bk;
+				// log(1-exp(-lam)): for tiny lam use log(lam)=eta_ki (avoids cancellation).
+				ll_k += y_g[i] * eta_ki - lam - lfg[i] - log_one_minus_exp_neg_hp(lam, eneg, eta_ki);
+			}
+			m_log_terms[k] += ll_k;
+		}
+	}
 
 public:
 	explicit HurdlePoissonGLMMObjective(const HurdlePoissonGLMMData& d) : dat(d) {
@@ -178,28 +225,48 @@ public:
 		m_eneg.resize(d.max_grp_sz * K);
 		m_w.resize(d.max_grp_sz);
 		m_exp_bvals.resize(K);
+		m_exp_eta0.resize(d.max_grp_sz);
+		m_mu.assign(d.G, 0.0);
+		m_scale.assign(d.G, 1.0);
+		m_base_log_w = d.gh.log_norm_weights.array() + 0.5 * std::log(M_PI) + d.gh.nodes.array().square();
 		m_b_vals.resize(K);
+		m_dprior.resize(K);
 		m_log_terms.resize(K);
 		m_post_weights.resize(K);
 		m_eta0.resize(d.max_grp_sz);
-		m_res_k.resize(d.max_grp_sz);
-		m_d2e_k.resize(d.max_grp_sz);
-		m_G_ik.resize(total);
-		m_H_ik.resize(total, total);
-		m_E_Hik.resize(total, total);
-		m_E_GiGiT.resize(total, total);
-		m_G_avg.resize(total);
+		m_hut.resize(total);
+		m_huut.resize(total);
+		m_dmu.resize(total);
+		m_ds.resize(total);
+	}
+
+	// Moves every pair's quadrature centre to its conditional mode at `par` and its scale to
+	// (-h_g'')^(-1/2) there (glmm::adaptive_gh_centre()).
+	void recentre(const Eigen::Ref<const Eigen::VectorXd>& par) {
+		const int p = dat.p;
+		const double sigma = std::exp(par[p]);
+		const double inv_s2 = 1.0 / (sigma * sigma);
+		for (int gi = 0; gi < dat.G; ++gi) {
+			const int gs = dat.grp_start[gi];
+			const int sz = dat.grp_size[gi];
+			m_eta0.head(sz).noalias() = dat.X_s.middleRows(gs, sz) * par.head(p);
+			const double* y_g = dat.y_s.data() + gs;
+			double mu = 0.0, scale = sigma;
+			glmm::adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
+				pair_log_posterior(sz, y_g, u, inv_s2, h, d1, d2);
+			}, sigma, mu, scale);
+			m_mu[gi] = mu;
+			m_scale[gi] = scale;
+		}
 	}
 
 	double operator()(const Eigen::Ref<const Eigen::VectorXd>& par, Eigen::Ref<Eigen::VectorXd> grad) {
+		recentre(par);
 		const double log_sigma = par[dat.p];
 		const double sigma     = std::exp(log_sigma);
+		const double inv_s2    = 1.0 / (sigma * sigma);
 		const int p = dat.p;
 		const int K = (int)dat.gh.nodes.size();
-		m_b_vals.noalias() = (std::sqrt(2.0) * sigma) * dat.gh.nodes;
-
-		// Precompute exp(b_vals[k]) once per optimizer step (K exps amortized over G groups).
-		for (int k = 0; k < K; ++k) m_exp_bvals[k] = std::exp(m_b_vals[k]);
 
 		double total_nll = glmm::soft_barrier(log_sigma);
 		grad.setZero();
@@ -211,59 +278,29 @@ public:
 			if (group_weight <= 0.0) continue;
 			const int gs = dat.grp_start[gi];
 			const int sz = dat.grp_size[gi];
-			const auto Xg = dat.X_s.middleRows(gs, sz);
-			m_eta0.head(sz).noalias() = Xg * par.head(p);
-			const auto eta0 = m_eta0.head(sz);
+			m_eta0.head(sz).noalias() = dat.X_s.middleRows(gs, sz) * par.head(p);
 			const double* y_g = dat.y_s.data() + gs;
 			const double* lfg = dat.log_fact_y.data() + gs;
 
-			// Forward pass: multiplicative exp decomposition.
-			// lam[i,k] = exp(eta0[i]) * exp_bvals[k]  (no exp call per pair).
-			// eneg[i,k] = exp(-lam[i,k])  — computed once, reused in ll and gradient.
-			for (int k = 0; k < K; ++k) {
-				const double eb    = m_exp_bvals[k];
-				double* lam_k  = m_lam.data()  + k * dat.max_grp_sz;
-				double* eneg_k = m_eneg.data() + k * dat.max_grp_sz;
-				for (int i = 0; i < sz; ++i) {
-					const double lam = std::exp(std::min(eta0[i], 700.0)) * eb;
-					lam_k[i]  = lam;
-					eneg_k[i] = std::exp(-lam);
-				}
-			}
-
-			// Log-likelihood contribution per node using shared lam/eneg.
-			for (int k = 0; k < K; ++k) {
-				const double bk     = m_b_vals[k];
-				const double* lam_k  = m_lam.data()  + k * dat.max_grp_sz;
-				const double* eneg_k = m_eneg.data() + k * dat.max_grp_sz;
-				double ll_k = dat.gh.log_norm_weights[k];
-				for (int i = 0; i < sz; ++i) {
-					const double lam    = lam_k[i];
-					const double eneg   = eneg_k[i];
-					const double eta_ki = eta0[i] + bk;
-					// log(1-exp(-lam)): for tiny lam use log(lam)=eta_ki (avoids cancellation).
-					const double lne = log_one_minus_exp_neg_hp(lam, eneg, eta_ki);
-					ll_k += y_g[i] * eta_ki - lam - lfg[i] - lne;
-				}
-				m_log_terms[k] = ll_k;
-			}
+			pair_nodes(gi, sigma, log_sigma);
+			pair_forward(sz, y_g, lfg);
 
 			const double ll_g = glmm::log_sum_exp_and_weights(m_log_terms, m_post_weights);
 			if (!std::isfinite(ll_g)) { grad.setZero(); return 1e100; }
 			total_nll -= group_weight * ll_g;
 
 			// Gradient: accumulate per-obs weights across all K nodes, then one GEMV per group.
-			// Previously: K separate Xg' * res_k GEMV calls.
 			double* w_g = m_w.data();
 			std::fill(w_g, w_g + sz, 0.0);
 			double w_sigma = 0.0;
+			// S1 = E[A_k], S2 = E[A_k sqrt(2) x_k], A_k = d(node log-integrand)/d u_gk, for the centre terms below.
+			double S1 = 0.0, S2 = 0.0;
 
 			for (int k = 0; k < K; ++k) {
 				const double post_k = m_post_weights[k];
 				if (post_k < 1e-15) continue;
 				const double* lam_k  = m_lam.data()  + k * dat.max_grp_sz;
 				const double* eneg_k = m_eneg.data() + k * dat.max_grp_sz;
-				const double pbk = post_k * m_b_vals[k];
 				double score_sum = 0.0;
 				for (int i = 0; i < sz; ++i) {
 					const double lam  = lam_k[i];
@@ -271,123 +308,78 @@ public:
 					const double si   = (lam > 30.0) ? (y_g[i] - lam)
 					                  : (lam < 1e-8)  ? (y_g[i] - 1.0)
 					                  :                  (y_g[i] - lam / (1.0 - eneg));
-					w_g[i]    += post_k * si;
+					w_g[i] += post_k * si;
 					score_sum += si;
 				}
-				w_sigma += pbk * score_sum;
+				w_sigma += post_k * m_dprior[k];
+				const double A_k = score_sum - m_b_vals[k] * inv_s2;
+				S1 += post_k * A_k;
+				S2 += post_k * A_k * std::sqrt(2.0) * dat.gh.nodes[k];
 			}
 
+			const auto Xg = dat.X_s.middleRows(gs, sz);
 			const Eigen::Map<const Eigen::VectorXd> w_vec(w_g, sz);
-			grad.head(p).noalias() -= group_weight * (dat.X_s.middleRows(gs, sz).transpose() * w_vec);
+			grad.head(p).noalias() -= group_weight * (Xg.transpose() * w_vec);
 			grad[p] -= group_weight * w_sigma;
+
+			// The centre mu_g and scale s_g are functions of the parameters, so the quadrature's exact
+			// gradient adds S1 dmu/dtheta + (S2 + 1/s_g) ds/dtheta (the 1/s_g from log(sqrt(2) s_g)); see
+			// glmm::adaptive_gh_centre_derivatives(). These terms are derivatives of the quadrature error and
+			// shrink as the rule converges, but without them the gradient is not that of the objective.
+			const double mu = m_mu[gi];
+			double sum_d2 = 0.0, sum_d3 = 0.0;
+			m_hut.setZero();
+			m_huut.setZero();
+			for (int i = 0; i < sz; ++i) {
+				const double eta = m_eta0[i] + mu;
+				const double lam = std::exp(std::min(eta, 700.0));
+				double res, d2e;
+				ztp_derivs(y_g[i], lam, std::exp(-lam), res, d2e);
+				const double d3e = glmm::ztpoisson_d3(lam);
+				m_hut.head(p).noalias() += d2e * Xg.row(i).transpose();
+				m_huut.head(p).noalias() += d3e * Xg.row(i).transpose();
+				sum_d2 += d2e;
+				sum_d3 += d3e;
+			}
+			const double Hc = sum_d2 - inv_s2;
+			if (std::isfinite(Hc) && Hc < 0.0) {
+				m_hut[p] = 2.0 * mu * inv_s2;
+				m_huut[p] = 2.0 * inv_s2;
+				glmm::adaptive_gh_centre_derivatives(m_hut, m_huut, sum_d3, Hc, m_scale[gi], m_dmu, m_ds);
+				grad.noalias() -= group_weight * (S1 * m_dmu + (S2 + 1.0 / m_scale[gi]) * m_ds);
+			}
 		}
 		return total_nll;
 	}
 
+	// Hessian of the (penalized) negative log-likelihood: central differences of the exact gradient above,
+	// step 6e-6 max(1, |par_j|) (about the cube root of machine epsilon), symmetrized. The Louis identity this
+	// replaces held the centres fixed, so it was not the derivative of the reported score (off by up to ~2e-3
+	// relatively at 7 nodes); the differences are accurate to ~1e-8 relatively at every node count, cost
+	// 2 (p + 1) gradient evaluations, and keep the Newton polish and the observed information consistent with
+	// the likelihood the fit maximizes. NaN when a perturbed evaluation fails.
 	Eigen::MatrixXd hessian(const Eigen::Ref<const Eigen::VectorXd>& par) {
 		const int total = dat.p + 1;
-		const double log_sigma = par[dat.p];
-		const double sigma = std::exp(log_sigma);
-		const int p = dat.p;
-		const int K = (int)dat.gh.nodes.size();
-		m_b_vals.noalias() = (std::sqrt(2.0) * sigma) * dat.gh.nodes;
-
-		for (int k = 0; k < K; ++k) m_exp_bvals[k] = std::exp(m_b_vals[k]);
-
-		Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total, total);
-		H(dat.p, dat.p) = glmm::soft_barrier_hessian(log_sigma);
-
-		for (int gi = 0; gi < dat.G; gi++) {
-			const double group_weight = dat.grp_weight[gi];
-			if (group_weight <= 0.0) continue;
-			const int gs = dat.grp_start[gi];
-			const int sz = dat.grp_size[gi];
-			const auto Xg = dat.X_s.middleRows(gs, sz);
-			m_eta0.head(sz).noalias() = Xg * par.head(p);
-			const auto eta0 = m_eta0.head(sz);
-			const double* y_g = dat.y_s.data() + gs;
-			const double* lfg = dat.log_fact_y.data() + gs;
-
-			for (int k = 0; k < K; ++k) {
-				const double eb = m_exp_bvals[k];
-				double* lam_k  = m_lam.data()  + k * dat.max_grp_sz;
-				double* eneg_k = m_eneg.data() + k * dat.max_grp_sz;
-				for (int i = 0; i < sz; ++i) {
-					const double lam = std::exp(std::min(eta0[i], 700.0)) * eb;
-					lam_k[i]  = lam;
-					eneg_k[i] = std::exp(-lam);
-				}
+		Eigen::MatrixXd H(total, total);
+		Eigen::VectorXd x = par, g_plus(total), g_minus(total);
+		for (int j = 0; j < total; ++j) {
+			const double h = 6e-6 * std::max(1.0, std::abs(par[j]));
+			x[j] = par[j] + h;
+			const double f_plus = (*this)(x, g_plus);
+			x[j] = par[j] - h;
+			const double f_minus = (*this)(x, g_minus);
+			x[j] = par[j];
+			if (!(f_plus < 1e99) || !(f_minus < 1e99)) {
+				return Eigen::MatrixXd::Constant(total, total, std::numeric_limits<double>::quiet_NaN());
 			}
-			for (int k = 0; k < K; ++k) {
-				const double bk     = m_b_vals[k];
-				const double* lam_k  = m_lam.data()  + k * dat.max_grp_sz;
-				const double* eneg_k = m_eneg.data() + k * dat.max_grp_sz;
-				double ll_k = dat.gh.log_norm_weights[k];
-				for (int i = 0; i < sz; ++i) {
-					const double lam    = lam_k[i];
-					const double eneg   = eneg_k[i];
-					const double eta_ki = eta0[i] + bk;
-					const double lne    = log_one_minus_exp_neg_hp(lam, eneg, eta_ki);
-					ll_k += y_g[i] * eta_ki - lam - lfg[i] - lne;
-				}
-				m_log_terms[k] = ll_k;
-			}
-			const double ll_g = glmm::log_sum_exp_and_weights(m_log_terms, m_post_weights);
-
-			m_E_Hik.setZero();
-			m_E_GiGiT.setZero();
-			m_G_avg.setZero();
-
-			for (int k = 0; k < K; k++) {
-				const double pk = m_post_weights[k];
-				if (pk < 1e-15) continue;
-
-				const double* lam_k  = m_lam.data()  + k * dat.max_grp_sz;
-				const double* eneg_k = m_eneg.data() + k * dat.max_grp_sz;
-
-				auto res_k = m_res_k.head(sz);
-				auto d2e_k = m_d2e_k.head(sz);
-				for (int i = 0; i < sz; ++i) {
-					const double lam  = lam_k[i];
-					const double eneg = eneg_k[i];
-					if (lam > 30.0) {
-						res_k[i] = y_g[i] - lam;
-						d2e_k[i] = -lam;
-					} else if (lam < 1e-8) {
-						res_k[i] = y_g[i] - 1.0;
-						d2e_k[i] = -lam / 2.0;
-					} else {
-						const double one_minus = 1.0 - eneg;
-						res_k[i] = y_g[i] - lam / one_minus;
-						d2e_k[i] = -lam * (one_minus - lam * eneg) / (one_minus * one_minus);
-					}
-				}
-
-				m_G_ik.setZero();
-				m_H_ik.setZero();
-				const double sum_res = res_k.sum();
-				const double sum_d2e = d2e_k.sum();
-
-				auto G_beta = m_G_ik.head(p);
-				crossprod_rhs_assign_hp(Xg, res_k, G_beta);
-				auto H_beta = m_H_ik.topLeftCorner(p, p);
-				weighted_crossprod_assign_hp(Xg, d2e_k, H_beta);
-
-				const double node_factor = std::sqrt(2.0) * dat.gh.nodes[k];
-				m_G_ik[dat.p] = sum_res * node_factor * sigma;
-
-				m_H_ik(dat.p, dat.p) = (sum_d2e * node_factor * node_factor * sigma + sum_res * node_factor) * sigma;
-
-				crossprod_rhs_to_col_hp(Xg, d2e_k, m_H_ik, dat.p, node_factor * sigma);
-
-				for (int r1 = 0; r1 < total; r1++) for (int c1 = 0; r1 > c1; c1++) m_H_ik(r1, c1) = m_H_ik(c1, r1);
-
-				m_E_Hik.noalias() += pk * m_H_ik;
-				m_G_avg.noalias() += pk * m_G_ik;
-				m_E_GiGiT.noalias() += pk * (m_G_ik * m_G_ik.transpose());
-			}
-			H.noalias() += group_weight * (-m_E_Hik - m_E_GiGiT + m_G_avg * m_G_avg.transpose());
+			// difference the barrier-free gradient: the barrier's second derivative jumps at |log_sigma| = 5,
+			// where fits at the sigma -> 0 boundary sit; its Hessian is added back analytically
+			g_plus[dat.p] -= glmm::soft_barrier_grad(x[dat.p] + (j == dat.p ? h : 0.0));
+			g_minus[dat.p] -= glmm::soft_barrier_grad(x[dat.p] - (j == dat.p ? h : 0.0));
+			H.col(j) = (g_plus - g_minus) / (2.0 * h);
 		}
+		H = 0.5 * (H + H.transpose());
+		H(dat.p, dat.p) += glmm::soft_barrier_hessian(par[dat.p]);
 		return H;
 	}
 };
@@ -621,7 +613,7 @@ edi::ResultMap fast_hurdle_poisson_glmm_internal(
     std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
     bool smart_cold_start = true,
     bool estimate_only = false,
-    int n_gh = 7,
+    int n_gh = 40,
     int maxit = 300,
     double eps_g = 1e-6,
     std::string optimization_alg = "lbfgs",
@@ -638,8 +630,9 @@ edi::ResultMap fast_hurdle_poisson_glmm_internal(
 // Native port (2026-12-14): replaces the R stats::optim(BFGS)
 // fit of fit_combined_hurdle(). The negative log-likelihood is the sum of
 //   (a) the zero-truncated Poisson GLMM on the matched positive counts (the
-//       HurdlePoissonGLMMObjective above, reused unchanged: 7 Gauss-Hermite
-//       nodes, row weights averaged per pair), included only when there are
+//       HurdlePoissonGLMMObjective above, reused unchanged: adaptive
+//       Gauss-Hermite with n_gh nodes, default 40 (v1.1.0-TODO-324), row
+//       weights averaged per pair), included only when there are
 //       more positive (positive-weight) matched rows than coefficients, as in
 //       the R helper kk_hurdle_matched_contribution(); and
 //   (b) a weighted Poisson log-likelihood on the reservoir rows.
@@ -648,8 +641,9 @@ edi::ResultMap fast_hurdle_poisson_glmm_internal(
 // gradient never moves it). The soft log_sigma barrier of the GLMM kernels is
 // used while optimizing (as in fast_hurdle_poisson_glmm_internal) and removed
 // from the reported neg_loglik, score and information. The information is the
-// analytic Hessian of the negative log-likelihood (observed information): the
-// GLMM part's Louis-type Hessian plus X_r' diag(w mu) X_r.
+// Hessian of the negative log-likelihood (observed information): the GLMM
+// part's Hessian (central differences of its exact gradient) plus
+// X_r' diag(w mu) X_r.
 namespace {
 class KKCombinedHurdlePoissonObjective {
 	std::unique_ptr<HurdlePoissonGLMMData> m_dat;
@@ -733,7 +727,7 @@ edi::ResultMap fast_kk_combined_hurdle_poisson_internal(
     double tol = 1e-8,
     std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
     std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
-    int n_gh = 7
+    int n_gh = 40
 ) {
     const int p = (int)std::max(X_matched.cols(), X_reservoir.cols());
     const int total = p + 1;
@@ -1048,7 +1042,7 @@ static HurdlePoissonGLMMData make_hurdle_poisson_glmm_test_data(
 }
 
 // [[Rcpp::export]]
-Eigen::VectorXd get_hurdle_poisson_glmm_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 7) {
+Eigen::VectorXd get_hurdle_poisson_glmm_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40) {
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
 	const auto dat = make_hurdle_poisson_glmm_test_data(X_r, y_r_vec_coerced, group_id_r,
 	                                                    nullptr, params.size(), n_gh);
@@ -1060,7 +1054,7 @@ Eigen::VectorXd get_hurdle_poisson_glmm_score_cpp(const Eigen::Map<Eigen::Matrix
 }
 
 // [[Rcpp::export]]
-Eigen::VectorXd get_hurdle_poisson_glmm_weighted_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 7) {
+Eigen::VectorXd get_hurdle_poisson_glmm_weighted_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40) {
 	NumericVector weights_r_r_coerced(weights_r); Eigen::Map<const Eigen::VectorXd> weights_r_vec_coerced(weights_r_r_coerced.begin(), weights_r_r_coerced.size());
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
 	const auto dat = make_hurdle_poisson_glmm_test_data(X_r, y_r_vec_coerced, group_id_r,
@@ -1073,7 +1067,7 @@ Eigen::VectorXd get_hurdle_poisson_glmm_weighted_score_cpp(const Eigen::Map<Eige
 }
 
 // [[Rcpp::export]]
-Eigen::MatrixXd get_hurdle_poisson_glmm_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 7) {
+Eigen::MatrixXd get_hurdle_poisson_glmm_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40) {
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
 	const auto dat = make_hurdle_poisson_glmm_test_data(X_r, y_r_vec_coerced, group_id_r,
 	                                                    nullptr, params.size(), n_gh);
@@ -1084,7 +1078,7 @@ Eigen::MatrixXd get_hurdle_poisson_glmm_hessian_cpp(const Eigen::Map<Eigen::Matr
 }
 
 // [[Rcpp::export]]
-Eigen::MatrixXd get_hurdle_poisson_glmm_weighted_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 7) {
+Eigen::MatrixXd get_hurdle_poisson_glmm_weighted_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40) {
 	NumericVector weights_r_r_coerced(weights_r); Eigen::Map<const Eigen::VectorXd> weights_r_vec_coerced(weights_r_r_coerced.begin(), weights_r_r_coerced.size());
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
 	const auto dat = make_hurdle_poisson_glmm_test_data(X_r, y_r_vec_coerced, group_id_r,
@@ -1096,7 +1090,7 @@ Eigen::MatrixXd get_hurdle_poisson_glmm_weighted_hessian_cpp(const Eigen::Map<Ei
 }
 
 // [[Rcpp::export]]
-double get_hurdle_poisson_glmm_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 7) {
+double get_hurdle_poisson_glmm_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40) {
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
 	const auto dat = make_hurdle_poisson_glmm_test_data(X_r, y_r_vec_coerced, group_id_r,
 	                                                    nullptr, params.size(), n_gh);
@@ -1105,7 +1099,7 @@ double get_hurdle_poisson_glmm_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>&
 }
 
 // [[Rcpp::export]]
-double get_hurdle_poisson_glmm_weighted_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 7) {
+double get_hurdle_poisson_glmm_weighted_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40) {
 	NumericVector weights_r_r_coerced(weights_r); Eigen::Map<const Eigen::VectorXd> weights_r_vec_coerced(weights_r_r_coerced.begin(), weights_r_r_coerced.size());
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
 	const auto dat = make_hurdle_poisson_glmm_test_data(X_r, y_r_vec_coerced, group_id_r,
@@ -1122,7 +1116,7 @@ List fast_hurdle_poisson_glmm_cpp( const Eigen::Map<Eigen::MatrixXd>& X_r,
 		Nullable<NumericVector> warm_start_params = R_NilValue,
 		bool smart_cold_start = true,
 		bool estimate_only = false,
-		int n_gh = 7,
+		int n_gh = 40,
 		int maxit = 300,
 		double eps_g = 1e-6,
 		std::string optimization_alg = "lbfgs",
@@ -1177,7 +1171,7 @@ List fast_kk_combined_hurdle_poisson_cpp(const Eigen::Map<Eigen::MatrixXd>& X_ma
 		double tol = 1e-8,
 		Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
 		Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
-		int n_gh = 7) {
+		int n_gh = 40) {
 	NumericVector ym(y_matched), yr(y_reservoir);
 	Eigen::Map<const Eigen::VectorXd> ym_e(ym.begin(), ym.size()), yr_e(yr.begin(), yr.size());
 	Eigen::VectorXd wm = weights_matched.isNotNull() ? Rcpp::as<Eigen::VectorXd>(weights_matched.get()) : Eigen::VectorXd();

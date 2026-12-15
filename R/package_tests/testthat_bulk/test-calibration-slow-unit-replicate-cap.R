@@ -18,10 +18,10 @@ library(testthat)
 # it (rep_cap, rep_cap_secs) for the analysis and the campaign README. No EDI needed.
 
 cap_cal_dir = function() {
-	dir = normalizePath(testthat::test_path(), mustWork = FALSE)
+	dir = normalizePath(getwd())
 	for (i in 1:8) {
-		d = file.path(dir, "R", "package_tests", "calibration")
-		if (file.exists(file.path(d, "plan_calibration_study.R"))) return(d)
+		candidate = file.path(dir, "R", "package_tests", "calibration")
+		if (file.exists(file.path(candidate, "plan_calibration_study.R"))) return(candidate)
 		dir = dirname(dir)
 	}
 	NA_character_
@@ -71,6 +71,70 @@ run_plan = function(cp, ..., plan_only = FALSE) {
 ols_shards = function(w) w[w$design == BERN & w$n == 200 & vapply(strsplit(w$only, ","), function(v) "InferenceContinOLS" %in% v, logical(1L)), , drop = FALSE]
 reps_of = function(w) sort(unlist(lapply(strsplit(w$reps, ","), function(r) { b = as.integer(strsplit(r, ":")[[1L]]); seq.int(b[[1L]], b[[length(b)]]) })))
 ols_row = function(p) p[p$inf_class == "InferenceContinOLS" & p$design == BERN & p$n == 200, , drop = FALSE]
+
+test_that("the two-look pilot shortens only clearly passing largest-n null units", {
+	campaign = tempfile("cal-two-look-")
+	dir.create(file.path(campaign, "stats"), recursive = TRUE)
+	classes = c("InferenceContinLin", "InferenceContinOLS")
+	roster = data.frame(response_type = "continuous", design = BERN, design_rank = 1L,
+		matched = FALSE, inf_class = classes, n_size = 2L, n_cov = 1L, secs_n50 = 0.1)
+	roster_path = file.path(campaign, "roster.csv")
+	plan_path = file.path(campaign, "plan.csv")
+	write.csv(roster, roster_path, row.names = FALSE)
+	plan_args = c("--campaign-dir", shQuote(campaign), "--roster", shQuote(roster_path), "--ns", "50,200",
+		"--effects", "null", "--wave-size", "256", "--plan-out", shQuote(plan_path))
+	get_plan = function(pilot) {
+		out = system2(rscript, c(shQuote(file.path(cal_dir, "plan_calibration_study.R")), plan_args,
+			if (pilot) "--early-stop-largest-null"), stdout = TRUE)
+		list(wave = jsonlite::fromJSON(out[[1L]])$include, plan = read_csv_fast(plan_path))
+	}
+	fixed = get_plan(FALSE)
+	initial = get_plan(TRUE)
+	expect_identical(reps_of(initial$wave[initial$wave$n == 200L, ]), 1:500)
+	expect_identical(reps_of(initial$wave[initial$wave$n == 50L, ]), 1:1000)
+
+	ledger = transform(expand.grid(n = c(50L, 200L), only = classes, stringsAsFactors = FALSE),
+		response_type = "continuous", design = BERN, effect = "null", exclude = "", reps_done = "1:500",
+		n_done = 500L, n_failed = 0L, n_skipped = 0L, cores = 1L, elapsed_sec = 50, secs_per_rep = 0.1,
+		id = paste0("first-", n, only))
+	write.csv(ledger, file.path(campaign, "ledger.csv"), row.names = FALSE)
+	stats = transform(expand.grid(inf_procedure = c("wald", "rand"), n = c(50L, 200L), inf_class = classes,
+		stringsAsFactors = FALSE), response_type = "continuous", design = BERN, prob_T = 0.5,
+		formula = "~.", n_nominal = n, effect_label = "null", stage = "screen", reps = 500L, n_p = 500L,
+		rej = ifelse(inf_class == classes[2L] & n == 200L, 23L, 20L), rej10 = 40L,
+		n_ci = ifelse(inf_procedure == "wald", 500L, 0L), cov = ifelse(inf_procedure == "wald", 480L, 0L), fit_secs = 50)
+	stats[env$cal_stats_u_cols()] = 0L
+	stats_path = file.path(campaign, "stats", "tests.csv.gz")
+	env$cal_stats_write(stats, stats_path)
+	pilot = get_plan(TRUE)
+	stopped = pilot$plan$inf_class == classes[1L] & pilot$plan$n == 200L
+	expect_identical(pilot$plan$early_stopped, stopped)
+	expect_equal(pilot$plan$reps, ifelse(stopped, 500L, 1000L))
+	expect_identical(sum(pilot$plan$n_tests), sum(fixed$plan$n_tests))
+	expect_identical(reps_of(ols_shards(pilot$wave)), 501:1000)
+	expect_false(any(pilot$wave$n == 200L & grepl(classes[1L], pilot$wave$only, fixed = TRUE)))
+	smaller = pilot$wave[pilot$wave$n == 50L & grepl(classes[1L], pilot$wave$only, fixed = TRUE), ]
+	expect_identical(reps_of(smaller), 501:1000)
+	expect_identical(get_plan(FALSE)$plan, pilot$plan)
+
+	out_dir = file.path(campaign, "summary")
+	analysis = system2(rscript, c(shQuote(file.path(cal_dir, "analyze_calibration_study.R")),
+		"--stats-dir", shQuote(dirname(stats_path)), "--out-dir", shQuote(out_dir)), stdout = TRUE)
+	expect_null(attr(analysis, "status"))
+	results = read_csv_fast(file.path(out_dir, "calibration_summary.csv"))
+	selected = results[results$early_stopped, ]
+	expect_equal(selected$reps, c(500L, 500L))
+	expect_equal(selected$size, c(0.04, 0.04), tolerance = 1e-12)
+	expect_equal(selected$q_size, c(1, 1))
+	expect_equal(selected$q_coverage[selected$inf_procedure == "wald"], 1)
+	expect_true(is.na(selected$q_coverage[selected$inf_procedure == "rand"]))
+
+	stats$n_ci[stats$inf_procedure == "wald" & stats$inf_class == classes[1L] & stats$n == 200L] = 249L
+	stats$cov[stats$n_ci == 249L] = 249L
+	units = env$cal_plan_units(roster, ns = c(50L, 200L), effects = "null")
+	done = stats::setNames(rep(list(1:500), nrow(units)), units$key)
+	expect_false(any(env$cal_plan_early_stop(units, stats, done)$stopped))
+})
 
 test_that("off by default: a slow unit plans all its replicates and plan.csv has no cap columns", {
 	cp = cap_campaign()

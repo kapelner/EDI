@@ -459,7 +459,12 @@ Eigen::MatrixXd get_beta_regression_hessian_cpp(const Eigen::Map<Eigen::MatrixXd
 //' the returned \eqn{\hat\beta} itself. Optimized via \code{optimization_alg}
 //' (\code{"lbfgs"} default; see \code{\link{.normalize_optimizer_algorithm}}); when
 //' no \code{warm_start_beta} is supplied, \code{smart_cold_start = TRUE} (default)
-//' seeds \eqn{\beta} from an OLS-based initial guess.
+//' seeds \eqn{\beta} from an OLS-based initial guess. Every fit then finishes with
+//' damped Newton steps on the analytic Hessian, and \code{converged} is \code{TRUE}
+//' only when the remaining gradient measured in standard errors,
+//' \eqn{\sqrt{g^\top I^{-1} g}} with \eqn{I} the observed information, is at most
+//' \eqn{10^{-6}}; \code{gradient_norm} is the Euclidean norm of the gradient at the
+//' returned point.
 //' \code{fixed_idx}/\code{fixed_values} allow holding specific parameters (by index
 //' into the \code{c(beta, log(phi))} layout) fixed rather than estimated.
 //' \code{compute_std_errs} is a legacy/deprecated argument with no effect in this

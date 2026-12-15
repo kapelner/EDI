@@ -241,6 +241,30 @@ inline void lmm_small_matvec(SV2& out, const SM2& A, const double* r) {
     }
 }
 
+// H(0:p-1, col) -= gw * Xg^T * sv with Xg = X.middleRows(s, m), as an explicit loop, for the
+// same GCC 16 false -Warray-bounds on SV2 (v1.0.6-TODO-241). Eigen folds the scalar gw into
+// the lhs of this small (lazy) product, so each entry is sum_i (gw * X(s+i, j)) * sv(i); the
+// loop keeps that order, which is bit-identical (gw * dot(...) is not).
+inline void lmm_sub_scaled_Xt_sv(Eigen::MatrixXd& H, int col, const Eigen::MatrixXd& X,
+                                 int s, double gw, const SV2& sv) {
+    const int m = static_cast<int>(sv.size());
+    const int p = static_cast<int>(X.cols());
+    for (int j = 0; j < p; ++j) {
+        double acc = (gw * X(s, j)) * sv(0);
+        for (int i = 1; i < m; ++i) acc += (gw * X(s + i, j)) * sv(i);
+        H(j, col) -= acc;
+    }
+}
+
+// r[0..m-1] . sv as an explicit loop (r[0]*sv(0) + r[1]*sv(1), Eigen's order for m <= 2),
+// for the same GCC 16 false -Warray-bounds on SV2 (v1.0.6-TODO-241).
+inline double lmm_small_dot(const double* r, const SV2& sv) {
+    const int m = static_cast<int>(sv.size());
+    double acc = r[0] * sv(0);
+    for (int i = 1; i < m; ++i) acc += r[i] * sv(i);
+    return acc;
+}
+
 // Analytical inverse of V = v_e*I + v_b*J (m×m, m ∈ {1,2}).
 // For m=1: P = 1/(v_e+v_b).
 // For m=2: det = v_e*(v_e+2*v_b), P_diag=(v_e+v_b)/det, P_off=-v_b/det.
@@ -318,9 +342,14 @@ Eigen::MatrixXd lmm_analytic_hessian(const LMMData& dat,
         // β-σ blocks: -gw * Xg^T * dP_a * rg  (SV2 on stack, no rg copy)
         SV2 sv(m);
         lmm_small_matvec(sv, dP_e, buf_r.data() + s);
-        H.topRightCorner(p, 1).noalias() -= gw * (dat.X_s.middleRows(s, m).transpose() * sv);
+        // The dP_e term goes in column p (beta-log sigma_e). Before v1.0.6-TODO-242 it was written
+        // with `H.topRightCorner(p, 1)`, which is the LAST column (log sigma_b), so the beta-log sigma_e
+        // column stayed 0 and the beta-log sigma_b column carried the wrong term. On the sigma_b = 0
+        // boundary that made H indefinite and the Wald SE collapse (owner ruling 2026-12-15,
+        // DECISION-v1.0.6-TODO-241 (a); checked against a numerical Hessian).
+        lmm_sub_scaled_Xt_sv(H, p, dat.X_s, s, gw, sv);
         lmm_small_matvec(sv, dP_b, buf_r.data() + s);
-        H.block(0, p + 1, p, 1).noalias() -= gw * (dat.X_s.middleRows(s, m).transpose() * sv);
+        lmm_sub_scaled_Xt_sv(H, p + 1, dat.X_s, s, gw, sv);
 
         // σ-σ block: loop (a,b) ∈ {(e,e),(e,b),(b,b)}
         const SM2* dV_arr[2]  = {&dV_e,   &dV_b};
@@ -341,7 +370,7 @@ Eigen::MatrixXd lmm_analytic_hessian(const LMMData& dat,
                 term.noalias() += tmp * *dP_arr[a];
 
                 lmm_small_matvec(sv, term, buf_r.data() + s);
-                const double h_ab = h_tr - 0.5 * buf_r.segment(s, m).dot(sv);
+                const double h_ab = h_tr - 0.5 * lmm_small_dot(buf_r.data() + s, sv);
                 H(p + a, p + b) += gw * h_ab;
                 if (a != b) H(p + b, p + a) += gw * h_ab;
             }

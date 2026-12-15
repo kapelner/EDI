@@ -202,9 +202,10 @@ EDI_RAND_CI_CLASS_OVERRIDE_REFUSING_CLASSES = c(
 
 # DECISION-v1.1.0-TODO-299g cost guard (unified_procedure_api.md R6, v1.1.0-TODO-299 Phase 5): classes whose own
 # (refit) randomization statistic is closed form per assignment: a mean / rank / table statistic or a
-# least-squares fit, with no iterative refit. edi_randomization(enumeration = "auto") enumerates up to 10,000
-# assignments for these (and for the score statistic on any class); every other class enumerates only up to
-# the Monte Carlo r the enumeration replaces. GLM / GLMM / frailty / Cox / quantile / robust refits are not
+# least-squares fit, with no iterative refit. edi_randomization(enumeration = "auto") enumerates designs with up to
+# N_W = max_N_W_exact_enumeration assignments (default 10,000, DECISION-v1.1.0-TODO-299aq) for these (and for the
+# score statistic on any class); every other class enumerates only up to the smaller of that and the Monte Carlo
+# r the enumeration replaces. GLM / GLMM / frailty / Cox / quantile / robust refits are not
 # listed (v1.1.0-TODO-302 / -304); neither is the studentized statistic (v1.1.0-TODO-289) until its
 # per-assignment SE is shown to be closed form.
 EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES = c(
@@ -363,11 +364,9 @@ EDI_INFERENCE_EXCLUDED_CAPABILITIES = local({
 		# weighted-refit hook uses a plain, non-clustered proportional-odds model.
 		# Re-enable only after the v1.1.0 weighted ordinal-GEE plan is complete.
 		InferenceOrdinalKKGEE = "bayesian_bootstrap",
-		# These likelihood classes currently replace their primary estimators with
-		# a cumulative-logit surrogate for non-uniform weighted refits. Re-enable
-		# only after their native weighted-backend plans are complete.
-		InferenceOrdinalStereotypeLogitRegr = "bayesian_bootstrap",
-		InferenceOrdinalAdjCatLogitRegr = "bayesian_bootstrap",
+		# (v1.1.0-TODO-320: InferenceOrdinalStereotypeLogitRegr and InferenceOrdinalAdjCatLogitRegr were here
+		# while their weighted refit was a cumulative-logit surrogate; it now refits their own model with the
+		# native weighted kernels, so they offer the Bayesian bootstrap again. DECISION-v1.1.0-TODO-320c.)
 		# v1.0.6-TODO-158: KK compound classes with no weighted refit of their own
 		# estimator. Their replicates used to come from the KK compound's generic
 		# raw mean-difference fallback, a different estimator; the fallback now

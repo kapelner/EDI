@@ -124,7 +124,8 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 	# keep: column indices into the expanded design's X_full. clogit_helper() can drop
 	# covariates itself on separation, so b may be shorter than keep; the refit then
 	# starts cold on the kept columns.
-	private_env$weighted_refit_anchor = list(keep = as.integer(attempt$keep), b = as.numeric(mod$b))
+	# The expanded design does not depend on the weights, so it is kept for the per-draw refits.
+	private_env$weighted_refit_anchor = list(keep = as.integer(attempt$keep), b = as.numeric(mod$b), design = design)
 }
 
 OrdinalConditionalLogitPartialLikelihoodSource = list(

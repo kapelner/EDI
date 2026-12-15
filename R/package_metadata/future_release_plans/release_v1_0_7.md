@@ -477,7 +477,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-12"></a>
 <!-- pre-split-id: 1.0.6/15; 2026-11-25 -->
 
-- [ ] TODO-12 (added 2026-11-10, owner; **exception to the entry rule above**: new test infrastructure with no package
+- [x] TODO-12 (added 2026-11-10, owner; **exception to the entry rule above**: new test infrastructure with no package
   code, API or result change): **Native C++ test suite for the R-free core.**
   - Plan: `../new_feature_plans/v1_0_7/native_cpp_test_suite.md`.
   - Phase 1 (this release):
@@ -504,6 +504,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     triggers only on pushes and PRs to `main`, and `workflow_dispatch` needs the file on the default branch. Its
     first run will be the dev-1.0.6 to `main` merge (or a PR to `main`). Tick after that run is green; promotion
     to a required check follows the green streak.
+  - Closed 2026-12-15. The [first green run on `main`](https://github.com/kapelner/EDI/actions/runs/49417435442)
+    tested `b0c41456`. The GCC full-core build and CTest, Clang ASan/UBSan tests and committed-corpus replay,
+    and the separate 60-second fuzz searches all passed. Required-check promotion follows a few weeks green
+    and an always-run gate or removal of the path filter.
 
 <a id="todo-13"></a>
 <!-- pre-split-id: 1.0.6/16; 2026-11-25 -->
@@ -1048,6 +1052,30 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     it stays open for the campaign unless the owner rules otherwise.
   - Decided 2026-12-11 (owner): keep this TODO open until the next campaign confirms the affected cells.
     See [DECISION-v1.0.7-TODO-21](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-21).
+  - Status 2026-12-15 (agent): campaign 2026-12-14-b0c41456 is the first on the log-link data. Compared with
+    2026-11-15-e36c7710 (logistic data), `~.` n = 50 LR / gradient rose above 0.075 in 17-19 cells and the score
+    dropped below it in 27. **Not a regression in the fits: the change comes from the data-generating process
+    this ruling changed.** No package change.
+    - Pooled over designs, `~.` null size of LR / gradient / score in the new campaign: n = 50 0.075 / 0.075 / 0.082,
+      n = 200 0.062 / 0.062 / 0.057, n = 1000 0.055 / 0.055 / 0.054. `~1` stays at 0.043-0.055. The excess shrinks
+      with n, and the campaign marks the class "pass so far". The 0.075 cut was the comparison's own and is not
+      the gate.
+    - Same code and same seeds, two kinds of data (installed EDI built after b0c41456, FixedBlocking@0.5, n = 50,
+      `~.`, harness `cal_study_*` helpers, reps 1:400 log-link and 1:200 logistic). Size of LR / gradient / score:
+      log-link data 0.083 / 0.088 / 0.088 (boundary full MLE in 60% of reps), logistic data 0.036 / 0.031 / 0.107
+      (boundary in 96%). The swap from LR / gradient to score is the data. The campaign row is 0.088 / 0.089 / 0.095.
+    - The fits are true maxima. An nloptr SLSQP multi-start reference (scratchpad `lb/diag.R`) matches EDI's full
+      and null negative log-likelihoods within 6.5e-6 in every rep, and EDI is never below it. The LR statistic
+      agrees within 1.4e-5, and no rep changes its decision at 0.05 on either kind of data.
+    - Where the excess sits (log-link data): reps with a boundary full MLE reject at 0.123 (LR) / 0.128 (gradient) /
+      0.141 (score). Interior reps reject at 0.025 / 0.031 / 0.013. The reference LR shows the same split (0.117 /
+      0.025), so this is the chi-squared reference failing at a boundary MLE at small n. That is
+      v1.1.0-TODO-189 (a), a method change. On these data the boundary share is still about 60% at n = 50, because
+      7 coefficients are fitted to 50 subjects.
+    - Separate finding, filed as [v1.0.7-TODO-271](#todo-271): in 14 / 400 reps (3.5%) the null fit at delta = 0
+      returns unconverged, so LR, gradient and score are all NA. That is the 2-4% missing p-values in both
+      campaigns. None of the 14 would reject (reference p 0.06-0.89), so dropping them raises the LR size from
+      0.080 to 0.083.
 
 <a id="todo-24"></a>
 <!-- pre-split-id: 1.0.6/31; 2026-11-25 -->
@@ -7312,10 +7340,15 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-d7104560b`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local implementation (2026-12-15): a per-file `-O2 -g` object of the current source puts all six `malloc` calls inside the IRLS loop. They are the `eta` vector, the step `delta`, the three LDLT buffers (matrix, transpositions, temporary) and the row buffer of the inlined `score_weighted_crossprod_colwise_assign`. They are real per-iteration allocations, not out-of-line growth paths as in v1.0.7-TODO-264, 265 and 267.
+  - The change sizes `eta`, `delta`, the LDLT object and the row buffer once before the loop. It reuses them through `noalias` products, `LDLT::compute` and a local copy of the crossprod helper that takes the row buffer. The arithmetic order is unchanged. The new per-file object has no allocation left in the loop body.
+  - A temporary `EDI_CORE_ONLY` harness compared old and new on 445 fixtures, with both portable `-O2` and the owner's native `-O3 -march=native` flags. All result fields matched bit-for-bit in both builds. The fixtures covered 6 sample sizes and 5 widths, weights with zeros, warm starts, absurd warm starts, warm Fisher information, fixed coefficients, iteration caps of 1 to 3, estimate-only fits, separation, a large-offset covariate, collinear and NaN columns, constant outcomes and L-BFGS. The 27 all-fixed fixtures threw the same error in both versions.
+  - Five single-core runs of 20 ABBA blocks per workload timed full fits. With native flags, the pooled median speedups at 40×2, 200×5, 1,000×5 and 5,000×10 were 10.18%, 8.59%, 8.01% and 1.42%. The lower ends of the 95% intervals were 9.44%, 6.41%, 6.29% and 0.74%, so the first three workloads meet the 2% rule. With portable `-O2`, the medians were 2.08%, 2.73%, 3.10% and 2.13%, but the lower ends were 1.18%, −0.11%, 1.55% and 0.31%. No `-O2` workload meets the rule, and none is slower. The machine was heavily loaded (load average about 20). The audit's verify job builds with the runner's default flags, so it may not keep this change. Integration and a follow-up compiled-code audit are pending.
+  - Decided 2026-12-15 (owner): keep the change on the native-flag evidence; see [DECISION-v1.0.7-TODO-262](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262).
 
 <a id="todo-263"></a>
 
-- [ ] TODO-263 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Cox gradient/Hessian: let the per-subject `S1`, `S2` and `sum_x_dk` updates vectorize.**
+- [x] TODO-263 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Cox gradient/Hessian: let the per-subject `S1`, `S2` and `sum_x_dk` updates vectorize.**
   - Where: `compute_cox_ll_grad_hess_fast`, `R/EDI/src/fast_coxph_regression.cpp:151`, 6.12% of samples; 19 missed-vectorization remarks.
   - What: The updates `r_x_exp_ptr[q] += wi * xi[q]`, the `S2` inner loop over `q2` and the `sum_x_dk` loop are element-wise over q (no cross-element sum), so vectorizing them leaves every result bit-identical. Likely blocker (read on 2026-12-14, not yet confirmed from the remarks): GCC cannot prove the output pointers and `xi` do not alias, and at -O2 its very-cheap cost model will not add a runtime alias check. Try `__restrict` locals, then check the remarks and timing. The backward running sum `S0` is serial by nature and stays as is (the sibling `compute_cox_neg_ll_only` finding was dismissed for that reason).
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
@@ -7323,7 +7356,10 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
   - Local implementation (2026-12-15): GCC 15's portable `-O2` vectorizer dump requires runtime alias checks for all three original loops. `__restrict` locals did not remove those checks. `EDI_SIMD` vectorized all three loops, but several full-fit and narrow-design workloads became slower. Native GCC already vectorizes the original loops with runtime alias checks.
   - The retained implementation uses mapped Eigen array updates for `S1`, the lower triangle of `S2`, and `sum_x_dk` at 16 or more covariates on SSE2 builds without AVX. The wider AVX build and narrow designs use the original updates because forcing mapped updates slowed those cases. The SSE2 harness disassembly shows packed multiply and add instructions at all three updates.
-  - In 20 ABBA blocks with the final SSE2 guard, full fits improved 5.68% at 16 covariates (95% interval 2.66% to 7.93%) and 21.46% at 32 (10.67% to 23.48%). The median improvement at 17 covariates was 3.16% (−1.85% to 5.61%). The final portable and native harness builds each matched bit-for-bit on 280 kernel comparisons and 80 optimizer fits, including weights, ties, strata, fixed coefficients and both optimizers. Two installed-package reference files passed. The weighted surrogate file hit a missing `edi_ave_mean_cpp` helper in the installed package. Integration and a follow-up compiled-code audit are pending.
+  - In 20 ABBA blocks with the final SSE2 guard, full fits improved 5.68% at 16 covariates (95% interval 2.66% to 7.93%) and 21.46% at 32 (10.67% to 23.48%). The median improvement at 17 covariates was 3.16% (−1.85% to 5.61%). The final portable and native harness builds each matched bit-for-bit on 280 kernel comparisons and 80 optimizer fits, including weights, ties, strata, fixed coefficients and both optimizers.
+  - Rebuild follow-up (2026-12-15): the installed DLL matches the checkout's DLL and uses the AVX fallback in the 01:41:49 build (`-O3 -march=native`). All four Cox reference files passed, including the weighted surrogate file after `edi_ave_mean_cpp` became available. Independent Breslow `survival::coxph` comparisons also passed at 16, 17 and 32 covariates for stratified, fixed-coefficient and weighted fits.
+  - The local audit's assembly detectors found only context-level libm calls in both AVX clones and the retained portable SSE2 mapped kernel. The portable disassembly contains three packed update loops. The Cox change reached `origin/main` in `239dc517`.
+  - Closed 2026-12-15 after [compiled-code audit run 49467380376](https://github.com/kapelner/EDI/actions/runs/49467380376) succeeded on `b0c41456`. The audited hot set included `compute_cox_ll_grad_hess<false>` (6.39% of samples), which retains the original updates because forcing vectorization slowed narrow designs. Its residual audit decision `compiled-code-d91f7d102` is dismissed. The mapped SSE2 specialization did not appear in the audited hot set. Its three vectorized updates and bitwise parity were verified in the standalone harness. The procedures profile shard yielded no samples. The six model shards, including survival, supplied the audit profile.
 
 <a id="todo-264"></a>
 
@@ -7355,6 +7391,25 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-d8a386e6c`, `compiled-code-da38c7650`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local implementation (2026-12-15): the header is included by the logit kernel (`fast_ordinal_regression.cpp`), by the probit, cloglog and cauchit kernels through `ordinal_fixed_link_internal.h`, and by `rand_score_ordinal.cpp`, which calls `cdf_and_pdf()` for all four links. In per-file `-O2` objects, `operator()` calls `cdf()` out of line for the logit `F` and then runs a second `exp` inside the inlined `pdf()`. The detector counted only the inlined call sites.
+  - The change adds a logit branch to `cdf_and_pdf()` that sets `f = F * (1 - F)` from the same `F`. That is exactly the expression `pdf()` uses, so it is bit-identical, and logit now runs one `exp` per cutpoint. It also maps `y` to level indices once in the constructor with the same linear search, so a value that matches no level (NaN) still gives -1. `operator()`, `neg_log_likelihood()` and `hessian()` read the map.
+  - Probit was left alone. `pnorm_fast` gets its exponent inside `fast_erfc` as `exp(-ax * ax)` with `ax = |x| / sqrt(2)`, only when `ax` is at least 1. Below that it uses a rational approximation with no `exp`, and past 5.6 it calls libm `erfc`. `dnorm_fast` uses `exp(-0.5 * x * x)`. The two exponents are rounded differently, so sharing one would not be bit-identical.
+  - A temporary `EDI_CORE_ONLY` harness built old and new into one binary, with both portable `-O2` and the native flags `-O3 -march=native -funroll-loops -fno-math-errno`. In both builds it compared 6,248 direct functor evaluations (likelihood, objective, gradient, Hessian twice on the same object, expected Hessian), 2,291 full fits on every result field, and 72 rand-score null fits. All matched bit-for-bit. The fixtures covered all four links with both predictor signs, n from 6 to 1,500, 2 to 9 levels, weights with zeros and negatives, an empty middle level, non-integer level codes, linear predictors scaled by 25 to 40, absurd warm starts, warm Fisher information, fixed coefficients, iteration caps, estimate-only fits, L-BFGS and Newton, NaN in `y`, and one-level responses. The 16 fits that threw gave the same error in both versions.
+  - The link helpers were also called directly on 208,786 values per link, including ±0, the cutoffs, ±Inf and NaN. Only one result differed: probit at z = NaN, where the sign bit of the returned NaN changes with how the unchanged probit code is inlined.
+  - Three single-core runs of 20 ABBA blocks per workload timed full fits (n = 1,000, 5 covariates, 5 levels unless stated). These are pooled median speedups with the lower end of the 95% interval, for the final header with this change and the kept part of v1.0.7-TODO-269:
+
+    | Workload | Native | Portable `-O2` |
+    |---|---|---|
+    | logit fit, 200×3, 4 levels | 23.89% (23.65%) | 24.33% (24.07%) |
+    | logit fit | 22.51% (22.00%) | 23.60% (23.19%) |
+    | logit fit, 5,000×5, 4 levels | 21.32% (20.47%) | 20.93% (20.34%) |
+    | probit fit | 9.49% (8.77%) | 9.11% (8.48%) |
+    | cloglog fit | 10.39% (10.23%) | 10.36% (9.28%) |
+    | cauchit fit | 8.07% (7.52%) | 8.31% (7.55%) |
+    | logit objective | 26.40% (25.59%) | 28.05% (27.44%) |
+    | logit objective, 9 levels | 27.88% (27.51%) | 27.20% (26.76%) |
+
+  - Measured alone, this change gave pooled logit fit speedups of 15.5% to 20.9% with native flags and 15.9% to 19.5% with `-O2`, with lower ends of at least 11.7%. The level map alone gave 7% to 13% on probit, cloglog and cauchit fits in both builds, but only 3% to 7% on logit fits. Every full-fit workload meets the 2% rule in both builds. Integration and a follow-up compiled-code audit are pending.
 
 <a id="todo-267"></a>
 
@@ -7376,6 +7431,25 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-de3442094`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local implementation (2026-12-15): the audit did not keep its binary; its work artifact gives only the count. A per-file `-O2 -g` object of the audited commit (`4adb1f1d`) gives 16 `malloc` sites in the detector's backward-jump ranges. A control-flow graph built from branch targets, with calls that never return treated as exits, puts 8 of them outside every cycle. They are setup before the loop (the fixed-parameter spec, `X_free`, `y_adj`, the warm-start copies, `b_old`) and the warm-weights copy. Three more are growth paths inside the loop, reached only when `b_free`, `r` or `b_old` changes size, which never happens there.
+  - The other 5 are real per-iteration allocations: the three LDLT buffers, the temporary for `y - X * b`, and the copy of the old residuals (`"M"` only). The loop also allocates every iteration inside helpers it calls out of line, which the detector does not count: the result and column buffer of `weighted_crossprod`, the result of `weighted_crossprod_rhs`, and the MAD buffer (`"M"` only). In the current source the LDLT constructor is no longer inlined. Of its 10 detector sites, only the residual temporary and the old-residual copy are real per-iteration allocations.
+  - The change sizes all of these once before the loop and reuses them. It adds a local copy of the column-major branch of `weighted_crossprod` that writes into caller storage, with a comment that names the shared helper. It also uses `noalias` products, `LDLT::compute`, `r.noalias() = y - X * b` and a swap for the old residuals. The arithmetic order is unchanged. The new per-file object has no allocation left in the loop except two growth paths that need a size change. The detector still counts 10 sites in its ranges, so the next audit may report the finding again.
+  - A temporary `EDI_CORE_ONLY` harness compared old and new on 1,828 fixtures, with both portable `-O2` and the native flags `-O3 -march=native -funroll-loops -fno-math-errno`. It compared every result field, plus the post-fit sandwich variance and information matrix. All 1,762 fits matched bit-for-bit in both builds, and the other 66 threw the same error in both versions. The fixtures covered `"M"` and `"MM"`, n from 4 to 1,500, 1 to 12 columns, outliers and leverage points, clean data, and exact fits of all rows or a majority. They also covered constant and tied responses, collinear columns, a large-offset covariate, and warm starts, including absurd ones. Other fixtures had warm weights with zeros, warm Fisher information, fixed coefficients (first, last or all) and fixed scales down to 1e-14. The rest varied the tuning constants, iteration caps from 1 to 3, tolerances, estimate-only fits and variance indices, including a fixed one. The fits that threw had every coefficient fixed, non-finite input, an unknown method or a wrong warm-start length.
+  - The first benchmark repeated one identical fit. It made the native build look 4.3% slower at 200×5. A control build of the unchanged source stayed within 1.4%, but every single-change variant was 9% to 18% slower at 190 to 210 rows. Hardware counters showed 9% fewer instructions but up to seven times more branch misses, in the MAD sort. When the same fit repeats, the branch predictor learns that sort, and small code changes undo it. The benchmark therefore cycles through different datasets of the same size, as resampling draws do. With that, the control and the single changes were within noise.
+  - Three single-core runs of 20 ABBA blocks per workload timed full fits (load average about 2). These are pooled median speedups with the lower end of the 95% interval:
+
+    | Workload | Native | Portable `-O2` |
+    |---|---|---|
+    | `"M"` fit, 40×2 | 9.88% (9.62%) | 7.26% (6.89%) |
+    | `"M"` fit, 200×5 | 1.87% (1.43%) | 2.15% (1.41%) |
+    | `"M"` fit, 1,000×5 | 2.63% (2.35%) | 1.98% (1.42%) |
+    | `"M"` fit, 5,000×10 | 0.64% (−0.01%) | 1.01% (0.58%) |
+    | `"MM"` fit, 40×2 | 0.55% (0.10%) | −0.08% (−0.52%) |
+    | `"MM"` fit, 200×5 | 0.77% (−0.09%) | 0.44% (−0.17%) |
+    | `"MM"` fit, 1,000×5 | −0.34% (−1.23%) | 0.26% (−0.72%) |
+
+  - The 2% rule is met at 40×2 in both builds and at 1,000×5 with native flags, and nowhere else. No workload is slower. The default `"MM"` spends nearly all its time in the fast-S search, which this change does not touch, so its fits did not change. The audited 2.69% came from the build of 2026-11-28, before the fast-S start existed, when `"MM"` fits were IRLS only. Integration and a follow-up compiled-code audit are pending.
+  - Decided 2026-12-15 (owner): keep the change; see [DECISION-v1.0.7-TODO-268](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-268).
 
 <a id="todo-269"></a>
 
@@ -7385,6 +7459,21 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-dbe5ec6b8`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local implementation (2026-12-15): in a per-file `-O2 -g` object of the logit kernel, the three `operator new` calls in `hessian` are the `dq`, `v_upper` and `v_lower` vectors, allocated once before the observation loop. A control-flow graph built from branch targets puts them outside every cycle, once calls such as `__stack_chk_fail` that never return are treated as exits. As in v1.0.7-TODO-264 and 267, the detector's backward-jump address ranges include them. All 16 `exp` sites are inside the loop.
+  - Moving the three vectors into the functor matched bit-for-bit but did not help. It was timed together with the logit fusion below, which alone leaves the other links unchanged. With `-O2`, probit and cloglog fits were about 5% slower and the probit Hessian 9.5% slower. With native flags, those fits were about 5% slower and the probit Hessian 17.5% slower. That part was dropped.
+  - The kept part adds a logit branch to `cdf_pdf_fpdf()`: `F` from `cdf()`, then `f = F * (1 - F)` and `fp = f * (1 - 2F)`. These are exactly the expressions in `pdf()` and `pdf_derivative()`, so it is bit-identical, and logit computes one `exp` instead of three. In the `-O2` object, the helper's `exp` call sites drop from 8 to 6. In the native build, `-fno-math-errno` already let GCC merge them.
+  - The same harness and fixtures as v1.0.7-TODO-266 matched bit-for-bit in both builds, on all functor evaluations, fits and rand-score fits. Calling the link helpers directly with native flags, this change alone changed cauchit values at 7,746 of 208,786 points. That happened only in the test wrapper, where both helpers are inlined into one function and GCC contracts the unchanged cauchit arithmetic into fused multiply-adds differently. The final header with both changes did not show it, and no package call site differed.
+  - Three single-core runs of 20 ABBA blocks timed this change alone against the old header. These are pooled median speedups with the lower end of the 95% interval:
+
+    | Workload | Native | Portable `-O2` |
+    |---|---|---|
+    | logit fit, 200×3, 4 levels | 6.34% (4.99%) | 6.69% (6.06%) |
+    | logit fit, 1,000×5, 5 levels | 4.30% (3.14%) | 3.85% (2.59%) |
+    | logit fit, 5,000×5, 4 levels | 13.48% (7.82%) | 4.13% (1.19%) |
+    | logit Hessian, 1,000×5 | 14.69% (9.69%) | 17.54% (10.67%) |
+
+  - Probit, cloglog and cauchit fits did not change: every median was within 1.5%. Five of the six logit fit workloads meet the 2% rule; the exception is the 5,000-row fit with `-O2`. With v1.0.7-TODO-266 in the same header, every workload meets it in both builds (timings in that entry). Integration and a follow-up compiled-code audit are pending.
+  - Decided 2026-12-15 (owner): keep the logit Hessian fusion; see [DECISION-v1.0.7-TODO-269](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-269).
 
 <a id="todo-270"></a>
 
@@ -7397,3 +7486,117 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Local disassembly (2026-12-14): the retained per-file object allocates the factorization's matrix copy inside each IRLS iteration, immediately after `weighted_crossprod_rhs` and before `Eigen::LDLT::compute`. The local shared library also emits a trial-vector resize arm inside backtracking. That arm requires a length mismatch, while the trial vector, predictor, and step direction all have `nrow(X)` entries. The candidate for measurement reuses the LDLT object across iterations and calls the same `compute` routine.
   - Closed 2026-12-14 by dismissal. In a temporary `EDI_CORE_ONLY` harness, all result fields matched bit-for-bit on 48 comparisons covering log and identity links, boundary and interior fixtures, fixed and unrestricted coefficients, weighted fits, warm starts, and iteration-capped estimate-only fits.
   - Two single-core runs of 20 ABBA blocks each compared full fits on the log link. Pooled median times with LDLT reuse were 4.10% longer for the unrestricted boundary fit, 0.31% longer for the fixed boundary refit, 1.84% longer for the unrestricted interior fit, and 2.25% longer for the fixed interior refit. Every 95% interval included zero and missed the required 2% speedup at its lower bound. The kernel change was dropped.
+
+<a id="todo-271"></a>
+
+- [ ] TODO-271 (added 2026-12-15, agent; found while triaging the campaign 2026-12-14-b0c41456 log-binomial n = 50 cells
+  under [v1.0.7-TODO-23](#todo-23)): **`InferenceIncidLogBinomial`: the null fit at delta = 0 can return unconverged at the
+  right optimum, so the score, LR and gradient p-values are all NA.**
+  - Entry rule: an NA where a value is defined.
+  - Evidence (installed EDI built after b0c41456; FixedBlocking@0.5, n = 50, `~.`, log-link calibration data, reps
+    1:400): `get_likelihood_test_spec()$fit_null(0)` returns NULL in 14 reps (32, 42, 45, 46, 82, 132, 162, 236, 265,
+    290, 300, 306, 362, 398). In each one `fast_log_binomial_regression_cpp(fixed_idx = j, fixed_values = 0)` reports
+    `converged = FALSE` from both the warm and the cold start, at a point whose negative log-likelihood is within 1e-5
+    of an nloptr SLSQP reference. All three starts in `fit_null` therefore fail `is_log_binomial_fit_reasonable()`.
+    In every case the reference null optimum has 1-3 rows on exp(X b) = 1:
+    - rep 82: the iteration cap (100) is hit with `n_active_bounds = 0` and max eta = -2.1e-4. A row stays just
+      inside the bound and is never held. This is the pattern v1.0.7-TODO-4 fixed for the full-data fit only.
+    - rep 32: the cap is hit with one bound held, at max eta = -8e-7.
+    - rep 300: the warm start stops unconverged at iteration 20 with 4 bounds held, and the cold start hits the cap.
+  - Why it matters: the campaign rows are missing about 2.6% of p-values for this cell (974 / 1000), and the old
+    campaign had a similar share. On the 400 reps none of the 14 would have rejected (reference LR p 0.06-0.89), so
+    dropping them biases size up a little (LR 0.080 -> 0.083).
+  - Where the cause is: the constrained kernel's convergence certificate for fixed-coefficient (null) fits near the
+    boundary, in `R/EDI/src/fast_log_binomial_regression.cpp`. v1.0.7-TODO-4's binding-face score check covers the
+    unrestricted full fit only. That kernel is shared with `InferenceIncidBinomialIdentityRiskDiff`, so coordinate
+    with any open work there.
+  - Investigation (bounded): apply the v1.0.7-TODO-4 face-score check and held-row rule to the `fixed_idx` path. Verify by
+    kernel swap on these 14 reps: each must return a converged null fit within 1e-6 of the reference, interior fits
+    must stay bit-identical, and no rep may lose convergence. Stop when that holds or when a rep shows it cannot hold.
+  - Done when: the 14 reps return finite score / LR / gradient p-values on a rebuilt EDI, with a regression test, and a
+    NEWS entry says the affected p-values moved from NA to a value.
+
+<a id="todo-272"></a>
+
+- [ ] TODO-272 (added 2026-12-15, agent, owner request; found by calibration campaign 2026-12-14-b0c41456 against
+  2026-11-15-e36c7710): **`InferenceIncidBinomialIdentityRiskDiff`: covariate-adjusted score / LR / gradient oversized
+  at n = 1000 (null size 0.09-0.16, was about 0.05).** 45 newly failing `~.` cells (15 designs x prob_T, all three
+  tests) plus 2 score cells at n = 50; Wald and every `~1` cell unaffected.
+  - Entry rule: triage of a calibration flag, as [v1.0.7-TODO-23](#todo-23). Triage found no package bug (below), so
+    the open item is the calibration data, not R/EDI.
+  - **Investigated 2026-12-15 (agent): link misspecification at a boundary MLE, the same mechanism as
+    v1.0.7-TODO-23; no code bug.** Harness reproduction (`cal_study_run_rep()` data path, campaign seeds 1..R,
+    installed EDI built 2026-12-15 from the working tree; probes in the session scratchpad `idrd/probe.R`). Null
+    rejection at 0.05, `~.`, n = 1000:
+
+    | cell | reps | data / kernel | score | LR | gradient | MLE on boundary | covariates kept |
+    |---|---|---|---|---|---|---|---|
+    | FixedBernoulli@0.5 | 300 | logistic (study) / HEAD | 0.117 | 0.107 | 0.087 | 98% | 5 of 5 in 299 reps |
+    | FixedBernoulli@0.5 | 300 | logistic (study) / e36c7710 kernel swapped in | 0.050 | 0.037 | 0.037 | 6% | 5 of 5 in 2 reps |
+    | FixedBernoulli@0.5 | 300 | identity link, P = 0.5 + 0.1 eta / HEAD | 0.033 | 0.033 | 0.033 | 4% | all |
+    | FixedBlocking@0.2 | 150 | logistic (study) / HEAD | 0.140 | 0.113 | 0.113 | 99% | all |
+    | FixedBlocking@0.2 | 150 | identity link / HEAD | 0.020 | 0.027 | 0.020 | 5% | all |
+
+    Campaign b0c41456 had 0.133 / 0.109 / 0.091 for the first row, so the reproduction matches.
+    - Cause: the study draws incidence from a logistic model (`plogis(-0.5 + eta)`), so the identity-link `~.` model
+      is misspecified; with five covariates its constrained MLE sits on 0 <= X b <= 1 in about 98% of n = 1000 fits,
+      a non-regular estimator whose likelihood tests are anti-conservative and get worse as n grows (the
+      v1.0.7-TODO-23 pattern).
+    - The fits are correct. Full and null-restricted negative log-likelihoods match a `constrOptim` log-barrier refit
+      to within 2.5e-5 (6 harness reps and 6 seeded fixtures; the kernel stops at its 1e-6 tolerance), and the LR p-value
+      is the chi-square tail of that gap. LR depends only on those two maxima, so its excess cannot come from the score information: the
+      Fisher-information default for the score test (DECISION-v1.1.0-TODO-311b) is not the cause. At n = 50
+      (Bernoulli@0.5, 400 reps) the score test rejects 0.080 with Fisher information and 0.085 with observed
+      information.
+    - Why campaign e36c7710 looked nominal: its kernel predates the constrained-kernel fixes (v1.0.6-TODO-162,
+      v1.0.6-TODO-203, v1.0.7-TODO-47's infeasible-start pull-in). With the old `fast_log_binomial_regression.cpp`
+      swapped in under today's R code, the 5-covariate fit fails the class's fit checks, and the hardened refit drops covariates
+      (it keeps all five in 2 of 300 reps, none in 12). The reduced models are interior and less misspecified. The
+      campaign hides that warning (`suppressWarnings`). Today's kernel reaches the full constrained MLE and exposes the
+      misspecification. The two n = 50 score cells (0.066 -> 0.083, about 1.4 combined SE) are most likely the same
+      shift.
+    - Regression test: `R/package_tests/testthat_bulk/test-binomial-identity-covariate-adjusted-boundary-mle-is-constrained-optimum.R`
+      (logistic data, `~.`: every covariate kept, full MLE on the boundary, full and null fits match `constrOptim`, LR
+      p-value equals the chi-square tail of their gap). Passes, 9 expectations, `NOT_CRAN=true`.
+    - No package change. `fast_log_binomial_regression.cpp` (shared with `InferenceIncidLogBinomial`) not touched.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-272](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-272) (give the identity-binomial class identity-link calibration data, as DECISION-v1.0.7-TODO-23 did for log-binomial, or accept the n = 1000 `~.` rows?).
+  - Done when: the owner rules. Under (a), add the dgp to `CAL_DGP_BY_CLASS` with its effect scale, recompute the
+    class's truths (`calibrate_study_truths.R --only InferenceIncidBinomialIdentityRiskDiff`), and check FixedBernoulli
+    and FixedBlocking@0.2 n = 1000 cells with `run_calibration_study.R`. Under (b), add accepted rows citing this TODO.
+  - Status 2026-12-15 (agent): investigation done, see above; waiting on the owner decision.
+
+<a id="todo-273"></a>
+
+- [x] TODO-273 (added 2026-12-15, agent, owner request; follow-up to [v1.0.7-TODO-262](#todo-262) and [v1.0.7-TODO-268](#todo-268)): **Guard the two workspace copies of shared cross-product helpers against silent drift.**
+  - What: v1.0.7-TODO-262 added `probit_score_crossprod_ws()` to `fast_probit_regression.cpp`, a copy of `score_weighted_crossprod_colwise_assign()` (`_helper_functions_core.h`) that takes the caller's row buffer. v1.0.7-TODO-268 added `robust_weighted_crossprod_into()` to `fast_robust_regression.cpp`, a copy of the column-major branch of `weighted_crossprod()` that writes into caller storage. Only a comment tied each copy to its original, so either side could change alone and the fits would stop being bit-identical to the old code without any test noticing. Preferred fix: one shared buffer-taking body. Fallback: keep the copies and add a native test that requires each copy to match its original bit for bit.
+  - Done when: the drift risk is removed (one body), or a `cpp_tests/` target fails whenever a copy and its original disagree on any tested input, and CI builds it.
+  - Done 2026-12-15 (agent): the fallback, a guard test. The shared-body version was built and measured first and rejected (below).
+    - Tried first: `weighted_crossprod_colmajor_into()` and `score_weighted_crossprod_colwise_assign_ws()` in `_helper_functions_core.h`, with the existing helpers as thin allocating wrappers and the copies deleted. Bit-identity held. An old-vs-new harness linking both versions into one binary made 36,720 `memcmp` comparisons over 2,160 cases with zero mismatches, under portable `-O2` and native `-O3 -march=native -funroll-loops -fno-math-errno`. The cases covered n 0-5,000, p 0-31, six weight kinds (zeros, negative, tiny and huge, 0/1, NaN and Inf) and three covariate kinds. They covered column-major, row-major, `Map`, block, `Ref` and expression-weight inputs, plus reused and wrongly sized buffers. Full fits against both the local-copy version and HEAD also matched in both builds: probit 445 fixtures (27 threw the same error), robust 1,828 (66 threw the same error).
+    - It was rejected on speed. Single-core ABBA timing against the local-copy version (2 runs of 20 blocks; load average 8-18) found the probit fit slower with native flags at every workload: 2.79%, 6.59%, 9.12% and 11.80% at 40×2, 200×5, 1,000×5 and 5,000×10, and every 95% interval excluded zero. With `-O2` it was within noise. GCC left the shared template out of line in the probit loop, while the old copy, which had internal linkage, was inlined. Forcing it inline (`always_inline`) changed the result bits of one fixture (`nan_x`, n = 30, p = 2) with native flags. Under the task's rule, that ruled the shared body out. Robust timings were within noise, but option 1 was dropped for both helpers (see the decision below).
+    - Built: the two copies moved verbatim into a new internal header, `R/EDI/src/irls_crossprod_workspace.h`. It is included by both files and keeps the probit copy in an anonymous namespace, as before. The shared header is unchanged. Before and after the move, both translation units compiled to identical machine code in every function with `-O2` and native flags. Only the order of two COMDAT sections changed. So the fits are unchanged from v1.0.7-TODO-262 and v1.0.7-TODO-268.
+    - Guard test: `cpp_tests/crossprod_copies/` (target `test_crossprod_copies`, header-only, registered in `cpp_tests/CMakeLists.txt`). It compares each copy with its original by `memcmp` on 1,620 cases per copy, including reused buffers. Both test cases pass. A copy edited to change the summation order fails it, for each copy. A rewrite that keeps the arithmetic, such as swapping the operands of the dot product, still passes, as it should. CI: `cpp-tests.yml` builds every target (`cmake --build` with no `--target`) and runs `ctest --no-tests=error`, so the new target runs there with no workflow change.
+    - `-fsyntax-only` with the R headers passed on `fast_probit_regression.cpp`, `fast_robust_regression.cpp`, `irls_crossprod_workspace.h` and `_helper_functions_core.h`.
+  - Decided 2026-12-15 (owner): share the robust body, keep the probit copy under its guard; see [DECISION-v1.0.7-TODO-273](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-273).
+
+### Compiled-code audit detector findings, run 49245051280, 2026-12-15
+
+From the owner's review of the 10 open detector decisions that the higher hot-function cap (30, was 20) brought into view. The other 8 were dismissed in `R/package_metadata/audits/DISMISSED_DECISIONS.md` (2026-12-15).
+
+<a id="todo-274"></a>
+
+- [ ] TODO-274 (added 2026-12-15, agent, owner request; from the compiled-code audit, run 49245051280): **Logistic IRLS: remove the per-iteration heap allocations in `fast_logistic_regression_impl`, as v1.0.7-TODO-262 did for probit.**
+  - Where: the `run_irls` lambda in `R/EDI/src/fast_logistic_regression.cpp:246`, 0.97% of EDI.so samples, plus its share of `score_weighted_crossprod_colwise_assign`. Detectors: allocation_in_loop malloc x5; missed inlining (16) and missed vectorization (30) remarks.
+  - What: each IRLS iteration constructs a new `Eigen::LDLT<Eigen::MatrixXd>` (matrix, transpositions and temporary buffers) and a new `delta` vector, and the inlined crossprod helper allocates its row buffer. Size them once before the loop and reuse them through `LDLT::compute`, `noalias` products and the buffer-taking crossprod copy in `R/EDI/src/irls_crossprod_workspace.h` (v1.0.7-TODO-273), keeping the arithmetic order unchanged. The same change was measured faster for probit (8–10% with native flags).
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement, with both portable `-O2` and native flags.
+  - Audit decision: `compiled-code-d0387a1c6`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+
+<a id="todo-275"></a>
+
+- [ ] TODO-275 (added 2026-12-15, agent, owner request; from the compiled-code audit, run 49245051280): **Fast-S robust estimator: keep the I-step's LDLT and the per-start residual and MAD buffers in `SWork`.**
+  - Where: `R/EDI/src/fast_robust_regression.cpp`: `edi_fast_s::i_step` (line 164, 1.91% of samples), the `evaluate` lambda in `edi_fast_s::fast_s_estimate` (line 251, 1.52%) and `edi_fast_s::mad_of` (line 125, 0.62%), about 4% together. Detectors: allocation_in_loop malloc x1, x2 and none; missed vectorization 10, 22 and 4 remarks.
+  - What: `i_step` builds a new `Eigen::LDLT` and temporaries (`ws.w.cwiseProduct(y)`, the solve result) on every call, and runs nsamp starts × `kS_refine_steps` times plus the final refinements. `evaluate` allocates `r = y - X * b` for every start, and `mad_of` allocates a `std::vector` of |r| on every call. Move the LDLT, an |r| buffer and a residual buffer into `SWork` (one per `fast_s_estimate` call, so still no sharing across threads), and reuse them through `LDLT::compute` and `noalias`. Keep every sum in its current order. v1.0.7-TODO-268 did the same for `fast_robust_regression_internal` in this file and was kept.
+  - Watch out: v1.0.7-TODO-270 found that LDLT reuse alone was not faster for the constrained binomial IRLS. Measure the three parts separately before keeping any of them.
+  - Constraint: results must stay bit-for-bit on the same binary (owner decision D3), including the SplitMix64 start sequence, and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
+  - Audit decision: `compiled-code-df303568a`, `compiled-code-dab0783fd`, `compiled-code-de2f5c756`.
+  - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the findings it targets; or it is shown not to help and the decisions are dismissed with that reason.

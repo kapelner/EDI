@@ -137,6 +137,11 @@ inline void cdf_and_pdf(Link link, double z, double& F, double& f) {
         const double emez = std::exp(-e_z);
         F = 1.0 - emez;
         f = e_z * emez;
+    } else if (link == Link::Logit) {
+        // One exp: pdf() computes F * (1 - F) from this same cdf() value, so
+        // this is bit-identical (v1.0.7-TODO-266).
+        F = cdf(link, z);
+        f = F * (1.0 - F);
     } else {
         F = cdf(link, z);
         f = pdf(link, z);
@@ -153,6 +158,12 @@ inline void cdf_pdf_fpdf(Link link, double z, double& F, double& f, double& fp) 
         F  = 1.0 - emez;
         f  = e_z * emez;
         fp = f * (1.0 - e_z);
+    } else if (link == Link::Logit) {
+        // One exp instead of three; same expressions as pdf() and
+        // pdf_derivative(), so bit-identical (v1.0.7-TODO-269).
+        F  = cdf(link, z);
+        f  = F * (1.0 - F);
+        fp = f * (1.0 - 2.0 * F);
     } else {
         F  = cdf(link, z);
         f  = pdf(link, z);
@@ -167,12 +178,23 @@ inline int level_index(const std::vector<double>& levels, double y) {
     return -1;
 }
 
+// Level index of each y once, with the same linear search as level_index()
+// (-1 for a value matching no level, e.g. NaN), so the likelihood, gradient
+// and Hessian loops do not search per observation (v1.0.7-TODO-266).
+inline std::vector<int> init_level_indices(const Eigen::Ref<const Eigen::VectorXd>& y,
+                                           const std::vector<double>& levels) {
+    std::vector<int> idx(y.size());
+    for (Eigen::Index i = 0; i < y.size(); ++i) idx[i] = level_index(levels, y[i]);
+    return idx;
+}
+
 class FixedOrdinalRegression {
 private:
     const Eigen::Ref<const Eigen::MatrixXd> m_X;
     const Eigen::Ref<const Eigen::VectorXd> m_y;
     const Eigen::Ref<const Eigen::VectorXd> m_weights;
     const std::vector<double> m_levels;
+    const std::vector<int> m_y_idx;
     const int m_n;
     const int m_p;
     const int m_K;
@@ -228,7 +250,8 @@ public:
                            Link link,
                            double eta_sign,
                            const Eigen::Ref<const Eigen::VectorXd>& weights = Eigen::VectorXd()) :
-        m_X(X), m_y(y), m_weights(weights), m_levels(init_levels(y)), m_n(X.rows()), m_p(X.cols()),
+        m_X(X), m_y(y), m_weights(weights), m_levels(init_levels(y)), m_y_idx(init_level_indices(y, m_levels)),
+        m_n(X.rows()), m_p(X.cols()),
         m_K(m_levels.size()), m_link(link), m_eta_sign(eta_sign), m_use_weights(weights.size() == X.rows()),
         m_scratch_dq((m_K - 1) + m_p),
         m_scratch_d2q((m_K - 1) + m_p, (m_K - 1) + m_p),
@@ -251,7 +274,7 @@ public:
         double nll = 0.0;
 
         for (int i = 0; i < m_n; ++i) {
-            const int yi_idx = level_index(m_levels, m_y[i]);
+            const int yi_idx = m_y_idx[i];
             if (yi_idx < 0) return 1e10;
             const double p_upper = (yi_idx == m_K - 1) ? 1.0 : cdf(m_link, alpha[yi_idx] + m_eta_sign * eta[i]);
             const double p_lower = (yi_idx == 0) ? 0.0 : cdf(m_link, alpha[yi_idx - 1] + m_eta_sign * eta[i]);
@@ -273,7 +296,7 @@ public:
         double nll = 0.0;
 
         for (int i = 0; i < m_n; ++i) {
-            const int yi_idx = level_index(m_levels, m_y[i]);
+            const int yi_idx = m_y_idx[i];
             if (yi_idx < 0) return 1e10;
 
             double p_upper = 1.0, f_upper = 0.0;
@@ -320,7 +343,7 @@ public:
         std::vector<double> v_lower(n_params, 0.0);
 
         for (int i = 0; i < m_n; ++i) {
-            const int yi_idx = level_index(m_levels, m_y[i]);
+            const int yi_idx = m_y_idx[i];
             if (yi_idx < 0) continue;
 
             const double eta_i = eta[i];

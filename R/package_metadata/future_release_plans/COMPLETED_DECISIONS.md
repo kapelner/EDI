@@ -61,6 +61,9 @@ Last updated 2026-12-15.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-321n](#DECISION-v1.1.0-TODO-321n) | [v1.1.0-TODO-321](release_v1_1_0.md) | LU branch in `compute_diagonal_inverse_entry()` for indefinite information | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321m](#DECISION-v1.1.0-TODO-321m) | [v1.1.0-TODO-321](release_v1_1_0.md) | symmetrize the information matrix before the native inverse entry | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321i](#DECISION-v1.1.0-TODO-321i) | [v1.1.0-TODO-321](release_v1_1_0.md) | GLMM kernels keep row weights; a cluster's weight is the mean of its nonzero rows' weights | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321h](#DECISION-v1.1.0-TODO-321h) | [v1.1.0-TODO-321](release_v1_1_0.md) | references pinned to removed packages' weighted values: re-pin to native, keep a separate package golden at a realistic tolerance | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321g](#DECISION-v1.1.0-TODO-321g) | [v1.1.0-TODO-321](release_v1_1_0.md) | tighten the weighted beta kernel's convergence test for every caller, and delete PropBetaRegr's logit-OLS fallback | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321f](#DECISION-v1.1.0-TODO-321f) | [v1.1.0-TODO-321](release_v1_1_0.md) | ZINB kernel: don't accept the ZIP-limit solution without also fitting from a full-ZINB start and keeping the higher likelihood | 2026-12-15 |
@@ -69,6 +72,8 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-321c](#DECISION-v1.1.0-TODO-321c) | [v1.1.0-TODO-321](release_v1_1_0.md) | GLMM case weights multiply each cluster's integrated log-likelihood (outside the integral), in every mixed-model kernel | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321b](#DECISION-v1.1.0-TODO-321b) | [v1.1.0-TODO-321](release_v1_1_0.md) | StratCox: no unstratified fallback; nonestimable when the stratified fits fail | 2026-12-14 |
 | [DECISION-v1.1.0-TODO-321](#DECISION-v1.1.0-TODO-321) | [v1.1.0-TODO-321](release_v1_1_0.md) | remove `use_rcpp` and the R engines from every class, no deprecation; packages stay in Suggests only for golden tests | 2026-12-14 |
+| [DECISION-v1.1.0-TODO-320c](#DECISION-v1.1.0-TODO-320c) | [v1.1.0-TODO-320](release_v1_1_0.md) | Bayesian bootstrap on for the three ordinal classes; coverage check before release | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-320b](#DECISION-v1.1.0-TODO-320b) | [v1.1.0-TODO-320](release_v1_1_0.md) | KK conditional AdjCat weighted refit = its own weighted conditional logit | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-320](#DECISION-v1.1.0-TODO-320) | [v1.1.0-TODO-320](release_v1_1_0.md) | (a) each class refits its own model under weights with its own native kernel (AdjCat, stereotype, KK conditional adjacent-category) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-316a](#DECISION-v1.1.0-TODO-316a) | [v1.1.0-TODO-316](release_v1_1_0.md) | add descriptive own-SE names; keep the generic request permanently as `se = "native"` (`"class_default"` a deprecated alias) | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-314](#DECISION-v1.1.0-TODO-314) | [v1.1.0-TODO-314](release_v1_1_0.md) | compute the Poisson-family marginal-mean-difference sandwich with a new C++ gradient kernel | 2026-12-12 |
@@ -110,6 +115,8 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-300c](#DECISION-v1.1.0-TODO-300c) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) do nothing: no `type` on the old method; the verb refuses, Phase 4 removes the old method | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300b](#DECISION-v1.1.0-TODO-300b) | [v1.1.0-TODO-300](release_v1_1_0.md) | (b) no R fallback for the KK CLMM per-unit scores; C++ only, lands with the owner's build before the push | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300a](#DECISION-v1.1.0-TODO-300a) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) keep both reason-name sets: KK CLMM keeps its `kk_clmm_*` names, other classes use the generic `rand_score_*` names | 2026-12-06 |
+| [DECISION-v1.1.0-TODO-299ar](#DECISION-v1.1.0-TODO-299ar) | [v1.1.0-TODO-299](release_v1_1_0.md) | close Phase 5 on flip 1; flips 2–4 handed to HC plan TODO-10 / TODO-25 and 289 plan TODO-8, each its own commit in the change that makes it possible | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-299aq](#DECISION-v1.1.0-TODO-299aq) | [v1.1.0-TODO-299](release_v1_1_0.md) | 299g as built, item by item: bootstrap SE B keeps 501; `enumeration` argument as built (notation N_W); enumerable designs as built; cheap statistics as built plus user cap `max_N_W_exact_enumeration` (default 10,000) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-299ap](#DECISION-v1.1.0-TODO-299ap) | [v1.1.0-TODO-299](release_v1_1_0.md) | studentized wins over score as the default randomization statistic on the weak-null classes once it exists (289b over 300w there); score stays the default elsewhere | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-299an](#DECISION-v1.1.0-TODO-299an) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a): close the Python mirror (unified API plan TODO-11) as not applicable until Python has inference objects | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-299ao](#DECISION-v1.1.0-TODO-299ao) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) calibration `rand_score` uses its own draws (299ag seed rule); runner comment and test updated | 2026-12-12 |
@@ -238,6 +245,10 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-3b](#DECISION-v1.1.0-TODO-3b) | [v1.1.0-TODO-3](release_v1_1_0.md) | `get_last_fit_diagnostics()` public now, on the classes that compose `SolverDiagnostics` | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-3a](#DECISION-v1.1.0-TODO-3a) | [v1.1.0-TODO-3](release_v1_1_0.md) | non-estimable reasons are `<family prefix>_<code>`, codes from one fixed list | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
+| [DECISION-v1.0.7-TODO-273](#DECISION-v1.0.7-TODO-273) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | (b): share the robust crossprod body via `weighted_crossprod_colmajor_into()`; keep the probit copy under its guard | 2026-12-15 |
+| [DECISION-v1.0.7-TODO-269](#DECISION-v1.0.7-TODO-269) | [v1.0.7-TODO-269](release_v1_0_7.md#todo-269) | (a): keep the logit Hessian fusion although one `-O2` workload misses 2% on its own | 2026-12-15 |
+| [DECISION-v1.0.7-TODO-268](#DECISION-v1.0.7-TODO-268) | [v1.0.7-TODO-268](release_v1_0_7.md#todo-268) | (a): keep the robust IRLS workspace reuse (never slower; 7-10% on small `"M"` fits, `"MM"` unchanged) | 2026-12-15 |
+| [DECISION-v1.0.7-TODO-262](#DECISION-v1.0.7-TODO-262) | [v1.0.7-TODO-262](release_v1_0_7.md#todo-262) | (a): keep the probit IRLS workspace reuse on the native-flag evidence, even if the `-O2` verify job misses 2% | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-261](#DECISION-v1.0.7-TODO-261) | [v1.0.7-TODO-261](release_v1_0_7.md#todo-261) | document the lattice effect and retain the existing Wald defaults | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-259](#DECISION-v1.0.7-TODO-259) | [v1.0.7-TODO-259](release_v1_0_7.md#todo-259) | keep campaign triage and drop per-cell issue automation | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-229](#DECISION-v1.0.7-TODO-229) | [v1.0.7-TODO-229](release_v1_0_7.md#todo-229) | ungate KK21 replay for every class at delta = 0 (observed pairs; replay pairings ignored); delta != 0 and the score CI refuse there; KK21stepwise still refuses | 2026-12-10 |
@@ -300,6 +311,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.0.6-TODO-285](#DECISION-v1.0.6-TODO-285) | [v1.0.6-TODO-206](release_v1_0_6.md#todo-206) | 1.2-1.3x is close enough; no further speedups; allowlist row stays until the v1.0.6 release | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-270](#DECISION-v1.0.6-TODO-270) | [v1.0.7-TODO-122](release_v1_0_7.md#todo-122) | retain the five-block threshold with a narrow SPBR exception and targeted grid | 2026-12-11 |
 | [DECISION-v1.0.6-TODO-270a](#DECISION-v1.0.6-TODO-270a) | [v1.0.7-TODO-122](release_v1_0_7.md#todo-122) | few permuted blocks per stratum: auto unit switches to observation_within_block | 2026-11-20 |
+| [DECISION-v1.0.6-TODO-241](#DECISION-v1.0.6-TODO-241) | [v1.0.6-TODO-241](release_v1_0_6.md#todo-241) | (a) fix: dP_e Hessian term in column p, not p + 1 | 2026-12-15 |
 | [DECISION-v1.0.6-TODO-235](#DECISION-v1.0.6-TODO-235) | [v1.0.6-TODO-169](release_v1_0_6.md#todo-169) | refuse the surrogate Bayesian bootstrap of the loggamma Weibull frailty IVWC class | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-234](#DECISION-v1.0.6-TODO-234) | [v1.0.6-TODO-168](release_v1_0_6.md#todo-168) | align both treated-count roundings (changes realized allocations at ties / n = 3 mod 4) | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-233](#DECISION-v1.0.6-TODO-233) | [v1.0.6-TODO-167](release_v1_0_6.md#todo-167) | report the convex hull of the accepted set | 2026-11-20 |
@@ -1240,6 +1252,75 @@ Last updated 2026-12-15.
 
 ## v1.1.0
 
+<a id="DECISION-v1.1.0-TODO-321n"></a>
+### DECISION-v1.1.0-TODO-321n: `compute_diagonal_inverse_entry()` (about 25 C++ fitters) silently pseudo-inverts indefinite information: fix with an LU branch (results change only in indefinite cases) or leave?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** While removing the `solve()` / `qr.solve()` fallbacks in `inference_ext_information_matrix.R` (2026-12-15),
+  the agent found that Eigen's LDLT has no 2x2 pivots: on an indefinite matrix its solve silently zeroes tiny pivots,
+  acting as a pseudo-inverse. Example: `[[1e-12, 1], [1, 1e-12]]` gave inverse entry [1,1] = 0, where `solve()` gives
+  -1e-12. The new `edi_inverse_information_diagonal_entry_cpp` uses LDLT when every D > 0 and a partial-pivot LU
+  otherwise, and so matches `solve()`. The same LDLT weakness is in `compute_diagonal_inverse_entry()`
+  (`src/_helper_functions_core.h` ~L200), which about 25 C++ fitters use for their variance.
+- **Options on the table:**
+  - (a) Give `compute_diagonal_inverse_entry()` the same LU branch. PD results are unchanged; indefinite or
+    near-singular information then gives `solve()`'s answer (often a negative variance, which the SE helpers turn
+    into NA with a reason) instead of a silent pseudo-inverse value.
+  - (b) Leave it.
+- **Evidence:** in 98 information/SE test files, every information matrix seen was symmetric PD or rank-deficient
+  (NA by the rank check); none was indefinite. So (a) would likely move no existing fixture.
+- **Recommendation (Claude):** (a). A pseudo-inverse variance on an indefinite information matrix is a wrong number
+  presented as valid.
+- **Raised:** 2026-12-15 by Claude (qr.resid / qr.solve agent).
+- **Ruling:** (a), 2026-12-15, owner: add the LU branch to `compute_diagonal_inverse_entry()`; PD results unchanged, indefinite information gives the true inverse (usually NA via a negative variance).
+- **Why:** No reason recorded.
+- **Rejected:** (b) leave the LDLT pseudo-inverse.
+
+<a id="DECISION-v1.1.0-TODO-321m"></a>
+### DECISION-v1.1.0-TODO-321m: Native inverse-information entry on a non-symmetric matrix: keep reading the lower triangle (PD branch) / whole matrix (LU branch), or symmetrize first?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** The old native routine, and the new one's PD branch, read only the lower triangle of the information
+  matrix. The new LU branch reads the whole matrix. For an exactly symmetric matrix this makes no difference. A
+  numerically non-symmetric one (e.g. a finite-difference observed information) would be treated inconsistently.
+- **Options on the table:** (a) keep as built (no result change); (b) symmetrize `(M + t(M)) / 2` in C++ before both branches.
+- **Evidence:** in the test fixtures, no non-symmetric information matrix reached this routine.
+- **Recommendation (Claude):** (b). It costs nothing and makes both branches use the same matrix.
+- **Raised:** 2026-12-15 by Claude (qr.resid / qr.solve agent).
+- **Ruling:** (b), 2026-12-15, owner: symmetrize `(M + t(M)) / 2` in C++ before both branches of the native inverse-information entry.
+- **Why:** No reason recorded.
+- **Rejected:** (a) keep reading the lower triangle (PD) / whole matrix (LU).
+
+<a id="DECISION-v1.1.0-TODO-321i"></a>
+### DECISION-v1.1.0-TODO-321i: Random-effect kernels' row weights: cluster weight = mean of the cluster's positive row weights (built), or require constant weights within a cluster?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** [DECISION-v1.1.0-TODO-321c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321c) puts each cluster's weight
+  outside its integral, `w_g * log int prod_i f(y_gi | u) phi(u) du`, so `w_g` must be one number per cluster. Every
+  kernel still takes one weight per row (`row_weights` / `weights` / `weights_conc`), so a rule is needed for rows of
+  one cluster with different weights. Every EDI caller passes weights that are constant within a cluster: the
+  Bayesian-bootstrap draws are per matched pair and per reservoir subject (each its own cluster), expanded to rows by
+  `expand_subject_or_block_weights_to_row_weights()`. Only direct kernel calls (tests, Python users) can pass varying
+  weights. Before this change the rules differed: the hurdle-Poisson GLMM used the mean of the positive-weight rows,
+  the Gaussian LMM took the first sorted row's weight, the others weighted each row inside the integral.
+- **Built (2026-12-15, Claude):** one shared rule, `glmm::cluster_case_weights()` in `src/_glmm_engine.h`, in the
+  Poisson GLMM, ordinal CLMM, ordinal GLMM, Gaussian LMM (fit, GLS, score, Fisher) and conditional-logit + GLMM kernels,
+  matching the hurdle-Poisson GLMM: rows of weight 0 are removed, then a cluster's weight is the mean of its remaining
+  rows' weights. For constant weights this is exactly the outside convention; a zero-weight cluster equals dropping it.
+- **Options on the table:**
+  - (a) Keep the mean rule (as built). Never errors; a direct caller with varying weights gets a defined, documented
+    answer that is not a replication of anything.
+  - (b) Error when the positive weights vary within a cluster (beyond a relative 1e-12). Strictest; no existing caller
+    is affected, but Python users passing per-row weights get an error instead of a fit.
+  - (c) Change the kernel signatures to take one weight per cluster. Clearest API, but changes the R and Python
+    signatures of five kernels and every caller.
+- **Raised:** 2026-12-15 by Claude (implementing DECISION-v1.1.0-TODO-321c).
+- **Ruling:** (a), 2026-12-15, owner: a cluster's weight is the mean of its nonzero rows' weights (one shared helper,
+  `glmm::cluster_case_weights()`); the kernels keep taking row weights.
+- **Why:** No reason recorded. (Every current caller passes weights constant within a cluster, so the mean is exactly
+  the cluster weight; the rule only defines direct calls.)
+- **Rejected:** (b) error when weights vary within a cluster; (c) a per-cluster weight API.
+
 <a id="DECISION-v1.1.0-TODO-321h"></a>
 ### DECISION-v1.1.0-TODO-321h: reference tests pinned to glmmTMB / `clmm` weighted values: re-pin or loosen?
 
@@ -1398,6 +1479,60 @@ Last updated 2026-12-15.
 - **Rejected:** (a) keep all as reference engines; (c) keep the same-model engines; a one-release deprecation.
 - **Consequence:** a breaking API change. Passing `use_rcpp` now errors as an unused argument. NEWS must say so.
 - **Raised:** 2026-12-14 by Claude (owner question on fallbacks).
+
+<a id="DECISION-v1.1.0-TODO-320c"></a>
+### DECISION-v1.1.0-TODO-320c: Offer the Bayesian bootstrap again on AdjCat, stereotype and KK conditional adjacent-category now that their weighted refit is their own model (built), or keep it off until a coverage study?
+
+- **TODO:** [v1.1.0-TODO-320](release_v1_1_0.md): **Bayesian-bootstrap weighted refits should refit the class's own model**
+- **Context:** `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalStereotypeLogitRegr` and
+  `InferenceOrdinalKKCondAdjCatLogitRegr` had the public Bayesian bootstrap switched off (`supports_bayesian_bootstrap()
+  = FALSE`, plus `EDI_INFERENCE_EXCLUDED_CAPABILITIES` for the first two and no `bayesian_bootstrap` capability in
+  their class-support declarations) because their weighted refit was a proportional-odds `MASS::polr` surrogate; the
+  KK class's comment cited severe coverage failures in the v1.0.5 ordinal audit. Under
+  [DECISION-v1.1.0-TODO-320](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-320) (a) the refit is now each class's own
+  model (native weighted kernels), which removes the stated reason for the switch-off.
+- **Built (2026-12-15, Claude):** the switch-off is undone for the three classes (`supports_bayesian_bootstrap() =
+  TRUE`, the two exclusions removed from `inference_class_registry.R`, `bayesian_bootstrap` added to the three
+  class-support declarations and the frozen fixture).
+- **Options on the table:**
+  - (a) Keep it on (as built). The replicate is now the class's own estimator: integer weights reproduce the class's
+    estimate on replicated data, and on seeded fixtures the Bayesian-bootstrap SE is within ~0.75-1.33 of the
+    nonparametric bootstrap SE of the same estimator (see the TODO's progress note for the numbers).
+  - (b) Keep the three switched off until a coverage study (the calibration harness) confirms the Bayesian-bootstrap
+    CIs; the weighted refits stay in place for internal use.
+- **Recommendation (Claude):** (a): the reason for the switch-off is gone, and the same check (own estimator, SE close
+  to the nonparametric bootstrap) is what other classes passed when theirs was enabled. A calibration run can follow.
+- **Raised:** 2026-12-15 by Claude (implementing DECISION-v1.1.0-TODO-320 (a)).
+- **Ruling:** (c), 2026-12-15, owner: offer the Bayesian bootstrap on AdjCat, stereotype and KK conditional AdjCat now, and add a coverage check for them to the calibration campaign before the release.
+- **Why:** No reason recorded.
+- **Rejected:** (a) on without a check; (b) off until calibrated.
+
+<a id="DECISION-v1.1.0-TODO-320b"></a>
+### DECISION-v1.1.0-TODO-320b: KK conditional adjacent-category weighted refit: the weighted conditional logit on the pairs' differences (the class's own estimator, built), or the adjacent-category kernel on the expanded rows as the ruling worded it?
+
+- **TODO:** [v1.1.0-TODO-320](release_v1_1_0.md): **Bayesian-bootstrap weighted refits should refit the class's own model**
+- **Context:** the ruling says "the KK class reuses the adjacent-category kernel on its expanded data". But
+  `InferenceOrdinalKKCondAdjCatLogitRegr$compute_estimate()` is not the multinomial adjacent-category likelihood: it
+  expands each subject into binary rows per adjacent cut (`expand_adjacent_category_data_cpp()`, strata = pair x cut)
+  and fits a conditional logit (`clogit_helper()`), i.e. a logistic regression without intercept on the discordant
+  pairs' within-pair differences. The expanded responses are 0/1, so `fast_adjacent_category_logit_cpp` on the
+  expanded rows would be an ordinary (marginal, unstratified) binary logit with one intercept: a different model,
+  which the ruling's own principle (refit the class's own model) excludes.
+- **Built (2026-12-15, Claude):** the weighted refit uses the same expansion and kept columns as the full fit, gives
+  each expanded row its subject's weight, weights each discordant pair's conditional term by the mean of its two
+  rows' weights (equal under the KK pair-level weights), and fits `fast_logistic_regression_weighted_cpp()` (an
+  existing native kernel, no C++ change) from the full fit's coefficients. Integer pair weights reproduce the class's
+  estimate on the replicated pairs (to ~1e-4, the full fit's L-BFGS tolerance); all-one weights reproduce it to 5e-10.
+- **Options on the table:**
+  - (a) Keep the weighted conditional logit (as built): the class's own estimator under weights.
+  - (b) Use the adjacent-category kernel on the expanded rows, as worded: a different model (marginal binary logit),
+    so the bootstrap would again not be of the class's estimator.
+- **Recommendation (Claude):** (a); it is what the ruling's principle asks for, and the wording appears to assume the
+  class fits the multinomial adjacent-category likelihood.
+- **Raised:** 2026-12-15 by Claude (implementing DECISION-v1.1.0-TODO-320 (a)).
+- **Ruling:** (a), 2026-12-15, owner: the KK conditional adjacent-category weighted refit uses the class's own weighted conditional logit on the expanded pair data.
+- **Why:** No reason recorded.
+- **Rejected:** (b) the adjacent-category kernel on the expanded 0/1 rows (a plain logistic fit without pair strata).
 
 <a id="DECISION-v1.1.0-TODO-320"></a>
 ### DECISION-v1.1.0-TODO-320: Bayesian-bootstrap weighted refits that fit a different model or engine from the point estimate: fix, document, or refuse?
@@ -2872,6 +3007,96 @@ checked for the same effect and treated the same way if it shows it.
 - **Rejected:** (b) move CLMM to the generic names and update the two tests.
 - **Raised:** 2026-12-06 by the TODO-1 agent (Claude).
 
+<a id="DECISION-v1.1.0-TODO-299ar"></a>
+### DECISION-v1.1.0-TODO-299ar: Close Phase 5 of the unified API on flip 1, or keep it open until flips 2–4 can be applied?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md) Phase 5 (`../new_feature_plans/v1_1_0/unified_procedure_api.md` §14
+  and R6).
+- **Context:** Phase 5's gate needs four default flips, each its own commit (R6). Flip 1
+  (DECISION-v1.1.0-TODO-299g, with DECISION-v1.1.0-TODO-299aq) was built and gated 2026-12-13 to 2026-12-15. Flips 2–4
+  wait on work in other plans: flip 2 (v1.1.0-TODO-294 tiers 3–4, with v1.1.0-TODO-55, and the resampling families'
+  studentized `se = "auto"`) on `hc_sandwich_standard_errors_all_classes.md` TODO-2 to TODO-7, TODO-11 and TODO-12;
+  flip 3 (robust `edi_asymp(variance = "auto")`, DECISION-v1.1.0-TODO-294d) on that plan's TODO-17 to TODO-22 and
+  TODO-25; flip 4 (studentized randomization default, DECISION-v1.1.0-TODO-299ap) on
+  `studentized_randomization_test_weak_null.md` TODO-2 to TODO-7.
+- **Options:**
+  - (a) Close Phase 5 on flip 1; hand flips 2–4 to the plans they depend on, each landing in the change that makes it
+    possible (the HC plan's rollout rule: "a class switches in the change that ships its type").
+  - (b) Keep Phase 5 open until flips 2–4 can be applied.
+- **Recommendation (Claude):** (a).
+- **Raised:** 2026-12-15 by Claude (owner question "how can we close out phase 5 of the unified api project?").
+- **Ruling:** (a), 2026-12-15, owner (quoting the recommendation: "close Phase 5 on flip 1 and hand flips 2–4 to the
+  plans they depend on").
+- **Why:** No reason recorded.
+- **Rejected:** (b) keep Phase 5 open.
+- **How it is applied (2026-12-15):** Phase 5 is marked done in the plan's phase table and §14 status. Flip 2 is a
+  step of HC plan TODO-10 (tiers 3–4 and CR2 on clusters as their types ship; the resampling `se = "auto"` with
+  TODO-7), flip 3 of HC plan TODO-25, flip 4 of the 289 plan's TODO-8. Each keeps the Phase 5 rules: its own commit,
+  so every golden-value change traces to one ruling (R6), and a calibration subset after it; path audits and
+  benchmarks at the release run. R6's fixed order (299g, then 294, then 294d, then 289) becomes the order the work
+  ships in (Claude's note: the three plans are independent, so no fixed order is enforceable).
+- **Still open under v1.1.0-TODO-299 (not Phase 5):** plan TODO-10 (docs) and TODO-12 (defunct stubs); the
+  LR-vs-score check of DECISION-v1.1.0-TODO-299d "Watch"; committing flip 1.
+
+<a id="DECISION-v1.1.0-TODO-299aq"></a>
+### DECISION-v1.1.0-TODO-299aq: DECISION-v1.1.0-TODO-299g as built: confirm the four choices the ruling left open?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md) Phase 5, first default flip
+  ([DECISION-v1.1.0-TODO-299g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299g) (a), plan
+  `../new_feature_plans/v1_1_0/unified_procedure_api.md` §5 and R6).
+- **Context:** 299g ruled the B / r sizes for intervals and p-values, 199 for the parametric bootstrap, and exact
+  enumeration of at most 10,000 assignments; R6 added the cost guard. Built 2026-12-13
+  (`R/EDI/R/unified_api_draw_defaults.R`; test `test-unified-api-draw-defaults-and-exact-enumeration.R`). Four
+  choices were not in the ruling:
+  1. **Bootstrap SE `B`.** 299g names intervals and p-values only. Built: `compute_se(procedure = edi_bootstrap())`
+     uses 999, the p-value's number and a percentile interval's at alpha = 0.05, so on a class whose default type is
+     percentile the SE and the default interval can come from one draw set (not on classes defaulting to BCa, whose
+     interval takes 1999). Alternatives: keep 501, or 199 (enough for an SE; Efron and Tibshirani 1993, §6.4).
+  2. **A new argument.** Built: `edi_randomization(enumeration = "auto" | "exact" | "monte_carlo")`, so the
+     resolved spec shows which ran (`procedure_used()`; §13's "silent default drift" mitigation) and a user can force
+     either. Under `"exact"`, `r` resolves to N - 1 (all assignments but the realized one). An explicit `r` or
+     `permutations` means Monte Carlo. Alternative: no argument; "auto" enumerates silently, recorded only as a
+     result diagnostic.
+  3. **Which designs enumerate.** Only designs whose assignment law is uniform over a set that can be listed:
+     `DesignFixediBCRD`, `DesignFixedBernoulli` at `prob_T = 0.5`, `DesignFixedBlocking` / `DesignFixedCluster`
+     where the number treated is fixed (no random floor / ceiling rounding), and `DesignFixedBinaryMatch`. Sequential,
+     KK, rerandomized and optimized designs are never enumerated (their laws are not uniform or cannot be listed).
+     A weighted enumeration (each assignment weighted by its design probability) could add unequal-probability
+     designs later.
+  4. **Which statistics are cheap** (enumerate up to 10,000 instead of up to the Monte Carlo r): the score statistic
+     on every class, and the refit statistic of the closed-form classes in `EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES`
+     (`inference_class_registry.R`: AllSimple x3, ContinOLS, ContinLin, IncidRiskDiff, IncidWald, OrdinalRidit,
+     OrdinalPairedSignTest, OrdinalJonckheereTerpstraTest, SurvivalLogRank, SurvivalGehanWilcox).
+  Also as built: an interval enumerates only if N - 1 >= the minimum r for alpha (otherwise auto uses Monte Carlo
+  and the search's `on_search_failure` applies); explicit `"exact"` is allowed up to 100,000 assignments.
+- **Options:**
+  - (a) Confirm all four as built.
+  - (b) Change item 1 (SE `B` to 501 or 199).
+  - (c) Drop the argument (item 2): auto enumeration silent, recorded as a diagnostic.
+  - (d) Change the lists in items 3 / 4.
+- **Recommendation (Claude):** (a). One number (999) for every non-interval bootstrap call is simplest to
+  document, and a visible argument is the plan's mitigation for data-dependent defaults.
+- **Raised:** 2026-12-13 by Claude (implementing 299g).
+- **Ruling:** 2026-12-15, owner, item by item:
+  1. Bootstrap SE `B`: keep the 1.0.x 501 (option (b), 501).
+  2. The `enumeration` argument: as built. Notation from now on: N_W for the number of assignments (allocations) a
+     design can make, in roxygen, NEWS and code comments (the docs said N).
+  3. Which designs enumerate: as built.
+  4. Cheap statistics: as built, plus a user-set cap: new argument
+     `edi_randomization(max_N_W_exact_enumeration = 10000L)` (owner: "allow the user to specify
+     max_N_W_exact_enumeration and default it to 10e3").
+- **Why:** No reason recorded.
+- **Rejected:** (a) as a whole (item 1 changed, item 4 extended); B = 199 for the SE; (c) dropping the argument.
+- **How it is applied (2026-12-15):** `edi_default_bootstrap_B("se")` returns 501
+  (`EDI_DEFAULT_BOOTSTRAP_SE_DRAWS`, `R/EDI/R/unified_api_draw_defaults.R`). `max_N_W_exact_enumeration` (schema
+  count, at least 2) is the "auto" limit for a cheap statistic; for any other statistic the limit is the smaller of
+  it and the Monte Carlo r, so the R6 cost guard still holds (Claude's reading of item 4; a raised cap does not make a
+  costly refit enumerate). Explicit `enumeration = "exact"` lists up to max(100,000, the cap). The schema's count
+  check now honours a `lower` above 1 (`edi_schema_check()`). Roxygen of `edi_randomization()` / `edi_wald.Rd`, the
+  B text of `edi_wald.Rd` and `InferenceSuite.Rd`, and NEWS use N_W. Test
+  `test-unified-api-draw-defaults-and-exact-enumeration.R`.
+- **Revisit if:** the owner wants a raised cap to apply to costly statistics too.
+
 <a id="DECISION-v1.1.0-TODO-299ap"></a>
 ### DECISION-v1.1.0-TODO-299ap: Once the studentized statistic exists, which default randomization statistic wins on the weak-null classes: score (300w) or studentized (289b)?
 
@@ -4015,6 +4240,17 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   study before this ruling; the plan's TODO-2 checks it when it builds the resolution rule.
 - **Revisit if:** the calibration study shows score (or Bartlett-approximate LR) clearly better calibrated than LR
   on the classes that register both.
+- **Watch checked 2026-12-15 (Claude, unified plan Phase 5):** null size at 0.05 of `lik_ratio` and `score` on the
+  same 400 replicates (calibration study rows, `run_calibration_study.R`): 44 class x formula cells, iBCRD n = 50 for
+  continuous / incidence / count / survival, BinaryMatch n = 50 and iBCRD n = 200 for continuous. Mean |size - 0.05|:
+  LR 0.0203, score 0.0220; LR closer in 13 cells, score in 9, identical in 22 (the linear and many GLM cells give the
+  same decision). Cells outside 0.05 +/- 2.5 SE: LR 12, score 14. Paired (McNemar, Bonferroni over 44) differences
+  in 4 cells: score worse on SurvivalWeibullRegr `~1` (0.133 vs 0.103) and SurvivalDepCensTransformRegr `~1`
+  (0.083 vs 0.055); on CountZeroInflatedNegBin LR worse at `~.` (0.203 vs 0.135) and score worse at `~1` (0.123 vs
+  0.078). Score is not clearly better anywhere, so the revisit condition is not met and (a) stands. The ZINB / ZIP
+  and Weibull `~1` oversize of both tests is the known model-based small-n issue (DECISION-v1.1.0-TODO-216,
+  DECISION-v1.0.7-TODO-159; robust defaults in `hc_sandwich_standard_errors_all_classes.md` TODO-25). Bartlett LR
+  not in these rows (not in the study's tier 1).
 
 <a id="DECISION-v1.1.0-TODO-299c"></a>
 ### DECISION-v1.1.0-TODO-299c: `estimate_type = "auto"`: always `"raw"`, or `"firth"` when the fit is separated and the class supports Firth?
@@ -6609,6 +6845,132 @@ a spec object").
 
 ## v1.0.7
 
+<a id="DECISION-v1.0.7-TODO-273"></a>
+### DECISION-v1.0.7-TODO-273: Workspace crossprod copies: keep both under the bit-for-bit guard test, or share the robust copy's body through `weighted_crossprod()`?
+
+- **Ruling (2026-12-15, owner):** option (b): share the robust body through `weighted_crossprod_colmajor_into()` in
+  `_helper_functions_core.h`, with `weighted_crossprod()`'s column-major branch calling it; delete the robust copy; keep
+  the probit copy and its guard test.
+- **Why:** "as it's decomped" (owner's words): the shared, decomposed version leaves one body for the robust helper.
+- **Rejected:** (a) keep both copies under the guard test.
+- **Revisit if:** a full-fit check of another `weighted_crossprod()` caller differs bit-for-bit, or a caller slows by more
+  than noise because the call is now out of line.
+
+- **TODO:** [v1.0.7-TODO-273](release_v1_0_7.md#todo-273): **Guard the two workspace copies of shared cross-product
+  helpers against silent drift.**
+- **Context:** the owner asked for one shared implementation if it kept results bit-identical and the speedups of
+  v1.0.7-TODO-262 / v1.0.7-TODO-268, and otherwise a guard test. The shared version was bit-identical for both, but the
+  probit fit got 3-12% slower with native flags, and forcing it inline changed one fixture's bits. So the probit copy
+  had to stay. For the robust copy alone, sharing (`weighted_crossprod_colmajor_into()`, with `weighted_crossprod()` as
+  its wrapper) was bit-identical and timed within noise. The agent kept both as copies, so there is one pattern and
+  the 25 or so other `weighted_crossprod()` callers are untouched.
+- **Options:**
+  - (a) Keep both copies in `R/EDI/src/irls_crossprod_workspace.h`, guarded by `cpp_tests/crossprod_copies/` (built).
+    Consequence: two bodies per helper, but any drift that changes results on the tested inputs fails CI. No other
+    caller's code changes.
+  - (b) Share the robust body: add `weighted_crossprod_colmajor_into()` to `_helper_functions_core.h`, make
+    `weighted_crossprod()`'s column-major branch call it, delete the robust copy, keep the probit copy and its guard.
+    Consequence: no robust drift risk at all. But every `weighted_crossprod()` caller's code changes; the call is
+    out of line in `-O2` builds. That was shown bit-identical at the helper level, not by a full-fit check per caller.
+- **Evidence (agent, 2026-12-15):** shared version: 36,720 helper comparisons over 2,160 cases and both flag sets, with
+  0 mismatches; robust full fits 1,828 fixtures, 0 mismatches against the local-copy version and HEAD. Robust native
+  ABBA timings: `"M"` 1,000×5 −0.54%, 200×5 −0.10%, 5,000×10 +1.09%, 40×2 −7.12% (95% −16.19% to −0.38%). `"MM"` 200×5
+  was −8.68%, though its IRLS loop is not where `"MM"` spends its time, which suggests the noise level at a load average
+  of 8-18. Probit native: 2.79-11.80% slower, every interval excluding zero.
+- **Recommendation (agent):** (a): the guard catches the failure the owner was worried about, and it keeps the
+  measured code paths exactly as approved.
+- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-273.
+
+<a id="DECISION-v1.0.7-TODO-269"></a>
+### DECISION-v1.0.7-TODO-269: Ordinal Hessian logit fusion: keep it though one workload (5,000-row logit fit, `-O2`) misses the 2% rule on its own?
+
+- **Ruling (2026-12-15, owner):** option (a): keep the logit Hessian fusion, though the 5,000-row logit fit at `-O2` misses
+  the 2% rule when the change is timed on its own.
+- **Why:** No reason recorded.
+- **Rejected:** (b) keep only if a quiet-machine rerun clears 2% on that fit; (c) drop the fusion, keep only
+  v1.0.7-TODO-266 and dismiss `compiled-code-dbe5ec6b8`.
+- **Revisit if:** a later measurement shows the change slower for any link or build. If the next compiled-code run
+  reports the three pre-loop allocations again, dismiss that report rather than reopening this ruling.
+
+- **TODO:** [v1.0.7-TODO-269](release_v1_0_7.md#todo-269): **Ordinal Hessian: remove the 3 allocations in the loop and fuse
+  the logit CDF/PDF/PDF-derivative in `FixedOrdinalRegression::hessian`.**
+- **Context:** the three flagged allocations are made once before the observation loop (detector artifact); moving them
+  made probit and cloglog slower and was reverted. The kept part (uncommitted, `R/EDI/src/ordinal_fixed_link_helpers.h`)
+  adds a logit branch to `cdf_pdf_fpdf()` that computes one `exp` instead of three, using the same expressions as `pdf()`
+  and `pdf_derivative()`. Results are bit-for-bit identical in both builds. It ships in the same header as the
+  v1.0.7-TODO-266 change, which passes the rule on every workload by itself.
+- **Options:** (a) keep it: five of six logit fit workloads and the logit Hessian clear 2% on their own, and the combined
+  header clears it everywhere; (b) keep it only if a rerun on a quiet machine clears 2% on the 5,000-row `-O2` fit;
+  (c) drop the fusion, keep only v1.0.7-TODO-266, and dismiss `compiled-code-dbe5ec6b8`.
+- **Evidence (agent, 2026-12-15; 3 single-core runs of 20 ABBA blocks, load average about 19-20; this change alone vs the
+  old header):** logit fits at 200×3, 1,000×5, 5,000×5: native medians 6.34%, 4.30%, 13.48% (95% lower ends 4.99%, 3.14%,
+  7.82%); `-O2` medians 6.69%, 3.85%, 4.13% (lower ends 6.06%, 2.59%, 1.19%). Logit Hessian 14.69% native (9.69%), 17.54%
+  `-O2` (10.67%). Probit, cloglog and cauchit fits within 1.5%. Combined with v1.0.7-TODO-266: every workload at least
+  7.5% faster at the lower end, both builds.
+- **Recommendation (agent):** (a): the single miss is a 4.1% median on a loaded machine, the Hessian gain is large, and
+  the change adds no duplicated code.
+- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-269 (recorded at the owner's request).
+
+<a id="DECISION-v1.0.7-TODO-268"></a>
+### DECISION-v1.0.7-TODO-268: Robust IRLS workspace reuse: keep it (≥2% faster only for small `"M"` fits, default `"MM"` unchanged, never slower), or drop it?
+
+- **Ruling (2026-12-15, owner):** option (a): keep the robust IRLS workspace reuse, though the 2% gain is limited to small
+  `"M"` fits and the default `"MM"` is unchanged.
+- **Why:** No reason recorded.
+- **Rejected:** (b) keep only if the compiled-code verify job clears 2% on its own bench; (c) drop the change and dismiss
+  `compiled-code-de3442094`.
+- **Revisit if:** a later measurement shows the change slower in any build, or the local crossprod copy drifts from the
+  shared helper. If the next compiled-code run reports the finding again from the detector's backward-jump ranges,
+  dismiss that report rather than reopening this ruling.
+
+- **TODO:** [v1.0.7-TODO-268](release_v1_0_7.md#todo-268): **Robust regression IRLS: remove the remaining 13 heap allocations
+  in `fast_robust_regression_internal`.**
+- **Context:** of the reported sites, 5 are real per-iteration allocations (the three LDLT buffers, the `y - X * b`
+  temporary, the old-residual copy in `"M"`). The rest are setup before the loop or growth paths that need a size change.
+  The loop also allocates per iteration inside the out-of-line crossprod helpers and the MAD buffer. The change
+  (uncommitted, `R/EDI/src/fast_robust_regression.cpp`) sizes all of them once before the loop. It adds a local copy of the
+  column-major branch of `weighted_crossprod` that writes into caller storage, with a comment naming the shared helper.
+  Results are bit-for-bit identical (1,828 fixtures, portable `-O2` and native `-O3 -march=native`). The detector still
+  counts 10 sites in its backward-jump ranges, so the next audit may report the finding again.
+- **Options:** (a) keep it: never slower, about 7% to 10% faster for small `"M"` fits in both builds; (b) keep it only if
+  the compiled-code verify job clears 2% on its own bench; (c) drop it and dismiss `compiled-code-de3442094`, since the
+  default `"MM"` gains nothing and the finding came from the build before the fast-S start existed.
+- **Evidence (agent, 2026-12-15; 3 single-core runs of 20 ABBA blocks, varying datasets, load average about 2):**
+  `"M"` fits at 40×2, 200×5, 1,000×5, 5,000×10: native medians 9.88%, 1.87%, 2.63%, 0.64% (95% lower ends 9.62%, 1.43%,
+  2.35%, −0.01%); `-O2` medians 7.26%, 2.15%, 1.98%, 1.01% (lower ends 6.89%, 1.41%, 1.42%, 0.58%). `"MM"` fits at
+  40×2, 200×5, 1,000×5 stayed within ±1% in both builds. A benchmark that repeats one identical fit showed a false
+  native slowdown near 200 rows, caused by branch prediction of the MAD sort (details in the TODO).
+- **Recommendation (agent):** (a): never slower, and a clear win for small `"M"` fits. The duplicated helper is the only
+  cost. Choose (c) if the extra helper copy is not worth a gain limited to `"M"`.
+- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-268.
+
+<a id="DECISION-v1.0.7-TODO-262"></a>
+### DECISION-v1.0.7-TODO-262: Probit IRLS workspace reuse: keep it (≥2% faster with native flags, 2–3% median but under the rule with portable `-O2`), or drop it?
+
+- **Ruling (2026-12-15, owner):** option (a): keep the probit workspace reuse and close v1.0.7-TODO-262 on the native-flag
+  evidence once it is integrated, whether or not the compiled-code verify job confirms 2% at `-O2`.
+- **Why:** No reason recorded.
+- **Rejected:** (b) keep only if a quieter rerun or the verify job clears 2% at `-O2`; (c) drop the change and dismiss
+  `compiled-code-d7104560b`.
+- **Revisit if:** a later measurement shows the change slower in any build, or the local crossprod copy drifts from the
+  shared helper.
+
+- **TODO:** [v1.0.7-TODO-262](release_v1_0_7.md#todo-262): **Probit IRLS: remove the 6 heap allocations inside the loop
+  of `fast_probit_regression_internal`.**
+- **Context:** all six flagged `malloc` calls are real per-iteration allocations (`eta`, `delta`, the three LDLT buffers,
+  the crossprod row buffer). The change (uncommitted, `R/EDI/src/fast_probit_regression.cpp`) sizes them once before the
+  loop and adds a local copy of the shared crossprod helper that takes a row buffer; a comment says to keep the two in
+  step. Results are bit-for-bit identical (445 fixtures, portable `-O2` and native `-O3 -march=native`).
+- **Options:** (a) keep it: clear win with the owner's native flags; the compiled-code verify job, which builds with the
+  runner's default flags, may not confirm it, so close the TODO on the native evidence; (b) keep it only if a rerun on a
+  quieter machine or the verify job clears 2% with `-O2`; (c) drop it and dismiss `compiled-code-d7104560b`.
+- **Evidence (agent, 2026-12-15; 5 single-core runs of 20 ABBA blocks, load average about 20):** native median
+  speedups 10.18%, 8.59%, 8.01%, 1.42% at 40×2, 200×5, 1,000×5, 5,000×10 (95% lower ends 9.44%, 6.41%, 6.29%, 0.74%);
+  `-O2` medians 2.08%, 2.73%, 3.10%, 2.13% (lower ends 1.18%, −0.11%, 1.55%, 0.31%). No workload is slower.
+- **Recommendation (agent):** (b), falling back to (a): never slower, often much faster, and the `-O2` miss may be noise
+  from the loaded machine. The duplicated helper is the only cost.
+- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-262.
+
 <a id="DECISION-v1.0.7-TODO-261"></a>
 ### DECISION-v1.0.7-TODO-261: Lattice effects in the Wald convergence registry
 
@@ -8055,6 +8417,36 @@ existing cost while qualifying the adaptive path.
 - **Why:** No reason recorded.
 - **Rejected:** (b) the t reference with (units - strata) df.
 
+<a id="DECISION-v1.0.6-TODO-241"></a>
+### DECISION-v1.0.6-TODO-241: Gaussian LMM analytic Hessian puts the beta-log sigma_e cross term in the log sigma_b column: fix it (vcov output changes) or keep it?
+
+- **TODO:** [v1.0.6-TODO-241](release_v1_0_6.md#todo-241): **GCC 16.2.1 reports a false `-Warray-bounds` on the `SV2` products in `fast_gaussian_lmm.cpp`.**
+- **Context.** While rewriting `lmm_analytic_hessian` (`R/EDI/src/fast_gaussian_lmm.cpp`) for v1.0.6-TODO-241, the agent found that the
+  update meant for the beta-log sigma_e block writes through `H.topRightCorner(p, 1)`, which is the last column (log sigma_b, index p + 1),
+  not column p. So the beta-log sigma_e cross term has always been added into the beta-log sigma_b column, and the beta-log sigma_e column
+  of the analytic Hessian stays 0. The final mirror uses `topRightCorner(p, 2)`, so column p was clearly intended. The TODO-241 change keeps
+  the old behaviour (with a comment at the call site) so that it stays bit-identical.
+- **Options.** (a) Fix it: write the term into column p. The analytic Hessian, and with it the vcov / Wald SEs, CIs and p-values of the
+  Gaussian LMM path (`InferenceContinKKGLMM` and any other caller of `fast_gaussian_lmm_cpp` / `get_gaussian_lmm_fisher_cpp`), change; NEWS
+  under "Changes that alter results"; re-pin affected goldens; check against a numerical Hessian. Fits a v1.0.6 entry (wrong output).
+  (b) Keep it as is and document why.
+- **Evidence.** Bit-identity swap test: 160 `identical()` kernel cases plus `InferenceContinKKGLMM` estimate / Wald CI / p-value on 5 KK14
+  designs, old vs new, only with column p + 1 kept; the agent's first version, which used column p, differed.
+  Numerical-Hessian check (2026-12-15, agent working [v1.0.6-TODO-242](release_v1_0_6.md#todo-242)): on 58 `InferenceContinKKGLMM`
+  BinaryMatch n = 50 `~.` calibration replicates, the analytic beta-log sigma_b entry equals the numerical beta-log sigma_e entry, and the
+  true beta-log sigma_b entry is about 1e-7, so column p is the correct target. The analytic Hessian is where it matters: it is the Wald
+  vcov (`ssq_b_T`). Away from sigma_b = 0 the SE barely moves. On the boundary (log sigma_b about -6) H turns indefinite and the Wald SE
+  is too small: 18 of 58 replicates are 5% or more low, the worst 0.37x. With the term in column p the SE equals the numerical-Hessian and
+  `lme4::lmer(REML = FALSE)` SEs. This is the cause of the KK GLMM Wald size regression in calibration campaign 2026-12-14-b0c41456
+  (pooled 0.066 -> 0.083; n = 50 `~.` 0.09 -> 0.135-0.170). Reproduced on 300 replicates: Wald size 0.130 with the current SE, 0.100
+  with the correct one.
+- **Recommendation (agent):** (a). The numerical check confirms column p, and the bug now changes calibration results (v1.0.6-TODO-242).
+- **Raised:** 2026-12-15, by the v1.0.6-TODO-241 agent; evidence added 2026-12-15 by the v1.0.6-TODO-242 agent.
+- **Ruling:** (a) fix it: the dP_e term goes in column p (beta-log sigma_e), 2026-12-15, owner.
+- **Why:** No reason recorded beyond the evidence above (numerical-Hessian check; the Wald SE collapses on the sigma_b = 0
+  boundary and drove the v1.0.6-TODO-242 calibration regression).
+- **Rejected:** (b) keep it as is and document it.
+
 <a id="DECISION-v1.0.6-TODO-235"></a>
 ### DECISION-v1.0.6-TODO-235: `InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC`'s surrogate Bayesian bootstrap: refuse it, or build a weighted fit?
 
@@ -8887,6 +9279,9 @@ existing cost while qualifying the adaptive path.
 - **Prototype:** The 500/1,000-look synthetic study selected a 0.005 margin under a 99% detection-retention
   target for scenarios with at least 80% fixed-design power. See the calibration-gates plan for results
   and limitations. The live workflow remains on fixed screening.
+- **Pilot ruling (2026-12-15, owner):** Allow first-look stopping only at the largest planned n of each simulated-null
+  series. An earlier stop can change the convergence verdict and tighten the cutoff of a continuing largest-n test.
+  Retain the existing size/coverage gate and confirmation rule.
 - **Raised:** 2026-11-11, owner (the entry is an owner exception to the v1.0.6 entry rule).
 
 <a id="DECISION-v1.0.6-TODO-12"></a>

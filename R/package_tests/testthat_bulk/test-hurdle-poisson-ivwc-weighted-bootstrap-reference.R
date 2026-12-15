@@ -78,15 +78,39 @@ hurdle_ivwc_reference_estimate_only <- function(fixture, weights) {
 	list(beta_m = beta_m, beta_r = beta_r, combined = combined)
 }
 
-test_that("KK hurdle-Poisson IVWC weighted estimate-only combines independent matched/reservoir fits", {
-	skip_if_not(requireNamespace("glmmTMB", quietly = TRUE))
+# DECISION-v1.1.0-TODO-321c / -321h (owner, 2026-12-15): the matched-pair refit is the native hurdle-Poisson GLMM,
+# whose case weights multiply each pair's integrated log-likelihood (outside the integral); glmmTMB(weights = )
+# weights each row inside it. So the weighted estimate is pinned to the native value (2026-12-15); the old pin was
+# the glmmTMB row-weighted combination, -1.00655244488 (tolerance 1e-3; the native value is -0.294687955526).
+# The package golden is at the kernel level: integer pair weights vs glmmTMB on the pair-replicated positive
+# counts (the same likelihood).
+# v1.1.0-TODO-324 (2026-12-15): the kernel's default rule moved from 7 plain to 40 adaptive Gauss-Hermite nodes. The
+# 7-node rule was not converged here (-0.294687955526 against -0.1574 for glmmTMB; 30 plain nodes gave -0.1554), so
+# the pin moved -0.294687955526 -> -0.15541208337, the 100-node adaptive value to 1e-10; the golden now runs at the
+# default instead of an explicit 30 nodes.
+test_that("KK hurdle-Poisson IVWC weighted estimate-only: native pin and a pair-replication glmmTMB golden", {
 	fixture <- hurdle_ivwc_fixture()
 	weights <- rep(c(1, 2, 3, 4), length.out = fixture$context$n_units)
-	ref <- hurdle_ivwc_reference_estimate_only(fixture, weights)
-	skip_if(!is.finite(ref$beta_m) || !is.finite(ref$beta_r), "reference fit did not converge on this fixture")
-
 	actual <- fixture$inf$compute_estimate_with_bootstrap_weights(weights, estimate_only = TRUE)
-	expect_equal(actual, ref$combined, tolerance = 1e-3)
+	expect_equal(actual, -0.15541208337, tolerance = 1e-6)
+
+	skip_if_not(requireNamespace("glmmTMB", quietly = TRUE))
+	units <- split(seq_along(fixture$y), fixture$context$row_to_unit)
+	pair_ids <- which(lengths(units) == 2L)
+	rows <- unlist(units[pair_ids], use.names = FALSE)
+	g <- rep(seq_along(pair_ids), each = 2L)
+	X <- cbind(1, w = fixture$w[rows])
+	y <- fixture$y[rows]
+	k <- weights[pair_ids]
+	nat <- fast_hurdle_poisson_glmm_cpp(X, y, g, 1L, row_weights = k[g])
+	copies <- rep(seq_along(pair_ids), k)
+	rr <- unlist(lapply(copies, function(c) which(g == c)))
+	dr <- data.frame(y = y[rr], w = X[rr, 2L], grp = factor(rep(seq_along(copies), each = 2L)))
+	ref <- suppressWarnings(suppressMessages(glmmTMB::glmmTMB(y ~ w + (1 | grp),
+		family = glmmTMB::truncated_poisson(link = "log"), data = dr[dr$y > 0, ])))
+	expect_true(nat$converged)
+	# Observed gap 2.0e-3 (converged quadrature vs glmmTMB's Laplace approximation).
+	expect_equal(nat$b[2L], unname(glmmTMB::fixef(ref)$cond["w"]), tolerance = 5e-3, scale = 1)
 })
 
 test_that("KK hurdle-Poisson IVWC weighted estimate diverges from the unweighted estimate under real weights", {
@@ -115,7 +139,11 @@ test_that("KK hurdle-Poisson IVWC unit weights match an independent unweighted g
 	skip_if(!is.finite(ref$beta_m) || !is.finite(ref$beta_r), "reference fit did not converge on this fixture")
 
 	actual <- fixture$inf$compute_estimate_with_bootstrap_weights(weights, estimate_only = TRUE)
-	expect_equal(actual, ref$combined, tolerance = 1e-3)
+	# DECISION-v1.1.0-TODO-321h: native value pinned (2026-12-15); the old 1e-3 tolerance against the glmmTMB golden
+	# (Laplace, 0.0224053871501) became 1e-2 (absolute). v1.1.0-TODO-324: with the converged 40-node adaptive rule the
+	# pin moved 0.0264927886559 -> 0.0253934603268 (7 plain nodes before); the golden gap is now 3.0e-3.
+	expect_equal(actual, 0.0253934603268, tolerance = 1e-6)
+	expect_equal(actual, ref$combined, tolerance = 1e-2, scale = 1)
 })
 
 # Not asserting exact weight-scale invariance here: the matched-pair

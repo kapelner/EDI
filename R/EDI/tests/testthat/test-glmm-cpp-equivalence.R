@@ -5,7 +5,8 @@ library(EDI)
 #
 # fast_poisson_glmm_cpp  -- matched-pair Poisson GLMM via 20-node GH quadrature
 # fast_logistic_glmm_cpp -- matched-pair logistic GLMM via 20-node GH quadrature
-# fast_hurdle_poisson_glmm_cpp -- zero-truncated Poisson count component via 7-node GH
+# fast_hurdle_poisson_glmm_cpp -- zero-truncated Poisson count component via adaptive GH
+#   (default 40 nodes since v1.1.0-TODO-324)
 #
 # Canonical references: lme4::glmer (nAGQ matching n_gh), glmmTMB::glmmTMB
 #
@@ -83,7 +84,7 @@ test_that("fast_logistic_glmm_cpp matches lme4::glmer (Binomial, n_gh=20, nAGQ=2
 	expect_true(is.finite(res_cpp$ssq_b_T))
 })
 
-test_that("fast_hurdle_poisson_glmm_cpp matches glmmTMB truncated_poisson (n_gh=7)", {
+test_that("fast_hurdle_poisson_glmm_cpp matches glmmTMB truncated_poisson (default adaptive rule)", {
 	skip_if_not_installed("glmmTMB")
 	set.seed(77)
 
@@ -99,7 +100,7 @@ test_that("fast_hurdle_poisson_glmm_cpp matches glmmTMB truncated_poisson (n_gh=
 	X <- cbind(1, w, x1)
 
 	res_cpp <- EDI:::fast_hurdle_poisson_glmm_cpp(
-		X, y, as.integer(group_id), j_T = 1L, n_gh = 7L)
+		X, y, as.integer(group_id), j_T = 1L)
 
 	dat <- data.frame(y = y, w = w, x1 = x1, grp = factor(group_id))
 	res_tmb <- glmmTMB::glmmTMB(
@@ -113,16 +114,17 @@ test_that("fast_hurdle_poisson_glmm_cpp matches glmmTMB truncated_poisson (n_gh=
 	# against the same independent truncated-Poisson GLMM reference.
 	res_cpp_warm <- EDI:::fast_hurdle_poisson_glmm_cpp(
 		X, y, as.integer(group_id), j_T = 1L,
-		warm_start_params = c(beta_tmb, lsig_tmb), smart_cold_start = FALSE,
-		n_gh = 7L)
+		warm_start_params = c(beta_tmb, lsig_tmb), smart_cold_start = FALSE)
 
 	expect_equal(beta_cpp, beta_tmb,           tolerance = 2e-3, label = "Hurdle-Poisson betas")
-	expect_equal(res_cpp$log_sigma, lsig_tmb,  tolerance = 2e-3, label = "Hurdle-Poisson log_sigma")
+	# v1.1.0-TODO-324: the converged (40-node adaptive) log_sigma is 2.35e-3 (relative) from glmmTMB's Laplace
+	# value here, the same at 100 nodes; the old 7-node plain rule happened to land inside 2e-3. So 5e-3.
+	expect_equal(res_cpp$log_sigma, lsig_tmb,  tolerance = 5e-3, label = "Hurdle-Poisson log_sigma")
 	expect_true(res_cpp$converged)
 	expect_true(is.finite(res_cpp$ssq_b_T))
 	expect_true(res_cpp_warm$converged)
 	expect_equal(as.numeric(res_cpp_warm$b), beta_tmb, tolerance = 2e-3,
 		label = "warm-started Hurdle-Poisson GLMM betas")
-	expect_equal(res_cpp_warm$log_sigma, lsig_tmb, tolerance = 2e-3,
+	expect_equal(res_cpp_warm$log_sigma, lsig_tmb, tolerance = 5e-3,
 		label = "warm-started Hurdle-Poisson GLMM log_sigma")
 })

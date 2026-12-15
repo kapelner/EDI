@@ -296,7 +296,7 @@ if (is.null(cstat)) {
 				cstat$pending[[i]], cstat$cleared[[i]]) else ""), "", fig)
 		cvx <- if (is.null(cv_all)) NULL else cv_all[cv_all$response_type == rt & cv_all$inf_class == cl, ]
 		if (!is.null(cvx) && nrow(cvx)) {
-			cvx$proc <- ifelse(cvx$inf_procedure == "(estimator)", "estimator (bias)", cvx$inf_procedure)
+			cvx$proc <- ifelse(cvx$inf_procedure == "(estimator)", "estimator", cvx$inf_procedure)   # bias and MSE (v1.1.0-TODO-323)
 			rk <- c(slower = 4L, faster = 3L, consistent = 2L, undetermined = 1L, not_applicable = 0L)
 			w <- aggregate(verdict ~ proc + metric, cvx, function(v) names(which.max(rk[v])))
 			body <- c(body, "Convergence verdicts (worst over designs, formulas and effects; provisional until the class is complete):", "",
@@ -402,6 +402,11 @@ crd <- c(sprintf("# EDI calibration study: campaign %s", campaign), "",
 	"", if (nzchar(progress) && !any(pre_text == progress)) c(progress, "") else NULL,
 	sprintf("Simulated at EDI commit %s (started %s)%s.", commit_link(env$SHA %||% ""), env$STARTED %||% "?",
 		if (nzchar(ana_sha)) sprintf("; analysed at %s", commit_link(ana_sha)) else ""), "",
+	# Follow-up campaigns (v1.1.0-TODO-323, plan_calibration_followup.R): what they are, and that their gate is report-only.
+	if (nzchar(env$FOLLOWUP_OF %||% "")) c(sprintf(paste("**Follow-up of campaign [%s](../%s/README.md):** its `slower` convergence cells re-run at n = %s",
+		"with more replicates ([`units.csv`](units.csv), [`followup_cells.csv`](followup_cells.csv)); every table here is the parent's",
+		"results plus these, with the convergence verdicts refitted on all the points. The gate below is reported, not a verdict:",
+		"a follow-up has no confirmation stage."), env$FOLLOWUP_OF, env$FOLLOWUP_OF, gsub(",", ", ", env$NS %||% "?")), "") else NULL,
 	"## Summary", "", pre_text[!startsWith(pre_text, "Levels (TODO-200)")],
 	if (!is.null(class_counts)) sprintf("Classes: %d complete, %d in progress, %d not started ([Classes](classes.md)).", class_counts[["complete"]], class_counts[["in progress"]], class_counts[["not started"]]),
 	if (!is.null(cap_note)) c("", cap_note),

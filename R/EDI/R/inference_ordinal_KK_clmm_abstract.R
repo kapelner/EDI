@@ -68,7 +68,10 @@ KK_CLMM_N_GH = 60L
 #' pair. This differs from \code{ordinal::clmm(weights = )}, which weights each
 #' observation's term inside the random-effect integral; the two agree only for
 #' constant weights. A weighted refit that fails is nonestimable (\code{NA}); no
-#' other fitter is substituted.
+#' other fitter is substituted. When the design formed no matched pair (every
+#' subject in the reservoir, e.g. a design formula with no covariate),
+#' \eqn{\sigma_b} is not identified, so the weighted refits hold
+#' \eqn{\log\sigma_b} at the value of the unweighted fit.
 #'
 #' @keywords internal
 InferenceAbstractKKOrdinalCLMM = define_inference_class(
@@ -325,6 +328,13 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				n_gh          = KK_CLMM_N_GH,
 				weights       = rows$weights
 			)
+			# v1.0.6-TODO-238: no matched pair -> hold log sigma at the observed fit's value (see
+			# kk_ordinal_unpaired_observed_log_sigma(), helper_ordinal_mixed_fit.R).
+			fixed_log_sigma = kk_ordinal_unpaired_observed_log_sigma(private, private$clmm_group_id())
+			if (!is.null(fixed_log_sigma)) {
+				call_args$fixed_idx = as.integer(n_alpha + ncol(rows$X) + 1L)
+				call_args$fixed_values = fixed_log_sigma
+			}
 			fit = tryCatch(do.call(fast_ordinal_clmm_cpp, call_args), error = function(e) NULL)
 			fit = private$clmm_accept_fit(fit, call_args)$fit
 			beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$b[1L])

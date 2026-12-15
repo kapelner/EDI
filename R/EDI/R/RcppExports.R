@@ -1344,35 +1344,35 @@ fast_truncated_negbin_count_cpp <- function(X_r, y_r, warm_start_params = NULL, 
     .Call(`_EDI_fast_truncated_negbin_count_cpp`, X_r, y_r, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
 }
 
-get_hurdle_poisson_glmm_score_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 7L) {
+get_hurdle_poisson_glmm_score_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 40L) {
     .Call(`_EDI_get_hurdle_poisson_glmm_score_cpp`, X_r, y_r, group_id_r, params, n_gh)
 }
 
-get_hurdle_poisson_glmm_weighted_score_cpp <- function(X_r, y_r, group_id_r, weights_r, params, n_gh = 7L) {
+get_hurdle_poisson_glmm_weighted_score_cpp <- function(X_r, y_r, group_id_r, weights_r, params, n_gh = 40L) {
     .Call(`_EDI_get_hurdle_poisson_glmm_weighted_score_cpp`, X_r, y_r, group_id_r, weights_r, params, n_gh)
 }
 
-get_hurdle_poisson_glmm_hessian_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 7L) {
+get_hurdle_poisson_glmm_hessian_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 40L) {
     .Call(`_EDI_get_hurdle_poisson_glmm_hessian_cpp`, X_r, y_r, group_id_r, params, n_gh)
 }
 
-get_hurdle_poisson_glmm_weighted_hessian_cpp <- function(X_r, y_r, group_id_r, weights_r, params, n_gh = 7L) {
+get_hurdle_poisson_glmm_weighted_hessian_cpp <- function(X_r, y_r, group_id_r, weights_r, params, n_gh = 40L) {
     .Call(`_EDI_get_hurdle_poisson_glmm_weighted_hessian_cpp`, X_r, y_r, group_id_r, weights_r, params, n_gh)
 }
 
-get_hurdle_poisson_glmm_neg_loglik_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 7L) {
+get_hurdle_poisson_glmm_neg_loglik_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 40L) {
     .Call(`_EDI_get_hurdle_poisson_glmm_neg_loglik_cpp`, X_r, y_r, group_id_r, params, n_gh)
 }
 
-get_hurdle_poisson_glmm_weighted_neg_loglik_cpp <- function(X_r, y_r, group_id_r, weights_r, params, n_gh = 7L) {
+get_hurdle_poisson_glmm_weighted_neg_loglik_cpp <- function(X_r, y_r, group_id_r, weights_r, params, n_gh = 40L) {
     .Call(`_EDI_get_hurdle_poisson_glmm_weighted_neg_loglik_cpp`, X_r, y_r, group_id_r, weights_r, params, n_gh)
 }
 
-fast_hurdle_poisson_glmm_cpp <- function(X_r, y_r, group_id_r, j_T, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 7L, maxit = 300L, eps_g = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, row_weights = NULL) {
+fast_hurdle_poisson_glmm_cpp <- function(X_r, y_r, group_id_r, j_T, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 40L, maxit = 300L, eps_g = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, row_weights = NULL) {
     .Call(`_EDI_fast_hurdle_poisson_glmm_cpp`, X_r, y_r, group_id_r, j_T, warm_start_params, smart_cold_start, estimate_only, n_gh, maxit, eps_g, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, row_weights)
 }
 
-fast_kk_combined_hurdle_poisson_cpp <- function(X_matched, y_matched, group_id, X_reservoir, y_reservoir, j_T, weights_matched = NULL, weights_reservoir = NULL, start = NULL, estimate_only = FALSE, optimization_alg = "lbfgs", maxit = 300L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, n_gh = 7L) {
+fast_kk_combined_hurdle_poisson_cpp <- function(X_matched, y_matched, group_id, X_reservoir, y_reservoir, j_T, weights_matched = NULL, weights_reservoir = NULL, start = NULL, estimate_only = FALSE, optimization_alg = "lbfgs", maxit = 300L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, n_gh = 40L) {
     .Call(`_EDI_fast_kk_combined_hurdle_poisson_cpp`, X_matched, y_matched, group_id, X_reservoir, y_reservoir, j_T, weights_matched, weights_reservoir, start, estimate_only, optimization_alg, maxit, tol, fixed_idx, fixed_values, n_gh)
 }
 

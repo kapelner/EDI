@@ -951,6 +951,7 @@ R/package_tests/testthat_bulk/test-ordinal-adjacent-category-continuation-ratio-
 R/package_tests/testthat_bulk/test-ordinal-adjacent-category-logit-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-adjcat-and-stereotype-bootstrap-worker-spec-structure-and-fit-fun-consistency-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-adjcat-contratio-uncentred-covariates-reference.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-ordinal-adjcat-stereotype-and-kk-cond-adjcat-weighted-bootstrap-refits-own-model.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-cauchit-cloglog-adjcat-weighted-bootstrap.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-cauchit-kernel-direct-likelihood-optim-reference-score-hessian-and-fixed-coefficients.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-cauchit-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -2977,6 +2978,7 @@ R/package_tests/testthat_bulk/test-ordinal-adjacent-category-continuation-ratio-
 R/package_tests/testthat_bulk/test-ordinal-adjacent-category-logit-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-adjcat-and-stereotype-bootstrap-worker-spec-structure-and-fit-fun-consistency-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-adjcat-contratio-uncentred-covariates-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-ordinal-adjcat-stereotype-and-kk-cond-adjcat-weighted-bootstrap-refits-own-model.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-cauchit-cloglog-adjcat-weighted-bootstrap.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-cauchit-kernel-direct-likelihood-optim-reference-score-hessian-and-fixed-coefficients.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-cauchit-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,coverage,240,bootstrap

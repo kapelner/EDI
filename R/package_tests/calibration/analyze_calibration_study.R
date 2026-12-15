@@ -31,6 +31,19 @@
 # 0.5) is a low-yield cell, its own failure kind: listed in low_yield_summary.csv and the "Low yield" section, with
 # yield_p / yield_ci / low_yield columns in calibration_summary.csv and power_summary.csv. Reported, not gated, unless
 # --gate-yield, which also counts them in gate_failures.txt (owner decision pending: DECISION-v1.0.7-TODO-219).
+# Bias gate (v1.1.0-TODO-323, owner request 2026-12-15; --gate-bias, which the workflow passes for campaigns whose
+# campaign.env has GATE_BIAS=1, i.e. started after the change, so a running campaign's test family never changes
+# mid-way): every null estimand cell is tested, H0 |bias| / SD <= tol, against the rate-derived tolerance of
+# cal_gate_bias_levels() (calibration_study_stats.R: the standardized bias that alone would push a two-sided 5% Wald test to
+# the cell's size level, with size order 2b - 1 for the registry's bias order b; tolerance 0 for an estimator unbiased by
+# construction), and a `slower` bias convergence verdict is held to tolerance 0 at the cell's largest n (rule rate_check),
+# through the same Benjamini-Hochberg screen and confirmation as size and coverage (a flagged bias test is confirmed on the
+# confirmation replicates' estimates, est.csv.gz stage "confirm"). Cells with fewer than 30 finite estimates are not
+# tested. The plan's m_total counts these tests when the plan was written with --gate-bias (plan.csv column n_bias); for a
+# plan written without it the bias tests that have results are added. Columns bias_tol / rule_bias / p_bias_gate / q_bias /
+# fail_bias in null_bias_summary.csv; failing cells count in gate_failures.txt. Without --gate-bias, bias is reported only.
+# Power-effect bias stays reported only: the truth there is itself a Monte Carlo estimate whose error (mc_sd about 0.016)
+# exceeds an O(1/n) bias at n = 1000 (owner decision pending: DECISION-v1.1.0-TODO-323b).
 # Reported, never gated: size at 0.10, bias at the power effects (as null
 # bias, against estimand_true; flag bias_sd_large_n when |bias| / SD > 0.1 at the largest n), null bias (mean of estimate - null
 # value, SD, bias / SD, z-test; share of estimates below the null value with an
@@ -47,7 +60,7 @@
 # Usage: Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir DIR \
 #          --out-dir DIR [--accepted FILE] [--title TEXT] [--note TEXT] [--summary-md FILE] [--final]
 #          [--confirm-min-n 500] [--convergence FILE] [--plan FILE] [--confirm-reps 5000] [--slow-confirm-reps 1000]
-#          [--min-yield 0.5] [--gate-yield]
+#          [--min-yield 0.5] [--gate-yield] [--gate-bias]
 # --convergence: convergence_summary.csv of the same stats (default <out-dir>/convergence_summary.csv; run
 # convergence_calibration_study.R first); absent = no rate check.
 # --stats-dir holds tests.csv.gz and est.csv.gz.
@@ -106,6 +119,8 @@ MIN_FINITE <- 30L
 # Low yield (v1.0.7-TODO-219): the floor, and whether low-yield cells count in gate_failures.txt (off by default).
 min_yield <- as.numeric(arg_value("--min-yield", as.character(CAL_GATE_MIN_YIELD)))
 gate_yield <- "--gate-yield" %in% args
+# Bias gate (v1.1.0-TODO-323): off unless asked (see the header).
+gate_bias <- "--gate-bias" %in% args
 stopifnot(length(min_yield) == 1L, is.finite(min_yield), min_yield >= 0, min_yield <= 1)
 NULL_BIAS_STD_FLAG <- CAL_GATE_BIAS_SD_FLAG
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -160,6 +175,7 @@ for (col in c("reps", "n_est", "n_below", "n_above", "sum_d", "sum_d2", "null_va
 # other table describes the screening replicates.
 tests_confirm <- tests[tests$stage == "confirm", ]
 tests <- tests[tests$stage == "screen", ]
+est_confirm <- est[est$stage == "confirm", ]
 est <- est[est$stage == "screen", ]
 
 # Size and coverage (null). The real-data null cells (effect real_null, v1.1.0-TODO-271, README_real_null.md) go through
@@ -247,6 +263,12 @@ s <- apply_rate_check(s, "size", s$size, "rule_size", "size_null", CAL_GATE_NOMI
 s <- apply_rate_check(s, "coverage", s$coverage, "rule_coverage", "coverage_null", CAL_GATE_NOMINAL[["coverage"]], function(v, nom) v < nom)
 s$p_size <- ifelse(s$n_p >= MIN_FINITE, stats::pbinom(s$rej - 1, s$n_p, s$size_null, lower.tail = FALSE), NA_real_)
 s$p_coverage <- ifelse(s$n_ci >= MIN_FINITE, stats::pbinom(s$cov, s$n_ci, s$coverage_null), NA_real_)
+if (have_plan && "early_stopped" %in% names(plan)) {
+	s$early_stopped <- plan$early_stopped[match(unit_key_of(s), plan$key)] %in% TRUE
+	# Keep the full planned BH family, while leaving unsupported metrics absent.
+	s$p_size[s$early_stopped & !is.na(s$p_size)] <- 1
+	s$p_coverage[s$early_stopped & !is.na(s$p_coverage)] <- 1
+}
 # Power cells: power, and coverage of the class's true estimand (estimand_true,
 # calibrate_study_truths.R), gated with the null tests in the two-stage gate below.
 # A cell with no truth (KK classes; see that script) has n_ci = 0: no coverage.
@@ -271,6 +293,44 @@ if (!is.null(acc)) for (i in which(!acc$effect %in% CAL_PLAN_NULL_EFFECTS & acc$
 }
 pw <- apply_rate_check(pw, "coverage", pw$coverage, "rule_coverage", "coverage_null", CAL_GATE_NOMINAL[["coverage"]], function(v, nom) v < nom)
 pw$p_coverage <- ifelse(pw$n_ci >= MIN_FINITE, stats::pbinom(pw$cov, pw$n_ci, pw$coverage_null), NA_real_)
+# Null bias (computed before the gate: with --gate-bias its tests join the family, v1.1.0-TODO-323).
+b <- est[est$effect_label == "null", ]
+b$nonfinite_share <- 1 - b$n_est / b$reps
+b$null_bias <- ifelse(b$n_est > 0, b$sum_d / b$n_est, NA_real_)
+b$null_bias_sd <- ifelse(b$n_est > 1, sqrt(pmax(b$sum_d2 - b$n_est * b$null_bias^2, 0) / (b$n_est - 1)), NA_real_)
+b$null_bias_se <- b$null_bias_sd / sqrt(b$n_est)
+b$null_bias_std <- ifelse(is.finite(b$null_bias_sd) & b$null_bias_sd > 0, b$null_bias / b$null_bias_sd, NA_real_)
+b$p_null_bias <- ifelse(b$n_est >= MIN_FINITE & is.finite(b$null_bias_se) & b$null_bias_se > 0,
+	2 * stats::pnorm(-abs(b$null_bias / b$null_bias_se)), NA_real_)
+nb <- b$n_below + b$n_above
+b$share_below_null <- ifelse(nb > 0, b$n_below / nb, NA_real_)
+b$p_sign <- ifelse(nb >= MIN_FINITE, pmin(1, 2 * stats::pbinom(pmin(b$n_below, b$n_above), nb, 0.5)), NA_real_)
+K_bias <- sum(!is.na(b$p_null_bias))
+threshold_bias <- FAMILY_ALPHA / max(K_bias, 1L)
+# bias_sd_large_n (TODO-200): |bias| / SD above the flag at the campaign's largest n. Reported in every campaign.
+b$bias_sd_large_n <- b$n_nominal >= max_of(b$n_nominal) & is.finite(b$null_bias_std) & abs(b$null_bias_std) > CAL_GATE_BIAS_SD_FLAG
+b$flag_null_bias <- !is.na(b$p_null_bias) & b$p_null_bias < threshold_bias & abs(b$null_bias_std) > NULL_BIAS_STD_FLAG
+# Bias gate (v1.1.0-TODO-323, --gate-bias; see the header): tolerance, rule, rate check, accepted rows, p-value.
+b$inf_procedure <- rep("(estimator)", nrow(b))
+b$unit_done <- unit_complete(b)
+b$cell_done <- cell_complete(b)
+if (gate_bias && nrow(b)) {
+	bx <- conv_expectations(b$design, b$prob_T, b$inf_class, rep("wald", nrow(b)), b$n_nominal)
+	blv <- cal_gate_bias_levels(bx$bias_order, bx$basis_bias, bx$n_eff, b$n_nominal >= max_n_null)
+	b$bias_order <- bx$bias_order; b$bias_basis <- bx$basis_bias; b$bias_n_eff <- bx$n_eff
+	b$rule_bias <- blv$rule; b$bias_tol <- blv$bias_tol
+	if (!is.null(acc)) for (i in which(acc$effect == "null" & acc$metric == "bias")) {
+		a <- acc[i, ]
+		hit <- b$response_type == a$response_type & b$design == a$design & b$prob_T == a$prob_T & b$inf_class == a$inf_class &
+			b$formula == a$formula & b$n == a$n
+		b$bias_tol[hit] <- a$accepted_level; b$rule_bias[hit] <- "accepted"
+	}
+	b <- apply_rate_check(b, "bias", abs(b$null_bias_std), "rule_bias", "bias_tol", 0, function(v, nom) v > nom)
+	b$p_bias_gate <- ifelse(b$n_est >= MIN_FINITE, cal_gate_bias_p(b$null_bias, b$null_bias_sd, b$n_est, b$bias_tol), NA_real_)
+	# A plan written without bias tests (no n_bias column, e.g. every campaign before the change): count the bias tests that
+	# have results into the family's size.
+	if (have_plan && !("n_bias" %in% names(plan))) m_total <- m_total + sum(b$n_est >= MIN_FINITE)
+}
 # Two-stage gate (user decision 2026-11-09). Bonferroni over the campaign's ~10^5
 # tests needed size >= 0.10 or coverage <= 0.90 to fail at 1,000 replicates.
 #   Stage 1, screen: Benjamini-Hochberg q-values over every size / coverage test of
@@ -290,7 +350,9 @@ gate_rows <- function(d, metric, level, rule, p) {
 # A test whose unit's screening replicates are not all in yet has p = NA here (p = 1 in the family: cal_bh_q()).
 gate <- rbind(gate_rows(s, "size", s$size_null, s$rule_size, ifelse(s$unit_done, s$p_size, NA_real_)),
 	gate_rows(s, "coverage", s$coverage_null, s$rule_coverage, ifelse(s$unit_done, s$p_coverage, NA_real_)),
-	gate_rows(pw, "coverage", pw$coverage_null, pw$rule_coverage, ifelse(pw$unit_done, pw$p_coverage, NA_real_)))
+	gate_rows(pw, "coverage", pw$coverage_null, pw$rule_coverage, ifelse(pw$unit_done, pw$p_coverage, NA_real_)),
+	# Bias (v1.1.0-TODO-323): level = the standardized tolerance bias_tol.
+	if (gate_bias) gate_rows(b, "bias", b$bias_tol, b$rule_bias, ifelse(b$unit_done, b$p_bias_gate, NA_real_)))
 # Never a zero-column table: with no testable cell (every cell below MIN_FINITE results, or no cells at all)
 # the gate is empty, not an error.
 if (is.null(gate)) gate <- data.frame(stats::setNames(rep(list(character()), length(key_cols)), key_cols),
@@ -315,6 +377,23 @@ if (m) {
 	flagged_tests$p_confirm <- ifelse(flagged_tests$confirm_n < MIN_FINITE, NA_real_, ifelse(is_size,
 		stats::pbinom(flagged_tests$confirm_hits - 1, flagged_tests$confirm_n, flagged_tests$level, lower.tail = FALSE),
 		stats::pbinom(flagged_tests$confirm_hits, flagged_tests$confirm_n, flagged_tests$level)))
+	# Bias (v1.1.0-TODO-323): judged on the confirmation replicates' estimates (est stage "confirm"); confirm_value is their
+	# |bias| / SD, confirm_hits is not used.
+	is_bias <- flagged_tests$metric == "bias"
+	if (any(is_bias)) {
+		ek <- setdiff(key_cols, "inf_procedure")
+		bi <- if (nrow(est_confirm)) match(do.call(paste, c(flagged_tests[is_bias, ek, drop = FALSE], sep = "\r")),
+			do.call(paste, c(est_confirm[ek], sep = "\r"))) else rep(NA_integer_, sum(is_bias))
+		ec <- est_confirm[bi, , drop = FALSE]
+		n_c <- ifelse(is.na(bi), 0, ec$n_est)
+		bias_c <- ifelse(n_c > 0, ec$sum_d / n_c, NA_real_)
+		sd_c <- ifelse(n_c > 1, sqrt(pmax(ec$sum_d2 - n_c * bias_c^2, 0) / (n_c - 1)), NA_real_)
+		flagged_tests$confirm_reps[is_bias] <- ifelse(is.na(bi), 0, ec$reps)
+		flagged_tests$confirm_n[is_bias] <- n_c
+		flagged_tests$confirm_hits[is_bias] <- NA_real_
+		flagged_tests$confirm_value[is_bias] <- ifelse(is.finite(sd_c) & sd_c > 0, abs(bias_c) / sd_c, NA_real_)
+		flagged_tests$p_confirm[is_bias] <- ifelse(n_c < MIN_FINITE, NA_real_, cal_gate_bias_p(bias_c, sd_c, n_c, flagged_tests$level[is_bias]))
+	}
 	# Confirmation level: 0.01 / (the plan's tests) with a plan, fixed in advance, so a confirmed failure is final when it is
 	# made; without a plan 0.01 / (the flagged tests).
 	confirm_alpha <- if (have_plan) FAMILY_ALPHA / m_family else FAMILY_ALPHA / m
@@ -335,6 +414,8 @@ fails_k <- if (nrow(failing_tests)) fkey(failing_tests, failing_tests$metric) el
 s$fail_size <- fkey(s, rep("size", nrow(s))) %in% fails_k
 s$fail_coverage <- fkey(s, rep("coverage", nrow(s))) %in% fails_k
 pw$fail_coverage <- fkey(pw, rep("coverage", nrow(pw))) %in% fails_k
+b$fail_bias <- if (gate_bias) fkey(b, rep("bias", nrow(b))) %in% fails_k else rep(FALSE, nrow(b))
+if (gate_bias) b$q_bias <- gate$q[match(fkey(b, rep("bias", nrow(b))), fkey(gate, gate$metric))]
 s$q_size <- gate$q[match(fkey(s, rep("size", nrow(s))), fkey(gate, gate$metric))]
 s$q_coverage <- gate$q[match(fkey(s, rep("coverage", nrow(s))), fkey(gate, gate$metric))]
 pw$q_coverage <- gate$q[match(fkey(pw, rep("coverage", nrow(pw))), fkey(gate, gate$metric))]
@@ -385,24 +466,8 @@ pc <- do.call(rbind, lapply(seq_along(CAL_STATS_U), function(j) {
 }))
 utils::write.csv(pc, file.path(out_dir, "pvalue_curves.csv"), row.names = FALSE)
 
-# Null bias.
-b <- est[est$effect_label == "null", ]
-b$nonfinite_share <- 1 - b$n_est / b$reps
-b$null_bias <- ifelse(b$n_est > 0, b$sum_d / b$n_est, NA_real_)
-b$null_bias_sd <- ifelse(b$n_est > 1, sqrt(pmax(b$sum_d2 - b$n_est * b$null_bias^2, 0) / (b$n_est - 1)), NA_real_)
-b$null_bias_se <- b$null_bias_sd / sqrt(b$n_est)
-b$null_bias_std <- ifelse(is.finite(b$null_bias_sd) & b$null_bias_sd > 0, b$null_bias / b$null_bias_sd, NA_real_)
-b$p_null_bias <- ifelse(b$n_est >= MIN_FINITE & is.finite(b$null_bias_se) & b$null_bias_se > 0,
-	2 * stats::pnorm(-abs(b$null_bias / b$null_bias_se)), NA_real_)
-nb <- b$n_below + b$n_above
-b$share_below_null <- ifelse(nb > 0, b$n_below / nb, NA_real_)
-b$p_sign <- ifelse(nb >= MIN_FINITE, pmin(1, 2 * stats::pbinom(pmin(b$n_below, b$n_above), nb, 0.5)), NA_real_)
-K_bias <- sum(!is.na(b$p_null_bias))
-threshold_bias <- FAMILY_ALPHA / max(K_bias, 1L)
-# bias_sd_large_n (TODO-200): |bias| / SD above the flag at the campaign's largest n. Reported, never gated.
-b$bias_sd_large_n <- b$n_nominal >= max_of(b$n_nominal) & is.finite(b$null_bias_std) & abs(b$null_bias_std) > CAL_GATE_BIAS_SD_FLAG
-b$flag_null_bias <- !is.na(b$p_null_bias) & b$p_null_bias < threshold_bias & abs(b$null_bias_std) > NULL_BIAS_STD_FLAG
-b <- b[order(!b$flag_null_bias, !b$bias_sd_large_n, -abs(ifelse(is.na(b$null_bias_std), 0, b$null_bias_std))), ]
+# Null bias: computed before the gate (v1.1.0-TODO-323).
+b <- b[order(!b$fail_bias, !b$flag_null_bias, !b$bias_sd_large_n, -abs(ifelse(is.na(b$null_bias_std), 0, b$null_bias_std))), ]
 utils::write.csv(b, file.path(out_dir, "null_bias_summary.csv"), row.names = FALSE)
 
 # Bias at the power effects: beta_T_hat - estimand_true, as for the null bias.
@@ -489,6 +554,10 @@ md <- c(md, sprintf(paste("Levels (TODO-200): finite-sample procedures 0.05 / 0.
 	"(`rate check`). Null cells by rule (size): %s."), CAL_GATE_CAP, CAL_GATE_N_CAP,
 	if (nrow(s)) paste(sprintf("%s %d", names(table(s$rule_size)), as.integer(table(s$rule_size))), collapse = ", ") else "none"), "")
 n_cons <- sum(s$note == "conservative (expected: model SE ignores the design)")
+if (have_plan && "early_stopped" %in% names(plan)) md <- c(md, sprintf(paste(
+	"Early-stop pilot: **%d** largest-n simulated-null units stopped after 500 replicates.",
+	"Their estimates are selected by the first-look rule. See `early_stopped`, `reps`, `n_p` and `n_ci` in `calibration_summary.csv`."),
+	sum(plan$early_stopped %in% TRUE)), "")
 if (n_cons) md <- c(md, sprintf("%d design-mismatch null cell(s) are conservative (expected: model SE ignores the design); reported, never failed.", n_cons), "")
 rn_fail <- rn$fail_size | rn$fail_coverage | rn$fail_exact
 if (nrow(rn)) md <- c(md, sprintf(paste("Real-data null (v1.1.0-TODO-271): %d cell(s) on %d real outcome(s), %d failing (provisional until the",
@@ -558,10 +627,28 @@ if (n_low_yield) {
 			as.integer(shown$reps), fmt(shown$yield_p, 2), ifelse(is.na(shown$yield_ci), "", fmt(shown$yield_ci, 2)), shown$low_yield_side),
 		if (n_low_yield > nrow(shown)) sprintf("(%d shown of %d; all in `low_yield_summary.csv`.)", nrow(shown), n_low_yield) else NULL, "")
 }
-md <- c(md, "### Null bias (reported, not gated)", "",
+md <- c(md, if (gate_bias) "### Null bias (gated)" else "### Null bias (reported, not gated)", "",
 	if (K_bias > 0) sprintf("%d estimand cells; flagged (z-test at 0.01 / %d and |bias| / SD > %g): **%d**.", nrow(b), K_bias,
 		NULL_BIAS_STD_FLAG, nrow(flagged))
 	else sprintf("%d estimand cells, none with enough results for a null-bias test yet.", nrow(b)), "")
+# Bias gate (v1.1.0-TODO-323).
+if (gate_bias) {
+	b_fail <- b[b$fail_bias, , drop = FALSE]
+	md <- c(md, sprintf(paste("Bias gate: each null estimand cell is tested against a rate-derived tolerance on |bias| / SD (the standardized",
+		"bias that alone would push a two-sided 5%% Wald test to the cell's size level; 0 for an estimator unbiased by construction,",
+		"and 0 at the cell's largest n when its bias converges `slower` than the registry's order), in the same two-stage gate as",
+		"size and coverage. Tested: %d; by rule: %s. Failing%s: **%d**."), sum(!is.na(b$p_bias_gate)),
+		if (nrow(b)) paste(sprintf("%s %d", names(table(b$rule_bias)), as.integer(table(b$rule_bias))), collapse = ", ") else "none",
+		if (final) "" else " so far (provisional)", nrow(b_fail)), "")
+	if (nrow(b_fail)) {
+		shown <- utils::head(b_fail, 100L)
+		md <- c(md, "| response | design | class | formula | n | bias | bias / SD | tolerance (rule) | n_est |", "|---|---|---|---|---|---|---|---|---|",
+			sprintf("| %s | %s | %s | %s | %d | %s | %s | %s (%s) | %d |", shown$response_type, short_design(shown$design, shown$prob_T),
+				sub("^Inference", "", shown$inf_class), shown$formula, as.integer(shown$n), fmt(shown$null_bias), fmt(shown$null_bias_std, 2),
+				fmt(shown$bias_tol, 2), sub("_", " ", shown$rule_bias), as.integer(shown$n_est)),
+			if (nrow(b_fail) > nrow(shown)) sprintf("(%d shown of %d; all in `null_bias_summary.csv`.)", nrow(shown), nrow(b_fail)) else NULL, "")
+	}
+}
 b_large <- b[b$bias_sd_large_n, ]
 md <- c(md, sprintf("`bias_sd_large_n` (|bias| / SD > %g at the campaign's largest n, %s): **%d** of %d cell(s) there; reported, not part of the gate.",
 	CAL_GATE_BIAS_SD_FLAG, if (nrow(b)) as.character(max(b$n_nominal)) else "none yet", nrow(b_large), sum(b$n_nominal >= max_of(b$n_nominal))), "")
@@ -624,7 +711,7 @@ if (nrow(pw)) {
 # Failing cells, not tests: a cell failing both size and coverage counts once
 # (the workflow's gate and the results index both read this as a cell count).
 # With --gate-yield (v1.0.7-TODO-219) the low-yield cells count too (a cell both failing and low yield counts once).
-n_gate <- nrow(fails) + sum(pw$fail_coverage, na.rm = TRUE) + sum(rn_fail)
+n_gate <- nrow(fails) + sum(pw$fail_coverage, na.rm = TRUE) + sum(rn_fail) + sum(b$fail_bias)   # bias: 0 without --gate-bias
 if (gate_yield) n_gate <- n_gate + sum(s$low_yield & !(s$fail_size | s$fail_coverage)) + sum(pw$low_yield & !pw$fail_coverage) +
 	sum(rn$low_yield & !rn_fail)
 writeLines(as.character(n_gate), file.path(out_dir, "gate_failures.txt"))

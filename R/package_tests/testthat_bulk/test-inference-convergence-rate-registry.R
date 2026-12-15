@@ -172,6 +172,37 @@ test_that("resolver basics: vectorised, recycled, honest about defaults and unkn
 	expect_lt(f("DesignFixedBernoulli", "InferenceContinQuantileRegr", "wald")$size_order, 1)
 })
 
+test_that("MSE and SE-ratio orders: resolved per layer, assumed defaults at the procedure layer, validated", {
+	# v1.1.0-TODO-323.
+	f = conv$inference_convergence_expectation
+	d = conv$EDI_CONVERGENCE_PROCEDURE_DEFAULTS
+	expect_true(all(c("mse_order", "mse_basis", "mse_reference", "mse_reference_key", "se_ratio_order", "se_ratio_basis",
+		"se_ratio_reference", "se_ratio_reference_key") %in% names(d)))
+	expect_true(all(d$mse_order == 1))
+	expect_true(all(is.finite(d$se_ratio_order) & d$se_ratio_order > 0))
+	r = f(c("DesignFixedBernoulli", "DesignFixedBlocking", "DesignFixedBernoulli", "DesignFixedBernoulli"),
+		c("InferenceContinOLS", "InferenceAllSimpleMeanDiffPooledVar", "InferenceContinQuantileRegr", "InferenceCountZeroInflatedPoisson"), "wald")
+	expect_equal(r$mse_order, rep(1, 4))
+	expect_identical(r$mse_basis, rep("assumed_default", 4))
+	expect_identical(r$mse_layer, rep("procedure", 4))
+	expect_equal(r$se_ratio_order[1:3], c(1, 0, 2 / 3))
+	expect_true(is.na(r$se_ratio_order[4]))
+	expect_identical(r$se_ratio_basis, c("assumed_default", "literature", "literature", "unknown"))
+	expect_identical(r$se_ratio_layer, c("procedure", "class_design", "class", "class"))
+	# Unknown is explicit, with basis "unknown"; MSE / SE-ratio orders are finite.
+	e = conv$edi_convergence_entry
+	val = function(extra) paste(conv$inference_convergence_validate(overrides = rbind(conv$EDI_CONVERGENCE_OVERRIDES, extra)), collapse = " ")
+	expect_identical(val(e("class", class = "InferenceFoo", procedure = "wald", se_ratio_order = 0.5, basis = "theory", reference = "r")), "")
+	expect_match(val(e("class", class = "X", procedure = "wald", se_ratio_order = "unknown", basis = "theory", reference = "r")), "unknown")
+	expect_match(val(e("class", class = "X", procedure = "wald", mse_order = Inf, basis = "theory", reference = "r")), "finite")
+	expect_match(val(e("class", class = "X", se_ratio_order = 1, basis = "theory", reference = "r")), "name its procedures")
+	# A defaults table without the new columns (a synthetic one) resolves them to NA with basis "unknown".
+	old = d[setdiff(names(d), grep("^(mse|se_ratio)_", names(d), value = TRUE))]
+	expect_identical(conv$inference_convergence_validate(defaults = old), character(0))
+	r0 = f("DesA", "ClsA", "wald", defaults = old, overrides = conv$EDI_CONVERGENCE_OVERRIDES[0, ])
+	expect_true(is.na(r0$mse_order)); expect_identical(r0$mse_basis, "unknown")
+})
+
 # ---- completeness over the applicable triples --------------------------------
 
 applicable_triples = local({

@@ -16,6 +16,7 @@ hard to reach through R: optimizer edge cases, tiny hand-checkable risk sets, sa
 | `optimizer/` | Target A, optimizer edge cases (TODO-3) |
 | `cox/` | Target B, Cox partial likelihood, backward sum and descent guard (TODO-4) |
 | `logistic/` | Logistic kernel on non-finite covariates and warm starts (v1.0.7-TODO-214) |
+| `crossprod_copies/` | Bit-for-bit guards: the probit IRLS workspace crossprod copy (`R/EDI/src/irls_crossprod_workspace.h`) against its shared original, and the shared `weighted_crossprod_colmajor_into()` (used by the robust IRLS loop) against the pre-refactor `weighted_crossprod()` body (v1.0.7-TODO-273) |
 | `fuzz/` | Target C, libFuzzer harnesses `coxph`, `logistic_regression`, `poisson_regression` and `probit_regression` (TODO-5); layout fixed by `.github/workflows/nightly.yml` |
 | `third_party/catch2/` | Vendored Catch2 v3.7.1 (amalgamated pair and CTest discovery modules) |
 

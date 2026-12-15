@@ -19,6 +19,8 @@ library(testthat)
 # n_eff = 50), coverage 1 minus that; unknown order the cap below the campaign's largest n and the
 # a = 1 level at it; expected order 0 (design mismatch) one-sided; a `slower` convergence verdict
 # is held to the nominal level at the largest n. No EDI needed (the analyze job has none).
+# v1.1.0-TODO-323: with --gate-bias the null bias is gated too, against a rate-derived tolerance on |bias| / SD
+# (cal_gate_bias_levels()) and, for a `slower` bias verdict, tolerance 0 at the largest n.
 
 gate_repo_dir = function() {
 	dir = normalizePath(testthat::test_path(), mustWork = FALSE)
@@ -78,7 +80,7 @@ test_that("an unknown procedure label errors", {
 })
 
 # Synthetic stats dir from a spec: one null cell per row (rep counts, rejections, coverage hits, bias).
-synthetic_gate = function(spec, accepted = NULL, convergence = NULL, final = FALSE, pval_only = FALSE) {
+synthetic_gate = function(spec, accepted = NULL, convergence = NULL, final = FALSE, pval_only = FALSE, extra = character()) {
 	dir = tempfile("calgate")
 	dir.create(dir)
 	u = cal_env$cal_stats_u_cols()
@@ -111,7 +113,7 @@ synthetic_gate = function(spec, accepted = NULL, convergence = NULL, final = FAL
 	}
 	res = suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
 		c(shQuote(file.path(cal_dir, "analyze_calibration_study.R")), "--stats-dir", shQuote(dir), "--out-dir", shQuote(out),
-			"--accepted", shQuote(acc), if (final) "--final"), stdout = TRUE, stderr = TRUE))
+			"--accepted", shQuote(acc), if (final) "--final", extra), stdout = TRUE, stderr = TRUE))
 	list(res = res, out = out, status = attr(res, "status"))
 }
 summary_of = function(g) read_csv_fast(file.path(g$out, "calibration_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
@@ -319,4 +321,77 @@ test_that("an unknown procedure label stops the gate", {
 	g = synthetic_gate(data.frame(inf_procedure = c("wald", "mystery"), n = 50, rej = 210L, reps = 3000L))
 	expect_false(is.null(g$status))
 	expect_true(any(grepl("mystery", g$res)))
+})
+
+test_that("cal_gate_bias_levels() derives the bias tolerance from the size level", {
+	z = stats::qnorm(0.975)
+	bl = cal_env$cal_gate_bias_levels(c(1, 1, 1, Inf, NA, NA, 0.5), c(rep("assumed_default", 4), "unknown", "unknown", "theory"),
+		c(50, 200, 1000, 200, 200, 1000, 1000), c(FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE))
+	expect_identical(bl$rule, c("cap", "rate", "rate", "finite", "unknown", "unknown", "cap"))
+	# The tolerance makes a two-sided 5% Wald test reject at the a = 2b - 1 size level.
+	size_of = function(d) stats::pnorm(-z + d) + stats::pnorm(-z - d)
+	expect_equal(size_of(bl$bias_tol[1:3]), c(0.10, 0.0625, 0.0525), tolerance = 1e-8)
+	expect_equal(bl$bias_tol[4], 0)
+	expect_equal(bl$bias_tol[5], bl$bias_tol[1])
+	expect_equal(bl$bias_tol[6], bl$bias_tol[3])
+	expect_equal(bl$bias_tol[7], bl$bias_tol[1])
+	# The p-value is the exact normal one at the boundary; tolerance 0 is the two-sided z-test.
+	expect_equal(cal_env$cal_gate_bias_p(0.1, 1, 400, 0), 2 * stats::pnorm(-2))
+	expect_gt(cal_env$cal_gate_bias_p(0.1, 1, 400, 0.15), 0.5)
+})
+
+test_that("--gate-bias gates null bias: a rate-derived tolerance, an unbiased-by-construction estimator at 0, off by default", {
+	spec = data.frame(inf_procedure = "wald", n = c(50, 1000), rej = 150L, reps = 3000L, bias = 0.3)
+	g = synthetic_gate(spec, extra = "--gate-bias")
+	expect_null(g$status, info = paste(g$res, collapse = "\n"))
+	b = read_csv_fast(file.path(g$out, "null_bias_summary.csv"), stringsAsFactors = FALSE)
+	b = b[order(b$n_nominal), ]
+	expect_identical(b$rule_bias, c("cap", "rate"))
+	expect_identical(b$fail_bias, c(FALSE, TRUE))       # 0.3 SD: inside the n = 50 cap (0.65), outside 0.15 at n = 1000
+	expect_identical(readLines(file.path(g$out, "gate_failures.txt")), "1")
+	cf = read_csv_fast(file.path(g$out, "confirm_cells.csv"), stringsAsFactors = FALSE)
+	expect_true(any(cf$metric == "bias" & cf$inf_procedure == "(estimator)"))
+	expect_true(any(grepl("Bias gate", readLines(file.path(g$out, "calibration_summary.md")), fixed = TRUE)))
+	# Off by default: same stats, no bias test.
+	g0 = synthetic_gate(spec)
+	expect_identical(readLines(file.path(g0$out, "gate_failures.txt")), "0")
+	expect_false(any(read_csv_fast(file.path(g0$out, "null_bias_summary.csv"), stringsAsFactors = FALSE)$fail_bias))
+	# The difference in means is unbiased by construction (bias order Inf): tolerance 0 at every n.
+	gu = synthetic_gate(data.frame(inf_procedure = "wald", n = 50, rej = 150L, reps = 3000L, bias = 0.1,
+		inf_class = "InferenceAllSimpleAverageDiff"), extra = "--gate-bias")
+	bu = read_csv_fast(file.path(gu$out, "null_bias_summary.csv"), stringsAsFactors = FALSE)
+	expect_identical(bu$rule_bias, "finite")
+	expect_equal(bu$bias_tol, 0)
+	expect_true(bu$fail_bias)
+	# A confirmation whose fresh estimates are unbiased clears the flag (decided at --final).
+	gc = synthetic_gate(spec, extra = "--gate-bias", final = TRUE)
+	ef = file.path(dirname(gc$out), "est.csv.gz")
+	e = read_csv_fast(ef, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+	conf = e[e$n_nominal == 1000, ]; conf$stage = "confirm"; conf$reps = 5000; conf$n_est = 5000; conf$sum_d = 0; conf$sum_d2 = 5000
+	cal_env$cal_stats_write(rbind(e, conf), ef)
+	res = suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c(shQuote(file.path(cal_dir, "analyze_calibration_study.R")),
+		"--stats-dir", shQuote(dirname(gc$out)), "--out-dir", shQuote(gc$out), "--accepted", shQuote(file.path(dirname(gc$out), "accepted.csv")),
+		"--final", "--gate-bias"), stdout = TRUE, stderr = TRUE))
+	expect_null(attr(res, "status"), info = paste(res, collapse = "\n"))
+	cs = read_csv_fast(file.path(gc$out, "confirmation_summary.csv"), stringsAsFactors = FALSE)
+	expect_identical(cs$status[cs$metric == "bias"], "cleared by confirmation")
+	expect_identical(readLines(file.path(gc$out, "gate_failures.txt")), "0")
+})
+
+test_that("the bias rate check holds a slower-converging bias to tolerance 0 at its largest n", {
+	# Bias 0.05 SD x sqrt(1000 / n): order 1/2 where the registry expects 1. At n = 1000 it is 0.05 SD, inside the
+	# rate-derived tolerance (0.15), so only the rate check can fail it.
+	ns = c(50, 200, 1000)
+	spec = data.frame(inf_procedure = "wald", n = ns, rej = 20000L, reps = 400000L, bias = 0.05 * sqrt(1000 / ns))
+	g = synthetic_gate(spec, convergence = TRUE, extra = "--gate-bias")
+	expect_null(g$status, info = paste(g$res, collapse = "\n"))
+	b = read_csv_fast(file.path(g$out, "null_bias_summary.csv"), stringsAsFactors = FALSE)
+	b = b[order(b$n_nominal), ]
+	expect_identical(b$rate_verdict_bias, rep("slower", 3))
+	expect_identical(b$rule_bias, c("cap", "rate", "rate_check"))
+	expect_identical(b$fail_bias, c(FALSE, FALSE, TRUE))
+	# At order 1 the same cell is consistent and passes.
+	spec$bias = 0.05 * 1000 / ns
+	b1 = read_csv_fast(file.path(synthetic_gate(spec, convergence = TRUE, extra = "--gate-bias")$out, "null_bias_summary.csv"), stringsAsFactors = FALSE)
+	expect_false(any(b1$rule_bias == "rate_check"))
 })

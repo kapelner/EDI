@@ -113,8 +113,8 @@ test_that("InferencePropBetaRegr: a failed or unconverged weighted fit is NA wit
 			code = inf$compute_estimate_with_bootstrap_weights(rexp(des$get_n()))
 		)
 		expect_true(is.na(est_w))
-		expect_true(isTRUE(p$cached_values$nonestimable))
-		expect_identical(p$cached_values$nonestimable_reason, "beta_weighted_fit_failed")
+		expect_true(p$weighted_refit_is_nonestimable())
+		expect_identical(p$last_weighted_refit$nonestimable_reason, "beta_weighted_fit_failed")
 	}
 	expect_identical(ols_calls, 0L)
 })
@@ -129,5 +129,5 @@ test_that("InferencePropBetaRegr: a converged weighted refit is used and is esti
 	set.seed(3)
 	est_w = inf$compute_estimate_with_bootstrap_weights(rexp(des$get_n()))
 	expect_true(is.finite(est_w))
-	expect_false(isTRUE(p$cached_values$nonestimable))
+	expect_false(p$weighted_refit_is_nonestimable())
 })

@@ -797,11 +797,19 @@ LikelihoodFitResult run_zinb_fit_from(ZeroInflatedNegBin& obj,
                                       const Eigen::VectorXd& par,
                                       const FixedParamSpec& fixed_spec, int maxit, double tol,
                                       const std::string& optimization_alg,
-                                      const Eigen::MatrixXd* info_ptr, bool scaled) {
+                                      const Eigen::MatrixXd* info_ptr, bool scaled,
+                                      bool stop_at_zip_limit = false) {
     const int n_par = static_cast<int>(par.size());
     LikelihoodFitResult fit = optimize_fixed_likelihood(
         obj, par, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, info_ptr);
     if (scaled) finish_scaled_zinb(obj, fixed_spec, maxit, tol, fit);
+    // DECISION-v1.1.0-TODO-321f restart: an optimizer run that went back to the
+    // ZIP limit cannot replace the incumbent, so skip the boundary refits.
+    if (stop_at_zip_limit && (!fit.params.allFinite() ||
+                              !(fit.params[n_par - 1] < kNegBinPoissonBoundaryLogTheta))) {
+        fit.converged = false;
+        return fit;
+    }
 #ifndef EDI_CORE_ONLY
     if (zinb_debug_enabled()) {
         Rcpp::Rcout << "DEBUG primary fit: converged=" << fit.converged
@@ -849,6 +857,9 @@ LikelihoodFitResult run_zinb_fit_from(ZeroInflatedNegBin& obj,
     return fit;
 }
 
+// DECISION-v1.1.0-TODO-321f: iteration cap for the full-ZINB restart below.
+constexpr int kZinbRestartMaxit = 100;
+
 // DECISION-v1.1.0-TODO-321f: moment estimate of log(theta) given fitted
 // count means mu and zero-inflation probabilities pi.  Under ZINB,
 // Var(y) = (1 - pi) mu (1 + pi mu) + (1 - pi) mu^2 / theta, so theta is the
@@ -873,13 +884,13 @@ double zinb_moment_log_theta(const Eigen::Ref<const Eigen::VectorXd>& y_vec,
     return std::min(hi, std::max(lo, std::log(scale / excess)));
 }
 
-// DECISION-v1.1.0-TODO-321f: starts inside the full ZINB model (finite theta),
-// in the fitted basis, for a fit that ended at the ZIP limit:
-//   1. the ZIP-limit coefficients with a moment estimate of theta;
-//   2. a negative-binomial start: small zero-inflation (pi = 0.05 for every
-//      row), the count intercept at log(mean y) and theta by moments.
-// Column 0 of each design is the intercept (build_component_matrix() on the R
-// side); fixed coordinates are reset by the optimizer.
+// DECISION-v1.1.0-TODO-321f: a start inside the full ZINB model (finite
+// theta), in the fitted basis, for a fit that ended at the ZIP limit: the
+// ZIP-limit coefficients with a moment estimate of theta. Fixed coordinates are
+// reset by the optimizer. (A second, negative-binomial start -- pi = 0.05 for
+// every row, count intercept at log(mean y), theta by moments -- was tried in
+// the 2026-12-15 stress of 1,016 fits and never improved on this one, so it was
+// dropped to keep the extra cost to one fit.)
 std::vector<Eigen::VectorXd> zinb_full_model_starts(ZeroInflatedNegBin& obj,
                                                     const Eigen::Ref<const Eigen::MatrixXd>& Xc,
                                                     const Eigen::Ref<const Eigen::MatrixXd>& Xz,
@@ -899,34 +910,168 @@ std::vector<Eigen::VectorXd> zinb_full_model_starts(ZeroInflatedNegBin& obj,
         starts.push_back(start);
     }
 
-    double sw = 0.0, swy = 0.0;
-    for (int i = 0; i < y_vec.size(); ++i) {
-        const double wi = (weights != nullptr) ? (*weights)[i] : 1.0;
-        sw += wi; swy += wi * y_vec[i];
+    return starts;
+}
+
+// DECISION-v1.1.0-TODO-321f: a restart replaces the ZIP-limit incumbent only
+// when it is a converged, finite fit inside the full model (theta below the
+// Poisson boundary) whose negative log-likelihood is lower by more than an
+// optimizer-tolerance margin, or when the incumbent did not converge.  A
+// restart that also ends at the ZIP limit is the same model and never
+// replaces it (its likelihood differs only at the tolerance level), and ties
+// keep the incumbent, so results are unchanged when both agree.
+bool zinb_restart_wins(const LikelihoodFitResult& alt, const LikelihoodFitResult& incumbent, int n_par) {
+    if (!alt.converged || alt.params.size() != n_par || !alt.params.allFinite() || !std::isfinite(alt.value) ||
+        alt.dispersion_at_poisson_boundary || alt.params[n_par - 1] >= kNegBinPoissonBoundaryLogTheta)
+        return false;
+    if (!incumbent.converged || !std::isfinite(incumbent.value)) return true;
+    const double margin = 1e-6 * std::max(1.0, std::fabs(incumbent.value));
+    return alt.value < incumbent.value - margin;
+}
+
+// v1.1.0-TODO-326: deterministic multistart. The ZINB likelihood is often
+// multimodal on small samples: besides the interior optimum it has suprema on
+// the zero-inflation-off boundary (pi = 0, the NegBinNoZI refit), at the ZIP
+// limit (theta -> infinity), and on "split" boundaries where pi -> 0 for one
+// level of a zero-part covariate but not the other. In the 2026-12-15 stress of
+// 1,016 fits, 43 ended more than 1e-4 below the best pscl / glmmTMB likelihood
+// (another 49 NegBinNoZI fits only looked worse because their returned zero
+// intercept is anchored at -10 rather than -infinity); every one of the 43 had
+// a fitted zero probability outside [0.0067, 0.9933] for some row or ended at a
+// boundary, so the extra starts below run only for such fits (about 70% of
+// the stress fits; running them for every fit improved none). With them, 1 of
+// the 1,016 stays more than 1e-4 below (by 0.0019, a ZIP-limit fit).
+constexpr double kZinbMultistartEtaTrigger = 5.0;
+// Split starts: pi = kZinbSplitStartPi at one end of a zero-part column and
+// logit^-1(kZinbSplitStartFloorEta) at the other.
+constexpr double kZinbSplitStartPi = 0.03;
+constexpr double kZinbSplitStartFloorEta = -12.0;
+// At most this many zero-part columns get split starts (two starts each), so the
+// cost stays bounded for wide zero-part designs.
+constexpr int kZinbMaxSplitColumns = 3;
+// A candidate replaces the incumbent only if its negative log-likelihood is
+// lower by more than this relative margin (ties keep the incumbent).
+constexpr double kZinbMultistartMargin = 1e-7;
+
+bool zinb_fit_suggests_multimodality(const LikelihoodFitResult& fit,
+                                     const Eigen::Ref<const Eigen::MatrixXd>& Xz, int p_cond, int p_zi) {
+    const int n_par = p_cond + p_zi + 1;
+    if (!fit.converged || fit.params.size() != n_par || !fit.params.allFinite() || !std::isfinite(fit.value))
+        return true;
+    if (!fit.reduced_model.empty() || fit.dispersion_at_poisson_boundary || fit.zero_inflation_at_boundary ||
+        fit.params[n_par - 1] >= kNegBinPoissonBoundaryLogTheta)
+        return true;
+    const Eigen::VectorXd eta_z = Xz * fit.params.segment(p_cond, p_zi);
+    return !eta_z.allFinite() || (eta_z.size() > 0 && eta_z.cwiseAbs().maxCoeff() > kZinbMultistartEtaTrigger);
+}
+
+// Weighted logistic regression of a [0, 1] response on Xz by a few damped IRLS
+// steps; used only to build a start, so it gives up quietly (returns false).
+bool zinb_logistic_start(const Eigen::Ref<const Eigen::MatrixXd>& Xz, const Eigen::VectorXd& tau,
+                         const Eigen::VectorXd* weights, Eigen::VectorXd& beta) {
+    const int n = static_cast<int>(Xz.rows()), p = static_cast<int>(Xz.cols());
+    beta = Eigen::VectorXd::Zero(p);
+    for (int it = 0; it < 25; ++it) {
+        Eigen::MatrixXd XtWX = Eigen::MatrixXd::Zero(p, p);
+        Eigen::VectorXd XtWz = Eigen::VectorXd::Zero(p);
+        const Eigen::VectorXd eta = (Xz * beta).cwiseMax(-30.0).cwiseMin(30.0);
+        for (int i = 0; i < n; ++i) {
+            const double wi = (weights != nullptr) ? (*weights)[i] : 1.0;
+            if (wi == 0.0) continue;
+            const double pr = 1.0 / (1.0 + std::exp(-eta[i]));
+            const double v = std::max(pr * (1.0 - pr), 1e-10);
+            const double z = eta[i] + (tau[i] - pr) / v;
+            XtWX.noalias() += (wi * v) * Xz.row(i).transpose() * Xz.row(i);
+            XtWz.noalias() += (wi * v * z) * Xz.row(i).transpose();
+        }
+        XtWX.diagonal().array() += 1e-8;
+        const Eigen::VectorXd next = XtWX.ldlt().solve(XtWz);
+        if (!next.allFinite()) return false;
+        const double change = (next - beta).cwiseAbs().maxCoeff();
+        beta = next;
+        if (change < 1e-8) break;
     }
-    const double ybar = (sw > 0.0) ? swy / sw : 0.0;
-    if (ybar > 0.0 && std::isfinite(ybar)) {
-        const double pi0 = 0.05;
-        Eigen::VectorXd start = Eigen::VectorXd::Zero(n_par);
-        start[0] = std::log(ybar / (1.0 - pi0));
-        start[p_cond] = std::log(pi0 / (1.0 - pi0));
-        const Eigen::VectorXd mu0 = Eigen::VectorXd::Constant(y_vec.size(), ybar / (1.0 - pi0));
-        const Eigen::VectorXd pi_0 = Eigen::VectorXd::Constant(y_vec.size(), pi0);
-        start[n_par - 1] = zinb_moment_log_theta(y_vec, mu0, pi_0, weights);
-        starts.push_back(start);
+    return beta.allFinite();
+}
+
+int zinb_intercept_column(const Eigen::Ref<const Eigen::MatrixXd>& X) {
+    for (int j = 0; j < X.cols(); ++j) {
+        const double first = X(0, j);
+        if (first != 0.0 && (X.col(j).array() == first).all()) return j;
+    }
+    return -1;
+}
+
+// The multistart's starts, in the fitted basis, all keeping the count
+// coefficients of `base` and log(theta) clamped to [-2, 4]:
+//   1. an EM-style start: zero-part coefficients from a logistic regression of
+//      each row's posterior probability of being an excess zero (pi = 0.1 with
+//      the base count fit);
+//   2. split starts: for each of the first kZinbMaxSplitColumns non-intercept,
+//      non-fixed zero-part columns, pi = 0.03 at the column's maximum and ~0
+//      at its minimum, and the reverse.
+std::vector<Eigen::VectorXd> zinb_multistart_starts(ZeroInflatedNegBin& obj,
+                                                    const Eigen::Ref<const Eigen::MatrixXd>& Xc,
+                                                    const Eigen::Ref<const Eigen::MatrixXd>& Xz,
+                                                    const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+                                                    const Eigen::VectorXd& base, const FixedParamSpec& fixed) {
+    const int p_cond = static_cast<int>(Xc.cols()), p_zi = static_cast<int>(Xz.cols());
+    const int n_par = p_cond + p_zi + 1;
+    std::vector<Eigen::VectorXd> starts;
+    if (base.size() != n_par || !base.head(p_cond).allFinite()) return starts;
+    std::vector<bool> is_fixed(n_par, false);
+    for (int i = 0; i < fixed.fixed_idx.size(); ++i) is_fixed[fixed.fixed_idx[i]] = true;
+
+    Eigen::VectorXd start = base;
+    const double lt = std::isfinite(base[n_par - 1]) ? base[n_par - 1] : 0.0;
+    start[n_par - 1] = std::min(4.0, std::max(-2.0, lt));
+    start.segment(p_cond, p_zi).setZero();
+
+    const Eigen::VectorXd mu = (Xc * start.head(p_cond)).array().min(700.0).exp().matrix();
+    const double log_theta = start[n_par - 1], theta = std::exp(log_theta);
+    Eigen::VectorXd tau(y_vec.size());
+    for (int i = 0; i < y_vec.size(); ++i) {
+        const double f0 = std::exp(theta * (log_theta - std::log(theta + mu[i])));
+        tau[i] = (y_vec[i] <= 0.0) ? 0.1 / (0.1 + 0.9 * f0) : 0.0;
+    }
+    Eigen::VectorXd zi;
+    if (tau.allFinite() && zinb_logistic_start(Xz, tau, obj.weights(), zi)) {
+        Eigen::VectorXd s = start;
+        s.segment(p_cond, p_zi) = zi;
+        starts.push_back(s);
+    }
+
+    const int c = zinb_intercept_column(Xz);
+    if (c < 0 || is_fixed[p_cond + c]) return starts;
+    const double hi_eta = std::log(kZinbSplitStartPi / (1.0 - kZinbSplitStartPi));
+    int used = 0;
+    for (int j = 0; j < p_zi && used < kZinbMaxSplitColumns; ++j) {
+        if (j == c || is_fixed[p_cond + j]) continue;
+        const double lo = Xz.col(j).minCoeff(), hi = Xz.col(j).maxCoeff();
+        if (!std::isfinite(lo) || !std::isfinite(hi) || !(hi - lo > 1e-12)) continue;
+        ++used;
+        const double slope = (hi_eta - kZinbSplitStartFloorEta) / (hi - lo);
+        for (int side = 0; side < 2; ++side) {
+            // side 0: eta = floor at x = lo, hi_eta at x = hi; side 1 the reverse.
+            Eigen::VectorXd s = start;
+            s[p_cond + j] = side == 0 ? slope : -slope;
+            s[p_cond + c] = (side == 0 ? kZinbSplitStartFloorEta - slope * lo
+                                       : kZinbSplitStartFloorEta + slope * hi) / Xz(0, c);
+            starts.push_back(s);
+        }
     }
     return starts;
 }
 
-// DECISION-v1.1.0-TODO-321f: a restart replaces the incumbent only when it is
-// a converged, finite fit whose negative log-likelihood is lower by more than
-// a rounding-level margin (or the incumbent itself did not converge).  Ties
-// keep the incumbent, so results are unchanged when both starts agree.
-bool zinb_restart_wins(const LikelihoodFitResult& alt, const LikelihoodFitResult& incumbent, int n_par) {
+// A multistart candidate (any model: interior, ZIP limit or NegBinNoZI, whose
+// fit.value is each model's own supremum) replaces the incumbent only when it
+// converged with a finite likelihood that is better by more than the margin,
+// or when the incumbent did not converge.
+bool zinb_candidate_wins(const LikelihoodFitResult& alt, const LikelihoodFitResult& incumbent, int n_par) {
     if (!alt.converged || alt.params.size() != n_par || !alt.params.allFinite() || !std::isfinite(alt.value))
         return false;
     if (!incumbent.converged || !std::isfinite(incumbent.value)) return true;
-    const double margin = 1e-8 * std::max(1.0, std::fabs(incumbent.value));
+    const double margin = kZinbMultistartMargin * std::max(1.0, std::fabs(incumbent.value));
     return alt.value < incumbent.value - margin;
 }
 
@@ -970,16 +1115,21 @@ LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_c
                                                 optimization_alg, info_ptr, scaling.active());
     // DECISION-v1.1.0-TODO-321f: a fit that ends at the ZIP limit (theta ->
     // infinity) may be a worse local optimum than a finite-theta ZINB fit. Only
-    // in that case, also fit from full-ZINB starts and keep the higher
+    // in that case, also fit from a full-ZINB start and keep the higher
     // likelihood; a tie keeps the ZIP-limit fit.
     const int dispersion_index = n_par - 1;
     if (negbin_parameter_is_free(fixed_spec, dispersion_index) &&
         fit.params.size() == n_par && fit.params.allFinite() &&
         fit.params[dispersion_index] >= kNegBinPoissonBoundaryLogTheta) {
         const std::vector<Eigen::VectorXd> starts = zinb_full_model_starts(obj, Xc, Xz, y_vec, fit.params);
+        // The restart's iterations are capped: in the 2026-12-15 stress every
+        // winning restart converged within 30 iterations, while a restart that
+        // climbs back to the ZIP limit can use all of maxit (it then loses
+        // anyway, since a restart at the ZIP limit never replaces the fit).
+        const int restart_maxit = std::min(maxit, kZinbRestartMaxit);
         for (const Eigen::VectorXd& start : starts) {
-            LikelihoodFitResult alt = run_zinb_fit_from(obj, Xc, Xz, y_vec, start, fixed_spec, maxit, tol,
-                                                        optimization_alg, nullptr, scaling.active());
+            LikelihoodFitResult alt = run_zinb_fit_from(obj, Xc, Xz, y_vec, start, fixed_spec, restart_maxit, tol,
+                                                        optimization_alg, nullptr, scaling.active(), true);
 #ifndef EDI_CORE_ONLY
             if (zinb_debug_enabled()) {
                 Rcpp::Rcout << "DEBUG full-ZINB restart: converged=" << alt.converged
@@ -988,6 +1138,35 @@ LikelihoodFitResult fit_zinb(const Eigen::Ref<const Eigen::MatrixXd>& original_c
             }
 #endif
             if (zinb_restart_wins(alt, fit, n_par)) fit = std::move(alt);
+        }
+    }
+    // v1.1.0-TODO-326: when the fit ended at a boundary, near one (some fitted
+    // zero probability outside [0.0067, 0.9933]) or did not converge, also run
+    // the fixed set of starts from zinb_multistart_starts() through the same
+    // pipeline (so each start can also end in a boundary model, NegBinNoZI or
+    // ZIP, which then competes on likelihood instead of being accepted
+    // outright), and keep the lowest negative log-likelihood. Explicit
+    // NegBinNoZI / ZIP refits from the incumbent were also tried in the
+    // 2026-12-15 stress; they never won and cost about a third of the extra
+    // time, so they were dropped. Candidates are tried in a fixed order and must improve by
+    // more than kZinbMultistartMargin, so the result does not depend on thread
+    // count and is unchanged when the incumbent is already best.
+    const int p_cond = static_cast<int>(Xc.cols()), p_zi = static_cast<int>(Xz.cols());
+    if (p_cond > 0 && p_zi > 0 && zinb_fit_suggests_multimodality(fit, Xz, p_cond, p_zi)) {
+        const Eigen::VectorXd base = (fit.params.size() == n_par && fit.params.allFinite()) ? fit.params : par;
+        const int restart_maxit = std::min(maxit, kZinbRestartMaxit);
+        const std::vector<Eigen::VectorXd> starts = zinb_multistart_starts(obj, Xc, Xz, y_vec, base, fixed_spec);
+        for (const Eigen::VectorXd& start : starts) {
+            LikelihoodFitResult alt = run_zinb_fit_from(obj, Xc, Xz, y_vec, start, fixed_spec, restart_maxit, tol,
+                                                        optimization_alg, nullptr, scaling.active());
+#ifndef EDI_CORE_ONLY
+            if (zinb_debug_enabled()) {
+                Rcpp::Rcout << "DEBUG multistart: converged=" << alt.converged << " reduced=" << alt.reduced_model
+                            << " value=" << alt.value << " incumbent=" << fit.value
+                            << " params=" << alt.params.transpose() << std::endl;
+            }
+#endif
+            if (zinb_candidate_wins(alt, fit, n_par)) fit = std::move(alt);
         }
     }
     return fit;

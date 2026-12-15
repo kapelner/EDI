@@ -59,9 +59,9 @@
 			as.integer(ctx$j_treat), 60L, 0L, length(unique(gid)), no_rows(ncol(X)), numeric(0), integer(0), min_units))
 	}
 	if (inherits(self_obj, "InferenceCountKKHurdlePoissonOneLik")) {
-		# Zero-truncated Poisson GLMM on the matched positive counts (7 Gauss-Hermite nodes, the
-		# default of the get_hurdle_poisson_glmm_*_cpp() calls in combined_hurdle_*()) plus Poisson
-		# reservoir rows; the matched part is dropped when it has no more positive rows than
+		# Zero-truncated Poisson GLMM on the matched positive counts (adaptive Gauss-Hermite with 40 nodes,
+		# the default of the get_hurdle_poisson_glmm_*_cpp() calls in combined_hurdle_*(); v1.1.0-TODO-324)
+		# plus Poisson reservoir rows; the matched part is dropped when it has no more positive rows than
 		# coefficients, as in kk_hurdle_matched_contribution().
 		if (is.null(ctx$X_fit) || is.null(fit$params)) return(NULL)
 		p = ncol(ctx$X_fit)
@@ -72,7 +72,7 @@
 		X_m = if (use_matched) as.matrix(ctx$X_matched)[pos, , drop = FALSE] else no_rows(p)
 		y_m = if (use_matched) as.numeric(ctx$y_matched)[pos] else numeric(0)
 		g_m = if (use_matched) as.integer(ctx$group_id)[pos] else integer(0)
-		return(kk_glmm_cluster_cr3_se_cpp(X_m, y_m, g_m, g_m, as.numeric(fit$params), as.integer(ctx$j_treat), 7L, 1L,
+		return(kk_glmm_cluster_cr3_se_cpp(X_m, y_m, g_m, g_m, as.numeric(fit$params), as.integer(ctx$j_treat), 40L, 1L,
 			n_units, as.matrix(ctx$X_reservoir), as.numeric(ctx$y_reservoir), -seq_len(n_res), min_units))
 	}
 	if (inherits(self_obj, "InferenceCountKKCondPoissonOneLik")) {

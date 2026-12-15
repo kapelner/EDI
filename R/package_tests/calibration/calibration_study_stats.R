@@ -8,7 +8,10 @@
 # Two tables, both keyed by the cell plus effect_label:
 #   tests  per (cell, inf_procedure): reps, n_p, rej (p < 0.05), rej10 (p < 0.10), n_ci,
 #          cov (CI holds estimand_true; n_ci counts finite CIs with a known estimand_true), cdf_<u> = #{p <= u} at CAL_STATS_U
-#          (the p-value calibration curve), fit_secs.
+#          (the p-value calibration curve), fit_secs; and (v1.1.0-TODO-323, shards from that commit on) n_se, sum_se,
+#          sum_se2: count, sum and sum of squares of the CI-width-implied standard error (b - a) / (2 z_0.975) over the
+#          finite CIs of positive width (no estimand_true needed), for the convergence study's SE-ratio. Stats written
+#          before those columns lack them: every reader treats them as optional (absent = the SE-ratio is skipped).
 #   est    per estimand cell (no inf_procedure; one beta_T_hat per replicate): reps, n_est
 #          (finite), n_below / n_above (beta_T_hat below / above estimand_true: a
 #          sign test of median-unbiasedness, which unlike a median merges), sum_d,
@@ -30,6 +33,10 @@ if (!exists("read_csv_fast", mode = "function")) local({
 })
 
 CAL_STATS_CELL <- c("response_type", "design", "prob_T", "inf_class", "formula", "n", "n_nominal", "effect_label", "stage")
+CAL_STATS_Z975 <- stats::qnorm(0.975)
+# Columns a shard from v1.1.0-TODO-323 on adds to tests (absent in older stats; cal_stats_merge keeps a total NA when
+# any part lacks them, so a partial sum is never mistaken for a complete one).
+CAL_STATS_OPTIONAL_TESTS <- c("n_se", "sum_se", "sum_se2")
 CAL_STATS_U <- c(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
 cal_stats_u_cols <- function() sprintf("cdf_%s", format(CAL_STATS_U, scientific = FALSE, drop0trailing = TRUE))
 
@@ -62,11 +69,15 @@ cal_stats_from_rows <- function(d) {
 		target <- cal_stats_target(x)
 		fin_ci <- is.finite(x$ci_beta_T_a) & is.finite(x$ci_beta_T_b) & is.finite(target)
 		cdf <- vapply(CAL_STATS_U, function(u) sum(p <= u), numeric(1L))
+		# CI-width-implied SE (v1.1.0-TODO-323): exact for a Wald interval, a width summary for the others.
+		se <- (x$ci_beta_T_b - x$ci_beta_T_a) / (2 * CAL_STATS_Z975)
+		se <- se[is.finite(se) & se > 0]
 		out <- data.frame(x[1L, c(CAL_STATS_CELL, "inf_procedure")], reps = nrow(x), n_p = length(p), rej = sum(p < 0.05),
 			rej10 = sum(p < 0.10), n_ci = sum(fin_ci),
 			cov = sum(fin_ci & x$ci_beta_T_a <= target & target <= x$ci_beta_T_b, na.rm = TRUE),
 			fit_secs = sum(x$fit_secs, na.rm = TRUE), stringsAsFactors = FALSE)
 		out[ucols] <- as.list(cdf)
+		out$n_se <- length(se); out$sum_se <- sum(se); out$sum_se2 <- sum(se^2)
 		out
 	}))
 	ekey <- do.call(paste, c(d[CAL_STATS_CELL], sep = "\r"))
@@ -88,11 +99,20 @@ cal_stats_from_rows <- function(d) {
 }
 
 # Adds tables of the same kind (NULLs allowed); sums every count / sum column,
-# keeps the first null_value / estimand_true (constant within a cell).
+# keeps the first null_value / estimand_true (constant within a cell). A column only some tables have (the optional
+# SE columns, CAL_STATS_OPTIONAL_TESTS: a campaign's old totals plus shards from a newer commit) is NA in the others,
+# and its total is NA wherever any part lacked it.
 cal_stats_merge <- function(tabs, kind) {
 	tabs <- Filter(function(x) !is.null(x) && nrow(x), tabs)
 	if (!length(tabs)) return(NULL)
-	all <- do.call(rbind, lapply(tabs, cal_stats_prepare))
+	tabs <- lapply(tabs, cal_stats_prepare)
+	cols <- unique(unlist(lapply(tabs, names)))
+	partial <- character()
+	for (i in seq_along(tabs)) for (col in setdiff(cols, names(tabs[[i]]))) {
+		tabs[[i]][[col]] <- rep(NA_real_, nrow(tabs[[i]]))
+		partial <- union(partial, col)
+	}
+	all <- do.call(rbind, lapply(tabs, function(x) x[cols]))
 	keys <- if (identical(kind, "tests")) c(CAL_STATS_CELL, "inf_procedure") else CAL_STATS_CELL
 	const <- intersect(c("null_value", "estimand_true"), names(all))
 	num <- setdiff(names(all), c(keys, const))
@@ -100,7 +120,7 @@ cal_stats_merge <- function(tabs, kind) {
 	first <- !duplicated(k)
 	out <- all[first, c(keys, const), drop = FALSE]
 	g <- factor(k, levels = k[first])
-	for (col in num) out[[col]] <- as.numeric(tapply(all[[col]], g, sum, na.rm = TRUE))
+	for (col in num) out[[col]] <- as.numeric(tapply(all[[col]], g, sum, na.rm = !(col %in% partial)))
 	rownames(out) <- NULL
 	out
 }
@@ -132,8 +152,51 @@ cal_stats_write <- function(x, path) {
 CAL_GATE_CAP <- 0.10
 CAL_GATE_N_CAP <- 50
 CAL_GATE_NOMINAL <- c(size = 0.05, coverage = 0.95)
-# Bias is reported, not gated: flagged when |bias| / SD exceeds this at the campaign's largest n.
+# Bias flag (reported in every campaign): |bias| / SD above this at the campaign's largest n.
 CAL_GATE_BIAS_SD_FLAG <- 0.1
+
+# Bias gate (v1.1.0-TODO-323, owner request 2026-12-15; analyze_calibration_study.R --gate-bias, on in campaigns whose
+# campaign.env has GATE_BIAS=1). Nominal: bias 0. The tolerance is on the standardized bias |bias| / SD (SD = the
+# estimate's own Monte Carlo SD at that n) and is derived from the size level, so the two gates are one rule:
+#   tol(n_eff) = the standardized bias delta that alone makes a two-sided 5% Wald test reject at the cell's size level,
+#                Phi(-z + delta) + Phi(-z - delta) = cal_gate_size_level(n_eff, a), z = qnorm(0.975), with a = 2 b - 1
+#                for the registry's bias order b.
+# Why 2 b - 1: a bias O(n^-b) is O(n^(1/2 - b)) in SD units, and a Wald test's size excess from a standardized bias delta
+# is about z phi(z) delta^2, so O(n^(1 - 2 b)). A regular estimator (b = 1) then gets the a = 1 size level: delta = 0.66
+# at n_eff <= 50 (the 0.10 cap), 0.33 at 200, 0.15 at 1000. Rules, as for size (cal_gate_bias_levels()):
+#   bias order Inf (unbiased by construction): tol 0 at every n (rule "finite");
+#   unknown order: the cap below the campaign's largest n, the b = 1 level at it ("unknown");
+#   b <= 1/2 (a <= 0): the cap at every n ("cap");
+#   a `slower` bias convergence verdict at the cell's largest n: tol 0 (rule "rate_check", analyze_calibration_study.R).
+# Test: H0 |bias| <= tol * SD, p = Phi(-(|b| - tol SD) / SE) + Phi(-(|b| + tol SD) / SE), SE = SD / sqrt(n_est): the
+# exact normal p-value at the boundary |bias| = tol SD (with tol = 0 the two-sided z-test). Null cells only: at a power
+# effect the truth is itself a Monte Carlo estimate (calibrate_study_truths.R, mc_sd about 0.016), larger than an
+# O(1/n) bias at n = 1000, so those cells stay reported (bias_sd_large_n), not gated.
+cal_gate_bias_delta <- function(size_level) {
+	z <- stats::qnorm(0.975)
+	vapply(size_level, function(l) {
+		if (!is.finite(l) || l <= CAL_GATE_NOMINAL[["size"]]) return(0)
+		f <- function(d) stats::pnorm(-z + d) + stats::pnorm(-z - d) - l
+		stats::uniroot(f, c(0, 10), tol = 1e-10)$root
+	}, numeric(1L))
+}
+# Tolerance and rule per element: `order` the registry's bias order (NA unknown), `basis` its basis.
+cal_gate_bias_levels <- function(order, basis, n_eff, at_largest_n) {
+	order <- as.numeric(order)
+	unk <- is.na(order) | basis %in% "unknown"
+	fin <- !unk & is.infinite(order)
+	a <- ifelse(unk, ifelse(at_largest_n, 1, 0), ifelse(fin, Inf, 2 * order - 1))
+	lvl <- ifelse(fin, CAL_GATE_NOMINAL[["size"]], cal_gate_size_level(n_eff, pmax(a, 0)))
+	tol <- cal_gate_bias_delta(lvl)
+	rule <- ifelse(fin, "finite", ifelse(unk, "unknown", ifelse(lvl >= CAL_GATE_CAP, "cap", "rate")))
+	data.frame(rule = rule, bias_tol = tol, stringsAsFactors = FALSE)
+}
+# p-value of H0 |bias| <= tol * sd (see above).
+cal_gate_bias_p <- function(bias, sd, n_est, tol) {
+	se <- sd / sqrt(n_est)
+	ifelse(is.finite(bias) & is.finite(se) & se > 0,
+		stats::pnorm(-(abs(bias) - tol * sd) / se) + stats::pnorm(-(abs(bias) + tol * sd) / se), NA_real_)
+}
 
 # Low yield (v1.0.7-TODO-219). A cell is tested only on its finite results (analyze_calibration_study.R's MIN_FINITE),
 # so a cell whose p-values or CIs are NA in most replicates used to drop out of the gate unseen. A cell with at least

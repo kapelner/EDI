@@ -144,3 +144,15 @@ Implemented 2026-11-10, with TODO-201 (README split) and the overview-label fix.
 **Overview labels.** `plot_calibration_study.R`: `save_both()` re-themes after the figure is built and wiped `theme(axis.text.x = ...)`; the null and non-null overview grids and the convergence verdict grids now use `scale_x_discrete(guide = guide_axis(angle = 45))` (convergence grid was 90) with extra figure height. Rendered the published campaign's figures into scratch: `overview-continuous.png` and `overview-count-dark.png` are readable.
 
 **Deviations / notes.** The master's Summary keeps the analysis's count paragraphs; the Levels paragraph moved to About. `figures.md` stays in the campaign directory as the plot fragment. The rate check substitutes the nominal level for the cell's level at its largest n rather than adding a separate row, which is what makes screen and confirmation reuse the existing machinery; "significant at the gate's family level" is therefore the usual BH-then-0.01/m test against nominal.
+
+## Amendment (v1.1.0-TODO-323, 2026-12-15): bias gated, follow-up campaigns
+
+Owner request 2026-12-15, point 6 above revised: null bias is gated with the same rule, in campaigns started after the
+change (`campaign.env` `GATE_BIAS=1`; analyze `--gate-bias`, planner `--gate-bias`). Tolerance on |bias| / SD:
+`cal_gate_bias_levels()` in `calibration_study_stats.R`, the standardized bias that alone pushes a two-sided 5% Wald test
+to the cell's size level at order 2b - 1 (b = the registry's bias order); 0 for order Inf; the unknown rule as for size; a
+`slower` bias verdict is held to 0 at the cell's largest n (rule `rate_check`, point 3 now covers bias). Same BH screen
+and confirmation (confirmation on the confirmation replicates' estimates). Power-effect bias stays reported. Follow-up
+campaigns (`followup_of` on `calibration-study.yml`, `plan_calibration_followup.R`) re-run the `slower` cells at more n;
+their gate is reported, not a verdict. Details, decisions and numbers: [release_v1_1_0.md TODO-323](../../future_release_plans/release_v1_1_0.md#todo-323)
+and the Amendment in `calibration_convergence_slopes.md`.

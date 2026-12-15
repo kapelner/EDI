@@ -374,7 +374,7 @@ void bind_glmm(py::module_& m) {
     py::arg("warm_start_params") = py::none(),
     py::arg("smart_cold_start") = true,
     py::arg("estimate_only") = false,
-    py::arg("n_gh") = 7,
+    py::arg("n_gh") = 40,
     py::arg("maxit") = 300,
     py::arg("eps_g") = 1e-6,
     py::arg("optimization_alg") = "lbfgs",
@@ -389,9 +389,10 @@ void bind_glmm(py::module_& m) {
     "fast_hurdle_negbin's docstring in bindings_count.cpp for the general\n"
     "hurdle-vs-zero-inflated distinction, here with a Poisson rather than\n"
     "negative-binomial count part). The random intercept's marginal\n"
-    "likelihood is integrated out via n_gh-point Gauss-Hermite quadrature,\n"
-    "same engine as fast_ordinal_glmm/fast_poisson_glmm (see fast_ordinal_glmm's\n"
-    "docstring for the shared quadrature/optimization machinery). No R-side\n"
+    "likelihood is integrated out via n_gh-point adaptive Gauss-Hermite\n"
+    "quadrature, centred at each pair's conditional mode of the random\n"
+    "intercept (fast_ordinal_glmm/fast_poisson_glmm use the plain rule; see\n"
+    "fast_ordinal_glmm's docstring for the shared optimization machinery). No R-side\n"
     "roxygen documents this raw kernel directly\n"
     "(fast_hurdle_poisson_glmm.cpp has none); parameter meanings are grounded\n"
     "in R/EDI/man/ documentation for the sibling fast_ordinal_glmm_cpp, which\n"
@@ -418,9 +419,9 @@ void bind_glmm(py::module_& m) {
     "    if a warm start is provided.\n"
     "estimate_only : bool, default False\n"
     "    If True, skip variance-component calculations.\n"
-    "n_gh : int, default 7\n"
-    "    Number of Gauss-Hermite quadrature nodes used to integrate out the random\n"
-    "    intercept.\n"
+    "n_gh : int, default 40\n"
+    "    Number of adaptive Gauss-Hermite quadrature nodes used to integrate out\n"
+    "    the random intercept.\n"
     "maxit : int, default 300\n"
     "    Maximum number of iterations.\n"
     "eps_g : float, default 1e-6\n"

@@ -881,10 +881,9 @@ OrdinalStereotypeLikelihoodSource = list(
 #' The \code{edi_asymp(test = "lik_ratio")} p-value
 #' itself is left unchanged (not silently recalibrated) to avoid an
 #' undocumented behavior change to an existing procedure's contract.
-#' Bayesian-bootstrap inference is temporarily unavailable because the current
-#' non-uniform weighted hook fits a cumulative-logit surrogate rather than the
-#' stereotype likelihood. It will remain disabled until the native weighted
-#' stereotype-logit backend described in the package implementation plan lands.
+#' Bayesian-bootstrap draws refit this stereotype model, category scores
+#' included, by weighted maximum likelihood (see
+#' \code{compute_estimate_with_bootstrap_weights()}).
 #'
 #' @references Anderson, J. A. (1984). "Regression and Ordered Categorical
 #'   Variables." \emph{Journal of the Royal Statistical Society, Series B},

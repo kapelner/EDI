@@ -28,3 +28,39 @@ kk_ordinal_weighted_refit_rows = function(y, X, group_id, row_weights){
 		K = length(levels_y)
 	)
 }
+
+# v1.0.6-TODO-238: with no matched pair (every row its own group: a KK design whose design formula has no
+# covariate, e.g. KK21stepwise with design_formula = ~1, puts every subject in the reservoir) the
+# random-intercept variance is not identified by within-pair correlation. For the probit link it is not
+# identified at all (P(Y <= k) = Phi((alpha_k - eta) / sqrt(1 + sigma^2)) for a singleton), and for logit /
+# cloglog only through the link's shape, so a reweighted refit can slide along the ridge to a large sigma and
+# rescale beta_T: the Bayesian-bootstrap percentile CI sat 0.6-0.9 from the estimate. In that case the weighted
+# refit holds log sigma at the observed fit's own value, so it re-estimates the same model the estimate came
+# from. TRUE when no group has two or more rows.
+kk_ordinal_groups_all_singletons = function(group_id){
+	group_id = group_id[!is.na(group_id)]
+	length(group_id) > 0L && !anyDuplicated(group_id)
+}
+
+# The observed (unweighted) fit's log sigma when every group is a singleton, else NULL; NULL as well when
+# the observed fit failed. Read from private$cached_mod (the estimate's fit) when it is there, otherwise
+# the class's own unweighted fit is run once (private$shared(estimate_only = TRUE)) with the cached
+# values put back afterwards, so a weighted draw's beta_hat_T is not lost. Cached per object.
+kk_ordinal_unpaired_observed_log_sigma = function(private, group_id){
+	if (!kk_ordinal_groups_all_singletons(group_id)) return(NULL)
+	cached = private$cached_values$kk_unpaired_observed_log_sigma
+	if (is.null(cached)) {
+		log_sigma = if (is.null(private$cached_mod)) NULL else private$cached_mod$log_sigma
+		if (is.null(log_sigma)) {
+			saved = private$cached_values
+			private$cached_values$beta_hat_T = NULL
+			private$cached_values$s_beta_hat_T = NULL
+			suppressWarnings(tryCatch(private$shared(estimate_only = TRUE), error = function(e) NULL))
+			log_sigma = if (is.null(private$cached_mod)) NULL else private$cached_mod$log_sigma
+			private$cached_values = saved
+		}
+		cached = as.numeric(log_sigma %||% NA_real_)[1L]
+		private$cached_values$kk_unpaired_observed_log_sigma = cached
+	}
+	if (is.finite(cached)) cached else NULL
+}

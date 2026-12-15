@@ -14,6 +14,8 @@ library(EDI)
 # selection, cached-value population) against a direct call to that
 # already-verified shared helper, matching the pattern used for the
 # stereotype-logit wrapper in test-ordinal-stereotype-contratio-weighted-bootstrap.R.
+# Since v1.1.0-TODO-320 the adjacent-category wrapper no longer uses that helper: it refits its own model
+# with the weighted adjacent-category kernel, checked below against the replicated-data estimate.
 
 make_ordinal_fixture <- function(n = 80L, seed = 42) {
 	set.seed(seed)
@@ -75,7 +77,18 @@ test_that("cloglog weighted bootstrap wrapper matches the shared surrogate helpe
 	expect_equal(beta_eo, beta)
 })
 
-test_that("adjacent-category logit weighted bootstrap wrapper matches the shared surrogate helper directly", {
+# v1.1.0-TODO-320: the weighted refit is the class's own model, so integer weights equal the class's estimate on
+# the correspondingly replicated subjects.
+replicated_estimate <- function(class_generator, fixture, weights) {
+	idx <- rep(seq_along(fixture$y), weights)
+	des <- DesignFixedBernoulli$new(n = length(idx), response_type = "ordinal", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x1 = fixture$x1[idx]))
+	des$overwrite_all_subject_assignments(fixture$w[idx])
+	des$add_all_subject_responses(fixture$y[idx])
+	class_generator$new(des, model_formula = ~x1, verbose = FALSE)$compute_estimate()
+}
+
+test_that("adjacent-category logit weighted bootstrap wrapper refits its own model (equals the replicated-data estimate)", {
 	fixture <- make_ordinal_fixture(n = 70L, seed = 13)
 	fx <- make_bootstrap_context_inf(InferenceOrdinalAdjCatLogitRegr, fixture)
 	set.seed(5)
@@ -83,9 +96,7 @@ test_that("adjacent-category logit weighted bootstrap wrapper matches the shared
 
 	beta <- fx$inf$compute_estimate_with_bootstrap_weights(weights)
 
-	X_fit <- fx$priv$build_design_matrix()
-	direct <- EDI:::weighted_ordinal_bootstrap_surrogate_fit(X_fit, fx$priv$y, weights, method = "logistic")
-	expect_equal(beta, as.numeric(direct$beta_hat))
+	expect_equal(beta, replicated_estimate(InferenceOrdinalAdjCatLogitRegr, fixture, weights), tolerance = 1e-6)
 	expect_true(is.na(fx$priv$last_weighted_refit$s_beta_hat_T))
 
 	fx_zero <- make_bootstrap_context_inf(InferenceOrdinalAdjCatLogitRegr, fixture)

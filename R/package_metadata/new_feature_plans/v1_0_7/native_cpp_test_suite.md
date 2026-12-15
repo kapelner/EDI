@@ -163,7 +163,7 @@ compare the allocations bit for bit (allowed under D3: same binary).
 - Targets A and B pass.
 - The sanitizer build runs them clean.
 - Each fuzz harness runs its time box without a finding, or every finding is fixed or filed as a TODO.
-- The CI job is green on the commit that adds it.
+- The CI workflow has a green run on `main`.
 - Every test target builds from its own minimal source subset (the CLAUDE.md whitelist depends on it).
 
 ## TODOs
@@ -221,18 +221,20 @@ compare the allocations bit for bit (allowed under D3: same binary).
     - `coxph`: converged with NaN coefficients on non-finite covariates. Filed as v1.0.7-TODO-208; its crash input
       joins the corpus once that is fixed. With finite covariates only it was clean (315k runs).
   - Smoke, A and B pass under clang `-DEDI_SANITIZE=address,undefined`: 17 CTest cases, all passing.
-- [ ] TODO-6: CI job; promote it to a required check after a green streak.
+- [x] TODO-6: Add the CI workflow and verify its first green run on `main`.
   - Status 2026-11-29 (agent): job written, `.github/workflows/cpp-tests.yml` (passes actionlint; both CMake
     configurations checked locally, configure only). Two jobs on pushes to main and PRs that touch `R/EDI/src/**`,
     `cpp_tests/**` or `python/cmake/**`:
     - `build` (gcc, `-DEDI_FULL_CORE=ON`, ctest);
     - `sanitize` (clang, ASan/UBSan, ctest, then 60 s per fuzz harness with the committed corpus replayed first).
   - First blocker cleared: v1.0.7-TODO-208, the crash the Cox harness found within a second, is fixed.
-  - Left: the first run green on GitHub (the full-core build has never been compiled locally, by the compile
-    rule), then promotion to a required check after a few weeks green. Promotion needs the path filter dropped
-    or an always-run gate first, or the required check stays "Expected" on PRs it skips.
   - Decided 2026-12-06 (owner): the required check replays the committed fuzz inputs only; see
     [DECISION-v1.0.7-TODO-12](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-12). Done:
     `sanitize` now replays each committed input once, and a new `fuzz-search` job (never required) runs the 60 s
     search. Promote `build` and `sanitize` only.
+  - Verified 2026-12-15. The [first green run on `main`](https://github.com/kapelner/EDI/actions/runs/49417435442)
+    tested `b0c41456`. The GCC full-core build and CTest, Clang ASan/UBSan tests and committed-corpus replay,
+    and the separate 60-second fuzz searches all passed.
+  - Required-check promotion follows a few weeks green. Drop the path filter or add an always-run gate first so
+    skipped pull requests can satisfy the required checks.
 - [x] TODO-7: File Phase 2 (design-draw thread determinism, `RNG.h` vectors) as a v1.1.0 TODO next to TODO-48. Done 2026-11-10: `release_v1_1_0.md` TODO-193, target 1 of `../v1_1_0/native_cpp_tests_v1_1_0.md`.

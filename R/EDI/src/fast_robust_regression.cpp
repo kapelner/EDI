@@ -458,8 +458,10 @@ RobustModelResult fast_robust_regression_internal(
     // iteration, exactly like MASS::rlm(method = "M", scale.est = "MAD"). "MM":
     // the S scale from step 1b, held fixed, as MASS::rlm(method = "MM")
     // (v1.0.6-TODO-15).
-    auto mad_scale = [n](const Eigen::VectorXd& resid) {
-        std::vector<double> abs_r(n);
+    // abs_r is reused by every call (before and inside the IRLS loop) rather than
+    // allocated per call (v1.0.7-TODO-268); every element is overwritten first.
+    std::vector<double> abs_r(n);
+    auto mad_scale = [n, &abs_r](const Eigen::VectorXd& resid) {
         for (int i = 0; i < n; ++i) abs_r[i] = std::abs(resid[i]);
         double median_abs_r;
         if (n < 512) {
@@ -501,6 +503,16 @@ RobustModelResult fast_robust_regression_internal(
     // survives to the fallback-eigenvalue diagnostic after the loop
     // (optimizer_diagnostics_report.md TODO-1).
     Eigen::MatrixXd XtWX;
+    // Workspace reused across IRLS iterations (v1.0.7-TODO-268): the weighted
+    // crossproduct's column buffer, the right-hand side and its weighted response,
+    // the LDLT factorization and the previous residuals ("M" only). XtWX stays
+    // empty until the first WLS step so the exact-fit check below still sees it.
+    Eigen::VectorXd wXj(n);
+    Eigen::VectorXd wy(n);
+    Eigen::VectorXd XtWy(p_free);
+    Eigen::LDLT<Eigen::MatrixXd> ldlt(p_free);
+    Eigen::VectorXd r_old;
+    if (update_scale_each_iter) r_old.resize(n);
 
     for (int iter = 1; iter <= maxit; ++iter) {
         edi_check_R_user_interrupt_every(iter);
@@ -554,18 +566,19 @@ RobustModelResult fast_robust_regression_internal(
             if (info_full.rows() != p || info_full.cols() != p) throw std::invalid_argument("warm_start_fisher_info must be a p x p matrix");
             XtWX = subset_matrix(info_full, fixed_spec.free_idx, fixed_spec.free_idx);
         } else {
-            XtWX = weighted_crossprod(X_free, res.w);
+            weighted_crossprod_colmajor_into(X_free, res.w, XtWX, wXj);
         }
-        Eigen::VectorXd XtWy = weighted_crossprod_rhs(X_free, res.w, y_adj);
-        
-        Eigen::LDLT<Eigen::MatrixXd> ldlt(XtWX);
+        // The column-major branch of weighted_crossprod_rhs(), into reused storage.
+        wy.noalias() = res.w.cwiseProduct(y_adj);
+        XtWy.noalias() = X_free.transpose() * wy;
+
+        ldlt.compute(XtWX);
         if (ldlt.info() != Eigen::Success) { numerical_failure = true; break; } // Numerical failure
 
         b_free = ldlt.solve(XtWy);
         for (int j = 0; j < p_free; ++j) res.b[fixed_spec.free_idx[j]] = b_free[j];
-        Eigen::VectorXd r_old;
-        if (update_scale_each_iter) r_old = r;
-        r = y - X * res.b;
+        if (update_scale_each_iter) r_old.swap(r);
+        r.noalias() = y - X * res.b;
 
         // Check convergence. "M" uses MASS::rlm's test.vec = "resid" criterion
         // (relative change in the residual vector <= tol, rlm's `acc`), so that

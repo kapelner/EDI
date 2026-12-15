@@ -58,7 +58,9 @@ test_that("every registry citation key resolves to REFERENCES.md and every rate-
 	bearing = !is.na(o$size_order) | o$size_unknown | !is.na(o$bias_order) | o$bias_unknown | !is.na(o$regularity)
 	expect_true(any(bearing))
 	expect_false(anyNA(o$reference_key[bearing]), info = "a rate-bearing override has no reference_key")
-	used = ss_split(c(d$reference_key, d$bias_reference_key, o$reference_key))
+	# v1.1.0-TODO-323: the MSE and SE-ratio keys of the procedure layer resolve too.
+	expect_false(anyNA(d$mse_reference_key)); expect_false(anyNA(d$se_ratio_reference_key))
+	used = ss_split(c(d$reference_key, d$bias_reference_key, d$mse_reference_key, d$se_ratio_reference_key, o$reference_key))
 	missing = setdiff(used, ss_md_keys)
 	expect_identical(missing, character(0), info = paste("registry keys absent from REFERENCES.md:", paste(missing, collapse = ", ")))
 	expect_identical(ss_reg$inference_convergence_validate(), character(0))

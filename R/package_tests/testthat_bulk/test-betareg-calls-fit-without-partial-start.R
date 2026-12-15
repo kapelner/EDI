@@ -4,7 +4,8 @@
 # is not finite" on any data. The errors were caught, so the ZOIB
 # Bayesian-bootstrap replicates silently used OLS on logit(y), and the two
 # helper_glm_fit.R fallbacks always fell through to OLS. These tests check each
-# call site against a direct betareg fit.
+# call site against a direct betareg fit (the helper fallbacks are gone since v1.1.0-TODO-321; their
+# tests below now compare the native fit with betareg directly).
 
 make_zoib_betareg_fixture = function(seed = 1L, n = 120L){
 	set.seed(seed)
@@ -54,40 +55,28 @@ beta_fallback_fixture = function(seed = 3L, n = 200L){
 	list(X = X, y = y)
 }
 
-test_that("fast_beta_regression()'s betareg fallback fits (no warning that it failed) and returns mean coefficients only", {
+# The betareg fallbacks in fast_beta_regression() / fast_beta_regression_with_var() were removed under v1.1.0-TODO-321
+# (a native failure is NA; see test-fast-beta-regression-cpp-fallback-chain-reference.R). betareg stays a golden
+# reference: the native fit now finishes with Newton steps (DECISION-v1.1.0-TODO-321g), so it matches betareg tightly.
+test_that("fast_beta_regression() matches betareg's mean coefficients and phi", {
 	skip_if_not_installed("betareg")
 	f = beta_fallback_fixture()
-	ref = betareg::betareg(y ~ x1 + x2, data = data.frame(y = f$y, x1 = f$X[, 2], x2 = f$X[, 3]))
-	warns = character(0)
-	testthat::with_mocked_bindings(
-		fast_beta_regression_cpp = function(...) stop("forced cpp failure"),
-		.package = "EDI",
-		code = {
-			res = withCallingHandlers(fast_beta_regression(f$X, f$y),
-				warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
-		}
-	)
-	expect_false(any(grepl("betareg fallback failed", warns, fixed = TRUE)))
+	ref = betareg::betareg(y ~ x1 + x2, data = data.frame(y = f$y, x1 = f$X[, 2], x2 = f$X[, 3]),
+		control = betareg::betareg.control(fstol = 1e-12))
+	res = fast_beta_regression(f$X, f$y)
 	expect_length(res$b, ncol(f$X))
 	expect_equal(res$b, unname(stats::coef(ref, model = "mean")), tolerance = 1e-6)
 	expect_equal(res$phi, unname(stats::coef(ref)["(phi)"]), tolerance = 1e-6)
 })
 
-test_that("fast_beta_regression_with_var()'s betareg fallback fits and reports betareg's variance", {
+test_that("fast_beta_regression_with_var() matches betareg's coefficients and variance", {
 	skip_if_not_installed("betareg")
 	f = beta_fallback_fixture()
-	ref = betareg::betareg(y ~ x1 + x2, data = data.frame(y = f$y, x1 = f$X[, 2], x2 = f$X[, 3]))
-	warns = character(0)
-	testthat::with_mocked_bindings(
-		fast_beta_regression_with_var_cpp = function(...) stop("forced cpp failure"),
-		.package = "EDI",
-		code = {
-			res = withCallingHandlers(fast_beta_regression_with_var(f$X, f$y, j = 2),
-				warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
-		}
-	)
-	expect_false(any(grepl("betareg fallback failed", warns, fixed = TRUE)))
+	ref = betareg::betareg(y ~ x1 + x2, data = data.frame(y = f$y, x1 = f$X[, 2], x2 = f$X[, 3]),
+		control = betareg::betareg.control(fstol = 1e-12))
+	res = fast_beta_regression_with_var(f$X, f$y, j = 2)
 	expect_length(res$b, ncol(f$X))
 	expect_equal(res$b, unname(stats::coef(ref, model = "mean")), tolerance = 1e-6)
-	expect_equal(res$ssq_b_j, unname(stats::vcov(ref)[2, 2]), tolerance = 1e-6)
+	# betareg's vcov is the observed-information inverse at its own optimum; a realistic tolerance.
+	expect_equal(res$ssq_b_j, unname(stats::vcov(ref)[2, 2]), tolerance = 1e-4)
 })

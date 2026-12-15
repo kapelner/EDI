@@ -140,8 +140,13 @@ test_that("debug = TRUE under multi-core dispatch reproduces the single-core dis
 })
 
 test_that("supports_bayesian_bootstrap() = FALSE stops before any draw is generated, even under debug = TRUE", {
+	# v1.1.0-TODO-320: InferenceOrdinalStereotypeLogitRegr opted out here while its weighted refit was a surrogate;
+	# it now refits its own model and offers the Bayesian bootstrap, so the opt-out is set on this instance.
 	des = bbdebug_design("ordinal", n = 20L)
 	obj = InferenceOrdinalStereotypeLogitRegr$new(des)
+	priv = obj$.__enclos_env__$private
+	if (bindingIsLocked("supports_bayesian_bootstrap", priv)) unlockBinding("supports_bayesian_bootstrap", priv)
+	priv$supports_bayesian_bootstrap = function() FALSE
 	expect_false(obj$.__enclos_env__$private$supports_bayesian_bootstrap())
 	expect_error(
 		resampled_draws(obj$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 3L), control = edi_control(show_progress = FALSE))),

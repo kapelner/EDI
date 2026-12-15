@@ -512,7 +512,9 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   conditional log-likelihood term multiplied by its weight, so it keeps the
 		#'   conditional treatment-coefficient estimand reported by the unweighted fit.
 		#'   A failed weighted fit is nonestimable (\code{NA}, reason
-		#'   \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When weights are effectively constant, this
+		#'   \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When the design formed no
+		#'   matched pair (every group a singleton), the random-intercept variance is not identified and the
+		#'   weighted refit holds its log standard deviation at the unweighted fit's value. When weights are effectively constant, this
 		#'   collapses to the unweighted \code{compute_estimate()} call (returns
 		#'   \code{df = Inf} to signal a degenerate/skipped bootstrap replicate
 		#'   rather than refitting). Rows with non-finite or non-positive weight, or
@@ -579,6 +581,10 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				c(alpha_par, as.numeric(nore$b), -3.0)
 			}, error = function(e) NULL)
 			if (!is.null(start) && !all(is.finite(start))) start = NULL
+			# v1.0.6-TODO-238: no matched pair -> hold log sigma at the observed fit's value (see
+			# kk_ordinal_unpaired_observed_log_sigma(), helper_ordinal_mixed_fit.R).
+			fixed_log_sigma = kk_ordinal_unpaired_observed_log_sigma(private, kk_glmm_group_ids(private$m, private$n))
+			fixed_idx = if (is.null(fixed_log_sigma)) NULL else as.integer(n_alpha + ncol(rows$X) + 1L)
 			fit = tryCatch(
 				fast_ordinal_glmm_cpp(
 					X          = rows$X,
@@ -591,6 +597,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					warm_start_params = start,
 					eps_g      = 1e-6,
 					optimization_alg = private$optimization_alg,
+					fixed_idx  = fixed_idx,
+					fixed_values = fixed_log_sigma,
 					weights    = rows$weights
 				),
 				error = function(e) NULL

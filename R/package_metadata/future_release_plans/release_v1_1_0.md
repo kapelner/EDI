@@ -1005,6 +1005,10 @@ ticked in their **owning plans**; this list is the release index.
     re-search was triggered. Refits per bound: 8.5 (score) and 10.0 (gradient), against 21.7 / 23.2 with bisection.
     Median CI time roughly halved. Judgment calls for the owner to confirm: a failed cold refit keeps the warm bound;
     the Monte Carlo Bartlett types are skipped.
+  - 2026-12-15: the ZINB disagreement that motivated the check was a ZINB kernel problem. Cold null refits stopped at
+    a worse local optimum; the ZINB multistart (v1.1.0-TODO-326) removes it, and the cold-refit root is now -0.71733,
+    the bound the warm search alone gave. The check is kept, since it guards any kernel against the same failure;
+    `test-ci-inversion-cold-refit-check.R` is re-pinned.
 - [x] ~~TODO-17x~~ **→ moved 2026-09-23 to `release_v1_0_5.md → TODO-5`** *(pointer ticked 2026-11-19: its target v1.0.5-TODO-5 is ticked; from the TODO audit's pointer check)*
   (2026-09-23 bug-fix/feature split, user decision): **Randomization CI
   construction audit** — `randomization_ci_construction_audit.md →
@@ -2411,6 +2415,11 @@ ticked in their **owning plans**; this list is the release index.
   - Done when: (a)-(c) are each fixed or ruled honest by the owner, and the LogBinomial / BinomialIdentity accepted calibration rows say which.
   - **Split 2026-11-10 (owner approval of the v1.0.6 triage):** parts (b) and (c) moved to `release_v1_0_7.md → TODO-7`; part (a) is triaged in `release_v1_0_7.md → TODO-10`. This TODO keeps (a) only.
   - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** part (a) reproduced, no bug found. Same fast-tier run (2026-11-12), `~.`, a NA Wald marking a boundary MLE: LR size at boundary fits is 0.081 / 0.099 (n = 50, prob_T 0.2 / 0.5) and 0.078 / 0.084 (n = 200), against 0.044 / 0.040 and 0.030 / 0.051 at interior fits (boundary share 31-37%). A boundary-aware reference distribution is a method change. Placement: stays in v1.1.0.
+  - Status 2026-12-15 (agent, v1.0.7-TODO-23 triage of campaign 2026-12-14-b0c41456): (a) also holds on correctly specified
+    log-link data. FixedBlocking@0.5, n = 50, `~.`, 400 reps: 60% of full MLEs are on the boundary. LR / gradient
+    rejected 0.123 / 0.128 at boundary fits and 0.025 / 0.031 at interior ones, 0.083 / 0.088 overall. An nloptr
+    reference LR gives the same figures, so the fits are right and the chi-squared reference is not. Pooled campaign
+    size: 0.075 at n = 50, 0.062 at n = 200, 0.055 at n = 1000. Details in v1.0.7-TODO-23.
 
 - [ ] ~~TODO-190~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-8`** (owner approval of the v1.0.6 triage): `fast_clogit_plus_glmm_cpp()` false `converged = TRUE`.
 
@@ -3901,7 +3910,8 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     an interval's resolution keyed on its alpha. Test `test-unified-api-draw-defaults-and-exact-enumeration.R`
     (exact p-values equal brute force); NEWS; Rd hand-edited (`edi_wald.Rd`); schema contracts CSV regenerated.
   - Decided 2026-12-13 (owner): studentized wins over score as the default randomization statistic on the 289b classes once it exists; see [DECISION-v1.1.0-TODO-299ap](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ap).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-299aq](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299aq) (299g as built: bootstrap SE B = 999, the `enumeration` argument, the enumerable designs, the cheap statistics?).
+  - Decided 2026-12-15 (owner): 299g as built except bootstrap SE B keeps 501, plus user cap `edi_randomization(max_N_W_exact_enumeration = 10000L)`; notation N_W; see [DECISION-v1.1.0-TODO-299aq](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299aq).
+  - Decided 2026-12-15 (owner): Phase 5 closed on flip 1; flips 2–4 handed to HC plan TODO-10 / TODO-25 and the 289 plan's TODO-8; see [DECISION-v1.1.0-TODO-299ar](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar).
 
 - [ ] TODO-300 (added 2026-12-02 as v1.2.0-TODO-271, agent, owner request: "write a new plan to implement type=score
   for randomization tests throughout the inference classes"; moved to v1.1.0 2026-12-03, owner): **`type = "score"` randomization p-values for every inference class**
@@ -4422,8 +4432,37 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       classes and `InferenceCountHurdleNegBin` have native weighted kernels; glmmTMB is gone from package code.
     - In progress: `InferenceCountKKCondPoissonOneLik`'s weighted refit, from `stats::optim` to the native kernel.
     - Moved: probit / cloglog / cauchit (same-model polr surrogate) to v1.2.0-TODO-289.
-    - Left (agent started 2026-12-15, option (a)): AdjCat, stereotype and KK conditional adjacent-category, which refit a
-      proportional-odds surrogate, not their own model.
+    - Done 2026-12-15 (Claude, option (a); needs the owner's compileAttributes + rebuild, then roxygenize): AdjCat,
+      stereotype and KK conditional adjacent-category refit their own model under the weights.
+      `fast_adjacent_category_logit_cpp` / `_with_var_cpp`, `fast_stereotype_logit_cpp` / `_with_var_cpp`, their
+      score / Hessian exports and the portable `*_internal` cores take optional `weights` (NULL = unweighted,
+      unchanged; zero weights drop rows). AdjCat and stereotype refit with these kernels on the full fit's kept
+      columns from the full fit's parameters (stereotype: phi re-estimated, same multistart and usability rule). The
+      KK class refits its conditional logit on the expanded pair x cut data with `fast_logistic_regression_weighted_cpp`
+      (see DECISION-v1.1.0-TODO-320b). Failure is NA (`adj_cat_weighted_fit_failed`,
+      `stereotype_logit_weighted_fit_failed`, `kk_cond_adj_cat_weighted_fit_failed`); the three no longer call
+      `weighted_ordinal_bootstrap_surrogate_fit()`. The Bayesian bootstrap is offered again on the three
+      (DECISION-v1.1.0-TODO-320c).
+    - Checks (kernel-swap harness): integer weights equal row replication (kernels, 1e-8; AdjCat class 2e-9;
+      stereotype class ~1e-4, the kernel's early stop; KK class vs replicated pairs ~1e-5); weighted AdjCat equals
+      `VGAM::vglm(acat(parallel = TRUE), weights =)` to 2e-7; weighted stereotype score / Hessian equal numDeriv.
+    - Numbers (seeded fixtures, 500 Bayesian-bootstrap draws; SE old surrogate -> own model, vs the nonparametric
+      bootstrap of the class's estimator (KK: its Wald SE)): AdjCat n = 50: 0.58 -> 0.40 (0.43, K = 3), 0.58 -> 0.24
+      (0.28, K = 5); n = 200: 0.27 -> 0.18 (0.18), 0.28 -> 0.12 (0.11). Stereotype n = 50: 0.58 -> 0.96 (1.05),
+      0.58 -> 0.93 (1.31); n = 200: 0.27 -> 0.38 (0.38), 0.28 -> 0.44 (0.44); the old 95% CIs at n = 200 ([0.33,
+      1.36], [0.09, 1.18]) sat on the wrong scale for estimates 1.19 and 0.90. KK n = 200: 0.28 -> 0.37 (0.36), 0.28
+      -> 0.61 (0.57); n = 50 (20 pairs): 0.70 -> 1.65 (0.88), 0.57 -> 1.10 (0.91), heavy-tailed near separation.
+      Failures per 500 draws: 0 for AdjCat and KK; stereotype 2 (n = 50, K = 3), 33 (n = 50, K = 5), 0 and 1 at n =
+      200 (old surrogate: 0 everywhere). Per-draw time old -> new: AdjCat 30-34 ms -> 3-8 ms; stereotype 31-48 ms ->
+      31-170 ms (multistart, K = 5 at n = 200 slowest); KK 22-34 ms -> 1.2-1.7 ms (expanded design kept from the full
+      fit). With weights = NULL every kernel output is bit-identical to the pre-change code (40 random fits each, same
+      compiler flags).
+  - Decided 2026-12-15 (owner): KK conditional AdjCat weighted refit = its own weighted conditional logit; see [DECISION-v1.1.0-TODO-320b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-320b).
+  - Decided 2026-12-15 (owner): Bayesian bootstrap on for the three ordinal classes; coverage check before release; see [DECISION-v1.1.0-TODO-320c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-320c).
+  - Before the v1.1.0 release (DECISION-v1.1.0-TODO-320c): run a Bayesian-bootstrap coverage check for
+    `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalStereotypeLogitRegr` and `InferenceOrdinalKKCondAdjCatLogitRegr`
+    in the calibration campaign (n = 50 and 200, K = 3 and 5). Watch the stereotype failure rate at n = 50, K = 5
+    (33/500 draws NA) and the KK heavy tail near separation at 20 pairs.
   - Decided 2026-12-15 (owner): (a) each class refits its own model under weights with its own native kernel; see [DECISION-v1.1.0-TODO-320](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-320).
   - Done when: each listed class's weighted refit is its own model in its own kernel, or the decision's alternative
     is applied and documented.
@@ -4475,9 +4514,121 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-15 (owner): GLMM case weights multiply each cluster's integrated log-likelihood (outside the integral) in every mixed-model kernel; see [DECISION-v1.1.0-TODO-321c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321c).
   - Decided 2026-12-15 (owner): keep the sigma^2 = 0 boundary refit for KK hurdle-Poisson IVWC, weighted and unweighted (rerun its stress after the rebuild); see [DECISION-v1.1.0-TODO-321d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321d).
   - Decided 2026-12-15 (owner): `InferenceCountHurdleNegBin`'s unweighted fit rejects unconverged kernel fits too; see [DECISION-v1.1.0-TODO-321e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321e).
+    - Progress 2026-12-15 (R only): `try_hurdle_negbin_fit()` classifies the fit with `edi_classify_fit()` (converged
+      and finite coefficients, as the weighted refit); an unconverged fit gives NA estimate and SE with reason
+      `hurdle_negbin_not_converged` and one `edi_nonestimable_estimate_warning`, without trying the treatment-only
+      model. The warm-started randomization-statistic fit rejects unconverged fits too. Likelihood-test full and null
+      refits keep the shared rule (full refit must converge, as before; null refits go through the warm-retry wrapper
+      like the zero-augmented Poisson classes). ZIP, ZINB and hurdle Poisson already rejected unconverged unweighted
+      fits, so no further decision is needed there.
+    - Consequence: on a seeded grid (n = 50 / 100 / 200, zero share 0.3 / 0.6, NB size 0.5 / 2 / 1e4, 200 reps each,
+      3,600 datasets), 3 more datasets are NA (13 -> 16), all at n = 50, zero share 0.6, size 0.5, with 6-7 positive
+      counts. There the count optimizer stalls (gradient norm 0.02-0.5) and a refit with `maxit = 1e5`, `tol = 1e-12`
+      stalls at the same point: the treated arm's positive counts are mostly 1 and the coefficient runs toward -15 to
+      -19, so the old values (-1.27, -2.05, -19.18; SE 1.2, 3.7, 38) were not MLEs. No finite estimate changed. In
+      the 52 HurdleNegBin / hurdle test files no assertion changed (2 of 268 unweighted kernel calls outside the new
+      test were unconverged). Test `test-hurdle-negbin-unconverged-unweighted-fit-is-nonestimable.R`.
   - Decided 2026-12-15 (owner): ZINB kernel also fits from a full-ZINB start and keeps the higher likelihood instead of accepting the ZIP limit outright; see [DECISION-v1.1.0-TODO-321f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321f).
+    - Progress 2026-12-15 (C++ only, needs a rebuild): `fit_zinb()` (`R/EDI/src/fast_zinb.cpp`) now restarts once when
+      its fit ends at the ZIP limit (log theta >= log(1e4)). The start is the ZIP coefficients with a moment estimate
+      of theta, capped at 100 iterations, with no boundary refits. The restart replaces the fit only if it converges at
+      finite theta and is better by more than 1e-6 x |neg_ll|. Otherwise the fit is unchanged, bit for bit. Measured
+      by kernel swap on 1,016 fits (n = 20 / 40 / 100; ZIP, ZINB and NB data; 507 unweighted, 509 with Dirichlet
+      weights): 481 ended at the ZIP limit, and the restart won 6 times (4 weighted, all at n <= 40), with a maximum
+      gain of 0.020. Each of the 6 matches glmmTMB's optimum to 1e-5. No fit got worse, and the other 1,010 are
+      identical. The reported draw (neg_ll 30.7548) now reaches 30.6103. A second, negative-binomial start never won
+      and was dropped. Cost: non-ZIP-limit fits are unchanged; ZIP-limit fits are about 1.6x to 2.3x slower (n = 100:
+      1.04 to 2.41 ms). One existing fixture moved: `test-zinb-poisson-boundary-score-length.R` seed 1 now fits at
+      finite theta (neg_ll 42.856 to 42.767), so it uses seed 3. Test
+      `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R`. Still open: against pscl / glmmTMB, 92 of 1,016 fits
+      remain more than 1e-4 below the best reference (77 at the zero-inflation boundary refit `NegBinNoZI`, 11
+      interior, 4 ZIP; max 1.02). DECISION-v1.1.0-TODO-321f does not cover these.
   - Decided 2026-12-15 (owner): tighten the weighted beta kernel's convergence test and delete PropBetaRegr's logit-OLS fallback; see [DECISION-v1.1.0-TODO-321g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321g).
+  - Progress 2026-12-15 (321g, done):
+    - **Cause.** The loose flag was not specific to the weights or to L-BFGS. The shared optimizers accept a point
+      when the Newton decrement is at most `tol * (2 |f| + 0.1)`. For beta regression `|f|` is a large total, so
+      that let through gradients of 0.01-0.5 on both optimizers, weighted and unweighted.
+    - **Fix.** `fast_beta_regression.cpp` (`beta_regression_newton_polish()`) now ends every fit with damped Newton
+      steps on the analytic Hessian. `converged` means `sqrt(g' I^{-1} g) <= 1e-6`, judged on the observed
+      Hessian. This covers all three entry points. The ZOIB caller-side Newton restarts were removed.
+    - **PropBetaRegr.** The weighted refit keeps only converged native fits. Otherwise the estimate is NA with the
+      reason `beta_weighted_fit_failed`, and the logit-OLS fallback is deleted.
+    - **Stress.** 1,080 fits per kernel version and optimizer: n 20/40/100, mean 0.5/0.1/0.02, phi 2/10/100,
+      boundary-clamped y or not, unweighted or exponential weights with 10% zeros.
+      - Median gradient at "converged": 1.4e-2 before, 5e-13 after.
+      - Maximum gradient at "converged": 0.58 before, 3e-11 after.
+      - Distance to betareg (953 references; 127 betareg fits failed): before up to 7.1e-3 in a coefficient and
+        8.7e-3 relative in phi, with 98.6% of L-BFGS fits off by more than 1e-6; after at most 3e-11 (coefficient)
+        and 4e-10 (phi).
+      - Convergence and failures: 1,079 of 1,080 converged both before and after, with no errors. The one
+        unconverged fit is degenerate (most y at the 1e-12 clamp).
+      - Cost: about 20-30% more time per fit.
+      - The logit-OLS fallback fired 0 times in the stress run. It also fired 0 times in the 26 test files that use
+        `InferencePropBetaRegr`, which make 2,051 weighted kernel calls with none left unconverged.
+      - ZOIB weighted interior fits (300 draws) agree with the old Newton-restart polish to within 1.6e-7. The
+        largest gap is a draw where the old polish stopped at gradient 9.7e-7; the new fit is at 8e-14.
+    - **Tests.** `test-beta-regression-converged-means-small-gradient-and-weighted-refit-has-no-ols-fallback.R`.
+      Two stale test files that still pinned the removed betareg / OLS fallbacks of `fast_beta_regression()` were
+      rewritten. All 59 beta / ZOIB / PropBetaRegr / KK21-proportion test files now pass. No pinned reference moved
+      at its tolerance, so nothing was re-pinned under DECISION-v1.1.0-TODO-321h. The C++ change takes effect only
+      after a rebuild; the owner's 01:09 rebuild already contains it.
   - Decided 2026-12-15 (owner): re-pin references to native values, with a separate package golden at a realistic tolerance; see [DECISION-v1.1.0-TODO-321h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321h).
+  - Progress 2026-12-15 (DECISION-v1.1.0-TODO-321c, Claude): every native random-effect kernel that takes case
+    weights now multiplies each cluster's integrated log-likelihood by its weight. Converted from inside the integral:
+    `fast_poisson_glmm_cpp`, `fast_ordinal_clmm_cpp` (the `_glmm_engine.h` `GLMMObjective`), `fast_ordinal_glmm_cpp`
+    and the GLMM part of `fast_clogit_plus_glmm_cpp`; score and information scale with the cluster weight. Already
+    outside: `fast_hurdle_poisson_glmm_cpp` (the reference) and `fast_gaussian_lmm_cpp` / `_gls_cpp` (it took the
+    first row's weight; now the shared rule, and the 2*pi constant uses sum w_g m_g). No case weights at all: logistic
+    GLMM, Weibull normal frailty, Clayton/loggamma, `rand_score_kk_mixed`, `kk_cluster_sandwich`. One row-to-cluster
+    rule (`glmm::cluster_case_weights()`): zero-weight rows dropped, cluster weight = mean of its rows' weights; every
+    caller passes constant within-cluster weights (owner to confirm the rule:
+    [DECISION-v1.1.0-TODO-321i](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-321i)). Unweighted fits are bit-identical to
+    before. Bayesian-bootstrap SE on seeded KK14 fixtures (n = 80, B = 100, 2 seeds): KK CLMM logit / probit / cloglog
+    / cauchit and KK ordinal GLMM shrink to 0.43-0.95 of the old SE (cloglog draws that failed under the old
+    convention, 18 and 5 of 100, now fit); KK Poisson GLMM +2-4%; PropKKGLMM +0.1-0.2%; ContinKKGLMM and
+    IncidKKCondLogitGLMMOneLik unchanged. Tests: `test-random-effect-kernels-case-weights-multiply-cluster-loglik.R`
+    (new) and the ordinal native-weights test rewritten to cluster replication; re-pinned per
+    DECISION-v1.1.0-TODO-321h: `test-kk-glmm-shared-weighted-bootstrap-estimate-reference.R`,
+    `test-ordinal-kk-clmm-weighted-logit-reference.R`, `test-ordinal-kk-clmm-link-helpers-and-weighted-estimate-reference.R`,
+    `test-ordinal-kk-clmm-boundaries-coverage.R`, `test-hurdle-poisson-ivwc-weighted-bootstrap-reference.R`. Found on
+    the way: the hurdle-Poisson GLMM's default 7-node rule is off by 0.14 on that test's fixture (30 nodes agree with
+    glmmTMB to 2e-3). Needs a rebuild for the `fast_clogit_plus_glmm.cpp` unit-weight Hessian fix (no new exports).
+  - Decided 2026-12-15 (owner): GLMM kernels keep row weights; a cluster's weight is the mean of its nonzero rows' weights; see [DECISION-v1.1.0-TODO-321i](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321i).
+  - Decided 2026-12-15 (owner): LU branch in `compute_diagonal_inverse_entry()` for indefinite information; see [DECISION-v1.1.0-TODO-321n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321n).
+  - Decided 2026-12-15 (owner): symmetrize the information matrix before the native inverse entry; see [DECISION-v1.1.0-TODO-321m](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321m).
+  - Progress 2026-12-15 (DECISION-v1.1.0-TODO-321n / 321m implemented, Claude): one solver rule,
+    `edi_symmetric_inverse_diagonal_entry()` in `src/_helper_functions_core.h`, now serves both
+    `compute_diagonal_inverse_entry()` (about 25 C++ fitters) and `edi_inverse_information_diagonal_entry_internal()`
+    (`src/fast_ols.cpp`): symmetrize `(M + t(M)) / 2` (`edi_symmetrize_square_matrix()`, which returns M itself when M
+    is exactly symmetric, so symmetric input is used bit for bit), then the diagonally pivoted LDLT when it succeeds
+    with no negative D, and a partial-pivoting LU (R's `solve()`) otherwise; NaN when the input is non-finite or the
+    LU solve is not finite. The native routine symmetrizes before its 1 x 1 case, rank check and solve. The old QR
+    fallback of `compute_diagonal_inverse_entry()` is gone (it was reached only when the LDLT failed). A structurally
+    singular PSD matrix (exact zero pivot) stays on the LDLT generalized inverse, unchanged; owner to confirm:
+    [DECISION-v1.1.0-TODO-321o](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-321o). Callers (NaN / non-positive
+    handling): `glm_regression_rcpp.h` (logistic, probit, Poisson with_var), `fast_poisson_regression.cpp`
+    (quasi-Poisson, times dispersion), `fast_log_binomial_regression.cpp`, `fast_continuation_ratio_regression.cpp`,
+    `fast_cpoisson_combined.cpp` (2), `fast_hurdle_negbin.cpp` (4) and `fast_stereotype_logit.cpp` (2; NaN triggers
+    its existing profile-likelihood fallback) return `ssq_*` raw, and the R classes accept it only when finite and
+    `> 0` (else NA through their usability predicates; the KK conditional Poisson guard is `>= 0`);
+    `ordinal_fixed_link_internal.h` (ordinal probit / cloglog / cauchit) maps NaN / non-positive to NaN itself;
+    `fast_robust_regression.cpp` uses it only when its own entry is non-finite and keeps NA otherwise;
+    `kk21_weights.cpp` (5) maps NaN / non-positive to -1 / nullopt, i.e. the weight falls back. The only unguarded
+    R-side use is the per-covariate fallback loop of the KK21 designs (`abs(b / sqrt(ssq))`, normally unused), as
+    before. No caller turns a NaN into an un-reasoned crash. Evidence (kernel swap via `Rcpp::sourceCpp` of the
+    logistic, ordinal cloglog and KK21 TUs against the installed EDI.so, old and new rule computed side by side):
+    PD matrices bit-identical (9,095 random PD entries; native routine 18,190 symmetric PD and indefinite entries);
+    over 236 test files (logistic / cloglog / KK21 / Wald / information / incidence) 917 calls, 4 took the LU branch
+    and changed, all in the deliberately rank-deficient `_rankdef` cases of `test-glm-fitters-sandwich-parts.R`
+    (that test checks names only there and passes); no non-symmetric matrix reached the routine. Stress (old vs new
+    on identical seeds): separated tiny-n logistic 0 / 500 fits changed; logistic with a column collinear to 1e-9
+    173 / 300 changed (old variance was 0 or a garbage +-1e15 from zeroed pivots; new is `solve()`'s, 126 negative ->
+    NA); separated tiny-n ordinal cloglog 1 / 300 (a variance of order 1e18); KK21 logistic / survival / negbin /
+    ordinal weights 0 / 300 each. Tests: `test-diagonal-inverse-entry-ldlt-for-pd-lu-otherwise.R` (new) and the
+    non-symmetric case of `test-inverse-information-diagonal-entry-native-without-r-fallback.R` (now symmetrized);
+    both fail on the current EDI.so for the new behaviour and pass with the kernel swap. Needs a rebuild (no export
+    or signature change, no `compileAttributes`).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-321o](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-321o) (structurally singular PSD information in `compute_diagonal_inverse_entry()`: keep the LDLT generalized inverse, or send it to the LU?).
   - Done when: none of the listed fallbacks remain; each removal is backed by a stress run (at least 1,000 seeded
     fits per class over the comprehensive-test datasets and the v1.1.0-TODO-288 stress cells) showing the native
     failure rate is no higher than the old native-plus-fallback rate, or the remaining failures are reported
@@ -4497,3 +4648,169 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     raising the per-case timeout or cheapening the redraw search).
   - Done when: both classes finish these corpus cases within the limit without changing the estimator, and the baseline
     rows are refreshed (they then show as improved).
+
+<a id="todo-323"></a>
+
+- [ ] TODO-323 (added 2026-12-15, Claude, owner request 2026-12-15; extends v1.0.5-TODO-199 / v1.0.5-TODO-200,
+  `../new_feature_plans/v1_0_5/calibration_convergence_slopes.md`, `calibration_rate_derived_gate.md`): **Calibration
+  study convergence audit: gate the bias rate, fit MSE and SE-ratio, and re-run the `slower` cells at more sample sizes.**
+  Placed in v1.1.0, not v1.0.7: it adds capabilities to the study's test infrastructure (new metrics, a new gate test, a
+  follow-up campaign mode) and fixes no wrong package output, so it fails v1.0.7's entry rule 1.
+  - [x] (a) Bias rate gated like size and coverage (done 2026-12-15): `analyze_calibration_study.R --gate-bias` tests every
+    null estimand cell, H0 |bias| / SD <= tol, in the same BH screen and confirmation (confirmation on the confirmation
+    replicates' estimates). Tolerance `cal_gate_bias_levels()` (`calibration_study_stats.R`): the standardized bias that alone
+    pushes a two-sided 5% Wald test to the cell's size level, at size order 2b - 1 for the registry's bias order b (b = 1:
+    0.65 SD at n_eff <= 50, 0.33 at 200, 0.15 at 1000); tolerance 0 for bias order Inf; unknown order as for size; a `slower`
+    bias verdict gets tolerance 0 at the cell's largest n (rule `rate_check`). Cells with fewer than 30 finite estimates are
+    not tested. Only for campaigns whose `campaign.env` has `GATE_BIAS=1` (written for campaigns started after the change),
+    so a running campaign's test family and m_total never change mid-way; the planner's `--gate-bias` counts the bias tests
+    in plan.csv's `n_tests` (`n_bias`; roster column `n_est`, else `n_size` as the upper bound). Power-effect bias stays
+    reported only.
+  - [x] (b) MSE and SE-ratio in the convergence fit (done 2026-12-15): `convergence_calibration_study.R` metrics `mse`
+    (est `sum_d2 / n_est`, normal-theory SE) and `se_ratio` (mean CI-width-implied SE, (b - a) / (2 z_0.975), over the
+    estimate's SD, minus 1, delta-method SE). Registry (`R/EDI/R/inference_procedure_regime.R`, internal, not exported):
+    procedure-layer `mse_*` and `se_ratio_*` order / basis / reference / keys, resolved by `inference_convergence_expectation()`
+    (procedure layer reported as "assumed_default"); overrides: quantile-regression Wald SE-ratio 2/3, design mismatch 0,
+    explicit unknown wherever the size order is unknown. Reported only. Shard stats gain optional `n_se`, `sum_se`,
+    `sum_se2` (`cal_stats_from_rows()`); `cal_stats_merge()` keeps a total NA when any part lacks them. **SE-ratio starts
+    with the first campaign whose pinned commit has this change**: published stats carry no SE information (raw rows of
+    the last two campaigns survive only as 60-day `study-rows` artifacts, so a one-off backfill from them would be possible
+    but is not built).
+  - [x] (c) Targeted follow-up mode (done 2026-12-15; not dispatched): `plan_calibration_followup.R` (`select`: the parent's
+    null `slower` cells -> units at `--ns` 100, 400, 2000, 5000, replicates from the MC SE needed to tell the slower fit from
+    the registry's order, a per-replicate cost cap and a core-hour budget; `combine`: parent + follow-up stats and plans),
+    `plan_calibration_study.R --units / --no-confirm`, and `calibration-study.yml` input `followup_of` (+ `followup_options`):
+    a follow-up campaign `<date>-fu-<parent sha8>`, simulated at the parent's pinned commit, same jobs and shards, verdicts
+    refitted on all points, gate reported only. Obeys the one-campaign guard and sorts as the newest campaign.
+  - Status 2026-12-15 (Claude): verification numbers on campaign 2026-11-15-e36c7710 in
+    `../new_feature_plans/v1_0_5/calibration_convergence_slopes.md` (Amendment, v1.1.0-TODO-323). Tests:
+    `test-calibration-convergence-slopes.R`, `test-calibration-gate-regime-levels.R`,
+    `test-calibration-followup-reruns-slower-cells.R` (new), `test-inference-convergence-rate-registry.R`,
+    `test-inference-small-sample-section-references.R`. Roxygen comments in the registry file changed (internal, `@noRd`:
+    no Rd output). Not committed.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-323a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-323a) (gate the MSE and SE-ratio verdicts, or keep them reported only?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-323b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-323b) (bias tolerance: derived from the size level as built, a fixed 0.1 SD, or rate check only?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-323c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-323c) (gate power-effect bias too, or keep it reported?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-323d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-323d) (follow-up replicate counts, budget and priority).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-323e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-323e) (follow-ups vs the monthly cron and a running campaign; report-only gate).
+  - Done when: the owner has ruled on the five decisions, one campaign started after the change has run with
+    `GATE_BIAS=1` and SE columns, and (if the owner dispatches it) one follow-up has completed and its refitted verdicts
+    are recorded here.
+
+
+- [ ] TODO-324 (added 2026-12-15, Claude, owner request; found by the GLMM-weighting agent for DECISION-v1.1.0-TODO-321c):
+  **Hurdle-Poisson GLMM: the default Gauss-Hermite rule is too coarse and moves the point estimate.**
+  - On the `test-hurdle-poisson-ivwc-weighted-bootstrap-reference.R` fixture, `fast_hurdle_poisson_glmm_cpp` at its
+    default 7 nodes gives -0.2947, glmmTMB (Laplace) gives -0.1574, and the same kernel at 30 nodes gives -0.1554.
+    So the default is not a converged quadrature, and the class's estimate (not only its bootstrap) is wrong there.
+  - Precedent: the Poisson GLMM default was raised 20 -> 60 on 2026-10-24 (the default R callers get lives in
+    `R/RcppExports.R`).
+  - Work: measure the node-count convergence of the hurdle GLMM (and the KK combined hurdle path) over fixtures and a
+    grid. Choose a default, or an adaptive rule (adaptive GH centred at the conditional mode, or doubling until the
+    log-likelihood is stable), with a timing budget. Check the other GLMM kernels' defaults the same way.
+  - Done when: the default agrees with a high-node reference within a stated tolerance on the grid, the timing cost
+    is reported, the reference tests are re-pinned per DECISION-v1.1.0-TODO-321h, and NEWS notes the change.
+  - Progress 2026-12-15 (Claude): implemented, verified by kernel swap; needs the owner's rebuild (the C++ changed;
+    `R/RcppExports.R` defaults were hand-edited to match, so `compileAttributes()` regenerates the same text).
+    - Grid: 144 seeded datasets (20/50/150 pairs; pair SD 0.3/1/2; zero share 15%/55%; unweighted and
+      Bayesian-bootstrap weights), both `fast_hurdle_poisson_glmm_cpp` and `fast_kk_combined_hurdle_poisson_cpp`,
+      against a 100-node adaptive fit (on a pair-SD-2 check set its log-likelihood is within 5e-10 of a dense-grid
+      integral).
+    - The plain rule does not converge: worst treatment-estimate gap 19.7 SE at the old 7 nodes, 15 SE at 30, 11.5 SE
+      at 60, 2.1 SE at 200; past ~60 nodes its eigenvector weights lose relative accuracy and it gets worse, not better.
+    - Fix: adaptive Gauss-Hermite centred at each pair's conditional mode, recentred at every evaluation, with the exact
+      gradient (the centre and scale terms by the implicit-function theorem) and the Hessian by central differences of
+      that gradient (the Louis identity holds the centres fixed and missed by ~2e-3 relatively at 7 nodes); the
+      exported score / Hessian are now the derivatives of the exported likelihood, so the hurdle rows of the
+      v1.1.0-TODO-325 audit can be measured. Two cheaper variants failed (recentring
+      only between optimizer runs stalled 0.4 log-likelihood units short; recentring without the centre terms made
+      L-BFGS line searches fail). New shared helpers in `src/_glmm_engine.h` (`gauss_hermite_rule_accurate()`,
+      `adaptive_gh_centre()`, `adaptive_gh_centre_derivatives()`, `ztpoisson_d3()`); `kk_cluster_sandwich.cpp`
+      family 1 uses the same rule, so the CR3 unit scores still sum to the kernel's score.
+    - Tolerance: treatment estimate within 1e-3 SE and log sigma within 1e-3 of the 100-node fit, measured on the KK
+      combined kernel (Newton-polished, so it isolates quadrature error). Worst gaps by adaptive node count: 15 nodes
+      3.9e-3 SE; 20: 7.5e-3; 30: 1.2e-3; 40: 5.2e-4 SE, log sigma 7.2e-4; 60: 1.8e-4. Default set to 40 (1e-4 SE would
+      need more than 60). The plain kernel's fit plateaus at ~7e-3 SE at any node count: L-BFGS stopping noise
+      (v1.1.0-TODO-325), not quadrature.
+    - Cost per fit (P = 20/50/150 pairs): old 7 plain nodes 1.8/3.4/9.2 ms; 40 adaptive 10/22/41 ms (about 4-6x); the
+      KK combined fit 7 -> 37 ms on average. glmmTMB (Laplace) agrees with the new fit to 0.015-0.06 SE.
+    - Weights stay outside the integral (DECISION-v1.1.0-TODO-321c; the centres do not depend on them), the
+      sigma^2 = 0 boundary refit (DECISION-v1.1.0-TODO-321d) is unchanged, and the kernels have no threading. No fit in
+      the grid ended unconverged at any node count.
+    - Re-pinned (DECISION-v1.1.0-TODO-321h): IVWC weighted fixture -0.294687955526 -> -0.15541208337; unit weights
+      0.0264927886559 -> 0.0253934603268; the Python fixture pins; the weighted-evaluator, log1p and CR3 references
+      now use the adaptive rule. The randomization score statistic keeps its own plain 7-node null fit (still an exact
+      test; its test now checks it against the plain-rule likelihood): DECISION-v1.1.0-TODO-324b.
+    - Other kernels: see [DECISION-v1.1.0-TODO-324a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324a).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-324a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324a) (other GLMM kernels' plain defaults: move the Poisson GLMM and Weibull frailty to adaptive quadrature, raise the defaults, or leave them?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-324b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324b) (KK hurdle-Poisson randomization score statistic: keep its plain 7-node null fit, or port it to the adaptive rule?).
+- [ ] TODO-325 (added 2026-12-15, Claude, owner request; found by the beta-kernel agent for DECISION-v1.1.0-TODO-321g):
+  **Audit the shared optimizers' stopping rule: fits are reported converged short of the maximum.**
+  - The shared optimizers in `src/_helper_functions_core.h` accept a point when the squared Newton decrement is at most
+    `tol * (2|f| + 0.1)`. That threshold is relative to the objective, so models with a large total log-likelihood stop
+    early and still report `converged`.
+    - Beta regression stopped at gradient norms of 0.01-0.5, up to 7e-3 from the MLE; it was fixed locally with a
+      Newton polish.
+    - The KK conditional-logit weighted kernel was 1.2e-5 off at its default tolerance.
+    - The stereotype kernel stops about 1e-4 short.
+  - Work: for every kernel on the shared optimizers, measure sqrt(g' I^-1 g) (gradient in SE units) and the distance to
+    a tight-tolerance MLE at reported convergence, over n and scales. Recommend a fix (a scale-free stopping test, a
+    shared Newton polish, or per-kernel tolerances), with the cost and which results would move. Change nothing
+    without an owner ruling.
+  - Done when: the measurement table and the recommendation are in an audit file with a pending decision.
+  - Progress 2026-12-15 (Claude): audit done, no source changed:
+    [../audits/shared_optimizer_stopping_rule_audit.md](../audits/shared_optimizer_stopping_rule_audit.md) (scripts and
+    768-fit results in `../audits/shared_optimizer_stopping_rule_audit_files/`).
+    - All 33 measured kernels report `converged = TRUE`. The early stop is the acceptance test: after LBFGSpp's
+      relative-decrease stop, `lbfgs_finish_with_newton_decrement()` accepts lambda <= sqrt(2 tol |f|) without taking
+      its Newton step.
+    - Worst distance from the MLE at the default (L-BFGS): <= 0.01 SE at n = 50, <= 0.025 SE at n = 500, 0.085 SE at
+      n = 5000 (Gaussian LMM), 0.25 SE in the large-scale cell. Newton is exact except where it fell back to L-BFGS
+      (negbin, ZINB, frailty, clogit GLMM).
+    - Lowering `tol` to 1e-12 still leaves 1e-4 SE. Every point reaches lambda <= 1e-6 in at most 2 Newton steps.
+    - The hurdle-Poisson GLMM Newton rows could not be measured: the exported score uses fixed quadrature, the fit uses
+      adaptive quadrature. Re-measure after v1.1.0-TODO-324.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325) (replace the relative decrement test by a scale-free lambda <= 1e-6, lower per-kernel tolerances, or leave it?).
+- [ ] TODO-326 (added 2026-12-15, Claude, owner request; found by the ZINB agent for DECISION-v1.1.0-TODO-321f):
+  **ZINB: a general multistart; 9% of stress fits end at a worse optimum.**
+  - In a 1,016-fit stress run (n 20/40/100; ZIP, ZINB and NB truths; unweighted and Dirichlet-weighted), 92 fits ended
+    more than 1e-4 below the best pscl / glmmTMB likelihood, with a worst gap of 1.02.
+    - 77 end at the zero-inflation-boundary refit (`NegBinNoZI`).
+    - 11 end at other local optima with finite theta.
+    - 4 end at the ZIP limit.
+  - Work: a deterministic multistart for `fit_zinb()` (as stereotype has), covering the boundary refits, keeping the
+    best likelihood. Keep it thread-count invariant and report the cost.
+  - Done when: the stress gap rate is near zero against the package references, the cost is reported, tests are added,
+    and changed references are re-pinned per DECISION-v1.1.0-TODO-321h.
+  - Progress 2026-12-15 (Claude; C++ only, needs a rebuild):
+    - Diagnosis of the 92. 49 of the 77 NegBinNoZI cases are not real gaps. A NegBinNoZI fit stands for pi = 0 (its
+      `neg_ll`, and `zinb_neg_loglik_r(zi_off = TRUE)`), but the returned zero intercept is anchored at -10 (pi =
+      4.5e-5), so the likelihood evaluated at the returned parameters is a little lower. At pi = 0 they match the
+      references. That leaves 43 real gaps: 28 NegBinNoZI, 11 interior finite-theta, 4 ZIP limit.
+    - No acceptance-rule bug. In every NegBinNoZI case the main optimizer itself ran to pi -> 0 in all rows, and
+      the refit only finishes that. The better optimum is nearly always a "split" boundary: pi -> 0 in one treatment
+      arm and 0.01-0.2 in the other (zero intercept -> -infinity, slope -> +infinity), and the default start never
+      heads there. Warm-started at the reference optimum, the same pipeline stays there. The interior and ZIP-limit
+      cases are the same split optima, reached from the wrong side.
+    - Fix (`fit_zinb()`): when the first fit (after the 321f restart) ended at a boundary, has some
+      |eta_z| > 5, or did not converge, it also fits from an EM-style start (logistic regression of the posterior
+      excess-zero probabilities) and from two split starts per zero-part column (pi = 0.03 at one end, ~0 at the
+      other; at most 3 columns). Each start goes through the usual boundary pipeline and is capped at 100
+      iterations. The lowest `neg_ll` wins by a 1e-7 relative margin, in a fixed order, so the result does not
+      depend on thread count. Weighted and unweighted paths are the same; the diagnostic fields are unchanged.
+    - Stress (the same 1,016 fits; script and results in `$TMPDIR/zinb326/`): fits more than 1e-4 below the best
+      of pscl and glmmTMB went from 43 to 1, worst gap from 1.02 to 0.0019 (k = 100, a ZIP-limit fit). 55 fits
+      changed (51 better by more than 1e-6, none worse). Always-on starts gave the same 1. Explicit NegBinNoZI / ZIP
+      refits as extra candidates never won and were dropped.
+    - Cost: 0.84 -> 3.68 ms per fit on average (x4.4, median x3.0). The starts run for about 70% of these
+      small-sample fits; interior fits are unchanged.
+    - Tests: `R/package_tests/testthat_bulk/test-zinb-multistart-reaches-higher-likelihood.R` (a NegBinNoZI trap, a
+      finite-theta local optimum and a weighted fit whose best model is the ZIP limit).
+    - Goldens re-pinned per DECISION-v1.1.0-TODO-321h (the native fit now beats pscl / glmmTMB there, on a zero-part
+      ridge): `test-count-classes-estimates-match-glm-nb-and-pscl-and-zinb-kernel-reference.R` no-excess-zeros class
+      estimate 0.3837 (pscl) -> 0.46345; `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R` neg_ll 30.61027 ->
+      30.34353, log(theta) 1.493477 -> 0.934031, treatment -0.33875 -> -0.31272.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-326a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-326a) (accept the
+    triggered multistart's cost, run it always, or make it cheaper / opt-in?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-326b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-326b) (keep a
+    higher-likelihood fit on a zero-part separation ridge, or prefer the best non-ridge fit?).

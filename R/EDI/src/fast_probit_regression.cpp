@@ -6,6 +6,8 @@
 #include <RcppEigen.h>
 #endif
 #include <stdexcept>
+// probit_score_crossprod_ws(): workspace copy of a shared helper, guarded by cpp_tests/crossprod_copies/.
+#include "irls_crossprod_workspace.h"
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -205,11 +207,20 @@ ModelResult fast_probit_regression_internal(
         Eigen::VectorXd gen_res(n);
         Eigen::MatrixXd XtWX(p_free, p_free);
         Eigen::VectorXd score_free(p_free);
+        // v1.0.7-TODO-262: workspace sized once and reused by every IRLS
+        // iteration, instead of allocating eta, delta, the LDLT storage and
+        // the crossprod row buffer per iteration. Same arithmetic order, so
+        // results are bit-identical to the per-iteration temporaries.
+        Eigen::VectorXd eta(n);
+        Eigen::VectorXd delta(p_free);
+        Eigen::VectorXd xrow(p_free);
+        Eigen::LDLT<Eigen::MatrixXd> ldlt(p_free);
         double last_grad_norm = std::numeric_limits<double>::quiet_NaN();
 
         for (int iter = 0; iter < maxit; ++iter) {
             res.num_iter++;
-            const Eigen::VectorXd eta = X_free * beta_free + eta_fixed;
+            eta.noalias() = X_free * beta_free;
+            eta += eta_fixed;
 
             for (int i = 0; i < n; ++i) {
                 const double ei = eta[i];
@@ -227,7 +238,7 @@ ModelResult fast_probit_regression_internal(
 
             const bool use_warm_xtwx = (iter == 0) && warm_start_fisher_info.has_value();
             if (!use_warm_xtwx) {
-                score_weighted_crossprod_colwise_assign(X_free, gen_res, w, score_free, XtWX);
+                probit_score_crossprod_ws(X_free, gen_res, w, score_free, XtWX, xrow);
             } else {
                 score_free.noalias() = X_free.transpose() * gen_res;
                 XtWX = subset_matrix(*warm_start_fisher_info, fixed_spec.free_idx, fixed_spec.free_idx);
@@ -235,9 +246,9 @@ ModelResult fast_probit_regression_internal(
             last_grad_norm = score_free.norm();
             if (last_grad_norm < tol) break;
 
-            Eigen::LDLT<Eigen::MatrixXd> ldlt(XtWX);
+            ldlt.compute(XtWX);
             if (ldlt.info() != Eigen::Success) break;
-            const Eigen::VectorXd delta = ldlt.solve(score_free);
+            delta = ldlt.solve(score_free);
             if (!delta.allFinite()) break;
 
             beta_free += delta;

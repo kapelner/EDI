@@ -265,7 +265,7 @@ kk_cond_clogit_discordant_pairs = function(y, strata) {
 # Here: the same expansion and kept columns, each expanded row carrying its subject's weight
 # (row_subject), each discordant pair's term weighted by the mean of its two rows' weights (equal under the KK
 # pair-level weights, so a pair's weight multiplies its conditional term and integer weights equal replicating
-# pairs), fitted by fast_logistic_regression_weighted_cpp() from the full fit's coefficients. Reservoir units are
+# pairs), fitted by fast_logistic_regression_weighted_cpp() (IRLS, to the optimum) from the full fit's coefficients. Reservoir units are
 # singleton strata and carry no information, as in the full fit. Before, this hook fitted a proportional-odds
 # MASS::polr surrogate on the unexpanded design (weighted_ordinal_bootstrap_surrogate_fit()). No fallback
 # (DECISION-v1.1.0-TODO-321): failure is non-estimable, reason "kk_cond_adj_cat_weighted_fit_failed".
@@ -290,12 +290,16 @@ kk_cond_adj_cat_weighted_bootstrap_estimate = function(self, private, subject_or
 	if (is.null(private$weighted_refit_anchor)) self$compute_estimate(estimate_only = TRUE)
 	anchor = private$weighted_refit_anchor
 	if (is.null(anchor)) return(fail())
-	setup = ordinal_cond_clogit_compute_setup(private)
-	if (setup$K < 2L) return(fail())
-	design = ordinal_cond_clogit_expanded_design(private, expand_adjacent_category_data_cpp, kk_cond_adj_cat_trials, setup)
+	design = anchor$design
+	if (is.null(design)) {
+		setup = ordinal_cond_clogit_compute_setup(private)
+		if (setup$K < 2L) return(fail())
+		design = ordinal_cond_clogit_expanded_design(private, expand_adjacent_category_data_cpp, kk_cond_adj_cat_trials, setup)
+	}
 	if (any(anchor$keep > ncol(design$X_full))) return(fail())
 	X_fit = design$X_full[, anchor$keep, drop = FALSE]
-	pairs = kk_cond_clogit_discordant_pairs(design$expanded$y, design$expanded$strata)
+	if (is.null(design$discordant)) design$discordant = kk_cond_clogit_discordant_pairs(design$expanded$y, design$expanded$strata)
+	pairs = design$discordant
 	row_w = row_weights[design$row_subject]
 	pair_w = (row_w[pairs$i1] + row_w[pairs$i2]) / 2
 	pos = is.finite(pair_w) & pair_w > 0
@@ -310,7 +314,7 @@ kk_cond_adj_cat_weighted_bootstrap_estimate = function(self, private, subject_or
 	start = if (length(anchor$b) == ncol(X_d) && all(is.finite(anchor$b))) anchor$b else NULL
 	mod = tryCatch(
 		fast_logistic_regression_weighted_cpp(X_d, y_d, weights = pair_w[pos],
-			warm_start_beta = start, optimization_alg = "lbfgs"),
+			warm_start_beta = start, optimization_alg = "irls"),
 		error = function(e) NULL
 	)
 	# The full fit's acceptance rule (|beta_T| <= 10, converged short of the iteration cap, finite

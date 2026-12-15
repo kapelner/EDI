@@ -696,6 +696,10 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     `cr_types_applicable` ∪ `"classical"` / `robust_se_current`; and for a sample of classes (OLS, a logit GLM, a
     tier-3 likelihood, a KK class), `compute_se()` with `edi_wald()` equals `compute_se()` with
     `edi_wald(se = <se_type_default>)`.
+  - **Unified-API Phase 5 flip 2 lands here** ([DECISION-v1.1.0-TODO-299ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)): the tier 3–4
+    switches (with v1.1.0-TODO-55, CR2 on cluster designs) and the resampling families' studentized `se = "auto"`
+    (with TODO-7) are each their own commit, so every golden change traces to one ruling (unified plan R6), followed
+    by a calibration subset run; path audits and benchmarks at the release run.
   - **Rollout:** a class switches to its ruled default in the same change that ships the type (TODO-2 to TODO-6,
     TODO-11, TODO-12); until then its `se_type_default` stays `robust_se_current`, so `"auto"` never names an
     unsupported type. The registry test also checks `se_type_default` ∈ the accepted set at all times.
@@ -882,6 +886,9 @@ against the existing total `get_*_score_cpp`, to 1e-8.
     passes and the next campaign confirms those cells. Rows for a procedure that still uses model-based inference
     remain in force until its own robust default qualifies.
   - NEWS: the default change per class and `edi_asymp(variance = "model")` for the old numbers.
+  - **Unified-API Phase 5 flip 3 lands here** ([DECISION-v1.1.0-TODO-299ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)): the
+    `variance = "auto"` switch is its own commit (unified plan R6), followed by a calibration subset run; path audits
+    and benchmarks at the release run.
 
 ## References
 

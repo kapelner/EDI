@@ -43,7 +43,19 @@
 #          [--target-minutes 25] [--pack-minutes 25] [--min-shard-minutes 8.33] [--min-measured-reps 20] [--verbose] [--wave-size 64] [--max-dead 3] [--timeout-minutes 75] [--dead-timeout-minutes 180] [--meta-out FILE] [--power-ns 50,200] \
 #          [--slow-null-reps 500] [--slow-reduced-n 1000] [--slow-power-ns 50] \
 #          [--confirm-reps 5000] [--slow-confirm-reps 1000] [--slow-unit-cap-secs 0] [--slow-unit-cap-reps 300] [--slow-unit-cap-scope slow_classes|all] \
-#          [--real-null-reps 500] --roster FILE [--plan-out FILE] [--plan-only]
+#          [--real-null-reps 500] --roster FILE [--plan-out FILE] [--plan-only] [--gate-bias] [--units FILE] [--no-confirm] \
+#          [--early-stop-largest-null]
+#
+# --gate-bias (v1.1.0-TODO-323): the campaign gates null bias (analyze_calibration_study.R --gate-bias), so each null unit's
+# n_tests (plan.csv, the m_total of the BH family) also counts its bias tests, one per formula: the roster's n_est where the
+# roster has it (build_calibration_study_roster.R, from v1.1.0-TODO-323 on), else n_size (an upper bound). plan.csv then
+# carries an n_bias column. Off by default, so the plan of a campaign started before the change keeps its m_total.
+#
+# --units FILE (v1.1.0-TODO-323, follow-up campaigns, plan_calibration_followup.R): plan exactly the units listed there
+# (columns response_type, design, n, effect, inf_class, reps, rep_from; optional cost_est = single-core seconds per replicate)
+# instead of the roster's full grid; the roster still supplies each unit's family, design rank, test counts and cost.
+# --ns / --effects / --designs / --power-ns and the slow-class rules do not apply to them. A unit's cost_est is used until
+# this campaign has measured the unit itself. --no-confirm: plan no confirmation units (a follow-up has no second stage).
 #
 # Real-data null wave (v1.1.0-TODO-271, README_real_null.md): when --effects has `real_null` (first in the default) and the
 # roster has real-data rows (design "real:<id>:<RedrawDesign>", n_fixed = the unit's n; build_calibration_study_roster.R),
@@ -120,6 +132,19 @@ meta_out <- arg_value("--meta-out", "")
 plan_out <- arg_value("--plan-out", "")
 plan_only <- "--plan-only" %in% args
 roster_path <- arg_value("--roster", "")
+gate_bias <- "--gate-bias" %in% args            # v1.1.0-TODO-323
+units_path <- arg_value("--units", "")         # v1.1.0-TODO-323 follow-up units
+no_confirm <- "--no-confirm" %in% args
+previous_plan_path <- file.path(campaign_dir, "plan.csv")
+campaign_env_path <- file.path(campaign_dir, "campaign.env")
+pilot_planned <- nzchar(campaign_dir) && file.exists(previous_plan_path) &&
+	any(grepl('(^|,)"?early_stopped"?(,|$)', readLines(previous_plan_path, n = 1L)))
+pilot_configured <- nzchar(campaign_dir) && file.exists(campaign_env_path) &&
+	any(readLines(campaign_env_path, warn = FALSE) == "EARLY_STOP_LARGEST_NULL=1")
+early_stop <- "--early-stop-largest-null" %in% args || pilot_planned || pilot_configured
+if (early_stop && (!nzchar(campaign_dir) || gate_bias || nzchar(units_path))) {
+	stop("--early-stop-largest-null requires a campaign directory and the size/coverage gate on a regular campaign")
+}
 # Units the owner left out of a campaign (owner 2026-11-24): calibration_skip_units.csv next to this script, one row per
 # (campaign, response_type, inf_class, n) with a reason. A listed unit is planned like an abandoned one (no shards, counted
 # in units_abandoned, its block treated as finished for confirmation), at every effect and in confirmation too. Rows for
@@ -178,9 +203,10 @@ local({
 	}
 	roster$secs_source <<- src
 })
-units <- cal_plan_units(roster, rts = rts, designs = designs, ns = ns, effects = effects,
+units <- if (nzchar(units_path)) cal_plan_units_from_file(units_path, roster, gate_bias = gate_bias) else
+	cal_plan_units(roster, rts = rts, designs = designs, ns = ns, effects = effects,
 	power_ns = power_ns, null_reps = null_reps, power_reps = power_reps, slow_null_reps = slow_null_reps,
-	slow_reduced_n = slow_reduced_n, slow_power_ns = slow_power_ns, real_null_reps = real_null_reps)
+	slow_reduced_n = slow_reduced_n, slow_power_ns = slow_power_ns, real_null_reps = real_null_reps, gate_bias = gate_bias)
 if (is.null(units)) stop("the class roster has no unit for the requested response types and designs")
 units$secs_source <- roster$secs_source[match(paste(units$response_type, units$design, units$inf_class), paste(roster$response_type, roster$design, roster$inf_class))]
 m_total <- cal_plan_m_total(units)
@@ -433,6 +459,13 @@ resolve_cost <- function(df) {
 rc <- resolve_cost(units)
 units$cost <- rc$cost
 units$cost_source <- rc$source
+# Follow-up units (--units) carry their own estimate (plan_calibration_followup.R: the parent campaign's measured cost at its
+# largest n, extrapolated); it stands until this campaign has measured the unit itself.
+if ("cost_est" %in% names(units)) {
+	use <- is.finite(units$cost_est) & units$cost_est > 0 & units$cost_source != "measured_design"
+	units$cost[use] <- units$cost_est[use]
+	units$cost_source[use] <- "followup_estimate"
+}
 if ("--verbose" %in% args) message("calibration planner: unit costs from ", paste(sprintf("%s %d", names(table(units$cost_source)), as.integer(table(units$cost_source))), collapse = ", "))
 
 # Slow-unit cap (v1.1.0-TODO-269, opt-in by --slow-unit-cap-secs > 0; owner decision DECISION-v1.1.0-TODO-269): a SCREENING
@@ -454,14 +487,30 @@ if (slow_unit_cap_secs > 0) {
 		sum(capped), slow_unit_cap_secs, slow_unit_cap_reps))
 }
 
+if (early_stop) {
+	tests <- cal_stats_prepare(cal_stats_read(file.path(campaign_dir, "stats", "tests.csv.gz")))
+	look <- cal_plan_early_stop(units, tests, done_by_unit)
+	if (pilot_planned) {
+		previous <- read_csv_fast(previous_plan_path, stringsAsFactors = FALSE)
+		previous <- previous[previous$early_stopped %in% TRUE, , drop = FALSE]
+		keys <- with(previous, cal_plan_key(response_type, design, n, effect, inf_class))
+		if (!all(keys %in% units$key[look$stopped])) stop("previous early stops no longer match the campaign plan or statistics")
+	}
+	units$first_look_pending <- look$pending
+	units$early_stopped <- look$stopped
+	units$reps[look$stopped] <- 500L
+}
+
 # plan.csv: every screening unit of the campaign, in run order, with its replicates and the upper bound
 # on its tests. The analysis reads it (the m of the multiple-testing family, which units are complete,
-# class status). It does not depend on the ledger; with the slow-unit cap on it depends on the campaign's measured costs,
-# so --plan-only then needs --campaign-dir like the wave planner.
+# class status). The early-stop pilot uses the ledger and first-look stats. A slow-unit cap uses the measured costs.
 if (nzchar(plan_out)) {
 	dir.create(dirname(plan_out), recursive = TRUE, showWarnings = FALSE)
 	cols <- c("rank", "response_type", "design", "family", "n", "effect", "inf_class", "reps", "n_tests")
+	if (gate_bias) cols <- c(cols, "n_bias")
+	if (nzchar(units_path)) cols <- c(cols, "rep_from")
 	if (any(!is.na(units$rep_cap))) cols <- c(cols, "rep_cap", "rep_cap_secs")
+	if (early_stop) cols <- c(cols, "early_stopped")
 	utils::write.csv(units[cols], plan_out, row.names = FALSE)
 }
 if (plan_only) {
@@ -630,7 +679,8 @@ plan_unit_set <- function(us, confirm) {
 	for (i in seq_len(nrow(us))) {
 		u <- us[i, ]
 		k <- ckey(u$key, confirm)
-		want <- seq.int(u$rep_from, length.out = u$reps)
+		reps <- if (isTRUE(u$first_look_pending)) 500L else u$reps
+		want <- seq.int(u$rep_from, length.out = reps)
 		done <- intersect(done_by_unit[[k]] %||% integer(), want)
 		cnt$done <- cnt$done + length(done)
 		m <- setdiff(want, done)
@@ -678,7 +728,7 @@ if (res$counts$held) message(sprintf("calibration planner: %d units of classes w
 # One unit per (response type, design, n, effect, class), with all its procedures.
 confirm_units <- NULL
 confirm_path <- file.path(campaign_dir, "summary", "confirm_cells.csv")
-if (nzchar(campaign_dir) && file.exists(confirm_path) && file.size(confirm_path) > 1L) {
+if (!no_confirm && nzchar(campaign_dir) && file.exists(confirm_path) && file.size(confirm_path) > 1L) {
 	cc <- read_csv_fast(confirm_path, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
 	if (nrow(cc)) {
 		cc$design_label <- cal_plan_design_label(cc$design, cc$prob_T)

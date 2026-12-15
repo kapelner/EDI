@@ -296,7 +296,9 @@ public:
                         for (int j = 0; j < m_K; ++j) {
                             expected_dscore += probs[j] * dscore_dgamma(j, r);
                         }
-                        (*grad)[n_alpha + m_p + r] += wi * (eta * (dscore_dgamma(yi, r) - expected_dscore));
+                        // (wi * eta) first: wi * eta == eta exactly when unweighted, so a contracted
+                        // fused multiply-add rounds exactly as the unweighted kernel did.
+                        (*grad)[n_alpha + m_p + r] += (wi * eta) * (dscore_dgamma(yi, r) - expected_dscore);
                     }
                 }
             }

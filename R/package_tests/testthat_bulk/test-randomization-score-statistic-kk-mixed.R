@@ -307,7 +307,7 @@ test_that("KK conditional logit GLMM OneLik: the KK conditional logit OneLik sco
 		scores_of(new_inf("InferenceIncidKKCondLogitOneLik", des)), tolerance = 1e-12)
 })
 
-test_that("KK hurdle Poisson OneLik: ZTP GLMM + Poisson reservoir scores, kernel score, zero matched counts score 0", {
+test_that("KK hurdle Poisson OneLik: ZTP GLMM + Poisson reservoir scores, the null likelihood's treatment score, zero matched counts score 0", {
 	skip_without_score_exports()
 	inf <- new_inf("InferenceCountKKHurdlePoissonOneLik", kk_des(8, "count", n = 60L, effect = 0.3))
 	p <- priv_of(inf)
@@ -325,12 +325,13 @@ test_that("KK hurdle Poisson OneLik: ZTP GLMM + Poisson reservoir scores, kernel
 		}, 7L) + sum(stats::dpois(y[res], exp(e[res]), log = TRUE))
 	idx <- c(pos[1:5], res[1:5])
 	expect_equal(r[idx], num_unit_derivs(ll, eta, idx), tolerance = 1e-6)
-	theta <- c(be[1L], 0, be[-1L])
-	Xf <- with_w(X0, w)
-	m_rows <- which(pid > 0L)
-	ker <- EDI:::get_hurdle_poisson_glmm_score_cpp(Xf[m_rows, , drop = FALSE], y[m_rows], grp[m_rows], c(theta, ls))[2L] +
-		EDI:::get_poisson_regression_score_cpp(Xf[res, , drop = FALSE], y[res], theta)[2L]
-	expect_equal(sum(w * r), ker, tolerance = 1e-8)
+	# The statistic is the treatment score of the null fit's likelihood. v1.1.0-TODO-324: the class's own kernel
+	# (fast_hurdle_poisson_glmm_cpp, get_hurdle_poisson_glmm_score_cpp) now integrates by adaptive quadrature, while the
+	# randomization null fit keeps the plain 7-node rule (DECISION-v1.1.0-TODO-324b), so the reference is the derivative
+	# of the plain-rule likelihood above along w (beta_T = 0, so eta(t) = eta + t w), not the kernel's score.
+	h <- 1e-5
+	ker <- (ll(eta + h * w) - ll(eta - h * w)) / (2 * h)
+	expect_equal(sum(w * r), ker, tolerance = 1e-6)
 })
 
 test_that("Weibull frailty classes: normal frailty and Clayton copula scores = numeric derivatives and the kernels' scores", {

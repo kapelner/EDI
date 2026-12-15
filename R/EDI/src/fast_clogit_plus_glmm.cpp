@@ -430,17 +430,33 @@ public:
 					sigma_sigma_gi += pk * g_sigma * g_sigma;
 				}
 				const double wg = m_grp_w_conc[gi];
-				E_GiGiT_sum.topLeftCorner(n_beta, n_beta).noalias() += wg * m_hess_beta_beta;
-				E_GiGiT_sum.block(0, p_full - 1, n_beta, 1).noalias() += wg * m_hess_beta_sigma;
-				E_GiGiT_sum.block(p_full - 1, 0, 1, n_beta).noalias() += wg * m_hess_beta_sigma.transpose();
-				E_GiGiT_sum(p_full - 1, p_full - 1) += wg * sigma_sigma_gi;
-				G_avg_outer_sum.topLeftCorner(n_beta, n_beta).noalias() +=
-					wg * (m_hess_beta_avg * m_hess_beta_avg.transpose());
-				G_avg_outer_sum.block(0, p_full - 1, n_beta, 1).noalias() +=
-					wg * (m_hess_beta_avg * sigma_avg_gi);
-				G_avg_outer_sum.block(p_full - 1, 0, 1, n_beta).noalias() +=
-					wg * (m_hess_beta_avg * sigma_avg_gi).transpose();
-				G_avg_outer_sum(p_full - 1, p_full - 1) += wg * (sigma_avg_gi * sigma_avg_gi);
+				if (wg == 1.0) {
+					// Unit weight: the unweighted expressions, so unweighted fits stay bit-identical (Eigen
+					// evaluates a scalar-scaled outer product through a different kernel).
+					E_GiGiT_sum.topLeftCorner(n_beta, n_beta).noalias() += m_hess_beta_beta;
+					E_GiGiT_sum.block(0, p_full - 1, n_beta, 1).noalias() += m_hess_beta_sigma;
+					E_GiGiT_sum.block(p_full - 1, 0, 1, n_beta).noalias() += m_hess_beta_sigma.transpose();
+					E_GiGiT_sum(p_full - 1, p_full - 1) += sigma_sigma_gi;
+					G_avg_outer_sum.topLeftCorner(n_beta, n_beta).noalias() +=
+						m_hess_beta_avg * m_hess_beta_avg.transpose();
+					G_avg_outer_sum.block(0, p_full - 1, n_beta, 1).noalias() +=
+						m_hess_beta_avg * sigma_avg_gi;
+					G_avg_outer_sum.block(p_full - 1, 0, 1, n_beta).noalias() +=
+						(m_hess_beta_avg * sigma_avg_gi).transpose();
+					G_avg_outer_sum(p_full - 1, p_full - 1) += sigma_avg_gi * sigma_avg_gi;
+				} else {
+					E_GiGiT_sum.topLeftCorner(n_beta, n_beta).noalias() += wg * m_hess_beta_beta;
+					E_GiGiT_sum.block(0, p_full - 1, n_beta, 1).noalias() += wg * m_hess_beta_sigma;
+					E_GiGiT_sum.block(p_full - 1, 0, 1, n_beta).noalias() += wg * m_hess_beta_sigma.transpose();
+					E_GiGiT_sum(p_full - 1, p_full - 1) += wg * sigma_sigma_gi;
+					G_avg_outer_sum.topLeftCorner(n_beta, n_beta).noalias() +=
+						wg * (m_hess_beta_avg * m_hess_beta_avg.transpose());
+					G_avg_outer_sum.block(0, p_full - 1, n_beta, 1).noalias() +=
+						wg * (m_hess_beta_avg * sigma_avg_gi);
+					G_avg_outer_sum.block(p_full - 1, 0, 1, n_beta).noalias() +=
+						wg * (m_hess_beta_avg * sigma_avg_gi).transpose();
+					G_avg_outer_sum(p_full - 1, p_full - 1) += wg * (sigma_avg_gi * sigma_avg_gi);
+				}
 			}
 
 			for (int r = 0; r < n_beta; r++) for (int c = 0; c < r; c++) E_Hik_sum(r, c) = E_Hik_sum(c, r);

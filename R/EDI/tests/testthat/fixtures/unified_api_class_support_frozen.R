@@ -3,7 +3,7 @@
 # table; refreshed 2026-12-07 by the removal step (method_defaults keyed by procedure key, EDI_PROCEDURE_KEYS; fields
 # asymp_native_test / asymp_log_rank_test / randomization_one_sided / randomization_type_dispatch renamed), contents
 # otherwise identical. After a deliberate declaration change, rewrite this file from a load_all(compile = FALSE)
-# session (the test says how). Refreshed 2026-12-11: "fisher" added to the information values of the two beta classes (DECISION-v1.1.0-TODO-306), and of InferenceCountHurdleNegBin, InferenceIncidLogBinomial and InferenceIncidBinomialIdentityRiskDiff (DECISION-v1.1.0-TODO-311a / -311b). Refreshed 2026-12-11: capability `asymptotic_inference` added wherever `wald` is, `wald` dropped from InferenceIncidNewcombeRiskDiff, field `wald_unavailable` removed (DECISION-v1.1.0-TODO-299am). Refreshed 2026-12-12: "fisher" added to the information values of InferenceContinOLS, InferenceContinLin, InferenceContinKKOLSOneLik, InferenceIncidKKCondLogitOneLik, InferenceIncidKKCondLogitGLMMIVWC, InferenceIncidKKCondLogitGLMMOneLik and InferenceOrdinalAdjCatLogitRegr (DECISION-v1.1.0-TODO-313a).
+# session (the test says how). Refreshed 2026-12-11: "fisher" added to the information values of the two beta classes (DECISION-v1.1.0-TODO-306), and of InferenceCountHurdleNegBin, InferenceIncidLogBinomial and InferenceIncidBinomialIdentityRiskDiff (DECISION-v1.1.0-TODO-311a / -311b). Refreshed 2026-12-11: capability `asymptotic_inference` added wherever `wald` is, `wald` dropped from InferenceIncidNewcombeRiskDiff, field `wald_unavailable` removed (DECISION-v1.1.0-TODO-299am). Refreshed 2026-12-12: "fisher" added to the information values of InferenceContinOLS, InferenceContinLin, InferenceContinKKOLSOneLik, InferenceIncidKKCondLogitOneLik, InferenceIncidKKCondLogitGLMMIVWC, InferenceIncidKKCondLogitGLMMOneLik and InferenceOrdinalAdjCatLogitRegr (DECISION-v1.1.0-TODO-313a). Refreshed 2026-12-15: capability `bayesian_bootstrap` added to InferenceOrdinalAdjCatLogitRegr, InferenceOrdinalStereotypeLogitRegr and InferenceOrdinalKKCondAdjCatLogitRegr (DECISION-v1.1.0-TODO-320 (a); confirmation pending, DECISION-v1.1.0-TODO-320c).
 unified_api_class_support_frozen = 
 list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native_test = FALSE, bayesian_bootstrap_ci_types = c("percentile", 
 "basic", "wald", "studentized", "bootstrap-t", "bca"), bayesian_bootstrap_pval_types = c("percentile", 
@@ -3546,7 +3546,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
         bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", 
         "bca", "prepivoted", "double-bootstrap", "calibrated", "smoothed"), bootstrap_pval_types = c("percentile", 
         "symmetric", "studentized", "bootstrap-t", "bca"), capabilities = c("asymptotic_inference", "bartlett_approximation", 
-        "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
+        "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
         "randomization_bootstrap", "randomization_test", "standard_model_cache", "wald"), default_estimand = "conditional", 
         default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), 
         estimands = "conditional", estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), families_by_estimand = list(
@@ -4202,8 +4202,8 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
         "symmetric", "wald", "studentized", "bootstrap-t", "bca"), bootstrap_ci_type_methods = character(0), 
         bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", 
         "bca", "prepivoted", "double-bootstrap", "calibrated", "smoothed"), bootstrap_pval_types = c("percentile", 
-        "symmetric", "studentized", "bootstrap-t", "bca"), capabilities = c("asymptotic_inference", "jackknife", 
-        "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
+        "symmetric", "studentized", "bootstrap-t", "bca"), capabilities = c("asymptotic_inference", "bayesian_bootstrap", 
+        "jackknife", "kk_passthrough", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", 
         "wald"), default_estimand = "conditional", default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "jackknife_bc"), families_by_estimand = list(conditional = list(se = c("wald", "bootstrap", "jackknife"
@@ -4724,7 +4724,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
         bootstrap_ci_types = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", 
         "bca", "prepivoted", "double-bootstrap", "calibrated", "smoothed"), bootstrap_pval_types = c("percentile", 
         "symmetric", "studentized", "bootstrap-t", "bca"), capabilities = c("asymptotic_inference", "bartlett_approximation", 
-        "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
+        "bayesian_bootstrap", "jackknife", "likelihood_tests", "nonparametric_bootstrap", "parametric_likelihood_bootstrap", 
         "randomization_bootstrap", "randomization_test", "standard_model_cache", "wald"), default_estimand = "conditional", 
         default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), 
         estimands = "conditional", estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), families_by_estimand = list(

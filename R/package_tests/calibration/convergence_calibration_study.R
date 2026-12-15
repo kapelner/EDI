@@ -7,6 +7,14 @@
 #   size error       size(n) - 0.05                 (tests: rej, n_p)
 #   coverage error   0.95 - coverage(n)             (tests: cov, n_ci), null and at each power effect
 #   bias             mean(beta_hat - truth)         (est: sum_d, sum_d2, n_est), null and non-null
+#   mse              mean((beta_hat - truth)^2)     (est: sum_d2, n_est), null and non-null (v1.1.0-TODO-323)
+#   se_ratio         mean(SE) / SD(beta_hat) - 1    (tests: n_se, sum_se, sum_se2; est: the SD), per procedure with a CI
+#                    (v1.1.0-TODO-323). SE is the CI-width-implied SE, (b - a) / (2 z_0.975): the reported SE for a
+#                    Wald interval, a width summary for the others. The tests columns exist only in stats whose shards
+#                    ran a commit with them (cal_stats_from_rows()); without them, or with a total that is NA because
+#                    part of a cell's shards lacked them, the metric is skipped for that cell, never an error.
+# MSE and SE-ratio verdicts are reported only; whether to gate them is an owner decision (PENDING_DECISIONS.md,
+# DECISION-v1.1.0-TODO-323a). Their expected orders are the registry's mse_order / se_ratio_order.
 #
 # Two estimates per cell and metric (the x-axis is log n_eff, n_eff from the
 # registry's rule, nominal at the design's allocation; see "n_eff" below):
@@ -19,7 +27,9 @@
 #      undefined. Reported, never the verdict.
 #   2. a_hat / a_ci_*: the noise-aware power-law fit (the verdict). Size: rej ~
 #      Binomial(n_p, 0.05 + d * (n_eff / n_ref)^-a); coverage likewise around 0.95;
-#      bias: normal with its SE, bias(n) = d * (n_eff / n_ref)^-b; maximum likelihood over
+#      bias, mse and se_ratio: normal with their SE, err(n) = d * (n_eff / n_ref)^-b (MSE SE: the normal-theory
+#      sqrt((2 s^4 + 4 s^2 bias^2) / n_est); SE-ratio SE: delta method, (1 + ratio) sqrt(var(SE) / (n_se mean(SE)^2) +
+#      1 / (2 (n_est - 1))), ignoring the correlation of SE and |error|); maximum likelihood over
 #      (d, a), a in [0, 5], profile-likelihood 95% CI for a, and a likelihood-ratio test
 #      of a free vs a fixed at the registry's expected order (lr_p).
 # A fit that errors for one cell is that cell's verdict `undetermined` (note "power-law fit error"), never a stopped run.
@@ -29,7 +39,7 @@
 # sizes ran), not_applicable (finite-sample procedure, expected order Inf / 0 / unknown
 # in the registry). Reported here; the gate (analyze_calibration_study.R, TODO-200) turns a `slower` verdict
 # with a significant large-n excess into a rate-check failure. `basis` is the registry's basis for the
-# expected order (size_order for size / coverage, bias_basis for bias), so an
+# expected order (size_order for size / coverage, bias_basis for bias, mse_basis / se_ratio_basis), so an
 # "assumed_default" expectation is visible.
 #
 # n_eff: the registry names a rule per triple. Stats do not carry n_events, n_nonzero,
@@ -40,8 +50,9 @@
 # scale differently with n (e.g. events with the censoring rate), so read such slopes
 # with that in mind.
 #
-# Bias is a property of the estimator, not of an inference procedure: bias rows have
-# inf_procedure "(estimator)" and are resolved against the registry as procedure "wald".
+# Bias and MSE are properties of the estimator, not of an inference procedure: their rows have
+# inf_procedure "(estimator)" and are resolved against the registry as procedure "wald". The SE-ratio is fitted for
+# every procedure with a CI, finite-sample ones included (exactness is about coverage, not the width).
 #
 # Provisional (v1.0.5 TODO-203): with a plan (plan.csv of the campaign, --plan; default <stats-dir>/../plan.csv, from
 # plan_calibration_study.R) a row is provisional until its class is complete for the row's effect group (every screening
@@ -105,10 +116,16 @@ conv_expectations <- function(design, prob_T, inf_class, inf_procedure, n_nomina
 	ex_i <- match(tk, tk[u])
 	ex_i[!registered] <- NA_integer_
 	g <- function(col) if (is.null(ex)) rep(NA, length(tk)) else ex[[col]][ex_i]
+	# The MSE / SE-ratio fields (v1.1.0-TODO-323) are optional: a registry without them gives NA, basis "unknown".
+	g2 <- function(col, default) if (is.null(ex) || !(col %in% names(ex))) rep(default, length(tk)) else ex[[col]][ex_i]
 	out <- data.frame(regime = as.character(g("regime")), size_order = as.numeric(g("size_order")), bias_order = as.numeric(g("bias_order")),
 		n_eff_rule = as.character(g("n_eff")), regularity = as.character(g("regularity")),
 		basis_size = as.character(g("basis")), basis_bias = as.character(g("bias_basis")),
 		reference_size = as.character(g("reference")), reference_bias = as.character(g("bias_reference")),
+		mse_order = as.numeric(g2("mse_order", NA_real_)), basis_mse = as.character(g2("mse_basis", "unknown")),
+		reference_mse = as.character(g2("mse_reference", NA_character_)),
+		se_ratio_order = as.numeric(g2("se_ratio_order", NA_real_)), basis_se_ratio = as.character(g2("se_ratio_basis", "unknown")),
+		reference_se_ratio = as.character(g2("se_ratio_reference", NA_character_)),
 		stringsAsFactors = FALSE)
 	out$n_eff_rule[is.na(out$n_eff_rule)] <- "n"
 	out$n_eff <- conv_n_eff(out$n_eff_rule, n_nominal, prob_T)
@@ -233,6 +250,20 @@ conv_cell_row <- function(pts, metric, kind, base, regime, expected, expected_ba
 		"expectation is an assumed default: a mismatch may mean the default is wrong, not the procedure" else "")
 }
 
+# Expected order, basis, reference and the regime the fit treats the cell under, for one point-table row by metric:
+# size / coverage the size order (Inf for a finite-sample procedure), bias / mse / se_ratio their own orders. The
+# SE-ratio is fitted under "asymptotic" whatever the procedure's regime: an exact test's interval width still has an
+# asymptotic error (v1.1.0-TODO-323).
+conv_metric_expectation <- function(p1) {
+	m <- p1$metric
+	if (m == "bias") return(list(expected = p1$bias_order, basis = p1$basis_bias, reference = p1$reference_bias, fit_regime = p1$regime))
+	if (m == "mse") return(list(expected = p1$mse_order, basis = p1$basis_mse, reference = p1$reference_mse, fit_regime = p1$regime))
+	if (m == "se_ratio") return(list(expected = p1$se_ratio_order, basis = p1$basis_se_ratio, reference = p1$reference_se_ratio,
+		fit_regime = if (is.na(p1$regime)) p1$regime else "asymptotic"))
+	list(expected = if (identical(p1$regime, "finite_sample")) Inf else p1$size_order, basis = p1$basis_size,
+		reference = p1$reference_size, fit_regime = p1$regime)
+}
+
 # ---- main -----------------------------------------------------------------------------
 
 conv_main <- function(args) {
@@ -258,10 +289,12 @@ conv_main <- function(args) {
 	# Class completeness from the plan (see the header), computed before the stage filter.
 	plan_path <- arg_value("--plan", file.path(dirname(normalizePath(stats_dir, mustWork = FALSE)), "plan.csv"))
 	class_prog <- NULL
+	early_stop <- FALSE
 	if (file.exists(plan_path)) {
 		plan <- read_csv_fast(plan_path, stringsAsFactors = FALSE)
 		plan$key <- cal_plan_key(plan$response_type, plan$design, plan$n, plan$effect, plan$inf_class)
 		plan$rep_from <- 1L
+		early_stop <- "early_stopped" %in% names(plan)
 		class_prog <- cal_class_progress(cal_unit_progress(plan, tests))
 	}
 	# The real-data null cells (v1.1.0-TODO-271) run at one n each, their dataset's: no convergence to fit.
@@ -291,10 +324,36 @@ conv_main <- function(args) {
 		keep <- is.finite(se) & se > 0
 		e <- e[keep, ]
 		pt <- rbind(pt, mk(e, "bias", bias[keep], se[keep], bias[keep], se[keep], 0, "normal"))
+		# MSE (v1.1.0-TODO-323), with its normal-theory SE.
+		bias <- bias[keep]; sd <- sd[keep]
+		mse <- e$sum_d2 / e$n_est
+		mse_se <- sqrt((2 * sd^4 + 4 * sd^2 * bias^2) / e$n_est)
+		ok <- is.finite(mse) & is.finite(mse_se) & mse_se > 0
+		pt <- rbind(pt, mk(e[ok, ], "mse", mse[ok], mse_se[ok], mse[ok], mse_se[ok], 0, "normal"))
+		# SE-ratio (v1.1.0-TODO-323): only where the tests table has the SE columns, with a complete total.
+		if (all(CAL_STATS_OPTIONAL_TESTS %in% names(tests))) {
+			ekey <- function(d) do.call(paste, c(d[c("response_type", "design", "prob_T", "inf_class", "formula", "n_nominal", "effect_label")], sep = "\r"))
+			tr <- tests[is.finite(tests$n_se) & is.finite(tests$sum_se) & is.finite(tests$sum_se2) & tests$n_se >= CONV_MIN_FINITE, ]
+			j <- match(ekey(tr), ekey(e))
+			tr <- tr[!is.na(j), ]; j <- j[!is.na(j)]
+			if (nrow(tr)) {
+				m_se <- tr$sum_se / tr$n_se
+				v_se <- pmax(tr$sum_se2 - tr$n_se * m_se^2, 0) / (tr$n_se - 1)
+				ratio <- m_se / sd[j]
+				r_se <- ratio * sqrt(v_se / (tr$n_se * m_se^2) + 1 / (2 * (e$n_est[j] - 1)))
+				ok <- is.finite(ratio) & is.finite(r_se) & r_se > 0
+				pt <- rbind(pt, mk(tr[ok, ], "se_ratio", ratio[ok] - 1, r_se[ok], ratio[ok] - 1, r_se[ok], 0, "normal"))
+			}
+		} else message("convergence_calibration_study.R: tests.csv.gz has no CI-width SE columns (shards older than v1.1.0-TODO-323): SE-ratio skipped")
 	}
 	if (is.null(pt) || !nrow(pt)) {
 		writeLines(c("## Convergence slopes", "", "No cell has enough results yet.", ""), file.path(out_dir, "convergence_summary.md"))
 		return(invisible(NULL))
+	}
+	if (early_stop) {
+		keys <- with(pt, cal_plan_key(response_type, cal_plan_design_label(design, prob_T), n_nominal, effect_label, inf_class))
+		pt$early_stopped <- plan$early_stopped[match(keys, plan$key)] %in% TRUE
+		pt$finite_results <- pt$m
 	}
 	# Standard error of the observed error for the log-log weights (continuity-corrected for counts).
 	pt$se <- pt$se0
@@ -314,29 +373,26 @@ conv_main <- function(args) {
 	for (gi in seq_along(groups)) {
 		ix <- groups[[gi]]
 		p1 <- pt[ix[1L], ]
-		is_bias <- p1$metric == "bias"
 		pts <- pt[ix, c("n_nominal", "n_eff", "err", "se0", "se", "y", "m")]
 		pts <- pts[!duplicated(pts$n_nominal), ]
+		xp <- conv_metric_expectation(p1)
 		if (is.na(p1$regime)) {
 			r <- conv_cell_row(pts, p1$metric, p1$kind, p1$base, "finite_sample", NA_real_, NA_character_)
 			r$verdict <- "not_applicable"; r$note <- "procedure not in the regime registry"
 		} else {
-			expected <- if (is_bias) p1$bias_order else p1$size_order
-			if (!is_bias && identical(p1$regime, "finite_sample")) expected <- Inf
-			r <- conv_cell_row(pts, p1$metric, p1$kind, p1$base, p1$regime, expected,
-				if (is_bias) p1$basis_bias else p1$basis_size)
+			r <- conv_cell_row(pts, p1$metric, p1$kind, p1$base, xp$fit_regime, xp$expected, xp$basis)
 		}
 		meta <- list(cell_id = gi, response_type = p1$response_type, design = p1$design, prob_T = p1$prob_T,
 			inf_class = p1$inf_class, formula = p1$formula, inf_procedure = p1$inf_procedure, effect_label = p1$effect_label,
 			metric = p1$metric, regime = if (is.na(p1$regime)) NA_character_ else p1$regime,
-			expected_order = if (is_bias) p1$bias_order else if (identical(p1$regime, "finite_sample")) Inf else p1$size_order,
-			basis = if (is_bias) p1$basis_bias else p1$basis_size,
+			expected_order = xp$expected, basis = xp$basis,
 			regularity = p1$regularity, n_eff_rule = p1$n_eff_rule, n_eff_flag = conv_n_eff_flag(p1$n_eff_rule),
-			reference = if (is_bias) p1$reference_bias else p1$reference_size)
+			reference = xp$reference)
 		rows[[gi]] <- c(meta, r)
 	}
 	flat <- lapply(rows, function(r) { r[vapply(r, is.null, logical(1L))] <- NA; as.data.frame(r, stringsAsFactors = FALSE) })
 	summ <- do.call(rbind, flat)
+	if (early_stop) summ$includes_early_stop <- vapply(groups, function(ix) any(pt$early_stopped[ix]), logical(1L))
 	summ$provisional <- !final
 	if (!final && !is.null(class_prog)) {
 		cs <- class_prog[match(paste(summ$response_type, summ$inf_class), paste(class_prog$response_type, class_prog$inf_class)), ]
@@ -345,8 +401,10 @@ conv_main <- function(args) {
 	}
 	pt$cell_id <- rep(seq_along(groups), lengths(groups))
 	utils::write.csv(summ, file.path(out_dir, "convergence_summary.csv"), row.names = FALSE)
-	utils::write.csv(pt[c("cell_id", "response_type", "design", "prob_T", "inf_class", "formula", "inf_procedure", "effect_label",
-		"metric", "n_nominal", "n_eff", "err", "se0")], file.path(out_dir, "convergence_points.csv"), row.names = FALSE)
+	point_cols <- c("cell_id", "response_type", "design", "prob_T", "inf_class", "formula", "inf_procedure", "effect_label",
+		"metric", "n_nominal", "n_eff", "err", "se0")
+	if (early_stop) point_cols <- c(point_cols, "finite_results", "early_stopped")
+	utils::write.csv(pt[point_cols], file.path(out_dir, "convergence_points.csv"), row.names = FALSE)
 	writeLines(conv_markdown(summ, !any(summ$provisional)), file.path(out_dir, "convergence_summary.md"))
 	invisible(summ)
 }
@@ -366,7 +424,20 @@ conv_markdown <- function(summ, final) {
 			"toward 0 wherever |error| is dominated by Monte Carlo noise: with 1,000 replicates the size SE is about 0.007, while an O(1/n)",
 			"excess at n = 1000 is about 0.001. Reported, not gated."), "")
 	if (nrow(multi) == 0L) md <- c(md, "No cell has run at two sample sizes yet, so every verdict is `undetermined` or `not_applicable`.", "")
-	sl <- summ[summ$verdict == "slower", ]
+	# Verdicts per metric (v1.1.0-TODO-323): size, coverage and bias feed the gate's rate check; MSE and SE-ratio are reported only.
+	mets <- intersect(c("size", "coverage", "bias", "mse", "se_ratio"), unique(summ$metric))
+	if (length(mets)) {
+		vl <- c("consistent", "slower", "faster", "undetermined", "not_applicable")
+		tab <- vapply(mets, function(m) as.integer(table(factor(summ$verdict[summ$metric == m], levels = vl))), integer(length(vl)))
+		tab <- matrix(tab, nrow = length(vl), dimnames = list(vl, mets))
+		md <- c(md, "Verdicts by metric (size, coverage and bias feed the gate's rate check; MSE and SE-ratio are reported, not gated):", "",
+			paste0("| metric | ", paste(sub("_", " ", vl), collapse = " | "), " |"), paste0("|", strrep("---|", length(vl) + 1L)),
+			sprintf("| %s | %s |", sub("se_ratio", "SE-ratio", sub("mse", "MSE", mets)), apply(tab, 2L, paste, collapse = " | ")), "")
+		if (!("se_ratio" %in% mets)) md <- c(md, paste("SE-ratio: not available for this campaign (its shards predate the CI-width SE columns;",
+			"the metric starts with the first campaign whose pinned commit writes them)."), "")
+	}
+	# The slower table lists the metrics the rate check reads; MSE / SE-ratio are counted in the table above (v1.1.0-TODO-323).
+	sl <- summ[summ$verdict == "slower" & summ$metric %in% c("size", "coverage", "bias"), ]
 	if (nrow(sl)) {
 		sl <- sl[order(sl$lr_p), ]
 		shown <- utils::head(sl, 25L)

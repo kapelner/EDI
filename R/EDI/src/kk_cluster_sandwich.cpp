@@ -99,9 +99,14 @@ inline void count_obs_terms(int family, double y, double eta, double& ll, double
 	}
 }
 
-// Random-intercept GLMM by (non-adaptive) Gauss-Hermite quadrature, par = [beta (p), log_sigma].
+// Random-intercept GLMM by Gauss-Hermite quadrature, par = [beta (p), log_sigma]: the plain rule
+// (nodes sqrt(2) sigma x_k) for the Poisson family, as fast_poisson_glmm.cpp; the adaptive rule centred
+// at each group's conditional mode for the zero-truncated Poisson family, as fast_hurdle_poisson_glmm.cpp
+// (v1.1.0-TODO-324), so the scores sum to zero at that kernel's MLE.
 // unit_idx: 0-based unit per row. Every random-intercept group must lie inside one unit.
-inline void add_glmm_clusters(ClusterScores& out,
+// One pass at `par`: scores, log-likelihoods and the Louis-identity Hessian blocks (the zero-truncated
+// family's blocks are replaced by add_glmm_clusters() below).
+inline void add_glmm_clusters_pass(ClusterScores& out,
 	const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
 	const std::vector<int>& re_group, const std::vector<int>& unit_idx,
 	const Eigen::Ref<const Eigen::VectorXd>& par, int n_gh, int family) {
@@ -110,7 +115,8 @@ inline void add_glmm_clusters(ClusterScores& out,
 	const int q = p + 1;
 	if (n == 0) return;
 	if ((int)par.size() != q) throw std::invalid_argument("par must have length ncol(X) + 1");
-	const glmm::GHRule gh = glmm::gauss_hermite_rule(n_gh);
+	const glmm::GHRule gh = family == ZERO_TRUNC_POISSON ? glmm::gauss_hermite_rule_accurate(n_gh)
+	                                                     : glmm::gauss_hermite_rule(n_gh);
 	const int K = (int)gh.nodes.size();
 	const double sigma = std::exp(par[p]);
 	const Eigen::VectorXd beta = par.head(p);
@@ -133,9 +139,29 @@ inline void add_glmm_clusters(ClusterScores& out,
 
 		res_ik.assign((size_t)sz * K, 0.0);
 		d2_ik.assign((size_t)sz * K, 0.0);
+		const bool adaptive = family == ZERO_TRUNC_POISSON;
+		double mu_g = 0.0, scale_g = sigma;
+		if (adaptive) {
+			const double inv_s2 = 1.0 / (sigma * sigma);
+			glmm::adaptive_gh_centre([&](double uu, double& h, double& d1, double& d2) {
+				h = -0.5 * uu * uu * inv_s2; d1 = -uu * inv_s2; d2 = -inv_s2;
+				for (int t = 0; t < sz; ++t) {
+					const int i = ord[start + t];
+					double l, r, d;
+					count_obs_terms(family, y[i], X.row(i).dot(beta) + uu, l, r, d);
+					h += l; d1 += r; d2 += d;
+				}
+			}, sigma, mu_g, scale_g);
+		}
 		for (int k = 0; k < K; ++k) {
-			const double bk = std::sqrt(2.0) * sigma * gh.nodes[k];
+			const double bk = adaptive ? mu_g + std::sqrt(2.0) * scale_g * gh.nodes[k]
+			                           : std::sqrt(2.0) * sigma * gh.nodes[k];
 			double acc = gh.log_norm_weights[k];
+			if (adaptive) {
+				// log(w_k exp(x_k^2) sqrt(2) s_g phi(b_k; 0, sigma^2)) - log(w_k / sqrt(pi))
+				acc += 0.5 * std::log(M_PI) + gh.nodes[k] * gh.nodes[k] + std::log(std::sqrt(2.0) * scale_g)
+				     - 0.5 * std::log(2.0 * M_PI) - par[p] - 0.5 * bk * bk / (sigma * sigma);
+			}
 			for (int t = 0; t < sz; ++t) {
 				const int i = ord[start + t];
 				double l, r, d;
@@ -150,10 +176,12 @@ inline void add_glmm_clusters(ClusterScores& out,
 		post = (log_terms.array() - ll_g).exp().matrix();
 
 		s_g.setZero(); EH.setZero(); EGG.setZero();
+		double S1 = 0.0, S2 = 0.0;  // adaptive: E[A_k], E[A_k sqrt(2) x_k], A_k = d l_k / d b_k
 		for (int k = 0; k < K; ++k) {
 			const double pk = post[k];
 			if (pk < 1e-300) continue;
 			const double nf = std::sqrt(2.0) * gh.nodes[k];
+			const double bk = adaptive ? mu_g + std::sqrt(2.0) * scale_g * gh.nodes[k] : 0.0;
 			Gk.setZero(); Hk.setZero();
 			double sum_res = 0.0, sum_d2 = 0.0;
 			for (int t = 0; t < sz; ++t) {
@@ -161,22 +189,90 @@ inline void add_glmm_clusters(ClusterScores& out,
 				const double r = res_ik[t + k * sz], d = d2_ik[t + k * sz];
 				Gk.head(p).noalias() += r * X.row(i).transpose();
 				Hk.topLeftCorner(p, p).noalias() += d * X.row(i).transpose() * X.row(i);
-				Hk.block(0, p, p, 1).noalias() += (d * nf * sigma) * X.row(i).transpose();
+				if (!adaptive) Hk.block(0, p, p, 1).noalias() += (d * nf * sigma) * X.row(i).transpose();
 				sum_res += r; sum_d2 += d;
 			}
-			Gk[p] = sum_res * nf * sigma;
-			Hk(p, p) = (sum_d2 * nf * nf * sigma + sum_res * nf) * sigma;
+			if (adaptive) {
+				// log_sigma enters the node term only through log phi(b_k; 0, sigma^2)
+				Gk[p] = bk * bk / (sigma * sigma) - 1.0;
+				Hk(p, p) = -2.0 * bk * bk / (sigma * sigma);
+				const double A_k = sum_res - bk / (sigma * sigma);
+				S1 += pk * A_k;
+				S2 += pk * A_k * nf;
+			} else {
+				Gk[p] = sum_res * nf * sigma;
+				Hk(p, p) = (sum_d2 * nf * nf * sigma + sum_res * nf) * sigma;
+			}
 			Hk.block(p, 0, 1, p) = Hk.block(0, p, p, 1).transpose();
 			s_g.noalias() += pk * Gk;
 			EH.noalias() += pk * Hk;
 			EGG.noalias() += pk * (Gk * Gk.transpose());
 		}
 		// Hessian of log sum_k w_k exp(l_k): E[H_k] + E[G_k G_k'] - E[G_k] E[G_k]'.
-		out.S.row(u) += s_g.transpose();
 		out.H[u] += EH + EGG - s_g * s_g.transpose();
+		if (adaptive) {
+			// The centre and scale depend on the parameters: the exact score of the adaptive quadrature adds
+			// S1 dmu/dtheta + (S2 + 1/s) ds/dtheta, as in fast_hurdle_poisson_glmm.cpp, so the unit scores sum
+			// to that kernel's score (zero at its MLE). The Louis Hessian blocks computed here hold the centres
+			// fixed; add_glmm_clusters() replaces them by central differences of these scores.
+			Eigen::VectorXd h_ut = Eigen::VectorXd::Zero(q), h_uut = Eigen::VectorXd::Zero(q), dmu(q), ds(q);
+			double sum_d2 = 0.0, sum_d3 = 0.0;
+			for (int t = 0; t < sz; ++t) {
+				const int i = ord[start + t];
+				double l, r, d;
+				const double eta = X.row(i).dot(beta) + mu_g;
+				count_obs_terms(family, y[i], eta, l, r, d);
+				const double d3 = glmm::ztpoisson_d3(std::exp(std::min(eta, 700.0)));
+				h_ut.head(p).noalias() += d * X.row(i).transpose();
+				h_uut.head(p).noalias() += d3 * X.row(i).transpose();
+				sum_d2 += d; sum_d3 += d3;
+			}
+			const double Hc = sum_d2 - 1.0 / (sigma * sigma);
+			if (std::isfinite(Hc) && Hc < 0.0) {
+				h_ut[p] = 2.0 * mu_g / (sigma * sigma);
+				h_uut[p] = 2.0 / (sigma * sigma);
+				glmm::adaptive_gh_centre_derivatives(h_ut, h_uut, sum_d3, Hc, scale_g, dmu, ds);
+				s_g.noalias() += S1 * dmu + (S2 + 1.0 / scale_g) * ds;
+			}
+		}
+		out.S.row(u) += s_g.transpose();
 		out.ll[u] += ll_g;
 		start = end;
 	}
+}
+
+// The plain-rule (Poisson) family: one pass. The adaptive (zero-truncated) family: scores and
+// log-likelihoods from the pass at `par`, and each unit's Hessian block by central differences of its exact
+// score, with the steps of HurdlePoissonGLMMObjective::hessian() (6e-6 max(1, |par_j|)), so the blocks sum to
+// that kernel's Hessian (v1.1.0-TODO-324). The Louis blocks hold the adaptive centres fixed and are not the
+// derivative of the score.
+inline void add_glmm_clusters(ClusterScores& out,
+	const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
+	const std::vector<int>& re_group, const std::vector<int>& unit_idx,
+	const Eigen::Ref<const Eigen::VectorXd>& par, int n_gh, int family) {
+	if (family != ZERO_TRUNC_POISSON || X.rows() == 0) {
+		add_glmm_clusters_pass(out, X, y, re_group, unit_idx, par, n_gh, family);
+		return;
+	}
+	const int G = (int)out.S.rows();
+	const int q = (int)par.size();
+	ClusterScores base = make_empty(G, q);
+	add_glmm_clusters_pass(base, X, y, re_group, unit_idx, par, n_gh, family);
+	std::vector<Eigen::MatrixXd> H_fd(G, Eigen::MatrixXd::Zero(q, q));
+	Eigen::VectorXd x = par;
+	for (int j = 0; j < q; ++j) {
+		const double h = 6e-6 * std::max(1.0, std::abs(par[j]));
+		ClusterScores plus = make_empty(G, q), minus = make_empty(G, q);
+		x[j] = par[j] + h;
+		add_glmm_clusters_pass(plus, X, y, re_group, unit_idx, x, n_gh, family);
+		x[j] = par[j] - h;
+		add_glmm_clusters_pass(minus, X, y, re_group, unit_idx, x, n_gh, family);
+		x[j] = par[j];
+		for (int g = 0; g < G; ++g) H_fd[g].col(j) = (plus.S.row(g) - minus.S.row(g)).transpose() / (2.0 * h);
+	}
+	out.S += base.S;
+	out.ll += base.ll;
+	for (int g = 0; g < G; ++g) out.H[g] += 0.5 * (H_fd[g] + H_fd[g].transpose());
 }
 
 // Fixed-effect GLM rows with linear predictor Z beta (first p = ncol(Z) parameters):

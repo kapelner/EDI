@@ -139,6 +139,9 @@ pw <- rd("power_summary.csv")
 pc <- rd("pvalue_curves.csv")
 cv <- rd("convergence_summary.csv")
 cvp <- rd("convergence_points.csv")
+# The figures show the size / coverage / bias errors; the MSE and SE-ratio rows (v1.1.0-TODO-323) are in the CSV only.
+if (!is.null(cv)) cv <- cv[cv$metric %in% c("size", "coverage", "bias"), , drop = FALSE]
+if (!is.null(cvp)) cvp <- cvp[cvp$metric %in% c("size", "coverage", "bias"), , drop = FALSE]
 rn <- rd("real_null_summary.csv")
 # ---- Real-data null (v1.1.0-TODO-271) -----------------------------------------------------
 # First in the fragment: a campaign's first waves are the real-data null, so these can be its only figures.

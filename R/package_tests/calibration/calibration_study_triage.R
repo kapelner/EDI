@@ -89,6 +89,18 @@ cal_triage_items <- function(summary_dir) {
 		r$status <- "reported (not gated)"
 		r
 	}
+	# Gated null bias (v1.1.0-TODO-323, analyze_calibration_study.R --gate-bias): failing cells with their tolerance, rule and
+	# confirmation status; the flag-only rows stay "reported (not gated)".
+	if (!is.null(b) && nrow(b) && "fail_bias" %in% names(b)) {
+		f <- b[b$fail_bias %in% TRUE, , drop = FALSE]
+		if (nrow(f)) {
+			f$inf_procedure <- "(estimator)"
+			out$gbias <- mk(f, "bias", rep("null", nrow(f)), abs(f$null_bias_std), f$bias_tol, f$n_est, rep("asymptotic", nrow(f)),
+				f$rule_bias, acc(f))
+			out$gbias$inf_procedure <- "estimate"
+		}
+		b <- b[!(b$fail_bias %in% TRUE), , drop = FALSE]
+	}
 	if (!is.null(b) && nrow(b)) out$bias <- bias_items(b, "null_bias_std", function(f) rep("null", nrow(f)))
 	if (!is.null(nb) && nrow(nb)) out$nbias <- bias_items(nb, "bias_std", function(f) f$effect_label)
 	out <- Filter(Negate(is.null), out)

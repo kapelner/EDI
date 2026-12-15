@@ -66,6 +66,7 @@ edi_randomization(
   on_search_failure = "fallback",
   se = "auto",
   enumeration = "auto",
+  max_N_W_exact_enumeration = 10000L,
   ...
 )
 
@@ -232,7 +233,7 @@ Left out of the printed spec (\code{procedure_used()}) at its default.}
 the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.}
 
 \item{B}{Number of resampling draws. \code{"auto"}: for \code{edi_bootstrap()} and \code{edi_subsampling()},
-999 for a p-value or standard error and, for an interval, enough draws for 25 in each tail
+999 for a p-value, 501 for a standard error and, for an interval, enough draws for 25 in each tail
 (\eqn{B = 25 / (\alpha/2) - 1}{B = 25 / (alpha / 2) - 1}, so 999 at \code{alpha = 0.05}), 50 per tail for the
 BCa, studentized, bootstrap-t and symmetric percentile-t types (1999); for \code{edi_rand_bootstrap()} 999 for
 a p-value and 1999 for an interval; for \code{edi_param_bootstrap()} 199 (each replicate refits twice). The
@@ -289,7 +290,7 @@ request returns an unavailable result with a classed warning. Request
 \item{b}{Subsample size (\code{"auto"}: today's rule).}
 
 \item{r}{Number of randomization draws. \code{"auto"}: 999 for a p-value, 1999 for an interval, or under an
-exact test (\code{enumeration}) every assignment of the design but the realized one.}
+exact test (\code{enumeration}) every assignment of the design but the realized one (\eqn{N_W - 1}).}
 
 \item{permutations}{Optional pre-drawn assignment matrix.}
 
@@ -302,14 +303,19 @@ that procedure; \code{"na"} an \code{NA} interval; \code{"error"} an error of cl
 \code{edi_rand_ci_search_failed}.}
 
 \item{enumeration}{\code{"exact"}: use every assignment the design can make (its randomization distribution
-exactly; the p-value is \eqn{b / N} over all \eqn{N} assignments); \code{"monte_carlo"}: \code{r} random
-draws. \code{"auto"} (the default) is \code{"exact"} when the call gives no \code{r} and no
-\code{permutations}, the design's assignments are equally likely and can be listed (complete randomization,
-a fair Bernoulli design, blocks or clusters with a fixed number treated, matched pairs; not sequential, KK,
-rerandomized or optimized designs), and there are at most as many as the Monte Carlo \code{r} it replaces, or
-at most 10,000 when the statistic is cheap per assignment (the score statistic, or a closed-form class
-statistic); an interval also needs enough assignments to reject at \code{alpha}. Else \code{"monte_carlo"}.
-\code{"exact"} on a design that cannot be listed, or with more than 100,000 assignments, is refused.}
+exactly; with \eqn{N_W} the number of assignments the design can make, the p-value is \eqn{b / N_W});
+\code{"monte_carlo"}: \code{r} random draws. \code{"auto"} (the default) is \code{"exact"} when the call
+gives no \code{r} and no \code{permutations}, the design's assignments are equally likely and can be listed
+(complete randomization, a fair Bernoulli design, blocks or clusters with a fixed number treated, matched
+pairs; not sequential, KK, rerandomized or optimized designs), and \eqn{N_W} is at most
+\code{max_N_W_exact_enumeration} when the statistic is cheap per assignment (the score statistic, or a
+closed-form class statistic), or at most the smaller of \code{max_N_W_exact_enumeration} and the Monte Carlo
+\code{r} it replaces otherwise; an interval also needs enough assignments to reject at \code{alpha}. Else
+\code{"monte_carlo"}. \code{"exact"} on a design that cannot be listed, or with \eqn{N_W} above 100,000 (or
+above \code{max_N_W_exact_enumeration}, if that is larger), is refused.}
+
+\item{max_N_W_exact_enumeration}{The largest \eqn{N_W} that \code{enumeration = "auto"} enumerates exactly
+(default 10,000). The enumeration is held in memory as an \eqn{n \times N_W}{n x N_W} matrix.}
 
 \item{...}{Not used: a removed argument given here (\code{shift}, 1.0.x \code{transform_responses}) is an
 error of class \code{edi_defunct_argument} naming its replacement; any other is an \code{edi_invalid_argument}.}

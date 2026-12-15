@@ -308,20 +308,97 @@
 
 ## Changes that alter results
 
+* The hurdle-Poisson random-intercept fits (`InferenceCountKKHurdlePoissonIVWC`,
+  `InferenceCountKKHurdlePoissonOneLik`, `fast_hurdle_poisson_glmm_cpp()`,
+  `fast_kk_combined_hurdle_poisson_cpp()` and the `get_hurdle_poisson_glmm_*`
+  evaluators) now integrate the pair effect by adaptive Gauss-Hermite
+  quadrature with 40 nodes, centred at each pair's most likely effect. The old
+  default, 7 fixed nodes, was not accurate: with a large pair-to-pair variance
+  or large counts it moved the treatment estimate by up to about 20 standard
+  errors in simulations, and even 200 fixed nodes missed by about 2. At the
+  new default the quadrature error moves the estimate by less than 0.001
+  standard errors (against a 100-node fit). Estimates, SEs and
+  pair variances of these classes change, most where the pair variance is
+  large; on a reference dataset the weighted estimate moved from -0.295 to
+  -0.155, next to glmmTMB's -0.157. Each fit takes about 4-6 times as long. The
+  pair-clustered (CR3) SE of `InferenceCountKKHurdlePoissonOneLik` uses the same
+  rule (v1.1.0-TODO-324).
+
+* `InferenceContinKKGLMM` (and the Gaussian linear mixed-model kernel behind
+  it): the analytic Hessian put the cross term between the coefficients and
+  the residual variance in the column for the pair variance, and left the
+  residual-variance column at zero. Away from a zero pair variance the effect
+  was negligible; when the fitted pair variance is at or near zero (common in
+  small samples) the Hessian could become indefinite and the Wald standard
+  error far too small, so Wald tests rejected too often (e.g. size 0.13
+  instead of about 0.10 at n = 50 on a matched design). The Hessian now
+  matches a numerical one, and Wald standard errors, intervals and p-values
+  change, most where the pair variance is near zero. Point estimates can also
+  move slightly (by up to about 0.003 in the cases checked), because the
+  Newton steps of the fit use this Hessian (v1.0.6-TODO-242).
+
+* The zero-inflated negative binomial kernel (`fast_zinb_cpp()`, used by
+  `InferenceCountZeroInflatedNegBin`) now tries several starting points when
+  its first fit ends at a boundary or near one: no zero inflation, the
+  Poisson limit, or a fitted zero probability below 0.0067 or above 0.9933 for
+  some subject. It keeps the fit with the highest likelihood. The ZINB
+  likelihood often has more than one local maximum in small samples, and the
+  single fit used to stop at a worse one. In a stress test of 1,016 small-sample
+  fits, the number ending more than `1e-4` below the best `pscl` / `glmmTMB`
+  likelihood fell from 43 to 1, and the worst shortfall from 1.02 to 0.002.
+  The 55 changed fits move their estimates, sometimes a lot (one treatment
+  coefficient went from 0.69 to 0.92). Some fits now reach a higher
+  likelihood than `pscl` and `glmmTMB` do. In those fits the fitted zero
+  probability goes to 0 in one treatment arm, or on one side of a covariate,
+  so the zero-inflation coefficients are very large and the treatment estimate
+  differs from the packages'. Fits that end in the interior, away
+  from every boundary, are unchanged. The fits that get the extra starts take
+  longer (v1.1.0-TODO-326).
+
+* The native fitters' variance of a coefficient (an entry of the inverse
+  information matrix, used by the logistic, probit, Poisson, quasi-Poisson,
+  log-binomial, robust, hurdle negative-binomial, conditional Poisson,
+  continuation-ratio, stereotype, ordinal probit / cloglog / cauchit and KK21
+  weight kernels) no longer pseudo-inverts an indefinite information matrix.
+  Positive-definite information gives bit-identical results. Indefinite
+  information, typically from nearly collinear covariates or separated data,
+  now gets the true inverse, as `solve()` computes it: often a negative or very
+  large variance, which the standard-error code reports as `NA`, and a missing
+  variance when the matrix has no inverse. Before, such a matrix could give a
+  variance of `0` (a standard error of zero) or another arbitrary finite
+  value. Information with an exactly duplicated or all-zero column keeps its
+  previous value. The information matrix is also symmetrized,
+  `(M + t(M)) / 2`, before it is inverted, here and in
+  `compute_variance_from_information_matrix()`; exactly symmetric matrices
+  are unaffected (DECISION-v1.1.0-TODO-321n, DECISION-v1.1.0-TODO-321m).
+
+* The beta-regression kernels (`fast_beta_regression_cpp()`,
+  `fast_beta_regression_weighted_cpp()`, `fast_beta_regression_with_var_cpp()`)
+  now finish every fit with Newton steps. They report `converged = TRUE` only
+  when the remaining gradient, measured in standard errors, is at most `1e-6`.
+  They used to report convergence while still up to about `3e-3` from the
+  maximum-likelihood estimate. Beta-regression estimates, and the ZOIB
+  interior part, move by up to that much and now agree with `betareg` to about
+  `1e-10`. A weighted `InferencePropBetaRegr` refit (bootstrap draws) whose fit
+  fails or does not converge is now `NA` with the reason
+  `"beta_weighted_fit_failed"`; it is no longer replaced by a weighted
+  least-squares fit of `logit(y)` (v1.1.0-TODO-321).
+
 * `InferenceIncidLogBinomial` fits at the probability-one boundary now check
   that the likelihood score along the binding face is at most `1e-6` before
   declaring convergence. Boundary estimates and intervals can move slightly
   (v1.0.7-TODO-4).
 
 * **More resampling draws by default, and exact randomization tests on small
-  designs** (DECISION-v1.1.0-TODO-299g, v1.1.0-TODO-299 Phase 5). With
+  designs** (DECISION-v1.1.0-TODO-299g, DECISION-v1.1.0-TODO-299aq,
+  v1.1.0-TODO-299 Phase 5). With
   `B = "auto"` / `r = "auto"`:
   - `edi_bootstrap()` (ordinary, Bayesian, m-out-of-n) and `edi_subsampling()`:
-    999 draws for a p-value or a standard error; for an interval, enough for 25
+    999 draws for a p-value; for an interval, enough for 25
     draws in each tail, `B = 25 / (alpha / 2) - 1` (999 at `alpha = 0.05`), and
     50 per tail for the BCa, studentized, bootstrap-t and symmetric
     percentile-t types (1999). So an interval's `B` now follows its `alpha`
-    (4999 at `alpha = 0.01`).
+    (4999 at `alpha = 0.01`). A standard error keeps the 1.0.x 501.
   - `edi_randomization()`: 999 draws for a p-value, 1999 for an interval.
     `edi_rand_bootstrap()`: the same.
   - `edi_param_bootstrap()` keeps 199 and the Monte Carlo Bartlett correction
@@ -330,12 +407,14 @@
     error. Calls take about 2 to 4 times as long. Pass `B = 501` / `r = 501` to
     get the 1.0.x draws back.
   - New argument `edi_randomization(enumeration = "auto")`. The test uses
-    every assignment the design can make (`"exact"`, so the p-value is `b / N`
-    over all `N` assignments, with no Monte Carlo error) when four things hold:
-    the call gives no `r` and no `permutations`; the design's assignments are
-    equally likely and can be listed; there are at most as many as the Monte
-    Carlo `r` it replaces, or at most 10,000 when the statistic is cheap per
-    assignment; and, for an interval, there are enough to reject at `alpha`.
+    every assignment the design can make (`"exact"`: with `N_W` the number of
+    assignments the design can make, the p-value is `b / N_W`, with no Monte
+    Carlo error) when four things hold: the call gives no `r` and no
+    `permutations`; the design's assignments are equally likely and can be
+    listed; `N_W` is at most the new argument `max_N_W_exact_enumeration`
+    (default 10,000) when the statistic is cheap per assignment, or at most the
+    smaller of that and the Monte Carlo `r` it replaces otherwise; and, for an
+    interval, there are enough to reject at `alpha`.
     Designs that can be listed: `DesignFixediBCRD`, `DesignFixedBernoulli`
     with `prob_T = 0.5`, `DesignFixedBlocking` and `DesignFixedCluster` with
     a fixed number treated per block or overall, and `DesignFixedBinaryMatch`.
@@ -344,9 +423,10 @@
     Terpstra, log-rank and Gehan-Wilcoxon classes. Otherwise it is
     `"monte_carlo"`. In practice this means up to about 15 subjects under
     complete randomization or 13 matched pairs. `procedure_used()` shows which
-    ran, and `r` there is then `N - 1`, the assignments other than the realized
-    one. `enumeration = "exact"` forces enumeration on a listable design with
-    at most 100,000 assignments and is refused elsewhere (reason
+    ran, and `r` there is then `N_W - 1`, the assignments other than the
+    realized one. `enumeration = "exact"` forces enumeration on a listable
+    design with `N_W` at most 100,000 (or `max_N_W_exact_enumeration`, if
+    larger) and is refused elsewhere (reason
     `randomization_enumeration_not_available`). `enumeration = "monte_carlo"`
     keeps random draws.
 
@@ -1456,6 +1536,22 @@
   unchanged: the estimate is still `NA` (whether to report the treatment
   estimate when only a covariate diverges is v1.0.7-TODO-240). Found on 9 real
   survival outcomes by the real-data crash corpus (v1.0.7-TODO-235).
+
+## Performance
+
+* Fixed-link ordinal regression fits are faster. Logit fits take about 20%
+  less time: the likelihood and Hessian compute each cutpoint's `exp` once
+  instead of two or three times. Probit, cloglog and cauchit fits take about
+  8-10% less time, because each observation's response level is looked up
+  once per fit instead of on every evaluation (v1.0.7-TODO-266,
+  v1.0.7-TODO-269).
+* Probit regression and robust regression (`"M"`) fits reuse their
+  per-iteration buffers instead of allocating them anew. Probit fits are up to
+  about 10% faster with native compiler flags; small `"M"` fits are about
+  7-10% faster; `"MM"` fits are unchanged (v1.0.7-TODO-262,
+  v1.0.7-TODO-268).
+* None of these changes alter any result: estimates, standard errors and
+  p-values are identical to the last bit.
 
 ## Documentation
 

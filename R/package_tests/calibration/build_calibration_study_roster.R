@@ -23,7 +23,8 @@
 # of CAL_STUDY_UNSUPPORTED_TASKS in calibration_study_common.R). Columns: response_type,
 # design, matched (the package's is_a_kk_matching_capable(): the matched-pair class set), design_rank (sort order of the design, cal_study_design_rank(); the planner has no design list of its own),
 # inf_class, n_size (rows with a p-value: formula x procedure), n_cov (rows with a CI: the same without
-# the p-value-only `rand` and `rand_score`), secs_n50. The designs are cal_study_designs(): discovered from the installed EDI, after a
+# the p-value-only `rand` and `rand_score`), n_est (formulas: the estimand cells, the bias tests of a campaign that gates bias,
+# v1.1.0-TODO-323), secs_n50. The designs are cal_study_designs(): discovered from the installed EDI, after a
 # one-replicate smoke check that each can be built and assigned on the study's data (else the job fails naming it). A cell's tests are n_size size tests plus n_cov coverage tests under the null
 # and n_cov coverage tests at a power effect (an upper bound: a class with no true estimand value has none there).
 # The class set is read at --n (default the smallest study n, 50); tests/test-calibration-class-major-order.R checks
@@ -69,12 +70,15 @@ cal_roster_enumerate <- function(response_type, design_label, n_nominal = 50L, m
 	tasks <- cal_study_task_list(des, classes, methods)   # v1.0.7-TODO-219: minus the tasks the class never estimates
 	cls <- vapply(tasks, function(t) t$cls_name, character(1L))
 	has_ci <- vapply(tasks, function(t) !(t$method %in% pval_only), logical(1L))
+	# v1.1.0-TODO-323: n_est, the class's estimand cells (one per formula: its bias tests when the campaign gates bias).
+	fml <- vapply(tasks, function(t) if (is.null(t$model_formula)) "" else deparse1(t$model_formula), character(1L))
 	# Every class of the design gets a row, even one whose tasks all dropped out (n_size 0): the planner then has no test for it.
 	# matched: the package's own predicate for the matched-pair class set (what its class discovery uses), so the
 	# planner keeps no list of matched designs.
 	data.frame(response_type = response_type, design = design_label, matched = isTRUE(des$is_a_kk_matching_capable()), inf_class = classes,
 		n_size = as.integer(vapply(classes, function(k) sum(cls == k), numeric(1L))),
-		n_cov = as.integer(vapply(classes, function(k) sum(cls == k & has_ci), numeric(1L))), stringsAsFactors = FALSE)
+		n_cov = as.integer(vapply(classes, function(k) sum(cls == k & has_ci), numeric(1L))),
+		n_est = as.integer(vapply(classes, function(k) length(unique(fml[cls == k])), numeric(1L))), stringsAsFactors = FALSE)
 }
 
 cal_roster_build <- function(response_types, designs, n_nominal = 50L, costs = NULL, default_secs = CAL_ROSTER_DEFAULT_SECS_N50) {

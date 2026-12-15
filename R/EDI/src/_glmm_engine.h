@@ -44,6 +44,40 @@ inline GHRule gauss_hermite_rule(int n) {
     return rule;
 }
 
+// The same rule with every weight accurate to rounding in relative terms (v1.1.0-TODO-324). The
+// eigenvector weights above are accurate only in absolute terms: an outer node's true weight can be
+// 1e-80 while the eigenvector gives ~1e-17. The plain rule barely notices (the integrand is small out
+// there too), but the adaptive rule multiplies each weight by exp(x_k^2), so it needs this one. The
+// Golub-Welsch nodes are refined by two Newton steps on the orthonormal Hermite polynomial p_n, and
+// w_k = 1 / (n p_{n-1}(x_k)^2) (Christoffel-Darboux), all from the three-term recurrence
+// p_{j+1} = x sqrt(2 / (j + 1)) p_j - sqrt(j / (j + 1)) p_{j-1}, p_0 = pi^(-1/4). No overflow for n <= 300.
+inline GHRule gauss_hermite_rule_accurate(int n) {
+    GHRule rule = gauss_hermite_rule(n);
+    if (n < 2) return rule;
+    auto eval = [n](double x, double& pn, double& pn1) {
+        double pm1 = 0.0, p = std::pow(M_PI, -0.25);
+        for (int j = 0; j < n; ++j) {
+            const double next = x * std::sqrt(2.0 / (j + 1.0)) * p - std::sqrt(j / (j + 1.0)) * pm1;
+            pm1 = p;
+            p = next;
+        }
+        pn = p;     // p_n(x)
+        pn1 = pm1;  // p_{n-1}(x)
+    };
+    for (int k = 0; k < n; ++k) {
+        double x = rule.nodes[k], pn, pn1;
+        for (int it = 0; it < 2; ++it) {
+            eval(x, pn, pn1);
+            const double d = std::sqrt(2.0 * n) * pn1;
+            if (d != 0.0 && std::isfinite(pn / d)) x -= pn / d;
+        }
+        eval(x, pn, pn1);
+        rule.nodes[k] = x;
+        rule.log_norm_weights[k] = -std::log((double)n) - 2.0 * std::log(std::abs(pn1)) - 0.5 * std::log(M_PI);
+    }
+    return rule;
+}
+
 // Soft quadratic barrier on |log_sigma| beyond `center` (value, gradient,
 // Hessian). Shared by the Poisson and hurdle-Poisson GLMM kernels, which used
 // to carry byte-identical per-file copies (v1.0.7-TODO-54).
@@ -81,6 +115,60 @@ inline double log_sum_exp_and_weights(const Eigen::VectorXd& x, Eigen::VectorXd&
     const double S = weights.sum();
     weights /= S;
     return m + std::log(S);
+}
+
+// Adaptive Gauss-Hermite centring (v1.1.0-TODO-324): the mode of a cluster's strictly concave log
+// posterior h(u) = sum_i log f(y_i | eta_i + u) + log phi(u; 0, sigma^2), by Newton's method from u = 0
+// with step halving. `log_post(u, h, d1, d2)` fills h(u) and its first two derivatives. On return `mu`
+// is the mode and `scale` = (-h''(mu))^(-1/2), the quadrature scale (`fallback_scale`, normally sigma,
+// when h'' is not negative and finite). Starting from 0 every time keeps the result independent of
+// the evaluation history.
+template <typename LogPost>
+inline void adaptive_gh_centre(LogPost&& log_post, double fallback_scale, double& mu, double& scale) {
+    double u = 0.0, h, d1, d2;
+    log_post(u, h, d1, d2);
+    for (int it = 0; it < 100; ++it) {
+        if (!(std::abs(d1) > 1e-12 * std::max(1.0, std::abs(d2)))) break;
+        const double step = -d1 / d2;
+        double un = u, hn = h, d1n = d1, d2n = d2;
+        bool moved = false;
+        double t = 1.0;
+        for (int ls = 0; ls < 60; ++ls, t *= 0.5) {
+            un = u + t * step;
+            log_post(un, hn, d1n, d2n);
+            if (std::isfinite(hn) && hn >= h - 1e-13 * std::max(1.0, std::abs(h))) { moved = true; break; }
+        }
+        if (!moved || un == u) break;
+        u = un; h = hn; d1 = d1n; d2 = d2n;
+    }
+    mu = std::isfinite(u) ? u : 0.0;
+    scale = (std::isfinite(d2) && d2 < 0.0) ? 1.0 / std::sqrt(-d2) : fallback_scale;
+}
+
+// Third derivative in eta of the zero-truncated Poisson log density y eta - lam - log(1 - exp(-lam)),
+// lam = exp(eta) (v1.1.0-TODO-324: the adaptive rule's scale depends on it). With q = 1 - exp(-lam) and
+// N = lam q - lam^2 exp(-lam): d3 = -lam (N' q - 2 N exp(-lam)) / q^3, N' = q - lam exp(-lam) + lam^2 exp(-lam);
+// a series for small lam (where N cancels) and the Poisson limit -lam for large lam.
+inline double ztpoisson_d3(double lam) {
+    if (lam > 30.0) return -lam;
+    if (lam < 1e-3) return -lam * (0.5 + lam / 3.0 - lam * lam * lam / 45.0);
+    const double e = std::exp(-lam);
+    const double q = -std::expm1(-lam);
+    const double N = lam * q - lam * lam * e;
+    const double Np = q - lam * e + lam * lam * e;
+    return -lam * (Np * q - 2.0 * N * e) / (q * q * q);
+}
+
+// Derivatives of the adaptive rule's centre and scale with respect to the parameters (v1.1.0-TODO-324).
+// At the mode, h_u(mu) = 0 with h_uu = H < 0 and s = (-H)^(-1/2); for a parameter t,
+//   dmu/dt = -h_ut / H,   ds/dt = s^3 / 2 * (h_uut + h_uuu dmu/dt).
+// Inputs are the parameter-gradients h_ut and h_uut (length q), h_uuu, H and s; outputs dmu and ds.
+inline void adaptive_gh_centre_derivatives(const Eigen::Ref<const Eigen::VectorXd>& h_ut,
+                                           const Eigen::Ref<const Eigen::VectorXd>& h_uut,
+                                           double h_uuu, double H, double s,
+                                           Eigen::Ref<Eigen::VectorXd> dmu, Eigen::Ref<Eigen::VectorXd> ds) {
+    dmu = -h_ut / H;
+    ds = (0.5 * s * s * s) * (h_uut + h_uuu * dmu);
 }
 
 // DECISION-v1.1.0-TODO-321c: case weights in every native random-effect kernel multiply each

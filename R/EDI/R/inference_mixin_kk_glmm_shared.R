@@ -296,9 +296,12 @@ kk_prop_glmm_rand_score_residuals = function(private, detail = FALSE) {
 
 # InferenceCountKKHurdlePoissonOneLik: the class's count likelihood with beta_T = 0 (its estimand is the count part's
 # conditional log rate ratio; the hurdle part never enters, as in the class's fit): the zero-truncated Poisson
-# random-intercept GLMM on the matched rows with a positive count (7-node rule, as fast_hurdle_poisson_glmm_cpp), entered
-# only when there are more of them than coefficients (the class's rule; w-free), plus a Poisson row per reservoir unit.
-# Matched units with y = 0 score 0. The null design is reduced on the rows that enter.
+# random-intercept GLMM on the matched rows with a positive count, entered only when there are more of them than
+# coefficients (the class's rule; w-free), plus a Poisson row per reservoir unit. Matched units with y = 0 score 0. The
+# null design is reduced on the rows that enter. The null fit integrates with the plain 7-node Gauss-Hermite rule of
+# rand_score_kk_mixed.cpp, which is no longer the class's own rule (fast_hurdle_poisson_glmm_cpp() moved to adaptive
+# quadrature, v1.1.0-TODO-324). The null fit and the statistic use that one rule, so the randomization test stays
+# exact; only how closely the statistic tracks the class's likelihood depends on it (DECISION-v1.1.0-TODO-324b).
 kk_hurdle_onelik_rand_score_residuals = function(private, detail = FALSE) {
 	lay = kk_mixed_rand_score_layout(private)
 	y = as.numeric(private$y)

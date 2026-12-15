@@ -37,6 +37,18 @@ test_that("the default weighted refit is nonestimable (bare NA or list(NA, NA)) 
 	}
 })
 
+# DECISION-v1.1.0-TODO-321c (owner, 2026-12-15): the native weighted refit multiplies each pair's integrated
+# log-likelihood by its weight (outside the random-effect integral); ordinal::clmm(weights = ) weights each row
+# inside it, so the two no longer agree under non-uniform weights. Per DECISION-v1.1.0-TODO-321h the weighted
+# estimates are pinned to the native values (computed 2026-12-15 after the change), and the package golden uses
+# integer pair weights against ordinal::clmm on the pair-replicated data (the same likelihood under both
+# conventions). Old pins (clmm weighted, tolerance 1e-8 / 1e-6): 1.421613156 and 0.643133775361.
+kk_glmm_replicate_units <- function(unit_of_row, k) {
+	members <- lapply(seq_along(k), function(u) which(unit_of_row == u))
+	copies <- rep(seq_along(k), k)
+	list(rows = unlist(members[copies]), unit = rep(seq_along(copies), lengths(members[copies])))
+}
+
 test_that("ordinal KK GLMM weighted refits retain the random intercept", {
 	skip_if_not_installed("ordinal")
 	set.seed(712L)
@@ -56,23 +68,27 @@ test_that("ordinal KK GLMM weighted refits retain the random intercept", {
 	unit_weights <- seq(0.4, 1.6, length.out = context$n_units)
 	row_weights <- priv$expand_subject_or_block_weights_to_row_weights(unit_weights)
 	got <- inf$compute_estimate_with_bootstrap_weights(unit_weights, estimate_only = TRUE)
+	expect_equal(got, 1.38350066205, tolerance = 1e-6)
 	pdf <- priv$glmm_predictors_df()
 	g <- priv$glmm_group_id()
 	dat <- data.frame(y = ordered(priv$y), pdf, grp = factor(g), wt = row_weights)
-	ref <- suppressWarnings(ordinal::clmm(
-		y ~ w + x1 + (1 | grp), link = "logit", nAGQ = 20L,
-		weights = wt, data = dat, Hess = FALSE
-	))
-	expect_equal(got, unname(coef(ref)["w"]), tolerance = 1e-8)
-	expect_gt(sqrt(as.numeric(ordinal::VarCorr(ref)$grp)), 0.1)
 	fixed <- suppressWarnings(ordinal::clm(y ~ w + x1, weights = wt, data = dat, link = "logit"))
 	expect_gt(abs(got - unname(coef(fixed)["w"])), 0.01)
+	# Golden: integer pair weights == ordinal::clmm on the pair-replicated data (observed gap 5.4e-5: the
+	# native 20-node fixed rule vs clmm's 20-node adaptive rule on the heavier replicated clusters).
+	k <- rep(c(1L, 2L, 3L), length.out = context$n_units)
+	got_k <- inf$compute_estimate_with_bootstrap_weights(k, estimate_only = TRUE)
+	rr <- kk_glmm_replicate_units(context$row_to_unit, k)
+	dr <- data.frame(y = ordered(priv$y), pdf)[rr$rows, ]
+	dr$grp <- factor(rr$unit)
+	ref <- suppressWarnings(ordinal::clmm(y ~ w + x1 + (1 | grp), link = "logit", nAGQ = 20L, data = dr, Hess = FALSE))
+	expect_equal(got_k, unname(coef(ref)["w"]), tolerance = 5e-4)
+	expect_gt(sqrt(as.numeric(ordinal::VarCorr(ref)$grp)), 0.1)
 })
 
 # docs-claims audit, finding docs-claims-d78c189b0: rows with non-positive weight are dropped from the ordinal KK GLMM
 # weighted refit; if none remain the estimate is NA (InferenceOrdinalKKGLMM$compute_estimate_with_bootstrap_weights()).
 test_that("ordinal KK GLMM weighted refit drops zero-weight rows and is NA when every weight is zero", {
-	skip_if_not_installed("ordinal")
 	set.seed(712L)
 	n <- 60L
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "ordinal", verbose = FALSE)
@@ -93,10 +109,6 @@ test_that("ordinal KK GLMM weighted refit drops zero-weight rows and is NA when 
 	ok <- row_weights > 0
 	expect_true(any(!ok))
 	got <- inf$compute_estimate_with_bootstrap_weights(unit_weights, estimate_only = TRUE)
-	pdf <- priv$glmm_predictors_df()
-	dat <- data.frame(y = ordered(priv$y), pdf, grp = factor(priv$glmm_group_id()), wt = row_weights)[ok, ]
-	dat$y <- droplevels(dat$y); dat$grp <- droplevels(dat$grp)
-	ref <- suppressWarnings(ordinal::clmm(y ~ w + x1 + (1 | grp), link = "logit", nAGQ = 20L, weights = wt, data = dat, Hess = FALSE))
-	expect_equal(got, unname(coef(ref)["w"]), tolerance = 1e-6)
+	expect_equal(got, 0.352261418953, tolerance = 1e-6)
 	expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(rep(0, context$n_units), estimate_only = TRUE)))
 })

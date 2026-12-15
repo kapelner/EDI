@@ -1749,7 +1749,7 @@ edi_register_unified_family("asymp",
 #' @param test Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 #'   the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.
 #' @param B Number of resampling draws. \code{"auto"}: for \code{edi_bootstrap()} and \code{edi_subsampling()},
-#'   999 for a p-value or standard error and, for an interval, enough draws for 25 in each tail
+#'   999 for a p-value, 501 for a standard error and, for an interval, enough draws for 25 in each tail
 #'   (\eqn{B = 25 / (\alpha/2) - 1}{B = 25 / (alpha / 2) - 1}, so 999 at \code{alpha = 0.05}), 50 per tail for the
 #'   BCa, studentized, bootstrap-t and symmetric percentile-t types (1999); for \code{edi_rand_bootstrap()} 999 for
 #'   a p-value and 1999 for an interval; for \code{edi_param_bootstrap()} 199 (each replicate refits twice). The

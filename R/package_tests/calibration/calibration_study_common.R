@@ -378,8 +378,12 @@ cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_lab
 		# every DGP reuses X, and only a response-adaptive design (KK21) assigns differently under another DGP.
 		if (isTRUE(balance) && is.null(bal)) bal <- cal_balance_metrics(X, des$get_w())
 		# v1.0.7-TODO-219: the study's task list (cal_study_task_list()), the one the roster counts.
+		# One resampling seed per replicate and DGP, shared by every class and formula, so they share the design's
+		# cached randomization redraws (owner, 2026-12-15; see cal_run_tasks()). Drawn after the data and the
+		# assignment, from the replicate's own stream, so X, w and y are unchanged.
+		draw_seed <- sample.int(.Machine$integer.max, 1L)
 		tab <- rbind(tab, cal_run_tasks(des, classes[dgps == dgp], methods = methods, pval_only = pval_only,
-			tasks = cal_study_task_list(des, classes[dgps == dgp], methods)))
+			tasks = cal_study_task_list(des, classes[dgps == dgp], methods), seed = draw_seed))
 		if (!identical(effect_label, "null") && !is.null(horizon_truths))
 			for (cls in intersect(classes[dgps == dgp], names(CAL_STUDY_HORIZON_CLASSES))) horizons[[cls]] <- cal_study_replicate_horizon(des, cls)
 	}

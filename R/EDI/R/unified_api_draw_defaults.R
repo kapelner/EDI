@@ -1,4 +1,6 @@
-# Refs: DECISION-v1.1.0-TODO-299g; unified_procedure_api.md §5 and R6 (v1.1.0-TODO-299 Phase 5)
+# Refs: DECISION-v1.1.0-TODO-299g; DECISION-v1.1.0-TODO-299aq; unified_procedure_api.md §5 and R6 (v1.1.0-TODO-299 Phase 5)
+#
+# Notation (owner 2026-12-15): N_W is the number of assignments (allocations) a design can make.
 #
 # The number of resampling draws `"auto"` resolves to, and exact enumeration of the randomization
 # distribution.
@@ -6,24 +8,28 @@
 # Bootstrap-type families (ordinary, Bayesian, m-out-of-n, subsampling): an interval gets enough draws for
 # 25 in each tail (B = 25 / (alpha / 2) - 1, so 999 at alpha = 0.05), 50 per tail for the types that divide by
 # a per-replicate SE or adjust the quantiles (BCa, studentized, bootstrap-t, symmetric percentile-t: 1999); a
-# p-value or a standard error gets 999. The parametric bootstrap keeps 199 (each replicate is a refit pair) and
-# the Monte Carlo Bartlett correction its 99; neither is changed here.
+# p-value gets 999; a standard error keeps the 1.0.x 501 (DECISION-v1.1.0-TODO-299aq). The parametric bootstrap
+# keeps 199 (each replicate is a refit pair) and the Monte Carlo Bartlett correction its 99; neither is changed here.
 #
 # Randomization (edi_randomization()) and bootstrap randomization (edi_rand_bootstrap()): 999 draws for a
 # p-value and 1999 for an interval (the inversion reuses the same draws at every delta). With
 # edi_randomization(enumeration = "auto") the randomization test instead uses every assignment the design can
-# make when the design's assignment law is uniform over a set it can list, and that set has at most as many
-# assignments as the Monte Carlo r it replaces, or at most EDI_RAND_ENUMERATION_CHEAP_MAX (10,000) when the
-# statistic is cheap per assignment (the score statistic, or a closed-form refit statistic registered in
-# EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES). The cost guard keeps an enumeration from ever costing more than the
-# Monte Carlo test it replaces, except where each assignment costs a dot product or a closed-form statistic.
+# make when the design's assignment law is uniform over a set it can list, and N_W is at most
+# edi_randomization(max_N_W_exact_enumeration = ) (default 10,000) when the statistic is cheap per assignment
+# (the score statistic, or a closed-form refit statistic registered in EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES),
+# or at most the smaller of that and the Monte Carlo r it replaces otherwise. The cost guard keeps an enumeration
+# from ever costing more than the Monte Carlo test it replaces, except where each assignment costs a dot product
+# or a closed-form statistic.
 
 EDI_DEFAULT_RESAMPLING_DRAWS = 999L
 EDI_DEFAULT_RANDOMIZATION_CI_DRAWS = 1999L
 EDI_BOOTSTRAP_DRAWS_PER_TAIL = 25
 EDI_BOOTSTRAP_DRAWS_PER_TAIL_ADJUSTED = 50
-EDI_RAND_ENUMERATION_CHEAP_MAX = 10000L
-# edi_randomization(enumeration = "exact") on request: the largest assignment set listed (a matrix of n x N doubles).
+EDI_DEFAULT_BOOTSTRAP_SE_DRAWS = 501L
+# edi_randomization(max_N_W_exact_enumeration = ) default (DECISION-v1.1.0-TODO-299aq).
+EDI_RAND_DEFAULT_MAX_N_W_EXACT_ENUMERATION = 10000L
+# edi_randomization(enumeration = "exact") on request: the largest N_W listed (a matrix of n x N_W doubles), unless
+# max_N_W_exact_enumeration is larger.
 EDI_RAND_ENUMERATION_EXACT_MAX = 100000L
 EDI_UNIFIED_RAND_ENUMERATION_VALUES = c("exact", "monte_carlo")
 
@@ -37,13 +43,14 @@ edi_bootstrap_adjusted_tail_types = function() {
 
 #' The `B` that `"auto"` resolves to for a bootstrap-type family (DECISION-v1.1.0-TODO-299g).
 #'
-#' @param verb "se", "pval" or "ci".
+#' @param verb "se" (501, DECISION-v1.1.0-TODO-299aq), "pval" (999) or "ci".
 #' @param type The resolved bootstrap type (only read for an interval).
 #' @param alpha The interval's alpha (only read for an interval; 0.05 when unknown).
 #' @return An integer.
 #' @keywords internal
 #' @noRd
 edi_default_bootstrap_B = function(verb, type = NULL, alpha = NULL) {
+	if (identical(verb, "se")) return(EDI_DEFAULT_BOOTSTRAP_SE_DRAWS)
 	if (!identical(verb, "ci")) return(EDI_DEFAULT_RESAMPLING_DRAWS)
 	if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) || alpha <= 0 || alpha >= 1) alpha = 0.05
 	per_tail = if (isTRUE(type %in% edi_bootstrap_adjusted_tail_types())) EDI_BOOTSTRAP_DRAWS_PER_TAIL_ADJUSTED else EDI_BOOTSTRAP_DRAWS_PER_TAIL
@@ -135,7 +142,7 @@ edi_design_uniform_assignment_units = function(des) {
 	out
 }
 
-#' The number of assignments a design can make, when its law is uniform over a listable set (else NULL).
+#' N_W, the number of assignments a design can make, when its law is uniform over a listable set (else NULL).
 #' Stops counting past `cap` (returns Inf), so a large design costs nothing.
 #' @keywords internal
 #' @noRd
@@ -151,14 +158,14 @@ edi_design_assignment_count = function(des, cap = EDI_RAND_ENUMERATION_EXACT_MAX
 	total
 }
 
-#' Every assignment of a design with a uniform listable law, one column each (n x N, 0 / 1 doubles), or NULL.
+#' Every assignment of a design with a uniform listable law, one column each (n x N_W, 0 / 1 doubles), or NULL.
 #' @keywords internal
 #' @noRd
 edi_design_enumerate_assignments = function(des, cap = EDI_RAND_ENUMERATION_EXACT_MAX) {
 	law = edi_design_uniform_assignment_units(des)
 	if (is.null(law)) return(NULL)
-	N_total = edi_design_assignment_count(des, cap)
-	if (is.null(N_total) || !is.finite(N_total)) return(NULL)
+	N_W = edi_design_assignment_count(des, cap)
+	if (is.null(N_W) || !is.finite(N_W)) return(NULL)
 	clusters = !is.null(law$cluster_of)
 	rows = if (clusters) law$n_clusters else law$n
 	W = matrix(0, nrow = rows, ncol = 1L)
@@ -194,10 +201,12 @@ edi_rand_statistic_is_cheap = function(inf, statistic) {
 #' Resolve edi_randomization(enumeration = , r = ) for one call (DECISION-v1.1.0-TODO-299g).
 #'
 #' Returns list(enumeration = "exact" / "monte_carlo", r = the number of reference assignments). Under "exact"
-#' r is N - 1: every assignment except the realized one, which the (1 + b) / (1 + r) rule counts once, so the
-#' p-value is the exact b / N. "auto" picks "exact" only where it costs no more than the Monte Carlo test (or
-#' the statistic is cheap and N <= 10,000), the call supplies no draws and gives no r, and an interval would
-#' still have draws enough to reject at alpha (else Monte Carlo, whose search then falls back as configured).
+#' r is N_W - 1: every assignment except the realized one, which the (1 + b) / (1 + r) rule counts once, so the
+#' p-value is the exact b / N_W. "auto" picks "exact" only where N_W <= max_N_W_exact_enumeration (default 10,000)
+#' and the statistic is cheap, or N_W <= min(max_N_W_exact_enumeration, the Monte Carlo r) otherwise
+#' (DECISION-v1.1.0-TODO-299aq), the call supplies no draws and gives no r, and an interval would still have draws
+#' enough to reject at alpha (else Monte Carlo, whose search then falls back as configured). Explicit "exact" lists
+#' up to max(EDI_RAND_ENUMERATION_EXACT_MAX, max_N_W_exact_enumeration) assignments.
 #' @keywords internal
 #' @noRd
 edi_resolve_rand_enumeration = function(inf, verb, args, is_auto, statistic, alpha = NULL) {
@@ -217,17 +226,26 @@ edi_resolve_rand_enumeration = function(inf, verb, args, is_auto, statistic, alp
 		return(list(enumeration = "monte_carlo", r = if (r_auto) mc_r else as.integer(args$r)))
 	}
 	des = inf$.__enclos_env__$private$des_obj
+	max_N_W = edi_rand_max_N_W_exact_enumeration(args)
 	if (identical(enumeration, "exact")) {
-		N = edi_design_assignment_count(des, EDI_RAND_ENUMERATION_EXACT_MAX)
-		return(list(enumeration = "exact", r = if (is.numeric(N) && is.finite(N) && N >= 2) as.integer(N - 1) else NA_integer_, n_assignments = N))
+		N_W = edi_design_assignment_count(des, max(EDI_RAND_ENUMERATION_EXACT_MAX, max_N_W))
+		return(list(enumeration = "exact", r = if (is.numeric(N_W) && is.finite(N_W) && N_W >= 2) as.integer(N_W - 1) else NA_integer_, N_W = N_W))
 	}
-	# "auto"
-	cheap = edi_rand_statistic_is_cheap(inf, statistic)
-	limit = if (cheap) max(mc_r, EDI_RAND_ENUMERATION_CHEAP_MAX) else mc_r
-	N = edi_design_assignment_count(des, limit)
-	ok = is.numeric(N) && is.finite(N) && N >= 2 && N <= limit
-	if (ok && identical(verb, "ci")) ok = (N - 1) >= edi_randomization_ci_min_r(if (is.numeric(alpha) && length(alpha) == 1L && is.finite(alpha)) alpha else 0.05)
-	if (ok) list(enumeration = "exact", r = as.integer(N - 1), n_assignments = N) else list(enumeration = "monte_carlo", r = mc_r)
+	# "auto" (DECISION-v1.1.0-TODO-299aq: the user's cap; the cost guard keeps an expensive statistic at most at
+	# the Monte Carlo r)
+	limit = if (edi_rand_statistic_is_cheap(inf, statistic)) max_N_W else min(max_N_W, mc_r)
+	N_W = edi_design_assignment_count(des, limit)
+	ok = is.numeric(N_W) && is.finite(N_W) && N_W >= 2 && N_W <= limit
+	if (ok && identical(verb, "ci")) ok = (N_W - 1) >= edi_randomization_ci_min_r(if (is.numeric(alpha) && length(alpha) == 1L && is.finite(alpha)) alpha else 0.05)
+	if (ok) list(enumeration = "exact", r = as.integer(N_W - 1), N_W = N_W) else list(enumeration = "monte_carlo", r = mc_r)
+}
+
+#' edi_randomization(max_N_W_exact_enumeration = ) as given, else its default.
+#' @keywords internal
+#' @noRd
+edi_rand_max_N_W_exact_enumeration = function(args) {
+	v = args$max_N_W_exact_enumeration
+	if (is.numeric(v) && length(v) == 1L && !is.na(v)) v else EDI_RAND_DEFAULT_MAX_N_W_EXACT_ENUMERATION
 }
 
 #' The reference assignments of an exact randomization test: every assignment the design can make except one
@@ -236,14 +254,14 @@ edi_resolve_rand_enumeration = function(inf, verb, args, is_auto, statistic, alp
 #' them (then the design's law is not what this file assumes, and the caller refuses).
 #' @keywords internal
 #' @noRd
-edi_rand_enumerated_permutations = function(private) {
+edi_rand_enumerated_permutations = function(private, cap = EDI_RAND_ENUMERATION_EXACT_MAX) {
 	des_priv = private$des_obj_priv_int
 	w = as.numeric(private$w)
 	key = paste0("enumeration|", private$stable_signature(list(class = class(private$des_obj), n = private$n,
 		prob_T = private$prob_T, m = des_priv$m, strata_cols = des_priv$strata_cols, w = w)))
 	cached = des_priv$permutations_cache[[key]]
 	if (!is.null(cached)) return(cached)
-	W = edi_design_enumerate_assignments(private$des_obj, EDI_RAND_ENUMERATION_EXACT_MAX)
+	W = edi_design_enumerate_assignments(private$des_obj, max(EDI_RAND_ENUMERATION_EXACT_MAX, cap))
 	if (is.null(W) || nrow(W) != length(w)) return(NULL)
 	is_w = which(colSums(abs(W - w)) == 0)
 	if (!length(is_w)) return(NULL)

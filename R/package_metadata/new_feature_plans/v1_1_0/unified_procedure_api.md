@@ -279,7 +279,7 @@ silently change from 1.0.x for the most common calls (§9 lists the deliberate c
 | `edi_bootstrap(type)` | "auto" | the class's registered default (today's `type = NULL` resolution), so results stay as in 1.0.x (DECISION-v1.1.0-TODO-299e); BCa is opt-in |
 | `edi_bootstrap(resample)` | "auto" | the design's registered unit: "within_blocks" for blocked / stratified / KK designs, the plain resample otherwise (today's `bootstrap_type = NULL` resolution) |
 | `edi_bootstrap(m)`, `edi_subsampling(b)` | "auto" | today's rules (`m`, `b` NULL resolution) |
-| `r` (randomization) | "auto" | **exact enumeration** when the design's number of distinct assignments is at most 10,000; otherwise 999 draws for p-values and 1999 for CIs (the inversion uses the same draws at every delta). Built 2026-12-13 with the R6 cost guard, through `edi_randomization(enumeration = "auto")` (§14 status, Phase 5) |
+| `r` (randomization) | "auto" | **exact enumeration** when the design's number of distinct assignments N_W is at most `max_N_W_exact_enumeration` (default 10,000, DECISION-v1.1.0-TODO-299aq); otherwise 999 draws for p-values and 1999 for CIs (the inversion uses the same draws at every delta). Built 2026-12-13 with the R6 cost guard, through `edi_randomization(enumeration = "auto")` (§14 status, Phase 5) |
 | `edi_randomization(type, statistic)` | "auto" | `type`: "standard"; `statistic`: the class's 1.0.x statistic ("estimate" or "class_statistic"), or "studentized" where v1.1.0-TODO-289 makes it the default |
 | `edi_randomization(ci_search)` | "auto" | today's `ci_search_control = NULL` |
 | `edi_jackknife(unit)` | "auto" | today's `unit = "auto"` |
@@ -461,7 +461,7 @@ defaults (DECISION-v1.1.0-TODO-299g), so every golden-value change traces to one
 | **2. Families** | 4–5 in parallel | One agent per family: (a) Wald + likelihood tests incl. the signed roots for one-sided (§4b); (b) bootstrap / Bayesian / m-out-of-n / subsampling; (c) randomization + bootstrap-randomization; (d) exact + model-free class tests; (e) `estimate_type` / `estimand` threaded into the worker hooks (TODO-6). Each moves its literal choice lists into the registry, implements one-sided support and the class overrides (TODO-7b). | The family's snapshot cases pass; registry completeness test passes for the family |
 | **3. Callers** | 4 in parallel | Suite + simulations framework; comprehensive tests + calibration harness + benchmarks (with the CSV column rename map); the testthat suite, rewritten by a script driven by the migration map, with agents fixing the residue over shards of test files; the Python mirror (TODO-8 to TODO-11). | No internal caller of a removed method remains (grep check) |
 | **4. Removal** | 1 | Delete the old methods and setters, add the defunct stubs from the migration map, the static check for literal choice lists, the NEWS migration table; regenerate the Rd once (TODO-7, TODO-10). Plus the roadmap-audit additions R1–R5 and R7 below (owner 2026-12-06). | Full test suite in shards at 2 cores [met 2026-12-07: every failure classified, Phase 4 ones fixed]; independent review of the full diff [met 2026-12-07: 4 bugs, 5 contract issues and the lazy-draws state-key issue fixed with regression tests]; verb-keyed golden snapshot recaptured (R7) [met 2026-12-07] |
-| **5. Default flips** | 1 | Apply every ruled default change, each as its own commit in this order (R6): DECISION-v1.1.0-TODO-299g (higher `B` / `r`, exact enumeration with the cost guard); the v1.1.0-TODO-294 tier SE defaults (that plan's TODO-10) together with v1.1.0-TODO-55 (CR2 on cluster designs, folded into 294 tier 4); robust `edi_asymp(variance = "auto")` (DECISION-v1.1.0-TODO-294d, `hc_sandwich_standard_errors_all_classes.md` TODO-25); the studentized randomization statistic default (v1.1.0-TODO-289 plan TODO-8). Run the LR-vs-score calibration check from the DECISION-v1.1.0-TODO-299d "Watch". | Calibration subset after each commit; path audits and benchmarks (release gates) |
+| **5. Default flips** (done 2026-12-15 on flip 1; flips 2–4 handed to their plans, [DECISION-v1.1.0-TODO-299ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)) | 1 | Apply every ruled default change, each as its own commit in this order (R6): DECISION-v1.1.0-TODO-299g (higher `B` / `r`, exact enumeration with the cost guard); the v1.1.0-TODO-294 tier SE defaults (that plan's TODO-10) together with v1.1.0-TODO-55 (CR2 on cluster designs, folded into 294 tier 4); robust `edi_asymp(variance = "auto")` (DECISION-v1.1.0-TODO-294d, `hc_sandwich_standard_errors_all_classes.md` TODO-25); the studentized randomization statistic default (v1.1.0-TODO-289 plan TODO-8). Run the LR-vs-score calibration check from the DECISION-v1.1.0-TODO-299d "Watch". | Calibration subset after each commit; path audits and benchmarks (release gates) |
 
 About 13–15 agent runs.
 
@@ -521,7 +521,7 @@ spec values or `estimate_type` entries; these seven changes keep that true after
   such constructor argument appears in the state key.
 - **R6. Phase 5 lists every ruled default change, one commit each, and the exact-enumeration rule gets a cost guard.**
   See the Phase 5 row. Enumeration (299g) applies only when the number of assignments is at most the Monte Carlo `r` it
-  replaces, or at most 10,000 when the class's statistic is registered as cheap (closed-form or one-step; not
+  replaces, or at most `max_N_W_exact_enumeration` (default 10,000, DECISION-v1.1.0-TODO-299aq) when the class's statistic is registered as cheap (closed-form or one-step; not
   GLMM / frailty refits, v1.1.0-TODO-302 / -304; the studentized statistic's per-assignment SE, v1.1.0-TODO-289, counts
   as not cheap unless closed-form).
 - **R7. Verb-keyed golden baseline and two deletion-list additions (Phase 4 gate).** Recapture the golden corpus
@@ -1104,25 +1104,47 @@ Status:
 - 2026-12-13: **Phase 5 started** (Claude, owner request "do phase 5 of the unified api"; owner scope the same day: do
   the first flip now, record the other three as blocked). One agent, in the shared checkout; nothing committed.
   - **Flip 1, DECISION-v1.1.0-TODO-299g: built.** `R/EDI/R/unified_api_draw_defaults.R` holds every "auto" draw
-    count: bootstrap families (ordinary, Bayesian, m-out-of-n, subsampling) 999 for a p-value or SE, and for an
+    count: bootstrap families (ordinary, Bayesian, m-out-of-n, subsampling) 999 for a p-value (SE: 501, see the
+    2026-12-15 299aq note below), and for an
     interval `B = 25 / (alpha / 2) - 1` (50 per tail for BCa / studentized / bootstrap-t / symmetric percentile-t:
     1999 at alpha = 0.05); `edi_rand_bootstrap()` and `edi_randomization()` 999 / 1999; `edi_param_bootstrap()` 199
     and the Monte Carlo Bartlett 99 unchanged. Exact enumeration: new `edi_randomization(enumeration = "auto" |
     "exact" | "monte_carlo")`; "auto" enumerates when no `r` / `permutations` is given, the design's law is uniform
-    over a listable set (iBCRD, fair Bernoulli, Blocking / Cluster with a fixed number treated, BinaryMatch), and N is
-    at most the Monte Carlo r, or at most 10,000 for a cheap statistic (score; the closed-form classes of
-    `EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES`, the R6 cost guard); an interval also needs N - 1 >= its minimum r.
-    Under "exact" `r = N - 1` and `generate_permutations()` returns every assignment but the realized one (call-scoped
+    over a listable set (iBCRD, fair Bernoulli, Blocking / Cluster with a fixed number treated, BinaryMatch), and N_W
+    (the number of assignments the design can make; owner notation 2026-12-15) is at most the Monte Carlo r, or at
+    most 10,000 for a cheap statistic (score; the closed-form classes of `EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES`, the
+    R6 cost guard); an interval also needs N_W - 1 >= its minimum r. Under "exact" `r = N_W - 1` and `generate_permutations()` returns every assignment but the realized one (call-scoped
     `private$rand_call_enumeration`, set by `edi_unified_with_state()`; sequential-MC early stopping off), so
-    p = b / N. Plumbing: the resolved `B` / `r` are now always passed to the private implementations (their own
+    p = b / N_W. Plumbing: the resolved `B` / `r` are now always passed to the private implementations (their own
     defaults stay 501, now reached only by internal callers); an interval's resolution is keyed on its alpha
     (`edi_unified_validate_cached()`), and alpha reaches the resolve hooks (`call_info$alpha`). Judgment calls filed
-    as DECISION-v1.1.0-TODO-299aq. Test `test-unified-api-draw-defaults-and-exact-enumeration.R` (score and refit
+    as DECISION-v1.1.0-TODO-299aq, ruled 2026-12-15: the bootstrap SE keeps 501; new
+    `edi_randomization(max_N_W_exact_enumeration = 10000L)`, the "auto" limit for a cheap statistic (for any other,
+    the smaller of it and the Monte Carlo r); explicit "exact" lists up to max(100,000, the cap); the schema's count
+    check now honours a `lower` above 1. Test `test-unified-api-draw-defaults-and-exact-enumeration.R` (score and refit
     exact p-values equal brute force; each enumeration is distinct, contains the realized assignment and covers the
     design's own draws). NEWS (Changes that alter results), `edi_wald.Rd` hand-edited, schema contracts CSV
-    regenerated (one row). Gate items still to run: the unified-API test files and the bulk tests that pin
-    default-draw values, the calibration subset, the verb-keyed golden diff (default-draw cases only), path audits and
-    benchmarks.
+    regenerated (one row). Gates run 2026-12-13 to 2026-12-15 (working tree loaded with `load_all(compile = FALSE)`
+    from a copy, against a HEAD copy with the same `EDI.so`):
+    - Tests: the 42 unified-API files (8,997 expectations) pass; the 124 other files that use default draws (30,020
+      expectations) pass except two failures that reproduce on HEAD (the mirai-socket test in
+      `test-bayesian-bootstrap.R`, a gitignored `_problems/` fragment).
+    - Golden sample: of 187 explicit-B / r cases, 20 differ from the 2026-12-07 snapshot, identically on HEAD; 299g
+      moves none.
+    - Calibration subset (`run_calibration_study.R`, null, 400 reps): continuous / incidence / count / survival
+      iBCRD n = 50, continuous BinaryMatch n = 50, continuous iBCRD n = 200. Rand size at 0.05 per class x formula
+      row: median 0.045-0.051, none above 0.075. Against HEAD on the same seeds (continuous and incidence iBCRD n = 50;
+      the HEAD run was stopped for memory after two units): every non-rand row identical (32,000), pooled rand size
+      0.062 vs 0.060, rand p-value correlation 0.996. The study's smallest n (50) never enumerates.
+    - Exact enumeration size check (2,000 null reps per cell, `auto` resolving to exact): iBCRD n = 12 (r = 923)
+      AverageDiff 0.0485 / 0.1065 and OLS refit 0.0470 / 0.1015 at 0.05 / 0.10; BinaryMatch n = 20 (r = 1023)
+      0.0495 / 0.1025; fair Bernoulli n = 10 (r = 1023) 0.0441 / 0.0882 (conservative; 5 reps NA where the realized
+      assignment put everyone in one arm).
+    - Path audits: output from the working tree is byte-identical to the HEAD copy's on the same results (compare
+      PASS). Against the committed report the compare fails (670 rows) because the local gitignored comprehensive
+      CSVs (2026-12-06) are a smaller set than the report was built from; the release run needs regenerated results.
+    - Benchmarks: not run (host load average 12-23 throughout; the gate needs < 1). Python benchmark not needed for an
+      R-only change.
   - **Flip 2, v1.1.0-TODO-294 tier SE defaults + v1.1.0-TODO-55: partly done before Phase 5, rest blocked.** Tiers 1-2
     (and CR2b on cluster / pair designs for them) flipped 2026-12-12 (HC plan TODO-10 progress note). Tiers 3-4 flip
     only when their SE types ship (HC plan rollout rule: a class switches in the change that ships its type): tier 3
@@ -1136,3 +1158,12 @@ Status:
     (DECISION-v1.1.0-TODO-299ap): once built, it takes precedence over the score default (DECISION-v1.1.0-TODO-300w)
     on the 289b classes.
   - The LR-vs-score calibration check (DECISION-v1.1.0-TODO-299d "Watch") is not run yet.
+- 2026-12-15: **Phase 5 closed on flip 1** (owner, DECISION-v1.1.0-TODO-299ar). Flips 2–4 are handed to the plans
+  they wait on, each landing in the change that makes it possible, as its own commit with a calibration subset after
+  it (path audits and benchmarks at the release run): flip 2 in `hc_sandwich_standard_errors_all_classes.md` TODO-10
+  (tiers 3–4 with TODO-2 to TODO-6 / TODO-11 / TODO-12, the resampling `se = "auto"` with TODO-7), flip 3 in that
+  plan's TODO-25, flip 4 in `studentized_randomization_test_weak_null.md` TODO-8. R6's order becomes the order they
+  ship in. Left under v1.1.0-TODO-299: plan TODO-10 / TODO-12, committing flip 1.
+- 2026-12-15: the DECISION-v1.1.0-TODO-299d "Watch" check (LR vs score null size, 44 cells of the Phase 5 calibration
+  subset): score is not clearly better anywhere, so `edi_asymp(test = "auto")` stays `"lik_ratio"`; numbers in the
+  decision's Watch line.

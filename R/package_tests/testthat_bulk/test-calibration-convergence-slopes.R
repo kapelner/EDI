@@ -16,6 +16,9 @@ library(testthat)
 # study's size / coverage / bias error shrinks with n against the registry's expected order
 # (TODO-193). Synthetic stats with a known truth; the script is run as the publish job
 # runs it (Rscript, no EDI). Reported, never gated.
+# v1.1.0-TODO-323: also the MSE and the SE-ratio (CI-width-implied SE over the estimate's SD,
+# minus 1), with the registry's mse_order / se_ratio_order; the SE-ratio only from stats that carry
+# the optional SE columns.
 
 conv_repo_dir = function() {
 	dir = normalizePath(testthat::test_path(), mustWork = FALSE)
@@ -102,10 +105,10 @@ run_conv = function(dir, extra = character()) {
 		stdout = TRUE, stderr = TRUE))
 	list(res = res, out = out, status = attr(res, "status"))
 }
-synthetic_est = function(inf_class, formula, n, bias, n_est = 1e6, effect = "null", prob_T = 0.5) {
+synthetic_est = function(inf_class, formula, n, bias, n_est = 1e6, effect = "null", prob_T = 0.5, sd2 = 1) {
 	data.frame(response_type = "continuous", design = "DesignFixedBernoulli", prob_T = prob_T, inf_class = inf_class, formula = formula,
 		n = n, n_nominal = n, effect_label = effect, stage = "screen", null_value = 0, estimand_true = 0, reps = n_est, n_est = n_est,
-		n_below = n_est / 2, n_above = n_est / 2, sum_d = bias * n_est, sum_d2 = n_est * (1 + bias^2), stringsAsFactors = FALSE)
+		n_below = n_est / 2, n_above = n_est / 2, sum_d = bias * n_est, sum_d2 = n_est * (sd2 + bias^2), stringsAsFactors = FALSE)
 }
 
 test_that("the script reaches the planned verdicts on synthetic stats with known truth", {
@@ -201,4 +204,75 @@ test_that("the script runs on a published campaign when one is available", {
 	expect_true(is.null(attr(res, "status")) || attr(res, "status") == 0L)
 	s = read_csv_fast(file.path(out, "convergence_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
 	expect_gt(nrow(s), 0L)
+})
+
+test_that("MSE and SE-ratio are fitted against the registry's orders, and the SE-ratio is skipped without its columns", {
+	ns = c(50, 200, 1000)
+	# MSE: SD^2 = 50 / n, no bias, so the MSE is 50 / n (order 1, consistent); a cell whose SD does not shrink is slower.
+	est = rbind(synthetic_est("InferenceContinLin", "~.", ns, rep(0, 3), sd2 = 50 / ns),
+		synthetic_est("InferenceContinOLS", "~.", ns, rep(0, 3), sd2 = rep(1, 3)))
+	tests = rbind(synthetic_cell("wald", ns), synthetic_cell("wald", ns, inf_class = "InferenceContinOLS"))
+	# Without the SE columns (stats from shards older than the change): no SE-ratio rows, and the summary says so.
+	r0 = run_conv(write_stats(tests, est))
+	expect_true(is.null(r0$status) || r0$status == 0L, info = paste(r0$res, collapse = "\n"))
+	s0 = read_csv_fast(file.path(r0$out, "convergence_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+	expect_false("se_ratio" %in% s0$metric)
+	m = s0[s0$metric == "mse" & s0$inf_class == "InferenceContinLin", ]
+	expect_equal(nrow(m), 1L)
+	expect_identical(m$verdict, "consistent")
+	expect_equal(m$a_hat, 1, tolerance = 0.05)
+	expect_equal(m$expected_order, 1)
+	expect_identical(m$basis, "assumed_default")
+	expect_identical(m$inf_procedure, "(estimator)")
+	expect_identical(s0$verdict[s0$metric == "mse" & s0$inf_class == "InferenceContinOLS"], "slower")
+	md0 = readLines(file.path(r0$out, "convergence_summary.md"))
+	expect_true(any(grepl("SE-ratio: not available", md0, fixed = TRUE)))
+	expect_true(any(grepl("| MSE |", md0, fixed = TRUE)))
+	# With the SE columns: mean SE = SD (1 + 3 / n), i.e. SE-ratio error 3 / n (order 1, consistent); a procedure whose SE
+	# overstates the SD by 20% at every n is slower.
+	sd = sqrt(50 / ns)
+	add_se = function(d, rel) {
+		d$n_se = d$n_p; m_se = sd * (1 + rel); v_se = (0.05 * m_se)^2
+		d$sum_se = d$n_se * m_se; d$sum_se2 = (d$n_se - 1) * v_se + d$n_se * m_se^2
+		d
+	}
+	t1 = rbind(add_se(synthetic_cell("wald", ns), 3 / ns), add_se(synthetic_cell("score", ns), rep(0.2, 3)))
+	e1 = synthetic_est("InferenceContinLin", "~.", ns, rep(0, 3), sd2 = 50 / ns)
+	r1 = run_conv(write_stats(t1, e1))
+	s1 = read_csv_fast(file.path(r1$out, "convergence_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+	w = s1[s1$metric == "se_ratio" & s1$inf_procedure == "wald", ]
+	expect_equal(nrow(w), 1L)
+	expect_identical(w$verdict, "consistent")
+	expect_equal(w$a_hat, 1, tolerance = 0.05)
+	expect_equal(w$expected_order, 1)
+	expect_identical(w$basis, "assumed_default")
+	expect_identical(s1$verdict[s1$metric == "se_ratio" & s1$inf_procedure == "score"], "slower")
+	# A total that is NA (part of a cell's shards lacked the columns) skips that cell's SE-ratio, never an error.
+	t2 = t1; t2$sum_se[1] = NA
+	r2 = run_conv(write_stats(t2, e1))
+	expect_true(is.null(r2$status) || r2$status == 0L, info = paste(r2$res, collapse = "\n"))
+	s2 = read_csv_fast(file.path(r2$out, "convergence_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+	expect_identical(sub("^.*;", "", s2$n_values[s2$metric == "se_ratio" & s2$inf_procedure == "wald"]), "1000")
+	expect_identical(s2$n_points[s2$metric == "se_ratio" & s2$inf_procedure == "wald"], 2L)
+})
+
+test_that("the shard statistics carry the CI-width SE, and merging old and new stats keeps an incomplete total NA", {
+	st = cv_env_stats
+	rows = data.frame(response_type = "continuous", design = "DesignFixedBernoulli", prob_T = 0.5, inf_class = "InferenceContinLin",
+		formula = "~.", n = 50L, n_nominal = 50L, effect_label = "null", stage = "screen", inf_procedure = "wald", rep = 1:4,
+		beta_T_hat = c(0.1, -0.2, 0.05, NA), ci_beta_T_a = c(-0.1, -0.5, -0.2, NA), ci_beta_T_b = c(0.3, 0.1, 0.3, NA),
+		pval = c(0.3, 0.2, 0.7, NA), null_value = 0, estimand_true = 0, fit_secs = 1, stringsAsFactors = FALSE)
+	x = st$cal_stats_from_rows(rows)$tests
+	w = (c(0.4, 0.6, 0.5)) / (2 * stats::qnorm(0.975))
+	expect_equal(x$n_se, 3)
+	expect_equal(x$sum_se, sum(w))
+	expect_equal(x$sum_se2, sum(w^2))
+	old = x[setdiff(names(x), st$CAL_STATS_OPTIONAL_TESTS)]
+	m_new = st$cal_stats_merge(list(x, x), "tests")
+	expect_equal(m_new$n_se, 6)
+	m_mix = st$cal_stats_merge(list(old, x), "tests")
+	expect_true(is.na(m_mix$sum_se))
+	expect_equal(m_mix$reps, 8)
+	m_old = st$cal_stats_merge(list(old, old), "tests")
+	expect_false("n_se" %in% names(m_old))
 })

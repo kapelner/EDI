@@ -24,6 +24,20 @@ name: calibration-study
 # (annotation "Calibration gate"). Any other red X is a bug in the check, annotated
 # "Calibration CI bug". Interim waves only publish.
 #
+# Follow-up campaigns (v1.1.0-TODO-323, plan_calibration_followup.R): dispatched with `followup_of: <completed campaign>`,
+# a run starts a follow-up campaign <date>-fu-<parent sha8> that re-runs only the parent's `slower` convergence cells
+# (null effect) at more sample sizes (`followup_options`, default --ns 100,400,2000,5000) with more replicates, on the same
+# jobs and shard machinery, simulated at the PARENT's pinned commit so the new points are comparable. Its analysis merges
+# the parent's statistics with its own and refits every convergence verdict; its gate is reported only (no confirmation
+# stage, no `Gate verdict` step, no comprehensive study at the end). It obeys the one-campaign guard like a new campaign:
+# it does not start while the newest campaign is running unless force_new is set, and since its id sorts as the newest
+# campaign, a monthly (cron) campaign waits for it and nightly's resume-calibration job resumes its chain if it breaks.
+# Never dispatched automatically.
+#
+# Bias gate (v1.1.0-TODO-323): a campaign started after the change records GATE_BIAS=1 in campaign.env, and the planner
+# and analysis then count and gate null bias (analyze_calibration_study.R --gate-bias). A campaign started before it has
+# no GATE_BIAS line and keeps its test family unchanged to the end.
+#
 # Job graph: plan -> build -> roster -> shards -> analyze -> publish (v1.0.5 TODO-200, TODO-203 Amendment A). `plan` decides
 # which campaign runs and pins its commit (no EDI); `build` installs EDI at that commit; `roster` plans the wave from the
 # campaign's class roster, which the campaign's first wave enumerates from the EDI just built (so the class list is the
@@ -63,6 +77,12 @@ on:
         description: 'Start a new campaign even if the newest one is still running (it is then abandoned: nightly resumes only the newest)'
         type: boolean
         default: false
+      followup_of:
+        description: 'Follow-up of a COMPLETED campaign (its id): re-run its slower convergence cells at more sample sizes (blank = none; campaign must be blank)'
+        default: ''
+      followup_options:
+        description: 'Follow-up only: options for plan_calibration_followup.R select (e.g. --ns 100,400,2000,5000 --budget-core-hours 2000 --priority significance)'
+        default: ''
 
 # One run at a time. This alone does not stop two CAMPAIGNS from overlapping: a campaign is a chain of runs, and a
 # scheduled (or blank-campaign) run queued here would start between two waves of a running campaign. The plan job's
@@ -98,6 +118,7 @@ jobs:
       sha: ${{ steps.campaign.outputs.sha }}
       new: ${{ steps.campaign.outputs.new }}
       skip: ${{ steps.campaign.outputs.skip }}
+      followup: ${{ steps.campaign.outputs.followup }}
     steps:
       # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
       # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
@@ -127,6 +148,40 @@ jobs:
             fi
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
+          fu="${{ inputs.followup_of }}"
+          if [ -n "$fu" ] && [ -z "$c" ]; then
+            # Follow-up campaign (v1.1.0-TODO-323): of a complete campaign only, at that campaign's pinned commit. Its id
+            # starts with today's date, and "fu" sorts after any hex sha of the same day, so it is the newest campaign.
+            pe="results/campaigns/$fu/campaign.env"
+            if [ ! -f "$pe" ]; then echo "unknown campaign $fu (no $pe on $RESULTS_BRANCH)"; exit 1; fi
+            if [ "$(cat "results/campaigns/$fu/status.txt" 2>/dev/null)" != complete ]; then
+              echo "::error title=Calibration CI bug::Campaign $fu is not complete: a follow-up needs its final convergence verdicts."; exit 1
+            fi
+            if grep -q '^FOLLOWUP_OF=' "$pe"; then echo "::error title=Calibration CI bug::$fu is itself a follow-up; follow up its parent instead."; exit 1; fi
+            sha="$(grep '^SHA=' "$pe" | cut -d= -f2)"
+            c="$(date -u +%Y-%m-%d)-fu-${sha::8}"
+            if [ -d "results/campaigns/$c" ]; then
+              echo "::error title=Calibration CI bug::Follow-up $c already exists; continue it with campaign=$c."; exit 1
+            fi
+            mkdir -p "results/campaigns/$c"
+            {
+              echo "SHA=$sha"
+              echo "STARTED=$(date -u +%Y-%m-%dT%H:%MZ)"
+              echo "FOLLOWUP_OF=$fu"
+              # Quoted: campaign.env is sourced (set -a; . ./campaign.env), and the options hold spaces.
+              echo "FOLLOWUP_OPTIONS='${{ inputs.followup_options }}'"
+              # NS: the follow-up's sizes, for the README (the units themselves are units.csv, frozen at the first wave).
+              ns_fu="$(printf '%s\n' "${{ inputs.followup_options }}" | sed -n 's/.*--ns[ =]\([0-9,]*\).*/\1/p')"
+              echo "NS=${ns_fu:-100,400,2000,5000}"
+              grep -E '^(DESIGNS|RESPONSE_TYPES|GATE_BIAS)=' "$pe" || true
+            } > "results/campaigns/$c/campaign.env"
+            echo "campaign=$c" >> "$GITHUB_OUTPUT"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "new=true" >> "$GITHUB_OUTPUT"
+            echo "followup=true" >> "$GITHUB_OUTPUT"
+            cp "results/campaigns/$c/campaign.env" campaign.env
+            exit 0
+          fi
           if [ -z "$c" ]; then
             sha="$GITHUB_SHA"
             c="$(date -u +%Y-%m-%d)-${sha::8}"
@@ -142,6 +197,8 @@ jobs:
               echo "RESPONSE_TYPES=${{ inputs.response_types || 'all' }}"
               echo "NULL_REPS=${{ inputs.null_reps || '1000' }}"
               echo "POWER_REPS=${{ inputs.power_reps || '500' }}"
+              # Bias gate (v1.1.0-TODO-323): campaigns started from here on gate null bias.
+              echo "GATE_BIAS=1"
             } > "results/campaigns/$c/campaign.env"
           else
             f="results/campaigns/$c/campaign.env"
@@ -149,6 +206,7 @@ jobs:
             sha="$(grep '^SHA=' "$f" | cut -d= -f2)"
             new=false
           fi
+          if grep -q '^FOLLOWUP_OF=' "results/campaigns/$c/campaign.env"; then echo "followup=true" >> "$GITHUB_OUTPUT"; else echo "followup=false" >> "$GITHUB_OUTPUT"; fi
           echo "campaign=$c" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "new=$new" >> "$GITHUB_OUTPUT"
@@ -361,6 +419,10 @@ jobs:
           if [ -f "$d/roster.csv" ]; then
             echo "Reusing the campaign's roster ($d/roster.csv)"
             cp "$d/roster.csv" roster.csv
+          elif [ -n "${FOLLOWUP_OF:-}" ]; then
+            # A follow-up (v1.1.0-TODO-323) runs its parent's classes: the parent's roster.
+            echo "Follow-up of $FOLLOWUP_OF: its roster"
+            cp "results/campaigns/$FOLLOWUP_OF/roster.csv" roster.csv
           else
             # Costs: the latest other campaign on the branch that has statistics.
             prev=""
@@ -369,6 +431,8 @@ jobs:
             for (( i=${#cands[@]}-1; i>=0; i-- )); do
               p="${cands[i]%/}"
               [ "$(basename "$p")" = "$C" ] && continue
+              # A follow-up's stats hold only a few classes at unusual sizes: not a cost source (v1.1.0-TODO-323).
+              grep -q '^FOLLOWUP_OF=' "$p/campaign.env" 2>/dev/null && continue
               if [ -f "$p/stats/tests.csv.gz" ]; then prev="$p/stats"; break; fi
             done
             Rscript R/package_tests/calibration/build_calibration_study_roster.R --out roster.csv \
@@ -386,12 +450,24 @@ jobs:
         id: plan
         run: |
           set -a; . ./campaign.env; set +a
+          gb=""; [ "${GATE_BIAS:-0}" = 1 ] && gb="--gate-bias"
+          if [ -n "${FOLLOWUP_OF:-}" ]; then
+            # Follow-up (v1.1.0-TODO-323): its units (frozen in units.csv once the first wave published them), no confirmation.
+            d="results/campaigns/$C"
+            # shellcheck disable=SC2086 # FOLLOWUP_OPTIONS is a list of options
+            Rscript current/R/package_tests/calibration/plan_calibration_followup.R select --parent-dir "results/campaigns/$FOLLOWUP_OF" \
+              --followup-dir "$d" $FOLLOWUP_OPTIONS
+            matrix="$(Rscript current/R/package_tests/calibration/plan_calibration_study.R \
+              --campaign-dir "$d" --roster roster.csv --units "$d/units.csv" --no-confirm $gb --cores 4 --target-minutes 25 \
+              --slow-unit-cap-secs 0 --wave-size "$WAVE_SIZE" --meta-out meta.txt)"
+          else
           matrix="$(Rscript current/R/package_tests/calibration/plan_calibration_study.R \
             --campaign-dir "results/campaigns/$C" --roster roster.csv \
             --ns "$NS" --power-ns "$POWER_NS" --effects "$EFFECTS" --designs "$DESIGNS" --response-types "$RESPONSE_TYPES" \
             --null-reps "$NULL_REPS" --power-reps "$POWER_REPS" --cores 4 --target-minutes 25 \
             --slow-unit-cap-secs "$SLOW_UNIT_CAP_SECS" --slow-unit-cap-reps "$SLOW_UNIT_CAP_REPS" \
-            --wave-size "$WAVE_SIZE" --meta-out meta.txt)"
+            --wave-size "$WAVE_SIZE" --meta-out meta.txt $gb)"
+          fi
           cat meta.txt
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           grep '^wave=' meta.txt >> "$GITHUB_OUTPUT"
@@ -626,7 +702,9 @@ jobs:
           git clone --depth 1 --branch "$RESULTS_BRANCH" "https://github.com/${{ github.repository }}.git" results \
             || mkdir -p results
           d="results/campaigns/$C"
-          if [ -f "$d/stats/balance.csv.gz" ] || [ -f "$d/balance/backfill.csv.gz" ]; then
+          if [ "${{ needs.plan.outputs.followup }}" = true ]; then
+            echo "Campaign $C is a follow-up (v1.1.0-TODO-323): no balance backfill."; echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ -f "$d/stats/balance.csv.gz" ] || [ -f "$d/balance/backfill.csv.gz" ]; then
             echo "Campaign $C already has covariate balance statistics."; echo "run=false" >> "$GITHUB_OUTPUT"
           elif [ ! -f "$d/plan.csv" ]; then
             echo "Campaign $C has no published plan yet; the backfill runs at a later wave."; echo "run=false" >> "$GITHUB_OUTPUT"
@@ -725,6 +803,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       C: ${{ needs.plan.outputs.campaign }}
       SIM_SHA: ${{ needs.plan.outputs.sha }}
+      FOLLOWUP: ${{ needs.plan.outputs.followup }}
       # The campaign's own acceptance list (see the comment above this job), from the `pinned` checkout.
       ACCEPTED: pinned/R/package_tests/calibration/calibration_study_accepted.csv
     steps:
@@ -861,21 +940,39 @@ jobs:
         run: |
           set -a; . ./campaign.env; set +a
           d="results/campaigns/$C"
+          gb=""; [ "${GATE_BIAS:-0}" = 1 ] && gb="--gate-bias"
+          if [ "$FOLLOWUP" = true ]; then
+            # Follow-up (v1.1.0-TODO-323): its frozen units (written here, published with the wave), its plan, the parent's and
+            # its own statistics combined (outside the published tree) for the convergence refit, and how many shards are left.
+            p="results/campaigns/$FOLLOWUP_OF"
+            # shellcheck disable=SC2086 # FOLLOWUP_OPTIONS is a list of options
+            Rscript R/package_tests/calibration/plan_calibration_followup.R select --parent-dir "$p" --followup-dir "$d" $FOLLOWUP_OPTIONS
+            Rscript R/package_tests/calibration/plan_calibration_study.R --plan-only --plan-out "$d/plan.csv" --roster "$d/roster.csv" \
+              --campaign-dir "$d" --units "$d/units.csv" --no-confirm $gb --slow-unit-cap-secs 0
+            Rscript R/package_tests/calibration/plan_calibration_followup.R combine --parent-dir "$p" --followup-dir "$d" --out-dir combined
+            Rscript R/package_tests/calibration/plan_calibration_study.R --campaign-dir "$d" --roster "$d/roster.csv" \
+              --units "$d/units.csv" --no-confirm $gb --cores 4 --target-minutes 25 --slow-unit-cap-secs 0 \
+              --wave-size "$WAVE_SIZE" --meta-out after.txt > /dev/null
+          else
           # The campaign's plan (every screening unit, its replicates and tests; v1.0.5 TODO-203): this run's planner, the same
           # one the roster job planned the wave with (Amendment E); the analysis below reads it (m_total, completed cells, class status).
           # --campaign-dir: the slow-unit cap (when on) needs the campaign's measured costs to write the same reps as the wave planner.
+          # shellcheck disable=SC2086 # $gb is empty or one option
           Rscript R/package_tests/calibration/plan_calibration_study.R --plan-only --plan-out "$d/plan.csv" --roster "$d/roster.csv" \
             --campaign-dir "$d" --ns "$NS" --power-ns "$POWER_NS" --effects "$EFFECTS" --designs "$DESIGNS" --response-types "$RESPONSE_TYPES" \
             --null-reps "$NULL_REPS" --power-reps "$POWER_REPS" \
-            --slow-unit-cap-secs "$SLOW_UNIT_CAP_SECS" --slow-unit-cap-reps "$SLOW_UNIT_CAP_REPS"
+            --slow-unit-cap-secs "$SLOW_UNIT_CAP_SECS" --slow-unit-cap-reps "$SLOW_UNIT_CAP_REPS" $gb
           Rscript R/package_tests/calibration/convergence_calibration_study.R --stats-dir "$d/stats" --out-dir "$d/summary" > /dev/null
+          # shellcheck disable=SC2086 # $gb is empty or one option
           Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir "$d/stats" \
-            --out-dir "$d/summary" --accepted "$ACCEPTED" > /dev/null
+            --out-dir "$d/summary" --accepted "$ACCEPTED" $gb > /dev/null
+          # shellcheck disable=SC2086 # $gb is empty or one option
           Rscript R/package_tests/calibration/plan_calibration_study.R --campaign-dir "$d" --roster "$d/roster.csv" \
             --ns "$NS" --power-ns "$POWER_NS" --effects "$EFFECTS" --designs "$DESIGNS" --response-types "$RESPONSE_TYPES" \
             --null-reps "$NULL_REPS" --power-reps "$POWER_REPS" --cores 4 --target-minutes 25 \
             --slow-unit-cap-secs "$SLOW_UNIT_CAP_SECS" --slow-unit-cap-reps "$SLOW_UNIT_CAP_REPS" \
-            --wave-size "$WAVE_SIZE" --meta-out after.txt > /dev/null
+            --wave-size "$WAVE_SIZE" --meta-out after.txt $gb > /dev/null
+          fi
           cat after.txt
           . ./after.txt
           pct=0
@@ -889,7 +986,7 @@ jobs:
       # (the totals are per cell). Every earlier wave's study-rows artifact is
       # fetched (a campaign takes ~10 days; they are kept 60), plus this wave's.
       - name: Compare designs (complete campaigns only)
-        if: env.COMPLETE == 'true'
+        if: env.COMPLETE == 'true' && env.FOLLOWUP != 'true'
         run: |
           d="results/campaigns/$C"
           mkdir -p allrows
@@ -909,7 +1006,10 @@ jobs:
       - name: Convergence slopes
         run: |
           d="results/campaigns/$C"
-          Rscript R/package_tests/calibration/convergence_calibration_study.R --stats-dir "$d/stats" --out-dir "$d/summary" \
+          # A follow-up (v1.1.0-TODO-323) refits on the parent's points plus its own (combined/, from the re-plan step), with
+          # the combined plan, so its verdicts are provisional until its own units are done.
+          if [ "$FOLLOWUP" = true ]; then st=combined/stats; pl=combined/plan.csv; else st="$d/stats"; pl="$d/plan.csv"; fi
+          Rscript R/package_tests/calibration/convergence_calibration_study.R --stats-dir "$st" --out-dir "$d/summary" --plan "$pl" \
             $([ "$COMPLETE" = true ] && echo --final)
       # The campaign's covariate balance backfill, when the `balance` job made one this run (absent otherwise).
       - name: Fetch the covariate balance backfill
@@ -927,12 +1027,23 @@ jobs:
           Rscript R/package_tests/calibration/summarize_balance_calibration_study.R --campaign-dir "$d" --out-dir "$d/summary"
       - name: Analyze, plot and write the READMEs
         run: |
+          set -a; . ./campaign.env; set +a
           d="results/campaigns/$C"
+          gb=""; [ "${GATE_BIAS:-0}" = 1 ] && gb="--gate-bias"
           echo "Acceptance list: $(( $(wc -l < "$ACCEPTED" 2>/dev/null || echo 1) - 1 )) row(s) from the campaign's commit ${SIM_SHA}" \
             | tee -a "$GITHUB_STEP_SUMMARY"
-          Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir "$d/stats" --out-dir "$d/summary" \
-            --accepted "$ACCEPTED" --title "EDI calibration study, campaign $C" --note "$PROGRESS" --summary-md "$GITHUB_STEP_SUMMARY" \
-            $([ "$COMPLETE" = true ] && echo --final)
+          if [ "$FOLLOWUP" = true ]; then
+            # Follow-up (v1.1.0-TODO-323): the gate re-run on the parent's plus the follow-up's statistics, against the parent's
+            # plan (its test family; the follow-up's sizes enter only at --final), reported only.
+            st=combined/stats; pl="results/campaigns/$FOLLOWUP_OF/plan.csv"
+            note="Follow-up of campaign $FOLLOWUP_OF (report only, no confirmation stage). $PROGRESS"
+          else
+            st="$d/stats"; pl="$d/plan.csv"; note="$PROGRESS"
+          fi
+          # shellcheck disable=SC2086 # $gb is empty or one option
+          Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir "$st" --out-dir "$d/summary" --plan "$pl" \
+            --accepted "$ACCEPTED" --title "EDI calibration study, campaign $C" --note "$note" --summary-md "$GITHUB_STEP_SUMMARY" \
+            $([ "$COMPLETE" = true ] && echo --final) $gb
           Rscript R/package_tests/calibration/plot_calibration_study.R --summary-dir "$d/summary" \
             --out-dir "$d/figures" --fragment "$d/figures.md" --fig-prefix figures/ --class-figures
           Rscript R/package_tests/calibration/render_calibration_study_readme.R --results-dir results --campaign "$C" \
@@ -959,8 +1070,9 @@ jobs:
         run: |
           echo "::error title=Calibration CI bug::The analyze job failed before reaching its gate verdict: this is a bug in the check (a script or workflow error), not a calibration result. This wave was not published."
       # The only step allowed to fail for a statistical reason: a completed campaign with confirmed failing cells.
+      # A follow-up (v1.1.0-TODO-323) has no confirmation stage: its gate is reported, never a verdict.
       - name: Gate verdict
-        if: success() && env.COMPLETE == 'true'
+        if: success() && env.COMPLETE == 'true' && env.FOLLOWUP != 'true'
         run: |
           f="results/campaigns/$C/summary/gate_failures.txt"
           n="$(cat "$f" 2>/dev/null || true)"
@@ -1035,7 +1147,7 @@ jobs:
       # this workflow's concurrency group, so it runs after this run ends. Runs whatever the gate
       # verdict was: the two studies answer different questions.
       - name: Start the comprehensive study
-        if: needs.analyze.outputs.complete == 'true'
+        if: needs.analyze.outputs.complete == 'true' && needs.plan.outputs.followup != 'true'
         run: |
           gh workflow run comprehensive-study.yml -R "${{ github.repository }}" --ref "${{ github.event.repository.default_branch }}" \
             -f sha="${{ needs.plan.outputs.sha }}"

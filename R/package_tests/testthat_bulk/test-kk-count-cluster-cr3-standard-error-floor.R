@@ -122,7 +122,7 @@ test_that("the KK hurdle-Poisson per-unit terms sum to the class's combined scor
 	pos <- dat$y_matched > 0
 	n_res <- length(dat$reservoir_idx)
 	cs <- Z("kk_glmm_cluster_scores_cpp")(dat$X_matched[pos, , drop = FALSE], dat$y_matched[pos], dat$group_id[pos],
-		dat$group_id[pos], par, 7L, 1L, length(unique(dat$group_id)) + n_res, dat$X_reservoir, dat$y_reservoir, -seq_len(n_res))
+		dat$group_id[pos], par, 40L, 1L, length(unique(dat$group_id)) + n_res, dat$X_reservoir, dat$y_reservoir, -seq_len(n_res))
 	Hs <- unflatten_H(cs$H, length(par))
 	expect_equal(colSums(cs$S), as.numeric(priv$combined_hurdle_score(par, dat)), tolerance = 1e-8)
 	expect_equal(Reduce(`+`, Hs), unname(priv$combined_hurdle_hessian(par, dat)), tolerance = 1e-8)

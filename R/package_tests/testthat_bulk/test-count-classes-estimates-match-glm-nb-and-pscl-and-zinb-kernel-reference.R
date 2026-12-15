@@ -99,14 +99,22 @@ test_that("with true excess zeros, fast_zinb_cpp equals pscl::zeroinfl(negbin): 
 # fit with a lower negative log-likelihood (367.4735 vs glm.nb's 367.5391); fast_zinb_cpp_guarded() now
 # refits the spurious "NegBinNoZI" boundary fit and lands on pscl's MLE, so the estimate is checked against
 # pscl and the CI only for finiteness and containing the estimate.
-test_that("without excess zeros the ZINB class' point estimate is finite, stable and pscl's MLE, and its asymptotic CI is finite", {
+# v1.1.0-TODO-326 (2026-12-15), re-pinned per DECISION-v1.1.0-TODO-321h: fast_zinb_cpp()'s multistart now
+# reaches a higher likelihood than both pscl and glmmTMB here (neg_ll 366.7646 vs pscl 367.4735 and glmmTMB
+# 367.4732): a zero part with pi -> 0 in the control arm (zero intercept -17.0, treatment +13.6). The class
+# estimate moved from pscl's 0.3837 to 0.46345, so it is pinned to the native value, and pscl is kept as a
+# reference only through the likelihood: the native fit is never below it.
+test_that("without excess zeros the ZINB class' point estimate is finite, stable and at least pscl's likelihood, and its asymptotic CI is finite", {
 	f <- fx(zero_inflated = FALSE)
 	inf <- new_inf("InferenceCountZeroInflatedNegBin", f$des)
 	e1 <- inf$compute_estimate()
 	expect_true(is.finite(e1))
 	ci <- suppressWarnings(edi_test_removed_method(inf, "compute_asymp_confidence_interval")())
 	zi <- suppressWarnings(pscl::zeroinfl(y ~ w + x | w + x, data = f$d, dist = "negbin"))
-	expect_equal(e1, unname(coef(zi)[["count_w"]]), tolerance = 5e-3)
+	expect_equal(e1, 0.4634516, tolerance = 1e-4)  # was pscl's 0.3837 before v1.1.0-TODO-326
+	X <- cbind(1, f$w, f$x)
+	r <- K("fast_zinb_cpp")(X, X, as.numeric(f$y))
+	expect_lte(r$neg_ll, -as.numeric(stats::logLik(zi)) + 1e-4)
 	expect_true(all(is.finite(ci)))
 	expect_true(ci[1L] < e1 && e1 < ci[2L])
 	e2 <- inf$compute_estimate()

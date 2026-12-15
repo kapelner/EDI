@@ -158,8 +158,40 @@ The prototype writes `summary.csv`, `power.csv` and `example-screening-estimates
 `replicates_run`, `stopped`, event counts, the observed rate and the screening p-value. In live campaign reports,
 publish the actual replicate count, metric-specific finite denominator and stopped flag. Label early-stop
 estimates as selected by the screening rule. Use achieved precision for convergence summaries and assess
-selection effects before combining stopped and full-length estimates. Validate the rule with campaign-like
-within-unit dependence, low yields and the short confirmation tier before workflow activation.
+selection effects before combining stopped and full-length estimates.
+
+### Campaign-like validation and largest-n pilot
+
+Run `Rscript R/package_tests/calibration/simulate_calibration_two_look.R /tmp/edi-two-look --campaign-like`
+to add shared within-unit draws, metric-specific and unit-wide finite-result loss, unsupported metrics, and
+1,000- and 5,000-replicate confirmation tiers. The yield stress includes more very low-yield tests than appeared
+in the archived campaign. The dependence is a synthetic assumption and the work savings apply to this mix.
+With fixed gate levels, the 0.005 margin retained 100% of detections in the qualifying scenarios in both confirmation
+tiers. Each design produced 28 false screens, zero false confirmations and two false screens with insufficient
+confirmation data to clear them. Three of 120 separate all-null campaigns flagged in both designs. Synthetic
+null work saved was 33.2% before restricting the set of eligible units to the largest planned n.
+
+Stopping at smaller n can change the actual convergence-based cutoff. The simulator's `rate-gate-counterexample.csv`
+uses the production convergence fitter. For n = 50, 200, 1,000, the fixed-length rejection counts are 160, 105,
+and 89 out of 1,000. Stopping at n = 50 from 22 of 500 changes the verdict from `consistent` to `slower`.
+The unchanged 89 rejections at n = 1,000 go from a gate level of 0.06118 to 0.05, creating a BH flag
+at q = 0.02408. Increasing the stopped test's p-value to 1 therefore preserves the subset property only when
+the continuing tests keep their original cutoffs.
+
+For the approved pilot, pin `EARLY_STOP_LARGEST_NULL=1` in `campaign.env` or pass `--early-stop-largest-null`
+when starting the plan. The planner carries the pilot setting and completed stops forward in `plan.csv`.
+Only simulated-null units planned for 1,000 replicates at the largest n in each class and design series are eligible.
+The planner waits for replicates 1 through 500 of each eligible unit. It stops when all planned tests have at least
+250 finite results and their adverse rates are at most 0.045. If the first-look data are incomplete, or any
+planned test cannot be identified from the observed results, the unit continues to 1,000. Power and real-data
+null units use their existing schedule. This pilot uses the size and coverage gate. It leaves bias-gated and
+follow-up campaigns on fixed screening.
+
+The stopped unit's screening tests contribute p = 1 to the unchanged planned BH family and never enter
+confirmation. A changed rate verdict can re-level only that unit's largest n, whose screening p-values remain 1.
+Confirmation still uses fresh replicates and the original family cutoff. `plan.csv` and `calibration_summary.csv`
+identify stopped units. The convergence fit uses actual finite counts, and its point and summary tables identify
+estimates selected by early stopping. The scheduled workflow remains on fixed screening.
 
 ## Findings at build time (2026-10-26)
 

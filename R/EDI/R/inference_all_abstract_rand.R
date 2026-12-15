@@ -231,7 +231,7 @@ rand_skip_replayed_realized_draw = function(private, seed){
 # v1.2.0-TODO-263: a user-supplied full enumeration of the assignment space contains the
 # realized allocation by construction; remove exactly one copy (matched by the assignment
 # vector, not the statistic) so it is counted once, through the +1. The p-value is then
-# b / N over all N allocations, the exact permutation p-value. Random draws are left alone:
+# b / N_W over all N_W allocations, the exact permutation p-value. Random draws are left alone:
 # the +1 rule is exact for them as they are, even when one equals w by chance.
 # An enumeration is recognised when permutations$enumeration is TRUE (any design; the realized
 # w must be among the first r columns), or, when it is NULL, when the first r columns are
@@ -1115,7 +1115,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#   the assignment space contains the realized allocation, which the rule below
 		#   already counts once, so one column identical to the realized assignment is
 		#   removed before counting (the p-value is then the exact enumeration p-value,
-		#   \eqn{b/N} over all \eqn{N} allocations). That happens when the list has
+		#   \eqn{b/N_W} over all \eqn{N_W} allocations). That happens when the list has
 		#   \code{enumeration = TRUE} (an error if the realized allocation is not among the
 		#   first \code{r} columns), or, with \code{enumeration} absent, when the first
 		#   \code{r} columns are pairwise distinct, all have the realized number of treated
@@ -1970,9 +1970,9 @@ InferenceRand = R6::R6Class("InferenceRand",
 				assertCount(r, positive = TRUE)
 			}
 			# DECISION-v1.1.0-TODO-299g: an exact test uses every assignment of the design but the realized one
-			# (r = N - 1 resolved by edi_resolve_rand_enumeration()); the +1 counts the realized one, so p = b / N.
+			# (r = N_W - 1 resolved by edi_resolve_rand_enumeration()); the +1 counts the realized one, so p = b / N_W.
 			if (isTRUE(private$rand_call_enumeration)) {
-				perms = edi_rand_enumerated_permutations(private)
+				perms = edi_rand_enumerated_permutations(private, cap = as.integer(r) + 1L)
 				if (is.null(perms) || ncol(perms$w_mat) != as.integer(r)) {
 					stop("edi_randomization(enumeration = \"exact\"): the design's listed assignments (",
 						if (is.null(perms)) "none, or not containing the realized assignment" else ncol(perms$w_mat) + 1L,

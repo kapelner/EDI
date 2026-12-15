@@ -28,13 +28,22 @@ Last updated 2026-12-15.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.2.0-TODO-286](#DECISION-v1.2.0-TODO-286) | [v1.2.0-TODO-286](release_v1_2_0.md) | K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)? |
-| [DECISION-v1.1.0-TODO-321i](#DECISION-v1.1.0-TODO-321i) | [v1.1.0-TODO-321](release_v1_1_0.md) | Random-effect kernels' row weights: cluster weight = mean of the cluster's positive row weights (built), or require constant weights within a cluster? |
+| [DECISION-v1.1.0-TODO-326b](#DECISION-v1.1.0-TODO-326b) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB multistart: keep a higher-likelihood fit whose zero part sits on a separation ridge (pi -> 0 in one arm or a step in a covariate), which pscl / glmmTMB miss, or prefer the best non-ridge fit? |
+| [DECISION-v1.1.0-TODO-326a](#DECISION-v1.1.0-TODO-326a) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB multistart: accept its cost (about 4.4x per fit on average, 3x median, only for fits at or near a boundary), run it for every fit, or make it cheaper / opt-in? |
+| [DECISION-v1.1.0-TODO-325](#DECISION-v1.1.0-TODO-325) | [v1.1.0-TODO-325](release_v1_1_0.md) | Shared optimizers' stopping rule: replace the relative Newton-decrement test `lambda^2 <= tol (2\|f\| + 0.1)` by a scale-free `lambda <= 1e-6` (SE units), lower per-kernel tolerances, or leave it? |
+| [DECISION-v1.1.0-TODO-324b](#DECISION-v1.1.0-TODO-324b) | [v1.1.0-TODO-324](release_v1_1_0.md) | KK hurdle-Poisson randomization score statistic: keep its plain 7-node null fit (built), or port it to the class's adaptive rule? |
+| [DECISION-v1.1.0-TODO-324a](#DECISION-v1.1.0-TODO-324a) | [v1.1.0-TODO-324](release_v1_1_0.md) | Other GLMM kernels' plain Gauss-Hermite defaults: move the Poisson GLMM and Weibull frailty to adaptive quadrature, raise the defaults, or leave them? |
+| [DECISION-v1.1.0-TODO-323e](#DECISION-v1.1.0-TODO-323e) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise? |
+| [DECISION-v1.1.0-TODO-323d](#DECISION-v1.1.0-TODO-323d) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-up: replicate rule, core-hour budget and cell priority (significance-first, 2,000 core-hours, as built)? |
+| [DECISION-v1.1.0-TODO-323c](#DECISION-v1.1.0-TODO-323c) | [v1.1.0-TODO-323](release_v1_1_0.md) | Gate bias at the power effects too, or keep it reported only (built)? |
+| [DECISION-v1.1.0-TODO-323b](#DECISION-v1.1.0-TODO-323b) | [v1.1.0-TODO-323](release_v1_1_0.md) | Bias gate tolerance: derived from the size level (built), a fixed 0.1 SD, or the rate check alone? |
+| [DECISION-v1.1.0-TODO-323a](#DECISION-v1.1.0-TODO-323a) | [v1.1.0-TODO-323](release_v1_1_0.md) | Gate the MSE and SE-ratio convergence verdicts, or keep them reported only (built)? |
+| [DECISION-v1.1.0-TODO-321o](#DECISION-v1.1.0-TODO-321o) | [v1.1.0-TODO-321](release_v1_1_0.md) | `compute_diagonal_inverse_entry()` on structurally singular PSD information (an exact zero LDLT pivot): keep the LDLT generalized inverse (built), or send it to the LU like indefinite information? |
 | [DECISION-v1.1.0-TODO-319](#DECISION-v1.1.0-TODO-319) | [v1.1.0-TODO-319](release_v1_1_0.md) | `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document? |
 | [DECISION-v1.1.0-TODO-318c](#DECISION-v1.1.0-TODO-318c) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: what should `use_rcpp = FALSE` do? |
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
-| [DECISION-v1.1.0-TODO-299aq](#DECISION-v1.1.0-TODO-299aq) | [v1.1.0-TODO-299](release_v1_1_0.md) | DECISION-v1.1.0-TODO-299g as built: confirm the four choices the ruling left open (bootstrap SE B = 999, the new `edi_randomization(enumeration = )` argument, which designs enumerate, which statistics count as cheap)? |
 | [DECISION-v1.1.0-TODO-298d](#DECISION-v1.1.0-TODO-298d) | [v1.1.0-TODO-298](release_v1_1_0.md) | `get_vcov()`: keep the model-based covariance (documented), make it return the covariance behind the no-argument `get_summary()` table (the default Wald sandwich on tiers 1-2), or give it a `procedure = edi_wald(se = )` argument? |
 | [DECISION-v1.1.0-TODO-298c](#DECISION-v1.1.0-TODO-298c) | [v1.1.0-TODO-298](release_v1_1_0.md) | `get_summary()` beta_j rows under a procedure with no coefficient-level version (randomization, exact, likelihood tests, jackknife, ...): the default Wald procedure (HC2 / CR2 on tiers 1-2), or the class's own model-based Wald? |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | beta_j percentile bootstrap CIs: a dedicated same-draws replicate pass (built), or keep the coefficient vector inside every bootstrap path? |
@@ -55,6 +64,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-200a](#DECISION-v1.1.0-TODO-200a) | [v1.1.0-TODO-200](release_v1_1_0.md) | Which reservoir rule is right for the two KK conditional-logit OneLik classes? |
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
+| [DECISION-v1.0.7-TODO-272](#DECISION-v1.0.7-TODO-272) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | Identity-binomial `~.` likelihood tests oversized at n = 1000 because the study feeds it logistic data: give it identity-link data (as for log-binomial), or accept the rows? |
 | [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | ZIP with no count above 1 is not identified: refuse the estimate with a classed warning (as the hurdle classes do), or keep it? |
 | [DECISION-v1.0.7-TODO-232](#DECISION-v1.0.7-TODO-232) | [v1.0.7-TODO-232](release_v1_0_7.md#todo-232) | KK CLMM Bayesian bootstrap too slow on Cauchit / Cloglog: add weights to the native CLMM kernel, or refuse it for these links? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
@@ -79,6 +89,8 @@ Last updated 2026-12-15.
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
 | [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
+| [DECISION-v1.0.6-TODO-240](#DECISION-v1.0.6-TODO-240) | [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) | `InferenceCountZeroInflatedNegBin` score / LR / gradient on a separated zero part (no MLE, jagged profile): refuse them (NA), compute the ridge-limit fit, or accept and document? |
+| [DECISION-v1.0.6-TODO-238](#DECISION-v1.0.6-TODO-238) | [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) | Ordinal KK CLMM / GLMM with no matched pair: keep the BB-only fix (sigma held at the observed fit), or also fix the point estimate (sigma = 0) or refuse? |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
 | [DECISION-v1.0.6-TODO-74](#DECISION-v1.0.6-TODO-74) | [v1.0.7-TODO-37](release_v1_0_7.md#todo-37) | Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both? |
@@ -225,32 +237,314 @@ Last updated 2026-12-15.
 
 
 
-<a id="DECISION-v1.1.0-TODO-321i"></a>
-### DECISION-v1.1.0-TODO-321i: Random-effect kernels' row weights: cluster weight = mean of the cluster's positive row weights (built), or require constant weights within a cluster?
+<a id="DECISION-v1.1.0-TODO-326b"></a>
+### DECISION-v1.1.0-TODO-326b: ZINB multistart: keep a higher-likelihood fit whose zero part sits on a separation ridge (pi -> 0 in one arm or a step in a covariate), which pscl / glmmTMB miss, or prefer the best non-ridge fit?
+
+- **TODO:** [v1.1.0-TODO-326](release_v1_1_0.md): **ZINB: a general multistart; 9% of stress fits end at a worse optimum.**
+- **Context:** The multistart keeps the highest likelihood. Most of the gaps it closes are "split" suprema: the
+  zero intercept goes to -infinity and a zero-part slope to +infinity, so pi -> 0 in one arm (or on one side of a
+  covariate) and stays positive elsewhere. pscl and glmmTMB reach these in the stress (Xz = (1, w)), but on two
+  existing goldens with a continuous zero-part covariate the native fit now goes beyond both packages:
+  - `test-count-classes-estimates-match-glm-nb-and-pscl-and-zinb-kernel-reference.R`, no excess zeros (NB(3) data,
+    n = 200): neg_ll 366.7646 vs pscl 367.4735 / glmmTMB 367.4732, zero part (-17.0, w +13.6, x -1.38). The class
+    treatment estimate moves 0.3837 -> 0.46345, and its asymptotic CI is [0.159, 0.725].
+  - `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R` (weighted, n = 40): neg_ll 30.3435 vs glmmTMB 30.6103,
+    zero part (323, -1184, 1378), a step in x1. The information is then singular, so the covariance is the
+    pseudo-inverse on the identified coordinates. Treatment estimate -0.3388 -> -0.3127.
+  Both goldens were re-pinned to the native values per DECISION-v1.1.0-TODO-321h (pscl / glmmTMB kept as a
+  likelihood lower bound). Precedent: the ZIP guard (`fast_zero_augmented_poisson_cpp_guarded()`, v1.0.6-TODO-6)
+  also keeps the higher likelihood when the supremum is on the ridge.
+- **Options:**
+  - (a) **Keep the highest likelihood (as built)**: it is the MLE by definition, and the count-part estimates stay
+    finite. Treatment estimates can differ from pscl / glmmTMB, and the zero part may be unidentified (pseudo-inverse
+    SEs).
+  - (b) **Prefer the best non-ridge fit**: reject a candidate whose zero-part |eta| exceeds a bound (e.g. 10) for some
+    row when the incumbent does not. Results match the packages more often, but the fit is then not the MLE, and part
+    of the stress gap comes back.
+  - (c) **Split starts only for binary zero-part columns**: avoids steps in continuous covariates; arm-level splits
+    remain. Not measured yet.
+- **Recommendation (Claude):** (a), with (c) worth measuring if continuous-covariate ridge fits worry the owner.
+- **Raised:** 2026-12-15, Claude (ZINB multistart agent).
+
+<a id="DECISION-v1.1.0-TODO-326a"></a>
+### DECISION-v1.1.0-TODO-326a: ZINB multistart: accept its cost (about 4.4x per fit on average, 3x median, only for fits at or near a boundary), run it for every fit, or make it cheaper / opt-in?
+
+- **TODO:** [v1.1.0-TODO-326](release_v1_1_0.md): **ZINB: a general multistart; 9% of stress fits end at a worse optimum.**
+- **Context:** `fit_zinb()` (`R/EDI/src/fast_zinb.cpp`) now runs extra starts when its first fit is suspect: it ended
+  at a boundary (NegBinNoZI, ZIP limit), a fitted zero probability is outside [0.0067, 0.9933] (|eta_z| > 5) for some
+  row, or it did not converge. The starts are an EM-style start plus two "split" starts per zero-part column (up to 3
+  columns). Each runs through the usual pipeline, and the lowest negative log-likelihood is kept; ties keep the
+  first fit. Built as a judgment call (Claude, 2026-12-15): the task asked for a cheap trigger if it keeps the gap
+  rate near zero, otherwise an always-on multistart.
+- **Evidence (2026-12-15, the 1,016-fit stress of DECISION-v1.1.0-TODO-321f; n 20/40/100; ZIP, ZINB and NB truths;
+  unweighted and Dirichlet-weighted; gaps against the better of pscl and glmmTMB, NegBinNoZI fits evaluated at pi = 0):**
+  - Before: 43 fits more than 1e-4 below the reference, worst 1.02. Triggered multistart: 1, worst 0.0019 (a ZIP-limit
+    fit). Always-on: the same 1. Running the starts for every fit improved no fit.
+  - 55 fits changed, 51 by more than 1e-6 in likelihood, none worse. Treatment coefficients move by up to about 0.2.
+  - The trigger fires on about 70% of these small-sample fits (ZIP-limit and NegBinNoZI fits are common at n <= 100).
+  - Cost (bench, 200 fits, median of 15 runs): 0.84 ms -> 3.68 ms per fit on average (x4.4; median ratio 3.0, 90th
+    percentile 9, worst 66). Always-on: 4.09 ms (x4.9). Interior fits away from every boundary cost the same as
+    before. Explicit NegBinNoZI / ZIP refits from the first fit were also tried as candidates; they never won, cost
+    about a third of the extra time, and were dropped.
+  - The R-side guard `fast_zinb_cpp_guarded()` (v1.0.6-TODO-163) still refits suspect fits on top of this. It was
+    not changed.
+- **Options:**
+  - (a) **Keep the triggered multistart as built**: about 4x on small-sample fits near a boundary, unchanged on
+    interior fits. Bootstrap and randomization loops over ZINB slow down by about that factor on such data.
+  - (b) **Always run the multistart**: no accuracy gain in the stress, about 10% more time than (a). It is simpler to
+    describe and does not depend on a calibrated threshold.
+  - (c) **Cheaper (a)**: fewer starts or a lower iteration cap (now 100 per start). In the explore runs, the EM start
+    alone left 17 of 201 sampled fits short; it needs the split starts to reach 1 of 1,016.
+  - (d) **Opt-in**: keep the single fit as the default and add a flag. Leaves the 4% of wrong optima in place by default.
+  - Separately (any option): drop or narrow `fast_zinb_cpp_guarded()`'s extra refits, now largely redundant, once
+    the rebuilt kernel is in.
+- **Recommendation (Claude):** (a). It reaches the stated "near zero" gap rate, and the extra cost falls only on the
+  fits that were at risk.
+- **Raised:** 2026-12-15, Claude (ZINB multistart agent).
+
+<a id="DECISION-v1.1.0-TODO-325"></a>
+### DECISION-v1.1.0-TODO-325: Shared optimizers' stopping rule: replace the relative Newton-decrement test `lambda^2 <= tol (2|f| + 0.1)` by a scale-free `lambda <= 1e-6` (SE units), lower per-kernel tolerances, or leave it?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md#todo-325): **Audit the shared optimizers' stopping rule: fits are reported converged short of the maximum.**
+- **Context:** `optimize_fixed_likelihood()` / `optimize_likelihood()` (`R/EDI/src/_helper_functions_core.h`) accept a
+  point when the squared Newton decrement lambda^2 = g' H^-1 g satisfies `lambda^2 <= tol (2|f| + 0.1)`, i.e. a
+  distance from the MLE of up to sqrt(2 tol |f|) standard errors. |f| grows with n and with the data's scale, so the
+  accepted error grows like sqrt(n). On L-BFGS (the default of about 25 kernels and most of their classes), LBFGSpp's
+  relative-decrease stop fires first and `lbfgs_finish_with_newton_decrement()` then accepts without taking the Newton
+  step it has already computed. Newton fits are exact when Newton converges; their errors come from the L-BFGS
+  fallback. Full analysis: [../audits/shared_optimizer_stopping_rule_audit.md](../audits/shared_optimizer_stopping_rule_audit.md).
+- **Evidence (2026-12-15, 768 fits, 33 kernels, n = 50 / 500 / 5000 and a 20,000-50,000-row large-scale cell; distance to
+  an R-level Newton refit with each kernel's own score and Hessian):** all fits report `converged = TRUE`. Worst
+  max |theta - theta_hat| / SE at the class default (L-BFGS): <= 0.01 at n = 50, <= 0.025 at n = 500, 0.085 at
+  n = 5000 (Gaussian LMM; proportional odds 0.058, Weibull frailty 0.066, cond. logit GLMM 0.056), and in the
+  large-scale cell 0.25 (Gaussian LMM, response x1000), 0.13 (hurdle Poisson), 0.097 (ZIP), 0.082 (Poisson L-BFGS
+  branch). Gradient norms at "convergence" up to 15-210. Kernels with their own tight finish (beta's lambda <= 1e-6
+  polish, ordinal GLMM/CLMM, the Newton-only kernels) are at 1e-8 SE or better. Lowering L-BFGS `tol` to 1e-12 still
+  leaves 1e-4 to 3e-4 SE and costs up to 4x (logistic GLMM). Every measured point reached lambda <= 1e-6 within 2 full
+  Newton steps.
+- **Options:**
+  - (a) **Scale-free rule in the shared driver**: accept iff lambda <= 1e-6 (decoupled from the kernel's `tol`), letting
+    the existing damped-Newton finish take the 1-2 missing steps; a lambda plateau above 1e-6 is accepted only up to
+    1e-4 and flagged; the absolute `||g|| < tol` shortcut also requires lambda <= 1e-6; when H is not positive
+    definite, no "converged" from the 5%-of-|f| gradient fallback (kernels certify boundary optima themselves).
+    Consequences: L-BFGS estimates move to the MLE by the amounts above; cost <= 2 Hessians per L-BFGS fit (+1% to
+    +35% fit time in most kernels, ~+65% for the Weibull frailty at n = 20,000); Wald z and score statistics shift by
+    up to the same SE amounts, LR statistics by lambda^2 (< 0.01 at n = 5000); frozen fixtures and EDI-pinned golden
+    values of every L-BFGS-default class need re-pinning (DECISION-v1.1.0-TODO-321h) in the same change; comparisons
+    with external engines get closer; 17 small-n boundary / non-identified fits that are now "converged" would need
+    their kernel's own boundary handling or be reported non-converged.
+  - (b) Shared Newton polish after L-BFGS only (the beta fix generalised), keeping the relative rule for Newton's
+    stalled / singular exits. Same numbers for L-BFGS fits; leaves the scale-dependent rule in place elsewhere.
+  - (c) Lower per-kernel tolerances (e.g. 1e-10 / 1e-12). Not scale free, does not reach 1e-6 SE, up to 4x slower on
+    the logistic GLMM.
+  - (d) Leave the rule; document that L-BFGS estimates are accurate to about sqrt(2 tol |f|) SE.
+- **Recommendation (Claude):** (a), with tol_se = 1e-6 (the beta precedent; 1e-8 is also attainable but buys nothing),
+  landed as one change with the fixture re-pinning and a per-class timing check of the resampling paths.
+- **Raised:** 2026-12-15 by Claude (audit for v1.1.0-TODO-325, owner request).
+- **User control (added 2026-12-15, owner asked how users could set this):** any option above can be made
+  user-settable, following the two existing optimizer controls (the package-wide
+  `set_optimization_dispatch_policy()` and the per-object `optimization_alg` constructor argument /
+  `set_optimization_alg()`):
+  - Package-wide: a `convergence_tol` entry (gradient in SE units, `sqrt(g' I^-1 g)`, default 1e-6), set by
+    `set_optimization_dispatch_policy(list(convergence_tol = 1e-8))`. A per-family override (e.g. only the ordinal kernels)
+    would sit in the same policy list.
+  - Per object: a `convergence_tol` constructor argument and `set_convergence_tol()`, as `optimization_alg` has. The
+    value must enter `edi_unified_state_key()` (as `optimization_alg` does, `unified_api_verbs.R` ~L241) so that results
+    computed under another tolerance are not reused, and must invalidate the object's cached fits and warm starts.
+  - The same value is used by every refit the object runs (null refits, bootstrap / randomization replicates, CI
+    inversion), so one setting covers the whole analysis.
+  - Plumbing: one new trailing argument on each kernel family that uses the shared optimizers (about 25; signature
+    change, compileAttributes + rebuild), passed to `optimize_fixed_likelihood()`. A global C++ setting would avoid the
+    signature changes, but a per-object override would then need set/restore around every fit and is unsafe with
+    parallel fits, so the argument is the cleaner design.
+  - Validation: 1e-12 <= convergence_tol <= 1e-2; values above about 1e-4 should warn that estimates may sit a
+    noticeable fraction of an SE from the MLE. `SolverDiagnostics` reports the achieved value per fit.
+  - Optional: `convergence_rule = "relative"` to reproduce pre-v1.1.0 results exactly. Recommendation (Claude): no;
+    `convergence_tol` covers the use cases, and the old rule's results depended on |f|.
+  - Recommendation (Claude): (a) with the package-wide and per-object `convergence_tol`, default 1e-6.
+
+<a id="DECISION-v1.1.0-TODO-324b"></a>
+### DECISION-v1.1.0-TODO-324b: KK hurdle-Poisson randomization score statistic: keep its plain 7-node null fit (built), or port it to the class's adaptive rule?
+
+- **TODO:** [v1.1.0-TODO-324](release_v1_1_0.md): **Hurdle-Poisson GLMM: the default Gauss-Hermite rule is too coarse
+  and moves the point estimate**
+- **Raised:** 2026-12-15, Claude (TODO-324 agent). A judgment call made while moving the class's kernel to adaptive
+  quadrature.
+- **Context:** `edi_randomization(statistic = "score")` on `InferenceCountKKHurdlePoissonOneLik` fits the null model
+  (beta_T = 0) in `rand_score_kk_mixed.cpp` (`kk_glmm_null_unit_scores_cpp(family = "ztpoisson", n_gh = 7L)`), with
+  its own plain 7-node Gauss-Hermite rule, and uses the per-unit scores of that fit as the statistic. Until now that
+  was the class's own rule, so the statistic was the class likelihood's treatment score. The class's kernel is now
+  40-node adaptive; the statistic was left on the plain rule.
+- **Options on the table:**
+  - (a) Keep it (built). The test stays exact: the null fit and the statistic use one rule, and the randomization
+    distribution is computed with the same rule. Only how closely the statistic tracks the class's likelihood depends
+    on it; where the plain rule is poor (large pair SD, large counts) the statistic is a cruder approximation of the
+    class's score and may lose power. No results move.
+  - (b) Port the `ztpoisson` family in `rand_score_kk_mixed.cpp` to the adaptive rule (the helpers in `_glmm_engine.h`
+    and the exact-gradient scheme of `fast_hurdle_poisson_glmm.cpp`). The statistic becomes the class likelihood's
+    score again; randomization p-values for this class move; cost per null fit rises about 4-6x (one null fit per
+    test, not per draw).
+- **Evidence:** `test-randomization-score-statistic-kk-mixed.R` now checks the statistic against the plain-rule
+  likelihood instead of `get_hurdle_poisson_glmm_score_cpp()`; it matched the kernel's score only while both used
+  7 plain nodes.
+- **Recommendation (Claude):** (b), for consistency with the class's estimate; (a) is safe in the meantime.
+
+<a id="DECISION-v1.1.0-TODO-324a"></a>
+### DECISION-v1.1.0-TODO-324a: Other GLMM kernels' plain Gauss-Hermite defaults: move the Poisson GLMM and Weibull frailty to adaptive quadrature, raise the defaults, or leave them?
+
+- **TODO:** [v1.1.0-TODO-324](release_v1_1_0.md): **Hurdle-Poisson GLMM: the default Gauss-Hermite rule is too coarse
+  and moves the point estimate**
+- **Raised:** 2026-12-15, Claude (TODO-324 agent), while moving the hurdle-Poisson kernel to adaptive quadrature.
+- **Context:** The other random-intercept kernels still use the plain rule (nodes `sqrt(2) sigma x_k`). A quick check
+  compared each at its default against the same kernel at 200 plain nodes, on KK-style matched pairs (50 and 150
+  pairs; pair SD 0.5, 1, 2, 3; 3 seeds each; linear predictor 0.4 w + 0.3 x + u). The table gives the worst
+  |treatment-estimate gap| / SE, the worst relative SE gap and the worst |log sigma gap|. The 200-node rule is itself
+  not converged at large SDs (the hurdle check showed the plain rule still misses by about 2 SE at 200 nodes there), so
+  these are lower bounds on the error at the large SDs.
+
+  | Kernel (default) | SD 0.5 | SD 1 | SD 2 | SD 3 |
+  |---|---|---|---|---|
+  | Poisson GLMM (60) | 1.7e-4 SE | 0.05 SE, SE 1.1% | 1.3 SE, SE 8.6%, log sigma 0.58 | 17.5 SE, log sigma 0.47 |
+  | Weibull frailty (20) | 0.014 SE | 2.4e-3 SE | 0.15 SE, SE 100% | 0.18 SE, SE 62% |
+  | Ordinal CLMM / GLMM (20) | 1e-5 SE | 8e-5 SE | 0.010 SE, log sigma 0.021 | 0.13 SE, log sigma 0.22 |
+  | Logistic GLMM (20) | 4e-4 SE | 1.8e-3 SE | 2.6e-3 SE | 0.021 SE |
+
+  - Converged at the default for SD up to 1: all four. Logistic GLMM is converged up to SD 2 (binary responses carry
+    little information per pair, so the posterior stays close to the prior).
+  - Not converged: Poisson GLMM from SD 1 (counts make the pair posterior narrow); Weibull frailty at SD 2 and above
+    (the SE is off by 60-100%); ordinal CLMM / GLMM at SD 3.
+  - The clogit + GLMM kernel hard-codes 20 plain nodes for its concordant-pair logistic GLMM (no `n_gh` argument);
+    like the logistic GLMM it should be converged up to SD 2. Not measured directly.
+- **Options on the table:**
+  - (a) Move the Poisson GLMM and Weibull frailty kernels (and optionally ordinal) to adaptive quadrature, as done for
+    the hurdle-Poisson kernel (exact gradient with the centre terms; shared helpers in `_glmm_engine.h`). Results move
+    where those kernels are not converged now; their reference tests need re-pinning (DECISION-v1.1.0-TODO-321h).
+  - (b) Raise the plain defaults. Cheap to do, but at large SDs the plain rule does not converge even at 200 nodes and
+    becomes numerically unstable past about 60 (eigenvector weights), so this only helps moderate SDs.
+  - (c) Leave them; document the SD range where each default is converged.
+- **Recommendation (Claude):** (a) for the Poisson GLMM and Weibull frailty, (c) for logistic and ordinal.
+
+<a id="DECISION-v1.1.0-TODO-323e"></a>
+### DECISION-v1.1.0-TODO-323e: Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise?
+
+- **TODO:** [v1.1.0-TODO-323](release_v1_1_0.md#todo-323): **Calibration study convergence audit: gate the bias rate, fit MSE and SE-ratio, and re-run the `slower` cells at more sample sizes.**
+- **Context:** a follow-up (`calibration-study.yml` input `followup_of`) is a campaign directory of its own, a chain of
+  waves in the `calibration-study` concurrency group. Two chains in one group can cancel each other's pending dispatch
+  (GitHub keeps one pending run per group), so a follow-up and a campaign must not run at the same time.
+- **Built (2026-12-15, Claude):** the follow-up id `<date>-fu-<parent sha8>` sorts as the newest campaign, so (1) it is
+  not started while the newest campaign is `running` unless `force_new`; (2) while it runs, the 18th-of-month cron
+  campaign is skipped by the one-campaign guard (and starts on the next manual or monthly dispatch after it ends; a
+  skipped cron is not retried); (3) nightly's `resume-calibration` resumes a broken follow-up chain. A follow-up of an
+  older campaign is allowed. Its gate is re-run on the combined statistics but never fails the run (no `Gate verdict`
+  step): it has no confirmation stage, so a new flag at n = 2000-5000 would be "confirmation could not run". It never
+  starts the comprehensive study.
+- **Options:**
+  - (a) As built.
+  - (b) Let the cron campaign preempt: the follow-up is marked abandoned when a campaign starts. Keeps the monthly
+    cadence; a long follow-up may never finish.
+  - (c) Give follow-ups a confirmation stage (5,000 fresh replicates per flagged test at its size) so their gate is a
+    verdict. Costly at n = 5000 (per-replicate cost 5-25x that at n = 1000).
+- **Recommendation (Claude):** (a); revisit (c) once one follow-up has shown how many flags it raises.
+- **Raised:** 2026-12-15 by Claude (owner request 2026-12-15).
+
+<a id="DECISION-v1.1.0-TODO-323d"></a>
+### DECISION-v1.1.0-TODO-323d: Calibration follow-up: replicate rule, core-hour budget and cell priority (significance-first, 2,000 core-hours, as built)?
+
+- **TODO:** [v1.1.0-TODO-323](release_v1_1_0.md#todo-323): **Calibration study convergence audit: gate the bias rate, fit MSE and SE-ratio, and re-run the `slower` cells at more sample sizes.**
+- **Context:** campaign 2026-11-15-e36c7710 has 6,918 `slower` cell-metrics (size 1,948, coverage 4,731, bias 239);
+  3,996 are null cells of size / coverage / bias (power cells have no true estimand at new sizes). Re-running all 697
+  (class x design) units at n = 100, 400, 2000, 5000 is estimated at 15,200 single-core hours (about 4,560 shard-hours,
+  roughly 12 days of the 16 free runner slots) with significance-first replicate counts.
+- **Built (2026-12-15, Claude):** replicates per (unit, n) = (z_0.975 + z_0.8)^2 var / gap^2, where gap is the difference
+  at n between the unit's top cell's fitted slower curve and the registry's order (both anchored at its fitted error at
+  the smallest n), clamped to [1,000, 5,000]; sizes above 300 single-core seconds per replicate dropped; units by priority
+  until 2,000 core-hours (`--budget-core-hours`). Default priority `significance` (smallest LR p first): on e36c7710 it
+  takes 224 units / 885 unit-sizes / 909,170 replicates, 2,000 core-hours = about 600 shard-hours (1,592 planned shards,
+  about 2-2.5 days), but those cells mostly have an error that does not shrink at all (a_hat near 0), so they get the
+  1,000-replicate minimum and more points mainly confirm a known failure.
+- **Options:**
+  - (a) As built (significance-first, 2,000 core-hours).
+  - (b) `--priority borderline` (largest LR p first, the verdicts most likely to change): 67 units, 268 unit-sizes,
+    972,619 replicates (median 3,700 per size) for the same 2,000 core-hours.
+  - (c) No budget: every unit (about 15,000-18,000 core-hours).
+  - (d) Different clamps (e.g. up to 9,999 replicates, the screening range).
+- **Recommendation (Claude):** (b) for the first follow-up: the measurement problem is in the close calls, not in the
+  cells that fail by a mile.
+- **Raised:** 2026-12-15 by Claude (owner request 2026-12-15).
+
+<a id="DECISION-v1.1.0-TODO-323c"></a>
+### DECISION-v1.1.0-TODO-323c: Gate bias at the power effects too, or keep it reported only (built)?
+
+- **TODO:** [v1.1.0-TODO-323](release_v1_1_0.md#todo-323): **Calibration study convergence audit: gate the bias rate, fit MSE and SE-ratio, and re-run the `slower` cells at more sample sizes.**
+- **Context:** power-effect bias is measured against `estimand_true` from `calibrate_study_truths.R`, a Monte Carlo
+  estimate (mc_sd about 0.016 in the truth table) that is larger than an O(1/n) bias at n = 1000, and KK classes have no
+  truth at all. A gate there would partly test the truth's own error.
+- **Options:** (a) report only, `bias_sd_large_n` flag (built); (b) gate with the same tolerance, after recomputing the
+  truths with mc_sd well below the n = 1000 tolerance (about 0.15 SD of the estimate); (c) gate now.
+- **Recommendation (Claude):** (a) until the truths are tightened, then (b).
+- **Raised:** 2026-12-15 by Claude (owner request 2026-12-15).
+
+<a id="DECISION-v1.1.0-TODO-323b"></a>
+### DECISION-v1.1.0-TODO-323b: Bias gate tolerance: derived from the size level (built), a fixed 0.1 SD, or the rate check alone?
+
+- **TODO:** [v1.1.0-TODO-323](release_v1_1_0.md#todo-323): **Calibration study convergence audit: gate the bias rate, fit MSE and SE-ratio, and re-run the `slower` cells at more sample sizes.**
+- **Context:** the owner asked for a rate-derived tolerance on |bias| consistent with the size / coverage levels.
+- **Built (2026-12-15, Claude):** tolerance on |bias| / SD = the standardized bias that alone pushes a two-sided 5% Wald
+  test to the cell's size level, with size order 2b - 1 for bias order b (a bias O(n^-b) is O(n^(1/2 - b)) in SD units and
+  its size excess is about z phi(z) delta^2). For b = 1: 0.65 SD at n_eff <= 50, 0.33 at 200, 0.15 at 1000; 0 for an
+  estimator unbiased by construction; 0 at the largest n for a `slower` bias verdict. Looser than the existing report-only
+  flag (0.1 SD at the largest n).
+- **Options:**
+  - (a) As built.
+  - (b) A fixed 0.1 SD at every n (stricter at small n: would fail many n = 50 MLE cells whose bias is expected).
+  - (c) Gate only through the rate check (tolerance 0 at the largest n for `slower` cells; no test elsewhere).
+- **Evidence:** e36c7710 re-gated with each rule: see the Amendment in `calibration_convergence_slopes.md`.
+- **Recommendation (Claude):** (a): one rule for size and bias, and the bias it allows costs at most the size slack
+  already allowed.
+- **Raised:** 2026-12-15 by Claude (owner request 2026-12-15).
+
+<a id="DECISION-v1.1.0-TODO-323a"></a>
+### DECISION-v1.1.0-TODO-323a: Gate the MSE and SE-ratio convergence verdicts, or keep them reported only (built)?
+
+- **TODO:** [v1.1.0-TODO-323](release_v1_1_0.md#todo-323): **Calibration study convergence audit: gate the bias rate, fit MSE and SE-ratio, and re-run the `slower` cells at more sample sizes.**
+- **Context:** the owner asked for the MSE and SE-ratio fits and their expected orders; gating them was not asked.
+  Every MSE / SE-ratio expectation is "assumed_default" except the quantile-regression (2/3) and design-mismatch (0)
+  SE-ratio overrides and the unknowns. MSE is measured very precisely (relative SE about 4.5% at 1,000 replicates), so its
+  power-law fit also picks up second-order terms (MSE = s^2/n (1 + c/n)): a `slower` MSE verdict may mean the
+  higher-order term, not a defect. The SE-ratio has no data until a campaign with the new shard columns runs.
+- **Options:** (a) report only (built); (b) gate the SE-ratio through a rate check (a `slower` verdict with a significant
+  excess at the largest n fails); (c) gate both.
+- **Recommendation (Claude):** (a) for now; reconsider (b) after the first campaign with SE columns.
+- **Raised:** 2026-12-15 by Claude (owner request 2026-12-15).
+
+<a id="DECISION-v1.1.0-TODO-321o"></a>
+### DECISION-v1.1.0-TODO-321o: `compute_diagonal_inverse_entry()` on structurally singular PSD information (an exact zero LDLT pivot): keep the LDLT generalized inverse (built), or send it to the LU like indefinite information?
 
 - **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
-- **Context:** [DECISION-v1.1.0-TODO-321c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321c) puts each cluster's weight
-  outside its integral, `w_g * log int prod_i f(y_gi | u) phi(u) du`, so `w_g` must be one number per cluster. Every
-  kernel still takes one weight per row (`row_weights` / `weights` / `weights_conc`), so a rule is needed for rows of
-  one cluster with different weights. Every EDI caller passes weights that are constant within a cluster: the
-  Bayesian-bootstrap draws are per matched pair and per reservoir subject (each its own cluster), expanded to rows by
-  `expand_subject_or_block_weights_to_row_weights()`. Only direct kernel calls (tests, Python users) can pass varying
-  weights. Before this change the rules differed: the hurdle-Poisson GLMM used the mean of the positive-weight rows,
-  the Gaussian LMM took the first sorted row's weight, the others weighted each row inside the integral.
-- **Built (2026-12-15, Claude):** one shared rule, `glmm::cluster_case_weights()` in `src/_glmm_engine.h`, in the
-  Poisson GLMM, ordinal CLMM, ordinal GLMM, Gaussian LMM (fit, GLS, score, Fisher) and conditional-logit + GLMM kernels,
-  matching the hurdle-Poisson GLMM: rows of weight 0 are removed, then a cluster's weight is the mean of its remaining
-  rows' weights. For constant weights this is exactly the outside convention; a zero-weight cluster equals dropping it.
+- **Context:** Implementing [DECISION-v1.1.0-TODO-321n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321n) (LU branch
+  for indefinite information). The first draft used the LDLT only when every D > 0 and the LU otherwise, which also
+  moved positive semidefinite matrices with an exact zero pivot (an exactly duplicated or all-zero column). For those
+  the old LDLT solve zeroes the null component: a generalized inverse, whose diagonal entry is the true variance of
+  any coefficient that is still estimable. The LU instead gave NaN or a different arbitrary value. The ruling's own
+  framing was "results change only in indefinite cases".
 - **Options:**
-  - (a) Keep the mean rule (as built). Never errors; a direct caller with varying weights gets a defined, documented
-    answer that is not a replication of anything.
-  - (b) Error when the positive weights vary within a cluster (beyond a relative 1e-12). Strictest; no existing caller
-    is affected, but Python users passing per-row weights get an error instead of a fit.
-  - (c) Change the kernel signatures to take one weight per cluster. Clearest API, but changes the R and Python
-    signatures of five kernels and every caller.
-- **Recommendation (Claude):** (a): every caller is correct under it, it matches the hurdle-Poisson kernel that
-  already shipped this way, and it needs no signature change.
-- **Raised:** 2026-12-15 by Claude (implementing DECISION-v1.1.0-TODO-321c).
+  - (a) Built: LDLT when it succeeds with no negative D (PD or structurally singular PSD: unchanged); LU only when a
+    D is negative or the LDLT reports a zero pivot with a nonzero column (indefinite). Consequence: estimable
+    coefficients next to an aliased column keep their variance; a coefficient that is itself aliased keeps the old
+    value 0 (a zero variance), which most callers reject through their `> 0` guard (exception: the KK conditional
+    Poisson R guard `ssq_b_j >= 0` in `inference_count_KK_cond_poisson.R` ~L2068 accepts 0 and would give SE 0;
+    that was already so before this change).
+  - (b) LU for every non-PD matrix. Consequence: aliased coefficients become NaN (good), but estimable ones next
+    to an aliased column also become NaN or a different value.
+- **Evidence (2026-12-15, Claude, instrumented kernel swap of the logistic, ordinal cloglog and KK21 TUs over 236
+  test files):** under (b), 20 of 917 calls in the suite took the LU branch and 16 results changed, in 5 files
+  (KK21 stepwise collinearity / dispatcher tests, `test-glm-fitters-sandwich-parts.R`, `test-kk21-beta-std-lgamma.R`,
+  `test-kk21-negbin-fast-digamma.R`); one test then failed:
+  `test-kk21-negbin-fast-digamma.R` "KK21 negative-binomial weights preserve edge and stepwise invariants" (the
+  stepwise candidate design has a constant assignment column, an exact duplicate of the intercept; weights went from
+  (2.35, 0.94, 1.28) to (2.35, NA, 1.63)). Under (a) that test passes with bit-identical weights.
+- **Recommendation (Claude):** (a).
+- **Raised:** 2026-12-15 by Claude (compute_diagonal_inverse_entry LU-branch agent).
 
 <a id="DECISION-v1.1.0-TODO-319"></a>
 ### DECISION-v1.1.0-TODO-319: `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document?
@@ -358,46 +652,6 @@ Last updated 2026-12-15.
 - **Recommendation (Claude):** (a). The old path was fast only because it skipped the step that makes it MM, and the
   new one is still faster than `MASS::rlm`.
 - **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
-
-<a id="DECISION-v1.1.0-TODO-299aq"></a>
-### DECISION-v1.1.0-TODO-299aq: DECISION-v1.1.0-TODO-299g as built: confirm the four choices the ruling left open?
-
-- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md) Phase 5, first default flip
-  ([DECISION-v1.1.0-TODO-299g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299g) (a), plan
-  `../new_feature_plans/v1_1_0/unified_procedure_api.md` §5 and R6).
-- **Context:** 299g ruled the B / r sizes for intervals and p-values, 199 for the parametric bootstrap, and exact
-  enumeration of at most 10,000 assignments; R6 added the cost guard. Built 2026-12-13
-  (`R/EDI/R/unified_api_draw_defaults.R`; test `test-unified-api-draw-defaults-and-exact-enumeration.R`). Four
-  choices were not in the ruling:
-  1. **Bootstrap SE `B`.** 299g names intervals and p-values only. Built: `compute_se(procedure = edi_bootstrap())`
-     uses 999, the p-value's number and a percentile interval's at alpha = 0.05, so on a class whose default type is
-     percentile the SE and the default interval can come from one draw set (not on classes defaulting to BCa, whose
-     interval takes 1999). Alternatives: keep 501, or 199 (enough for an SE; Efron and Tibshirani 1993, §6.4).
-  2. **A new argument.** Built: `edi_randomization(enumeration = "auto" | "exact" | "monte_carlo")`, so the
-     resolved spec shows which ran (`procedure_used()`; §13's "silent default drift" mitigation) and a user can force
-     either. Under `"exact"`, `r` resolves to N - 1 (all assignments but the realized one). An explicit `r` or
-     `permutations` means Monte Carlo. Alternative: no argument; "auto" enumerates silently, recorded only as a
-     result diagnostic.
-  3. **Which designs enumerate.** Only designs whose assignment law is uniform over a set that can be listed:
-     `DesignFixediBCRD`, `DesignFixedBernoulli` at `prob_T = 0.5`, `DesignFixedBlocking` / `DesignFixedCluster`
-     where the number treated is fixed (no random floor / ceiling rounding), and `DesignFixedBinaryMatch`. Sequential,
-     KK, rerandomized and optimized designs are never enumerated (their laws are not uniform or cannot be listed).
-     A weighted enumeration (each assignment weighted by its design probability) could add unequal-probability
-     designs later.
-  4. **Which statistics are cheap** (enumerate up to 10,000 instead of up to the Monte Carlo r): the score statistic
-     on every class, and the refit statistic of the closed-form classes in `EDI_RAND_CHEAP_REFIT_STATISTIC_CLASSES`
-     (`inference_class_registry.R`: AllSimple x3, ContinOLS, ContinLin, IncidRiskDiff, IncidWald, OrdinalRidit,
-     OrdinalPairedSignTest, OrdinalJonckheereTerpstraTest, SurvivalLogRank, SurvivalGehanWilcox).
-  Also as built: an interval enumerates only if N - 1 >= the minimum r for alpha (otherwise auto uses Monte Carlo
-  and the search's `on_search_failure` applies); explicit `"exact"` is allowed up to 100,000 assignments.
-- **Options:**
-  - (a) Confirm all four as built.
-  - (b) Change item 1 (SE `B` to 501 or 199).
-  - (c) Drop the argument (item 2): auto enumeration silent, recorded as a diagnostic.
-  - (d) Change the lists in items 3 / 4.
-- **Recommendation (Claude):** (a). One number (999) for every non-interval bootstrap call is simplest to
-  document, and a visible argument is the plan's mitigation for data-dependent defaults.
-- **Raised:** 2026-12-13 by Claude (implementing 299g).
 
 <a id="DECISION-v1.1.0-TODO-298d"></a>
 ### DECISION-v1.1.0-TODO-298d: `get_vcov()`: keep the model-based covariance (documented), make it return the covariance behind the no-argument `get_summary()` table (the default Wald sandwich on tiers 1-2), or give it a `procedure = edi_wald(se = )` argument?
@@ -918,6 +1172,39 @@ Last updated 2026-12-15.
 
 ## v1.0.7
 
+<a id="DECISION-v1.0.7-TODO-272"></a>
+### DECISION-v1.0.7-TODO-272: Identity-binomial `~.` likelihood tests oversized because the study feeds it logistic data: give it identity-link data, or accept the rows?
+
+- **TODO:** [v1.0.7-TODO-272](release_v1_0_7.md#todo-272): **`InferenceIncidBinomialIdentityRiskDiff`: covariate-adjusted
+  score / LR / gradient oversized at n = 1000.**
+- **Context:** campaign 2026-12-14-b0c41456 flags 45 `~.` cells at n = 1000 (score / LR / gradient size 0.09-0.16, was
+  about 0.05 in 2026-11-15-e36c7710). The study draws incidence from a logistic model, so the identity-link `~.` model
+  is misspecified, and with five covariates its constrained MLE sits on 0 <= X b <= 1 in about 98% of n = 1000 fits.
+  That is the situation DECISION-v1.0.7-TODO-23 ruled on for `InferenceIncidLogBinomial`; the identity class was left
+  out of that ruling ("would need its own identity-link dgp"). The fits are correct (they match `constrOptim`). The
+  old campaign looked nominal because its kernel failed on the full model and the hardened refit silently dropped
+  covariates; today's kernel reaches the full constrained MLE.
+- **Options:**
+  - (a) Give the class identity-link calibration data through a new `CAL_DGP_BY_CLASS` entry (for example
+    `incidence_identity`: P(y = 1) = 0.5 + 0.1 eta, capped inside (0, 1); null probabilities about 0.1-0.95 on the
+    study's covariates), with an effect scale and recomputed truths for the class. No package change. Same fix as
+    DECISION-v1.0.7-TODO-23 / DECISION-v1.0.7-TODO-169. Consequence: the class is calibrated on data its model can
+    describe, and the next campaign's rows for it are not comparable with earlier campaigns.
+  - (b) Keep the logistic data and accept the n = 1000 `~.` score / LR / gradient rows (about 45 size rows, plus their
+    coverage rows), citing v1.0.7-TODO-272. Consequence: the study keeps showing how the class behaves when the
+    additive-risk model is wrong; the rows grow with n, so the accepted levels need refreshing per campaign.
+  - (c) (a), plus a sentence in the class's documentation that with covariates on data whose risk is not linear in
+    them, the boundary MLE makes the score, likelihood-ratio and gradient tests anti-conservative, worse as n grows.
+- **Evidence (agent, 2026-12-15; installed EDI built from the working tree; campaign seeds; null size at 0.05):**
+  FixedBernoulli@0.5, n = 1000, `~.`, 300 reps: logistic data 0.117 / 0.107 / 0.087 (score / LR / gradient), MLE on
+  the boundary in 98%; identity-link data (P = 0.5 + 0.1 eta) 0.033 / 0.033 / 0.033, boundary 4%. FixedBlocking@0.2,
+  n = 1000, 150 reps: logistic 0.140 / 0.113 / 0.113; identity-link 0.020 / 0.027 / 0.020. The e36c7710 kernel swapped
+  in on the logistic data gives 0.050 / 0.037 / 0.037, but keeps all five covariates in only 2 of 300 reps. Details
+  in the TODO.
+- **Recommendation (agent):** (c): the same reasoning as DECISION-v1.0.7-TODO-23 applies, and the documentation
+  sentence tells users what the study found on misspecified data.
+- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-272.
+
 <a id="DECISION-v1.0.7-TODO-233"></a>
 ### DECISION-v1.0.7-TODO-233: Zero-inflated Poisson with no count above 1 is not identified: refuse the estimate (as the hurdle classes do), or keep returning it?
 
@@ -1340,6 +1627,64 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   (matches whenever the reservoir is non-empty, 15 pairs of 30).
 - **Options:** (a) confirm the closed [0, 1]; (b) tighten to (0, 1) and change the test.
 - **Raised:** 2026-11-21, by the agent that fixed the TODO (judgment call against the entry's text).
+
+<a id="DECISION-v1.0.6-TODO-240"></a>
+### DECISION-v1.0.6-TODO-240: `InferenceCountZeroInflatedNegBin` score / LR / gradient on a separated zero part (no MLE, jagged profile): refuse them (NA), compute the ridge-limit fit, or accept and document?
+
+- **TODO:** [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) (open): **ZINB `~.` LR / score / gradient CIs are not the inversion of
+  their own tests.**
+- **Context:** the suite's ZINB `~.` rows are almost all on data whose zero part is separated (diamonds: 25 zero-part
+  columns, the zeros are a function of the covariates; every simulated replicate is flagged `zero_part_separated`). The
+  zero-part MLE does not exist; full and null fits stop at arbitrary points on the ridge. The 2026-12-15 fix (the test's
+  null refit also starts from the full fit, raw kernel) removed the main cause (a cold null refit far below the ridge:
+  LR rejection at beta = 0 25% -> 6%, LR disagreement 22% -> 3% on the same 67 replicates). What is left is the
+  ridge itself: a null refit at some delta can beat the full fit (LR p = 1 at delta = 0 while the interval, found by a
+  root search that crosses alpha nearer the estimate, excludes 0), and fresh tests at the interval's bounds need not
+  give p = alpha (small separated example: p 0.17 and 1.0 at the bounds, a refit at delta = 0.375 lies 2.0 below the
+  full fit's negative log-likelihood). After the fix, 107 diamonds-type replicates: disagreement LR 4.7%, score 4.7%,
+  gradient 0.9%; coverage LR 0.89, score 0.87, gradient 0.91. Matching starts cannot fix this: dropping the CI's
+  chained warm start left the same rows disagreeing.
+- **Options:**
+  - (a) refuse score / LR / gradient (and their CIs) when the fit is flagged `zero_part_separated`: NA with a
+    recorded reason and the usual warning, as the zero-part coefficients already are. Most suite ZINB `~.` likelihood
+    rows become NA.
+  - (b) compute the ridge-limit (extended) fit in C++: find the separating direction of the zero part, fix those
+    subjects' zero probabilities at 0 / 1 and maximize the rest, for the full and every null fit. A smooth profile,
+    real work; the same issue exists for ZIP `~.` (v1.0.6-TODO-166) and the hurdle zero part.
+  - (c) accept: document that these tests and intervals are unreliable under zero-part separation (the class
+    already warns that Wald may be) and record the suite rows as known failures.
+- **Recommendation (agent):** (a) for v1.0.6 (cheap, honest, consistent with the NA zero-part coefficients), (b)
+  as a later TODO if the owner wants these tests on separated data.
+- **Raised:** 2026-12-15, by the agent working v1.0.6-TODO-240.
+
+<a id="DECISION-v1.0.6-TODO-238"></a>
+### DECISION-v1.0.6-TODO-238: Ordinal KK CLMM / GLMM with no matched pair: keep the Bayesian-bootstrap fix only (sigma held at the observed fit), or also fix the point estimate (sigma = 0, or refuse)?
+
+- **TODO:** [v1.0.6-TODO-238](release_v1_0_6.md#todo-238): **Ordinal KK random-effects Bayesian bootstrap CI excludes
+  the point estimate in the `~1` / `~1` KK21stepwise cell.**
+- **Context:** a KK design whose design formula has no covariate (the harness's `[design_formula=~1]` on KK21stepwise;
+  KK14 and KK21 behave the same) forms no pair, so every random-intercept group is a singleton. The random-intercept
+  variance is then not identified by within-pair correlation: for probit not at all
+  (P(Y <= k) = Phi((alpha_k - eta) / sqrt(1 + sigma^2)) is a flat ridge in sigma), for logit / cloglog only through the
+  link's shape. The weighted refits slid along that ridge (BB draws out to |beta_T| 25-90 on n = 80 fixtures), which put
+  the percentile CI off the estimate. Built (2026-12-15): when every group is a singleton the weighted refit holds
+  log sigma at the observed fit's own value (`kk_ordinal_unpaired_observed_log_sigma()`, `helper_ordinal_mixed_fit.R`);
+  the point estimate, Wald, likelihood, randomization and parametric-bootstrap paths are unchanged. The point estimate
+  itself is still not well defined there: on 12 seeded n = 80 no-pair fixtures the logit fit sat at the sigma -> 0
+  boundary in 9, and at interior sigma in 3 with estimates 0.55, -1.14 and 17.0 (fixed-effects fit about 0.3); probit
+  landed at a different point of the ridge each time (log sigma -1.02 to 0.11); KKGLMM was NA once and 2.73 once.
+  In the harness rerun of the cell (KK21stepwise / diamonds / beta 0.5 / reps 1-3) the estimates were KKGLMM NA,
+  9.86 and 18.4, logit NA once and cloglog 9.25 once, so 51 of 120 Bayesian-bootstrap rows stayed NA even with the fix.
+- **Options:** (a) keep what is built: the BB is centred on whatever the estimate is, and ignores sigma uncertainty in
+  this case only; (b) also make the no-pair point estimate the sigma = 0 (fixed-effects cumulative-link) fit, with
+  log sigma fixed at the lower boundary in every path (estimate, Wald, LR/score, randomization, parametric bootstrap,
+  BB); changes this cell's estimates where the fit was interior (results change, only with no pairs); (c) refuse with
+  no pair (nonestimable reason, NA), since the class's conditional-on-pair estimand does not exist there.
+- **Evidence:** fixture comparison in the TODO's 2026-12-15 status bullet; regression test
+  `test-ordinal-kk-mixed-bayesian-bootstrap-no-pairs-holds-sigma.R`.
+- **Recommendation (agent):** (b): it is the model the boundary MLE already reports in most no-pair fits, removes the
+  unstable interior estimates, and keeps one model across all procedures.
+- **Raised:** 2026-12-15, by the agent working on v1.0.6-TODO-238.
 
 <a id="DECISION-v1.0.6-TODO-158"></a>
 ### DECISION-v1.0.6-TODO-158: Confirm the perfect-predictor detection's three judgment calls

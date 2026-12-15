@@ -624,6 +624,10 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
   truths, benchmark reports), regenerating rather than loosening.
   - Decided 2026-12-13 (owner): on these classes the studentized default takes precedence over the score default of
     DECISION-v1.1.0-TODO-300w; score stays the default elsewhere; see [DECISION-v1.1.0-TODO-299ap](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ap).
+  - **Unified-API Phase 5 flip 4 lands here** ([DECISION-v1.1.0-TODO-299ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)): the default
+    switch is its own commit (unified plan R6), resolved in `edi_unified_auto_randomization_statistic()` before the
+    score rule, followed by a calibration subset run; path audits and benchmarks at the release run. Enumeration treats
+    the studentized statistic as not cheap unless its per-assignment SE is closed form (R6).
 
 ## References
 

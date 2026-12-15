@@ -669,22 +669,25 @@ EdiQrResidCrossprods edi_qr_resid_crossprods_internal(const Eigen::Ref<const Eig
 // reason (never a different engine's answer) when M is not finite, j is out of range, or M is rank-deficient by
 // R's qr(M)$rank rule (the shared dqrdc2 port, tol 1e-7 -- the precheck the R code ran before). For a 1 x 1 M the
 // result is 1 / M[1,1] when that entry is positive, else NaN.
-// Solver: when the diagonally pivoted LDLT has a strictly positive D (M symmetric positive definite), its solve is
-// used -- the same factorization and pivoting as compute_diagonal_inverse_entry(), so PD results are unchanged.
-// Otherwise (indefinite or not symmetric) the solve uses partial-pivoting LU, R's solve() algorithm (LAPACK
-// dgesv). Eigen's LDLT has no 2x2 pivots: on an indefinite matrix it can hit tiny or zero pivots, and its solve then
-// silently zeroes those components (a pseudo-inverse) or loses accuracy, which is why this routine does not use it
+// M is first symmetrized, (M + M^T) / 2 (DECISION-v1.1.0-TODO-321m), before the 1 x 1 case, the rank check and both
+// solver branches, so every step sees the same matrix; an exactly symmetric M is used as is, bit for bit.
+// Solver: edi_symmetric_inverse_diagonal_entry() (_helper_functions_core.h), the rule shared with
+// compute_diagonal_inverse_entry() (DECISION-v1.1.0-TODO-321n): when the diagonally pivoted LDLT succeeds with no
+// negative D (M positive definite; M is full rank by the precheck below), its solve; otherwise partial-pivoting LU,
+// R's solve() algorithm (LAPACK dgesv). Eigen's LDLT has no 2x2 pivots: on an indefinite matrix it can hit tiny or zero pivots, and its
+// solve then silently zeroes those components (a pseudo-inverse) or loses accuracy, which is why it is not used
 // there. M is full rank by the precheck, so the LU is nonsingular. A negative entry (indefinite M) is returned as
 // is; the caller decides what a non-positive variance means.
 // ---------------------------------------------------------------------------------------------------------------
-double edi_inverse_information_diagonal_entry_internal(const Eigen::Ref<const Eigen::MatrixXd>& M, int j,
+double edi_inverse_information_diagonal_entry_internal(const Eigen::Ref<const Eigen::MatrixXd>& M_in, int j,
                                                        std::string& reason) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     reason.clear();
-    const int n = static_cast<int>(M.rows());
-    if (n == 0 || M.cols() != n) { reason = "information matrix is not square"; return nan; }
+    const int n = static_cast<int>(M_in.rows());
+    if (n == 0 || M_in.cols() != n) { reason = "information matrix is not square"; return nan; }
     if (j < 1 || j > n) { reason = "coefficient index out of range"; return nan; }
-    if (!M.allFinite()) { reason = "information matrix has non-finite entries"; return nan; }
+    if (!M_in.allFinite()) { reason = "information matrix has non-finite entries"; return nan; }
+    const Eigen::MatrixXd M = edi_symmetrize_square_matrix(M_in);
     if (n == 1) {
         const double v = M(0, 0);
         if (v > 0.0) return 1.0 / v;
@@ -702,16 +705,9 @@ double edi_inverse_information_diagonal_entry_internal(const Eigen::Ref<const Ei
             return nan;
         }
     }
-    const Eigen::VectorXd e = Eigen::VectorXd::Unit(n, j - 1);
-    Eigen::LDLT<Eigen::MatrixXd> ldlt(M);
-    if (ldlt.info() == Eigen::Success && (ldlt.vectorD().array() > 0.0).all()) {
-        const Eigen::VectorXd sol = ldlt.solve(e);
-        if (sol.allFinite()) return sol[j - 1];
-    }
-    Eigen::PartialPivLU<Eigen::MatrixXd> lu(M);
-    const Eigen::VectorXd sol = lu.solve(e);
-    if (!sol.allFinite()) { reason = "linear solve of the information matrix produced non-finite values"; return nan; }
-    return sol[j - 1];
+    const double v = edi_symmetric_inverse_diagonal_entry(M, j);
+    if (std::isnan(v)) { reason = "linear solve of the information matrix produced non-finite values"; return nan; }
+    return v;
 }
 
 #ifndef EDI_CORE_ONLY

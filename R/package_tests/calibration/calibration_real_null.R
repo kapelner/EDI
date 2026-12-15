@@ -143,7 +143,10 @@ cal_real_run_rep <- function(label, rep, classes, methods = CAL_STUDY_TIER1_METH
 	set.seed(cal_real_seed(label, rep))
 	s <- cal_real_rows(u)
 	des <- cal_real_redraw(u, s)
-	tab <- cal_run_tasks(des, classes, methods = methods, pval_only = pval_only, tasks = cal_real_task_list(des, classes, methods))
+	# Shared resampling seed for the replicate's classes (owner, 2026-12-15; see cal_run_tasks()), drawn after the redraw.
+	draw_seed <- sample.int(.Machine$integer.max, 1L)
+	tab <- cal_run_tasks(des, classes, methods = methods, pval_only = pval_only, tasks = cal_real_task_list(des, classes, methods),
+		seed = draw_seed)
 	if (is.null(tab)) return(NULL)
 	tab$response_type <- u$response_type
 	tab$design <- label

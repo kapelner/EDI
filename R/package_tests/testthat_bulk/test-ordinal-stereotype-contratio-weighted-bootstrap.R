@@ -1,6 +1,8 @@
 library(testthat)
 library(EDI)
 
+# (v1.1.0-TODO-320: the stereotype wrapper now refits its own model with the weighted stereotype kernel, not
+# the surrogate helper; it is checked against the replicated-data estimate.)
 # InferenceOrdinalStereotypeLogitRegr and InferenceOrdinalContRatioRegr both
 # override compute_estimate_with_bootstrap_weights() (inference_ordinal_stereotype_logit.R,
 # lines ~34 and ~533) but neither wrapper had a test calling it anywhere in
@@ -70,7 +72,18 @@ test_that("continuation-ratio weighted bootstrap refit returns NA when every wei
 	expect_true(is.na(result))
 })
 
-test_that("stereotype-logit weighted bootstrap wrapper matches the already-tested shared surrogate helper directly", {
+# v1.1.0-TODO-320: the weighted refit is the class's own model, so integer weights equal the class's estimate on
+# the correspondingly replicated subjects.
+replicated_estimate <- function(class_generator, fixture, weights) {
+	idx <- rep(seq_along(fixture$y), weights)
+	des <- DesignFixedBernoulli$new(n = length(idx), response_type = "ordinal", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x1 = fixture$x1[idx]))
+	des$overwrite_all_subject_assignments(fixture$w[idx])
+	des$add_all_subject_responses(fixture$y[idx])
+	class_generator$new(des, model_formula = ~x1, verbose = FALSE)$compute_estimate()
+}
+
+test_that("stereotype-logit weighted bootstrap wrapper refits its own model (equals the replicated-data estimate)", {
 	fixture <- make_ordinal_fixture(n = 60L, seed = 42)
 	fx <- make_bootstrap_context_inf(InferenceOrdinalStereotypeLogitRegr, fixture)
 	set.seed(2)
@@ -78,13 +91,13 @@ test_that("stereotype-logit weighted bootstrap wrapper matches the already-teste
 
 	beta <- fx$inf$compute_estimate_with_bootstrap_weights(weights)
 
-	X_fit <- fx$priv$build_design_matrix()
-	direct <- EDI:::weighted_ordinal_bootstrap_surrogate_fit(X_fit, fx$priv$y, weights, method = "logistic")
-	expect_equal(beta, as.numeric(direct$beta_hat))
-	# The surrogate never estimates a standard error for this wrapper.
+	# The stereotype kernel stops slightly short of the optimum (the replicated fit starts cold, the weighted one
+	# from the full fit), so the two agree to ~1e-4.
+	expect_equal(beta, replicated_estimate(InferenceOrdinalStereotypeLogitRegr, fixture, weights), tolerance = 1e-3)
+	# No standard error is estimated on this weighted path.
 	expect_true(is.na(fx$priv$weighted_refit_se()))
 
-	# Zero weights make the surrogate fail, which the wrapper reports as NA
+	# Zero weights leave nothing to fit, which the wrapper reports as NA
 	# and marks nonestimable, matching the documented contract.
 	fx_zero <- make_bootstrap_context_inf(InferenceOrdinalStereotypeLogitRegr, fixture)
 	result_zero <- fx_zero$inf$compute_estimate_with_bootstrap_weights(weights * 0)

@@ -363,6 +363,9 @@ edi_register_unified_family("randomization",
 			# DECISION-v1.1.0-TODO-299g
 			enumeration = edi_schema_arg("choice", EDI_UNIFIED_RAND_ENUMERATION_VALUES, verbs = c("pval", "ci"),
 				doc = "\"exact\": every assignment the design can make; \"monte_carlo\": r random draws"),
+			# DECISION-v1.1.0-TODO-299aq
+			max_N_W_exact_enumeration = edi_schema_arg("count", lower = 2, default = EDI_RAND_DEFAULT_MAX_N_W_EXACT_ENUMERATION, verbs = c("pval", "ci"),
+				doc = "the largest number of design assignments N_W that enumeration = \"auto\" enumerates exactly"),
 			statistic = edi_schema_arg("choice", c("estimate", "score", "studentized"), resolved_only = "class_statistic", verbs = c("pval", "ci")),
 			permutations = edi_schema_arg("object", default = NULL, null_ok = TRUE, verbs = c("pval", "ci")),
 			seed = edi_schema_arg("seed", verbs = c("pval", "ci")),
@@ -449,8 +452,8 @@ edi_register_unified_family("randomization",
 			en = edi_resolve_rand_enumeration(ctx$inf, ctx$verb, a, is_auto, a$statistic, alpha = ctx$call$alpha)
 			if (identical(en$enumeration, "exact") && !(is.numeric(en$r) && is.finite(en$r))) {
 				edi_unified_raise(ctx$inf, "randomization", "randomization_enumeration_not_available",
-					why = sprintf("edi_randomization(enumeration = \"exact\") needs a design whose assignments are equally likely and can be listed (complete randomization, a fair Bernoulli design, blocks or clusters with a fixed number treated, matched pairs) with at most %s assignments; %s is not one",
-						format(EDI_RAND_ENUMERATION_EXACT_MAX, big.mark = ","), class(ctx$inf$.__enclos_env__$private$des_obj)[1L]),
+					why = sprintf("edi_randomization(enumeration = \"exact\") needs a design whose assignments are equally likely and can be listed (complete randomization, a fair Bernoulli design, blocks or clusters with a fixed number treated, matched pairs) with at most N_W = %s assignments; %s is not one",
+						format(max(EDI_RAND_ENUMERATION_EXACT_MAX, edi_rand_max_N_W_exact_enumeration(a)), big.mark = ",", scientific = FALSE), class(ctx$inf$.__enclos_env__$private$des_obj)[1L]),
 					label = "an exact randomization test")
 			}
 			a$enumeration = en$enumeration
@@ -541,16 +544,20 @@ edi_register_unified_family("randomization",
 # Refs: DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-299ah
 #' @rdname edi_wald
 #' @param r Number of randomization draws. \code{"auto"}: 999 for a p-value, 1999 for an interval, or under an
-#'   exact test (\code{enumeration}) every assignment of the design but the realized one.
+#'   exact test (\code{enumeration}) every assignment of the design but the realized one (\eqn{N_W - 1}).
 #' @param enumeration \code{"exact"}: use every assignment the design can make (its randomization distribution
-#'   exactly; the p-value is \eqn{b / N} over all \eqn{N} assignments); \code{"monte_carlo"}: \code{r} random
-#'   draws. \code{"auto"} (the default) is \code{"exact"} when the call gives no \code{r} and no
-#'   \code{permutations}, the design's assignments are equally likely and can be listed (complete randomization,
-#'   a fair Bernoulli design, blocks or clusters with a fixed number treated, matched pairs; not sequential, KK,
-#'   rerandomized or optimized designs), and there are at most as many as the Monte Carlo \code{r} it replaces, or
-#'   at most 10,000 when the statistic is cheap per assignment (the score statistic, or a closed-form class
-#'   statistic); an interval also needs enough assignments to reject at \code{alpha}. Else \code{"monte_carlo"}.
-#'   \code{"exact"} on a design that cannot be listed, or with more than 100,000 assignments, is refused.
+#'   exactly; with \eqn{N_W} the number of assignments the design can make, the p-value is \eqn{b / N_W});
+#'   \code{"monte_carlo"}: \code{r} random draws. \code{"auto"} (the default) is \code{"exact"} when the call
+#'   gives no \code{r} and no \code{permutations}, the design's assignments are equally likely and can be listed
+#'   (complete randomization, a fair Bernoulli design, blocks or clusters with a fixed number treated, matched
+#'   pairs; not sequential, KK, rerandomized or optimized designs), and \eqn{N_W} is at most
+#'   \code{max_N_W_exact_enumeration} when the statistic is cheap per assignment (the score statistic, or a
+#'   closed-form class statistic), or at most the smaller of \code{max_N_W_exact_enumeration} and the Monte Carlo
+#'   \code{r} it replaces otherwise; an interval also needs enough assignments to reject at \code{alpha}. Else
+#'   \code{"monte_carlo"}. \code{"exact"} on a design that cannot be listed, or with \eqn{N_W} above 100,000 (or
+#'   above \code{max_N_W_exact_enumeration}, if that is larger), is refused.
+#' @param max_N_W_exact_enumeration The largest \eqn{N_W} that \code{enumeration = "auto"} enumerates exactly
+#'   (default 10,000). The enumeration is held in memory as an \eqn{n \times N_W}{n x N_W} matrix.
 #' @param permutations Optional pre-drawn assignment matrix.
 #' @param pval_epsilon Tolerance of the CI inversion (\code{"auto"}: the class's default).
 #' @details \code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
@@ -585,7 +592,8 @@ edi_register_unified_family("randomization",
 #'   \code{edi_rand_ci_search_failed}.
 #' @export
 edi_randomization = function(r = "auto", type = "auto", statistic = "auto", permutations = NULL, seed = "auto",
-                             pval_epsilon = "auto", on_search_failure = "fallback", se = "auto", enumeration = "auto", ...) {
+                             pval_epsilon = "auto", on_search_failure = "fallback", se = "auto", enumeration = "auto",
+                             max_N_W_exact_enumeration = 10000L, ...) {
 	edi_stop_removed_spec_arguments("edi_randomization()", list(...))
 	edi_new_spec("randomization", edi_spec_args_from_frame(formals(sys.function())[setdiff(names(formals(sys.function())), "...")], environment()))
 }

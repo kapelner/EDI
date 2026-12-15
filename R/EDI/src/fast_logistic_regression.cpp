@@ -6,6 +6,8 @@
 #include <RcppEigen.h>
 #endif
 #include "internal_fn_decls.h"
+// probit_score_crossprod_ws(): workspace copy of a shared helper, guarded by cpp_tests/crossprod_copies/.
+#include "irls_crossprod_workspace.h"
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -242,6 +244,13 @@ static ModelResult fast_logistic_regression_impl(const Eigen::Ref<const Eigen::M
     const Eigen::VectorXd beta_free_start = beta_free;
     int total_step_halvings = 0;
     bool stalled = false;
+    // v1.0.7-TODO-274 (as v1.0.7-TODO-262 for probit): workspace sized once and reused by every
+    // IRLS iteration of both passes, instead of allocating the LDLT storage, the step `delta` and
+    // the crossprod row buffer per iteration. Same arithmetic order, so results are bit-identical
+    // to the per-iteration temporaries.
+    Eigen::VectorXd delta(p_free);
+    Eigen::VectorXd xrow(p_free);
+    Eigen::LDLT<Eigen::MatrixXd> ldlt(p_free);
 
     auto run_irls = [&](bool safeguarded) {
         beta_free = beta_free_start;
@@ -308,7 +317,7 @@ static ModelResult fast_logistic_regression_impl(const Eigen::Ref<const Eigen::M
             const bool use_warm_xtwx = (iter == 0) &&
                 (warm_start_fisher_info.has_value() || (smart_cold_start && !warm_start_beta.has_value()));
             if (!use_warm_xtwx) {
-                score_weighted_crossprod_colwise_assign(X_free, diff, w, score_free, XtWX);
+                probit_score_crossprod_ws(X_free, diff, w, score_free, XtWX, xrow);
             } else {
                 score_free.noalias() = X_free.transpose() * diff;
                 if (warm_start_fisher_info.has_value()) {
@@ -321,9 +330,9 @@ static ModelResult fast_logistic_regression_impl(const Eigen::Ref<const Eigen::M
             last_grad_norm = score_free.norm();
             if (last_grad_norm < tol) break;
 
-            Eigen::LDLT<Eigen::MatrixXd> ldlt(XtWX);
+            ldlt.compute(XtWX);
             if (ldlt.info() != Eigen::Success) break;
-            Eigen::VectorXd delta = ldlt.solve(score_free);
+            delta = ldlt.solve(score_free);
             if (!delta.allFinite()) break;
 
             if (safeguarded) {
@@ -387,7 +396,7 @@ static ModelResult fast_logistic_regression_impl(const Eigen::Ref<const Eigen::M
                 w.array() = w.array().max(1e-10);
                 diff.array() = y.array() - mu.array();
                 if (use_weights) diff.array() *= weights.array();
-                score_weighted_crossprod_colwise_assign(X_free, diff, w, score_free, XtWX);
+                probit_score_crossprod_ws(X_free, diff, w, score_free, XtWX, xrow);
                 last_grad_norm = score_free.norm();
             }
         }

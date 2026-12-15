@@ -9,6 +9,8 @@ test_that("hurdle-Poisson GLMM large-lambda fast path matches exact log1p", {
 	params <- c(log(18), 0.03, -4)
 	n_gh <- 7L
 
+	# v1.1.0-TODO-324: the kernel's rule is adaptive Gauss-Hermite (centred at each pair's conditional mode u_g,
+	# scaled by s_g = (-h''(u_g))^(-1/2)); this reference recomputes it in R with the exact log1p term.
 	J <- matrix(0, n_gh, n_gh)
 	for (i in seq_len(n_gh - 1L)) {
 		J[i, i + 1L] <- sqrt(i / 2)
@@ -16,21 +18,26 @@ test_that("hurdle-Poisson GLMM large-lambda fast path matches exact log1p", {
 	}
 	eig <- eigen(J, symmetric = TRUE)
 	nodes <- eig$values
-	log_weights <- log(eig$vectors[1L, ]^2)
+	log_weights <- log(sqrt(pi) * eig$vectors[1L, ]^2)  # raw weights (sum sqrt(pi)); accurate at 7 nodes
 
 	exact_nll <- function(par) {
 		eta0 <- drop(X %*% par[1:2])
-		b <- sqrt(2) * exp(par[3]) * nodes
+		sigma <- exp(par[3])
 		total <- 0
 		for (g in unique(group_id)) {
 			idx <- which(group_id == g)
-			log_terms <- vapply(seq_along(nodes), function(k) {
-				eta <- eta0[idx] + b[k]
+			lp <- function(u) {
+				eta <- eta0[idx] + u
 				lambda <- exp(eta)
-				log_weights[k] + sum(
-					y[idx] * eta - lambda - lfactorial(y[idx]) - log1p(-exp(-lambda))
-				)
-			}, numeric(1))
+				sum(y[idx] * eta - lambda - lfactorial(y[idx]) - log1p(-exp(-lambda))) + dnorm(u, 0, sigma, log = TRUE)
+			}
+			d1 <- function(u) { l <- exp(eta0[idx] + u); sum(y[idx] - l / (1 - exp(-l))) - u / sigma^2 }
+			d2 <- function(u) { l <- exp(eta0[idx] + u); q <- 1 - exp(-l); sum(-l * (q - l * exp(-l)) / q^2) - 1 / sigma^2 }
+			u <- 0
+			for (it in 1:100) { step <- -d1(u) / d2(u); u <- u + step; if (abs(step) < 1e-14) break }
+			s <- 1 / sqrt(-d2(u))
+			b <- u + sqrt(2) * s * nodes
+			log_terms <- log_weights + nodes^2 + log(sqrt(2) * s) + vapply(b, lp, numeric(1))
 			m <- max(log_terms)
 			total <- total - (m + log(sum(exp(log_terms - m))))
 		}

@@ -3,7 +3,11 @@ test_that("ZINB fit reduced to the ZIP limit returns a full-length score conform
 	# the Poisson boundary, so fast_zinb_cpp refits as a ZIP and reports the
 	# result as a ZINB fit. The score it returns must still have one entry per
 	# ZINB parameter (dispersion included), matching the zero-padded Hessian.
-	set.seed(1)
+	# Seed 3, not 1: since DECISION-v1.1.0-TODO-321f the kernel also fits from a
+	# full-ZINB start, and seed 1's data reach a higher likelihood at finite
+	# theta (log theta 2.40, neg_ll 42.767 vs the ZIP limit's 42.856), so that
+	# fit is no longer ZIP-reduced. Seed 3 still ends at the ZIP limit.
+	set.seed(3)
 	n <- 30
 	x <- rnorm(n)
 	w <- rbinom(n, 1, 0.5)

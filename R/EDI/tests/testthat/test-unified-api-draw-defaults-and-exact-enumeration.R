@@ -1,8 +1,9 @@
-# DECISION-v1.1.0-TODO-299g (unified_procedure_api.md §5 and R6; v1.1.0-TODO-299 Phase 5, first default flip):
-# "auto" draws are 999 for p-values / SEs and sized for 25 (50 for BCa / studentized types) draws per interval tail
-# for the bootstrap families; 999 / 1999 for randomization p-values / intervals; and the randomization test
-# enumerates every assignment of the design when its law is uniform and listable and the enumeration costs no
-# more than the Monte Carlo test (or the statistic is cheap and N <= 10,000).
+# DECISION-v1.1.0-TODO-299g and DECISION-v1.1.0-TODO-299aq (unified_procedure_api.md §5 and R6; v1.1.0-TODO-299
+# Phase 5, first default flip): "auto" draws are 999 for p-values, 501 for SEs and sized for 25 (50 for BCa /
+# studentized types) draws per interval tail for the bootstrap families; 999 / 1999 for randomization p-values /
+# intervals; and the randomization test enumerates every assignment of the design when its law is uniform and
+# listable and N_W (the number of assignments) is at most max_N_W_exact_enumeration (default 10,000) for a cheap
+# statistic, or at most the smaller of that and the Monte Carlo r otherwise.
 
 edi_299g_design = function(kind, n, response_type = "continuous", seed = 11L) {
 	set.seed(seed)
@@ -33,9 +34,9 @@ edi_299g_design = function(kind, n, response_type = "continuous", seed = 11L) {
 
 edi_299g_args = function(res) procedure_used(res)$args
 
-test_that("bootstrap B: 999 for p-values and SEs, 25 / 50 draws per interval tail (DECISION-v1.1.0-TODO-299g)", {
+test_that("bootstrap B: 999 for p-values, 501 for SEs, 25 / 50 draws per interval tail (DECISION-v1.1.0-TODO-299g / 299aq)", {
 	expect_identical(EDI:::edi_default_bootstrap_B("pval"), 999L)
-	expect_identical(EDI:::edi_default_bootstrap_B("se"), 999L)
+	expect_identical(EDI:::edi_default_bootstrap_B("se"), 501L)
 	expect_identical(EDI:::edi_default_bootstrap_B("ci", "percentile", 0.05), 999L)
 	expect_identical(EDI:::edi_default_bootstrap_B("ci", "basic", 0.05), 999L)
 	expect_identical(EDI:::edi_default_bootstrap_B("ci", "bca", 0.05), 1999L)
@@ -51,7 +52,7 @@ test_that("bootstrap B: 999 for p-values and SEs, 25 / 50 draws per interval tai
 test_that("the verbs record the new B for each bootstrap family and the CI's alpha (DECISION-v1.1.0-TODO-299g)", {
 	inf = InferenceContinOLS$new(edi_299g_design("ibcrd", 40L))
 	inf$num_cores = 1L
-	expect_identical(edi_299g_args(inf$compute_se(procedure = edi_bootstrap()))$B, 999L)
+	expect_identical(edi_299g_args(inf$compute_se(procedure = edi_bootstrap()))$B, 501L)
 	expect_identical(edi_299g_args(inf$compute_pval(procedure = edi_bootstrap(type = "percentile")))$B, 999L)
 	expect_identical(edi_299g_args(inf$compute_ci(procedure = edi_bootstrap(type = "percentile")))$B, 999L)
 	expect_identical(edi_299g_args(inf$compute_ci(procedure = edi_bootstrap(type = "percentile"), alpha = 0.1))$B, 499L)
@@ -68,7 +69,7 @@ test_that("the resolved B reaches the computation: the draws number B", {
 	inf = InferenceContinOLS$new(edi_299g_design("ibcrd", 40L))
 	inf$num_cores = 1L
 	d = resampled_draws(inf$compute_se(procedure = edi_bootstrap()))
-	expect_length(d, 999L)
+	expect_length(d, 501L)
 })
 
 test_that("the design assignment counts are the size of each uniform law, else NULL", {
@@ -158,6 +159,36 @@ test_that("the cost guard: a costly refit statistic enumerates only up to the Mo
 	ols16$num_cores = 1L
 	a = edi_299g_args(ols16$compute_pval(procedure = edi_randomization()))
 	expect_identical(a$enumeration, "monte_carlo"); expect_identical(a$r, 999L)
+})
+
+test_that("max_N_W_exact_enumeration caps auto enumeration; the cost guard still holds for a costly statistic (DECISION-v1.1.0-TODO-299aq)", {
+	is_auto = function(x) identical(x, "auto")
+	args = function(...) utils::modifyList(list(r = "auto", enumeration = "auto", permutations = NULL), list(...))
+	expect_identical(formals(edi_randomization)$max_N_W_exact_enumeration, 10000L)
+	# a raised cap enumerates choose(16, 8) = 12870 under "auto" for a cheap statistic
+	ols16 = InferenceContinOLS$new(edi_299g_design("ibcrd", 16L))
+	ols16$num_cores = 1L
+	a = edi_299g_args(ols16$compute_pval(procedure = edi_randomization(max_N_W_exact_enumeration = 20000)))
+	expect_identical(a$enumeration, "exact"); expect_identical(a$r, 12869L)
+	# a lowered cap keeps Monte Carlo where the default would enumerate (choose(12, 6) = 924)
+	ols12 = InferenceContinOLS$new(edi_299g_design("ibcrd", 12L))
+	en = EDI:::edi_resolve_rand_enumeration(ols12, "pval", args(max_N_W_exact_enumeration = 500L), is_auto, "estimate")
+	expect_identical(en$enumeration, "monte_carlo"); expect_identical(en$r, 999L)
+	en = EDI:::edi_resolve_rand_enumeration(ols12, "pval", args(), is_auto, "estimate")
+	expect_identical(en$enumeration, "exact"); expect_identical(en$N_W, choose(12, 6))
+	# a costly statistic stays at most at the Monte Carlo r whatever the cap (choose(14, 7) = 3432 > 999)
+	logit = InferenceIncidLogRegr$new(edi_299g_design("ibcrd", 14L, "incidence"))
+	en = EDI:::edi_resolve_rand_enumeration(logit, "pval", args(max_N_W_exact_enumeration = 50000L), is_auto, "estimate")
+	expect_identical(en$enumeration, "monte_carlo")
+	# explicit "exact" lists past 100,000 only when the cap allows it (choose(20, 10) = 184756)
+	ols20 = InferenceContinOLS$new(edi_299g_design("ibcrd", 20L))
+	en = EDI:::edi_resolve_rand_enumeration(ols20, "pval", args(enumeration = "exact"), is_auto, "estimate")
+	expect_true(is.na(en$r))
+	en = EDI:::edi_resolve_rand_enumeration(ols20, "pval", args(enumeration = "exact", max_N_W_exact_enumeration = 200000L), is_auto, "estimate")
+	expect_identical(en$r, 184755L)
+	# the cap is a count of at least 2
+	expect_error(ols12$compute_pval(procedure = edi_randomization(max_N_W_exact_enumeration = 1)))
+	expect_error(ols12$compute_pval(procedure = edi_randomization(max_N_W_exact_enumeration = "lots")))
 })
 
 test_that("intervals: 1999 Monte Carlo draws, or exact when the enumeration can reject at alpha", {

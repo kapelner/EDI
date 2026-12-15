@@ -127,6 +127,7 @@ add_subdirectory(optimizer)    # Target A (TODO-3): optimizer edge cases (header
 add_subdirectory(cox)          # Target B (TODO-4): Cox partial likelihood and descent guard
 add_subdirectory(logistic)     # Logistic kernel on non-finite input (v1.0.7-TODO-214)
 add_subdirectory(brent)        # Brent 1-D root finder / minimizer vs uniroot() / optimize() (header-only)
+add_subdirectory(crossprod_copies) # Workspace crossprod copies vs their shared originals, bit for bit (v1.0.7-TODO-273; header-only)
 
 if(EDI_FUZZ)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
