@@ -113,7 +113,7 @@
 "InferenceOrdinalCloglogRegr::initialize","r6_public_method","InferenceOrdinalCloglogRegr","initialize",4,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceOrdinalKKGLMM::initialize","r6_public_method","InferenceOrdinalKKGLMM","initialize",4,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceOrdinalRidit::initialize","r6_public_method","InferenceOrdinalRidit","initialize",5,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"InferencePropBetaRegr::initialize","r6_public_method","InferencePropBetaRegr","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"InferencePropBetaRegr::initialize","r6_public_method","InferencePropBetaRegr","initialize",6,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferencePropFractionalLogit::initialize","r6_public_method","InferencePropFractionalLogit","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferencePropGCompMeanDiff::initialize","r6_public_method","InferencePropGCompMeanDiff","initialize",9,TRUE,TRUE,2,12,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferencePropQuantileRegr::initialize","r6_public_method","InferencePropQuantileRegr","initialize",4,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
@@ -124,7 +124,7 @@
 "InferenceSurvivalDepCensTransformRegr::initialize","r6_public_method","InferenceSurvivalDepCensTransformRegr","initialize",4,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceSurvivalKKLWACoxPHIVWC::initialize","r6_public_method","InferenceSurvivalKKLWACoxPHIVWC","initialize",3,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceSurvivalKKLWACoxPHOneLik::initialize","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","initialize",3,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"InferenceSurvivalWeibullRegr::initialize","r6_public_method","InferenceSurvivalWeibullRegr","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"InferenceSurvivalWeibullRegr::initialize","r6_public_method","InferenceSurvivalWeibullRegr","initialize",6,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "ObservationalDesign::add_all_subject_responses","r6_public_method","ObservationalDesign","add_all_subject_responses",3,TRUE,TRUE,3,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "ObservationalDesign::add_one_subject_response","r6_public_method","ObservationalDesign","add_one_subject_response",4,TRUE,TRUE,4,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "ObservationalDesign::transform_y","r6_public_method","ObservationalDesign","transform_y",3,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
