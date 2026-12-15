@@ -152,3 +152,9 @@
 {"leg": "ubuntu-latest-release", "commit": "af4a992274cb7c3a6445d8176aee0a3cf9ae61f0", "run_id": "49544534803", "at": "2026-12-15T14:35:34+00:00", "tarball_bytes": 4746952, "installed_kb": 476911, "install_s": 1260, "examples_s": 307, "tests_s": 1560, "check_s": 5781}
 {"leg": "windows-latest-devel", "commit": "af4a992274cb7c3a6445d8176aee0a3cf9ae61f0", "run_id": "49544534803", "at": "2026-12-15T14:17:49+00:00", "tarball_bytes": 4778282, "installed_kb": 80808, "install_s": 780, "examples_s": 382, "tests_s": 1440, "check_s": 4669}
 {"leg": "windows-latest-release", "commit": "af4a992274cb7c3a6445d8176aee0a3cf9ae61f0", "run_id": "49544534803", "at": "2026-12-15T14:14:56+00:00", "tarball_bytes": 4778279, "installed_kb": 80806, "install_s": 840, "examples_s": 404, "tests_s": 1440, "check_s": 4773}
+{"leg": "macos-latest-release", "commit": "a8480a3b337f219aa52e538d287791a035e0531e", "run_id": "49575974722", "at": "2026-12-15T15:45:22+00:00", "check_s": 882}
+{"leg": "ubuntu-latest-devel", "commit": "a8480a3b337f219aa52e538d287791a035e0531e", "run_id": "49575974722", "at": "2026-12-15T16:28:57+00:00", "check_s": 1077}
+{"leg": "ubuntu-latest-oldrel-1", "commit": "a8480a3b337f219aa52e538d287791a035e0531e", "run_id": "49575974722", "at": "2026-12-15T15:52:20+00:00", "check_s": 1396}
+{"leg": "ubuntu-latest-release", "commit": "a8480a3b337f219aa52e538d287791a035e0531e", "run_id": "49575974722", "at": "2026-12-15T15:50:31+00:00", "check_s": 1298}
+{"leg": "windows-latest-devel", "commit": "a8480a3b337f219aa52e538d287791a035e0531e", "run_id": "49575974722", "at": "2026-12-15T15:36:37+00:00", "check_s": 422}
+{"leg": "windows-latest-release", "commit": "a8480a3b337f219aa52e538d287791a035e0531e", "run_id": "49575974722", "at": "2026-12-15T15:37:53+00:00", "check_s": 523}
