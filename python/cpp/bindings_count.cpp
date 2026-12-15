@@ -757,7 +757,7 @@ void bind_count(py::module_& m) {
     "    If True, skip variance-covariance computation and return only\n"
     "    coefficients.\n"
     "j : int, default 2\n"
-    "    1-based index of the count-component coefficient whose individual\n"
+    "    1-based index of the coefficient (count component; also selects hurdle_ssq_b_j) whose individual\n"
     "    variance (ssq_b_j) is returned.");
 
     m.def("fast_truncated_negbin_count", [](const Eigen::Ref<const Eigen::MatrixXd>& X,
