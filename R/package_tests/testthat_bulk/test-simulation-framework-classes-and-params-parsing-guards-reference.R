@@ -54,17 +54,18 @@ test_that("an unresolvable inference class name errors with the documented messa
 	)
 })
 
-test_that("the removed inference_types_and_params errors (edi_defunct_argument) naming inference_procedures", {
-	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299b, no deprecation period).
-	expect_error(mk(inference_types_and_params = list(asymp_pval = list())), class = "edi_defunct_argument")
-	expect_error(mk(inference_types_and_params = "not a list"), "inference_procedures", fixed = TRUE)
+test_that("the removed inference_types_and_params is an unused argument", {
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299b, no deprecation period; DECISION-v1.1.0-TODO-299as as
+	# amended 2026-12-15: an ordinary error, no edi_defunct_argument).
+	expect_error(mk(inference_types_and_params = list(asymp_pval = list())), "unused argument")
+	expect_error(mk(inference_types_and_params = "not a list"), "unused argument")
 })
 
-test_that("inference_procedures must be NULL or a list of specs, quantities among estimate / se / pval / ci; inference_quantities is defunct", {
+test_that("inference_procedures must be NULL or a list of specs, quantities among estimate / se / pval / ci; inference_quantities is removed", {
 	expect_error(mk(inference_procedures = list(42)), class = "edi_invalid_argument")
 	expect_error(mk(inference_procedures = list("not_a_procedure")), class = "edi_invalid_argument")
 	expect_error(mk(quantities = "power"), class = "edi_invalid_argument")
-	expect_error(mk(inference_quantities = "pval"), class = "edi_defunct_argument")
+	expect_error(mk(inference_quantities = "pval"), "unused argument")
 	expect_error(mk(inference_procedures = list(edi_wald(), edi_wald(df = 5))), class = "edi_invalid_argument")
 })
 

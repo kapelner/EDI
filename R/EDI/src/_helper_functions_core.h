@@ -184,6 +184,11 @@ struct ModelResult {
     // TRUE when a NegBin-family fit was accepted at the theta -> infinity
     // (Poisson) boundary after all non-dispersion parameters converged.
     bool dispersion_at_poisson_boundary;
+    // DECISION-v1.1.0-TODO-325: the Newton decrement lambda = sqrt(g' H^-1 g) at the returned point (the
+    // gradient in standard-error units) as the shared optimizers judged it, NaN when not judged; and TRUE when
+    // the fit was accepted on the rounding-plateau rule (convergence_tol < lambda <= 1e-4).
+    double newton_decrement;
+    bool decrement_plateau;
 
     ModelResult() : neg_ll(std::numeric_limits<double>::quiet_NaN()),
         ssq_b_j(std::numeric_limits<double>::quiet_NaN()),
@@ -193,7 +198,9 @@ struct ModelResult {
         num_iter(0), converged(false), hit_iteration_cap(false),
         gradient_norm(std::numeric_limits<double>::quiet_NaN()),
         min_eigenvalue_information(std::numeric_limits<double>::quiet_NaN()),
-        dispersion_at_poisson_boundary(false) {}
+        dispersion_at_poisson_boundary(false),
+        newton_decrement(std::numeric_limits<double>::quiet_NaN()),
+        decrement_plateau(false) {}
 };
 
 // Pure C++ internal helpers
@@ -1301,6 +1308,9 @@ struct LikelihoodFitResult {
     // Non-empty when a reduced model (for example ZIP at the NegBin
     // Poisson boundary) supplied the returned coefficient fit.
     std::string reduced_model;
+    // DECISION-v1.1.0-TODO-325: see ModelResult::newton_decrement / decrement_plateau.
+    double newton_decrement;
+    bool decrement_plateau;
 
     LikelihoodFitResult() :
         value(std::numeric_limits<double>::quiet_NaN()),
@@ -1311,7 +1321,9 @@ struct LikelihoodFitResult {
         min_eigenvalue_information(std::numeric_limits<double>::quiet_NaN()),
         dispersion_at_poisson_boundary(false),
         zero_inflation_at_boundary(false),
-        reduced_model() {}
+        reduced_model(),
+        newton_decrement(std::numeric_limits<double>::quiet_NaN()),
+        decrement_plateau(false) {}
 };
 
 inline std::string normalize_optimizer_algorithm(const std::string& optimization_alg,
@@ -1470,9 +1482,49 @@ inline NewtonDecrementResult newton_decrement(const Eigen::VectorXd& grad,
     return out;
 }
 
+// The relative (glm()-style) form: lambda^2 <= tol * (2 |f| + 0.1). Since DECISION-v1.1.0-TODO-325 the shared
+// optimizers below no longer use it (its threshold grows with |f|, so with n and the data's scale); it is kept for
+// the IRLS / Fisher-scoring kernels' own glm()-equivalent verdicts (newton_decrement_converged()) and for the GLMM
+// engine's warm-start screen.
 inline bool newton_decrement_within_tol(double lambda2, double neg_loglik, double tol) {
     return std::isfinite(lambda2) && std::isfinite(neg_loglik) &&
            lambda2 <= tol * (2.0 * std::abs(neg_loglik) + 0.1);
+}
+
+// DECISION-v1.1.0-TODO-325 (owner ruling 2026-12-15): the shared optimizers' stopping rule is scale free. A point is
+// converged iff the Newton decrement lambda = sqrt(g' H^-1 g), the gradient in standard-error units (to first
+// order max_j |theta_j - theta_hat_j| / SE_j <= lambda), is at most `convergence_tol` (default 1e-6), whatever the
+// kernel's own `tol` (which keeps steering LBFGSpp's stops and Newton's step-size exit). A point where H is not
+// finite or not numerically positive definite gets no verdict and is not converged (a kernel with a real boundary
+// optimum certifies it itself). When rounding stops progress above convergence_tol (a full Newton step no longer
+// lowers lambda, or no step lowers the objective), the point is accepted only if lambda <= kEdiDecrementPlateauTol
+// and is flagged (LikelihoodFitResult::decrement_plateau). Users set convergence_tol package-wide
+// (set_optimization_dispatch_policy(list(convergence_tol = ...))) or per object (set_convergence_tol()); every
+// kernel on these optimizers takes it as a trailing argument.
+constexpr double kEdiDefaultConvergenceTol = 1e-6;
+constexpr double kEdiConvergenceTolMin = 1e-12;
+constexpr double kEdiConvergenceTolMax = 1e-2;
+constexpr double kEdiDecrementPlateauTol = 1e-4;
+
+// R validates the value; a non-finite or non-positive one from another caller means the default, and the range is
+// clamped to [1e-12, 1e-2].
+inline double edi_sanitize_convergence_tol(double convergence_tol) {
+    if (!std::isfinite(convergence_tol) || !(convergence_tol > 0.0)) return kEdiDefaultConvergenceTol;
+    return std::min(kEdiConvergenceTolMax, std::max(kEdiConvergenceTolMin, convergence_tol));
+}
+
+inline double edi_decrement_plateau_tol(double convergence_tol) {
+    return std::max(kEdiDecrementPlateauTol, edi_sanitize_convergence_tol(convergence_tol));
+}
+
+// lambda from lambda^2 (NaN when not usable).
+inline double newton_decrement_lambda(double lambda2) {
+    return (std::isfinite(lambda2) && lambda2 >= 0.0) ? std::sqrt(lambda2) : std::numeric_limits<double>::quiet_NaN();
+}
+
+inline bool newton_decrement_within_se_tol(double lambda2, double convergence_tol) {
+    const double lambda = newton_decrement_lambda(lambda2);
+    return std::isfinite(lambda) && lambda <= edi_sanitize_convergence_tol(convergence_tol);
 }
 
 // IRLS / Fisher-scoring form: score and information at the returned point.
@@ -1528,21 +1580,30 @@ inline NewtonDecrementResult objective_newton_decrement(F& fun,
 }
 
 // Generic-functor form: TRUE when the rule holds at params (one gradient and
-// one Hessian evaluation; used only on exits the gradient test rejected, so
-// fits that pass |g| < tol pay nothing).
+// one Hessian evaluation). DECISION-v1.1.0-TODO-325: the rule is the scale-free
+// lambda <= convergence_tol; `tol` is no longer used (kept for source
+// compatibility). `lambda_out`, when given, receives lambda (NaN if not judged).
 template <class F>
 inline bool likelihood_newton_decrement_converged(F& fun,
                                                   const Eigen::VectorXd& params,
-                                                  double tol) {
+                                                  double tol,
+                                                  double convergence_tol = kEdiDefaultConvergenceTol,
+                                                  double* lambda_out = nullptr) {
+    (void)tol;
+    if (lambda_out) *lambda_out = std::numeric_limits<double>::quiet_NaN();
     if (params.size() == 0 || !params.allFinite()) return false;
     Eigen::VectorXd p = params;
     Eigen::VectorXd grad(p.size());
     const double f = fun(p, grad);
     if (!std::isfinite(f) || !grad.allFinite()) return false;
     const NewtonDecrementResult nd = objective_newton_decrement(fun, p, grad);
-    return nd.ok && newton_decrement_within_tol(nd.lambda2, f, tol);
+    if (!nd.ok) return false;
+    if (lambda_out) *lambda_out = newton_decrement_lambda(nd.lambda2);
+    return newton_decrement_within_se_tol(nd.lambda2, convergence_tol);
 }
 
+// DECISION-v1.1.0-TODO-325: no longer used by the shared optimizers (a point with no positive-definite curvature is
+// not converged there); kept for source compatibility.
 inline bool lbfgs_boundary_stop_usable(double value, double gradient_norm) {
     // Reject only grossly nonstationary stops when curvature is unusable.
     // Both the gradient and the objective are totals over observations.
@@ -1551,26 +1612,34 @@ inline bool lbfgs_boundary_stop_usable(double value, double gradient_norm) {
            gradient_norm <= kMaxRelativeGradient * std::max(1.0, std::abs(value));
 }
 
-// v1.0.6-TODO-117: finish an L-BFGS run that the gradient test rejected. While
-// the Hessian is usable and the rule fails, take damped Newton steps (step
-// halving on the objective, within the iteration budget) and declare convergence
-// as soon as the rule or the gradient test holds. Newton is invariant to the
-// column scaling that stalls L-BFGS, so on the colon probes this reaches the
-// MLE in a few steps. A start where the rule cannot be evaluated (Hessian not
-// positive definite) can keep the old non-cap verdict when the relative gradient
-// is small enough to be consistent with a boundary stop. A start that
-// already passes is returned unchanged (bit for bit).
+// v1.0.6-TODO-117: finish an L-BFGS run with damped Newton steps.
+// DECISION-v1.1.0-TODO-325: converged iff lambda = sqrt(g' H^-1 g) <= convergence_tol
+// (scale free; the kernel's `tol` no longer decides). While the Hessian is
+// usable and lambda is above convergence_tol, take damped Newton steps (step
+// halving on the objective; near the optimum, where the objective's change falls
+// below rounding, a full step that does not raise it beyond rounding and shrinks
+// the gradient also counts). When rounding stops progress (no step accepted, or
+// a full step no longer lowers lambda) the point is accepted only if
+// lambda <= max(1e-4, convergence_tol), flagged as a plateau. A point where H is
+// not positive definite is not converged (the old fallback, a gradient within 5%
+// of |f|, is gone). A start that already passes is returned unchanged (bit for
+// bit). `lbfgs_stopped_itself` (LBFGSpp stopped before its cap) guarantees the
+// finish at least 10 steps beyond the caller's remaining budget `max_steps`.
 template <class F>
 inline void lbfgs_finish_with_newton_decrement(F& fun,
                                                LikelihoodFitResult& fit,
                                                Eigen::VectorXd grad,
                                                double tol,
-                                               bool fallback_verdict,
-                                               int max_steps) {
-    // At most 50 Newton steps, and never past the caller's iteration budget
-    // (max_steps = maxit - iterations used; 0 at the cap, where the rule only
-    // judges the returned point and nothing moves).
-    const int kMaxPolish = std::max(0, std::min(50, max_steps));
+                                               bool lbfgs_stopped_itself,
+                                               int max_steps,
+                                               double convergence_tol = kEdiDefaultConvergenceTol) {
+    (void)tol;
+    const double ctol = edi_sanitize_convergence_tol(convergence_tol);
+    const double plateau_tol = edi_decrement_plateau_tol(ctol);
+    // At most 50 Newton steps; at least 10 when L-BFGS stopped on its own.
+    const int kMaxPolish = std::max(0, std::min(50, std::max(max_steps, lbfgs_stopped_itself ? 10 : 0)));
+    fit.newton_decrement = std::numeric_limits<double>::quiet_NaN();
+    fit.decrement_plateau = false;
     if (fit.params.size() == 0 || !fit.params.allFinite() || !std::isfinite(fit.value) ||
         grad.size() != fit.params.size() || !grad.allFinite()) {
         fit.converged = false;
@@ -1579,43 +1648,71 @@ inline void lbfgs_finish_with_newton_decrement(F& fun,
     Eigen::VectorXd params = fit.params;
     double value = fit.value;
     bool converged = false;
+    bool plateau = false;
+    bool last_step_full = false;
+    double lambda = std::numeric_limits<double>::quiet_NaN();
+    double prev_lambda = std::numeric_limits<double>::infinity();
     int n_steps = 0;
     for (int it = 0; it <= kMaxPolish; ++it) {
         edi_check_R_user_interrupt_every(it);
-        const NewtonDecrementResult nd = objective_newton_decrement(fun, params, grad);
+        // The verdict uses the observed Hessian only (a stationary point where it is not positive definite is no
+        // maximum); the expected information, where the functor has one, only supplies a Fisher-scoring step.
+        NewtonDecrementResult nd = newton_decrement(grad, objective_hessian_for_convergence(fun, params));
+        const bool observed_ok = nd.ok;
+        if constexpr (has_expected_hessian_method<F>::value) {
+            if (!nd.ok) nd = newton_decrement(grad, fun.expected_hessian(params));
+        }
         if (!nd.ok) {
-            // The rule cannot judge this point (Hessian not positive definite):
-            // A nearly flat boundary can still be a usable stop. A large
-            // gradient at an unusable Hessian points to a premature stop.
-            converged = fallback_verdict && lbfgs_boundary_stop_usable(value, grad.norm());
+            // No positive-definite curvature here: no verdict, so not converged.
+            lambda = std::numeric_limits<double>::quiet_NaN();
             break;
         }
-        if (newton_decrement_within_tol(nd.lambda2, value, tol)) { converged = true; break; }
+        lambda = observed_ok ? newton_decrement_lambda(nd.lambda2) : std::numeric_limits<double>::quiet_NaN();
+        if (observed_ok && lambda <= ctol) { converged = true; break; }
+        if (observed_ok && n_steps > 0 && last_step_full && lambda <= plateau_tol && !(lambda < 0.5 * prev_lambda)) {
+            // A full Newton step no longer lowers lambda: the rounding floor.
+            converged = true;
+            plateau = true;
+            break;
+        }
         if (it == kMaxPolish) break;
         double t = 1.0;
         bool accepted = false;
+        const double gnorm = grad.norm();
         while (t > 1e-4) {
             Eigen::VectorXd cand = params - t * nd.step;
             Eigen::VectorXd g_c(cand.size());
             const double v_c = fun(cand, g_c);
-            if (std::isfinite(v_c) && g_c.allFinite() && v_c < value) {
-                params = cand;
-                value = v_c;
-                grad = g_c;
-                accepted = true;
-                break;
+            if (std::isfinite(v_c) && g_c.allFinite()) {
+                const bool decreased = v_c < value;
+                const bool flat_but_better = t == 1.0 &&
+                    v_c <= value + 1e-13 * std::max(1.0, std::abs(value)) && g_c.norm() < gnorm;
+                if (decreased || flat_but_better) {
+                    params = cand;
+                    value = v_c;
+                    grad = g_c;
+                    accepted = true;
+                    break;
+                }
             }
             t *= 0.5;
         }
-        if (!accepted) break;
+        if (!accepted) {
+            // No step lowers the objective any more: accept only a rounding plateau.
+            if (observed_ok && lambda <= plateau_tol) { converged = true; plateau = true; }
+            break;
+        }
+        last_step_full = (t == 1.0);
+        prev_lambda = observed_ok ? lambda : std::numeric_limits<double>::infinity();
         ++n_steps;
-        if (grad.norm() < tol) { converged = true; break; }
     }
     fit.params = params;
     fit.value = value;
     fit.gradient_norm = grad.norm();
     fit.niter += n_steps;
     fit.converged = converged;
+    fit.newton_decrement = lambda;
+    fit.decrement_plateau = converged && plateau;
 }
 
 // v1.0.7-TODO-207 (F2): thrown out of LBFGSpp by LbfgsStartCheckFunctor when the
@@ -1657,7 +1754,8 @@ inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
                                                      Eigen::VectorXd params,
                                                      int maxit,
                                                      double tol,
-                                                     int max_linesearch = 0) {
+                                                     int max_linesearch = 0,
+                                                     double convergence_tol = kEdiDefaultConvergenceTol) {
     LBFGSpp::LBFGSParam<double> lbfgs_params;
     lbfgs_params.epsilon = tol;
     lbfgs_params.epsilon_rel = tol;
@@ -1711,21 +1809,25 @@ inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
         // kept where no decrement is available only if the gradient is
         // reasonably small relative to the objective. Fits that pass the
         // decrement rule at LBFGSpp's stop are returned unchanged.
+        //
+        // DECISION-v1.1.0-TODO-325: every run is judged by the scale-free rule
+        // lambda <= convergence_tol (the absolute `||g|| < tol` shortcut is
+        // gone: a gradient of 1e-8 is far from the MLE when the information is
+        // tiny), and the finish takes the 1-2 Newton steps it needs. A finish
+        // that throws leaves the L-BFGS point, not converged.
         bool lbfgs_own_converged = (fit.niter < maxit);
-        fit.converged = (fit.gradient_norm < tol) || lbfgs_own_converged;
-        if (!(fit.gradient_norm < tol)) {
+        {
             const LikelihoodFitResult lbfgs_only = fit;
             try {
                 lbfgs_finish_with_newton_decrement(fun, fit, solver.final_grad(), tol, lbfgs_own_converged,
-                                                   maxit - fit.niter);
+                                                   maxit - fit.niter, convergence_tol);
 #ifndef EDI_CORE_ONLY
             } catch (Rcpp::internal::InterruptedException&) {
                 throw;
 #endif
             } catch (...) {
                 fit = lbfgs_only;
-                fit.converged = lbfgs_own_converged &&
-                    lbfgs_boundary_stop_usable(fit.value, fit.gradient_norm);
+                fit.converged = false;
             }
         }
         fit.hit_iteration_cap = !lbfgs_own_converged && !fit.converged;
@@ -1771,7 +1873,7 @@ inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
                 rescue.params = p0;
                 rescue.value = f0;
                 rescue.niter = 0;
-                lbfgs_finish_with_newton_decrement(fun, rescue, g0, tol, false, maxit);
+                lbfgs_finish_with_newton_decrement(fun, rescue, g0, tol, false, maxit, convergence_tol);
                 if (rescue.converged) {
                     rescue.hit_iteration_cap = false;
                     fit = rescue;
@@ -1803,6 +1905,8 @@ inline bool is_valid_warm_start_information(const Eigen::MatrixXd& H, int expect
     return llt.info() == Eigen::Success;
 }
 
+// DECISION-v1.1.0-TODO-325: no longer used by the shared Newton driver (its verdicts are the scale-free decrement
+// rule); kept for source compatibility.
 // TODO-123 (optimize_likelihood_newton_false_nonconvergence.md): accept a Newton
 // terminal state that stalled at (numerically) the optimum. The gradient is a
 // SUM over observations, so the absolute `tol` is not scale-free; tol * lambda_max(H)
@@ -1825,22 +1929,34 @@ inline bool newton_stalled_at_optimum(LikelihoodFunctor& fun,
     return gnorm < std::min(1e-4, 10.0 * tol * std::max(1.0, lam_max));
 }
 
+// DECISION-v1.1.0-TODO-325: the Newton iteration itself is unchanged (it stops on |g| < tol or on the step-size
+// exit, which after quadratic convergence is at machine precision), but every verdict is the scale-free rule
+// lambda <= convergence_tol on the observed Hessian at the returned point: the |g| < tol exit returns only when lambda
+// passes (else Newton keeps stepping with the Hessian it already has); a step-size exit whose lambda is above
+// convergence_tol keeps iterating; a stalled (line search) exit, or a run of full steps that no longer lower lambda,
+// is accepted only as a flagged rounding plateau (lambda <= max(1e-4, convergence_tol)). The older relative-decrement
+// and Hessian-scaled gradient acceptances (v1.0.6-TODO-118, TODO-123) are gone.
 template <typename LikelihoodFunctor>
 inline LikelihoodFitResult optimize_likelihood_newton_impl(LikelihoodFunctor& fun,
                                                            Eigen::VectorXd params,
                                                            int maxit,
                                                            double tol,
-                                                           const Eigen::MatrixXd* warm_start_hessian) {
+                                                           const Eigen::MatrixXd* warm_start_hessian,
+                                                           double convergence_tol = kEdiDefaultConvergenceTol) {
     (void)warm_start_hessian;
+    const double ctol = edi_sanitize_convergence_tol(convergence_tol);
+    const double plateau_tol = edi_decrement_plateau_tol(ctol);
     LikelihoodFitResult fit;
     fit.params = params;
     // Carries the last finite gradient norm computed inside the loop below
     // out to the non-converged fallback return, so that path can report a
     // gradient norm too without a re-evaluation.
     double last_grad_norm = std::numeric_limits<double>::quiet_NaN();
-    // TODO-123: set only by the line-search-failure exit; the singular-Hessian
-    // and non-finite exits never set it, so they are never loosened.
+    // Set only by the line-search-failure exit; the singular-Hessian and
+    // non-finite exits never set it.
     bool stalled = false;
+    double prev_lambda = std::numeric_limits<double>::infinity();
+    int no_progress = 0;
 
     for (int iter = 0; iter < maxit; ++iter) {
         edi_check_R_user_interrupt_every(iter);
@@ -1849,18 +1965,38 @@ inline LikelihoodFitResult optimize_likelihood_newton_impl(LikelihoodFunctor& fu
         if (!std::isfinite(current_value) || !grad.allFinite()) break;
         double gnorm = grad.norm();
         last_grad_norm = gnorm;
-        if (gnorm < tol) {
+
+        Eigen::MatrixXd H = hessian_for_opt(fun, params);
+        if (!H.allFinite()) break;
+        const NewtonDecrementResult nd = newton_decrement(grad, H);
+        const double lambda = nd.ok ? newton_decrement_lambda(nd.lambda2) : std::numeric_limits<double>::quiet_NaN();
+        if (gnorm < tol && nd.ok && lambda <= ctol) {
             fit.value = current_value;
             fit.niter = iter;
             fit.converged = true;
             fit.params = params;
             fit.gradient_norm = gnorm;
+            fit.newton_decrement = lambda;
             return fit;
         }
+        // Three full steps in a row that did not halve lambda, at lambda <= max(1e-4, convergence_tol): the
+        // rounding floor, accepted and flagged. (Above that, Newton keeps iterating as before.)
+        if (nd.ok) {
+            no_progress = (lambda < 0.5 * prev_lambda) ? 0 : no_progress + 1;
+            prev_lambda = lambda;
+            if (no_progress >= 3 && lambda <= plateau_tol) {
+                fit.value = current_value;
+                fit.niter = iter;
+                fit.params = params;
+                fit.gradient_norm = gnorm;
+                fit.newton_decrement = lambda;
+                fit.converged = true;
+                fit.decrement_plateau = true;
+                fit.hit_iteration_cap = false;
+                return fit;
+            }
+        }
 
-        Eigen::MatrixXd H = hessian_for_opt(fun, params);
-
-        if (!H.allFinite()) break;
         Eigen::FullPivLU<Eigen::MatrixXd> lu(H);
         if (!lu.isInvertible()) break;
         Eigen::VectorXd step = lu.solve(grad);
@@ -1882,53 +2018,46 @@ inline LikelihoodFitResult optimize_likelihood_newton_impl(LikelihoodFunctor& fu
             step_scale *= 0.5;
         }
         if (!accepted) { stalled = true; break; }
+        if (step_scale < 1.0) no_progress = 0;  // a damped step is no evidence of a rounding floor
 
         fit.niter = iter + 1;
         if ((step_scale * step).norm() < tol) {
-            // Step-size convergence: recompute the gradient norm at the
-            // post-step point (optimizer_diagnostics_report.md TODO-4,
-            // matching fast_logistic_regression.cpp's template) so
-            // `converged` below is classified by the actual gradient at the
-            // returned params, not by this different stopping criterion
-            // having fired.
+            // Step-size exit: judged at the post-step point by the scale-free
+            // rule (one gradient and one Hessian). Above convergence_tol the
+            // iteration continues (the parameters may be on a scale where a step
+            // below `tol` is still many standard errors).
+            double lambda_post = std::numeric_limits<double>::quiet_NaN();
+            const bool ok_post = likelihood_newton_decrement_converged(fun, params, tol, ctol, &lambda_post);
             Eigen::VectorXd grad_post(params.size());
             fun(params, grad_post);
             last_grad_norm = grad_post.allFinite() ? grad_post.norm() : last_grad_norm;
-            fit.params = params;
-            fit.gradient_norm = last_grad_norm;
-            // TODO-123: also accept a step-size exit whose gradient is within
-            // the Hessian-scaled tolerance (false non-convergence at the optimum).
-            // v1.0.6-TODO-118: or the scale-aware Newton-decrement rule (a fit
-            // at the optimum on large-scale covariates, where rounding keeps the
-            // absolute gradient above both tolerances). Declaration only.
-            fit.converged = (last_grad_norm < tol) ||
-                            newton_stalled_at_optimum(fun, params, last_grad_norm, tol) ||
-                            likelihood_newton_decrement_converged(fun, params, tol);
-            fit.hit_iteration_cap = (fit.niter >= maxit) && !fit.converged;
-            return fit;
+            if (ok_post || !std::isfinite(lambda_post)) {
+                fit.params = params;
+                fit.gradient_norm = last_grad_norm;
+                fit.newton_decrement = lambda_post;
+                fit.converged = ok_post;
+                fit.hit_iteration_cap = (fit.niter >= maxit) && !fit.converged;
+                return fit;
+            }
         }
     }
 
-    // Uniform gradient-norm-based convergence (optimizer_diagnostics_report.md
-    // TODO-4): every non-gradient-tol loop exit (non-finite gradient/Hessian,
-    // singular Hessian, line-search failure, maxit exhaustion) already
-    // implies last_grad_norm >= tol -- the gnorm < tol check at the top of
-    // the loop would have returned first otherwise -- so this blanket rule
-    // needs no special-casing, matching the template's analysis.
+    // Every other exit (non-finite gradient/Hessian, singular Hessian,
+    // line-search failure, maxit, step-size exits above convergence_tol at the
+    // cap) is judged at the returned point. A FullPivLU "singular" exit on badly
+    // scaled columns (age + 1e5) passes when the equilibrated Hessian is positive
+    // definite and lambda is small; a stalled exit (no step lowers the
+    // objective) is accepted as a flagged rounding plateau up to
+    // max(1e-4, convergence_tol); a non-finite point or a non-PD Hessian fails.
     fit.params = params;
     fit.value = likelihood_value(fun, params);
-    // TODO-123: a line-search failure (stalled) exactly at the optimum is
-    // converged when the gradient passes the Hessian-scaled rule. params and
-    // last_grad_norm refer to the same point on that exit (params not updated).
-    // v1.0.6-TODO-118: a stalled or capped exit at the optimum also passes on
-    // the scale-aware Newton-decrement rule (declaration only; params are the
-    // returned point). It judges the point, not the exit: a FullPivLU
-    // "singular" exit on badly scaled columns (age + 1e5) passes when the
-    // equilibrated Hessian is positive definite and the decrement is small;
-    // a non-finite point or a non-PD Hessian fails it.
-    fit.converged = (last_grad_norm < tol) ||
-                    (stalled && newton_stalled_at_optimum(fun, params, last_grad_norm, tol)) ||
-                    (std::isfinite(last_grad_norm) && likelihood_newton_decrement_converged(fun, params, tol));
+    double lambda_end = std::numeric_limits<double>::quiet_NaN();
+    const bool ok_end = std::isfinite(last_grad_norm) &&
+        likelihood_newton_decrement_converged(fun, params, tol, ctol, &lambda_end);
+    const bool plateau_end = !ok_end && stalled && std::isfinite(lambda_end) && lambda_end <= plateau_tol;
+    fit.converged = ok_end || plateau_end;
+    fit.decrement_plateau = plateau_end;
+    fit.newton_decrement = lambda_end;
     fit.hit_iteration_cap = (fit.niter >= maxit) && !fit.converged;
     fit.gradient_norm = last_grad_norm;
     return fit;
@@ -1943,7 +2072,8 @@ inline LikelihoodFitResult optimize_likelihood_newton(LikelihoodFunctor& fun,
                                                       Eigen::VectorXd params,
                                                       int maxit,
                                                       double tol,
-                                                      const Eigen::MatrixXd* warm_start_hessian = nullptr) {
+                                                      const Eigen::MatrixXd* warm_start_hessian = nullptr,
+                                                      double convergence_tol = kEdiDefaultConvergenceTol) {
     if (!params.allFinite()) {
         LikelihoodFitResult fit;
         fit.params = params;
@@ -1953,7 +2083,8 @@ inline LikelihoodFitResult optimize_likelihood_newton(LikelihoodFunctor& fun,
         fit.hit_iteration_cap = false;
         return fit;
     }
-    LikelihoodFitResult fit = optimize_likelihood_newton_impl(fun, std::move(params), maxit, tol, warm_start_hessian);
+    LikelihoodFitResult fit = optimize_likelihood_newton_impl(fun, std::move(params), maxit, tol, warm_start_hessian,
+                                                              convergence_tol);
     if (!fit.params.allFinite()) {
         fit.converged = false;
         fit.hit_iteration_cap = false;
@@ -1967,14 +2098,17 @@ inline LikelihoodFitResult optimize_likelihood_newton_then_lbfgs(LikelihoodFunct
                                                                  int maxit,
                                                                  double tol,
                                                                  int max_linesearch = 0,
-                                                                 const Eigen::MatrixXd* warm_start_hessian = nullptr) {
-    LikelihoodFitResult newton_fit = optimize_likelihood_newton(fun, params, maxit, tol, warm_start_hessian);
+                                                                 const Eigen::MatrixXd* warm_start_hessian = nullptr,
+                                                                 double convergence_tol = kEdiDefaultConvergenceTol) {
+    LikelihoodFitResult newton_fit = optimize_likelihood_newton(fun, params, maxit, tol, warm_start_hessian,
+                                                                convergence_tol);
     if (newton_fit.converged) {
         return newton_fit;
     }
 
     try {
-        LikelihoodFitResult lbfgs_fit = optimize_likelihood_lbfgs(fun, newton_fit.params, maxit, tol, max_linesearch);
+        LikelihoodFitResult lbfgs_fit = optimize_likelihood_lbfgs(fun, newton_fit.params, maxit, tol, max_linesearch,
+                                                                  convergence_tol);
         if (lbfgs_fit.converged) {
             return lbfgs_fit;
         }
@@ -1999,11 +2133,13 @@ inline LikelihoodFitResult optimize_fixed_likelihood_lbfgs(FullFunctor& fun,
                                                            const FixedParamSpec& fixed_spec,
                                                            int maxit,
                                                            double tol,
-                                                           int max_linesearch = 0) {
+                                                           int max_linesearch = 0,
+                                                           double convergence_tol = kEdiDefaultConvergenceTol) {
     params = apply_fixed_values(params, fixed_spec);
     Eigen::VectorXd params_free = subset_vector(params, fixed_spec.free_idx);
     FixedParameterFunctor<FullFunctor> fixed_fun(fun, fixed_spec, params);
-    LikelihoodFitResult fit = optimize_likelihood_lbfgs(fixed_fun, params_free, maxit, tol, (max_linesearch > 0 ? max_linesearch : 100));
+    LikelihoodFitResult fit = optimize_likelihood_lbfgs(fixed_fun, params_free, maxit, tol, (max_linesearch > 0 ? max_linesearch : 100),
+                                                        convergence_tol);
     fit.params = fixed_fun.expand(fit.params);
     return fit;
 }
@@ -2036,10 +2172,11 @@ inline LikelihoodFitResult optimize_fixed_likelihood_newton(FullFunctor& fun,
                                                             const FixedParamSpec& fixed_spec,
                                                             int maxit,
                                                             double tol,
-                                                            const Eigen::MatrixXd* warm_start_hessian = nullptr) {
+                                                            const Eigen::MatrixXd* warm_start_hessian = nullptr,
+                                                            double convergence_tol = kEdiDefaultConvergenceTol) {
     return optimize_fixed_likelihood_with_curvature(fun, std::move(params), fixed_spec, warm_start_hessian,
         [&](auto& fixed_fun, const Eigen::VectorXd& params_free, const Eigen::MatrixXd* h_ptr) {
-            return optimize_likelihood_newton(fixed_fun, params_free, maxit, tol, h_ptr);
+            return optimize_likelihood_newton(fixed_fun, params_free, maxit, tol, h_ptr, convergence_tol);
         });
 }
 
@@ -2052,14 +2189,16 @@ inline LikelihoodFitResult optimize_fixed_likelihood(FullFunctor& fun,
                                                      const std::string& optimization_alg,
                                                      const std::string& default_optimization_alg,
                                                      int max_linesearch = 0,
-                                                     const Eigen::MatrixXd* warm_start_hessian = nullptr) {
+                                                     const Eigen::MatrixXd* warm_start_hessian = nullptr,
+                                                     double convergence_tol = kEdiDefaultConvergenceTol) {
     std::string alg = normalize_optimizer_algorithm(optimization_alg, default_optimization_alg, false);
     if (alg == "lbfgs") {
-        return optimize_fixed_likelihood_lbfgs(fun, params, fixed_spec, maxit, tol, max_linesearch);
+        return optimize_fixed_likelihood_lbfgs(fun, params, fixed_spec, maxit, tol, max_linesearch, convergence_tol);
     }
     return optimize_fixed_likelihood_with_curvature(fun, std::move(params), fixed_spec, warm_start_hessian,
         [&](auto& fixed_fun, const Eigen::VectorXd& params_free, const Eigen::MatrixXd* h_ptr) {
-            return optimize_likelihood_newton_then_lbfgs(fixed_fun, params_free, maxit, tol, max_linesearch, h_ptr);
+            return optimize_likelihood_newton_then_lbfgs(fixed_fun, params_free, maxit, tol, max_linesearch, h_ptr,
+                                                         convergence_tol);
         });
 }
 
@@ -2071,12 +2210,14 @@ inline LikelihoodFitResult optimize_likelihood(LikelihoodFunctor& fun,
                                                const std::string& optimization_alg,
                                                const std::string& default_optimization_alg,
                                                int max_linesearch = 0,
-                                               const Eigen::MatrixXd* warm_start_hessian = nullptr) {
+                                               const Eigen::MatrixXd* warm_start_hessian = nullptr,
+                                               double convergence_tol = kEdiDefaultConvergenceTol) {
     std::string alg = normalize_optimizer_algorithm(optimization_alg, default_optimization_alg, false);
     if (alg == "lbfgs") {
-        return optimize_likelihood_lbfgs(fun, params, maxit, tol, max_linesearch);
+        return optimize_likelihood_lbfgs(fun, params, maxit, tol, max_linesearch, convergence_tol);
     }
-    return optimize_likelihood_newton_then_lbfgs(fun, params, maxit, tol, max_linesearch, warm_start_hessian);
+    return optimize_likelihood_newton_then_lbfgs(fun, params, maxit, tol, max_linesearch, warm_start_hessian,
+                                                 convergence_tol);
 }
 
 // ---------------------------------------------------------------------------------------------------------------

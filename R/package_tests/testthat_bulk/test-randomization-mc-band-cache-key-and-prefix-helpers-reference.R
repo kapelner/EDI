@@ -101,8 +101,7 @@ test_that("subset_permutations selects columns of w_mat/m_mat or elements of a p
 test_that("get_randomization_distribution_prefix fills the cache in batches and never recomputes cached draws", {
 	f <- rand_priv()
 	calls <- list()
-	unlockBinding("approximate_randomization_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_randomization_distribution_beta_hat_T <- function(r, delta, transform_responses, show_progress, permutations, zero_one_logit_clamp, ...) {
+	edi_test_removed_method(f$inf, "approximate_randomization_distribution_beta_hat_T") <- function(r, delta, transform_responses, show_progress, permutations, zero_one_logit_clamp, ...) {
 		calls[[length(calls) + 1L]] <<- list(r = r, perm = permutations)
 		start <- 1000 * length(calls)
 		start + seq_len(r)
@@ -144,8 +143,7 @@ test_that("get_randomization_distribution_prefix fills the cache in batches and 
 test_that("an all-non-finite cached distribution is discarded and recomputed", {
 	f <- rand_priv()
 	n_calls <- 0L
-	unlockBinding("approximate_randomization_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_randomization_distribution_beta_hat_T <- function(r, ...) { n_calls <<- n_calls + 1L; rep(0.5, r) }
+	edi_test_removed_method(f$inf, "approximate_randomization_distribution_beta_hat_T") <- function(r, ...) { n_calls <<- n_calls + 1L; rep(0.5, r) }
 	f$priv$ensure_resampling_distribution_cache("rand")
 	f$priv$set_cached_resampling_distribution("rand", "bad", c(NA_real_, NaN, Inf))
 	out <- f$priv$get_randomization_distribution_prefix(r = 4, delta = 0, transform_responses = "none",

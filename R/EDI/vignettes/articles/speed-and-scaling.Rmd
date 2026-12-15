@@ -401,13 +401,22 @@ Costs for one inference object, from cheapest to most expensive:
 
 ### Choosing `r` and `B`
 
-The defaults are $r = 501$ and $B = 501$. A resampling p-value is a Monte Carlo
+With `r = "auto"` / `B = "auto"` (the default), a p-value gets 999 draws. An
+interval gets 1999 from `edi_randomization()` and `edi_rand_bootstrap()`, and
+from `edi_bootstrap()` enough for 25 draws in each tail, $B = 25/(\alpha/2) - 1$
+(999 at $\alpha = 0.05$; 50 per tail, 1999, for BCa and the studentized types).
+A bootstrap standard error gets 501 and `edi_param_bootstrap()` 199. On a small
+design whose assignments are equally likely and can all be listed (complete
+randomization of up to about 15 subjects, or about 13 matched pairs),
+`edi_randomization()` instead uses every one of the $N_W$ possible assignments,
+an exact test with no Monte Carlo error (argument `enumeration`; `procedure_used()`
+says which ran). Otherwise a resampling p-value is a Monte Carlo
 estimate. Its standard error is about $\sqrt{p(1-p)/r}$, where $p$ is the
 p-value you would get with unlimited draws:
 
 ```{r mc-error}
 mc_se = function(p, r) sqrt(p * (1 - p) / r)
-r_grid = c(101, 501, 1999, 9999)
+r_grid = c(101, 501, 999, 1999, 9999)
 knitr::kable(data.frame(
   r = r_grid,
   `MC SE at p = 0.05` = round(mc_se(0.05, r_grid), 4),
@@ -416,8 +425,8 @@ knitr::kable(data.frame(
 ))
 ```
 
-Near $p = 0.05$, the default $r = 501$ gives a standard error of about
-`r round(mc_se(0.05, 501), 3)`, so a reported p-value of 0.04 or 0.06 cannot be
+Near $p = 0.05$, the default $r = 999$ gives a standard error of about
+`r round(mc_se(0.05, 999), 3)`, so a reported p-value of 0.04 or 0.06 cannot be
 reliably placed on either side of 0.05. For a final result near your
 threshold, use `r` in the thousands. Halving the standard error takes four
 times as many draws, and four times the run time. Bootstrap interval

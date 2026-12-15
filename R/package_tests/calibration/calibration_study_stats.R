@@ -37,6 +37,91 @@ CAL_STATS_Z975 <- stats::qnorm(0.975)
 # Columns a shard from v1.1.0-TODO-323 on adds to tests (absent in older stats; cal_stats_merge keeps a total NA when
 # any part lacks them, so a partial sum is never mistaken for a complete one).
 CAL_STATS_OPTIONAL_TESTS <- c("n_se", "sum_se", "sum_se2")
+# The warning-kind columns (v1.1.0-TODO-327) are optional in both tables the same way: CAL_WARN_STATS_COLS below.
+# Warning kinds (v1.1.0-TODO-327). cal_run_tasks() records each row's warning keys per phase (warn_est, warn_ci,
+# warn_pval: the warning's class, or "simpleWarning:<message key>"; calibration_fast_tier_common.R). The statistics
+# count, per cell, the rows with each kind (cal_warning_kind(), first matching rule wins):
+#   refusal            the class refused the procedure on purpose (edi_unsupported_procedure and the *_refused /
+#                      *unsupported* classes): documented behaviour, also visible as status "unsupported".
+#   covariate_dropped  the fit dropped covariates beyond plain collinearity and refit (edi_covariate_dropped_warning,
+#                      including the treatment-only fallback; edi_no_covariates_left_warning).
+#   procedure_fallback the procedure handed back another procedure's result (edi_lik_ci_wald_fallback, ...).
+#   boundary           the MLE is on or near the parameter-space boundary: separation, perfect prediction, fitted
+#                      probabilities 0 or 1, an infinite / non-finite / diverged coefficient, treatment not identified.
+#   nonconvergence     an optimizer or root finder did not converge, or a singular Hessian.
+#   unavailable        the procedure returned NA and said why (edi_procedure_na_warning and its subclasses, ...).
+#   other              anything else.
+# Model-changing kinds (CAL_WARN_MODEL_CHANGING) are the ones the summary flags when they occur in more than
+# CAL_WARN_FLAG_SHARE of a cell's rows (owner decisions DECISION-v1.1.0-TODO-327a / 327b, PENDING_DECISIONS.md). Report only.
+# Stats columns: warn_any (rows with any warning) and warn_<kind>, in tests (rows of the cell and procedure, any
+# phase) and est (replicates of the estimand cell, estimate phase). Optional, like the SE columns: stats from rows
+# without warning columns lack them, and every reader treats absent (or a merged NA) as "not reported".
+CAL_WARN_KINDS <- c("refusal", "covariate_dropped", "procedure_fallback", "boundary", "nonconvergence", "unavailable", "other")
+CAL_WARN_MODEL_CHANGING <- c("covariate_dropped", "boundary", "nonconvergence")
+CAL_WARN_FLAG_SHARE <- 0.05
+CAL_WARN_ROW_COLS <- c("warn_est", "warn_ci", "warn_pval")
+CAL_WARN_STATS_COLS <- c("warn_any", paste0("warn_", CAL_WARN_KINDS))
+CAL_WARN_KIND_RULES <- list(
+	refusal = "unsupported|refused|not_supported",
+	covariate_dropped = "^edi_covariate_dropped_warning$|^edi_no_covariates_left_warning$|covariate.*dropped|dropped_covariate",
+	procedure_fallback = "fallback",
+	boundary = paste0("boundary|separation|perfect_predictor|not_identified|diverged|not_finite|infinite|",
+		"numerically_|converged_before"),
+	nonconvergence = "converg|iteration|maxit|hessian|positive_definite|singular",
+	unavailable = "unavailable|_na_warning|nonestimable|not_reached|nonfinite|non_finite"
+)
+# Keys whose name would match the wrong rule, classified by name first.
+CAL_WARN_KIND_EXACT <- c(
+	edi_bootstrap_bca_boundary_warning = "unavailable",  # the BCa tail sits on the bootstrap draws' edge: NA result, not a fit boundary
+	edi_bootstrap_bca_unstable_warning = "unavailable",
+	edi_kk_strat_cox_ivwc_reservoir_dropped_warning = "procedure_fallback"  # the matched-pair estimate alone
+)
+# Kind of each warning key (vectorised).
+cal_warning_kind <- function(key) {
+	key <- tolower(as.character(key))
+	out <- rep("other", length(key))
+	exact <- unname(CAL_WARN_KIND_EXACT[key])
+	done <- !is.na(exact)
+	out[done] <- exact[done]
+	for (kind in names(CAL_WARN_KIND_RULES)) {
+		hit <- !done & grepl(CAL_WARN_KIND_RULES[[kind]], key)
+		out[hit] <- kind
+		done <- done | hit
+	}
+	out
+}
+# Per row: a logical matrix (rows x CAL_WARN_KINDS) of the kinds among the keys in `cols` of `d`, or NULL when `d`
+# lacks those columns (rows from before v1.1.0-TODO-327).
+cal_warn_row_kinds <- function(d, cols = CAL_WARN_ROW_COLS) {
+	if (!all(cols %in% names(d))) return(NULL)
+	txt <- do.call(paste, c(lapply(d[cols], function(v) { v <- as.character(v); v[is.na(v)] <- ""; v }), sep = "|"))
+	m <- matrix(FALSE, nrow(d), length(CAL_WARN_KINDS), dimnames = list(NULL, CAL_WARN_KINDS))
+	keys <- strsplit(txt, "|", fixed = TRUE)
+	for (i in seq_along(keys)) {
+		k <- keys[[i]][nzchar(keys[[i]])]
+		if (length(k)) m[i, unique(cal_warning_kind(k))] <- TRUE
+	}
+	m
+}
+cal_warn_counts <- function(m) {
+	if (is.null(m)) return(NULL)
+	c(warn_any = sum(rowSums(m) > 0), stats::setNames(colSums(m), paste0("warn_", colnames(m))))
+}
+# Per cell row of a tests / est table: the model-changing kinds whose share of `reps` exceeds `share`, as one
+# "kind (k/reps)" string ("" when none or not reported).
+cal_warn_flags <- function(d, share = CAL_WARN_FLAG_SHARE, kinds = CAL_WARN_MODEL_CHANGING) {
+	out <- rep("", nrow(d))
+	reps <- as.numeric(d$reps)
+	for (kind in kinds) {
+		col <- paste0("warn_", kind)
+		if (!(col %in% names(d))) next
+		k <- as.numeric(d[[col]])
+		hit <- !is.na(k) & !is.na(reps) & reps > 0 & k / reps > share
+		lab <- sprintf("%s (%d/%d)", kind, as.integer(k), as.integer(reps))
+		out[hit] <- ifelse(nzchar(out[hit]), paste(out[hit], lab[hit], sep = "; "), lab[hit])
+	}
+	out
+}
 CAL_STATS_U <- c(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
 cal_stats_u_cols <- function() sprintf("cdf_%s", format(CAL_STATS_U, scientific = FALSE, drop0trailing = TRUE))
 
@@ -78,6 +163,9 @@ cal_stats_from_rows <- function(d) {
 			fit_secs = sum(x$fit_secs, na.rm = TRUE), stringsAsFactors = FALSE)
 		out[ucols] <- as.list(cdf)
 		out$n_se <- length(se); out$sum_se <- sum(se); out$sum_se2 <- sum(se^2)
+		# Warning kinds (v1.1.0-TODO-327), any phase; only when the rows recorded warnings.
+		wc <- cal_warn_counts(cal_warn_row_kinds(x))
+		if (!is.null(wc)) out[names(wc)] <- as.list(wc)
 		out
 	}))
 	ekey <- do.call(paste, c(d[CAL_STATS_CELL], sep = "\r"))
@@ -88,10 +176,14 @@ cal_stats_from_rows <- function(d) {
 		target <- cal_stats_target(x)
 		dev <- x$beta_T_hat - target
 		f <- is.finite(dev)
-		data.frame(x[1L, CAL_STATS_CELL], reps = nrow(x), n_est = sum(f), n_below = sum(dev[f] < 0),
+		out <- data.frame(x[1L, CAL_STATS_CELL], reps = nrow(x), n_est = sum(f), n_below = sum(dev[f] < 0),
 			n_above = sum(dev[f] > 0), sum_d = sum(dev[f]), sum_d2 = sum(dev[f]^2),
 			null_value = x$null_value[which(is.finite(x$null_value))[1L]],
 			estimand_true = target[which(is.finite(target))[1L]], stringsAsFactors = FALSE)
+		# Warning kinds of the estimate phase (v1.1.0-TODO-327), one per replicate (the row kept above).
+		wc <- cal_warn_counts(cal_warn_row_kinds(x, "warn_est"))
+		if (!is.null(wc)) out[names(wc)] <- as.list(wc)
+		out
 	}))
 	rownames(tests) <- NULL
 	rownames(est) <- NULL

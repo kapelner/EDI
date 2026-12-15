@@ -99,13 +99,14 @@ inline void count_obs_terms(int family, double y, double eta, double& ll, double
 	}
 }
 
-// Random-intercept GLMM by Gauss-Hermite quadrature, par = [beta (p), log_sigma]: the plain rule
-// (nodes sqrt(2) sigma x_k) for the Poisson family, as fast_poisson_glmm.cpp; the adaptive rule centred
-// at each group's conditional mode for the zero-truncated Poisson family, as fast_hurdle_poisson_glmm.cpp
-// (v1.1.0-TODO-324), so the scores sum to zero at that kernel's MLE.
+// Random-intercept GLMM by Gauss-Hermite quadrature, par = [beta (p), log_sigma]: the adaptive rule centred
+// at each group's conditional mode, as fast_poisson_glmm.cpp (Poisson family; DECISION-v1.1.0-TODO-324a) and
+// fast_hurdle_poisson_glmm.cpp (zero-truncated Poisson family; v1.1.0-TODO-324), so the scores sum to zero at
+// that kernel's MLE. (The plain-rule branch, nodes sqrt(2) sigma x_k, is kept for `adaptive = false` but no
+// family uses it now.)
 // unit_idx: 0-based unit per row. Every random-intercept group must lie inside one unit.
-// One pass at `par`: scores, log-likelihoods and the Louis-identity Hessian blocks (the zero-truncated
-// family's blocks are replaced by add_glmm_clusters() below).
+// One pass at `par`: scores, log-likelihoods and the Louis-identity Hessian blocks (the adaptive families'
+// blocks are replaced by add_glmm_clusters() below).
 inline void add_glmm_clusters_pass(ClusterScores& out,
 	const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
 	const std::vector<int>& re_group, const std::vector<int>& unit_idx,
@@ -115,8 +116,8 @@ inline void add_glmm_clusters_pass(ClusterScores& out,
 	const int q = p + 1;
 	if (n == 0) return;
 	if ((int)par.size() != q) throw std::invalid_argument("par must have length ncol(X) + 1");
-	const glmm::GHRule gh = family == ZERO_TRUNC_POISSON ? glmm::gauss_hermite_rule_accurate(n_gh)
-	                                                     : glmm::gauss_hermite_rule(n_gh);
+	const bool adaptive = family == ZERO_TRUNC_POISSON || family == POISSON;
+	const glmm::GHRule gh = adaptive ? glmm::gauss_hermite_rule_accurate(n_gh) : glmm::gauss_hermite_rule(n_gh);
 	const int K = (int)gh.nodes.size();
 	const double sigma = std::exp(par[p]);
 	const Eigen::VectorXd beta = par.head(p);
@@ -139,7 +140,6 @@ inline void add_glmm_clusters_pass(ClusterScores& out,
 
 		res_ik.assign((size_t)sz * K, 0.0);
 		d2_ik.assign((size_t)sz * K, 0.0);
-		const bool adaptive = family == ZERO_TRUNC_POISSON;
 		double mu_g = 0.0, scale_g = sigma;
 		if (adaptive) {
 			const double inv_s2 = 1.0 / (sigma * sigma);
@@ -212,7 +212,8 @@ inline void add_glmm_clusters_pass(ClusterScores& out,
 		out.H[u] += EH + EGG - s_g * s_g.transpose();
 		if (adaptive) {
 			// The centre and scale depend on the parameters: the exact score of the adaptive quadrature adds
-			// S1 dmu/dtheta + (S2 + 1/s) ds/dtheta, as in fast_hurdle_poisson_glmm.cpp, so the unit scores sum
+			// S1 dmu/dtheta + (S2 + 1/s) ds/dtheta, as in fast_hurdle_poisson_glmm.cpp and fast_poisson_glmm.cpp, so
+			// the unit scores sum
 			// to that kernel's score (zero at its MLE). The Louis Hessian blocks computed here hold the centres
 			// fixed; add_glmm_clusters() replaces them by central differences of these scores.
 			Eigen::VectorXd h_ut = Eigen::VectorXd::Zero(q), h_uut = Eigen::VectorXd::Zero(q), dmu(q), ds(q);
@@ -222,7 +223,8 @@ inline void add_glmm_clusters_pass(ClusterScores& out,
 				double l, r, d;
 				const double eta = X.row(i).dot(beta) + mu_g;
 				count_obs_terms(family, y[i], eta, l, r, d);
-				const double d3 = glmm::ztpoisson_d3(std::exp(std::min(eta, 700.0)));
+				// third eta-derivative of log f: -mu for the Poisson, glmm::ztpoisson_d3() for the zero-truncated
+				const double d3 = family == POISSON ? d : glmm::ztpoisson_d3(std::exp(std::min(eta, 700.0)));
 				h_ut.head(p).noalias() += d * X.row(i).transpose();
 				h_uut.head(p).noalias() += d3 * X.row(i).transpose();
 				sum_d2 += d; sum_d3 += d3;
@@ -241,16 +243,16 @@ inline void add_glmm_clusters_pass(ClusterScores& out,
 	}
 }
 
-// The plain-rule (Poisson) family: one pass. The adaptive (zero-truncated) family: scores and
+// Both families are adaptive now (the Poisson family since DECISION-v1.1.0-TODO-324a): scores and
 // log-likelihoods from the pass at `par`, and each unit's Hessian block by central differences of its exact
-// score, with the steps of HurdlePoissonGLMMObjective::hessian() (6e-6 max(1, |par_j|)), so the blocks sum to
-// that kernel's Hessian (v1.1.0-TODO-324). The Louis blocks hold the adaptive centres fixed and are not the
+// score, with the steps of HurdlePoissonGLMMObjective::hessian() and PoissonGLMMObjective::hessian()
+// (6e-6 max(1, |par_j|)), so the blocks sum to that kernel's Hessian (v1.1.0-TODO-324). The Louis blocks hold the adaptive centres fixed and are not the
 // derivative of the score.
 inline void add_glmm_clusters(ClusterScores& out,
 	const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
 	const std::vector<int>& re_group, const std::vector<int>& unit_idx,
 	const Eigen::Ref<const Eigen::VectorXd>& par, int n_gh, int family) {
-	if (family != ZERO_TRUNC_POISSON || X.rows() == 0) {
+	if ((family != ZERO_TRUNC_POISSON && family != POISSON) || X.rows() == 0) {
 		add_glmm_clusters_pass(out, X, y, re_group, unit_idx, par, n_gh, family);
 		return;
 	}

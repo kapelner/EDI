@@ -55,12 +55,14 @@
 # power_summary.csv (power and coverage of the true estimand), nonnull_bias_summary.csv,
 # pvalue_curves.csv, confirm_cells.csv (the flagged tests, read by the planner),
 # confirmation_summary.csv, calibration_summary.md, gate_failures.txt, triage.csv (failing cells grouped by class x
-# procedure x metric, calibration_study_triage.R), low_yield_summary.csv (the low-yield null and power cells).
+# procedure x metric, calibration_study_triage.R), low_yield_summary.csv (the low-yield null and power cells),
+# warnings_summary.csv (v1.1.0-TODO-327: the cells whose rows raised warnings, counts per warning kind and warn_flags, the
+# model-changing kinds above --warn-share of the rows; reported, never gated; empty for stats without warning columns).
 #
 # Usage: Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir DIR \
 #          --out-dir DIR [--accepted FILE] [--title TEXT] [--note TEXT] [--summary-md FILE] [--final]
 #          [--confirm-min-n 500] [--convergence FILE] [--plan FILE] [--confirm-reps 5000] [--slow-confirm-reps 1000]
-#          [--min-yield 0.5] [--gate-yield] [--gate-bias]
+#          [--min-yield 0.5] [--gate-yield] [--gate-bias] [--warn-share 0.05]
 # --convergence: convergence_summary.csv of the same stats (default <out-dir>/convergence_summary.csv; run
 # convergence_calibration_study.R first); absent = no rate check.
 # --stats-dir holds tests.csv.gz and est.csv.gz.
@@ -707,6 +709,40 @@ if (nrow(pw)) {
 			fmt(nb_flagged$bias), fmt(nb_flagged$bias_std, 2)), "")
 	md <- c(md, "### Power (reported, not gated)", "",
 		sprintf("%d power cells; see `power_summary.csv`, `design_comparison.csv` (paired tests between designs, when the campaign is complete) and the power figures.", nrow(pw)), "")
+}
+# Fit warnings (v1.1.0-TODO-327, reported only): per screening cell, the rows whose fit or procedure raised each warning
+# kind (calibration_study_stats.R, CAL_WARN_KINDS). Cells where a model-changing kind (CAL_WARN_MODEL_CHANGING) occurs in
+# more than --warn-share of the rows are listed. Stats from shards older than the warning columns lack them (or merge
+# to NA): those cells are "not recorded", never an error.
+warn_share <- as.numeric(arg_value("--warn-share", as.character(CAL_WARN_FLAG_SHARE)))
+warn_cols <- intersect(CAL_WARN_STATS_COLS, names(tests))
+wt <- tests[0, c(cell_cols, "effect_label", "reps"), drop = FALSE]
+wt$warn_flags <- character()
+if ("warn_any" %in% warn_cols) {
+	wt <- tests[!is.na(tests$warn_any) & tests$warn_any > 0, c(cell_cols, "effect_label", "reps", warn_cols), drop = FALSE]
+	wt$warn_flags <- cal_warn_flags(wt, warn_share)
+	wt <- wt[order(!nzchar(wt$warn_flags), cal_rt_rank(wt$response_type), wt$inf_class, wt$inf_procedure, wt$formula,
+		match(wt$effect_label, CAL_PLAN_EFFECTS), wt$n, wt$design), , drop = FALSE]
+}
+utils::write.csv(wt, file.path(out_dir, "warnings_summary.csv"), row.names = FALSE)
+n_warn_recorded <- if ("warn_any" %in% warn_cols) sum(!is.na(tests$warn_any)) else 0L
+wf <- wt[nzchar(wt$warn_flags), , drop = FALSE]
+md <- c(md, "### Fit warnings (reported, not gated)", "")
+if (!n_warn_recorded) {
+	md <- c(md, "Not recorded: these statistics come from shards that predate the warning columns (v1.1.0-TODO-327).", "")
+} else {
+	md <- c(md, sprintf(paste("%d of %d cell(s) recorded their warnings; %d raised at least one (`warnings_summary.csv`, counts of rows per",
+		"kind: %s). Cells where a model-changing kind (%s) occurs in more than %g of the rows: **%d**."), n_warn_recorded, nrow(tests),
+		nrow(wt), paste(CAL_WARN_KINDS, collapse = ", "), paste(CAL_WARN_MODEL_CHANGING, collapse = ", "), warn_share, nrow(wf)), "")
+	if (nrow(wf)) {
+		shown <- utils::head(wf, 300L)
+		md <- c(md, "| response | design | class | procedure | formula | n | effect | model-changing (rows / replicates) |",
+			"|---|---|---|---|---|---|---|---|",
+			sprintf("| %s | %s | %s | %s | %s | %d | %s | %s |", shown$response_type, short_design(shown$design, shown$prob_T),
+				sub("^Inference", "", shown$inf_class), shown$inf_procedure, shown$formula, as.integer(shown$n), shown$effect_label,
+				shown$warn_flags),
+			if (nrow(wf) > nrow(shown)) sprintf("(%d shown of %d; all in `warnings_summary.csv`.)", nrow(shown), nrow(wf)) else NULL, "")
+	}
 }
 # Failing cells, not tests: a cell failing both size and coverage counts once
 # (the workflow's gate and the results index both read this as a cell count).

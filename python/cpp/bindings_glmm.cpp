@@ -130,7 +130,7 @@ void bind_glmm(py::module_& m) {
     py::arg("warm_start_params") = py::none(),
     py::arg("smart_cold_start") = true,
     py::arg("estimate_only") = false,
-    py::arg("n_gh") = 60,
+    py::arg("n_gh") = 40,
     py::arg("maxit") = 300,
     py::arg("eps_g") = 1e-6,
     py::arg("fixed_idx") = py::none(),
@@ -142,8 +142,10 @@ void bind_glmm(py::module_& m) {
     "intercept per group (e.g. a matched pair from a KK-style matched\n"
     "design): Y_ij ~ Poisson(mu_ij), log(mu_ij) = x_ij^T beta + u_i,\n"
     "u_i ~ Normal(0, sigma^2). The marginal likelihood for each group\n"
-    "integrates the random intercept out via n_gh-point Gauss-Hermite\n"
-    "quadrature (the same GLMM engine used by fast_ordinal_glmm -- see that\n"
+    "integrates the random intercept out via n_gh-point adaptive Gauss-Hermite\n"
+    "quadrature, centred and scaled at each group's conditional mode of u_i\n"
+    "(as fast_hurdle_poisson_glmm; DECISION-v1.1.0-TODO-324a). Otherwise it is\n"
+    "the same GLMM engine used by fast_ordinal_glmm -- see that\n"
     "function's docstring, ported from its documented R sibling\n"
     "fast_ordinal_glmm_cpp, for the shared quadrature/optimization machinery:\n"
     "reparameterization, log_sigma clamping to +/- max_abs_log_sigma, the\n"
@@ -175,9 +177,10 @@ void bind_glmm(py::module_& m) {
     "    if a warm start is provided.\n"
     "estimate_only : bool, default False\n"
     "    If True, skip variance-component calculations.\n"
-    "n_gh : int, default 60\n"
-    "    Number of Gauss-Hermite quadrature nodes used to integrate out the random\n"
-    "    intercept.\n"
+    "n_gh : int, default 40\n"
+    "    Number of adaptive Gauss-Hermite quadrature nodes used to integrate out the\n"
+    "    random intercept (40 keeps the treatment estimate within 1e-3 SE and\n"
+    "    log_sigma within 1e-3 of a 100-node fit up to a pair SD of 3).\n"
     "maxit : int, default 300\n"
     "    Maximum number of iterations.\n"
     "eps_g : float, default 1e-6\n"

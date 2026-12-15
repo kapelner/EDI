@@ -17,8 +17,9 @@ library(testthat)
 # procedure `rand_score` (CAL_EXTRA_PVAL_PROCEDURES, calibration_fast_tier_common.R): only for the four KK CLMM
 # classes, riding on their `rand` task (same formula, same r), skipped on an EDI without the statistic, and gated
 # through the registry as a variant of `rand` (EDI_INFERENCE_PROCEDURE_VARIANTS). DECISION-v1.1.0-TODO-299ao (a),
-# owner 2026-12-12: it does not share `rand`'s draws (each task's Inference object draws its own seed under
-# seed = "auto", DECISION-v1.1.0-TODO-299ag), so the replicate test checks each procedure on its own.
+# owner 2026-12-12: the replicate test checks each procedure on its own. (Its premise, that each task's Inference
+# object drew its own seed under seed = "auto", changed with DECISION-v1.1.0-TODO-328: unseeded objects on one
+# design now share its session seed; the campaign runner seeds the extra procedure separately.)
 
 rs_cal_dir = function() {
 	dir = normalizePath(testthat::test_path(), mustWork = FALSE)
@@ -54,8 +55,8 @@ test_that("rand_score is declared for exactly the four KK CLMM classes, on rand,
 	expect_identical(spec$family, "randomization")
 	expect_identical(spec$args$statistic, "score")
 	expect_setequal(e$classes, CLMM_CLASSES)
-	# No r and no permutations are set: the default r (the same as `rand`'s); the draws are the object's own.
-	expect_identical(spec$args$r, "auto")
+	# r is the harness's CAL_RAND_R (501, the same as `rand`'s; owner 2026-12-15), no permutations: the draws are the object's own.
+	expect_identical(spec$args$r, ft$CAL_RAND_R)
 	expect_null(spec$args$permutations)
 })
 
@@ -103,7 +104,7 @@ test_that("cal_extra_pval() calls the method with type = \"score\" and no progre
 	seen = NULL
 	ok = list(compute_pval = function(procedure, control) { seen <<- list(statistic = procedure$args$statistic, r = procedure$args$r, sp = control$show_progress); 0.25 })
 	expect_identical(ft$cal_extra_pval(ok, "rand_score"), list(pval = 0.25, method = "rand_score"))
-	expect_identical(seen, list(statistic = "score", r = "auto", sp = FALSE))
+	expect_identical(seen, list(statistic = "score", r = ft$CAL_RAND_R, sp = FALSE))
 	bad = list(compute_pval = function(procedure, control) stop("no null fit"))
 	expect_identical(ft$cal_extra_pval(bad, "rand_score"), list(pval = NA_real_, method = "rand_score", error = "no null fit"))
 	na = list(compute_pval = function(procedure, control) NA_real_)
@@ -194,8 +195,10 @@ test_that("a real replicate runs rand and rand_score, each on its own draws, and
 		expect_true(is.na(r$ci_a) && is.na(r$ci_b), info = m)
 	}
 	expect_identical(tab$estimate[tab$method == "rand_score"], tab$estimate[tab$method == "rand"])
-	# Each procedure drew its own permutations: the design's cache holds one entry per procedure.
-	expect_identical(length(both$des$.__enclos_env__$private$permutations_cache), 2L)
+	# With no seed passed to cal_run_tasks(), both tasks' objects resolve seed = "auto" to the design's one session
+	# seed (DECISION-v1.1.0-TODO-328), so they share one cached draw set; the campaign runner keeps them independent
+	# by giving the extra procedure its own seed (cal_task_seed()).
+	expect_identical(length(both$des$.__enclos_env__$private$permutations_cache), 1L)
 	# Each row is reproducible: the same replicate run again gives the same p-values.
 	expect_identical(run(c("rand", "rand_score"))$tab$pval, tab$pval)
 	# rand on its own gives its row's p-value: running rand_score next to it does not change rand's draws.

@@ -30,8 +30,7 @@ fx <- function(seed = 1L, n = 30L) {
 
 test_that("harden = TRUE: a degenerate (zero-variance) bootstrap distribution caches the documented nonestimable SE reason and returns c(NA, NA)", {
 	inf <- InferenceAllSimpleAverageDiff$new(fx(1L), verbose = FALSE)
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf)
-	inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = TRUE) rep(0.5, B)
+	edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(B, show_progress = TRUE) rep(0.5, B)
 
 	ci <- inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 50L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
@@ -44,8 +43,7 @@ test_that("harden = FALSE: the same degenerate bootstrap distribution raises the
 	priv <- inf$.__enclos_env__$private
 	unlockBinding("harden", priv)
 	priv$harden <- FALSE
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf)
-	inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = TRUE) rep(0.5, B)
+	edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(B, show_progress = TRUE) rep(0.5, B)
 
 	expect_error(
 		inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 50L), control = edi_control(show_progress = FALSE)),

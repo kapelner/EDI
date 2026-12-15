@@ -334,9 +334,11 @@ The beta_j rows: Wald SE from the fit's covariance matrix (the sandwich matrix u
 \code{edi_wald(se = "HC3")} and the other HC / CR types); the corrected coefficient vector
 when the \code{estimate_type} produced one; percentile bootstrap intervals from the same
 resamples (same B, seed and resampling scheme) as the treatment's under
-\code{edi_bootstrap()}; and Wald for every other procedure, never a randomization,
-likelihood-ratio, score, gradient or Bartlett result. The \code{procedure} column and the
-\code{notes} attribute say which procedure each row used.
+\code{edi_bootstrap()} (Wald when those are not available). Under any other procedure
+(randomization, exact, likelihood-ratio, score, gradient, Bartlett, jackknife, ...), which has no
+result for the intercept and covariates, the table has the treatment row only, with a note;
+\code{get_summary()} without a procedure, or with \code{edi_wald()}, shows their Wald rows.
+The \code{procedure} column and the \code{notes} attribute say which procedure each row used.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Inference$get_summary(
@@ -439,7 +441,7 @@ in this release). Part of the memo key.}
     \describe{
       \item{\code{delta}}{Null treatment effect.}
       \item{\code{alternative}}{\code{"two.sided"}, \code{"less"} or \code{"greater"}
-(one-sided only where the family supports it; §4b).}
+(one-sided only where the family supports it).}
       \item{\code{procedure}}{A procedure spec, a shorthand or \code{"auto"} (the class's
 registered default procedure).}
       \item{\code{estimate_type}}{\code{"auto"} or one of \code{$get_supported_estimate_types()}.}
@@ -615,22 +617,30 @@ inf$get_supported_values("asymp", "test", "pval")
 \if{html}{\out{<a id="method-Inference-get_vcov"></a>}}
 \if{latex}{\out{\hypertarget{method-Inference-get_vcov}{}}}
 \subsection{\code{Inference$get_vcov()}}{
-  The covariance matrix of \code{get_coefficients()}:
-  always the class's own model-based covariance of the
-  fit (the \code{edi_wald(se = "class_default")} one; for \code{InferenceContinOLS},
-  \code{vcov(lm())}). It takes no arguments and is never a sandwich. It is the covariance
-  behind the \code{get_summary()} Std. Error column only on classes whose default Wald SE
-  is their own. On the classes whose default \code{edi_wald()} is a sandwich (HC2, or CR2
-  on a cluster or KK-pair design), the no-argument table's
-  Std. Error column is the square-root diagonal of that sandwich instead, so it differs
-  from \code{sqrt(diag(get_vcov()))}. \code{get_summary(procedure = edi_wald(se =
-  "class_default"))} gives the table on this covariance, and \code{get_summary(procedure =
-  edi_wald(se = "HC3"))} (or another HC / CR type) gives the SEs of that sandwich, built
-  from the same fit; the sandwich matrix itself has no public accessor. Fits the model
-  first when no fit is cached; never errors.
+  The covariance matrix of \code{get_coefficients()} behind a Wald standard
+  error: the matrix whose treatment diagonal entry is the square of
+  \code{compute_se(procedure = procedure)}, so it matches the Wald test and interval the
+  verbs compute with the same \code{procedure}. By default (\code{"auto"}) that is the
+  default \code{edi_wald()}, so \code{sqrt(diag(get_vcov()))} is the Std. Error column of
+  the no-argument \code{get_summary()} table: the sandwich (HC2, or CR2 on a cluster or
+  KK-pair design) on classes whose default Wald SE is one, the class's own model-based
+  covariance elsewhere. \code{get_vcov(edi_wald(se = "class_default"))} is the class's own
+  model-based covariance (for \code{InferenceContinOLS}, \code{vcov(lm())}), and
+  \code{get_vcov(edi_wald(se = "HC3"))} (or another HC / CR type the class offers) that
+  sandwich, built from the same fit. Fits the model first when no fit is cached.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$get_vcov()}
+    \preformatted{Inference$get_vcov(procedure = "auto")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{procedure}}{\code{"auto"} (default) or an \code{edi_wald()} spec. A standard error
+the class does not offer, or one for which it computes only the treatment's standard
+error and not the full matrix, is refused with an error of class
+\code{edi_unsupported_procedure}; any other procedure is an \code{edi_invalid_argument}.}
+    }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
@@ -976,14 +986,28 @@ unless the policy names another optimizer for the class (for example
 \if{html}{\out{<a id="method-Inference-set_seed"></a>}}
 \if{latex}{\out{\hypertarget{method-Inference-set_seed}{}}}
 \subsection{\code{Inference$set_seed()}}{
-  Set the seed for reproducibility. The seed governs the
-  parallel resampling workers and the randomization-test draws
-  (\code{compute_pval()} and \code{compute_ci()} with \code{procedure = edi_randomization()}):
-  the randomization permutations are drawn from this seed (falling back to the
-  design's own \code{seed} when none is set here), inside a save/restore of the
-  caller's global \code{.Random.seed}, and the seed is part of the design-level
-  permutation-cache key. Without any seed the draws come from the global RNG
-  stream at the first call and are then cached on the design.
+  Set the seed for reproducibility. The seed governs every
+  resampling procedure of this object whose spec leaves \code{seed = "auto"}
+  (the randomization test and interval, the bootstraps, subsampling and the
+  other resampling families) and the parallel resampling workers. A procedure's
+  draws are made inside a save/restore of the caller's global \code{.Random.seed},
+  and the seed is part of the design-level randomization-draw cache key.
+
+  \code{seed = "auto"} resolves in this order: (1) the seed set here or in the
+  constructor; (2) the design's own \code{seed}; (3) when neither is set, one
+  integer drawn from the session RNG the first time any Inference object on the
+  design needs it, and then stored on the design. Every Inference object on an
+  unseeded design therefore uses that same seed: they share the design's cached
+  randomization draws (drawn once, not once per object), and their randomization
+  tests are computed against the same assignments, so differences between their
+  p-values come from the statistics, not from Monte Carlo noise. Steps (1) and (2)
+  never touch the session RNG. A seed given in the procedure spec
+  (e.g. \code{edi_randomization(seed = 5)}) overrides all three for that call.
+
+  For independent draws per analysis, give each Inference object its own seed
+  (\code{set_seed()} or the constructor's \code{seed}), or pass a seed in each
+  procedure spec. A design copied with \code{duplicate()} keeps the stored session
+  seed (as it keeps the cached draws).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Inference$set_seed(seed)}

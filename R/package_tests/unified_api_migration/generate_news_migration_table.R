@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # v1.1.0-TODO-299 Phase 4 (unified_procedure_api.md §9, plan TODO-7 / TODO-10): write the NEWS migration table
-# (old call -> new call) from the migration map R/EDI/inst/extdata/unified_api_migration_map.csv, the same
-# map the defunct stubs are generated from (generate_defunct_procedure_methods.R). The table replaces the
+# (old call -> new call) from the migration map R/EDI/inst/extdata/unified_api_migration_map.csv (the map
+# also generated the defunct stubs until DECISION-v1.1.0-TODO-299as removed them, 2026-12-15). The table replaces the
 # text between the markers
 #   <!-- unified-api-migration-table:start --> ... <!-- unified-api-migration-table:end -->
 # in R/EDI/NEWS.md. Pure text; loads nothing.

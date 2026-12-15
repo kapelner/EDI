@@ -81,10 +81,8 @@ test_that("a non-finite delta-method SE gives NA with a recorded reason and one 
 	priv <- f$inf$.__enclos_env__$private
 	priv$cached_values$se_md <- NA_real_
 	priv$cached_values$s_beta_hat_T <- NA_real_
-	unlockBinding("compute_bootstrap_confidence_interval", f$inf)
-	f$inf$compute_bootstrap_confidence_interval <- function(...) stop("bootstrap must not be called")
-	unlockBinding("compute_bootstrap_two_sided_pval", f$inf)
-	f$inf$compute_bootstrap_two_sided_pval <- function(...) stop("bootstrap must not be called")
+	edi_test_removed_method(f$inf, "compute_bootstrap_confidence_interval") <- function(...) stop("bootstrap must not be called")
+	edi_test_removed_method(f$inf, "compute_bootstrap_two_sided_pval") <- function(...) stop("bootstrap must not be called")
 
 	expect_warning(ci <- f$inf$compute_ci(alpha = 0.2, procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
@@ -122,10 +120,8 @@ test_that("compute_wald_confidence_interval / compute_wald_two_sided_pval also g
 	priv <- f$inf$.__enclos_env__$private
 	priv$cached_values$se_md <- NA_real_
 	priv$cached_values$s_beta_hat_T <- NA_real_
-	unlockBinding("compute_bootstrap_confidence_interval", f$inf)
-	f$inf$compute_bootstrap_confidence_interval <- function(...) stop("bootstrap must not be called")
-	unlockBinding("compute_bootstrap_two_sided_pval", f$inf)
-	f$inf$compute_bootstrap_two_sided_pval <- function(...) stop("bootstrap must not be called")
+	edi_test_removed_method(f$inf, "compute_bootstrap_confidence_interval") <- function(...) stop("bootstrap must not be called")
+	edi_test_removed_method(f$inf, "compute_bootstrap_two_sided_pval") <- function(...) stop("bootstrap must not be called")
 
 	expect_warning(wald_ci <- f$inf$compute_ci(alpha = 0.2, procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(wald_ci)))

@@ -2,7 +2,8 @@
 # Inference$set_seed(), and the design-level permutation cache must be keyed
 # on the effective seed.
 # DECISION-v1.1.0-TODO-299ag (a): under the verbs, seed = "auto" resolves to the Inference seed, else the
-# design's seed, else one session-RNG draw per object; so these 1.0.x contracts hold on the verbs too.
+# design's seed, else one session-RNG draw (DECISION-v1.1.0-TODO-328: stored on the design, shared by its
+# objects); so these 1.0.x contracts hold on the verbs too.
 
 rand_seed_fixture = function(design_seed, n = 30L) {
 	set.seed(42)

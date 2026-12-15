@@ -14,8 +14,8 @@ mk <- function(jack = NULL, sub = NULL) {
 	inf <- InferenceIncidGCompRiskRatio$new(d, verbose = FALSE); p <- inf$.__enclos_env__$private
 	est <- inf$compute_estimate()
 	if (!is.null(jack)) { unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", p); p$approximate_jackknife_distribution_beta_hat_T_private <- function(unit = "auto") jack }
-	if (!is.null(sub)) { unlockBinding("approximate_subsampling_distribution_beta_hat_T", inf)
-		inf$approximate_subsampling_distribution_beta_hat_T <- function(B, show_progress = FALSE, b = NULL, subsampling_type = NULL) exp(log(est) + sub) }
+	if (!is.null(sub)) {
+		edi_test_removed_method(inf, "approximate_subsampling_distribution_beta_hat_T") <- function(B, show_progress = FALSE, b = NULL, subsampling_type = NULL) exp(log(est) + sub) }
 	list(inf = inf, p = p, est = est)
 }
 jack <- exp(rnorm(40, log(1.29), 0.08)); lj <- log(jack); se_log <- sqrt((39 / 40) * sum((lj - mean(lj))^2))

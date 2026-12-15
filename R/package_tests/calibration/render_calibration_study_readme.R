@@ -138,7 +138,7 @@ about <- c(
 # The analysis's markdown starts with its own "## <title>" (it doubles as the job summary);
 # bare csv names in it become links into summary/. Sub-pages sit next to README.md, so the same
 # relative links (summary/, figures/) work on every page.
-link_csv <- function(x) gsub("`(real_null_summary|calibration_summary|confirmation_summary|null_bias_summary|nonnull_bias_summary|power_summary|pvalue_curves|design_comparison|convergence_summary|convergence_points|balance_summary)\\.csv`",
+link_csv <- function(x) gsub("`(real_null_summary|calibration_summary|confirmation_summary|null_bias_summary|nonnull_bias_summary|power_summary|pvalue_curves|design_comparison|convergence_summary|convergence_points|balance_summary|warnings_summary)\\.csv`",
 	"[`summary/\\1.csv`](summary/\\1.csv)", x)
 summary_md <- link_csv(rd(file.path(cdir, "summary", "calibration_summary.md")))
 back <- sprintf("[← Campaign %s summary](README.md)", campaign)
@@ -216,6 +216,10 @@ add_page("real-null.md", "Real-data null (re-randomization)", c(if (length(rnb))
 ly <- blk("Low yield")
 add_page("low-yield.md", "Low-yield cells", c(if (length(ly)) c(ly, "Table: [`summary/low_yield_summary.csv`](summary/low_yield_summary.csv).")
 	else "No low-yield statistics for this campaign (its analysis predates the low-yield report, v1.0.7-TODO-219).", ""))
+# Fit warnings (v1.1.0-TODO-327): the cells whose fits raised warnings, model-changing ones listed (analyze_calibration_study.R).
+fw <- blk("Fit warnings")
+add_page("warnings.md", "Fit warnings", c(if (length(fw)) fw[-1L] else
+	"No fit-warning statistics for this campaign (its analysis predates the warning report, v1.1.0-TODO-327).", ""))
 nn <- c(blk("Coverage at beta_T"), blk("Bias at beta_T"))
 add_page("nonnull.md", "Coverage and bias away from the null", c(if (length(nn)) nn else "No power cells in this campaign yet.", ""))
 dc <- file.path(cdir, "summary", "design_comparison.csv")
@@ -276,6 +280,7 @@ if (is.null(cstat)) {
 	class_counts <- table(factor(cstat$status, levels = c("complete", "in progress", "not started")))
 	cs_all <- rdcsv("calibration_summary.csv"); nb_all <- rdcsv("null_bias_summary.csv"); pw_all <- rdcsv("power_summary.csv")
 	cv_all <- rdcsv("convergence_summary.csv")
+	ws_all <- rdcsv("warnings_summary.csv")   # v1.1.0-TODO-327; NULL when absent or empty
 	idx_rows <- sprintf("| %s | [%s](class-%s.md) | %s | %s | %s | %s |", cstat$response_type, cshort(cstat$inf_class), cshort(cstat$inf_class),
 		cstat$null_status, cstat$nonnull_status, cstat$verdict,
 		ifelse(cstat$flagged > 0, sprintf("%d flagged: %d failing, %d pending, %d cleared", cstat$flagged, cstat$confirmed_fail + cstat$could_not_confirm,
@@ -322,6 +327,16 @@ if (is.null(cstat)) {
 				sprintf("| %s | %d | %s | `%s` | %s | %s | %s | %s | %s |", cdesign(px$design, px$prob_T), as.integer(px$n_nominal), px$effect_label, px$formula,
 					px$inf_procedure, cfmt(px$power), cfmt(px$coverage), cfmt(px$coverage_null), ifelse(px$fail_coverage %in% TRUE, "**FAIL**", "ok")), "")
 		}
+		# Fit warnings (v1.1.0-TODO-327): the class's cells where a model-changing warning kind passed the summary's share.
+		wx <- if (is.null(ws_all) || !("warn_flags" %in% names(ws_all))) NULL else
+			ws_all[ws_all$response_type == rt & ws_all$inf_class == cl & !is.na(ws_all$warn_flags) & nzchar(ws_all$warn_flags), ]
+		if (!is.null(wx) && nrow(wx)) {
+			wx <- wx[order(cdesign(wx$design, wx$prob_T), wx$formula, wx$inf_procedure, wx$effect_label, wx$n), ]
+			body <- c(body, sprintf("Fit warnings: %d cell(s) where a model-changing warning occurs in more than the summary's share of rows (see [Fit warnings](warnings.md)).", nrow(wx)), "",
+				"| design | n | effect | formula | procedure | model-changing (rows / replicates) |", "|---|---|---|---|---|---|",
+				sprintf("| %s | %d | %s | `%s` | %s | %s |", cdesign(wx$design, wx$prob_T), as.integer(wx$n_nominal), wx$effect_label, wx$formula,
+					wx$inf_procedure, wx$warn_flags), "")
+		}
 		if (length(body) <= 4L) body <- c(body, "No results for this class yet.", "")
 		add_page(sprintf("class-%s.md", sh), sprintf("Class %s", sh), body)
 	}
@@ -335,6 +350,8 @@ data_body <- c(
 		"  [`summary/triage.csv`](summary/triage.csv) (failing cells grouped by class x procedure x metric, with pattern, worst cell and a command to reproduce it),",
 	if (file.exists(file.path(cdir, "summary", "low_yield_summary.csv")))
 		"  [`summary/low_yield_summary.csv`](summary/low_yield_summary.csv) (cells with finite p-values or CIs in fewer than half the replicates),",
+	if (file.exists(file.path(cdir, "summary", "warnings_summary.csv")))
+		"  [`summary/warnings_summary.csv`](summary/warnings_summary.csv) (cells whose fits raised warnings: rows per warning kind, model-changing flags),",
 	"  [`summary/null_bias_summary.csv`](summary/null_bias_summary.csv) (with the `bias_sd_large_n` flag),",
 	"  [`summary/power_summary.csv`](summary/power_summary.csv) (power, and coverage of the true estimand),",
 	"  [`summary/nonnull_bias_summary.csv`](summary/nonnull_bias_summary.csv) (bias at beta_T != 0, with `bias_sd_large_n`),",
@@ -386,6 +403,7 @@ toc <- c("| Page | Contents |", "|---|---|",
 	sprintf("| [Failing cells: %s](%s) | %s |", rts, fail_files[rts], fail_label[rts]),
 	"| [Screen flags and confirmation](flags.md) | every test the screen flagged, with its confirmation verdict |",
 	"| [Low-yield cells](low-yield.md) | cells whose p-values or CIs are NA in most replicates, so mostly untested |",
+	"| [Fit warnings](warnings.md) | cells whose fits raised warnings; model-changing ones (dropped covariates, boundary, non-convergence) listed |",
 	"| [Null bias](null-bias.md) | bias at beta_T = 0, `bias_sd_large_n` flag (reported, not gated) |",
 	"| [Coverage and bias away from the null](nonnull.md) | gated coverage of the true estimand, bias at beta_T != 0 |",
 	"| [Design comparison and power](designs.md) | paired power tests between designs |",

@@ -102,9 +102,9 @@ tab
 `request` is the name given in `procedures`. Behind the wide view, `res$results`
 (also `suite$get_results()`) keeps one row per call (estimate, SE, p-value, CI),
 each with the exact procedure that ran (`procedure`, every default filled in),
-its `status` and any warnings. Several p-values equal 0.00399, which is 2/501:
-the smallest value the suite's default 501 randomization or bootstrap draws can
-give (more on this below).
+its `status` and any warnings. A p-value of about 0.002 (2/1000 for the
+randomization test, 2/999 for the bootstrap) is the smallest value the default
+999 draws for a p-value can give (more on this below).
 
 ### From one inference object
 

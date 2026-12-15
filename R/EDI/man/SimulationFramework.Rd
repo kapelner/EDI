@@ -154,9 +154,7 @@ report$summarize()
   reuse_cache = TRUE,
   stop_on_error = TRUE,
   save_to_disk_every_n_rep = 25L,
-  save_model_control_fits = TRUE,
-  inference_types_and_params = NULL,
-  inference_quantities = NULL
+  save_model_control_fits = TRUE
 )}
     \if{html}{\out{</div>}}
   }
@@ -443,9 +441,11 @@ disabled during the simulation run to improve performance.}
   \code{message}, \code{truth} (the true estimand) and \code{covered}
   (CI rows: whether the interval covers \code{truth}).  \code{NULL} runs
   \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}.
-  Resampling procedures use each inference object's seed
-  (\code{seed = "auto"}), so a replication's p-value and CI share their
-  draws.  Results files written by EDI 1.0.x are not converted.
+  Resampling procedures resolve \code{seed = "auto"} as
+  \code{Inference$set_seed()} describes (the object's seed, else the
+  design's, else one session draw stored on the design), so a
+  replication's p-value and CI share their draws, and so do the classes
+  analysing one replication's design.  Results files written by EDI 1.0.x are not converted.
   Example:
   \preformatted{inference_procedures = list(
   wald      = edi_wald(),
@@ -499,12 +499,6 @@ Column names depend on \code{response_type}:
   \item{\code{"count"}}{columns \code{rt} and \code{rc}}
 }
 Default \code{TRUE}.}
-      \item{\code{inference_types_and_params}}{Removed in EDI 1.1.0;
-passing it errors (class \code{edi_defunct_argument}) naming the
-\code{inference_procedures} / \code{quantities} replacement.}
-      \item{\code{inference_quantities}}{Removed in EDI 1.1.0:
-passing it errors (class
-\code{edi_defunct_argument}); use \code{quantities}.}
     }
     \if{html}{\out{</div>}}
   }

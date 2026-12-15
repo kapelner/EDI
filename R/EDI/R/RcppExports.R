@@ -474,7 +474,12 @@ get_beta_regression_hessian_cpp <- function(X, y, params) {
 #' the returned \eqn{\hat\beta} itself. Optimized via \code{optimization_alg}
 #' (\code{"lbfgs"} default; see \code{\link{.normalize_optimizer_algorithm}}); when
 #' no \code{warm_start_beta} is supplied, \code{smart_cold_start = TRUE} (default)
-#' seeds \eqn{\beta} from an OLS-based initial guess.
+#' seeds \eqn{\beta} from an OLS-based initial guess. Every fit then finishes with
+#' damped Newton steps on the analytic Hessian, and \code{converged} is \code{TRUE}
+#' only when the remaining gradient measured in standard errors,
+#' \eqn{\sqrt{g^\top I^{-1} g}} with \eqn{I} the observed information, is at most
+#' \eqn{10^{-6}}; \code{gradient_norm} is the Euclidean norm of the gradient at the
+#' returned point.
 #' \code{fixed_idx}/\code{fixed_values} allow holding specific parameters (by index
 #' into the \code{c(beta, log(phi))} layout) fixed rather than estimated.
 #' \code{compute_std_errs} is a legacy/deprecated argument with no effect in this
@@ -3595,15 +3600,15 @@ expand_adjacent_category_data_cpp <- function(y, w, strata, K) {
     .Call(`_EDI_expand_adjacent_category_data_cpp`, y, w, strata, K)
 }
 
-fast_poisson_glmm_cpp <- function(X_r, y_r, group_id_r, j_T, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 60L, maxit = 300L, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, row_weights = NULL) {
+fast_poisson_glmm_cpp <- function(X_r, y_r, group_id_r, j_T, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 40L, maxit = 300L, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, row_weights = NULL) {
     .Call(`_EDI_fast_poisson_glmm_cpp`, X_r, y_r, group_id_r, j_T, warm_start_params, smart_cold_start, estimate_only, n_gh, maxit, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, row_weights)
 }
 
-get_poisson_glmm_score_cpp <- function(X_r, y_r, group_id_r, par_r, n_gh = 60L) {
+get_poisson_glmm_score_cpp <- function(X_r, y_r, group_id_r, par_r, n_gh = 40L) {
     .Call(`_EDI_get_poisson_glmm_score_cpp`, X_r, y_r, group_id_r, par_r, n_gh)
 }
 
-get_poisson_glmm_hessian_cpp <- function(X_r, y_r, group_id_r, par_r, n_gh = 60L) {
+get_poisson_glmm_hessian_cpp <- function(X_r, y_r, group_id_r, par_r, n_gh = 40L) {
     .Call(`_EDI_get_poisson_glmm_hessian_cpp`, X_r, y_r, group_id_r, par_r, n_gh)
 }
 
@@ -4340,19 +4345,19 @@ survival_null_martingale_mean_difference_cpp <- function(y, dead, w, row_weights
     .Call(`_EDI_survival_null_martingale_mean_difference_cpp`, y, dead, w, row_weights, peto_prentice)
 }
 
-get_weibull_frailty_neg_loglik_cpp <- function(X, y, dead, group_id, params, n_gh = 20L, max_abs_log_sigma = 8.0) {
+get_weibull_frailty_neg_loglik_cpp <- function(X, y, dead, group_id, params, n_gh = 30L, max_abs_log_sigma = 8.0) {
     .Call(`_EDI_get_weibull_frailty_neg_loglik_cpp`, X, y, dead, group_id, params, n_gh, max_abs_log_sigma)
 }
 
-get_weibull_frailty_score_cpp <- function(X, y, dead, group_id, params, n_gh = 20L, max_abs_log_sigma = 8.0) {
+get_weibull_frailty_score_cpp <- function(X, y, dead, group_id, params, n_gh = 30L, max_abs_log_sigma = 8.0) {
     .Call(`_EDI_get_weibull_frailty_score_cpp`, X, y, dead, group_id, params, n_gh, max_abs_log_sigma)
 }
 
-get_weibull_frailty_hessian_cpp <- function(X, y, dead, group_id, params, n_gh = 20L, max_abs_log_sigma = 8.0) {
+get_weibull_frailty_hessian_cpp <- function(X, y, dead, group_id, params, n_gh = 30L, max_abs_log_sigma = 8.0) {
     .Call(`_EDI_get_weibull_frailty_hessian_cpp`, X, y, dead, group_id, params, n_gh, max_abs_log_sigma)
 }
 
-fast_weibull_frailty_cpp <- function(X, y, dead, group_id, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
+fast_weibull_frailty_cpp <- function(X, y, dead, group_id, warm_start_params = NULL, warm_start_beta = NULL, estimate_only = FALSE, n_gh = 30L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
     .Call(`_EDI_fast_weibull_frailty_cpp`, X, y, dead, group_id, warm_start_params, warm_start_beta, estimate_only, n_gh, max_abs_log_sigma, maxit, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
 }
 

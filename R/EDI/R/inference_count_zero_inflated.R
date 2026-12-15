@@ -432,7 +432,15 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' probability above 5\%), otherwise a warning of class
 #' \code{edi_zero_part_separation_warning} (a subclass of
 #' \code{edi_logistic_separation_warning}). The count-part treatment estimate is
-#' kept. It never warm-starts a randomization, bootstrap or parametric-bootstrap
+#' kept, since the fit keeps the highest likelihood even when it lies on the
+#' ridge. Its standard error then comes from the count part's information in
+#' the separation limit: the zero-inflation probabilities driven past a logit of
+#' 10 in absolute value are held at 0 or 1, and only the zero-part directions
+#' still identified by the other subjects are estimated alongside the count part
+#' (no pseudo-inverse is used). When the count part is not identified in that
+#' limit either, the standard error is \code{NA} with the reason
+#' \code{"zero_part_separated_count_unidentified"}. The score, Wald and gradient
+#' tests use the same limit information. It never warm-starts a randomization, bootstrap or parametric-bootstrap
 #' refit from a full-data fit whose zero part is on the ridge (a fitted
 #' zero-inflation logit of 10 or more in absolute value): such a refit could not
 #' move its zero part, so it is cold-started like a fresh fit.

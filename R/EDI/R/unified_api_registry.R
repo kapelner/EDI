@@ -114,18 +114,43 @@ edi_unified_supported_values = function(inf, support, spec, arg, verb, estimand 
 
 # ---- seeds -------------------------------------------------------------------------------------------
 
-# Refs: DECISION-v1.1.0-TODO-299ag (unified_procedure_api.md §5)
+# Refs: DECISION-v1.1.0-TODO-299ag, DECISION-v1.1.0-TODO-328 (unified_procedure_api.md §5)
 #' seed = "auto": the object's seed (set_seed() / the constructor's seed), else the design's seed, else one
-#' integer drawn from the session RNG once per object and stored. With
-#' either seed set, resolving it leaves the session RNG untouched.
+#' integer drawn from the session RNG once per DESIGN and stored on the design's private
+#' `unified_session_seed`, so every Inference object on that design resolves the same seed (and shares its
+#' cached randomization draws). With either seed set, resolving it leaves the session RNG untouched.
+#' An object with no design environment (not expected) falls back to one draw stored on the object.
 #' @keywords internal
 #' @noRd
 edi_unified_object_seed = function(private) {
 	if (!is.null(private$seed)) return(as.integer(private$seed)[1L])
-	des_seed = private$des_obj_priv_int$seed
+	des_priv = private$des_obj_priv_int
+	des_seed = des_priv$seed
 	if (!is.null(des_seed) && length(des_seed) >= 1L && !is.na(des_seed[1L])) return(as.integer(des_seed)[1L])
+	if (is.environment(des_priv) && edi_design_can_store_session_seed(des_priv)) {
+		if (is.null(des_priv$unified_session_seed)) des_priv$unified_session_seed = sample.int(.Machine$integer.max, 1L)
+		return(des_priv$unified_session_seed)
+	}
 	if (is.null(private$unified_seed)) private$unified_seed = sample.int(.Machine$integer.max, 1L)
 	private$unified_seed
+}
+
+#' Whether a design's private environment can hold the shared session seed: the field is declared on
+#' Design, but a design saved before it existed, in a subclass whose private environment is locked, has
+#' no binding and cannot gain one.
+#' @keywords internal
+#' @noRd
+edi_design_can_store_session_seed = function(des_priv) {
+	exists("unified_session_seed", envir = des_priv, inherits = FALSE) || !environmentIsLocked(des_priv)
+}
+
+#' The design's stored session seed for `seed = "auto"` (NULL when none has been drawn), read without drawing.
+#' @keywords internal
+#' @noRd
+edi_unified_design_session_seed = function(private) {
+	des_priv = private$des_obj_priv_int
+	if (!is.environment(des_priv)) return(NULL)
+	get0("unified_session_seed", envir = des_priv, inherits = FALSE)
 }
 
 # ---- auto resolution (§5) ---------------------------------------------------------------------------

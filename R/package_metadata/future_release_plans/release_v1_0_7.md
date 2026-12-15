@@ -7559,7 +7559,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
       (logistic data, `~.`: every covariate kept, full MLE on the boundary, full and null fits match `constrOptim`, LR
       p-value equals the chi-square tail of their gap). Passes, 9 expectations, `NOT_CRAN=true`.
     - No package change. `fast_log_binomial_regression.cpp` (shared with `InferenceIncidLogBinomial`) not touched.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-272](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-272) (give the identity-binomial class identity-link calibration data, as DECISION-v1.0.7-TODO-23 did for log-binomial, or accept the n = 1000 `~.` rows?).
+  - Decided 2026-12-15 (owner): (c) identity-link calibration data plus a documentation sentence; see [DECISION-v1.0.7-TODO-272](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-272).
   - Done when: the owner rules. Under (a), add the dgp to `CAL_DGP_BY_CLASS` with its effect scale, recompute the
     class's truths (`calibrate_study_truths.R --only InferenceIncidBinomialIdentityRiskDiff`), and check FixedBernoulli
     and FixedBlocking@0.2 n = 1000 cells with `run_calibration_study.R`. Under (b), add accepted rows citing this TODO.
@@ -7590,6 +7590,21 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement, with both portable `-O2` and native flags.
   - Audit decision: `compiled-code-d0387a1c6`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
+  - Local implementation (2026-12-15): in a per-file `-O2 -g` object of the current source, the lambda calls the `LDLT` constructor (three `malloc` calls: matrix, transpositions, temporary) and the shared `score_weighted_crossprod_colwise_assign` (one `malloc`, the row buffer) out of line on every iteration, and allocates `delta` inline. That makes the five per-iteration allocations the audit counted. The lambda's other `malloc` sites are resize paths of same-size assignments, which never run, or are once per pass (`beta_prev`, `step_prev`, the step-size exit's two vectors). With `malloc` wrapped at link time, a fit at n = 300 that ran both IRLS passes made 10 allocations more per iteration in the old code (5 per pass), and a constant number in the new code: 40 at 1 to 10 iterations with `-O2`, 46 with native flags.
+  - The change sizes `delta`, the row buffer and the LDLT object once before `run_irls`, so both passes share them. It reuses them through `LDLT::compute`, assignment of the solve into `delta`, and `probit_score_crossprod_ws()` from `irls_crossprod_workspace.h` at both crossprod calls in the lambda (the loop and the last-step check). The `newton_decrement_converged` check, which runs once per pass, is unchanged. The arithmetic order is unchanged. The v1.0.7-TODO-273 guard test (`test_crossprod_copies`) still passes against the loop-swapped helper from compiled-code PR #109, so the copy matches its original.
+  - A temporary `EDI_CORE_ONLY` harness built old and new into one binary and compared every result field and the step-halving count by `memcmp` on 1,579 fixtures, with both portable `-O2` and native `-O3 -march=native -funroll-loops -fno-math-errno -fno-semantic-interposition -fno-plt` flags. All matched bit-for-bit in both builds. The fixtures covered 7 sample sizes (5 to 6,000) and 6 widths (1 to 25), each with and without the smart cold start: weights with zeros, warm starts, absurd warm starts (±20, 8 and 50), warm Fisher information (sensible and near-singular), warm IRLS weights, fixed coefficients (also with weights and warm Fisher information), iteration caps of 1 to 3 and 5, estimate-only fits, separation, a large-offset covariate, a loose tolerance and L-BFGS, plus collinear, zero, NaN and fractional-outcome cases, an infinite warm start and constant outcomes. 296 fixtures took the safeguarded pass with step halvings, 312 did not converge and 309 hit the cap. The 74 all-fixed fixtures threw the same error in both versions.
+  - Five single-core runs of 20 ABBA blocks per workload timed full fits (cold start unless stated). The machine was heavily loaded (load average 7 to 50). Pooled median speedups, with the 95% interval:
+
+    | Workload | Native | Portable `-O2` |
+    |---|---|---|
+    | 40×2 | 11.24% (10.53% to 11.63%) | 8.26% (7.32% to 9.02%) |
+    | 200×5 | 15.57% (14.94% to 16.34%) | 11.45% (11.04% to 11.84%) |
+    | 200×5, smart cold start | 11.94% (11.25% to 13.06%) | 7.47% (6.60% to 8.80%) |
+    | 1,000×5 | 16.19% (15.23% to 17.90%) | 13.63% (11.82% to 15.20%) |
+    | 2,000×20 | 18.24% (10.58% to 22.06%) | 10.06% (−2.14% to 24.29%) |
+    | 5,000×10 | 19.72% (12.69% to 27.69%) | 10.70% (3.54% to 14.42%) |
+
+  - Every native workload meets the 2% rule. With `-O2`, five of the six do; the 2,000×20 interval is wide because the per-run medians ranged from −22% to +23% under the load, and its median is a 10% speedup. The change is kept in the working tree. Integration and a follow-up compiled-code audit are pending.
 
 <a id="todo-275"></a>
 

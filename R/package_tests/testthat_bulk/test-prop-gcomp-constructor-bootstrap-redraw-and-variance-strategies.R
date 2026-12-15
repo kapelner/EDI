@@ -41,8 +41,7 @@ test_that("max_resample_attempts must be a positive integer; exhausted redraws g
 test_that("compute_bootstrap_two_sided_pval with a non-finite replicate returns NA with one nonfinite warning per call", {
 	f <- prop_gcomp_fixture()
 	inf <- InferencePropGCompMeanDiff$new(f$des, model_formula = ~ x)
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf)
-	inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) c(seq(-0.1, 0.1, length.out = 20), NaN)
+	edi_test_removed_method(inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(...) c(seq(-0.1, 0.1, length.out = 20), NaN)
 	classes <- character()
 	vals <- withCallingHandlers(
 		list(inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)),

@@ -58,8 +58,9 @@ test_that("pval / ci default procedures follow the registry's default_procedure"
 })
 
 # DECISION-v1.1.0-TODO-299ag (a): "auto" is the Inference seed, else the design's seed, else one
-# session-RNG draw stored per object (before the ruling the design seed was skipped).
-test_that("seed = \"auto\" is the object's seed, else the design's seed, else one drawn once per object", {
+# session-RNG draw (before the ruling the design seed was skipped). DECISION-v1.1.0-TODO-328 (b): that draw
+# is stored on the design and shared by every Inference object on it (it was stored per object).
+test_that("seed = \"auto\" is the object's seed, else the design's seed, else one drawn once per design", {
 	ols = unified_api_fixture_object("InferenceContinOLS")
 	ols$set_seed(123L)
 	expect_identical(EDI:::edi_validate_call("ci", ols, list(procedure = edi_bootstrap()))$spec$args$seed, 123L)
@@ -74,7 +75,7 @@ test_that("seed = \"auto\" is the object's seed, else the design's seed, else on
 	expect_identical(.Random.seed, rng_before)
 	expect_identical(s1, des_seed)
 	expect_identical(s1, s2)
-	# neither seed: one draw from the session RNG, kept for the object's later calls
+	# neither seed: one draw from the session RNG, stored on the design for every object on it
 	set.seed(42)
 	n = 30L
 	X = data.frame(x1 = rnorm(n))
@@ -88,6 +89,12 @@ test_that("seed = \"auto\" is the object's seed, else the design's seed, else on
 	s4 = EDI:::edi_validate_call("pval", ols3, list(procedure = edi_randomization()))$spec$args$seed
 	expect_true(is.integer(s3))
 	expect_identical(s3, s4)
+	expect_identical(d$.__enclos_env__$private$unified_session_seed, s3)
+	# a second object (another class) on the same design resolves the same seed, without a new draw
+	rng_mid = .Random.seed
+	s5 = EDI:::edi_validate_call("pval", InferenceAllSimpleMeanDiffPooledVar$new(d), list(procedure = edi_randomization()))$spec$args$seed
+	expect_identical(s5, s3)
+	expect_identical(.Random.seed, rng_mid)
 })
 
 # DECISION-v1.1.0-TODO-299g (Phase 5, 2026-12-13): B / r "auto" are no longer the 1.0.x 501; the type, test and unit

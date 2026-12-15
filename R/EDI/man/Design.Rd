@@ -1285,7 +1285,11 @@ interval upper bound.}
 \if{html}{\out{<a id="method-Design-duplicate"></a>}}
 \if{latex}{\out{\hypertarget{method-Design-duplicate}{}}}
 \subsection{\code{Design$duplicate()}}{
-  Duplicate this design object
+  Duplicate this design object. The copy has no \code{seed}
+  of its own; it keeps the design's cached randomization draws and, when
+  the design has no seed, the session seed that \code{seed = "auto"}
+  stored on it (see \code{Inference$set_seed()}), so Inference objects
+  on the copy resolve the same seed and reuse the same draws.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$duplicate(verbose = FALSE)}

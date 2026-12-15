@@ -1,12 +1,13 @@
 # v1.1.0-TODO-299 Phase 4 (removal step): the public per-procedure methods, setters and getters were removed
-# (DECISION-v1.1.0-TODO-299b); calling one on an object gives an edi_defunct_procedure_method error. Tests that
+# (DECISION-v1.1.0-TODO-299b) and are absent from every object (their defunct stubs were removed too,
+# DECISION-v1.1.0-TODO-299as); the migration map still lists their names. Tests that
 # pin a 1.0.x implementation's own behaviour (its refusals, caches, internals, the legacy fixtures' overrides)
 # reach that implementation through these helpers instead: the private method that now implements it (the
 # procedure-key table EDI_PROCEDURE_KEYS names it), or, on a test fixture that defines the method itself, the
 # fixture's own method. Tests of user-facing behaviour use the verbs.
 
 #' The implementation behind a removed public method on `obj`: the object's own public method when a test
-#' fixture defines one (not the defunct stub), else the private method that implements it.
+#' fixture defines one, else the private method that implements it.
 edi_test_removed_method = function(obj, method) {
 	# a plain list or other non-R6 value (a table keyed by method name, a component's public / private list):
 	# an ordinary element read, as `obj$method` was
@@ -21,7 +22,7 @@ edi_test_removed_method = function(obj, method) {
 		return(el)
 	}
 	f = obj[[method]]
-	if (is.function(f) && is.null(attr(f, "edi_defunct_procedure_method", exact = TRUE))) return(f)
+	if (is.function(f)) return(f)
 	priv = obj$.__enclos_env__$private
 	# v1.1.0-TODO-299: the testing type, information preference and likelihood-test variance are no longer
 	# stored on the object; they are a verb call's call-scoped context. A test that pins the private
@@ -76,9 +77,37 @@ edi_test_get_estimate_type = function(obj) EDI:::edi_effective_estimate_type(obj
 #' their 1.0.x names, reachable through edi_test_removed_method()), for tests that sweep every procedure.
 edi_test_procedure_method_names = function(obj) {
 	priv = obj$.__enclos_env__$private
-	stubs = names(EDI:::EDI_DEFUNCT_PROCEDURE_METHODS)
+	stubs = edi_test_removed_procedure_method_names()
 	has_impl = vapply(stubs, function(m) is.function(tryCatch(edi_test_removed_method(obj, m), error = function(e) NULL)), logical(1))
 	union(setdiff(names(obj), stubs), stubs[has_impl])
+}
+
+#' The 1.0.x public procedure methods, setters and getters removed in EDI 1.1.0, read from the migration map
+#' (inst/extdata/unified_api_migration_map.csv; the rule the removed generator of the defunct-stub table used).
+edi_test_removed_procedure_method_names = local({
+	cache = NULL
+	function() {
+		if (is.null(cache)) {
+			map_file = system.file("extdata", "unified_api_migration_map.csv", package = "EDI")
+			if (!nzchar(map_file)) return(character(0))
+			map = utils::read.csv(map_file, stringsAsFactors = FALSE, na.strings = character())
+			map = map[map$kind %in% c("method", "setter", "getter", "class_method") & map$old_method != "compute_estimate", , drop = FALSE]
+			cache <<- unique(trimws(sub("\\s*\\(.*$", "", map$old_method)))
+		}
+		cache
+	}
+})
+
+#' Replace the implementation behind a removed public method on `obj` (what assigning `obj$<removed> = f` did
+#' through the defunct stub before the stubs were removed): the private method edi_test_private_name() names.
+#' Use as `edi_test_removed_method(obj, "approximate_bootstrap_distribution_beta_hat_T") <- function(...) draws`.
+`edi_test_removed_method<-` = function(obj, method, value) {
+	priv = obj$.__enclos_env__$private
+	name = edi_test_private_name(method)
+	if (!exists(name, envir = priv, inherits = FALSE)) stop(sprintf("%s has no private %s() behind %s()", class(obj)[1L], name, method))
+	if (bindingIsLocked(name, priv)) unlockBinding(name, priv)
+	assign(name, value, envir = priv)
+	obj
 }
 
 #' The private name a removed method's implementation has (edi_test_removed_method()'s rule).

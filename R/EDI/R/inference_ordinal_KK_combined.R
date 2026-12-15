@@ -375,6 +375,24 @@ InferenceOrdinalKKGEE = define_inference_class(
 #' subject-specific/conditional or population-averaged/marginal treatment
 #' effect is of interest.
 #'
+#' \strong{No matched pairs.} A KK design can form no matched pair at all: with
+#' no covariates (\code{design_formula = ~ 1}) or with covariates under which no
+#' subject matched, every subject goes to the reservoir and every random-intercept
+#' group is a single subject. \eqn{\sigma_b^2} is then identified only through
+#' the shape of the logit link, not by any within-pair correlation, and the fit
+#' can slide to an arbitrary \eqn{\sigma_b}, which rescales \eqn{\hat\beta_T}.
+#' In that case the class fits \eqn{\sigma_b = 0}: the fixed-effects
+#' proportional-odds model on all subjects (the model of \code{ordinal::clm()} and
+#' \code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}}), in
+#' every procedure: the estimate, the Wald, score, likelihood-ratio and gradient
+#' tests and their intervals (whose null fits also have \eqn{\sigma_b = 0}, so
+#' \eqn{\sigma_b} is not a free parameter), the parametric bootstrap (simulated
+#' without a pair effect), the randomization tests, the other bootstraps and the
+#' jackknife. \eqn{\sigma_b} is then not estimated and has no standard error. The
+#' estimate is the marginal fixed-effects estimate, with no within-pair
+#' correlation used. A warning of class \code{edi_kk_no_matched_pairs_warning}
+#' says so, once per object.
+#'
 #' @references Hedeker, D., and Gibbons, R. D. (1994). "A Random-Effects
 #'   Ordinal Regression Model for Multilevel Analysis." \emph{Biometrics},
 #'   50(4), 933-944, \doi{10.2307/2533433}, for the random-effects
@@ -469,6 +487,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			}
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_glmm_shared(des_obj)
+			# v1.0.6-TODO-238 (DECISION-v1.0.6-TODO-238 (b)): no matched pair -> every procedure fits sigma_b = 0.
+			private$kk_ordinal_no_pairs = kk_ordinal_design_has_no_pairs(private$m, private$n)
 		},
 		#' @description Fits the cumulative-logit random-intercept mixed model by
 		#'   adaptive Gauss-Hermite quadrature and
@@ -513,8 +533,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   conditional treatment-coefficient estimand reported by the unweighted fit.
 		#'   A failed weighted fit is nonestimable (\code{NA}, reason
 		#'   \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When the design formed no
-		#'   matched pair (every group a singleton), the random-intercept variance is not identified and the
-		#'   weighted refit holds its log standard deviation at the unweighted fit's value. When weights are effectively constant, this
+		#'   matched pair (every group a singleton), the weighted refit is the fixed-effects (\eqn{\sigma_b = 0})
+		#'   fit, as in every other procedure (see the class details). When weights are effectively constant, this
 		#'   collapses to the unweighted \code{compute_estimate()} call (returns
 		#'   \code{df = Inf} to signal a degenerate/skipped bootstrap replicate
 		#'   rather than refitting). Rows with non-finite or non-positive weight, or
@@ -549,6 +569,18 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		# scores, the cumulative-logit random-intercept GLMM on the null design (kk_ordinal_glmm_rand_score_residuals()).
 		rand_score_residuals = function() count_rand_score_cached(private, "kk_ordinal_glmm", function() kk_ordinal_glmm_rand_score_residuals(private)),
 		glmm_response_type  = function() "ordinal",
+		# v1.0.6-TODO-238 (DECISION-v1.0.6-TODO-238 (b)): TRUE when the design formed no matched pair (set at
+		# construction, kk_ordinal_design_has_no_pairs()); then every kernel call fits sigma_b = 0.
+		kk_ordinal_no_pairs = FALSE,
+		# The sigma_b = 0 kernel settings (kk_ordinal_sigma_zero_call_args(), helper_ordinal_mixed_fit.R) when the design
+		# formed no matched pair: a one-node rule (the random intercept drops out of the likelihood exactly) and log sigma
+		# held at the kernel's lower bound -8, so it is not estimated, scored or counted (its information row is
+		# decoupled from the others). Otherwise call_args unchanged.
+		glmm_sigma_zero_args = function(call_args){
+			if (!isTRUE(private$kk_ordinal_no_pairs)) return(call_args)
+			total = as.integer(call_args$K) - 1L + ncol(as.matrix(call_args$X)) + 1L
+			kk_ordinal_sigma_zero_call_args(call_args, total, KK_ORDINAL_NO_PAIR_LOG_SIGMA[["glmm"]])
+		},
 		# v1.1.0-TODO-321: the Bayesian-bootstrap refit is the native kernel of shared_rcpp() with case
 		# weights (fast_ordinal_glmm_cpp(weights = ): each pair's integrated log-likelihood times its weight,
 		# DECISION-v1.1.0-TODO-321c; not ordinal::clmm's inside-the-integral weighting), with the same
@@ -581,12 +613,9 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				c(alpha_par, as.numeric(nore$b), -3.0)
 			}, error = function(e) NULL)
 			if (!is.null(start) && !all(is.finite(start))) start = NULL
-			# v1.0.6-TODO-238: no matched pair -> hold log sigma at the observed fit's value (see
-			# kk_ordinal_unpaired_observed_log_sigma(), helper_ordinal_mixed_fit.R).
-			fixed_log_sigma = kk_ordinal_unpaired_observed_log_sigma(private, kk_glmm_group_ids(private$m, private$n))
-			fixed_idx = if (is.null(fixed_log_sigma)) NULL else as.integer(n_alpha + ncol(rows$X) + 1L)
+			# v1.0.6-TODO-238: no matched pair -> the sigma_b = 0 fit, as in every other procedure (glmm_sigma_zero_args()).
 			fit = tryCatch(
-				fast_ordinal_glmm_cpp(
+				do.call(fast_ordinal_glmm_cpp, private$glmm_sigma_zero_args(list(
 					X          = rows$X,
 					y          = rows$y,
 					group_id   = rows$group_id,
@@ -597,10 +626,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					warm_start_params = start,
 					eps_g      = 1e-6,
 					optimization_alg = private$optimization_alg,
-					fixed_idx  = fixed_idx,
-					fixed_values = fixed_log_sigma,
 					weights    = rows$weights
-				),
+				))),
 				error = function(e) NULL
 			)
 			beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$b[1L])
@@ -647,6 +674,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			
 			start_len = n_alpha + ncol(X_fit) + 1L
 			warm_start = private$get_fit_warm_start_for_length("params", start_len)
+			if (isTRUE(private$kk_ordinal_no_pairs)) edi_warn_kk_ordinal_no_pairs_once(self, private)
 			
 			# Warm start from fixed-effects ordinal MLE to avoid divergence if no cache
 			start = if (!is.null(warm_start)) warm_start else tryCatch({
@@ -666,7 +694,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			}, error = function(e) NULL)
 			
 			fit = tryCatch(
-				fast_ordinal_glmm_cpp(
+				do.call(fast_ordinal_glmm_cpp, private$glmm_sigma_zero_args(list(
 					X          = X_fit,
 					y          = y,
 					group_id   = as.integer(group_id),
@@ -678,7 +706,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					eps_g      = 1e-6,
 					warm_start_fisher_info = private$get_fit_warm_start_fisher(start_len),
 					optimization_alg = private$optimization_alg
-				),
+				))),
 				error = function(e) NULL
 			)
 			private$cached_values$optimizer_diagnostics = if (is.null(fit)) NULL else list(
@@ -718,7 +746,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				group_id = as.integer(group_id),
 				K = K,
 				j_treat = length(fit$alpha) + 1L,
-				n_gh = 20L,
+				# v1.0.6-TODO-238: the one-node (sigma_b = 0) rule when the design formed no matched pair.
+				n_gh = if (isTRUE(private$kk_ordinal_no_pairs)) 1L else 20L,
 				start = full_params
 			)
 			private$cached_values$beta_hat_T = beta_hat_T
@@ -768,7 +797,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					run_fit = function(s){
 						n_params = length(ctx$start)
 						tryCatch(
-							fast_ordinal_glmm_cpp(
+							do.call(fast_ordinal_glmm_cpp, private$glmm_sigma_zero_args(list(
 								X = X_fit,
 								y = y,
 								group_id = group_id,
@@ -785,7 +814,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 								optimization_alg = private$optimization_alg %||% "lbfgs",
 								fixed_idx = j_treat,
 								fixed_values = delta
-							),
+							))),
 							error = function(e) NULL
 						)
 					}
@@ -857,6 +886,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			log_sigma = params_null[length(params_null)]
 			sigma = exp(min(log_sigma, 8.0))
 			if (!is.finite(sigma) || sigma <= 0) return(NULL)
+			# v1.0.6-TODO-238: no matched pair -> the null model has no pair random effect (sigma_b = 0).
+			if (isTRUE(private$kk_ordinal_no_pairs)) sigma = 0
 
 			u = rnorm(G, 0, sigma)
 			eta = as.numeric(X_fit %*% betas) + u[group_id]
@@ -871,7 +902,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 
 			warm_start = private$get_fit_warm_start_for_length("params", n_params) %||% params_null
 			fit = tryCatch(
-				fast_ordinal_glmm_cpp(
+				do.call(fast_ordinal_glmm_cpp, private$glmm_sigma_zero_args(list(
 					X = X_fit, y = y_sim, group_id = group_id, K = K,
 					j_T = 0L,
 					smart_cold_start = private$smart_cold_start_default,
@@ -880,7 +911,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					warm_start_params = warm_start,
 					warm_start_fisher_info = private$get_fit_warm_start_fisher(n_params),
 					optimization_alg = private$optimization_alg %||% "lbfgs"
-				),
+				))),
 				error = function(e) NULL
 			)
 			if (is.null(fit) || !isTRUE(fit$converged) || !isFALSE(fit$hit_iteration_cap) ||
@@ -900,7 +931,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				fit_null = function(d, start = NULL){
 					ws = start %||% private$get_fit_warm_start_for_length("params", n_params) %||% params_null
 					fit2 = tryCatch(
-						fast_ordinal_glmm_cpp(
+						do.call(fast_ordinal_glmm_cpp, private$glmm_sigma_zero_args(list(
 							X = X_fit, y = y_sim, group_id = group_id, K = K,
 							j_T = 0L,
 							smart_cold_start = TRUE,
@@ -910,7 +941,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 							warm_start_fisher_info = private$get_fit_warm_start_fisher(n_params),
 							optimization_alg = private$optimization_alg %||% "lbfgs",
 							fixed_idx = j_treat, fixed_values = d
-						),
+						))),
 						error = function(e) NULL
 					)
 					if (is.null(fit2) || !isTRUE(fit2$converged) || !isFALSE(fit2$hit_iteration_cap) ||

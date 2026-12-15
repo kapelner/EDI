@@ -4,8 +4,8 @@ library(EDI)
 # InferenceSuite$run_all_inference()'s argument guards that fire before any model fitting
 # (rewritten for v1.1.0-TODO-299 / DECISION-v1.1.0-TODO-299y / -299aa):
 #
-# 1. The 1.0.x `methods` argument is defunct in every shape (edi_defunct_argument naming the
-#    `procedures = list(...)` replacement); so is `compute_conf_intervals` (replaced by `quantities`).
+# 1. The 1.0.x `methods` and `compute_conf_intervals` arguments are removed (R's "unused argument" error;
+#    DECISION-v1.1.0-TODO-299as as amended 2026-12-15); `procedures` / `quantities` replace them.
 # 2. A bare string in `procedures` must name a procedure kind; repeated request names error.
 # 3. `quantities` values must be quantities; a `quantities` list must name requests of the run.
 # 4. A `combined_evidence_estimands` value not among the declared estimands of the classes being fit
@@ -20,14 +20,13 @@ fx <- function(seed = 1L, n = 10L) {
 	InferenceSuite$new(des)
 }
 
-test_that("run_all_inference(): methods (any shape) and compute_conf_intervals are defunct", {
+test_that("run_all_inference(): methods (any shape) and compute_conf_intervals are removed", {
 	suite <- fx(seed = 1L)
 	for (m in list(list(), list(wald = "percentile"), c("not_a_real_sentinel"), "wald")) {
-		expect_error(suite$run_all_inference(methods = m), class = "edi_defunct_argument")
+		expect_error(suite$run_all_inference(methods = m), "unused argument")
 	}
-	err <- expect_error(suite$run_all_inference(compute_conf_intervals = FALSE), class = "edi_defunct_argument")
-	expect_match(conditionMessage(err), "quantities = c(\"estimate\", \"se\", \"pval\")", fixed = TRUE)
-	expect_error(suite$run_all_inference(compute_conf_intervals = TRUE), class = "edi_defunct_argument")
+	expect_error(suite$run_all_inference(compute_conf_intervals = FALSE), "unused argument")
+	expect_error(suite$run_all_inference(compute_conf_intervals = TRUE), "unused argument")
 })
 
 test_that("run_all_inference(): a bare string must name a procedure kind; request names must be distinct", {

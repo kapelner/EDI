@@ -321,7 +321,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 				pinv_identified = is.character(covariance_type) && length(covariance_type) == 1L &&
 					covariance_type %in% c("pseudo_inverse_identified_coordinates", "pseudo_inverse_zero_inflation_unidentified",
 						# TODO-169: boundary fits carry NaN rows for the pinned (zi / theta) block.
-						"observed_conditional_on_poisson_boundary", "observed_conditional_on_zero_inflation_boundary")
+						"observed_conditional_on_poisson_boundary", "observed_conditional_on_zero_inflation_boundary",
+						# DECISION-v1.1.0-TODO-326b: a zero part on a separation ridge has NaN zero-part
+						# rows; the count(+theta) block is the ridge-limit covariance, not a pseudo-inverse.
+						"count_block_zero_part_separated")
 				vc_finite_enough = !is.null(vc) && length(dim(vc)) == 2L && (all(is.finite(vc)) || pinv_identified)
 				if (degenerate && vc_finite_enough &&
 						!grepl("Hurdle", private$za_description(), fixed = TRUE)) {
@@ -875,16 +878,25 @@ ZeroAugmentedCountLikelihoodSource = list(
 					information[zi_idx, ] = 0
 					information[, zi_idx] = 0
 					diag(information)[zi_idx] = 1
+				} else if (is_zinb && isTRUE(fit$zero_part_separation_ridge)) {
+					information = zinb_ridge_limit_information(information, fit$zero_part_identified_basis, ncol(X_fit), ncol(Xzi_fit))
 				}
 				information
 			}
+			# v1.0.6-TODO-240, DECISION-v1.0.6-TODO-240 (b): on a separated zero part the
+			# tests use the ridge-limit fit (fast_zinb_ridge_limit_cpp(), see its comment in
+			# fast_zinb.cpp) for the full fit and every null fit, on the full fit's face.
+			ridge_limit = if (is_zinb) zinb_ridge_limit_full_fit(private, X_fit, Xzi_fit, y) else NULL
 			list(
 				X = X_fit,
 				Xzi = Xzi_fit,
 				y = y,
 				j = j_treat,
-				full_fit = private$cached_mod,
+				full_fit = ridge_limit %||% private$cached_mod,
 				fit_null = function(delta, start = NULL){
+					if (!is.null(ridge_limit)) {
+						return(zinb_ridge_limit_null_fit(ridge_limit, X_fit, Xzi_fit, y, j_treat, delta, start))
+					}
 					warm_fisher = private$get_fit_warm_start_fisher(start_len)
 					fit_from = function(warm_start_params) if (is_zinb) {
 						fast_zinb_cpp_guarded(
@@ -1272,6 +1284,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 				out$beta_hat_T = beta_hat_T
 				if (!estimate_only) {
 					out$ssq_b_j = if (is.finite(se) && se > 0) se^2 else NA_real_
+					# DECISION-v1.1.0-TODO-326b: on a zero-part separation ridge whose count part is not
+					# identified either, the kernel returns no covariance; say so.
+					if (!is.finite(out$ssq_b_j) && identical(fit$covariance_type, "zero_part_separated_count_unidentified")) {
+						out$se_na_reason = "zero_part_separated_count_unidentified"
+					}
 				}
 				out$params = as.numeric(fit$params)
 				out$neg_loglik = fit$neg_loglik %||% fit$neg_ll
@@ -2260,6 +2277,94 @@ ZERO_AUGMENTED_SHARPENED_START_SCALE = 10
 # v1.0.6-TODO-159 (1): see zero_augmented_zero_part_separation().
 ZERO_AUGMENTED_NO_INFLATION_MAX_LOGIT = stats::qlogis(0.05)
 
+# DECISION-v1.1.0-TODO-326b: the information of a ZINB fit whose zero part is on a separation ridge, with
+# the ridge's flat zero-part directions replaced by unit information (as the zero-inflation-off boundary
+# neuters the whole zero block above). basis (n_zi x r, orthonormal, from fast_zinb_cpp()'s
+# zero_part_identified_basis) spans the zero-part directions still identified off the ridge; with
+# T = diag(I, basis, I) the result is T (T' I T) T' + (I - T T'), so the count block of its inverse is
+# the kernel's ridge-limit count covariance and every information-based test and SE sees the same
+# limit model. NA information (so callers return NA) when the basis is unusable.
+zinb_ridge_limit_information = function(information, basis, n_cond, n_zi) {
+	information = as.matrix(information)
+	k = nrow(information)
+	basis = tryCatch(as.matrix(basis), error = function(e) NULL)
+	if (is.null(basis) || nrow(basis) != n_zi || k != ncol(information) || k < n_cond + n_zi || any(!is.finite(basis))) {
+		information[] = NA_real_
+		return(information)
+	}
+	zi_idx = n_cond + seq_len(n_zi)
+	other = setdiff(seq_len(k), zi_idx)
+	T = matrix(0, k, length(other) + ncol(basis))
+	T[cbind(other, seq_along(other))] = 1
+	if (ncol(basis)) T[zi_idx, length(other) + seq_len(ncol(basis))] = basis
+	J = crossprod(T, information %*% T)
+	out = T %*% J %*% t(T) + (diag(k) - tcrossprod(T))
+	dimnames(out) = dimnames(information)
+	(out + t(out)) / 2
+}
+
+# v1.0.6-TODO-240, DECISION-v1.0.6-TODO-240 (b) (owner, 2026-12-15): the ridge-limit full fit that the ZINB
+# score / LR / gradient tests use when the zero part is separated (the definition is in fast_zinb.cpp, above
+# fast_zinb_ridge_limit_cpp()). NULL (the tests keep the ordinary fit) when the fit is not on a separation ridge,
+# its zero part is partly fixed or at the zero-inflation / Poisson boundary, or the limit fit fails: it must
+# converge on a certified face and reach a negative log-likelihood no higher than the ridge fit's (the limit is the
+# supremum along the ridge). Cached per full fit; the reason for a NULL is kept in
+# cached_values$zinb_ridge_limit_reason.
+zinb_ridge_limit_full_fit = function(private, X, Xzi, y) {
+	fit = private$cached_mod
+	params = as.numeric(fit$params %||% NULL)
+	cache = private$cached_values$zinb_ridge_limit
+	if (!is.null(cache) && identical(cache$params, params)) return(cache$fit)
+	reason = NULL
+	limit = NULL
+	if (!isTRUE(fit$zero_part_separation_ridge)) {
+		reason = "not_on_ridge"
+	} else if (isTRUE(private$cached_values$zero_inflation_fallback) || isTRUE(fit$zero_inflation_at_boundary) ||
+			isTRUE(fit$dispersion_at_poisson_boundary) || nzchar(as.character(fit$reduced_model %||% "")[1L])) {
+		reason = "zero_part_fixed_or_boundary"
+	} else if (length(params) != ncol(X) + ncol(Xzi) + 1L || any(!is.finite(params))) {
+		reason = "ridge_fit_params_unusable"
+	} else {
+		limit = tryCatch(fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = params),
+			error = function(e) { reason <<- paste0("ridge_limit_error: ", conditionMessage(e)); NULL })
+		ridge_nll = suppressWarnings(as.numeric(fit$neg_loglik %||% fit$neg_ll %||% NA_real_)[1L])
+		if (!is.null(limit)) {
+			limit_nll = as.numeric(limit$neg_loglik)
+			if (!isTRUE(limit$converged)) {
+				reason = if (nzchar(limit$reason %||% "")) limit$reason else "ridge_limit_fit_not_converged"
+				limit = NULL
+			} else if (!is.finite(limit_nll) || (is.finite(ridge_nll) && limit_nll > ridge_nll + 1e-6 * (1 + abs(ridge_nll)))) {
+				reason = "ridge_limit_below_ridge_fit"
+				limit = NULL
+			}
+		}
+	}
+	private$cached_values$zinb_ridge_limit = list(params = params, fit = limit)
+	private$cached_values$zinb_ridge_limit_reason = reason
+	limit
+}
+
+# The null fit (count coefficient j fixed at delta) of the ridge-limit model, on the full limit fit's face (never
+# re-detected, so every delta maximizes the same reduced likelihood). Started from the full limit fit with
+# element j = delta and, when given, from the CI search's chained start; the lower negative log-likelihood among
+# converged fits is kept. NULL when neither converges.
+zinb_ridge_limit_null_fit = function(ridge_limit, X, Xzi, y, j, delta, start = NULL) {
+	from = function(ws) tryCatch({
+		f = fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = as.numeric(ridge_limit$params),
+			warm_start_params = ws, face = ridge_limit$ridge_face, fixed_idx = as.integer(j), fixed_values = delta)
+		if (isTRUE(f$converged) && is.finite(f$neg_loglik)) f else NULL
+	}, error = function(e) NULL)
+	full_start = as.numeric(ridge_limit$params)
+	full_start[j] = delta
+	best = from(full_start)
+	start = as.numeric(start %||% NULL)
+	if (length(start) == length(full_start) && all(is.finite(start))) {
+		alt = from(start)
+		if (!is.null(alt) && (is.null(best) || alt$neg_loglik < best$neg_loglik)) best = alt
+	}
+	best
+}
+
 # Zero-part linear predictor Xzi %*% gamma for a stacked params vector
 # c(beta_count, gamma_zero[, log_theta]); NULL when it cannot be formed.
 zero_augmented_zero_part_eta = function(Xzi, params, n_cond) {
@@ -2495,7 +2600,13 @@ zero_augmented_zero_part_separation = function(fit, X, y, Xzi, is_hurdle = FALSE
 		max_pi = if (zinb_off) 0 else stats::plogis(max(eta)),
 		n_extreme = n_extreme, max_abs_eta = max_abs_eta
 	)
-	if (zinb_off || n_extreme > 0L) return(out)
+	if (zinb_off) return(out)
+	# DECISION-v1.1.0-TODO-326b: a ZINB fit with variance carries the kernel's own verdict
+	# (fast_zinb.cpp's zinb_zero_part_on_ridge(), the same two rules as below); use it, so the
+	# warning, the NA zero-part rows and the kernel's count-block covariance always agree.
+	ridge_flag = if (isTRUE(is_zinb) && is.list(fit)) fit$zero_part_separation_ridge else NULL
+	if (is.logical(ridge_flag) && length(ridge_flag) == 1L && !is.na(ridge_flag)) return(if (ridge_flag) out else none)
+	if (n_extreme > 0L) return(out)
 	if (max_abs_eta < ZERO_AUGMENTED_RIDGE_ETA_EDGE) return(none)
 	if (!is.null(zero_info)) {
 		info = as.matrix(zero_info)
@@ -2586,7 +2697,7 @@ edi_zero_augmented_flag_zero_part_separation = function(self, private, fit, X_fi
 		if (sep$n_extreme > 0L) paste0(sep$n_extreme, " of ", nrow(as.matrix(Xzi_fit)), " fitted zero probabilities are numerically 0 or 1")
 		else paste0("its likelihood is flat along a direction where a fitted zero logit reaches ", signif(sep$max_abs_eta, 3)),
 		", so its maximum likelihood estimate does not exist and its coefficients are reported as NA. ",
-		"The count-part treatment estimate is still reported; its standard error and Wald inference may be unreliable. ",
+		zero_augmented_separation_count_note(fit, is_zinb),
 		"Consider randomization or bootstrap inference, or a simpler ", part, " formula. ",
 		"Suppress with suppressWarnings(expr, classes = \"edi_zero_part_separation_warning\")."
 	)
@@ -2596,6 +2707,23 @@ edi_zero_augmented_flag_zero_part_separation = function(self, private, fit, X_fi
 			max_abs_eta = sep$max_abs_eta, component = component, link = "logit")
 	))
 	invisible(TRUE)
+}
+
+# The count-part sentence of the zero-part separation warning. DECISION-v1.1.0-TODO-326b: a ZINB fit
+# with variance on the ridge carries the kernel's ridge-limit count-block covariance (the separated zero
+# probabilities held at their limits, no pseudo-inverse), so its standard error is stated as such, or as
+# NA when the count part is not identified on the ridge either.
+zero_augmented_separation_count_note = function(fit, is_zinb = FALSE) {
+	ct = if (isTRUE(is_zinb) && is.list(fit)) fit$covariance_type else NULL
+	if (identical(ct, "count_block_zero_part_separated")) {
+		return(paste0("The count-part treatment estimate is still reported, with a standard error from the ",
+			"count-part information in the separation limit (the separated zero-inflation probabilities held at 0 or 1). "))
+	}
+	if (identical(ct, "zero_part_separated_count_unidentified")) {
+		return(paste0("The count-part treatment estimate is still reported, but its standard error is NA: the ",
+			"count part is not identified in the separation limit either. "))
+	}
+	"The count-part treatment estimate is still reported; its standard error and Wald inference may be unreliable. "
 }
 
 # Keep a usable point estimate when the model standard error is unavailable.
@@ -2626,7 +2754,7 @@ za_cached_conditional_estimate = function(private, estimate_only) {
 				private$cached_values$s_beta_hat_T = sqrt(ssq)
 				private$clear_nonestimable_state()
 			} else {
-				private$cache_nonestimable_se("model_standard_error_unavailable")
+				private$cache_nonestimable_se(mod$se_na_reason %||% "model_standard_error_unavailable")
 			}
 		}
 	}

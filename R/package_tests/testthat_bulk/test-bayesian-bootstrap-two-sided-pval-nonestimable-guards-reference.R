@@ -40,8 +40,7 @@ smd_boot_fixture <- function(n = 20L, seed = 123L) {
 
 test_that("'bayesian_bootstrap_nonfinite_estimates' fires when na.rm = FALSE and the distribution has a non-finite draw", {
 	f <- smd_boot_fixture()
-	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) c(rnorm(10, 0.5, 0.2), NA_real_)
+	edi_test_removed_method(f$inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T") <- function(...) c(rnorm(10, 0.5, 0.2), NA_real_)
 
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "percentile"), control = edi_control(na.rm = FALSE, min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
@@ -51,8 +50,7 @@ test_that("'bayesian_bootstrap_nonfinite_estimates' fires when na.rm = FALSE and
 
 test_that("'bayesian_bootstrap_too_few_finite_estimates' fires when too few finite draws remain after na.rm = TRUE", {
 	f <- smd_boot_fixture(seed = 2L)
-	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) c(0.1, 0.2, NA_real_, NA_real_, NA_real_)
+	edi_test_removed_method(f$inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T") <- function(...) c(0.1, 0.2, NA_real_, NA_real_, NA_real_)
 
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "percentile"), control = edi_control(na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
@@ -62,8 +60,7 @@ test_that("'bayesian_bootstrap_too_few_finite_estimates' fires when too few fini
 
 test_that("'bayesian_bootstrap_extreme_finite_estimates' fires when the distribution is implausibly extreme", {
 	f <- smd_boot_fixture(seed = 3L)
-	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) c(2e6, -2e6, 2e6, -2e6, 2e6, -2e6)
+	edi_test_removed_method(f$inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T") <- function(...) c(2e6, -2e6, 2e6, -2e6, 2e6, -2e6)
 
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "percentile"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
@@ -73,8 +70,7 @@ test_that("'bayesian_bootstrap_extreme_finite_estimates' fires when the distribu
 
 test_that("'bayesian_bootstrap_standard_error_unavailable' fires on the wald fallback path when sd(boot_distr) is unusable", {
 	f <- smd_boot_fixture(seed = 4L)
-	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) rep(0.5, 10)  # zero variance
+	edi_test_removed_method(f$inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T") <- function(...) rep(0.5, 10)  # zero variance
 
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "wald"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
@@ -113,8 +109,7 @@ test_that("'bayesian_bootstrap_unstable_studentized_standard_errors' fires when 
 
 test_that("'bayesian_bootstrap_bca_pvalue_unavailable' fires when pval_bayesian_bca() itself errors", {
 	f <- smd_boot_fixture(seed = 7L)
-	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) rnorm(50, mean = 0.5, sd = 0.2)
+	edi_test_removed_method(f$inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T") <- function(...) rnorm(50, mean = 0.5, sd = 0.2)
 	unlockBinding("pval_bayesian_bca", f$priv)
 	f$priv$pval_bayesian_bca <- function(...) stop("forced failure")
 

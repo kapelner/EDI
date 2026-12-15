@@ -143,21 +143,15 @@ edi_unified_refuse_rand_shift = function(inf, family, verb, estimand = "conditio
 		label = if (identical(verb, "ci")) "a randomization interval" else "a nonzero delta")
 }
 
-# Refs: DECISION-v1.1.0-TODO-299t (c)
-#' The arguments the randomization specs no longer take: `shift` (Phase 2) and
-#' 1.0.x `transform_responses` raise edi_defunct_argument naming the replacement; anything else is an unknown
-#' argument (edi_invalid_argument), as for every spec.
+# Refs: DECISION-v1.1.0-TODO-299t (c); DECISION-v1.1.0-TODO-299as (amended 2026-12-15): the removed `shift` /
+# 1.0.x `transform_responses` are no longer special-cased.
+#' Any argument given in a randomization spec's `...` is an unknown argument (edi_invalid_argument), as for
+#' every spec.
 #' @keywords internal
 #' @noRd
 edi_stop_removed_spec_arguments = function(where, dots) {
 	if (!length(dots)) return(invisible(NULL))
 	nm = names(dots) %||% rep("", length(dots))
-	removed = intersect(nm, c("shift", "transform_responses"))
-	if (length(removed)) {
-		edi_stop_defunct_argument(where, removed[1L], paste0("the call's `estimand` instead (compute_pval(estimand = ) / compute_ci(estimand = )): ",
-			# DECISION-v1.1.0-TODO-299t (c)
-			"the sharp-null shift is the estimand's scale"))
-	}
 	bad = if (any(!nzchar(nm))) "an unnamed argument" else nm[1L]
 	stop(edi_invalid_argument_condition(where, bad, dots[[1L]], character(), sprintf("%s has no argument %s.", where, bad)))
 }
@@ -583,8 +577,7 @@ edi_register_unified_family("randomization",
 #'   \code{ci_search_control}) is in \code{edi_control(numerics = edi_numerics())}. The search's starting bracket
 #'   is the class's Wald (else asymptotic) interval at level \eqn{1 - \min(2\alpha, 0.99)}{1 - min(2 alpha, 0.99)};
 #'   the cap at 0.99 keeps that seed, and the Wald fallback interval, available for \code{alpha >= 0.5}.
-#' @param ... Not used: a removed argument given here (\code{shift}, 1.0.x \code{transform_responses}) is an
-#'   error of class \code{edi_defunct_argument} naming its replacement; any other is an \code{edi_invalid_argument}.
+#' @param ... Not used: any argument given here is an error of class \code{edi_invalid_argument}.
 #' @param on_search_failure What a randomization confidence interval returns when its search cannot
 #'   bracket the interval (\code{compute_ci()} only): \code{"fallback"} (default, as 1.0.x) the Wald or
 #'   asymptotic interval the search was seeded with, and the result's \code{procedure_used()} then names

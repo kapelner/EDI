@@ -513,6 +513,9 @@ EDI_UNIFIED_MODEL_STATE = list(
 	# root constructor arguments and options (Inference)
 	harden = "harden",
 	optimization_alg = "optimization_alg", # constructor argument and set_optimization_alg()
+	# DECISION-v1.1.0-TODO-325: the optimizers' stopping rule (constructor argument, set_convergence_tol() or the
+	# package-wide policy): the effective value, so a policy change also changes the key.
+	convergence_tol = function(private, self) private$convergence_tol %||% edi_convergence_tol_policy(),
 	smart_cold_start_default = "smart_cold_start_default",
 	model_formula = "model_formula",
 	# class constructor arguments
@@ -611,7 +614,8 @@ edi_unified_validate_cached = function(verb, self, private, args) {
 	# The data signature is in the per-object key (Phase 2, family (c)): a data-dependent predicate
 	# (the randomization shift domain) must not be served stale when the object's response changes.
 	key = digest::digest(list(verb, lapply(keyed, function(v) if (inherits(v, "edi_spec")) unclass(v) else v),
-		private$seed, private$unified_seed, edi_unified_state_key(private), edi_unified_data_signature(private)), algo = "xxhash64")
+		private$seed, private$unified_seed, edi_unified_design_session_seed(private), edi_unified_state_key(private),
+		edi_unified_data_signature(private)), algo = "xxhash64")
 	cache = private$unified_call_cache %||% list()
 	hit = cache[[key]]
 	# Across objects (a simulation loop builds a new object per draw): a call whose resolution reads only
@@ -625,12 +629,18 @@ edi_unified_validate_cached = function(verb, self, private, args) {
 		# v1.1.0-TODO-299 (Phase 3 residue): a refused or invalid call leaves the caller's RNG stream and the
 		# object untouched, as the 1.0.x validation did: resolving seed = "auto" may draw the object's seed from
 		# the session RNG (edi_unified_object_seed()), so undo that draw when validation then fails.
+		# DECISION-v1.1.0-TODO-328: the draw is stored on the design (shared by its Inference objects), so a
+		# failed call that made it clears it there; a seed the design already held is left alone.
 		rng_had = exists(".Random.seed", envir = globalenv(), inherits = FALSE)
 		rng_old = if (rng_had) get(".Random.seed", envir = globalenv(), inherits = FALSE)
 		useed_old = private$unified_seed
+		dseed_old = edi_unified_design_session_seed(private)
 		hit = withCallingHandlers(edi_validate_call(verb, self, args), error = function(e) {
-			if (is.null(useed_old) && !is.null(private$unified_seed)) {
-				private$unified_seed = NULL
+			drew_obj = is.null(useed_old) && !is.null(private$unified_seed)
+			drew_des = is.null(dseed_old) && !is.null(edi_unified_design_session_seed(private))
+			if (drew_obj) private$unified_seed = NULL
+			if (drew_des) private$des_obj_priv_int$unified_session_seed = NULL
+			if (drew_obj || drew_des) {
 				if (rng_had) assign(".Random.seed", rng_old, envir = globalenv())
 				else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) rm(".Random.seed", envir = globalenv())
 			}
@@ -1178,9 +1188,14 @@ edi_summary_beta_rows = function(self, private, alpha, sp, et, cn, corrected = N
 			if (!identical(a$type, "percentile")) notes = c(notes, sprintf("covariate rows: percentile intervals only (the treatment row's type is \"%s\")", a$type))
 			notes = c(notes, sprintf("covariate rows: percentile intervals from the %d usable replicates of the treatment's resamples; SE = their SD; no p-value", nrow(boot)))
 		}
+	} else if (!is.na(fam)) {
+		# DECISION-v1.1.0-TODO-298c (c) (owner 2026-12-15): a procedure with no coefficient-level version
+		# (randomization, exact, likelihood tests, jackknife, ...) fills the treatment row only; the covariate rows
+		# would otherwise be another procedure's (Wald) under this procedure's name
+		return(list(rows = NULL, tn = NULL, notes = c(notes, sprintf(
+			"covariate rows: not shown; a %s procedure has no result for the intercept and covariates (get_summary() without a procedure, or with edi_wald(), shows their Wald rows)", fam))))
 	} else {
 		default_wald()
-		if (!is.na(fam)) notes = c(notes, sprintf("covariate rows: %s (a %s procedure has no coefficient-level result for the intercept and covariates)", label, fam))
 	}
 	ref = if (length(ref) == 1L) rep(ref, k) else unname(ref)
 	q = ifelse(is.finite(ref), stats::qt(1 - alpha / 2, df = ifelse(is.finite(ref), ref, 1)), stats::qnorm(1 - alpha / 2))
@@ -1202,9 +1217,8 @@ edi_summary_beta_rows = function(self, private, alpha, sp, et, cn, corrected = N
 }
 
 # Refs: v1.1.0-TODO-298 part 1; DECISION-v1.1.0-TODO-294u
-#' get_coefficients() / get_vcov(): the Estimate column of the get_summary() coefficient
-#' table and the fit's model-based covariance (not the default-Wald sandwich the no-argument table uses on tiers 1-2,
-#' where the default Wald SE is a sandwich), NULL without a full fit; never an error.
+#' get_coefficients(): the Estimate column of the get_summary() coefficient table, NULL without a full fit; never
+#' an error. (get_vcov() is below.)
 #' @keywords internal
 #' @noRd
 edi_unified_get_coefficients = function(self, private) {
@@ -1212,12 +1226,39 @@ edi_unified_get_coefficients = function(self, private) {
 	if (is.null(p)) NULL else p$coef
 }
 
-#' @rdname edi_unified_get_coefficients
+# Refs: DECISION-v1.1.0-TODO-298d (c) (owner 2026-12-15: "it should be the same as what the user actually ran in the test")
+#' get_vcov(procedure = ): the covariance matrix of the coefficients behind the Wald SE of `procedure` ("auto" = the
+#' default edi_wald(), as the verbs resolve it): the engine's sandwich for an HC / CR type, the fit's own covariance
+#' for the class's own SE. Its treatment diagonal entry is checked against compute_se(procedure = ) for the same
+#' resolved spec, so the matrix is always the one behind the SE the verbs report; a type whose full matrix is not
+#' available is refused (edi_unsupported_procedure) rather than answered with another matrix. NULL without a full fit.
 #' @keywords internal
 #' @noRd
-edi_unified_get_vcov = function(self, private) {
+edi_unified_get_vcov = function(self, private, procedure = "auto") {
+	where = paste0(class(self)[1L], "$get_vcov()")
+	if (identical(procedure, "auto")) procedure = edi_wald()
+	if (!inherits(procedure, "edi_spec") || !identical(procedure$family, "wald")) {
+		edi_stop_invalid_argument(where, "procedure", procedure, c("\"auto\"", "an edi_wald() spec, such as edi_wald(se = \"HC3\")"))
+	}
 	p = tryCatch(edi_full_fit_pieces(self, private), error = function(e) NULL)
-	if (is.null(p)) NULL else p$vcov
+	if (is.null(p) || !is.matrix(p$vcov)) return(NULL)
+	sp = edi_validate_call("se", self, list(procedure = procedure))$spec
+	se_type = sp$args$se
+	refuse = function(why) edi_unified_raise(self, "wald", "vcov_matrix_not_available", why = why,
+		label = sprintf("the covariance matrix of edi_wald(se = \"%s\")", se_type))
+	cf = p$coef
+	V = if (is.character(se_type) && se_type %in% EDI_UNIFIED_WALD_ENGINE_SE) {
+		f = tryCatch(suppressWarnings(edi_unified_wald_sandwich_fit(self, private, se_type, sp$args$nuisance %||% "held_fixed")), error = function(e) NULL)
+		if (is.null(f)) NULL else edi_summary_align_vcov(f, cf)
+	} else p$vcov
+	if (!is.matrix(V)) refuse(sprintf("this class computes the %s standard error of the treatment effect only, not the full coefficient covariance matrix", se_type))
+	# the matrix must be the one behind the SE the verbs report for this spec
+	se_verb = suppressWarnings(tryCatch(as.numeric(self$compute_se(procedure = procedure)), error = function(e) NA_real_))
+	se_mat = sqrt(V[p$tn, p$tn])
+	if (!(length(se_verb) == 1L && is.finite(se_verb) && is.finite(se_mat) && isTRUE(all.equal(se_mat, se_verb, tolerance = 1e-6)))) {
+		refuse(sprintf("the coefficient covariance matrix this class keeps does not give the standard error compute_se() reports for edi_wald(se = \"%s\")", se_type))
+	}
+	V
 }
 
 # Refs: v1.1.0-TODO-299 Phase 4 review

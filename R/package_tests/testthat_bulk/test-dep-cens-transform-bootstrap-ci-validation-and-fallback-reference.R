@@ -15,8 +15,7 @@ dc_fx <- function(seed = 2L, n = 60L) {
 }
 
 stub_draws <- function(f, draws) {
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, ...) draws
+	edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(B, show_progress = FALSE, ...) draws
 	invisible(f)
 }
 
@@ -44,8 +43,7 @@ test_that("percentile interval is unavailable with too few finite draws or a fai
 	g <- dc_fx(); stub_draws(g, seq(-100, 100, length.out = 50))
 	expect_true(all(is.finite(g$p$dep_cens_percentile_bootstrap_ci(0.05, 50L, 10, FALSE))))
 	h <- dc_fx()
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", h$inf)
-	h$inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) stop("boom")
+	edi_test_removed_method(h$inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(...) stop("boom")
 	expect_true(all(is.na(h$p$dep_cens_percentile_bootstrap_ci(0.05, 50L, 10, FALSE))))
 	k <- dc_fx(); stub_draws(k, c(0.1, 0.2, 0.3))
 	expect_false(all(is.na(k$p$dep_cens_percentile_bootstrap_ci(0.05, 50L, 3, FALSE))))     # a lower minimum accepts three draws

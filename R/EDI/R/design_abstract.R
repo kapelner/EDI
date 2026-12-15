@@ -1020,7 +1020,11 @@ Design = R6::R6Class("Design",
 		get_design_formula = function(){
 			private$design_formula
 		},
-		#' @description Duplicate this design object
+		#' @description Duplicate this design object. The copy has no \code{seed}
+		#'   of its own; it keeps the design's cached randomization draws and, when
+		#'   the design has no seed, the session seed that \code{seed = "auto"}
+		#'   stored on it (see \code{Inference$set_seed()}), so Inference objects
+		#'   on the copy resolve the same seed and reuse the same draws.
 		#'
 		#' @param verbose 	A flag for verbosity.
 		#' @return 			A new `Design` object with the same data
@@ -1121,6 +1125,11 @@ Design = R6::R6Class("Design",
 			!isTRUE(tryCatch(get_design_class_metadata(class_name)$abstract, error = function(e) FALSE))
 		},
 		seed = NULL,
+		# DECISION-v1.1.0-TODO-328: with no seed on an Inference object or on this design, seed = "auto"
+		# draws one integer from the session RNG on first need and keeps it here, so every Inference
+		# object on the design resolves the same seed and shares its cached randomization draws
+		# (edi_unified_object_seed()). duplicate() keeps it, as it keeps permutations_cache.
+		unified_session_seed = NULL,
 		all_subject_data_cache = list(),
 		t = 0L,
 		n = NULL,

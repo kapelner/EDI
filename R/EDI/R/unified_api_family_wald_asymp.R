@@ -1756,11 +1756,16 @@ edi_register_unified_family("asymp",
 #'   1.0.x default was 501 (199 for the parametric bootstrap). The parametric-bootstrap
 #'   likelihood-ratio interval needs \code{B >= 2 / alpha - 1} (its smallest bootstrap p-value is
 #'   \eqn{2/(B + 1)}); a smaller \code{B} is refused with \code{edi_invalid_argument}.
-#' @param seed \code{"auto"} or an integer. \code{"auto"} is the inference object's seed
-#'   (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one integer
-#'   drawn from the session RNG the first time the object needs it and reused by every later call on that
-#'   object. With either seed set, the result does not depend on the global RNG state and the call leaves
-#'   \code{.Random.seed} unchanged.
+#' @param seed \code{"auto"} or an integer, for every resampling procedure (randomization, bootstrap-randomization,
+#'   nonparametric, Bayesian and parametric bootstrap, subsampling, m-out-of-n bootstrap, and asymptotic tests that
+#'   draw \code{B} replicates). An integer seeds this call only and overrides every other seed. \code{"auto"} is the inference
+#'   object's seed (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one
+#'   integer drawn from the session RNG the first time any inference object on that design needs it, stored on the
+#'   design and reused by every later call of every inference object on it. Objects on one unseeded design so
+#'   share their randomization draws (drawn once, not once per object) and are tested against the same
+#'   assignments. With the object's or the design's seed set, the result does not depend on the global RNG state
+#'   and the call leaves \code{.Random.seed} unchanged. For independent draws per analysis, give each inference
+#'   object its own seed (\code{set_seed()}) or pass \code{seed} here.
 #' @param variance Variance the score, gradient and likelihood-ratio tests are calibrated with
 #'   (1.0.x \code{set_likelihood_test_variance()}): \code{"model"} (model-based information) or
 #'   \code{"robust"} (the sandwich variance at the null-restricted fit: Kent 1982, Boos 1992), where the

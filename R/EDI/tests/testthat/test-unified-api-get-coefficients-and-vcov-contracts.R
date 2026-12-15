@@ -45,15 +45,10 @@ test_that("get_coefficients() / get_vcov() agree with the class's own fit and th
 		cov_rows = setdiff(names(cf), "treatment")
 		# DECISION-v1.1.0-TODO-294u (d): where the default Wald SE is a sandwich type (the tier-1 / tier-2 classes), every
 		# row of the no-argument table is that sandwich covariance's (the engine's matrix) and the header names it
-		if (!is.null(attr(tab, "se_header"))) {
-			sup = EDI:::edi_unified_class_support(inf) %||% EDI:::edi_unified_live_support(inf)
-			fit = EDI:::edi_unified_wald_sandwich_fit(inf, inf$.__enclos_env__$private, EDI:::edi_unified_wald_auto_se(inf, sup)$se)
-			V = EDI:::edi_summary_align_vcov(fit, cf)
-			expect_equal(unname(tab["treatment", 2L]), as.numeric(inf$compute_se()), tolerance = 1e-8, info = cl)
-		} else {
-			expect_equal(unname(tab["treatment", 2L]), as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default"))), tolerance = 1e-8, info = cl)
-		}
-		expect_equal(unname(tab[cov_rows, 2L]), unname(sqrt(diag(V))[cov_rows]), tolerance = 1e-8, info = cl)
+		# DECISION-v1.1.0-TODO-298d (c): the no-argument get_vcov() is the covariance behind the default Wald SE, so its
+		# square-root diagonal is the whole Std. Error column of the no-argument table
+		expect_equal(unname(tab["treatment", 2L]), as.numeric(inf$compute_se()), tolerance = 1e-8, info = cl)
+		expect_equal(unname(tab[, 2L]), unname(sqrt(diag(V))), tolerance = 1e-8, info = cl)
 	}
 })
 

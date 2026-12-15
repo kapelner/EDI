@@ -249,10 +249,6 @@ Inference = R6::R6Class("Inference",
 			# treatment (leakage), once, before any fit. Pending (re-run lazily from
 			# get_X()) when too few responses are recorded yet.
 			edi_perfect_predictor_check(self, private)
-			# v1.1.0-TODO-299 Phase 4 (unified_procedure_api.md §9, plan TODO-7): the removed public procedure
-			# methods, setters and getters answer with an edi_defunct_procedure_method error naming the call
-			# that replaces them (unified_api_defunct.R).
-			edi_install_defunct_procedure_methods(self)
 			if (private$verbose){
 				cat(paste0(
 					"Initialized inference methods for a ",
@@ -355,9 +351,11 @@ Inference = R6::R6Class("Inference",
 		#' \code{edi_wald(se = "HC3")} and the other HC / CR types); the corrected coefficient vector
 		#' when the \code{estimate_type} produced one; percentile bootstrap intervals from the same
 		#' resamples (same B, seed and resampling scheme) as the treatment's under
-		#' \code{edi_bootstrap()}; and Wald for every other procedure, never a randomization,
-		#' likelihood-ratio, score, gradient or Bartlett result. The \code{procedure} column and the
-		#' \code{notes} attribute say which procedure each row used.
+		#' \code{edi_bootstrap()} (Wald when those are not available). Under any other procedure
+		#' (randomization, exact, likelihood-ratio, score, gradient, Bartlett, jackknife, ...), which has no
+		#' result for the intercept and covariates, the table has the treatment row only, with a note;
+		#' \code{get_summary()} without a procedure, or with \code{edi_wald()}, shows their Wald rows.
+		#' The \code{procedure} column and the \code{notes} attribute say which procedure each row used.
 		#' @param alpha Significance level of the interval column.
 		#' @param procedure A procedure spec (\code{edi_wald()}, ...), a shorthand or \code{"auto"}.
 		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
@@ -436,7 +434,7 @@ Inference = R6::R6Class("Inference",
 		#' @description P-value for H0: treatment effect = \code{delta}.
 		#' @param delta Null treatment effect.
 		#' @param alternative \code{"two.sided"}, \code{"less"} or \code{"greater"}
-		#'   (one-sided only where the family supports it; §4b).
+		#'   (one-sided only where the family supports it).
 		#' @param procedure A procedure spec, a shorthand or \code{"auto"} (the class's
 		#'   registered default procedure).
 		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
@@ -536,24 +534,26 @@ Inference = R6::R6Class("Inference",
 		get_coefficients = function(){
 			edi_unified_get_coefficients(self, private)
 		},
-		# Refs: v1.1.0-TODO-298 part 1 (unified_procedure_api.md TODO-8); DECISION-v1.1.0-TODO-294u
-		#' @description The covariance matrix of \code{get_coefficients()}:
-		#'   always the class's own model-based covariance of the
-		#'   fit (the \code{edi_wald(se = "class_default")} one; for \code{InferenceContinOLS},
-		#'   \code{vcov(lm())}). It takes no arguments and is never a sandwich. It is the covariance
-		#'   behind the \code{get_summary()} Std. Error column only on classes whose default Wald SE
-		#'   is their own. On the classes whose default \code{edi_wald()} is a sandwich (HC2, or CR2
-		#'   on a cluster or KK-pair design), the no-argument table's
-		#'   Std. Error column is the square-root diagonal of that sandwich instead, so it differs
-		#'   from \code{sqrt(diag(get_vcov()))}. \code{get_summary(procedure = edi_wald(se =
-		#'   "class_default"))} gives the table on this covariance, and \code{get_summary(procedure =
-		#'   edi_wald(se = "HC3"))} (or another HC / CR type) gives the SEs of that sandwich, built
-		#'   from the same fit; the sandwich matrix itself has no public accessor. Fits the model
-		#'   first when no fit is cached; never errors.
+		# Refs: v1.1.0-TODO-298 part 1 (unified_procedure_api.md TODO-8); DECISION-v1.1.0-TODO-294u; DECISION-v1.1.0-TODO-298d (c)
+		#' @description The covariance matrix of \code{get_coefficients()} behind a Wald standard
+		#'   error: the matrix whose treatment diagonal entry is the square of
+		#'   \code{compute_se(procedure = procedure)}, so it matches the Wald test and interval the
+		#'   verbs compute with the same \code{procedure}. By default (\code{"auto"}) that is the
+		#'   default \code{edi_wald()}, so \code{sqrt(diag(get_vcov()))} is the Std. Error column of
+		#'   the no-argument \code{get_summary()} table: the sandwich (HC2, or CR2 on a cluster or
+		#'   KK-pair design) on classes whose default Wald SE is one, the class's own model-based
+		#'   covariance elsewhere. \code{get_vcov(edi_wald(se = "class_default"))} is the class's own
+		#'   model-based covariance (for \code{InferenceContinOLS}, \code{vcov(lm())}), and
+		#'   \code{get_vcov(edi_wald(se = "HC3"))} (or another HC / CR type the class offers) that
+		#'   sandwich, built from the same fit. Fits the model first when no fit is cached.
+		#' @param procedure \code{"auto"} (default) or an \code{edi_wald()} spec. A standard error
+		#'   the class does not offer, or one for which it computes only the treatment's standard
+		#'   error and not the full matrix, is refused with an error of class
+		#'   \code{edi_unsupported_procedure}; any other procedure is an \code{edi_invalid_argument}.
 		#' @return A symmetric numeric matrix with the coefficient names as row and column names,
 		#'   or \code{NULL} when the class has no full fit or keeps no covariance matrix.
-		get_vcov = function(){
-			edi_unified_get_vcov(self, private)
+		get_vcov = function(procedure = "auto"){
+			edi_unified_get_vcov(self, private, procedure)
 		},
 		# Refs: unified_procedure_api.md §3b
 		#' @description The subsampling sensitivity diagnostic (the renamed
@@ -574,9 +574,6 @@ Inference = R6::R6Class("Inference",
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			i = self$clone()
 			edi_rebind_lazy_components_after_clone(i, source_private = private)
-			# v1.1.0-TODO-299 Phase 4 review: the clone's own defunct-stub bindings (an assignment through one reaches
-			# the clone's private implementation, or is refused, as on the original)
-			edi_install_defunct_procedure_methods(i)
 			i$.__enclos_env__$private$verbose = verbose
 			i$.__enclos_env__$private$fork_cluster = NULL
 			i$.__enclos_env__$private$cached_values = list()
@@ -802,14 +799,56 @@ Inference = R6::R6Class("Inference",
 		get_optimization_alg = function(){
 			private$optimization_alg
 		},
-		#' @description Set the seed for reproducibility. The seed governs the
-		#'   parallel resampling workers and the randomization-test draws
-		#'   (\code{compute_pval()} and \code{compute_ci()} with \code{procedure = edi_randomization()}):
-		#'   the randomization permutations are drawn from this seed (falling back to the
-		#'   design's own \code{seed} when none is set here), inside a save/restore of the
-		#'   caller's global \code{.Random.seed}, and the seed is part of the design-level
-		#'   permutation-cache key. Without any seed the draws come from the global RNG
-		#'   stream at the first call and are then cached on the design.
+		#' @description Set the stopping tolerance of the likelihood optimizers for this object. A fit is
+		#'   converged when its gradient, measured in standard-error units (the Newton decrement
+		#'   \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)}), is at most \code{convergence_tol}, so the
+		#'   estimate is within about that many standard errors of the maximum likelihood estimate, whatever
+		#'   the sample size or the scale of the data. The value is used by every fit the object runs
+		#'   (the estimate, null and constrained refits, bootstrap and randomization replicates, and
+		#'   confidence-interval inversion). Changing it clears the object's cached results and warm starts.
+		#'   Only classes fitted by EDI's L-BFGS / Newton-Raphson likelihood optimizers use it; for the
+		#'   others it has no effect.
+		#' @param convergence_tol A single number between \code{1e-12} and \code{1e-2}, or \code{NULL}
+		#'   (the default) to follow the package-wide value (\code{1e-6} unless changed with
+		#'   \code{set_optimization_dispatch_policy(list(convergence_tol = ...))}). Values above
+		#'   \code{1e-4} warn.
+		#' @return Invisibly returns \code{self}.
+		set_convergence_tol = function(convergence_tol = NULL){
+			# DECISION-v1.1.0-TODO-325: per-object override of the shared optimizers' stopping rule.
+			if (!is.null(convergence_tol)) convergence_tol = edi_validate_convergence_tol(convergence_tol)
+			old_effective = self$get_convergence_tol()
+			private$convergence_tol = convergence_tol
+			if (!identical(old_effective, self$get_convergence_tol())) private$clear_convergence_dependent_state()
+			invisible(self)
+		},
+		#' @description Return the stopping tolerance of the likelihood optimizers this object uses (see
+		#'   \code{set_convergence_tol()}): its own value, else the package-wide one.
+		#' @return A single number.
+		get_convergence_tol = function(){
+			private$convergence_tol %||% edi_convergence_tol_policy()
+		},
+		#' @description Set the seed for reproducibility. The seed governs every
+		#'   resampling procedure of this object whose spec leaves \code{seed = "auto"}
+		#'   (the randomization test and interval, the bootstraps, subsampling and the
+		#'   other resampling families) and the parallel resampling workers. A procedure's
+		#'   draws are made inside a save/restore of the caller's global \code{.Random.seed},
+		#'   and the seed is part of the design-level randomization-draw cache key.
+		#'
+		#'   \code{seed = "auto"} resolves in this order: (1) the seed set here or in the
+		#'   constructor; (2) the design's own \code{seed}; (3) when neither is set, one
+		#'   integer drawn from the session RNG the first time any Inference object on the
+		#'   design needs it, and then stored on the design. Every Inference object on an
+		#'   unseeded design therefore uses that same seed: they share the design's cached
+		#'   randomization draws (drawn once, not once per object), and their randomization
+		#'   tests are computed against the same assignments, so differences between their
+		#'   p-values come from the statistics, not from Monte Carlo noise. Steps (1) and (2)
+		#'   never touch the session RNG. A seed given in the procedure spec
+		#'   (e.g. \code{edi_randomization(seed = 5)}) overrides all three for that call.
+		#'
+		#'   For independent draws per analysis, give each Inference object its own seed
+		#'   (\code{set_seed()} or the constructor's \code{seed}), or pass a seed in each
+		#'   procedure spec. A design copied with \code{duplicate()} keeps the stored session
+		#'   seed (as it keeps the cached draws).
 		#' @param seed Integer seed for reproducibility.
 		#' @return Called for its side effect of storing \code{seed} on the object; the return value is not meaningful.
 		set_seed = function(seed) { private$seed = seed },
@@ -1003,8 +1042,9 @@ Inference = R6::R6Class("Inference",
 		},
 		seed = NULL,
 		# v1.1.0-TODO-299 Phase 1 (unified_api_verbs.R): the class's own compute_estimate()
-		# behind the unified wrapper, the memo of verb results, and the per-object seed
-		# drawn once when no seed was set.
+		# behind the unified wrapper, the memo of verb results, and a per-object seed drawn
+		# once when no seed was set, used only when the design cannot hold the shared session
+		# seed (DECISION-v1.1.0-TODO-328: the draw normally lives on the design).
 		compute_estimate_impl = NULL,
 		unified_memo = NULL,
 		unified_seed = NULL,
@@ -1155,6 +1195,17 @@ Inference = R6::R6Class("Inference",
 		model_formula = NULL,
 		smart_cold_start_default = NULL,
 		optimization_alg = NULL,
+		# DECISION-v1.1.0-TODO-325: NULL follows the package-wide policy (get_convergence_tol()).
+		convergence_tol = NULL,
+		# Drop every result computed under another convergence_tol: cached fits and values, and the warm
+		# starts (a warm start from a looser fit would carry its distance from the maximum into the next fit).
+		clear_convergence_dependent_state = function(){
+			private$cached_values = list()
+			if (is.function(private$clear_fit_warm_start)) private$clear_fit_warm_start()
+			private$likelihood_null_warm_cache = NULL
+			if (exists("cached_mod", envir = private, inherits = FALSE)) private$cached_mod = NULL
+			invisible(NULL)
+		},
 		optimization_alg_allow_irls = FALSE,
 		optimization_alg_default = "lbfgs",
 		active_resampling_operation = NULL,

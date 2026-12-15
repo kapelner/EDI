@@ -50,13 +50,14 @@
 	min_units = EDI_JACKKNIFE_MIN_DELETION_UNITS
 	no_rows = function(p) matrix(0, nrow = 0L, ncol = p)
 	if (inherits(self_obj, "InferenceCountKKGLMM")) {
-		# Native random-intercept GLMM (60 Gauss-Hermite nodes, as in fast_poisson_glmm_cpp()):
+		# Native random-intercept GLMM (adaptive Gauss-Hermite with 40 nodes, the default of fast_poisson_glmm_cpp();
+		# DECISION-v1.1.0-TODO-324a):
 		# its random-intercept groups (kk_glmm_group_ids()) are exactly the deletion units.
 		if (!is.list(fit) || is.null(fit$log_sigma) || is.null(ctx$X)) return(NULL)
 		gid = as.integer(ctx$group_id)
 		X = as.matrix(ctx$X)
 		return(kk_glmm_cluster_cr3_se_cpp(X, as.numeric(ctx$y), gid, gid, as.numeric(c(fit$b, fit$log_sigma)),
-			as.integer(ctx$j_treat), 60L, 0L, length(unique(gid)), no_rows(ncol(X)), numeric(0), integer(0), min_units))
+			as.integer(ctx$j_treat), 40L, 0L, length(unique(gid)), no_rows(ncol(X)), numeric(0), integer(0), min_units))
 	}
 	if (inherits(self_obj, "InferenceCountKKHurdlePoissonOneLik")) {
 		# Zero-truncated Poisson GLMM on the matched positive counts (adaptive Gauss-Hermite with 40 nodes,

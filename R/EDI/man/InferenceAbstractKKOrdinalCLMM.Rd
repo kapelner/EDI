@@ -63,7 +63,10 @@ log-likelihood by its weight, so an integer weight equals replicating the whole
 pair. This differs from \code{ordinal::clmm(weights = )}, which weights each
 observation's term inside the random-effect integral; the two agree only for
 constant weights. A weighted refit that fails is nonestimable (\code{NA}); no
-other fitter is substituted.
+other fitter is substituted. When the design formed no matched pair (every
+subject in the reservoir, e.g. a design formula with no covariate),
+\eqn{\sigma_b} is not identified, so the weighted refits hold
+\eqn{\log\sigma_b} at the value of the unweighted fit.
 }
 \keyword{internal}
 \section{Super class}{

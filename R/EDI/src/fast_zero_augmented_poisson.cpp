@@ -295,7 +295,8 @@ LikelihoodFitResult fast_zap_weighted_internal(const Eigen::Ref<const Eigen::Mat
                                       std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
                                       std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
                                       std::string optimization_alg = "lbfgs",
-                                      std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt) {
+                                      std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
+                                      double convergence_tol = kEdiDefaultConvergenceTol) {
     int total_p = X.cols() + Xzi.cols();
     Eigen::VectorXd params(total_p);
     if (warm_start_params.has_value()) {
@@ -325,7 +326,9 @@ LikelihoodFitResult fast_zap_weighted_internal(const Eigen::Ref<const Eigen::Mat
         h_ptr = &H_start;
     }
 
-    return optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, h_ptr);
+    // DECISION-v1.1.0-TODO-325: converged iff the gradient in SE units is <= convergence_tol.
+    return optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, h_ptr,
+                                     convergence_tol);
 }
 
 LikelihoodFitResult fast_zap_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
@@ -525,6 +528,7 @@ Eigen::MatrixXd get_zero_augmented_poisson_hessian_cpp(const Eigen::Map<Eigen::M
 //'   and return only \code{params}, \code{converged}, \code{neg_ll}/\code{neg_loglik}, and
 //'   \code{gradient_norm}.
 //' @param maxit Maximum number of optimizer iterations.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param tol Convergence tolerance.
 //' @param fixed_idx Optional 1-indexed positions of parameters to hold fixed.
 //' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
@@ -574,7 +578,8 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 		Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
 		std::string optimization_alg = "lbfgs",
 		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-		Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+		Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
+		double convergence_tol = 1e-6) {
 
     zap_check_kernel_inputs(y, X.rows(), Xzi.rows(), "fast_zero_augmented_poisson_cpp");
     // See fast_logistic_regression_with_var_cpp for why y is coerced here
@@ -654,7 +659,8 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
             nullable_to_optional<Eigen::VectorXi>(fixed_idx),
             nullable_to_optional<Eigen::VectorXd>(fixed_values),
             optimization_alg,
-            nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
+            nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
+            convergence_tol);
     } catch (Rcpp::internal::InterruptedException&) {
         throw;
     } catch (const std::exception& e) {
@@ -674,6 +680,8 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
             .set("neg_ll", fit.value)
             .set("neg_loglik", fit.value)
             .set("gradient_norm", fit.gradient_norm)
+            .set("newton_decrement", fit.newton_decrement)
+            .set("decrement_plateau", fit.decrement_plateau)
             .set("min_eigenvalue_information", fit.min_eigenvalue_information));
     }
 
@@ -700,6 +708,8 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
         .set("information_type", std::string("observed"))
         .set("hessian", neg_observed_information)
         .set("gradient_norm", fit.gradient_norm)
+        .set("newton_decrement", fit.newton_decrement)
+        .set("decrement_plateau", fit.decrement_plateau)
         .set("min_eigenvalue_information", fit.min_eigenvalue_information));
     out["coefficients"] = List::create(
         Named("cond") = params.head(p_cond),

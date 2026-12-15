@@ -22,7 +22,7 @@ test_that("the beta_j rows of an OLS summary are the fit's coefficients with the
 	tab = NULL
 	capture.output(tab <- ols$get_summary(alpha = 0.1, procedure = edi_wald(se = "class_default")))
 	cf = ols$get_coefficients()
-	V = ols$get_vcov()
+	V = ols$get_vcov(edi_wald(se = "class_default"))
 	expect_identical(rownames(tab), names(cf))
 	expect_equal(unname(tab[["Estimate"]]), unname(cf))
 	cov_rows = setdiff(names(cf), "treatment")
@@ -69,32 +69,27 @@ test_that("logistic beta_j SEs under edi_wald(se = HC0) match the sandwich diago
 	expect_equal(unname(tab["treatment", "Std. Error"]), as.numeric(lg$compute_se(procedure = edi_wald(se = "HC0"))), tolerance = 1e-8)
 })
 
-test_that("a randomization procedure fills only the treatment row; beta_j rows are the default Wald rows with a footnote", {
+test_that("a randomization procedure fills only the treatment row, with a note (DECISION-v1.1.0-TODO-298c (c))", {
 	skip_on_cran()
 	for (cl in c("InferenceContinOLS", "InferenceIncidLogRegr")) {
 		inf = unified_api_fixture_object(cl)$duplicate()
 		capture.output(tab <- inf$get_summary(procedure = edi_randomization(r = 99, seed = 5L)))
-		capture.output(wtab <- inf$get_summary(procedure = edi_wald()))
-		cov_rows = setdiff(rownames(tab), "treatment")
-		expect_gt(length(cov_rows), 0L)
+		expect_identical(rownames(tab), "treatment", info = cl)
 		expect_match(tab["treatment", "procedure"], "randomization", info = cl)
-		expect_false(any(grepl("randomization", tab[cov_rows, "procedure"])), info = cl)
-		expect_true(all(grepl("^wald", tab[cov_rows, "procedure"])), info = cl)
-		# the beta_j rows are exactly the default Wald rows (SE, p-value, CI), never a randomization result
-		expect_equal(tab[cov_rows, 1:5], wtab[cov_rows, 1:5], info = cl)
-		expect_true(all(is.finite(tab[cov_rows, "p-value"])), info = cl)
-		expect_true(any(grepl("randomization procedure has no coefficient-level result", attr(tab, "notes"))), info = cl)
+		expect_true(any(grepl("covariate rows: not shown; a randomization procedure", attr(tab, "notes"))), info = cl)
+		# the covariate Wald rows are still one call away
+		capture.output(wtab <- inf$get_summary(procedure = edi_wald()))
+		expect_gt(nrow(wtab), 1L)
 	}
 })
 
-test_that("likelihood-test procedures never reach a beta_j row: Wald is shown with a footnote", {
+test_that("likelihood-test procedures fill only the treatment row, with a note (DECISION-v1.1.0-TODO-298c (c))", {
 	skip_on_cran()
 	lg = unified_api_fixture_object("InferenceIncidLogRegr")$duplicate()
 	for (test in c("lik_ratio", "score")) {
 		capture.output(tab <- lg$get_summary(procedure = edi_asymp(test = test)))
-		cov_rows = setdiff(rownames(tab), "treatment")
-		expect_true(all(grepl("^wald", tab[cov_rows, "procedure"])), info = test)
-		expect_true(any(grepl("covariate rows: wald", attr(tab, "notes"))), info = test)
+		expect_identical(rownames(tab), "treatment", info = test)
+		expect_true(any(grepl("covariate rows: not shown", attr(tab, "notes"))), info = test)
 	}
 })
 
@@ -110,7 +105,7 @@ test_that("a corrected coefficient vector replaces the Estimate of the beta_j ro
 	expect_identical(rownames(res$rows), names(cf))
 	expect_equal(res$rows$Estimate, unname(corrected))
 	# the SEs are the uncorrected fit's covariance diagonal (the correction's own SE is the treatment's only)
-	expect_equal(res$rows[["Std. Error"]], unname(sqrt(diag(ols$get_vcov()))))
+	expect_equal(res$rows[["Std. Error"]], unname(sqrt(diag(ols$get_vcov(edi_wald(se = "class_default"))))))
 	expect_length(res$notes, 0L)
 	# a type that returned only the treatment estimate leaves the beta_j estimates raw and says so
 	res2 = EDI:::edi_summary_beta_rows(ols, priv, 0.1, sp, "jackknife_bc", cn, corrected = NULL)
@@ -148,7 +143,7 @@ test_that("a KK class: the beta_j rows are Wald rows of its own fit", {
 	skip_on_cran()
 	kk = unified_api_fixture_object("InferenceIncidKKModifiedPoisson")$duplicate()
 	capture.output(tab <- kk$get_summary(procedure = edi_wald(se = "class_default")))
-	cf = kk$get_coefficients(); V = kk$get_vcov()
+	cf = kk$get_coefficients(); V = kk$get_vcov(edi_wald(se = "class_default"))
 	expect_identical(rownames(tab), names(cf))
 	cov_rows = setdiff(names(cf), "treatment")
 	expect_equal(tab[cov_rows, "Std. Error"], unname(sqrt(diag(V))[cov_rows]))

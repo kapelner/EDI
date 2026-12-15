@@ -321,8 +321,6 @@ Collate:
     'unified_api_family_randomization.R'
     'unified_api_family_exact_jackknife.R'
     'unified_api_family_estimate.R'
-    'unified_api_defunct_table.R'
-    'unified_api_defunct.R'
     'zzz.R'
 URL: https://github.com/kapelner/EDI,
     https://kapelner.github.io/EDI/,

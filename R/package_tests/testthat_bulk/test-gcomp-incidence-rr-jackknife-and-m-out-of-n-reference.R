@@ -77,8 +77,7 @@ test_that("jackknife RR: a null value <= 0 is unavailable, an unusable original 
 })
 
 stub_mn <- function(f, draws) {
-	unlockBinding("approximate_m_out_of_n_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T <- function(B, m, show_progress = FALSE, bootstrap_type = NULL, ...) draws
+	edi_test_removed_method(f$inf, "approximate_m_out_of_n_bootstrap_distribution_beta_hat_T") <- function(B, m, show_progress = FALSE, bootstrap_type = NULL, ...) draws
 	invisible(f)
 }
 

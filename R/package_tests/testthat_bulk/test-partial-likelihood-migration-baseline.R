@@ -582,7 +582,7 @@ test_that("non-KK Cox partial-likelihood classes are migrated to root plus compo
 	# v1.1.0-TODO-299 Phase 4: the removed procedure methods are checked by their private implementations
 	# (inference_public_method_names() lists public and private members); the diagnostics getters stay public.
 	param_bootstrap_public = vapply(param_bootstrap_public, function(m)
-		if (m %in% names(EDI:::EDI_DEFUNCT_PROCEDURE_METHODS)) edi_test_private_name(m) else m, character(1), USE.NAMES = FALSE)
+		if (m %in% edi_test_removed_procedure_method_names()) edi_test_private_name(m) else m, character(1), USE.NAMES = FALSE)
 
 	for (class_name in names(partial_likelihood_expected_extracted_cox_targets)) {
 		expected = partial_likelihood_expected_extracted_cox_targets[[class_name]]

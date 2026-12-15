@@ -6,6 +6,7 @@
 #include "result_map_rcpp.h"
 #include <RcppEigen.h>
 #endif
+#include "_glmm_engine.h"
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -31,30 +32,23 @@ inline Eigen::ArrayXd clamp_weibull_wf(const Eigen::ArrayXd& w) {
 	return w.min(700.0);
 }
 
-struct GHRuleWF {
-	Eigen::VectorXd nodes;
-	Eigen::VectorXd log_norm_weights;
-};
-
-GHRuleWF gauss_hermite_rule_wf(int n) {
-	Eigen::MatrixXd J = Eigen::MatrixXd::Zero(n, n);
-	for (int i = 0; i < n - 1; ++i) {
-		const double v = std::sqrt((i + 1.0) / 2.0);
-		J(i, i + 1) = v;
-		J(i + 1, i) = v;
-	}
-	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(J);
-	GHRuleWF rule;
-	rule.nodes = es.eigenvalues();
-	Eigen::VectorXd weights = std::sqrt(M_PI) * es.eigenvectors().row(0).array().square().matrix();
-	rule.log_norm_weights = weights.array().log() - 0.5 * std::log(M_PI);
-	return rule;
-}
-
 // Weibull AFT GLMM with log-Normal random intercept per cluster.
 // params: [beta(p), log_sigma_eps(1), log_sigma_u(1)]
 // log_sigma_eps: log of Weibull scale (error SD on log scale)
 // log_sigma_u: log of random-intercept SD
+//
+// v1.1.0-TODO-324 / DECISION-v1.1.0-TODO-324a (2026-12-15): adaptive Gauss-Hermite quadrature, as in
+// fast_hurdle_poisson_glmm.cpp. With the plain rule (nodes sqrt(2) sigma_u x_k, 20 by default before) the fit was not
+// converged at a pair SD of 2 or more (treatment estimate ~0.15 SE off, its SE off by 60-100% against 200 plain
+// nodes). Each cluster's integral int prod_i f(t_i | u) phi(u; 0, sigma_u^2) du now uses the rule centred at the
+// cluster's conditional mode mu_g of u and scaled by s_g = (-h_g''(mu_g))^(-1/2), h_g(u) = sum_i log f + log phi:
+//   u_gk = mu_g + sqrt(2) s_g x_k,   I_g ~ sum_k w_k exp(x_k^2) sqrt(2) s_g phi(u_gk; 0, sigma_u^2) prod_i f(t_i | u_gk),
+// with relative-accuracy weights (glmm::gauss_hermite_rule_accurate()) and centres found from u = 0 at every
+// evaluation (glmm::adaptive_gh_centre()). Per row, z = (log t - eta - u) / sigma_eps and
+// log f = dead (z - log sigma_eps - log t) - exp(z), so in u: d1 = (exp(z) - dead) / sigma_eps,
+// d2 = -exp(z) / sigma_eps^2 < 0 (h_g is strictly concave), d3 = exp(z) / sigma_eps^3. The gradient is the exact
+// gradient of the quadrature, including the centre and scale terms (glmm::adaptive_gh_centre_derivatives()); the
+// Hessian stays central differences of it (numerical_hessian()).
 class WeibullFrailtyNormalLikelihood {
 private:
 	Eigen::VectorXd m_y;
@@ -63,7 +57,7 @@ private:
 	Eigen::VectorXd m_log_y;
 	const int m_n;
 	const int m_p;
-	const GHRuleWF m_gh;
+	const glmm::GHRule m_gh;
 	const double m_max_abs_log_sigma;
 
 	std::vector<int> m_group_start;
@@ -73,15 +67,15 @@ private:
 	int m_n_groups;
 	int m_max_group_size;
 	Eigen::VectorXd m_eta_all;
-	Eigen::VectorXd m_u_vals;
-	Eigen::MatrixXd m_log_terms_mat;
-	Eigen::MatrixXd m_r_all_k_mat;
-	Eigen::MatrixXd m_w_all_k_mat;
-	Eigen::VectorXd m_ll_g_vec;
-	Eigen::VectorXd m_weighted_r;
-	Eigen::VectorXd m_base_wi;    // (log_y - eta) / sigma_eps per obs — precomputed once per optimizer step
-	Eigen::VectorXd m_base_exp;   // exp(m_base_wi) per obs — n exp calls, contiguous for SIMD
-	Eigen::MatrixXd m_post_weights; // G x K posterior weights — preallocated to avoid per-call heap alloc
+	Eigen::VectorXd m_base_wi;    // (log_y - eta) / sigma_eps per obs
+	Eigen::VectorXd m_base_exp;   // exp(m_base_wi) per obs
+	Eigen::VectorXd m_base_log_w; // log(w_k) + x_k^2, w_k the raw Gauss-Hermite weight
+	Eigen::VectorXd m_b_vals;     // K: u_gk of the current cluster
+	Eigen::VectorXd m_log_terms;  // K
+	Eigen::VectorXd m_post;       // K
+	Eigen::MatrixXd m_r_k;        // max_group x K: exp(z_ik)
+	Eigen::MatrixXd m_z_k;        // max_group x K: z_ik
+	Eigen::VectorXd m_hut, m_huut, m_dmu, m_ds;
 
 	void build_group_structure(const Eigen::Ref<const Eigen::VectorXi>& group_id) {
 		std::vector<int> order(m_n);
@@ -103,15 +97,15 @@ private:
 		m_log_y = log_y_s;
 		m_X     = X_s;
 
-			Eigen::VectorXi sorted_gid(m_n);
-			for (int i = 0; i < m_n; ++i) sorted_gid[i] = group_id[order[i]];
+		Eigen::VectorXi sorted_gid(m_n);
+		for (int i = 0; i < m_n; ++i) sorted_gid[i] = group_id[order[i]];
 
-			auto layout = build_contiguous_group_layout(m_n, [&](int i) { return sorted_gid[i]; });
-			m_group_start = layout.start;
-			m_group_end.resize(layout.G);
-			for (int gi = 0; gi < layout.G; ++gi) {
-				m_group_end[gi] = layout.start[gi] + layout.size[gi];
-			}
+		auto layout = build_contiguous_group_layout(m_n, [&](int i) { return sorted_gid[i]; });
+		m_group_start = layout.start;
+		m_group_end.resize(layout.G);
+		for (int gi = 0; gi < layout.G; ++gi) {
+			m_group_end[gi] = layout.start[gi] + layout.size[gi];
+		}
 		m_n_groups      = layout.G;
 		m_max_group_size = layout.max_size;
 
@@ -124,29 +118,56 @@ private:
 		}
 	}
 
+	// exp(z) for row idx at random intercept u: exp(base_wi - u / sigma_eps), overflow-guarded.
+	inline double exp_z(int idx, double u, double inv_eps) const {
+		double r = m_base_exp[idx] * std::exp(-u * inv_eps);
+		if (!std::isfinite(r)) r = std::exp(std::min(m_base_wi[idx] - u * inv_eps, 700.0));
+		return r;
+	}
+
+	// h_g(u) up to a constant, with its first two derivatives.
+	inline void cluster_log_posterior(int start, int sz, double u, double inv_eps, double inv_su2,
+	                                  double& h, double& d1, double& d2) const {
+		h = -0.5 * u * u * inv_su2;
+		d1 = -u * inv_su2;
+		d2 = -inv_su2;
+		for (int i = 0; i < sz; ++i) {
+			const int idx = start + i;
+			const double r = exp_z(idx, u, inv_eps);
+			h += m_dead[idx] * (m_base_wi[idx] - u * inv_eps) - r;
+			d1 += (r - m_dead[idx]) * inv_eps;
+			d2 -= r * inv_eps * inv_eps;
+		}
+	}
+
 public:
-	WeibullFrailtyNormalLikelihood(const Eigen::Ref<const Eigen::VectorXd>& y, 
-							 const Eigen::Ref<const Eigen::VectorXd>& dead, 
-							 const Eigen::Ref<const Eigen::MatrixXd>& X, 
-							 const Eigen::Ref<const Eigen::VectorXi>& group_id, 
-							 int n_gh, 
+	WeibullFrailtyNormalLikelihood(const Eigen::Ref<const Eigen::VectorXd>& y,
+							 const Eigen::Ref<const Eigen::VectorXd>& dead,
+							 const Eigen::Ref<const Eigen::MatrixXd>& X,
+							 const Eigen::Ref<const Eigen::VectorXi>& group_id,
+							 int n_gh,
 							 double max_abs_log_sigma) :
 		m_y(y), m_dead(dead), m_X(X), m_log_y(y.array().log().matrix()),
-		m_n(y.size()), m_p(X.cols()), m_gh(gauss_hermite_rule_wf(n_gh)),
+		m_n(y.size()), m_p(X.cols()), m_gh(glmm::gauss_hermite_rule_accurate(n_gh)),
 		m_max_abs_log_sigma(max_abs_log_sigma) {
-		
+
 		build_group_structure(group_id);
 
+		const int K = (int)m_gh.nodes.size();
+		const int q = m_p + 2;
 		m_eta_all.resize(m_n);
-		m_u_vals = std::sqrt(2.0) * m_gh.nodes;
-		m_log_terms_mat.resize(m_n_groups, m_gh.nodes.size());
-		m_r_all_k_mat.resize(m_n, m_gh.nodes.size());
-		m_w_all_k_mat.resize(m_n, m_gh.nodes.size());
-		m_ll_g_vec.resize(m_n_groups);
-		m_weighted_r.resize(m_n);
 		m_base_wi.resize(m_n);
 		m_base_exp.resize(m_n);
-		m_post_weights.resize(m_n_groups, m_gh.nodes.size());
+		m_base_log_w = m_gh.log_norm_weights.array() + 0.5 * std::log(M_PI) + m_gh.nodes.array().square();
+		m_b_vals.resize(K);
+		m_log_terms.resize(K);
+		m_post.resize(K);
+		m_r_k.resize(std::max(1, m_max_group_size), K);
+		m_z_k.resize(std::max(1, m_max_group_size), K);
+		m_hut.resize(q);
+		m_huut.resize(q);
+		m_dmu.resize(q);
+		m_ds.resize(q);
 	}
 
 	double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
@@ -156,77 +177,94 @@ public:
 		const double log_sigma_u    = std::max(-m_max_abs_log_sigma, std::min(m_max_abs_log_sigma, params[m_p + 1]));
 		const double sigma_u        = std::exp(log_sigma_u);
 		const double inv_eps        = 1.0 / sigma_eps;
-
-		m_eta_all.noalias() = m_X * beta;
+		const double inv_su2        = 1.0 / (sigma_u * sigma_u);
 		const int K = (int)m_gh.nodes.size();
 
-		// Precompute per-obs base_wi = (log_y - eta) / sigma_eps and base_exp = exp(base_wi).
-		// n exp calls over a contiguous array — vectorized by the compiler into batched SIMD exp.
+		m_eta_all.noalias() = m_X * beta;
 		m_base_wi  = (m_log_y - m_eta_all) * inv_eps;
 		m_base_exp = m_base_wi.array().exp();
-
-		for (int k = 0; k < K; ++k) {
-			const double uk          = sigma_u * m_u_vals[k];
-			const double delta_k     = -uk * inv_eps;          // node-only shift: wik = base_wi[i] + delta_k
-			const double exp_delta_k = std::exp(delta_k);      // one exp per node (K=20 total)
-
-			for (int g = 0; g < m_n_groups; ++g) {
-				const int start = m_group_start[g];
-				const int sz    = m_group_end[g] - start;
-				// Per-obs conditional log-lik: dead*(w - log_sigma_eps - log_y) - exp(w)
-				double log_lik_g_k = m_group_dead_sum[g] * (-log_sigma_eps) - m_group_dead_log_y_sum[g];
-
-				for (int i = 0; i < sz; ++i) {
-					const int idx = start + i;
-					const double wik = m_base_wi[idx] + delta_k;
-					// exp(wik) = exp(base_wi) * exp(delta_k); fallback for rare float overflow.
-					double exp_wik = m_base_exp[idx] * exp_delta_k;
-					if (!std::isfinite(exp_wik)) exp_wik = std::exp(std::min(wik, 700.0));
-					log_lik_g_k += m_dead[idx] * wik - exp_wik;
-					m_r_all_k_mat(idx, k) = exp_wik;
-					m_w_all_k_mat(idx, k) = wik;
-				}
-				m_log_terms_mat(g, k) = log_lik_g_k + m_gh.log_norm_weights[k];
-			}
-		}
-
-		// Fused LSE + posterior weights: compute exp(row - max) once, reuse as weights.
-		// Saves G*K=1000 exp calls vs. separate log_sum_exp + post_weights passes.
-		double total_neg_ll = 0.0;
-		grad.setZero();
-		for (int g = 0; g < m_n_groups; ++g) {
-			const auto row = m_log_terms_mat.row(g);
-			const double mx = row.maxCoeff();
-			m_post_weights.row(g) = (row.array() - mx).exp();
-			const double S = m_post_weights.row(g).sum();
-			m_post_weights.row(g) /= S;
-			const double ll_g = mx + std::log(S);
-			total_neg_ll -= ll_g;
-		}
 
 		// grad accumulates the gradient of the NEGATIVE log-likelihood
 		// (matching the convention of the other likelihood functors, e.g.
 		// fast_weibull_regression.cpp: return -loglik, grad = d(-loglik)/d params).
-		for (int k = 0; k < K; ++k) {
-			const double uk = sigma_u * m_u_vals[k];
-			for (int g = 0; g < m_n_groups; ++g) {
-				const double pw_gk = m_post_weights(g, k);
-				const int start    = m_group_start[g];
-				const int sz       = m_group_end[g] - start;
-				double sum_s_gk = 0.0;
+		double total_neg_ll = 0.0;
+		grad.setZero(m_p + 2);
+		for (int g = 0; g < m_n_groups; ++g) {
+			const int start = m_group_start[g];
+			const int sz    = m_group_end[g] - start;
+
+			double mu_g = 0.0, scale_g = sigma_u;
+			glmm::adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
+				cluster_log_posterior(start, sz, u, inv_eps, inv_su2, h, d1, d2);
+			}, sigma_u, mu_g, scale_g);
+
+			const double log_jac = std::log(std::sqrt(2.0) * scale_g) - 0.5 * std::log(2.0 * M_PI) - log_sigma_u;
+			const double const_g = m_group_dead_sum[g] * (-log_sigma_eps) - m_group_dead_log_y_sum[g];
+			for (int k = 0; k < K; ++k) {
+				const double b = mu_g + std::sqrt(2.0) * scale_g * m_gh.nodes[k];
+				m_b_vals[k] = b;
+				double ll = m_base_log_w[k] + log_jac - 0.5 * b * b * inv_su2 + const_g;
 				for (int i = 0; i < sz; ++i) {
 					const int idx = start + i;
-					const double d_log_f_d_eta = (m_r_all_k_mat(idx, k) - m_dead[idx]) * inv_eps;
-					sum_s_gk += d_log_f_d_eta;
-					grad.head(m_p).noalias() -= pw_gk * d_log_f_d_eta * m_X.row(idx).transpose();
-
-					const double wik = m_w_all_k_mat(idx, k);
-					const double d_log_f_d_log_sigma_eps = m_r_all_k_mat(idx, k) * wik - m_dead[idx] * (wik + 1.0);
-					grad[m_p] -= pw_gk * d_log_f_d_log_sigma_eps;
+					const double z = m_base_wi[idx] - b * inv_eps;
+					const double r = exp_z(idx, b, inv_eps);
+					ll += m_dead[idx] * z - r;
+					m_r_k(i, k) = r;
+					m_z_k(i, k) = z;
 				}
-				// d loglik_g / d log_sigma_u flows only through u_k = sigma_u*sqrt(2)*t_k:
-				// d w_ik / d log_sigma_u = -u_k/sigma_eps, so d l_ik/d log_sigma_u = s_ik*u_k.
-				grad[m_p + 1] -= pw_gk * uk * sum_s_gk;
+				m_log_terms[k] = ll;
+			}
+			const double ll_g = glmm::log_sum_exp_and_weights(m_log_terms, m_post);
+			if (!std::isfinite(ll_g)) { grad.setZero(); return 1e100; }
+			total_neg_ll -= ll_g;
+
+			// Node terms with the centre held fixed, and A_k = d L_k / d u_gk for the centre terms.
+			double S1 = 0.0, S2 = 0.0;
+			for (int k = 0; k < K; ++k) {
+				const double pw = m_post[k];
+				if (pw < 1e-15) continue;
+				double sum_s = 0.0;
+				for (int i = 0; i < sz; ++i) {
+					const int idx = start + i;
+					const double r = m_r_k(i, k);
+					const double d_log_f_d_eta = (r - m_dead[idx]) * inv_eps;
+					sum_s += d_log_f_d_eta;
+					grad.head(m_p).noalias() -= pw * d_log_f_d_eta * m_X.row(idx).transpose();
+					const double z = m_z_k(i, k);
+					grad[m_p] -= pw * (r * z - m_dead[idx] * (z + 1.0));
+				}
+				const double b = m_b_vals[k];
+				grad[m_p + 1] -= pw * (b * b * inv_su2 - 1.0);
+				const double A_k = sum_s - b * inv_su2;
+				S1 += pw * A_k;
+				S2 += pw * A_k * std::sqrt(2.0) * m_gh.nodes[k];
+			}
+
+			// Centre and scale terms: S1 dmu/dtheta + (S2 + 1/s_g) ds/dtheta (the 1/s_g from log(sqrt(2) s_g)).
+			// At u = mu_g, per row: d h_u / d eta = d2, d h_uu / d eta = d3; d h_u / d log sigma_eps =
+			// (dead - (z + 1) exp(z)) / sigma_eps, d h_uu / d log sigma_eps = (z + 2) exp(z) / sigma_eps^2.
+			m_hut.setZero();
+			m_huut.setZero();
+			double sum_d2 = 0.0, sum_d3 = 0.0;
+			for (int i = 0; i < sz; ++i) {
+				const int idx = start + i;
+				const double z = m_base_wi[idx] - mu_g * inv_eps;
+				const double r = exp_z(idx, mu_g, inv_eps);
+				const double d2 = -r * inv_eps * inv_eps;
+				const double d3 = r * inv_eps * inv_eps * inv_eps;
+				m_hut.head(m_p).noalias() += d2 * m_X.row(idx).transpose();
+				m_huut.head(m_p).noalias() += d3 * m_X.row(idx).transpose();
+				m_hut[m_p] += (m_dead[idx] - (z + 1.0) * r) * inv_eps;
+				m_huut[m_p] += (z + 2.0) * r * inv_eps * inv_eps;
+				sum_d2 += d2;
+				sum_d3 += d3;
+			}
+			const double Hc = sum_d2 - inv_su2;
+			if (std::isfinite(Hc) && Hc < 0.0) {
+				m_hut[m_p + 1] = 2.0 * mu_g * inv_su2;
+				m_huut[m_p + 1] = 2.0 * inv_su2;
+				glmm::adaptive_gh_centre_derivatives(m_hut, m_huut, sum_d3, Hc, scale_g, m_dmu, m_ds);
+				grad.noalias() -= S1 * m_dmu + (S2 + 1.0 / scale_g) * m_ds;
 			}
 		}
 
@@ -242,7 +280,7 @@ public:
 
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
-double get_weibull_frailty_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 20, double max_abs_log_sigma = 8.0) {
+double get_weibull_frailty_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 30, double max_abs_log_sigma = 8.0) {
 	NumericVector dead_r_coerced(dead); Eigen::Map<const Eigen::VectorXd> dead_vec_coerced(dead_r_coerced.begin(), dead_r_coerced.size());
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
@@ -263,7 +301,7 @@ double get_weibull_frailty_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X, 
 }
 
 // [[Rcpp::export]]
-Eigen::VectorXd get_weibull_frailty_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 20, double max_abs_log_sigma = 8.0) {
+Eigen::VectorXd get_weibull_frailty_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 30, double max_abs_log_sigma = 8.0) {
 	NumericVector dead_r_coerced(dead); Eigen::Map<const Eigen::VectorXd> dead_vec_coerced(dead_r_coerced.begin(), dead_r_coerced.size());
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
@@ -285,7 +323,7 @@ Eigen::VectorXd get_weibull_frailty_score_cpp(const Eigen::Map<Eigen::MatrixXd>&
 }
 
 // [[Rcpp::export]]
-Eigen::MatrixXd get_weibull_frailty_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 20, double max_abs_log_sigma = 8.0) {
+Eigen::MatrixXd get_weibull_frailty_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 30, double max_abs_log_sigma = 8.0) {
 	NumericVector dead_r_coerced(dead); Eigen::Map<const Eigen::VectorXd> dead_vec_coerced(dead_r_coerced.begin(), dead_r_coerced.size());
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
@@ -314,7 +352,7 @@ edi::ResultMap fast_weibull_frailty_internal(
 	std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,
 	std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
 	bool estimate_only = false,
-	int n_gh = 20,
+	int n_gh = 30,
 	double max_abs_log_sigma = 8.0,
 	int maxit = 300,
 	double eps_g = 1e-6,
@@ -433,7 +471,7 @@ edi::ResultMap fast_weibull_frailty_internal(
 
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
-List fast_weibull_frailty_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool estimate_only = false, int n_gh = 20, double max_abs_log_sigma = 8.0, int maxit = 300, double eps_g = 1e-6, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+List fast_weibull_frailty_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool estimate_only = false, int n_gh = 30, double max_abs_log_sigma = 8.0, int maxit = 300, double eps_g = 1e-6, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
 	NumericVector dead_r_coerced(dead); Eigen::Map<const Eigen::VectorXd> dead_vec_coerced(dead_r_coerced.begin(), dead_r_coerced.size());
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 

@@ -11,8 +11,7 @@ dep_cens_fixture <- function(seed = 2L, n = 30L) {
 
 test_that("studentized bootstrap CI preserves a finite basic interval", {
 	inf <- dep_cens_fixture()
-	unlockBinding("compute_bootstrap_confidence_interval_basic", inf)
-	inf$compute_bootstrap_confidence_interval_basic <- function(...) c(`2.5%` = 1, `97.5%` = 2)
+	edi_test_removed_method(inf, "compute_bootstrap_confidence_interval_basic") <- function(...) c(`2.5%` = 1, `97.5%` = 2)
 	expect_identical(edi_test_removed_method(inf, "compute_bootstrap_confidence_interval_studentized")(alpha = 0.05), c(`2.5%` = 1, `97.5%` = 2))
 })
 

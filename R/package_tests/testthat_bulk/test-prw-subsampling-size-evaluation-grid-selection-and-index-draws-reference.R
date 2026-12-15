@@ -17,8 +17,7 @@ ps_fx <- function(n = 60L, seed = 4L, draws = NULL) {
 	if (!is.null(draws)) {
 		est <- inf$compute_estimate()
 		D <- if (is.function(draws)) draws(est) else draws
-		unlockBinding("approximate_subsampling_distribution_beta_hat_T", inf)
-		inf$approximate_subsampling_distribution_beta_hat_T <- function(B, b, show_progress = FALSE, subsampling_type = NULL, scaling = "sqrt_n", ...) D
+		edi_test_removed_method(inf, "approximate_subsampling_distribution_beta_hat_T") <- function(B, b, show_progress = FALSE, subsampling_type = NULL, scaling = "sqrt_n", ...) D
 		f$draws <- D; f$est <- est
 	}
 	f

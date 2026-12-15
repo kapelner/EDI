@@ -20,8 +20,7 @@ dc_fx <- function(seed = 2L, n = 60L) {
 }
 
 stub_draws <- function(f, draws) {
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, ...) draws
+	edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(B, show_progress = FALSE, ...) draws
 	invisible(f)
 }
 
@@ -61,8 +60,7 @@ test_that("compute_bootstrap_confidence_interval_basic() retains a finite basic 
 # it calls through to and control its return value directly -- the same technique already used elsewhere in this
 # suite (the precedent studentized-CI test stubs compute_bootstrap_confidence_interval_basic itself).
 stub_generic <- function(f, val) {
-	unlockBinding("compute_bootstrap_confidence_interval", f$inf)
-	f$inf$compute_bootstrap_confidence_interval <- function(alpha = 0.05, B = 501, type = "percentile", ...) val
+	edi_test_removed_method(f$inf, "compute_bootstrap_confidence_interval") <- function(alpha = 0.05, B = 501, type = "percentile", ...) val
 	invisible(f)
 }
 

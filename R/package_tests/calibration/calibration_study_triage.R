@@ -18,7 +18,9 @@
 #   small_sample  -> next:    an asymptotic procedure failing only below the largest n
 #   bias          -> next:    drafted only when it shows on at least two designs (n_designs)
 #
-# Each row names its worst cell (largest excess over the level) and a command that re-runs that cell locally.
+# Each row names its worst cell (largest excess over the level) and a command that re-runs that cell locally, and
+# (v1.1.0-TODO-327) `warnings`: the model-changing fit warnings among its failing cells (analyze_calibration_study.R's
+# warnings_summary.csv), e.g. "covariate_dropped: 3/4 cells"; "" when none or not recorded. Reported only.
 
 # read.csv() calls in this file go through read_csv_fast(): fread-backed, same
 # result as read.csv (R/package_tests/read_csv_fast.R), loaded from the checkout.
@@ -55,6 +57,14 @@ cal_triage_items <- function(summary_dir) {
 	s <- rd("calibration_summary.csv"); pw <- rd("power_summary.csv")
 	b <- rd("null_bias_summary.csv"); nb <- rd("nonnull_bias_summary.csv")
 	cf <- rd("confirmation_summary.csv")
+	# v1.1.0-TODO-327: the model-changing warnings of each cell (warnings_summary.csv warn_flags; absent = none recorded).
+	ws <- rd("warnings_summary.csv")
+	wkey <- function(d, effect) paste(d$response_type, d$design, d$prob_T, d$inf_class, d$formula, d$n, d$inf_procedure, effect, sep = "|")
+	warn_of <- function(d, effect) {
+		if (is.null(ws) || !nrow(ws) || !("warn_flags" %in% names(ws))) return(rep("", nrow(d)))
+		w <- ws$warn_flags[match(wkey(d, effect), wkey(ws, ws$effect_label))]
+		ifelse(is.na(w), "", w)
+	}
 	tkey <- function(d, metric, effect) paste(d$response_type, d$design, d$prob_T, d$inf_class, d$formula, d$n, d$inf_procedure, effect, metric, sep = "|")
 	status_of <- function(d, metric, effect) {
 		if (is.null(cf) || !nrow(cf)) return(rep("", nrow(d)))
@@ -66,7 +76,8 @@ cal_triage_items <- function(summary_dir) {
 		data.frame(response_type = d$response_type, design = d$design, prob_T = d$prob_T, inf_class = d$inf_class,
 			inf_procedure = d$inf_procedure, formula = d$formula, n = d$n_nominal, effect = effect, metric = metric,
 			value = value, level = level, excess = if (metric == "coverage") level - value else if (metric == "size") value - level else abs(value) - level,
-			reps = reps, regime = regime, rule = rule, accepted = accepted, status = status_of(d, metric, effect), stringsAsFactors = FALSE)
+			reps = reps, regime = regime, rule = rule, accepted = accepted, status = status_of(d, metric, effect),
+			warn_flags = warn_of(d, effect), stringsAsFactors = FALSE)
 	}
 	acc <- function(d) if ("accepted" %in% names(d)) ifelse(is.na(d$accepted), "", as.character(d$accepted)) else rep("", nrow(d))
 	out <- list()
@@ -137,7 +148,19 @@ cal_triage_tested_n <- function(summary_dir) {
 
 CAL_TRIAGE_COLS <- c("group_id", "response_type", "inf_class", "inf_procedure", "metric", "category", "suggested_release",
 	"pattern", "regime", "n_cells", "n_confirmed", "n_provisional", "n_designs", "designs", "formulas", "effects", "failing_ns",
-	"tested_ns", "accepted", "worst_cell", "worst_value", "worst_level", "worst_reps", "repro", "campaign_final")
+	"tested_ns", "accepted", "worst_cell", "worst_value", "worst_level", "worst_reps", "repro", "campaign_final", "warnings")
+
+# v1.1.0-TODO-327: the model-changing warning kinds among a group's failing cells, "kind: k/m cells" joined by "; "
+# ("" when none). `flags`: the cells' warn_flags ("kind (rows/reps); ..." strings, calibration_study_stats.R cal_warn_flags()).
+cal_triage_warning_summary <- function(flags) {
+	flags <- as.character(flags)
+	flags[is.na(flags)] <- ""
+	kinds <- lapply(strsplit(flags, "; ", fixed = TRUE), function(x) unique(sub(" \\(.*$", "", x[nzchar(x)])))
+	all_kinds <- unique(unlist(kinds))
+	if (!length(all_kinds)) return("")
+	paste(vapply(all_kinds, function(k) sprintf("%s: %d/%d cells", k, sum(vapply(kinds, function(x) k %in% x, logical(1L))),
+		length(flags)), character(1L)), collapse = "; ")
+}
 
 # summary_dir: the analysis outputs; max_n: the campaign's largest planned n (the plan's; else the largest seen);
 # final: the campaign is complete. Returns a data frame with CAL_TRIAGE_COLS, worst groups first (bugs, then by excess).
@@ -174,7 +197,7 @@ cal_triage_groups <- function(summary_dir, max_n = NA, final = FALSE) {
 				as.integer(w$n), w$effect, w$metric, fmt(w$value), fmt(w$level)),
 			worst_value = w$value, worst_level = w$level, worst_reps = w$reps,
 			repro = cal_triage_repro(w$response_type, w$design, w$prob_T, w$n, w$effect, w$inf_class),
-			campaign_final = final, excess = w$excess, stringsAsFactors = FALSE)
+			campaign_final = final, warnings = cal_triage_warning_summary(g$warn_flags), excess = w$excess, stringsAsFactors = FALSE)
 	})
 	r <- do.call(rbind, rows)
 	r <- r[order(match(r$category, c("bug", "small_sample", "bias")), -r$excess), , drop = FALSE]

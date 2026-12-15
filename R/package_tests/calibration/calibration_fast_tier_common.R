@@ -123,14 +123,21 @@ cal_gen_y <- function(response_type, X, w, effect = 0, dgp = "default", base_eta
 # model with sandwich SEs: no exp(X b) <= 1 constraint, built for binary data
 # from another link, and no calibration flag), the G-computation risk-ratio
 # classes (their outcome model is logistic, i.e. the default data's own), and
-# InferenceIncidBinomialIdentityRiskDiff (identity link: would need its own
-# identity-link dgp, outside this ruling).
+# InferenceIncidBinomialIdentityRiskDiff (identity link, mapped below).
+#
+# InferenceIncidBinomialIdentityRiskDiff gets IDENTITY-LINK incidence data
+# ("incidence_identity": P(y = 1) = 0.3 + 0.05 eta, see CAL_INCID_IDENTITY_*). On
+# the default logistic data its `~ .` MLE sits on the 0 <= X b <= 1 boundary in
+# ~98% of n = 1000 fits: score / LR / gradient rejected 0.117 / 0.107 / 0.087 at
+# FixedBernoulli n = 1000 (owner ruling DECISION-v1.0.7-TODO-272 (c), 2026-12-15,
+# same fix as v1.0.7-TODO-23).
 CAL_DGP_BY_CLASS <- c(
 	InferenceCountZeroInflatedPoisson = "count_zip",
 	InferenceCountZeroInflatedNegBin = "count_zinb",
 	InferenceOrdinalCauchitRegr = "ordinal_cauchit",
 	InferenceOrdinalKKCLMMCauchit = "ordinal_cauchit",
-	InferenceIncidLogBinomial = "incidence_log"
+	InferenceIncidLogBinomial = "incidence_log",
+	InferenceIncidBinomialIdentityRiskDiff = "incidence_identity"
 )
 
 # Large-effect (sign-check) multiplier per dgp. CAL_SIGN_EFFECT is sized for the
@@ -160,8 +167,15 @@ CAL_DGP_BY_CLASS <- c(
 # probabilities reach the cap, and the log-binomial gradient test inverted at the
 # upper CI endpoint (RR 4.3) sat on the boundary (pre-push endpoint check p 0.001
 # instead of 0.05, 2026-11-27).
-CAL_DGP_SIGN_EFFECT_SCALE <- c(count_zip = 1.25, count_zinb = 1.25, incidence_log = 2.3)
-CAL_DGP_STUDY_EFFECT_SCALE <- c(incidence_log = 3.114)
+# incidence_identity: the risk difference moves CAL_INCID_IDENTITY_SLOPE = 0.05 per
+# unit effect, so the study's power effects are rescaled by
+# 4.158 = 0.9028 / (0.05 x 4.343): InferenceIncidBinomialIdentityRiskDiff's `~ .` null SD x sqrt(n) on these data
+# is 0.9028 (n = 1000, 300 reps, 2026-12-15) against InferenceIncidLogRegr's 4.343 on the logit scale. Risk
+# differences: 0.143 / 0.250 / 0.358 at n = 50, 0.072 / 0.125 / 0.179 at n = 200 (power20 / 50 / 80).
+# The sign check's large effect (1.5 on the logit scale, risk difference about 0.33 on the default data at
+# prob_T 0.5) uses 4, a risk difference of 0.05 x 1.5 x 4 = 0.30.
+CAL_DGP_SIGN_EFFECT_SCALE <- c(count_zip = 1.25, count_zinb = 1.25, incidence_log = 2.3, incidence_identity = 4)
+CAL_DGP_STUDY_EFFECT_SCALE <- c(incidence_log = 3.114, incidence_identity = 4.158)
 
 # incidence_log: P(y = 1) = min(exp(CAL_INCID_LOG_INTERCEPT + CAL_INCID_LOG_SLOPE * eta), CAL_INCID_LOG_CAP).
 # Intercept and slope keep the null probabilities well inside (0, 1): mean 0.34, 99.9th percentile 0.62 and
@@ -173,6 +187,18 @@ CAL_DGP_STUDY_EFFECT_SCALE <- c(incidence_log = 3.114)
 CAL_INCID_LOG_INTERCEPT <- -1.2
 CAL_INCID_LOG_SLOPE <- 0.2
 CAL_INCID_LOG_CAP <- 0.9
+
+# incidence_identity: P(y = 1) = clamp(CAL_INCID_IDENTITY_INTERCEPT + CAL_INCID_IDENTITY_SLOPE * eta,
+# CAL_INCID_IDENTITY_FLOOR, CAL_INCID_IDENTITY_CAP). The slope is small so every probability stays inside
+# [0.05, 0.95] at every study effect and the clamp never binds: over 200,000 study subjects (p = 5 eta, SD 1) the
+# null probabilities have mean 0.33, range 0.105-0.547, and the treated ones reach at most 0.904 (n = 50 power80);
+# the fast tier's p = 2 eta gives 0.19-0.43 under the null and at most 0.73 at the sign check's effect. The clamp is
+# only a guard for effects outside the study's. A steeper slope (0.1, as probed for v1.0.7-TODO-272) makes the
+# covariates more prognostic but would push n = 50 power80 treated probabilities past 1.
+CAL_INCID_IDENTITY_INTERCEPT <- 0.3
+CAL_INCID_IDENTITY_SLOPE <- 0.05
+CAL_INCID_IDENTITY_FLOOR <- 0.05
+CAL_INCID_IDENTITY_CAP <- 0.95
 
 cal_dgp_effect <- function(effect, dgp, study = FALSE) {
 	s <- if (isTRUE(study) && dgp %in% names(CAL_DGP_STUDY_EFFECT_SCALE)) unname(CAL_DGP_STUDY_EFFECT_SCALE[dgp]) else
@@ -190,6 +216,11 @@ cal_gen_y_variant <- function(dgp, X, eta) {
 	n <- nrow(X)
 	if (identical(dgp, "incidence_log")) {
 		p <- pmin(exp(CAL_INCID_LOG_INTERCEPT + CAL_INCID_LOG_SLOPE * eta), CAL_INCID_LOG_CAP)
+		return(list(ys = stats::rbinom(n, 1L, p)))
+	}
+	if (identical(dgp, "incidence_identity")) {
+		p <- pmin(pmax(CAL_INCID_IDENTITY_INTERCEPT + CAL_INCID_IDENTITY_SLOPE * eta, CAL_INCID_IDENTITY_FLOOR),
+			CAL_INCID_IDENTITY_CAP)
 		return(list(ys = stats::rbinom(n, 1L, p)))
 	}
 	if (identical(dgp, "ordinal_cauchit")) {
@@ -322,8 +353,14 @@ cal_clean_msg <- function(x) {
 #               `rand` and `rand_score` use independent permutations (deterministic per replicate, not shared).
 #               Accepted by the owner 2026-12-12 (DECISION-v1.1.0-TODO-299ao (a)); each size is estimated on its own.
 # `procedure` builds the spec (v1.1.0-TODO-299: a spec, no longer a method name and its arguments).
+# Randomization draws per p-value in the calibration harness (owner, 2026-12-15). EDI's default since
+# DECISION-v1.1.0-TODO-299g is 999 for a p-value; the study estimates rejection rates over 1,000+ replicates, where a
+# p-value's own Monte Carlo noise averages out, so 501 (the 1.0.x default) costs half the redraws for no loss in the
+# size estimate. Users are unaffected. Passed as resample_counts$r to every rand task and to the extra procedures.
+CAL_RAND_R <- 501L
+
 CAL_EXTRA_PVAL_PROCEDURES <- list(
-	rand_score = list(base = "rand", procedure = function() edi_randomization(statistic = "score"),
+	rand_score = list(base = "rand", procedure = function() edi_randomization(r = CAL_RAND_R, statistic = "score"),
 		classes = c("InferenceOrdinalKKCLMM", "InferenceOrdinalKKCLMMProbit", "InferenceOrdinalKKCLMMCauchit", "InferenceOrdinalKKCLMMCloglog"),
 		capability = "compute_clmm_score_rand_pval")
 )
@@ -420,6 +457,26 @@ cal_task_seed <- function(seed, method, extras = CAL_EXTRA_PVAL_PROCEDURES) {
 	as.integer(seed)
 }
 
+# Warning keys (v1.1.0-TODO-327). Every warning a task raises is recorded, then muffled, instead of being discarded
+# by suppressWarnings(): one key per warning, the condition's own class (e.g. edi_covariate_dropped_warning), or for
+# an unclassed simpleWarning (stats::glm.fit, survival, ordinal, ...) "simpleWarning:" plus a short message key
+# (cal_warning_key()). cal_run_tasks() writes the keys of each call phase to its own column: warn_est (constructing
+# the object and compute_estimate()), warn_ci (the CI) and warn_pval (the p-value, and the pre-push endpoint p-values):
+# the unique keys joined by "|", "" when the phase raised none. A row without these columns (written before
+# v1.1.0-TODO-327) did not record warnings. The kinds the statistics count are in calibration_study_stats.R
+# (cal_warning_kind()); that file needs no EDI.
+CAL_WARN_PHASES <- c(est = "warn_est", ci = "warn_ci", pval = "warn_pval")
+cal_warning_key <- function(w) {
+	cls <- class(w)[[1L]]
+	if (!identical(cls, "simpleWarning")) return(gsub("[^A-Za-z0-9_.]", "_", cls))
+	# Message key: lower case, digits and punctuation dropped (numbers vary by replicate), first 60 characters.
+	msg <- tolower(conditionMessage(w))
+	msg <- gsub("[^a-z.]+", "_", gsub("[0-9]+", " ", msg))
+	msg <- sub("_+$", "", sub("^_+", "", msg))
+	paste0("simpleWarning:", substr(msg, 1L, 60L))
+}
+cal_warning_keys_text <- function(keys) if (length(keys)) paste(unique(keys), collapse = "|") else ""
+
 cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, methods = CAL_METHODS, pval_only = character(), tasks = NULL,
 		seed = NULL) {
 	if (is.null(tasks)) tasks <- cal_task_list(des, classes, methods)
@@ -431,7 +488,14 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 			estimate = NA_real_, ci_a = NA_real_, ci_b = NA_real_, pval = NA_real_, null_value = NA_real_,
 			p_at_ci_a = NA_real_, p_at_ci_b = NA_real_, fit_secs = NA_real_, status = "error", message = NA_character_)
 		if (isTRUE(endpoints)) row$ci_fallback <- FALSE
-		res <- tryCatch(suppressWarnings({
+		# v1.1.0-TODO-327: record each warning's key under the current phase and muffle it (was suppressWarnings()).
+		phase <- "est"
+		warn_keys <- list(est = character(), ci = character(), pval = character())
+		record_warning <- function(w) {
+			warn_keys[[phase]] <<- c(warn_keys[[phase]], cal_warning_key(w))
+			invokeRestart("muffleWarning")
+		}
+		res <- tryCatch(withCallingHandlers({
 			params <- if (is.null(task$model_formula)) list() else list(model_formula = task$model_formula)
 			inf_obj <- do.call(get(task$cls_name, envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))
 			task_seed <- cal_task_seed(seed, task$method)
@@ -440,11 +504,15 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 			row$null_value <- cal_null_value(inf_obj)
 			refusal <- NULL
 			on_refusal <- function(w) refusal <<- c(refusal, conditionMessage(w))
+			phase <- "ci"
 			ci <- if (task$method %in% pval_only) list(lower = NA_real_, upper = NA_real_, error = NULL)
-				else withCallingHandlers(EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method),
+				else withCallingHandlers(EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method,
+					resample_counts = list(r = CAL_RAND_R)),
 					edi_unsupported_procedure = on_refusal)
+			phase <- "pval"
 			pv <- withCallingHandlers(if (task$method %in% names(CAL_EXTRA_PVAL_PROCEDURES)) cal_extra_pval(inf_obj, task$method)
-				else EDI:::run_all_inference_call_pval_for_method(inf_obj, task$method), edi_unsupported_procedure = on_refusal)
+				else EDI:::run_all_inference_call_pval_for_method(inf_obj, task$method, resample_counts = list(r = CAL_RAND_R)),
+				edi_unsupported_procedure = on_refusal)
 			row$ci_a <- ci$lower
 			row$ci_b <- ci$upper
 			row$pval <- pv$pval
@@ -466,11 +534,12 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 				row$message <- cal_clean_msg(refused)
 			}
 			row
-		}), error = function(e) {
+		}, warning = record_warning), error = function(e) {
 			row$message <- cal_clean_msg(conditionMessage(e))
 			row
 		})
 		res$fit_secs <- round(proc.time()[["elapsed"]] - t0, 3L)
+		for (ph in names(CAL_WARN_PHASES)) res[[CAL_WARN_PHASES[[ph]]]] <- cal_warning_keys_text(warn_keys[[ph]])
 		res
 	})
 	rows <- Filter(Negate(is.null), rows)

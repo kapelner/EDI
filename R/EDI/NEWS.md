@@ -31,9 +31,11 @@
   `edi_bootstrap()`, `edi_subsampling()`, `edi_randomization()`,
   `edi_rand_bootstrap()`, `edi_exact()`, `edi_jackknife()`), an
   `estimate_type`, an `estimand` (`edi_estimand()`) and a `fit` (`edi_ml()`)
-  per call. Removed, each replaced by a stub that computes nothing and stops
-  with an error of class `edi_defunct_procedure_method` (also `defunctError`)
-  naming the call that replaces it (fields `method`, `replacement`):
+  per call. Removed outright (an inference object no longer has these names,
+  so calling one is R's ordinary "attempt to apply non-function" error; the
+  migration table below names the `compute_estimate()` / `compute_se()` /
+  `compute_pval()` / `compute_ci()` call with a procedure spec that replaces
+  each; DECISION-v1.1.0-TODO-299as):
   - every `compute_asymp_*`, `compute_wald_*`, `compute_score_*`,
     `compute_gradient_*`, `compute_lik_ratio_*` (with the Bartlett and
     bootstrap variants), `compute_param_bootstrap_*`, `compute_bootstrap_*`
@@ -60,8 +62,10 @@
     which became spec arguments (`edi_bootstrap(type = , resample = )`,
     `edi_exact(combination = )`, ...). `edi_randomization()` and
     `edi_rand_bootstrap()` take no `shift`: the sharp-null shift is the call's
-    estimand's scale, and `shift =` (or `transform_responses =`) is an error of
-    class `edi_defunct_argument` (DECISION-v1.1.0-TODO-299t (c));
+    estimand's scale, and `shift =` (or `transform_responses =`) is removed:
+    like any other unknown spec argument it is an error of class
+    `edi_invalid_argument` (DECISION-v1.1.0-TODO-299t (c),
+    DECISION-v1.1.0-TODO-299as);
   - the list-valued `m` / `b` selector form of the m-out-of-n bootstrap and
     subsampling: the specs take `"auto"` or a number;
     `select_optimal_m_out_of_n_bootstrap()` / `select_optimal_b_subsampling()`
@@ -71,7 +75,7 @@
     DECISION-v1.1.0-TODO-299ae).
 
   The full map from each 1.0.x call to its replacement (generated from
-  `inst/extdata/unified_api_migration_map.csv`, the table the stubs read):
+  `inst/extdata/unified_api_migration_map.csv`):
 
 <!-- unified-api-migration-table:start -->
 
@@ -162,16 +166,13 @@
     `compute_asymp_two_sided_pval()` was the class's own asymptotic test
     (`InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`,
     `InferencePropGCompMeanDiff`, `InferenceSurvivalGehanWilcox`,
-    `InferenceSurvivalKMDiff`), the defunct stub names
-    `edi_asymp(test = "native")`, not `edi_wald()`.
-  - Assigning a function to a removed method (`inf$compute_asymp_two_sided_pval = f`)
-    replaces the private implementation only where the replacement verb calls it
-    (e.g. `compute_jackknife_wald_two_sided_pval`); otherwise (a removed setter
-    or getter, `compute_asymp_*` on a class whose replacement is `edi_wald()`, a
-    private method the object does not have) it is an error of class
-    `edi_defunct_procedure_method_assignment` (also
-    `edi_defunct_procedure_method`), instead of an override that silently had
-    no effect. `duplicate()` gives its copy its own stubs.
+    `InferenceSurvivalKMDiff`), the replacement is
+    `compute_ci()` / `compute_pval()` with `edi_asymp(test = "native")`, not
+    `edi_wald()` (the migration table's note).
+  - Assigning a function to a removed method name (`inf$compute_asymp_two_sided_pval = f`)
+    no longer reaches any implementation: the name is not part of the object.
+    To change what a verb computes, override the private method it dispatches
+    to in a subclass.
   - A jackknife unit the design does not have (`"pair"` / `"matched_set"`
     without a matching design, `"permuted_block"` without an SPBR or
     RandomBlockSize design, `"cluster"` without clusters, `"block"` without
@@ -199,15 +200,20 @@
     `edi_wald(se = "HC3")` and the other HC / CR types), the corrected
     coefficient vector when an `estimate_type` produced one, percentile
     intervals from the treatment's own bootstrap resamples under
-    `edi_bootstrap()`, and the default Wald procedure under every other
-    procedure; a beta_j row never carries a randomization, exact or
-    likelihood-test result. A `procedure` column and a `notes` attribute say
+    `edi_bootstrap()`. Under a procedure with no result for the covariates
+    (randomization, exact, likelihood tests, jackknife, ...) the table has the
+    treatment row only, with a note (DECISION-v1.1.0-TODO-298c). A `procedure` column and a `notes` attribute say
     which procedure each row used; a class without a full fit keeps the one-row
     table. New root-class accessors `get_coefficients()` (named vector) and
-    `get_vcov()` (matrix) return the fit's coefficients (the table's Estimate
-    column) and its model-based covariance (not the default sandwich the
-    no-argument table uses on the HC2 / CR2 classes), `NULL` on a
-    model-free class. Under a coefficient-specific df (`df = "bell_mccaffrey"` or
+    `get_vcov(procedure = "auto")` (matrix) return the fit's coefficients (the
+    table's Estimate column) and the coefficient covariance behind a Wald
+    standard error: by default the default `edi_wald()`'s (the HC2 / CR2
+    sandwich on the classes that use one), so its square-root diagonal is the
+    no-argument table's Std. Error column; `get_vcov(edi_wald(se =
+    "class_default"))` is the model-based matrix, `edi_wald(se = "HC3")` another
+    sandwich (DECISION-v1.1.0-TODO-298d). Its treatment entry always equals
+    `compute_se()` squared for the same procedure; a standard error whose full
+    matrix the class does not keep is refused. `NULL` on a model-free class. Under a coefficient-specific df (`df = "bell_mccaffrey"` or
     `"imbens_kolesar"`) each beta_j row uses its own coefficient's df, the treatment row the
     treatment contrast's.
     `get_summary(procedure = edi_bootstrap(weights = "bayesian"))` and the m-out-of-n bootstrap are
@@ -302,8 +308,8 @@
   proportions after the logit transform, continuous responses additively;
   incidence keeps its 1.0.x refusal of a nonzero `delta`, and an ordinal
   response has no shift (see "Changes that alter results"). Another shift has no replacement,
-  and `shift =` is an error of class `edi_defunct_argument`
-  (DECISION-v1.1.0-TODO-299ah,
+  and `shift =` is removed (an unknown-argument error, class `edi_invalid_argument`)
+  (DECISION-v1.1.0-TODO-299ah, DECISION-v1.1.0-TODO-299as,
   DECISION-v1.1.0-TODO-299t (c), v1.1.0-TODO-299).
 
 ## Changes that alter results
@@ -323,6 +329,33 @@
   -0.155, next to glmmTMB's -0.157. Each fit takes about 4-6 times as long. The
   pair-clustered (CR3) SE of `InferenceCountKKHurdlePoissonOneLik` uses the same
   rule (v1.1.0-TODO-324).
+
+* The Poisson random-intercept GLMM (`InferenceCountKKGLMM`,
+  `fast_poisson_glmm_cpp()` and the `get_poisson_glmm_*` evaluators) and the
+  Weibull normal-frailty fit (`InferenceSurvivalGLMMWeibullFrailtyNormalIVWC`,
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik`, `fast_weibull_frailty_cpp()`
+  and the `get_weibull_frailty_*` evaluators) now also use adaptive
+  Gauss-Hermite quadrature, centred at each pair's most likely effect: 40 nodes
+  for the Poisson GLMM (was 60 fixed nodes) and 30 for the Weibull frailty (was
+  20 fixed nodes). The fixed-node rules were not accurate once the pair-to-pair
+  SD reached about 1 (Poisson) or 2 (Weibull): in simulations with pair SD 3
+  the Poisson estimate moved by up to 6.5 standard errors and its log pair-SD
+  by 1.3, and the Weibull estimate by up to 0.7 standard errors with its SE off
+  by up to 50%. At the new defaults the quadrature error moves the treatment
+  estimate by less than 0.001 standard errors and the log pair-SD by less than
+  0.001 (against a 100-node fit, pair SD 0.3 to 3). Results change most where
+  the pair variance is large. The Poisson fit takes about the same time as
+  before; the Weibull fit about 1.5 times as long. The pair-clustered (CR3) SE of
+  `InferenceCountKKGLMM` uses the same rule (DECISION-v1.1.0-TODO-324a).
+
+* `edi_randomization(statistic = "score")` on
+  `InferenceCountKKHurdlePoissonOneLik` now fits its null model (no treatment
+  effect) with the class's own 40-node adaptive rule instead of 7 fixed nodes,
+  so the statistic is again the treatment score of the class's likelihood. The
+  test was exact before and still is; its p-values move a little (by up to
+  0.036 on seeded matched designs with 999 draws). The null model is fitted
+  once per test, so the extra time is negligible
+  (DECISION-v1.1.0-TODO-324b).
 
 * `InferenceContinKKGLMM` (and the Gaussian linear mixed-model kernel behind
   it): the analytic Hessian put the cross term between the coefficients and
@@ -353,7 +386,31 @@
   so the zero-inflation coefficients are very large and the treatment estimate
   differs from the packages'. Fits that end in the interior, away
   from every boundary, are unchanged. The fits that get the extra starts take
-  longer (v1.1.0-TODO-326).
+  longer (v1.1.0-TODO-326). A fit that ends at the Poisson limit with every
+  fitted zero probability inside [0.0067, 0.9933] gets the extra starts only
+  when the zero-inflation formula has a covariate with more than two distinct
+  values: with only binary covariates (for example `model_formula_zero = ~ 1`,
+  the treatment alone) those starts never improved a fit in the stress test,
+  so they are skipped there, which halves the extra work for such designs
+  without changing any result in either stress test
+  (DECISION-v1.1.0-TODO-326a).
+
+* When the zero-inflated negative binomial fit's zero-inflation part runs onto
+  a separation ridge (some fitted zero probability is numerically 0 or 1, or
+  near 0 or 1 with a flat zero-part information), `fast_zinb_cpp()` no longer
+  returns a pseudo-inverse covariance. It keeps the highest-likelihood fit,
+  returns `zero_part_separation_ridge = TRUE` and covariance type
+  `"count_block_zero_part_separated"`: the zero-part rows and columns of
+  `vcov` are `NaN`, and the count part (with the dispersion) gets the
+  covariance of the separation-limit model, in which the zero probabilities
+  driven past a logit of 10 in absolute value are held at 0 or 1. When the
+  count part is not identified in that limit either, the covariance type is
+  `"zero_part_separated_count_unidentified"` and `vcov` is all `NaN`.
+  `InferenceCountZeroInflatedNegBin` warns once about the separated zero part
+  (as before), reports the zero-part coefficients as `NA`, and reports the
+  count-part treatment estimate with that standard error (or `NA` with the
+  reason `"zero_part_separated_count_unidentified"`); its score, Wald and
+  gradient tests use the same limit information (DECISION-v1.1.0-TODO-326b).
 
 * The native fitters' variance of a coefficient (an entry of the inverse
   information matrix, used by the logistic, probit, Poisson, quasi-Poisson,
@@ -489,8 +546,8 @@
 
 * A randomization interval (`compute_ci()` with `edi_randomization()`) now
   needs `2 / (r + 1) < alpha`, that is `r > 2 / alpha - 1` (40 at
-  `alpha = 0.05`, 200 at `alpha = 0.01`; the default `r = 501` covers any
-  `alpha` above 0.004), and otherwise stops with an `edi_invalid_argument`
+  `alpha = 0.05`, 200 at `alpha = 0.01`; the default 1999 draws for an
+  interval cover any `alpha` above 0.001), and otherwise stops with an `edi_invalid_argument`
   error naming the minimum, before any draws. With fewer draws the smallest
   attainable two-sided p-value, `2 / (r + 1)`, is not below `alpha`, so no
   shift can be rejected: the
@@ -745,18 +802,35 @@
   `edi_rand_bootstrap()`, `edi_param_bootstrap()`, `edi_asymp()`) resolves to
   the inference object's seed (`set_seed()` or its constructor's `seed`), else
   the design's `seed`, else one integer drawn from the session RNG the first
-  time the object needs it and reused by every later call on that object. A
-  seeded design therefore reproduces its bootstrap, subsampling and
+  time any inference object on the design needs it, stored on the design and
+  reused by every later call of every inference object on it (see the next
+  item). A seeded design therefore reproduces its bootstrap, subsampling and
   randomization results whatever the global RNG state, and the call leaves
   `.Random.seed` unchanged, as randomization already did in 1.0.x
   (v1.0.5-TODO-112). Bootstrap and subsampling results on a seeded design with
   no inference seed change from 1.0.x, which drew them from the global stream
   (DECISION-v1.1.0-TODO-299ag).
-  Two inference objects on an unseeded design therefore draw independent
-  permutations: in EDI's calibration study the score-statistic randomization
-  procedure of the KK CLMM classes (`rand_score`) no longer shares the draws of
-  the default randomization test (`rand`); each one's size is estimated on its
-  own.
+
+* With no seed on the inference object or on the design, `seed = "auto"` now
+  draws one seed per design, not one per inference object: the first
+  resampling call of any inference object on the design draws it from the
+  session RNG and stores it on the design, and every inference object on that
+  design uses it. Unseeded randomization, bootstrap, subsampling and other
+  resampling results change. Why: the design caches its randomization draws
+  under the seed, so with a seed per object every class analysing one design
+  regenerated all its draws (about 50 seconds per class at
+  n = 1000 on `DesignFixedGreedy`), and each class's randomization test used
+  different assignments. Now the draws are made once and shared, and classes
+  on one design are tested against the same assignments, so their p-values
+  differ only through their statistics, as on a seeded design and as in 1.0.x,
+  where unseeded draws were cached on the design and shared. A copy made with
+  the design's `duplicate()` keeps the stored seed. To get independent draws
+  per analysis (the previous development-version behaviour), give each
+  inference object its own seed with `set_seed()` or its constructor's `seed`,
+  or pass `seed =` in the procedure spec (e.g. `edi_randomization(seed = 5)`);
+  either overrides the design's seed. `InferenceSuite$run_all_inference()`
+  still seeds each task from its own seed (DECISION-v1.1.0-TODO-328,
+  v1.1.0-TODO-328).
 
 * Under the unified verbs, data warnings that 1.0.x raised once per object
   (estimate on the boundary, cluster independence, a dropped covariate column,

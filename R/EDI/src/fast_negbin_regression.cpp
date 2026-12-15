@@ -294,7 +294,8 @@ ModelResult fast_neg_bin_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                   std::string optimization_alg = "lbfgs",
                                   std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
                                   bool estimate_only = false,
-                                  const Eigen::VectorXd* weights = nullptr) {
+                                  const Eigen::VectorXd* weights = nullptr,
+                                  double convergence_tol = kEdiDefaultConvergenceTol) {
     int p = X.cols();
     require_square_matrix(warm_start_fisher_info, p + 1, "warm_start_fisher_info");
     ModelResult res;
@@ -337,7 +338,9 @@ ModelResult fast_neg_bin_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
         h_ptr = &H_start_val;
     }
 
-    LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, maxit, eps_g, optimization_alg, "lbfgs", 0, h_ptr);
+    // DECISION-v1.1.0-TODO-325: converged iff the gradient in SE units is <= convergence_tol.
+    LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, maxit, eps_g, optimization_alg, "lbfgs", 0, h_ptr,
+                                                        convergence_tol);
     accept_negbin_poisson_boundary_convergence(fun, fixed_spec, p, eps_g, fit);
     params = fit.params;
 
@@ -350,6 +353,8 @@ ModelResult fast_neg_bin_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
     res.gradient_norm = fit.gradient_norm;
     res.min_eigenvalue_information = fit.min_eigenvalue_information;
     res.dispersion_at_poisson_boundary = fit.dispersion_at_poisson_boundary;
+    res.newton_decrement = fit.newton_decrement;
+    res.decrement_plateau = fit.decrement_plateau;
     res.sigma2_hat = -fit.value; // using sigma2_hat to store logLik temporarily
     return res;
 }
@@ -466,6 +471,7 @@ Eigen::MatrixXd get_negbin_regression_expected_hessian_cpp(const Eigen::Map<Eige
 //' @param maxit Maximum number of optimizer iterations.
 //' @param eps_f Currently unused (accepted for interface compatibility); only
 //'   \code{eps_g} is passed to the optimizer.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param eps_g Convergence tolerance on the gradient norm.
 //' @param fixed_idx Optional integer indices (into the \code{c(beta, log(theta))}
 //'   parameter layout) of parameters to hold fixed rather than estimate.
@@ -517,7 +523,8 @@ List fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 		Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
 		std::string optimization_alg = "lbfgs",
 		Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-		bool estimate_only = false) {
+		bool estimate_only = false,
+		double convergence_tol = 1e-6) {
 
     // y is coerced explicitly: count data from R's own generators is
     // inconsistently typed (rbinom/rpois return integer, rnbinom returns
@@ -533,7 +540,7 @@ List fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only);
+        estimate_only, nullptr, convergence_tol);
     FixedParamSpec fixed_spec = make_fixed_param_spec(
         X.cols() + 1,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
@@ -552,6 +559,8 @@ List fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
         .set("num_iter", res.num_iter)
         .set("hit_iteration_cap", res.hit_iteration_cap)
         .set("gradient_norm", res.gradient_norm)
+        .set("newton_decrement", res.newton_decrement)
+        .set("decrement_plateau", res.decrement_plateau)
         .set("min_eigenvalue_information", res.min_eigenvalue_information)
         .set("dispersion_at_poisson_boundary", res.dispersion_at_poisson_boundary)
         .set("information_invertible", information_invertible)
@@ -608,6 +617,7 @@ List fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 //' @param maxit Maximum number of optimizer iterations.
 //' @param eps_f Currently unused (accepted for interface compatibility); only
 //'   \code{eps_g} is passed to the optimizer.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param eps_g Convergence tolerance on the gradient norm (the optimizer's
 //'   stopping criterion).
 //' @param fixed_idx Optional integer indices (into the \code{c(beta, log(theta))}
@@ -626,7 +636,7 @@ List fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 //' y = rnbinom(n, mu = exp(0.5 + 0.4 * X[, 2] + 0.2 * X[, 3]), size = 2)
 //' fast_neg_bin_cpp(X, y)
 // [[Rcpp::export]]
-List fast_neg_bin_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_params = R_NilValue, bool smart_cold_start = false, int maxit = 1000, double eps_f = 1e-8, double eps_g = 1e-6, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false) {
+List fast_neg_bin_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_params = R_NilValue, bool smart_cold_start = false, int maxit = 1000, double eps_f = 1e-8, double eps_g = 1e-6, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false, double convergence_tol = 1e-6) {
 	IntegerVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXi> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
 
@@ -642,7 +652,7 @@ List fast_neg_bin_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<Num
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only);
+        estimate_only, nullptr, convergence_tol);
     return edi::to_rcpp_list(edi::ResultMap()
         .set("b", res.b)
         .set("theta_hat", res.dispersion)
@@ -651,6 +661,8 @@ List fast_neg_bin_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<Num
         .set("num_iter", res.num_iter)
         .set("hit_iteration_cap", res.hit_iteration_cap)
         .set("gradient_norm", res.gradient_norm)
+        .set("newton_decrement", res.newton_decrement)
+        .set("decrement_plateau", res.decrement_plateau)
         .set("min_eigenvalue_information", res.min_eigenvalue_information)
         .set("dispersion_at_poisson_boundary", res.dispersion_at_poisson_boundary)
         .set("fisher_information", res.XtWX));
@@ -675,6 +687,7 @@ List fast_neg_bin_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<Num
 //' @param maxit Maximum number of optimizer iterations.
 //' @param eps_f Currently unused (accepted for interface compatibility); only
 //'   \code{eps_g} is passed to the optimizer.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param eps_g Convergence tolerance on the gradient norm.
 //' @param fixed_idx Optional integer indices (into the \code{c(beta, log(theta))}
 //'   parameter layout) of parameters to hold fixed rather than estimate.
@@ -703,7 +716,7 @@ List fast_neg_bin_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<Num
 //' w = sample(c(0, 1, 2), n, replace = TRUE)
 //' fast_neg_bin_weighted_cpp(X, y, weights = w)
 // [[Rcpp::export]]
-List fast_neg_bin_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Nullable<NumericVector> warm_start_params = R_NilValue, bool smart_cold_start = false, int maxit = 1000, double eps_f = 1e-8, double eps_g = 1e-6, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false) {
+List fast_neg_bin_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Nullable<NumericVector> warm_start_params = R_NilValue, bool smart_cold_start = false, int maxit = 1000, double eps_f = 1e-8, double eps_g = 1e-6, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false, double convergence_tol = 1e-6) {
 	NumericVector weights_r_coerced(weights); Eigen::Map<const Eigen::VectorXd> weights_vec_coerced(weights_r_coerced.begin(), weights_r_coerced.size());
 	IntegerVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXi> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
@@ -723,7 +736,7 @@ List fast_neg_bin_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEX
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only, &weights_vec);
+        estimate_only, &weights_vec, convergence_tol);
     return edi::to_rcpp_list(edi::ResultMap()
         .set("b", res.b)
         .set("theta_hat", res.dispersion)
@@ -732,6 +745,8 @@ List fast_neg_bin_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEX
         .set("num_iter", res.num_iter)
         .set("hit_iteration_cap", res.hit_iteration_cap)
         .set("gradient_norm", res.gradient_norm)
+        .set("newton_decrement", res.newton_decrement)
+        .set("decrement_plateau", res.decrement_plateau)
         .set("min_eigenvalue_information", res.min_eigenvalue_information)
         .set("dispersion_at_poisson_boundary", res.dispersion_at_poisson_boundary)
         .set("fisher_information", res.XtWX));

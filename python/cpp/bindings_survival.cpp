@@ -377,7 +377,7 @@ void bind_survival(py::module_& m) {
     py::arg("warm_start_params") = py::none(),
     py::arg("warm_start_beta") = py::none(),
     py::arg("estimate_only") = false,
-    py::arg("n_gh") = 20,
+    py::arg("n_gh") = 30,
     py::arg("max_abs_log_sigma") = 8.0,
     py::arg("maxit") = 300,
     py::arg("eps_g") = 1e-6,
@@ -390,8 +390,9 @@ void bind_survival(py::module_& m) {
     "a shared log-scale random intercept (frailty) per group: log(T_i) =\n"
     "x_i^T beta + b_{group_id_i} + sigma*eps_i, b_g ~ Normal(0,\n"
     "sigma_frailty^2) i.i.d. across groups. The random effect is integrated\n"
-    "out of the marginal likelihood via fixed-node Gauss-Hermite quadrature\n"
-    "(n_gh nodes) rather than a closed-form expression (unlike a true\n"
+    "out of the marginal likelihood via adaptive Gauss-Hermite quadrature\n"
+    "(n_gh nodes, centred and scaled at each group's conditional mode of b_g;\n"
+    "DECISION-v1.1.0-TODO-324a) rather than a closed-form expression (unlike a true\n"
     "gamma-frailty Cox model, this Gaussian-on-the-log-time-scale frailty has\n"
     "no closed form), and the resulting marginal log-likelihood is maximized\n"
     "via L-BFGS over [beta, log_sigma_shape, log_sigma_frailty]. Both\n"
@@ -420,9 +421,10 @@ void bind_survival(py::module_& m) {
     "    Optional starting values: coefficients alone (length ncol(X)) or the full vector (ncol(X) + 2).\n"
     "estimate_only : bool, default False\n"
     "    If True, skip variance-component calculations.\n"
-    "n_gh : int, default 20\n"
-    "    Number of Gauss-Hermite quadrature nodes used to integrate out the\n"
-    "    shared frailty term.\n"
+    "n_gh : int, default 30\n"
+    "    Number of adaptive Gauss-Hermite quadrature nodes used to integrate out the\n"
+    "    shared frailty term (30 keeps the treatment estimate within 1e-3 SE and\n"
+    "    log_sigma_u within 1e-3 of a 100-node fit up to a pair SD of 3).\n"
     "max_abs_log_sigma : float, default 8.0\n"
     "    Symmetric clamp: both log-scale parameters (shape and frailty SD) are limited to +/- this value.\n"
     "maxit : int, default 300\n"

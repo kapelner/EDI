@@ -241,11 +241,16 @@ a p-value and 1999 for an interval; for \code{edi_param_bootstrap()} 199 (each r
 likelihood-ratio interval needs \code{B >= 2 / alpha - 1} (its smallest bootstrap p-value is
 \eqn{2/(B + 1)}); a smaller \code{B} is refused with \code{edi_invalid_argument}.}
 
-\item{seed}{\code{"auto"} or an integer. \code{"auto"} is the inference object's seed
-(\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one integer
-drawn from the session RNG the first time the object needs it and reused by every later call on that
-object. With either seed set, the result does not depend on the global RNG state and the call leaves
-\code{.Random.seed} unchanged.}
+\item{seed}{\code{"auto"} or an integer, for every resampling procedure (randomization, bootstrap-randomization,
+nonparametric, Bayesian and parametric bootstrap, subsampling, m-out-of-n bootstrap, and asymptotic tests that
+draw \code{B} replicates). An integer seeds this call only and overrides every other seed. \code{"auto"} is the inference
+object's seed (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one
+integer drawn from the session RNG the first time any inference object on that design needs it, stored on the
+design and reused by every later call of every inference object on it. Objects on one unseeded design so
+share their randomization draws (drawn once, not once per object) and are tested against the same
+assignments. With the object's or the design's seed set, the result does not depend on the global RNG state
+and the call leaves \code{.Random.seed} unchanged. For independent draws per analysis, give each inference
+object its own seed (\code{set_seed()}) or pass \code{seed} here.}
 
 \item{variance}{Variance the score, gradient and likelihood-ratio tests are calibrated with
 (1.0.x \code{set_likelihood_test_variance()}): \code{"model"} (model-based information) or
@@ -317,8 +322,7 @@ above \code{max_N_W_exact_enumeration}, if that is larger), is refused.}
 \item{max_N_W_exact_enumeration}{The largest \eqn{N_W} that \code{enumeration = "auto"} enumerates exactly
 (default 10,000). The enumeration is held in memory as an \eqn{n \times N_W}{n x N_W} matrix.}
 
-\item{...}{Not used: a removed argument given here (\code{shift}, 1.0.x \code{transform_responses}) is an
-error of class \code{edi_defunct_argument} naming its replacement; any other is an \code{edi_invalid_argument}.}
+\item{...}{Not used: any argument given here is an error of class \code{edi_invalid_argument}.}
 
 \item{combination}{How the Zhang exact test combines its matched-pairs and reservoir p-values:
 \code{"auto"} (\code{"Fisher"} for the Zhang type), \code{"Fisher"}, \code{"Stouffer"} or

@@ -140,9 +140,15 @@ inf$compute_pval()
 `get_summary()` puts the four verbs in one table. The `treatment` row comes from
 the verbs; on a class that fits a model the table also has an `(Intercept)` row
 and one row per covariate (the beta_j rows), each with an estimate, a standard
-error and a 95% Wald interval. `get_coefficients()` and `get_vcov()` return the
-fitted coefficient vector and its covariance matrix directly, and `NULL` on a
-class with no model.
+error, a p-value and a 95% Wald interval. `get_coefficients()` returns the
+fitted coefficient vector (the table's Estimate column) and `get_vcov()` the
+covariance matrix behind the default Wald standard error, so
+`sqrt(diag(get_vcov()))` is the table's Std. Error column; both are `NULL` on a
+class with no model. On classes whose default Wald standard error is a
+sandwich, such as `InferenceContinOLS` here (HC2), that is the sandwich matrix.
+`get_vcov(edi_wald(se = "class_default"))` gives the model-based matrix and
+`get_vcov(edi_wald(se = "HC3"))` another sandwich: the matrix always matches
+`compute_se()` with the same procedure.
 
 ```{r summary-table}
 inf$get_summary()
@@ -150,16 +156,20 @@ inf$get_summary()
 
 With a `procedure`, only the treatment row uses it, and the covariate rows
 follow where they can: a sandwich covariance under `edi_wald(se = "HC3")`,
-percentile intervals from the treatment row's own resamples under
-`edi_bootstrap()`, and the default Wald procedure otherwise. A covariate row
-never carries a randomization, exact or likelihood-test result; the table's
-`procedure` column and `notes` attribute say which procedure each row used.
+and percentile intervals from the treatment row's own resamples under
+`edi_bootstrap()`. A randomization, exact or likelihood-test procedure has no
+result for the covariates, so its table has the treatment row only, with a
+note; `get_summary()` without a procedure shows the covariates' Wald rows. The
+table's `procedure` column and `notes` attribute say which procedure each row
+used.
 
 Pass a procedure spec to choose another procedure. The randomization test,
 `edi_randomization()`, makes no distributional assumption. It redraws treatment
 `r` times from the same design and compares the observed statistic with that
 reference distribution. `set_seed()` makes the result reproducible. A real
-analysis would use a larger `r`.
+analysis would use a larger `r`, or leave it at its default (999 draws for a
+p-value, 1999 for an interval; on a small design whose assignments can all be
+listed, every one of them, an exact test).
 
 ```{r rand}
 inf$set_seed(1)

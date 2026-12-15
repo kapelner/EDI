@@ -40,8 +40,13 @@ test_that("classes of one replicate draw one shared set of randomization redraws
 	tab = ft$cal_run_tasks(des, cls, methods = "rand", pval_only = "rand", seed = 123L)
 	expect_true(all(is.finite(tab$pval)))
 	expect_length(cache_keys(), 1L)
+	# The harness asks for CAL_RAND_R (501) draws, not EDI's default 999 (owner, 2026-12-15).
+	expect_true(startsWith(cache_keys(), paste0(ft$CAL_RAND_R, "|")))
+	expect_identical(ft$CAL_RAND_R, 501L)
 
 	des$.__enclos_env__$private$permutations_cache = list()
 	ft$cal_run_tasks(des, cls, methods = "rand", pval_only = "rand", seed = NULL)
-	expect_gt(length(cache_keys()), 1L)
+	# With no harness seed the objects resolve seed = "auto" to the design's one session seed
+	# (DECISION-v1.1.0-TODO-328), so they share one draw set too (before it, one per class).
+	expect_length(cache_keys(), 1L)
 })

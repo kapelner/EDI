@@ -346,7 +346,9 @@ replicate.}
   conditional log-likelihood term multiplied by its weight, so it keeps the
   conditional treatment-coefficient estimand reported by the unweighted fit.
   A failed weighted fit is nonestimable (\code{NA}, reason
-  \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When weights are effectively constant, this
+  \code{"kk_glmm_weighted_fit_failed"}); no other fitter is substituted. When the design formed no
+  matched pair (every group a singleton), the random-intercept variance is not identified and the
+  weighted refit holds its log standard deviation at the unweighted fit's value. When weights are effectively constant, this
   collapses to the unweighted \code{compute_estimate()} call (returns
   \code{df = Inf} to signal a degenerate/skipped bootstrap replicate
   rather than refitting). Rows with non-finite or non-positive weight, or

@@ -1240,11 +1240,22 @@ edi_env$bootstrap_dispatch_policy_config = get_bootstrap_dispatch_policy()
 #'   own machine — it will only switch a family's algorithm when the
 #'   candidate converges on every benchmark replicate, never trading speed
 #'   for a convergence failure.
+#'
+#'   The policy also holds \code{convergence_tol}, the stopping rule of the
+#'   likelihood optimizers (L-BFGS and Newton-Raphson): a fit is converged when
+#'   its gradient, measured in standard-error units (the Newton decrement
+#'   \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)}), is at most
+#'   \code{convergence_tol}; the estimate is then within about that many
+#'   standard errors of the maximum likelihood estimate, whatever the sample
+#'   size or the scale of the data. The default is \code{1e-6}. An inference
+#'   object can override it with its \code{convergence_tol} constructor argument
+#'   or \code{set_convergence_tol()}.
 #' @return A named list with components \code{default_alg} (the fallback
-#'   algorithm, \code{"newton_raphson"} in the built-in policy) and
+#'   algorithm, \code{"newton_raphson"} in the built-in policy),
 #'   \code{inference_class_overrides} (a named character vector: regular-expression
 #'   pattern names to algorithm-name values, matched against the inference class
-#'   name).
+#'   name) and \code{convergence_tol} (the optimizers' stopping tolerance in
+#'   standard-error units, \code{1e-6}).
 #'
 #' @seealso \code{\link{get_bootstrap_dispatch_policy}} and
 #'   \code{\link{get_cold_start_dispatch_policy}} for the analogous policies
@@ -1287,10 +1298,42 @@ get_optimization_dispatch_policy = function() {
       "InferenceSurvivalStratCoxPHRegr$" = "newton_raphson",
       "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$" = "lbfgs",
       "InferenceIncidKKCondLogitGLMMOneLik$"   = "lbfgs"
-    )
+    ),
+    # DECISION-v1.1.0-TODO-325: the shared optimizers' scale-free stopping rule (gradient in SE units).
+    convergence_tol = 1e-6
   )
 }
 edi_env$optimization_dispatch_policy_config = get_optimization_dispatch_policy()
+
+# DECISION-v1.1.0-TODO-325: validate a convergence_tol value (package-wide policy or per object). Must be one finite
+# number in [1e-12, 1e-2]; values above 1e-4 warn, since estimates may then sit a noticeable fraction of a standard
+# error from the maximum.
+edi_validate_convergence_tol = function(convergence_tol, arg = "convergence_tol") {
+  if (!(is.numeric(convergence_tol) && length(convergence_tol) == 1L && is.finite(convergence_tol) &&
+        convergence_tol >= 1e-12 && convergence_tol <= 1e-2)) {
+    stop(arg, " must be a single number between 1e-12 and 1e-2 (the optimizers' stopping tolerance, ",
+         "the gradient measured in standard-error units).", call. = FALSE)
+  }
+  convergence_tol = as.numeric(convergence_tol)
+  if (convergence_tol > 1e-4) {
+    warning(arg, " = ", format(convergence_tol), " is above 1e-4: estimates may sit a noticeable fraction of a ",
+            "standard error from the maximum likelihood estimate.", call. = FALSE)
+  }
+  convergence_tol
+}
+
+# The package-wide convergence_tol (the policy's value; the default 1e-6 when the policy has none).
+edi_convergence_tol_policy = function() {
+  ct = edi_env$optimization_dispatch_policy_config$convergence_tol
+  if (is.null(ct)) 1e-6 else ct
+}
+
+# Call a likelihood kernel `fn` with `...`, adding its trailing `convergence_tol` argument only when the value differs
+# from the kernels' own default (1e-6). At the default the call is the same as without the argument, so the
+# default path does not depend on the kernel's argument list.
+edi_call_kernel_ct = function(fn, ..., convergence_tol = NULL) {
+  if (is.null(convergence_tol) || identical(as.numeric(convergence_tol), 1e-6)) fn(...) else fn(..., convergence_tol = convergence_tol)
+}
 #' Get the default cold-start dispatch policy
 #'
 #' Returns EDI's built-in policy table, consulted by the internal (non-exported)
@@ -1819,9 +1862,10 @@ set_parallel_dispatch_policy = function(policy = NULL, reset = FALSE) {
 #' @details Call with no arguments (\code{policy = NULL}, \code{reset = FALSE})
 #'   to retrieve the current configuration without changing it. Pass a named
 #'   list to \code{policy} to merge new/overriding entries into the current
-#'   configuration via \code{\link[utils]{modifyList}} (\code{default_alg}
-#'   and/or \code{inference_class_overrides} can each be supplied
-#'   independently). Pass \code{reset = TRUE} to discard any accumulated
+#'   configuration via \code{\link[utils]{modifyList}} (\code{default_alg},
+#'   \code{inference_class_overrides} and \code{convergence_tol} can each be
+#'   supplied independently; \code{convergence_tol} must be between
+#'   \code{1e-12} and \code{1e-2}, and values above \code{1e-4} warn). Pass \code{reset = TRUE} to discard any accumulated
 #'   overrides and restore the package's built-in default policy exactly as
 #'   returned by \code{\link{get_optimization_dispatch_policy}}. Note that this
 #'   only changes the \emph{default} algorithm consulted when a fitting call
@@ -1855,6 +1899,9 @@ set_optimization_dispatch_policy = function(policy = NULL, reset = FALSE) {
     return(invisible(edi_env$optimization_dispatch_policy_config))
   }
   checkmate::assertList(policy, names = "named")
+  if (!is.null(policy$convergence_tol)) {
+    policy$convergence_tol = edi_validate_convergence_tol(policy$convergence_tol)
+  }
   edi_env$optimization_dispatch_policy_config = utils::modifyList(edi_env$optimization_dispatch_policy_config, policy)
   invisible(NULL)
 }

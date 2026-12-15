@@ -33,8 +33,7 @@ smd_boot_fixture <- function(n = 20L, seed = 123L) {
 
 test_that("'bootstrap_too_few_finite_estimates' fires when the percentile-path distribution has too few finite draws", {
 	f <- smd_boot_fixture()
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) c(0.1, 0.2, NA_real_, NA_real_, NA_real_)
+	edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(...) c(0.1, 0.2, NA_real_, NA_real_, NA_real_)
 
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "percentile"), control = edi_control(na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
@@ -57,8 +56,7 @@ test_that("'bootstrap_too_few_finite_standard_errors' fires when the studentized
 
 test_that("'bootstrap_extreme_finite_estimates' fires when the bootstrap distribution is implausibly extreme", {
 	f <- smd_boot_fixture(seed = 3L)
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) c(2e6, -2e6, 2e6, -2e6, 2e6, -2e6)
+	edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(...) c(2e6, -2e6, 2e6, -2e6, 2e6, -2e6)
 
 	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "percentile"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
@@ -83,8 +81,7 @@ test_that("'bootstrap_original_standard_error_unavailable' fires when infer_orig
 
 test_that("'bootstrap_pvalue_unavailable' fires when the bca path's pval_bca() itself errors", {
 	f <- smd_boot_fixture(seed = 5L)
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) rnorm(50, mean = 0.5, sd = 0.2)
+	edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(...) rnorm(50, mean = 0.5, sd = 0.2)
 	unlockBinding("pval_bca", f$priv)
 	f$priv$pval_bca <- function(...) stop("forced failure")
 

@@ -140,9 +140,12 @@ InferenceCountNegBin = define_inference_class(
 		#' @param verbose               Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart optimizer start values by default.
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
+		#' @param convergence_tol   Stopping tolerance of the likelihood optimizer, in standard-error units (see
+		#'   \code{set_convergence_tol()}); \code{NULL} (default) follows the package-wide value (\code{1e-6}).
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, convergence_tol = NULL){
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
+			self$set_convergence_tol(convergence_tol)
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -175,13 +178,14 @@ InferenceCountNegBin = define_inference_class(
 				fit_fun = function(X_fit, keep){
 					ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
 					fit = tryCatch(
-						fast_neg_bin_weighted_cpp(
+						edi_call_kernel_ct(fast_neg_bin_weighted_cpp,
 							X = X_fit,
 							y = as.integer(private$y),
 							weights = row_weights,
 							warm_start_params = ws_args$start_params,
 							warm_start_fisher_info = ws_args$warm_start_fisher_info,
-							smart_cold_start = private$smart_cold_start_default
+							smart_cold_start = private$smart_cold_start_default,
+							convergence_tol = self$get_convergence_tol()
 						),
 						error = function(e) NULL
 					)
@@ -262,7 +266,7 @@ InferenceCountNegBin = define_inference_class(
 					warm_start_params = ws_args$start_params,
 					warm_start_fisher_info = ws_args$warm_start_fisher_info,
 					smart_cold_start = private$smart_cold_start_default,
-					optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G,
+					optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol(),
 					fixed_idx    = if (has_vc) as.integer(ncol(X) + 1L) else NULL,
 					fixed_values = if (has_vc) as.numeric(private$cached_vc_params) else NULL
 				),
@@ -298,7 +302,7 @@ InferenceCountNegBin = define_inference_class(
 				negbin_fit_cpp(
 					X = X_fit, y = y_sim,
 					smart_cold_start = private$smart_cold_start_default,
-					optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G
+					optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
 				),
 				error = function(e) NULL
 			)
@@ -317,7 +321,7 @@ InferenceCountNegBin = define_inference_class(
 							warm_start_params = start %||% c(as.numeric(full_res$b), log(as.numeric(full_res$theta_hat))),
 							fixed_idx = j, fixed_values = d,
 							smart_cold_start = TRUE,
-							optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G
+							optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
 						),
 						error = function(e) NULL
 					)
@@ -377,7 +381,7 @@ InferenceCountNegBin = define_inference_class(
 						fixed_idx = j_treat,
 						fixed_values = delta,
 						smart_cold_start = private$smart_cold_start_default,
-						optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G
+						optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
 					)
 				},
 				extract_start = function(fit){
@@ -438,7 +442,7 @@ InferenceCountNegBin = define_inference_class(
 							warm_start_params = ws_args$start_params,
 							warm_start_fisher_info = ws_args$warm_start_fisher_info,
 							smart_cold_start = private$smart_cold_start_default,
-							optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G
+							optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
 						),
 						error = function(e) NULL
 					)
@@ -456,7 +460,7 @@ InferenceCountNegBin = define_inference_class(
 							warm_start_params = ws_args$start_params,
 							warm_start_fisher_info = ws_args$warm_start_fisher_info,
 							smart_cold_start = private$smart_cold_start_default,
-							optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G
+							optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
 						),
 						error = function(e) NULL
 					)
@@ -494,7 +498,7 @@ InferenceCountNegBin = define_inference_class(
 								warm_start_params = ws_args$start_params,
 								warm_start_fisher_info = ws_args$warm_start_fisher_info,
 								smart_cold_start = private$smart_cold_start_default,
-								optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G
+								optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
 							),
 							error = function(e) NULL
 						)
@@ -510,7 +514,7 @@ InferenceCountNegBin = define_inference_class(
 								warm_start_params = ws_args$start_params,
 								warm_start_fisher_info = ws_args$warm_start_fisher_info,
 								smart_cold_start = private$smart_cold_start_default,
-								optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G
+								optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
 							),
 							error = function(e) NULL
 						)
@@ -620,10 +624,12 @@ NEGBIN_FIT_EPS_G_FALLBACK = 1e-6
 
 # A failed tight fit costs ~0.3 ms, against ~0.1 ms for a fallback fit, so the
 # second attempt is not worth caching per object.
-negbin_fit_with_eps_fallback = function(fit_fun, ..., eps_g = NEGBIN_FIT_EPS_G){
-	res = fit_fun(..., eps_g = eps_g)
+# DECISION-v1.1.0-TODO-325: `convergence_tol` (the object's get_convergence_tol()) is the optimizer's scale-free
+# stopping rule; eps_g only steers L-BFGS's own stops.
+negbin_fit_with_eps_fallback = function(fit_fun, ..., eps_g = NEGBIN_FIT_EPS_G, convergence_tol = NULL){
+	res = edi_call_kernel_ct(fit_fun, ..., eps_g = eps_g, convergence_tol = convergence_tol)
 	if (isTRUE(res$converged) || eps_g >= NEGBIN_FIT_EPS_G_FALLBACK) return(res)
-	fallback = fit_fun(..., eps_g = NEGBIN_FIT_EPS_G_FALLBACK)
+	fallback = edi_call_kernel_ct(fit_fun, ..., eps_g = NEGBIN_FIT_EPS_G_FALLBACK, convergence_tol = convergence_tol)
 	# Still unconverged: hand back the tight fit so callers see the original failure.
 	if (isTRUE(fallback$converged)) fallback else res
 }

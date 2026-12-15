@@ -1940,7 +1940,10 @@ InferenceRand = R6::R6Class("InferenceRand",
 		# TODO-112: the seed that governs randomization draws. The inference
 		# seed (`set_seed()` / constructor `seed`) wins; the design's own seed
 		# is the fallback. NULL means "unseeded" (draws come from the caller's
-		# global RNG stream, as before).
+		# global RNG stream, as before). Under the verbs the resolved seed = "auto"
+		# (edi_unified_object_seed(): object, design, else the design's stored session
+		# draw, DECISION-v1.1.0-TODO-328) is installed as private$seed for the call
+		# (edi_unified_with_state()), so it reaches the draws and the cache key here.
 		effective_draw_seed = function(){
 			s = private$seed
 			if (is.null(s)) s = private$des_obj_priv_int$seed

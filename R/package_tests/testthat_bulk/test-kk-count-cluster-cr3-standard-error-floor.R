@@ -34,21 +34,11 @@ ref_cr3_se <- function(S, H_list, j, free = seq_len(ncol(S))) {
 }
 unflatten_H <- function(Hflat, q) lapply(seq_len(nrow(Hflat)), function(g) matrix(Hflat[g, ], q, q))
 
-# Reference per-group log-likelihood of the Poisson random-intercept GLMM by Gauss-Hermite quadrature.
-gh_rule <- function(k) {
-	J <- matrix(0, k, k)
-	for (i in seq_len(k - 1L)) J[i, i + 1L] <- J[i + 1L, i] <- sqrt(i / 2)
-	e <- eigen(J, symmetric = TRUE)
-	list(nodes = e$values, w = e$vectors[1L, ]^2)  # weights sum to 1 (normalized by sqrt(pi))
-}
-ref_group_ll <- function(par, Xg, yg, rule) {
-	p <- ncol(Xg); sigma <- exp(par[p + 1L]); eta0 <- drop(Xg %*% par[seq_len(p)])
-	terms <- vapply(seq_along(rule$nodes), function(k) {
-		eta <- eta0 + sqrt(2) * sigma * rule$nodes[k]
-		sum(yg * eta - exp(eta) - lgamma(yg + 1))
-	}, 0)
-	m <- max(terms); m + log(sum(rule$w * exp(terms - m)))
-}
+# Reference per-group log-likelihood of the Poisson random-intercept GLMM by adaptive Gauss-Hermite quadrature
+# (DECISION-v1.1.0-TODO-324a: family 0 uses the adaptive rule of fast_poisson_glmm.cpp; the reference is
+# pw_poisson_adaptive_neg_loglik() in helper-poisson-weibull-adaptive-quadrature-reference.R).
+gh_rule <- function(k) k
+ref_group_ll <- function(par, Xg, yg, rule) -pw_poisson_adaptive_neg_loglik(Xg, yg, rep(1L, length(yg)), par, rule)
 num_grad <- function(f, x, h = 1e-5) vapply(seq_along(x), function(i) { e <- replace(numeric(length(x)), i, h); (f(x + e) - f(x - e)) / (2 * h) }, 0)
 num_hess <- function(f, x, h = 1e-4) {
 	q <- length(x)
@@ -74,7 +64,8 @@ test_that("per-unit GLMM scores and Hessians match numerical derivatives of the 
 	}
 	# the unit sums are the existing total score / Hessian (log_sigma inside the barrier, so no barrier term)
 	expect_equal(colSums(cs$S), as.numeric(Z("get_poisson_glmm_score_cpp")(X, as.numeric(y), gid, par, 20L)), tolerance = 1e-10)
-	expect_equal(Reduce(`+`, Hs), unname(as.matrix(Z("get_poisson_glmm_hessian_cpp")(X, as.numeric(y), gid, par, 20L))), tolerance = 1e-10)
+	# both are central differences of the same exact scores (step 6e-6 max(1, |par_j|))
+	expect_equal(Reduce(`+`, Hs), unname(as.matrix(Z("get_poisson_glmm_hessian_cpp")(X, as.numeric(y), gid, par, 20L))), tolerance = 1e-8)
 })
 
 test_that("the Count KK GLMM CR3 SE equals the reference one-step pair-deletion formula at the fitted MLE", {
@@ -85,7 +76,7 @@ test_that("the Count KK GLMM CR3 SE equals the reference one-step pair-deletion 
 	fit <- priv$cached_mod
 	par <- as.numeric(c(fit$b, fit$log_sigma))
 	gid <- as.integer(ctx$group_id)
-	cs <- Z("kk_glmm_cluster_scores_cpp")(ctx$X, ctx$y, gid, gid, par, 60L, 0L, length(unique(gid)),
+	cs <- Z("kk_glmm_cluster_scores_cpp")(ctx$X, ctx$y, gid, gid, par, 40L, 0L, length(unique(gid)),
 		matrix(0, 0, ncol(ctx$X)), numeric(0), integer(0))
 	cr3 <- priv$cached_values$cluster_cr3
 	expect_false(is.null(cr3))

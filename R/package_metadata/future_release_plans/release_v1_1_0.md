@@ -3829,10 +3829,10 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     `test-unified-api-summary-beta-rows-*.R`. Part 2 is carried by the unified API (DECISION-v1.1.0-TODO-5h). Open: the
     Rd regeneration below; no estimate type returns a coefficient vector yet (Firth / Cox-Snell are v1.4.0-TODO-14),
     so the corrected-vector rows are tested through the helper only.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-298d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-298d) (`get_vcov()`: keep model-based, return the summary table's covariance, or take a `procedure = edi_wald(se = )` argument).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-298c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-298c) (beta_j rows under a procedure with no coefficient-level version: default Wald or the class's own).
+  - Decided 2026-12-15 (owner): (c) `get_vcov(procedure = "auto")`, the covariance behind the Wald SE of the procedure the user ran; see [DECISION-v1.1.0-TODO-298d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-298d).
+  - Decided 2026-12-15 (owner): (c) treatment row only; see [DECISION-v1.1.0-TODO-298c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-298c).
   - Decided 2026-12-12 (owner): each coefficient's own Bell-McCaffrey / Imbens-Kolesar df on its beta_j row; see [DECISION-v1.1.0-TODO-298b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-298b).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-298a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-298a) (beta_j bootstrap CIs: dedicated same-draws pass or vector kept in every bootstrap path).
+  - Decided 2026-12-15 (owner): (a) dedicated replay pass, as built; see [DECISION-v1.1.0-TODO-298a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-298a).
   - Rd: regenerate the root-class page; NEWS entry.
 
 - [ ] TODO-299 (added 2026-12-04, Claude, owner request; moved from v2.0.0 the same day, owner: "We shouldn't wait
@@ -3912,6 +3912,10 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-13 (owner): studentized wins over score as the default randomization statistic on the 289b classes once it exists; see [DECISION-v1.1.0-TODO-299ap](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ap).
   - Decided 2026-12-15 (owner): 299g as built except bootstrap SE B keeps 501, plus user cap `edi_randomization(max_N_W_exact_enumeration = 10000L)`; notation N_W; see [DECISION-v1.1.0-TODO-299aq](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299aq).
   - Decided 2026-12-15 (owner): Phase 5 closed on flip 1; flips 2–4 handed to HC plan TODO-10 / TODO-25 and the 289 plan's TODO-8; see [DECISION-v1.1.0-TODO-299ar](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar).
+  - Moved 2026-12-15 (owner): plan TODO-12 (remove the defunct stubs) to `release_v1_4_0.md` v1.4.0-TODO-25, which also removes the defunct-argument errors. Superseded later the same day by DECISION-v1.1.0-TODO-299as (below): the stubs are removed in v1.1.0; v1.4.0-TODO-25 keeps only the defunct-argument errors.
+  - Decided 2026-12-15 (owner): remove the per-object defunct procedure-method stubs now, in v1.1.0 (amends the stub part of DECISION-v1.1.0-TODO-299b); see [DECISION-v1.1.0-TODO-299as](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299as).
+  - Decided 2026-12-15 (owner, "those argument errors also go in v1.1.0"): the `edi_defunct_argument` errors are removed in v1.1.0 too; a removed argument is now an ordinary unknown-argument error, and v1.4.0-TODO-25 is closed; see [DECISION-v1.1.0-TODO-299as](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299as) (amended).
+  - Status 2026-12-15 (later): stubs removed (`unified_api_defunct.R`, `unified_api_defunct_table.R`, `generate_defunct_procedure_methods.R` deleted; no install call in `Inference$initialize()` / `duplicate()`); plan TODO-12 is done for the stubs. The `edi_defunct_argument` errors were removed later the same day too (owner amendment, above).
 
 - [ ] TODO-300 (added 2026-12-02 as v1.2.0-TODO-271, agent, owner request: "write a new plan to implement type=score
   for randomization tests throughout the inference classes"; moved to v1.1.0 2026-12-03, owner): **`type = "score"` randomization p-values for every inference class**
@@ -4742,8 +4746,27 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       now use the adaptive rule. The randomization score statistic keeps its own plain 7-node null fit (still an exact
       test; its test now checks it against the plain-rule likelihood): DECISION-v1.1.0-TODO-324b.
     - Other kernels: see [DECISION-v1.1.0-TODO-324a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324a).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-324a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324a) (other GLMM kernels' plain defaults: move the Poisson GLMM and Weibull frailty to adaptive quadrature, raise the defaults, or leave them?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-324b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324b) (KK hurdle-Poisson randomization score statistic: keep its plain 7-node null fit, or port it to the adaptive rule?).
+  - Decided 2026-12-15 (owner): adaptive quadrature for the Poisson GLMM and Weibull frailty kernels; see [DECISION-v1.1.0-TODO-324a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-324a).
+  - Decided 2026-12-15 (owner): the KK hurdle-Poisson randomization score statistic's null fit moves to the class's adaptive rule; see [DECISION-v1.1.0-TODO-324b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-324b).
+  - Progress 2026-12-15 (Claude, DECISION-v1.1.0-TODO-324b implemented; C++ changed, needs the owner's rebuild;
+    verified by kernel swap, no export signature change):
+    - `src/rand_score_kk_mixed.cpp`: the `ztpoisson` rows of `MixedNull` (only caller: the hurdle class) integrate
+      with the kernel's adaptive rule (`MixedNull::eval_adaptive_ztp()`, the `_glmm_engine.h` helpers, the kernel's
+      row guards and exact gradient with the centre / scale terms). The per-unit scores are the exact eta-derivatives
+      of that quadrature. `kk_hurdle_onelik_rand_score_residuals()` passes `n_gh = KK_HURDLE_POISSON_N_GH` (40), not 7.
+    - Agreement on 12 seeded KK14 designs (n = 60, pair SD 0.6 / 1.5): sum(w r) equals the kernel's treatment score at
+      the null fit (`get_hurdle_poisson_glmm_score_cpp()` plus the reservoir Poisson score) to <= 7e-15. The null fit
+      equals `fast_kk_combined_hurdle_poisson_cpp()` with beta_T fixed at 0. Each unit score equals the kernel
+      likelihood's derivative along that unit's indicator column.
+    - p-values (r = 999, seed 17), old 7 plain nodes -> new: moves 0.036 (0.738 -> 0.702), 0.026 (0.356 -> 0.382),
+      0.018, 0.016, 0.012, 0.008, 0.006 (0.004 -> 0.010), 0.006, 0.002, 0.002, 0, 0. No accept / reject flip at 0.05. Null-fit time 28-45 ms -> 38-100 ms on a loaded machine
+      (one fit per test).
+    - Other families of `rand_score_kk_mixed.cpp` (plain rule): `cumlogit` 20 nodes and `logistic` 20 nodes match
+      their kernels (`fast_ordinal_glmm.cpp`, `fast_clogit_plus_glmm.cpp`: plain). `poisson` 60 nodes and `weibull`
+      20 nodes no longer match once the adaptive Poisson GLMM / Weibull frailty kernels (DECISION-v1.1.0-TODO-324a,
+      another agent) land. They need the same port as a follow-up, and their score checks in
+      `test-randomization-score-statistic-kk-mixed.R` (against `get_poisson_glmm_score_cpp()` /
+      `get_weibull_frailty_score_cpp()`) will fail until then.
 - [ ] TODO-325 (added 2026-12-15, Claude, owner request; found by the beta-kernel agent for DECISION-v1.1.0-TODO-321g):
   **Audit the shared optimizers' stopping rule: fits are reported converged short of the maximum.**
   - The shared optimizers in `src/_helper_functions_core.h` accept a point when the squared Newton decrement is at most
@@ -4770,7 +4793,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     - Lowering `tol` to 1e-12 still leaves 1e-4 SE. Every point reaches lambda <= 1e-6 in at most 2 Newton steps.
     - The hurdle-Poisson GLMM Newton rows could not be measured: the exported score uses fixed quadrature, the fit uses
       adaptive quadrature. Re-measure after v1.1.0-TODO-324.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-325](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325) (replace the relative decrement test by a scale-free lambda <= 1e-6, lower per-kernel tolerances, or leave it?).
+  - Decided 2026-12-15 (owner): shared optimizers: converged iff gradient in SE units <= convergence_tol (default 1e-6), settable package-wide and per object; see [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325).
 - [ ] TODO-326 (added 2026-12-15, Claude, owner request; found by the ZINB agent for DECISION-v1.1.0-TODO-321f):
   **ZINB: a general multistart; 9% of stress fits end at a worse optimum.**
   - In a 1,016-fit stress run (n 20/40/100; ZIP, ZINB and NB truths; unweighted and Dirichlet-weighted), 92 fits ended
@@ -4810,7 +4833,124 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       ridge): `test-count-classes-estimates-match-glm-nb-and-pscl-and-zinb-kernel-reference.R` no-excess-zeros class
       estimate 0.3837 (pscl) -> 0.46345; `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R` neg_ll 30.61027 ->
       30.34353, log(theta) 1.493477 -> 0.934031, treatment -0.33875 -> -0.31272.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-326a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-326a) (accept the
-    triggered multistart's cost, run it always, or make it cheaper / opt-in?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-326b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-326b) (keep a
-    higher-likelihood fit on a zero-part separation ridge, or prefer the best non-ridge fit?).
+  - Decided 2026-12-15 (owner): ZINB multistart: keep it, but make it cheaper (fewer starts / lower cap / tighter trigger) at the same accuracy; see [DECISION-v1.1.0-TODO-326a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-326a).
+    - Progress 2026-12-15 (Claude; C++ in `fit_zinb()`, in the owner's 17:04 build): variants measured with an
+      instrumented copy of the kernel on the 1,016-fit stress (Xz = (1, w)) and a new 892-fit stress with a continuous
+      zero-part covariate (Xz = (1, w, x1), same DGPs, pi depending on x1; pscl / glmmTMB references). Cost is
+      objective+gradient evaluations per fit relative to no multistart (wall clock was unusable: load average 45-65).
+      Accuracy is fits more than 1e-4 below min(pscl, glmmTMB), and below the best any variant found.
+      - Which starts win (1,016 stress, 55 improved fits): EM 33, split side 0 41, split side 1 9; each is the only
+        winner somewhere (7 / 15 / 6), so no start can go. EM only: 16 gaps; splits only: 5; EM + one split: 6.
+      - Which triggers win: on the 1,016 stress a ZIP-limit fit with every |eta_z| <= 5 never improved (0 of 373), and
+        those fits were 56% of the multistart's work. On the 892 stress they improved 47 fits (gains up to 3.9).
+      - Iteration cap: 50 holds on the 1,016 stress (1 gap) but loses 118 best-known fits on the 892 stress; 30 gives
+        3 gaps (worst 0.021), 20 gives 24 (worst 0.53). Early termination (probe 5-10 iterations, drop a start more than
+        0.5-1 above the incumbent, continue the rest): 1 gap on the 1,016 stress but 12-13 gaps (worst 2.7) on the 892
+        stress, and only 5% cheaper on the first. Split starts only for binary zero-part columns (326b's option (c)):
+        5 gaps / 46 below best-known on the 892 stress (current 4 / 6).
+      - Built: the ZIP-limit condition triggers only when the zero part has a column with more than two distinct
+        values (`zinb_zero_part_has_nonbinary_column()`); everything else is unchanged. 1,016 stress: 1 gap (worst
+        0.0019, as before), triggered 701 -> 328 fits, cost x2.49 -> x1.66 of no multistart (extra work -56%).
+        892 stress: identical to the current multistart (4 gaps vs pscl / glmmTMB, worst 0.52; cost x2.80). No
+        variant was cheaper on the 892 stress without losing likelihood; the trade-off is filed as
+        DECISION-v1.1.0-TODO-326c.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-326c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-326c) (ZINB
+    multistart with a continuous zero-part covariate: keep its full trigger (built), or drop the ZIP-limit trigger
+    there too, x2.80 -> x2.12, at the cost of 53 of 892 fits below the best likelihood found?).
+  - Decided 2026-12-15 (owner): ZINB separation-ridge fits: keep the best fit, warn about separation, zero-part SEs NA with a reason (no pseudo-inverse); see [DECISION-v1.1.0-TODO-326b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-326b).
+    - Progress 2026-12-15 (Claude; C++ + R, in the owner's 17:04 build): ridge rule in `zinb_zero_part_on_ridge()`
+      (`fast_zinb.cpp`), the rule the R classes already used (`zero_augmented_zero_part_separation()`): some
+      positive-weight row has |eta_z| >= qlogis(1 - 1e-8), or some |eta_z| >= 10 and the zero-part block of the
+      observed information is not positive definite or has min / max eigenvalue < 1e-5; NegBinNoZI fits and fits with a
+      fixed zero coefficient are excluded. On the ridge `zinb_information()` skips the pseudo-inverse: count +
+      log(theta) covariance from the ridge-limit information J = T'HT, T = diag(I, Q, I), Q an orthonormal basis of the
+      row space of Xz on the rows with |eta_z| < 10 (so the count block of J^-1 is the inverse of the Schur complement
+      of the identified zero directions); zero-part rows NaN; `covariance_type` "count_block_zero_part_separated", or
+      "zero_part_separated_count_unidentified" (all NaN) when J is singular; new fields `zero_part_separation_ridge`
+      and `zero_part_identified_basis` (also in the Python binding's `fast_zinb_with_var_internal()`).
+      R: `zero_augmented_zero_part_separation()` takes the kernel's flag for ZINB fits with variance (warning, NA zero
+      rows, reason "zero_part_separated", as before); `safe_zero_augmented_vcov_se()` accepts the new type;
+      the likelihood-test spec's `boundary_information()` applies the same limit (`zinb_ridge_limit_information()`),
+      so the Wald fallback, score and gradient tests use it; the unidentified case gives SE NA with reason
+      "zero_part_separated_count_unidentified"; the warning's count-part sentence says how the SE was computed.
+      The non-ridge pseudo-inverse branch (exact design collinearity, v1.0.5 TODO-4 note) is unchanged.
+      Test: `R/package_tests/testthat_bulk/test-zinb-separation-ridge-count-block-se.R`. Python test
+      `test_with_var_rejects_a_duplicated_information_column` not run (no wheel build).
+<a id="todo-327"></a>
+
+- [x] TODO-327 (added 2026-12-15, Claude, owner request 2026-12-15; found by the v1.0.7-TODO-272 triage): **Calibration
+  harness: record each fit's warnings instead of discarding them.**
+  - Why: `cal_run_tasks()` (`R/package_tests/calibration/calibration_fast_tier_common.R`) wraps every fit and procedure
+    call in `suppressWarnings()`. In campaign 2026-11-15-e36c7710, `InferenceIncidBinomialIdentityRiskDiff` `~.` silently
+    fell back to a refit that dropped covariates (all 5 kept in 2 of 300 replicates at n = 1000), so its likelihood tests
+    looked nominal while fitting a smaller model than asked; the dropped-covariate warning never reached the results.
+    Other classes' fallbacks (separation, boundary, non-convergence, refused procedures) may be hidden the same way.
+  - What: capture warnings per task row (as `comprehensive_tests.R`'s `safe_call` does: `warnings=none|<classes>`)
+    with `withCallingHandlers()` + `invokeRestart("muffleWarning")`, recording the warning class (and a short message
+    key) for the estimate, CI and p-value calls separately; carry them through `cal_stats_from_rows()` as per-cell counts
+    of rows with each warning kind (optional columns, so old stats and a running campaign's pinned shards still
+    merge and analyse); report them in the campaign summary / class pages and the triage, and flag cells where a
+    warning that changes the fitted model (dropped covariates, fallback refit, boundary) occurs in more than a set share
+    of replicates. Report-only; gating on warnings is a separate owner decision.
+  - Watch out: the campaign's shards run its pinned commit, so the columns appear only in campaigns started after this
+    lands. Keep per-row output small (raw rows are an artifact; stats are per cell). Warnings EDI raises on purpose
+    (documented refusals, `edi_unsupported_procedure`) must stay distinguishable from fallbacks.
+  - Done when: the harness records warning kinds per row and per cell, old-format stats still analyse, the summary
+    lists the cells with model-changing warnings, a test covers capture and merge, and a dry run on the identity-binomial
+    `~.` cell with the e36c7710 kernel swapped in shows the dropped-covariate warning in the stats.
+  - Status 2026-12-15 (Claude): harness capture done. `cal_run_tasks()` replaces `suppressWarnings()` with a
+    `withCallingHandlers()` that records and muffles every warning (the `edi_unsupported_procedure` refusal handler is
+    kept), writing per row `warn_est` / `warn_ci` / `warn_pval`: the unique keys of the phase joined by `|`, `""` for
+    none. A key is the condition class, or `simpleWarning:<digit-free message key>` (`cal_warning_key()`).
+  - Status 2026-12-15 (Claude): stats done. `cal_warning_kind()` (`calibration_study_stats.R`) maps keys to seven kinds
+    (refusal, covariate_dropped, procedure_fallback, boundary, nonconvergence, unavailable, other);
+    `cal_stats_from_rows()` adds `warn_any` and `warn_<kind>` (rows per kind, any phase, in tests; replicates, estimate
+    phase, in est) only when the rows have the warning columns. `cal_stats_merge()` needed no change: a column some
+    parts lack totals NA (not reported).
+  - Status 2026-12-15 (Claude): reporting done. `analyze_calibration_study.R` writes `warnings_summary.csv` and a "Fit
+    warnings (reported, not gated)" section listing the cells where a model-changing kind occurs in more than
+    `--warn-share` (default 0.05) of the rows, or says the warnings were not recorded; the README gets a `warnings.md`
+    page, class-page tables and a data-page link; `triage.csv` gets a `warnings` column and the drafted TODOs mention
+    it. Nothing is gated.
+  - Status 2026-12-15 (Claude): verified. Dry run (`cal_study_run_rep`, incidence, FixedBernoulli, n = 1000, null,
+    reps 1-10, wald/score/lik_ratio/gradient) with the e36c7710 identity kernel sourceCpp'd into the namespace:
+    `warn_covariate_dropped` = 10/10 in every `~.` tests cell and the est cell (`edi_covariate_dropped_warning` in
+    `warn_est`), 0 under `~ 1`; on the HEAD kernel (reps 1-5) 0/5 dropped, `warn_boundary` 5/5. The e36c7710 stats
+    (no warning columns) analyse and report "Not recorded". Test: `test-calibration-fit-warnings-recorded.R`.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-327a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-327a) (which warning
+    kinds count as model-changing?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-327b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-327b) (flag share: 5%
+    of a cell's rows, or another?).
+
+<a id="todo-328"></a>
+
+- [ ] TODO-328 (added 2026-12-15, Claude, owner ruling 2026-12-15; found by calibration campaign 2026-12-14-b0c41456):
+  **`seed = "auto"`: one session seed per design, not per Inference object.**
+  - Decided 2026-12-15 (owner): (b) one session draw stored on the design, shared by every Inference object on it; an object or spec seed still overrides; see [DECISION-v1.1.0-TODO-328](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-328).
+  - Where: `edi_unified_object_seed()` (`R/EDI/R/unified_api_registry.R`) draws `private$unified_seed` per object when
+    neither the object nor the design has a seed; the rollback in `unified_api_verbs.R` (~line 626) undoes that draw when
+    validation fails; the randomization draw cache key (`inference_all_abstract_rand.R` ~line 1993) includes the seed.
+  - What: store the session draw on the design (made once, on first need), so every Inference object on that design
+    resolves the same seed; keep the rollback correct; keep object `seed =` / `set_seed()` and spec `seed =` overriding.
+    Decide (and document) how `duplicate()`d designs and bootstrap/worker copies treat the stored draw, and keep
+    `InferenceSuite` / `run_all_inference()` per-task seeding (v1.0.6-TODO-219) unchanged.
+  - Documentation: the `set_seed()` help (its "Without any seed ..." sentence is stale since DECISION-v1.1.0-TODO-299ag),
+    the `seed` argument of every `edi_*()` resampling spec, the reproducibility article, and NEWS under "Changes that
+    alter results" (unseeded randomization and other resampling results change: draws now come from the design's seed),
+    with how to get independent draws per analysis (set a seed on each object).
+  - Done when: two Inference objects on one unseeded design share the cached randomization draws and give results
+    computed on the same assignments; an object or spec seed overrides; a failed validation leaves the session RNG and
+    the design untouched; docs and NEWS updated; tests cover all of it.
+  - Decided 2026-12-15 (owner): (a) `Design$duplicate()` keeps the stored session seed, as built; see [DECISION-v1.1.0-TODO-328a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-328a).
+  - Status 2026-12-15 (Claude, TODO-328 agent): built. `edi_unified_object_seed()` stores the session draw in the
+    design's new private `unified_session_seed` (declared on `Design`; an object whose design cannot hold it keeps the
+    per-object `unified_seed` fallback). The verbs install the resolved seed as the object's seed for the call, so it
+    reaches `effective_draw_seed()` and the permutation-cache key: there is one path, and two objects on one unseeded
+    design get the same key. `edi_unified_validate_cached()` keys on the design's stored seed and its rollback clears a
+    design seed the failed call drew (and restores the session RNG). `run_all_inference_with_task_seed()` hides and
+    restores the design's stored seed per task, so suite per-task seeding is unchanged. `Design$duplicate()` keeps the
+    stored seed (pending decision above). Docs: `set_seed()`, the shared `seed` argument of the `edi_*()` specs
+    (`edi_wald` Rd), `Design$duplicate()`, the simulation framework's `inference_procedures`, the reproducibility
+    vignette (new "One seed per design" section), NEWS, plan §5 `seed` row. Tests:
+    `R/package_tests/testthat_bulk/test-seed-auto-one-session-seed-per-design.R`.
+

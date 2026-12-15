@@ -121,10 +121,9 @@ is not listed there.
 The \code{edi_asymp(test = "lik_ratio")} p-value
 itself is left unchanged (not silently recalibrated) to avoid an
 undocumented behavior change to an existing procedure's contract.
-Bayesian-bootstrap inference is temporarily unavailable because the current
-non-uniform weighted hook fits a cumulative-logit surrogate rather than the
-stereotype likelihood. It will remain disabled until the native weighted
-stereotype-logit backend described in the package implementation plan lands.
+Bayesian-bootstrap draws refit this stereotype model, category scores
+included, by weighted maximum likelihood (see
+\code{compute_estimate_with_bootstrap_weights()}).
 }
 \section{Score randomization test}{
 
@@ -173,6 +172,7 @@ under References.
 \code{param_boot} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
 \code{param_boot_direct} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
 \code{bootstrap} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
+\code{bayes_boot} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977] \cr
 \code{rand_bootstrap} \tab asymptotic \tab unknown \tab subjects \tab other \tab unknown \tab [Davies1977]}
 
 Measured null size and coverage, from calibration campaign \code{2026-11-15-e36c7710} (simulated at EDI commit \code{e36c7710}):
@@ -210,8 +210,8 @@ The procedure list is by declared capability; an object can still report a proce
 
 Design-specific differences from the table:
 \itemize{
-\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
-\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the number of clusters.
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
 }
 }
 

@@ -2,8 +2,10 @@
 # subject in the reservoir, so every random-intercept group is a singleton) the random-intercept variance
 # of the ordinal KK CLMM / GLMM is not identified (for probit not at all). The Bayesian-bootstrap weighted
 # refit used to slide along that ridge to a large sigma and rescale beta_T, so the percentile CI sat
-# 0.6-0.9 away from the class's own estimate. The weighted refit now holds log sigma at the observed fit's
-# value when every group is a singleton.
+# 0.6-0.9 away from the class's own estimate. Owner ruling DECISION-v1.0.6-TODO-238 (b) (2026-12-15): with no
+# matched pair every procedure, the weighted refit included, fits sigma_b = 0 (the fixed-effects cumulative-link
+# model), so a weighted refit equals ordinal::clm(weights = ) (singleton groups: weighting outside the integral is
+# weighting each row).
 library(testthat)
 library(EDI)
 
@@ -45,16 +47,33 @@ test_that("no-pair KK ordinal mixed-model Bayesian-bootstrap refits stay centred
     inf <- get(cls)$new(des, model_formula = ~ 1, verbose = FALSE)
     est <- suppressWarnings(inf$compute_estimate())
     expect_true(is.finite(est), info = cls)
-    sigma_hat <- inf$.__enclos_env__$private$cached_mod$log_sigma
     draws <- kk_ordinal_bb_draws(inf)
     expect_true(all(is.finite(draws)), info = cls)
-    # The weighted refits re-estimate the observed fit's own model (log sigma held at its value).
-    priv <- inf$.__enclos_env__$private
-    group_id <- if (cls == "InferenceOrdinalKKGLMM") EDI:::kk_glmm_group_ids(priv$m, priv$n) else priv$clmm_group_id()
-    expect_equal(EDI:::kk_ordinal_unpaired_observed_log_sigma(priv, group_id), sigma_hat, info = cls)
+    # The weighted refits are sigma_b = 0 fits (the fixed-effects model), as the estimate is.
+    expect_true(inf$.__enclos_env__$private$kk_ordinal_no_pairs, info = cls)
     expect_lt(abs(stats::median(draws) - est), 0.25)
     expect_lt(max(abs(draws - est)), 1.5)
   }
+})
+
+test_that("a no-pair weighted refit equals the weighted fixed-effects fit", {
+  skip_on_cran()
+  skip_if_not_installed("ordinal")
+  des <- kk_ordinal_no_pairs_fixture()
+  inf <- InferenceOrdinalKKCLMMProbit$new(des, model_formula = ~ 1, verbose = FALSE)
+  suppressWarnings(inf$compute_estimate())
+  priv <- inf$.__enclos_env__$private
+  ctx <- priv$build_bayesian_bootstrap_context()
+  priv$current_bayesian_bootstrap_context <- ctx
+  withr::local_seed(8)
+  wts <- stats::rgamma(ctx$n_units, shape = 1)
+  wts <- wts / mean(wts)
+  b <- suppressWarnings(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE))
+  rw <- priv$expand_subject_or_block_weights_to_row_weights(wts)
+  y <- factor(priv$y)
+  wv <- priv$w
+  ref <- suppressWarnings(ordinal::clm(y ~ wv, link = "probit", weights = rw))
+  expect_equal(b, unname(coef(ref)[["wv"]]), tolerance = 1e-4)
 })
 
 test_that("near-constant weights reproduce the probit estimate when no pair exists", {
@@ -84,5 +103,5 @@ test_that("designs with matched pairs keep the free random-intercept variance", 
   inf <- InferenceOrdinalKKCLMM$new(des, model_formula = ~ 1, verbose = FALSE)
   priv <- inf$.__enclos_env__$private
   expect_true(any(duplicated(priv$clmm_group_id())))
-  expect_null(EDI:::kk_ordinal_unpaired_observed_log_sigma(priv, priv$clmm_group_id()))
+  expect_false(priv$kk_ordinal_no_pairs)
 })

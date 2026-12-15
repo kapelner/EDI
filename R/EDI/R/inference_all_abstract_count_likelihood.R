@@ -364,7 +364,8 @@ count_rand_score_negbin = function(private, detail = FALSE) {
 	y = as.numeric(private$y)
 	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
 	fit = negbin_fit_cpp(X = X0, y = as.integer(y), smart_cold_start = isTRUE(private$smart_cold_start_default),
-		optimization_alg = private$optimization_alg %||% "lbfgs", eps_g = NEGBIN_FIT_EPS_G, estimate_only = TRUE)
+		optimization_alg = private$optimization_alg %||% "lbfgs", eps_g = NEGBIN_FIT_EPS_G, estimate_only = TRUE,
+		convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy())
 	if (!count_rand_score_fit_ok(fit, ncol(X0))) return(NULL)
 	theta = if (isTRUE(fit$dispersion_at_poisson_boundary)) Inf else as.numeric(fit$theta_hat)
 	if (!(is.finite(theta) && theta > 0) && !identical(theta, Inf)) return(NULL)

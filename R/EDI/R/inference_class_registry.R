@@ -3970,7 +3970,7 @@ apply_inference_design_restrictions = function(self, des_obj) {
 	}
 	# v1.1.0-TODO-299 Phase 4: the procedure methods are private (`<name>_private`); the public accessors stay.
 	priv_env = self$.__enclos_env__$private
-	# a public method under a removed name is a subclass's own (the defunct stubs are active bindings, left alone)
+	# a public method under a removed name is a subclass's own (active bindings are left alone)
 	public_names = Filter(function(m) !bindingIsActive(m, self), intersect(unique(c(methods, sub("_private$", "", methods))), names(self)))
 	targets = c(lapply(public_names, function(m) list(name = m, env = self)),
 		lapply(intersect(methods, names(priv_env)), function(m) list(name = m, env = priv_env)))

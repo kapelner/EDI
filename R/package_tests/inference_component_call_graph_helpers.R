@@ -682,9 +682,9 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	# v1.1.0-TODO-299 Phase 4 (2026-12-07; unified_procedure_api.md §9, §14 "Phase 4 gate"): reviewed
 	# delta of the unified verb API's removal step, asserted per group:
 	# (1) the 70 public per-procedure methods, setters and getters were removed (DECISION-v1.1.0-TODO-299b).
-	#     Calling one gives the defunct stub that initialize() installs on each object (an instance binding,
-	#     not a generator method), so every name of EDI_DEFUNCT_PROCEDURE_METHODS leaves the public surface.
-	#     The length is pinned: a stub added later needs its own review here.
+	#     The names come from the migration map (inst/extdata/unified_api_migration_map.csv; the defunct stubs
+	#     that once answered for them were removed, DECISION-v1.1.0-TODO-299as), and every one leaves the
+	#     public surface. The length is pinned: a removed name added later needs its own review here.
 	# (2) each removed public method's implementation is private: `<name>_private`, or a special name (the
 	#     jackknife replicates and the three estimate types, run by compute_estimate(estimate_type = )), and
 	#     the setters of the asymptotic switches became check_*_private(): the testing type, information
@@ -701,7 +701,11 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	#     (randomization_ci_fallback_at_level, DECISION-v1.1.0-TODO-299r). On whatever host has them.
 	# Deltas of the same period NOT explained by v1.1.0-TODO-299 are deliberately not accepted here (see the
 	# plan's §14 log of 2026-12-07): they still fail this comparison until reviewed on their own.
-	todo299_stubs <- names(EDI:::EDI_DEFUNCT_PROCEDURE_METHODS)
+	todo299_map <- utils::read.csv(system.file("extdata", "unified_api_migration_map.csv", package = "EDI"),
+		stringsAsFactors = FALSE, na.strings = character())
+	todo299_map <- todo299_map[todo299_map$kind %in% c("method", "setter", "getter", "class_method") &
+		todo299_map$old_method != "compute_estimate", , drop = FALSE]
+	todo299_stubs <- unique(trimws(sub("\\s*\\(.*$", "", todo299_map$old_method)))
 	expect_identical(length(todo299_stubs), 70L)
 	todo299_special <- c(approximate_jackknife_distribution_beta_hat_T = "jackknife_replicates_private",
 		compute_jackknife_estimate = "estimate_type_jackknife_bc", compute_jackknife_bias_estimate = "estimate_type_jackknife_bias",

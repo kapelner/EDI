@@ -32,8 +32,7 @@ km_bb_fixture <- function(seed = 1901L, bootstrap_seed = 4L) {
 }
 
 stub_km_bb_distribution <- function(inf, values) {
-	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", inf)
-	inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) values
+	edi_test_removed_method(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T") <- function(...) values
 	invisible(inf)
 }
 

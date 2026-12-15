@@ -307,31 +307,62 @@ test_that("KK conditional logit GLMM OneLik: the KK conditional logit OneLik sco
 		scores_of(new_inf("InferenceIncidKKCondLogitOneLik", des)), tolerance = 1e-12)
 })
 
-test_that("KK hurdle Poisson OneLik: ZTP GLMM + Poisson reservoir scores, the null likelihood's treatment score, zero matched counts score 0", {
+test_that("KK hurdle Poisson OneLik: the null fit is the class kernel's constrained fit, r = the kernel likelihood's unit derivatives, sum(w r) = the kernel's treatment score", {
+	# DECISION-v1.1.0-TODO-324b (b): the zero-truncated Poisson null fit uses the class kernel's adaptive 40-node rule
+	# (fast_hurdle_poisson_glmm.cpp, v1.1.0-TODO-324), so every reference here is the kernel itself.
 	skip_without_score_exports()
 	inf <- new_inf("InferenceCountKKHurdlePoissonOneLik", kk_des(8, "count", n = 60L, effect = 0.3))
 	p <- priv_of(inf)
 	r <- scores_of(inf)
 	dt <- detail_of("InferenceCountKKHurdlePoissonOneLik", inf)
 	X0 <- dt$X; y <- dt$y; grp <- dt$group; w <- as.numeric(p$w); k <- ncol(X0)
+	expect_identical(dt$n_gh, 40L)
 	expect_true(isTRUE(dt$converged) && isTRUE(dt$accepted))
 	pid <- EDI:::kk_rand_score_pair_ids(p)
 	expect_true(all(r[pid > 0L & y == 0] == 0))
 	be <- dt$params[seq_len(k)]; ls <- dt$params[k + 1L]
-	eta <- drop(X0 %*% be)
 	pos <- dt$pos; res <- dt$res
-	ll <- function(e) gh_loglik(e[pos], grp[pos], ls, function(et, i) {
-			yy <- y[pos][i]; mu <- exp(et); yy * et - mu - log(-expm1(-mu)) - lgamma(yy + 1)
-		}, 7L) + sum(stats::dpois(y[res], exp(e[res]), log = TRUE))
-	idx <- c(pos[1:5], res[1:5])
-	expect_equal(r[idx], num_unit_derivs(ll, eta, idx), tolerance = 1e-6)
-	# The statistic is the treatment score of the null fit's likelihood. v1.1.0-TODO-324: the class's own kernel
-	# (fast_hurdle_poisson_glmm_cpp, get_hurdle_poisson_glmm_score_cpp) now integrates by adaptive quadrature, while the
-	# randomization null fit keeps the plain 7-node rule (DECISION-v1.1.0-TODO-324b), so the reference is the derivative
-	# of the plain-rule likelihood above along w (beta_T = 0, so eta(t) = eta + t w), not the kernel's score.
+	expect_gt(length(pos), 0L); expect_gt(length(res), 0L)
+	theta <- c(be[1L], 0, be[-1L], ls)
+	Xw <- with_w(X0, w)
+	gp <- as.integer(grp[pos])
+	# the class kernel with beta_T fixed at 0 lands on the same null fit
+	kf <- EDI:::fast_kk_combined_hurdle_poisson_cpp(X_matched = Xw[pos, , drop = FALSE], y_matched = y[pos], group_id = gp,
+		X_reservoir = Xw[res, , drop = FALSE], y_reservoir = y[res], j_T = 1L, start = theta, fixed_idx = 2L,
+		fixed_values = 0)
+	expect_true(isTRUE(kf$converged))
+	expect_equal(as.numeric(kf$params), theta, tolerance = 1e-6)
+	# sum(w r) = the kernel's treatment score at the null: the matched part (get_hurdle_poisson_glmm_score_cpp) plus the
+	# reservoir's Poisson score, and the combined kernel's reported score
+	eta <- drop(X0 %*% be)
+	sc_m <- EDI:::get_hurdle_poisson_glmm_score_cpp(Xw[pos, , drop = FALSE], y[pos], gp, theta)[2L]
+	sc_r <- sum(w[res] * (y[res] - exp(eta[res])))
+	expect_equal(sum(w[pos] * r[pos]), sc_m, tolerance = 1e-8)
+	expect_equal(sum(w * r), sc_m + sc_r, tolerance = 1e-8)
+	expect_equal(sum(w * r), as.numeric(kf$score[2L]), tolerance = 1e-6)
+	# per-unit scores: the derivative of the kernel's log-likelihood along a unit's own indicator column
 	h <- 1e-5
-	ker <- (ll(eta + h * w) - ll(eta - h * w)) / (2 * h)
-	expect_equal(sum(w * r), ker, tolerance = 1e-6)
+	Xm <- X0[pos, , drop = FALSE]
+	ker_ll <- function(i, t) -EDI:::get_hurdle_poisson_glmm_neg_loglik_cpp(cbind(Xm, as.numeric(pos == i)), y[pos], gp,
+		c(be, t, ls))
+	for (i in pos[1:5]) expect_equal(r[i], (ker_ll(i, h) - ker_ll(i, -h)) / (2 * h), tolerance = 1e-6, info = i)
+	expect_equal(r[res], y[res] - exp(eta[res]), tolerance = 1e-10)
+	# the null scores are stationary on the null design
+	expect_lt(max(abs(drop(crossprod(X0, r)))), 1e-6 * length(y))
+	# deterministic: a second inference object (fresh null fit) gives identical scores
+	expect_identical(scores_of(new_inf("InferenceCountKKHurdlePoissonOneLik", kk_des(8, "count", n = 60L, effect = 0.3))), r)
+})
+
+test_that("KK hurdle Poisson OneLik: the score p-value does not depend on the core count", {
+	skip_without_score_exports()
+	des <- kk_des(8, "count", n = 60L, effect = 0.3)
+	pv <- vapply(c(1L, 2L), function(nc) {
+		inf <- new_inf("InferenceCountKKHurdlePoissonOneLik", des)
+		inf$num_cores <- nc
+		inf$set_seed(17)
+		verb_score(inf, r = 199L)
+	}, numeric(1))
+	expect_identical(pv[1L], pv[2L])
 })
 
 test_that("Weibull frailty classes: normal frailty and Clayton copula scores = numeric derivatives and the kernels' scores", {

@@ -40,8 +40,7 @@ test_that("fast path returns the bootstrap distribution with NA SEs, dropping no
 
 test_that("fast path with an empty distribution returns empty theta and se", {
 	f <- np_fx()
-	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
-	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE) c(NA_real_, Inf)
+	edi_test_removed_method(f$inf, "approximate_bootstrap_distribution_beta_hat_T") <- function(B, show_progress = FALSE) c(NA_real_, Inf)
 	out <- f$p$approximate_bootstrap_statistics_beta_hat_T(B = 5L, show_progress = FALSE)
 	expect_identical(out, list(theta = numeric(0), se = numeric(0)))
 })

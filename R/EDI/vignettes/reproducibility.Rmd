@@ -285,8 +285,9 @@ permutation-drawing logic; it duplicates the design object
   given that seed whatever the global RNG state was, and the call leaves the
   caller's RNG stream untouched. (The duplicated design itself has no seed, so
   before this was wired in the draws came from whatever the global stream held
-  at the first call.) With neither seed set the draws come from the global
-  stream at the first call (one seed drawn and stored on the object). Because the effective seed is set
+  at the first call.) With neither seed set, one seed is drawn from the global
+  stream the first time any inference object on the design needs it and is
+  stored on the design (see "One seed per design" below). Because the effective seed is set
   right before the duplicate draws, this holds for sequential designs as well
   as fixed ones: a randomization p-value on a sequential trial does not depend
   on where the global stream was when the trial ended.
@@ -325,9 +326,10 @@ design's `seed`, for every resampling procedure (randomization, bootstrap,
 subsampling, parametric bootstrap). So a seeded design is enough to reproduce
 all of its inference, and the caller's stream is still left untouched. Only
 when neither the inference object nor the design has a seed is one integer
-drawn from the global stream, the first time the object needs it; it is stored
-on the object and reused by every later call, so `set.seed()` before that first
-call reproduces it. An explicit `seed =` on the procedure (for example
+drawn from the global stream, the first time any inference object on the design
+needs it; it is stored on the design and reused by every later call of every
+inference object on that design, so `set.seed()` before that first call
+reproduces it. An explicit `seed =` on the procedure (for example
 `edi_bootstrap(seed = 11)`) overrides both.
 
 ```{r seed-inference, eval = TRUE}
@@ -346,6 +348,52 @@ inf2$clear_randomization_cache()       # force a fresh draw of the permutations
 identical(p_first, inf2$compute_pval(procedure = edi_randomization(r = 199)))
 identical(ci_first, inf2$compute_ci(procedure = edi_bootstrap(B = 499, type = "percentile")))
 identical(stream_before, .Random.seed) # the caller's stream was not touched
+```
+
+## One seed per design
+
+The order in which `seed = "auto"` is resolved, for every resampling procedure:
+
+1. the inference object's seed (`set_seed()` or its constructor's `seed`);
+2. else the design's `seed`;
+3. else one integer drawn from the session RNG the first time any inference
+   object on the design needs it, stored on the design.
+
+A `seed =` given in the procedure spec overrides all three for that call.
+Because of step 3, several inference classes analysing one unseeded design use
+the same seed: their randomization tests are computed against the same
+assignments (so differences between their p-values come from the statistics,
+not from Monte Carlo noise), and the design's cached draws are made once rather
+than once per class, which matters on designs whose draws are slow, such as
+`DesignFixedGreedy`. A copy of the design made with `duplicate()` keeps the
+stored seed.
+
+```{r seed-per-design, eval = TRUE}
+set.seed(2024)
+X3 = data.frame(x1 = rnorm(n))
+des3 = DesignFixediBCRD$new(response_type = "continuous", n = n, verbose = FALSE)
+des3$add_all_subjects_to_experiment(X3)
+des3$assign_w_to_all_subjects()
+des3$add_all_subject_responses(X3$x1 + 0.5 * des3$get_w() + rnorm(n))
+
+ols = InferenceContinOLS$new(des3, verbose = FALSE)
+mean_diff = InferenceAllSimpleMeanDiffPooledVar$new(des3, verbose = FALSE)
+p_ols = ols$compute_pval(procedure = edi_randomization(r = 199))
+p_md = mean_diff$compute_pval(procedure = edi_randomization(r = 199))
+# Both classes resolved the same seed, so the second call reused the first one's cached draws.
+identical(attr(p_ols, "seed"), attr(p_md, "seed"))
+```
+
+To give each analysis its own, independent draws, set a seed on each inference
+object (or pass one in each procedure spec):
+
+```{r seed-per-design-opt-out, eval = TRUE}
+ols_own = InferenceContinOLS$new(des3, verbose = FALSE)
+ols_own$set_seed(11)
+md_own = InferenceAllSimpleMeanDiffPooledVar$new(des3, verbose = FALSE)
+md_own$set_seed(12)
+attr(ols_own$compute_pval(procedure = edi_randomization(r = 199)), "seed")
+attr(md_own$compute_pval(procedure = edi_randomization(r = 199, seed = 13)), "seed")
 ```
 
 ## Bootstrap resampling

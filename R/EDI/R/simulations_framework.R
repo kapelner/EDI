@@ -462,21 +462,6 @@ sim_request_supported = function(req, spec, inf_obj, response_type) {
 	ok
 }
 
-#' The `inference_procedures = ` call replacing a 1.0.x `inference_types_and_params` value, for the
-#' defunct-argument message.
-#' @keywords internal
-#' @noRd
-sim_inference_types_replacement = function(x) {
-	types = if (is.list(x)) names(x) else as.character(x)
-	types = types[!is.na(types) & nzchar(types)]
-	map = c(asymp = "wald = edi_wald()", exact = "exact = edi_exact()", boot = "bootstrap = edi_bootstrap()", rand = "rand = edi_randomization()")
-	fam = unique(sub("_(ci|pval)$", "", types))
-	q = unique(sub("^.*_", "", types))
-	procs = unname(map[intersect(names(map), fam)])
-	sprintf("`inference_procedures = list(%s), quantities = c(\"estimate\", %s)` (method arguments go into the specs, e.g. edi_bootstrap(B = 99, type = \"bca\"))",
-		paste(procs, collapse = ", "), paste0("\"", intersect(c("pval", "ci"), q), "\"", collapse = ", "))
-}
-
 #' Run one simulation request on `inf_obj` through compute_pval() / compute_ci() / compute_se(). Returns the edi_result.
 #' @keywords internal
 #' @noRd
@@ -945,9 +930,11 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   \code{message}, \code{truth} (the true estimand) and \code{covered}
     #'   (CI rows: whether the interval covers \code{truth}).  \code{NULL} runs
     #'   \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}.
-    #'   Resampling procedures use each inference object's seed
-    #'   (\code{seed = "auto"}), so a replication's p-value and CI share their
-    #'   draws.  Results files written by EDI 1.0.x are not converted.
+    #'   Resampling procedures resolve \code{seed = "auto"} as
+    #'   \code{Inference$set_seed()} describes (the object's seed, else the
+    #'   design's, else one session draw stored on the design), so a
+    #'   replication's p-value and CI share their draws, and so do the classes
+    #'   analysing one replication's design.  Results files written by EDI 1.0.x are not converted.
     #'   Example:
     #'   \preformatted{inference_procedures = list(
     #'   wald      = edi_wald(),
@@ -963,12 +950,6 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   always computed.  When no request calls the CI, \code{coverage} is
     #'   omitted from \code{SimulationFrameworkReport$summarize()}; when none
     #'   calls the p-value, \code{power} is omitted.
-    #' @param inference_quantities Removed in EDI 1.1.0:
-    #'   passing it errors (class
-    #'   \code{edi_defunct_argument}); use \code{quantities}.
-    #' @param inference_types_and_params Removed in EDI 1.1.0;
-    #'   passing it errors (class \code{edi_defunct_argument}) naming the
-    #'   \code{inference_procedures} / \code{quantities} replacement.
     #' @template return-new
     initialize = function(
       response_type,
@@ -1019,22 +1000,11 @@ SimulationFramework = R6::R6Class("SimulationFramework",
 	      reuse_cache           = TRUE,
 	      stop_on_error         = TRUE,
 	      save_to_disk_every_n_rep = 25L,
-	      save_model_control_fits = TRUE,
-	      inference_types_and_params = NULL,
-	      inference_quantities  = NULL
+	      save_model_control_fits = TRUE
 	    ) {
-      # DECISION-v1.1.0-TODO-299aa (b): `quantities` (per request) replaces the single `inference_quantities` setting.
-      if (!is.null(inference_quantities)) {
-        q = intersect(c("pval", "ci"), as.character(inference_quantities))
-        edi_stop_defunct_argument("SimulationFramework$new()", "inference_quantities",
-          sprintf("`quantities = c(%s)`", paste0("\"", c("estimate", q), "\"", collapse = ", ")))
-      }
-      # v1.1.0-TODO-299 (no deprecation period, DECISION-v1.1.0-TODO-299b): procedure specs replace the
-      # 1.0.x inference-type names and their method arguments.
-      if (!is.null(inference_types_and_params)) {
-        edi_stop_defunct_argument("SimulationFramework$new()", "inference_types_and_params",
-          sim_inference_types_replacement(inference_types_and_params))
-      }
+      # v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299as, amended 2026-12-15): the 1.0.x `inference_quantities` and
+      # `inference_types_and_params` arguments are gone (R's "unused argument" error); `quantities` /
+      # `inference_procedures` replace them (inst/extdata/unified_api_migration_map.csv).
       valid_rt = c("continuous", "incidence", "proportion",
                    "count", "survival", "ordinal")
       if (any(!response_type %in% valid_rt))

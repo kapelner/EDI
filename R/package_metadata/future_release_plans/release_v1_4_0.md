@@ -394,6 +394,14 @@ item beyond the shared-machinery core that gates nothing else there.
   - Done when: both schemes give percentile beta_j rows whose treatment column equals `resampled_draws()`, and the
     refusal test `test-unified-api-summary-beta-rows-bootstrap-same-resamples.R` is replaced by the same-resamples checks.
 
+- [x] TODO-25 (added 2026-12-15, owner; moved from `../new_feature_plans/v1_1_0/unified_procedure_api.md` TODO-12,
+  v1.1.0-TODO-299; closed 2026-12-15, done in v1.1.0, DECISION-v1.1.0-TODO-299as as amended): **Remove the unified-API
+  defunct stubs and defunct-argument errors.** Both halves were done early, in v1.1.0: the method stubs
+  (`edi_defunct_procedure_method`) and then the `edi_defunct_argument` errors (owner: "those argument errors also go in
+  v1.1.0"). A removed argument is now an ordinary unknown-argument error; the migration map and the NEWS migration
+  table still name every replacement. See
+  [DECISION-v1.1.0-TODO-299as](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299as).
+
 ## Standing constraints
 
 As the other 1.x releases, with one exception recorded here: the `dead →

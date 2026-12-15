@@ -400,7 +400,7 @@ legend("top", bty = "n", col = "red", lwd = 3, lty = c(1, 2), horiz = TRUE,
 **Takeaway.** The observed difference of `r round(est_obs, 2)` is far in the tail of
 the re-drawn differences: `r sum(abs(null_draws) >= abs(est_obs))` of the 5000 were as
 extreme. With 5000 re-draws the smallest two-sided p-value EDI reports is
-2/5000, so the randomization p-value is `r format(signif(p_rand, 2), scientific = FALSE)`
+2/5001 (the observed assignment counts as one of the draws), so the randomization p-value is `r format(signif(p_rand, 2), scientific = FALSE)`
 and the t-test p-value is `r format(signif(p_model, 2), scientific = FALSE)`; both say the
 same thing here, because the errors were drawn from a normal distribution, as the
 t-test assumes. The randomization p-value would remain valid if they were not, since

@@ -68,10 +68,25 @@ KK_CLMM_N_GH = 60L
 #' pair. This differs from \code{ordinal::clmm(weights = )}, which weights each
 #' observation's term inside the random-effect integral; the two agree only for
 #' constant weights. A weighted refit that fails is nonestimable (\code{NA}); no
-#' other fitter is substituted. When the design formed no matched pair (every
-#' subject in the reservoir, e.g. a design formula with no covariate),
-#' \eqn{\sigma_b} is not identified, so the weighted refits hold
-#' \eqn{\log\sigma_b} at the value of the unweighted fit.
+#' other fitter is substituted.
+#'
+#' \strong{No matched pairs.} A KK design can form no matched pair at all: with
+#' no covariates (\code{design_formula = ~ 1}) or with covariates under which no
+#' subject matched, every subject goes to the reservoir, so every random-intercept
+#' group is a single subject. The pair variance \eqn{\sigma_b^2} is then not
+#' identified by any within-pair correlation (under the probit link not at all,
+#' under the other links only through the shape of the link), and the fit can
+#' slide to an arbitrary \eqn{\sigma_b}, which rescales \eqn{\hat\beta_T}. In
+#' that case these classes fit \eqn{\sigma_b = 0}: the fixed-effects
+#' cumulative-link model with the same link on all subjects (the model of
+#' \code{ordinal::clm()}), in every procedure (the estimate, Wald, the
+#' randomization tests, the bootstraps and the jackknife). \eqn{\sigma_b} is
+#' then not estimated and has no standard error. The estimate is the marginal
+#' fixed-effects estimate, with no within-pair correlation used, and equals the
+#' one of the corresponding non-KK class (e.g.
+#' \code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}} for
+#' the logit link) up to the optimizer tolerance. A warning of class
+#' \code{edi_kk_no_matched_pairs_warning} says so, once per object.
 #'
 #' @keywords internal
 InferenceAbstractKKOrdinalCLMM = define_inference_class(
@@ -113,6 +128,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				assertNoCensoring(private$any_censoring)
 			}
 			private$init_kk_passthrough(des_obj)
+			# v1.0.6-TODO-238 (DECISION-v1.0.6-TODO-238 (b)): no matched pair -> every procedure fits sigma_b = 0.
+			private$kk_ordinal_no_pairs = kk_ordinal_design_has_no_pairs(private$m, private$n)
 		},
 		#' @description Compute the ordinal CLMM treatment-effect estimate by fitting
 		#'   the cumulative-link mixed model and caching the treatment coefficient for
@@ -172,15 +189,15 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			start_nt = private$clmm_warm_start(X_fit[, -1L, drop = FALSE], y, n_alpha)
 			if (is.null(start_nt)) return(NULL)
 			start = c(start_nt[seq_len(n_alpha)], 0, start_nt[-seq_len(n_alpha)])
-			call_args = list(X = X_fit, y = y, group_id = gid, K = K, j_T = 0L, link = private$clmm_link(),
+			call_args = private$clmm_sigma_zero_args(list(X = X_fit, y = y, group_id = gid, K = K, j_T = 0L, link = private$clmm_link(),
 				estimate_only = TRUE, warm_start_params = start, eps_g = private$clmm_eps_g, n_gh = KK_CLMM_N_GH,
-				fixed_idx = as.integer(n_alpha + 1L), fixed_values = 0)
+				fixed_idx = as.integer(n_alpha + 1L), fixed_values = 0))
 			fit = tryCatch(do.call(fast_ordinal_clmm_cpp, call_args), error = function(e) NULL)
 			fit = private$clmm_accept_fit(fit, call_args)$fit
 			if (is.null(fit)) return(NULL)
 			params = c(fit$alpha, fit$b, fit$log_sigma)
 			res = tryCatch(as.numeric(fast_ordinal_clmm_unit_scores_cpp(X = X_fit, y = y, group_id = gid, K = K, j_T = 0L,
-				params = params, link = private$clmm_link(), n_gh = KK_CLMM_N_GH)$unit_scores), error = function(e) NULL)
+				params = params, link = private$clmm_link(), n_gh = call_args$n_gh)$unit_scores), error = function(e) NULL)
 			if (is.null(res) || !all(is.finite(res))) return(NULL)
 			private$cached_values$clmm_score_residuals = res
 			res
@@ -230,7 +247,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			y_levels = sort(unique(private$y))
 			K = length(y_levels)
 			y = as.integer(match(private$y, y_levels))
-			call_args = list(
+			call_args = private$clmm_sigma_zero_args(list(
 				X          = X_fit,
 				y          = y,
 				group_id   = as.integer(group_id),
@@ -240,7 +257,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				estimate_only = TRUE,
 				eps_g      = private$clmm_eps_g,
 				n_gh       = KK_CLMM_N_GH
-			)
+			))
 			fit = tryCatch(do.call(fast_ordinal_clmm_cpp, call_args), error = function(e) NULL)
 			fit = private$clmm_accept_fit(fit, call_args)$fit
 			if (is.null(fit)) return(NA_real_)
@@ -301,6 +318,19 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			list(fit = retry, reason = NULL)
 		},
 		clmm_link = function() stop(class(self)[1], " must implement clmm_link()"),
+		# v1.0.6-TODO-238 (DECISION-v1.0.6-TODO-238 (b)): TRUE when the design formed no matched pair (set at
+		# construction, kk_ordinal_design_has_no_pairs()); then every kernel call below fits sigma_b = 0.
+		kk_ordinal_no_pairs = FALSE,
+		# The sigma_b = 0 kernel settings (kk_ordinal_sigma_zero_call_args(), helper_ordinal_mixed_fit.R) when the design
+		# formed no matched pair: a one-node rule (the random intercept drops out of the likelihood exactly) and log sigma
+		# held at -5; the fit is then the fixed-effects cumulative-link fit. Otherwise call_args unchanged.
+		clmm_sigma_zero_args = function(call_args){
+			if (!isTRUE(private$kk_ordinal_no_pairs)) return(call_args)
+			total = as.integer(call_args$K) - 1L + ncol(as.matrix(call_args$X)) + 1L
+			call_args = kk_ordinal_sigma_zero_call_args(call_args, total, KK_ORDINAL_NO_PAIR_LOG_SIGMA[["clmm"]])
+			call_args$variance_multistart = FALSE
+			call_args
+		},
 		# v1.1.0-TODO-321: the weighted refit is the native CLMM kernel with case weights (each pair's
 		# integrated log-likelihood times its weight, DECISION-v1.1.0-TODO-321c; not ordinal::clmm's
 		# inside-the-integral weighting), fit exactly as the unweighted fit (same link, KK_CLMM_N_GH-node rule,
@@ -315,7 +345,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			if (is.null(rows)) return(nonestimable("kk_clmm_weighted_too_few_levels"))
 			if (rows$K > 20L) return(nonestimable("kk_clmm_too_many_levels"))
 			n_alpha = rows$K - 1L
-			call_args = list(
+			# v1.0.6-TODO-238: no matched pair -> the sigma_b = 0 fit, as in every other procedure (clmm_sigma_zero_args()).
+			call_args = private$clmm_sigma_zero_args(list(
 				X             = rows$X,
 				y             = rows$y,
 				group_id      = rows$group_id,
@@ -327,14 +358,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				eps_g         = private$clmm_eps_g,
 				n_gh          = KK_CLMM_N_GH,
 				weights       = rows$weights
-			)
-			# v1.0.6-TODO-238: no matched pair -> hold log sigma at the observed fit's value (see
-			# kk_ordinal_unpaired_observed_log_sigma(), helper_ordinal_mixed_fit.R).
-			fixed_log_sigma = kk_ordinal_unpaired_observed_log_sigma(private, private$clmm_group_id())
-			if (!is.null(fixed_log_sigma)) {
-				call_args$fixed_idx = as.integer(n_alpha + ncol(rows$X) + 1L)
-				call_args$fixed_values = fixed_log_sigma
-			}
+			))
 			fit = tryCatch(do.call(fast_ordinal_clmm_cpp, call_args), error = function(e) NULL)
 			fit = private$clmm_accept_fit(fit, call_args)$fit
 			beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$b[1L])
@@ -419,7 +443,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			n_alpha  = K - 1L
 			j_T      = 0L  # treatment is always first column of X_fit
 			start = private$clmm_warm_start(X_fit, y, n_alpha)
-			call_args = list(
+			if (isTRUE(private$kk_ordinal_no_pairs)) edi_warn_kk_ordinal_no_pairs_once(self, private)
+			call_args = private$clmm_sigma_zero_args(list(
 				X             = X_fit,
 				y         = y,
 				group_id      = as.integer(group_id),
@@ -431,7 +456,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				warm_start_fisher_info = private$get_fit_warm_start_fisher(n_alpha + ncol(X_fit) + 1L),
 				eps_g         = private$clmm_eps_g,
 				n_gh          = KK_CLMM_N_GH
-			)
+			))
 			fit = tryCatch(do.call(fast_ordinal_clmm_cpp, call_args), error = function(e) NULL)
 			accepted = private$clmm_accept_fit(fit, call_args)
 			fit = accepted$fit
@@ -590,6 +615,13 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 #' \code{\link[EDI:InferenceOrdinalKKCLMMCloglog]{...Cloglog}}); this class
 #' supplies only the link-function choice (\code{private$clmm_link() ==
 #' "logit"}).
+#'
+#' When the design formed no matched pair (every subject in the reservoir, e.g. a KK
+#' design with no covariates) the pair variance is not identified and this class fits
+#' \eqn{\sigma_b = 0}, the fixed-effects logit-link cumulative model on all subjects, in every
+#' procedure, with a warning of class \code{edi_kk_no_matched_pairs_warning}; see
+#' "No matched pairs" in
+#' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
 #' \donttest{
 #' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
@@ -636,6 +668,13 @@ InferenceOrdinalKKCLMM = R6::R6Class("InferenceOrdinalKKCLMM",
 #' for the shared model-fitting, caching, and likelihood-tier contract common
 #' to all four link-function siblings; this class supplies only the
 #' link-function choice (\code{private$clmm_link() == "probit"}).
+#'
+#' When the design formed no matched pair (every subject in the reservoir, e.g. a KK
+#' design with no covariates) the pair variance is not identified and this class fits
+#' \eqn{\sigma_b = 0}, the fixed-effects probit-link cumulative model on all subjects, in every
+#' procedure, with a warning of class \code{edi_kk_no_matched_pairs_warning}; see
+#' "No matched pairs" in
+#' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
 #' \donttest{
 #' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
@@ -681,6 +720,13 @@ InferenceOrdinalKKCLMMProbit = R6::R6Class("InferenceOrdinalKKCLMMProbit",
 #' for the shared model-fitting, caching, and likelihood-tier contract common
 #' to all four link-function siblings; this class supplies only the
 #' link-function choice (\code{private$clmm_link() == "cauchit"}).
+#'
+#' When the design formed no matched pair (every subject in the reservoir, e.g. a KK
+#' design with no covariates) the pair variance is not identified and this class fits
+#' \eqn{\sigma_b = 0}, the fixed-effects cauchit-link cumulative model on all subjects, in every
+#' procedure, with a warning of class \code{edi_kk_no_matched_pairs_warning}; see
+#' "No matched pairs" in
+#' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #'
 #' @examples
 #' seq_des = DesignSeqOneByOneKK14$new(n = 24, response_type = 'ordinal')
@@ -728,6 +774,13 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 #' for the shared model-fitting, caching, and likelihood-tier contract common
 #' to all four link-function siblings; this class supplies only the
 #' link-function choice (\code{private$clmm_link() == "cloglog"}).
+#'
+#' When the design formed no matched pair (every subject in the reservoir, e.g. a KK
+#' design with no covariates) the pair variance is not identified and this class fits
+#' \eqn{\sigma_b = 0}, the fixed-effects cloglog-link cumulative model on all subjects, in every
+#' procedure, with a warning of class \code{edi_kk_no_matched_pairs_warning}; see
+#' "No matched pairs" in
+#' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
 #' \donttest{
 #' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')

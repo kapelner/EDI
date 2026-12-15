@@ -311,9 +311,7 @@ Defaults to an empty list (no extra arguments for any class).}
   estimand = "auto",
   combined_evidence_estimands = NULL,
   combined_evidence_weighting = c("estimand_grouped", "equal", "custom"),
-  combined_evidence_weights = NULL,
-  methods = NULL,
-  compute_conf_intervals = NULL
+  combined_evidence_weights = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -490,7 +488,7 @@ positive integer: the number of draws for every randomization
 procedure in the run whose spec leaves it \code{"auto"} -- the
 randomization test and CI (\code{edi_randomization(r = )}) and the
 randomization-bootstrap test and CI (\code{edi_rand_bootstrap(B = )}).}
-      \item{\code{B}}{\code{NULL} (default: each method's own default -- 999 for a p-value, 501 for a standard error, or 25 draws per interval tail, for the
+      \item{\code{B}}{\code{NULL} (default: each method's own default -- 999 for a p-value, 501 for a standard error, or 25 draws per interval tail (50 for BCa and the studentized types), for the
 nonparametric and Bayesian bootstrap, 199 for the parametric
 bootstrap) or a positive integer: the number of replicates for every
 bootstrap procedure in the run whose spec leaves \code{B = "auto"} --
@@ -530,12 +528,6 @@ candidates.}
 when \code{combined_evidence_weighting = "custom"}. Names must be a
 subset of the classes being fit; an unnamed usable class defaults to
 weight \code{0} (excluded). Need not pre-sum to 1.}
-      \item{\code{methods}}{Removed in EDI 1.1.0 (no deprecation
-period): passing it errors (class \code{edi_defunct_argument}) with
-the equivalent \code{procedures = list(...)} call.}
-      \item{\code{compute_conf_intervals}}{Removed in EDI 1.1.0:
-passing it errors (class
-\code{edi_defunct_argument}); use \code{quantities}.}
     }
     \if{html}{\out{</div>}}
   }

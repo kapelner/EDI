@@ -262,8 +262,11 @@ kk_ordinal_glmm_rand_score_residuals = function(private, detail = FALSE) {
 	K = length(y_levels)
 	if (K < 2L) return(NULL)
 	y = as.numeric(match(as.numeric(private$y), y_levels))
-	out = kk_glmm_null_unit_scores_cpp("cumlogit", X0, y, lay$group, n_units = private$n, K = K, n_gh = 20L)
-	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, y = y, K = K, n_gh = 20L))
+	# v1.0.6-TODO-238 (DECISION-v1.0.6-TODO-238 (b)): no matched pair -> the sigma_b = 0 null fit (a one-node rule, whose
+	# only node is 0, so the random intercept drops out and log s has no effect).
+	n_gh = if (isTRUE(private$kk_ordinal_no_pairs)) 1L else 20L
+	out = kk_glmm_null_unit_scores_cpp("cumlogit", X0, y, lay$group, n_units = private$n, K = K, n_gh = n_gh)
+	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, y = y, K = K, n_gh = n_gh))
 }
 
 # InferencePropKKGLMM: the class's joint likelihood with beta_T = 0. Pairs whose responses are exactly 0 and 1
@@ -294,14 +297,17 @@ kk_prop_glmm_rand_score_residuals = function(private, detail = FALSE) {
 		start = start, y = y, n_gh = 20L))
 }
 
+# The node count of the KK hurdle-Poisson kernel's adaptive rule (the n_gh default of fast_kk_combined_hurdle_poisson_cpp()).
+KK_HURDLE_POISSON_N_GH = 40L
+
 # InferenceCountKKHurdlePoissonOneLik: the class's count likelihood with beta_T = 0 (its estimand is the count part's
 # conditional log rate ratio; the hurdle part never enters, as in the class's fit): the zero-truncated Poisson
 # random-intercept GLMM on the matched rows with a positive count, entered only when there are more of them than
 # coefficients (the class's rule; w-free), plus a Poisson row per reservoir unit. Matched units with y = 0 score 0. The
-# null design is reduced on the rows that enter. The null fit integrates with the plain 7-node Gauss-Hermite rule of
-# rand_score_kk_mixed.cpp, which is no longer the class's own rule (fast_hurdle_poisson_glmm_cpp() moved to adaptive
-# quadrature, v1.1.0-TODO-324). The null fit and the statistic use that one rule, so the randomization test stays
-# exact; only how closely the statistic tracks the class's likelihood depends on it (DECISION-v1.1.0-TODO-324b).
+# null design is reduced on the rows that enter. The null fit integrates with the class kernel's own rule: adaptive
+# Gauss-Hermite with the kernel's default 40 nodes (fast_hurdle_poisson_glmm_cpp() / fast_kk_combined_hurdle_poisson_cpp(),
+# v1.1.0-TODO-324), the ZTP rows of rand_score_kk_mixed.cpp mirroring the kernel term by term, so the statistic is the
+# class likelihood's treatment score at the null fit (DECISION-v1.1.0-TODO-324b).
 kk_hurdle_onelik_rand_score_residuals = function(private, detail = FALSE) {
 	lay = kk_mixed_rand_score_layout(private)
 	y = as.numeric(private$y)
@@ -320,9 +326,9 @@ kk_hurdle_onelik_rand_score_residuals = function(private, detail = FALSE) {
 	start = if (is.null(b)) NULL else if (length(pos)) c(b, log(0.5)) else b
 	out = kk_glmm_null_unit_scores_cpp("ztpoisson", Xg, y[pos], lay$group[pos], n_units = n, unit = pos,
 		fixed_family = if (length(res)) "poisson" else "none", X_fixed = Xf, y_fixed = y[res], unit_a = res,
-		unit_b = rep(NA_integer_, length(res)), start = start, n_gh = 7L)
+		unit_b = rep(NA_integer_, length(res)), start = start, n_gh = KK_HURDLE_POISSON_N_GH)
 	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, pos = pos, res = res, start = start,
-		y = y, n_gh = 7L))
+		y = y, n_gh = KK_HURDLE_POISSON_N_GH))
 }
 
 # The Weibull frailty classes score right-censored data only (their kernels take event / censoring times).

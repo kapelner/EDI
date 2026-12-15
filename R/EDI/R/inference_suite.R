@@ -808,45 +808,6 @@ run_all_inference_check_quantities_names = function(quantities_for, tasks, proce
 	invisible(NULL)
 }
 
-#' The classed error for a `run_all_inference()` / `SimulationFramework$new()`
-#' argument removed in EDI 1.1.0 (no deprecation period),
-#' naming its replacement.
-#' @keywords internal
-#' @noRd
-edi_stop_defunct_argument = function(where, argument, replacement) {
-	stop(structure(class = c("edi_defunct_argument", "error", "condition"), list(
-		message = sprintf("%s: the `%s` argument was removed in EDI 1.1.0; use %s.", where, argument, replacement),
-		call = NULL, where = where, argument = argument, replacement = replacement)))
-}
-
-#' The `procedures = list(...)` call replacing a 1.0.x `methods` value, for the
-#' defunct-argument message.
-#' @keywords internal
-#' @noRd
-run_all_inference_methods_replacement = function(methods) {
-	sentinels = if (is.list(methods)) {
-		nm = names(methods) %||% rep("", length(methods))
-		ifelse(nzchar(nm), nm, vapply(methods, function(m) paste(as.character(m), collapse = ","), character(1L)))
-	} else as.character(methods)
-	one = c(wald = "edi_wald()", exact = "edi_exact()", rand = "edi_randomization()", rand_bootstrap = "edi_rand_bootstrap()",
-		jackknife = "edi_wald(se = edi_jackknife())", score = "edi_asymp(test = \"score\")", lik_ratio = "edi_asymp(test = \"lik_ratio\")",
-		gradient = "edi_asymp(test = \"gradient\")", lik_ratio_bartlett_approx = "edi_asymp(test = \"lik_ratio_bartlett_approx\")",
-		lik_ratio_bartlett_exact = "edi_asymp(test = \"lik_ratio_bartlett_exact\")", param_boot = "edi_param_bootstrap()",
-		param_boot_direct = "edi_param_bootstrap(statistic = \"estimate\")", bayes_boot = "edi_bootstrap(weights = \"bayesian\")",
-		bootstrap = "edi_bootstrap()")
-	parts = character()
-	for (s in sentinels) {
-		base = if (!is.na(s) && s %in% names(one)) one[[s]] else sprintf("<a spec for \"%s\">", s)
-		types = if (is.list(methods)) methods[[s]] else NULL
-		if (length(types) && s %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS) {
-			parts = c(parts, vapply(types, function(t) sub("\\)$", sprintf("%stype = \"%s\")", if (grepl("\\(\\)$", base)) "" else ", ", t), base), character(1L)))
-		} else {
-			parts = c(parts, base)
-		}
-	}
-	sprintf("`procedures = list(%s)`", paste(parts, collapse = ", "))
-}
-
 #' Whether inference class `nm` has *any* capability (CI or p-value) for
 #' method sentinel `m`, checked via the registry's
 #' `get_effective_capabilities()` -- no instantiation needed, matching the
@@ -1767,8 +1728,8 @@ run_all_inference_task_seeds = function(result_names) {
 
 #' Run one suite task (`fn()`) with the global RNG set from `seed`, then
 #' restore the caller's `.Random.seed`. The task also gets an
-#' empty design-level randomization-permutation cache, and the design's own
-#' cache is put back afterwards: unseeded randomization draws are cached on the
+#' empty design-level randomization-permutation cache and no stored
+#' `seed = "auto"` session seed, and the design's own are put back afterwards: unseeded randomization draws are cached on the
 #' design and shared by every inference object built on it, so otherwise the
 #' first randomization task in a run (or an earlier run, or a direct call) fixed
 #' the permutations every later task used, whatever its seed -- and forked
@@ -1789,6 +1750,14 @@ run_all_inference_with_task_seed = function(seed, fn, des_obj = NULL) {
 		saved_cache = des_priv$permutations_cache
 		des_priv$permutations_cache = list()
 		on.exit(des_priv$permutations_cache <- saved_cache, add = TRUE)
+	}
+	# DECISION-v1.1.0-TODO-328: an unseeded design stores the seed = "auto" session draw (shared by its
+	# Inference objects); each task draws its own from its task seed instead, so the first task does not fix
+	# every later task's seed. The design's own stored draw is put back afterwards.
+	if (is.environment(des_priv) && exists("unified_session_seed", envir = des_priv, inherits = FALSE)) {
+		saved_session_seed = des_priv$unified_session_seed
+		des_priv$unified_session_seed = NULL
+		on.exit(des_priv$unified_session_seed <- saved_session_seed, add = TRUE)
 	}
 	set.seed(seed)
 	fn()
@@ -5371,11 +5340,6 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 				}
 				# All supplied param names must be formals of initialize
 				params = inference_params[[cls_name]]
-				# v1.1.0-TODO-299: the estimate type is a per-call argument now.
-				if (is.list(params) && "estimate_type" %in% names(params)) {
-					edi_stop_defunct_argument("InferenceSuite$new()", sprintf("inference_params$%s$estimate_type", cls_name),
-						sprintf("`run_all_inference(estimate_type = c(%s = \"%s\"))`", cls_name, format(params$estimate_type)[1L]))
-				}
 				if (should_run_asserts()) {
 					if (!is.list(params)) {
 						stop(sprintf(
@@ -5566,9 +5530,6 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   more estimands a class may register (e.g. \code{"risk_difference"}),
 		#'   run the same way as \code{estimate_type}. A row under a marginal
 		#'   estimand reports it in the \code{estimand} column.
-		#' @param methods Removed in EDI 1.1.0 (no deprecation
-		#'   period): passing it errors (class \code{edi_defunct_argument}) with
-		#'   the equivalent \code{procedures = list(...)} call.
 		#' @param basic_bootstrap \code{FALSE} (default). Convenience flag: when
 		#'   \code{TRUE}, restricts every typed kind (\code{"bootstrap"}/
 		#'   \code{"bayes_boot"}/\code{"rand_bootstrap"}) to just that class's
@@ -5592,9 +5553,6 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   the default request set, a kind or type that has only a CI for a class
 		#'   gets no rows when its quantities leave out the CI. When no request calls
 		#'   the CI, the live / print / HTML tables omit the CI columns.
-		#' @param compute_conf_intervals Removed in EDI 1.1.0:
-		#'   passing it errors (class
-		#'   \code{edi_defunct_argument}); use \code{quantities}.
 		#' @param output_dir Directory for the \code{html}/\code{pdf}/
 		#'   \code{save_results_as_JSON} output files. Default \code{"~"}
 		#'   (the user's home directory), not the current working directory --
@@ -5609,7 +5567,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   procedure in the run whose spec leaves it \code{"auto"} -- the
 		#'   randomization test and CI (\code{edi_randomization(r = )}) and the
 		#'   randomization-bootstrap test and CI (\code{edi_rand_bootstrap(B = )}).
-		#' @param B \code{NULL} (default: each method's own default -- 999 for a p-value, 501 for a standard error, or 25 draws per interval tail, for the
+		#' @param B \code{NULL} (default: each method's own default -- 999 for a p-value, 501 for a standard error, or 25 draws per interval tail (50 for BCa and the studentized types), for the
 		#'   nonparametric and Bayesian bootstrap, 199 for the parametric
 		#'   bootstrap) or a positive integer: the number of replicates for every
 		#'   bootstrap procedure in the run whose spec leaves \code{B = "auto"} --
@@ -5712,17 +5670,10 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 				r = NULL, B = NULL, estimate_type = "auto", estimand = "auto",
 				combined_evidence_estimands = NULL,
 				combined_evidence_weighting = c("estimand_grouped", "equal", "custom"),
-				combined_evidence_weights = NULL, methods = NULL, compute_conf_intervals = NULL) {
-			# v1.1.0-TODO-299 (no deprecation period, DECISION-v1.1.0-TODO-299b): the
-			# 1.0.x sentinel-string `methods` argument is replaced by `procedures`.
-			if (!is.null(methods)) {
-				edi_stop_defunct_argument("InferenceSuite$run_all_inference()", "methods", run_all_inference_methods_replacement(methods))
-			}
-			# DECISION-v1.1.0-TODO-299aa (b): `quantities` replaces the CI switch.
-			if (!is.null(compute_conf_intervals)) {
-				edi_stop_defunct_argument("InferenceSuite$run_all_inference()", "compute_conf_intervals",
-					if (isFALSE(compute_conf_intervals)) "`quantities = c(\"estimate\", \"se\", \"pval\")` (no CI)" else "the default `quantities = NULL` (every quantity, CIs included)")
-			}
+				combined_evidence_weights = NULL) {
+			# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299as, amended 2026-12-15): the 1.0.x `methods` and
+			# `compute_conf_intervals` arguments are gone (R's "unused argument" error); `procedures` /
+			# `quantities` replace them (inst/extdata/unified_api_migration_map.csv).
 			if (should_run_asserts()) {
 				assertFlag(screen)
 				assertFlag(html)

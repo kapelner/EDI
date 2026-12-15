@@ -147,6 +147,10 @@ draft_entry <- function(g, num) {
 			else "It still fails at the largest n, where the level is nearly nominal, so this is most likely a bug, not a small-sample effect.",
 		small_sample = "It passes at the largest n, so this looks like a small-sample effect: fix it, or document the small-sample behaviour and accept the cells.",
 		bias = "Check whether the estimator is consistent for the estimand the study uses, or the truth is wrong.")
+	# v1.1.0-TODO-327: model-changing fit warnings in the failing cells (triage.csv `warnings`; absent in older triage files).
+	if (!is.null(g$warnings) && !is.na(g$warnings) && nzchar(g$warnings))
+		investigate <- paste0(investigate, " Fits in these cells raised model-changing warnings (", g$warnings,
+			"): check what was fitted before reading the rates.")
 	sprintf(paste0("- [ ] TODO-%d (added %s, drafted by `triage_calibration_study.R` from calibration campaign `%s`; owner to review): ",
 		"**%s; %s.** %d failing cell(s) (%s) on %d design(s): %s; formulas %s; failing at n = %s (tested at n = %s); effects %s. ",
 		"Worst cell: %s (%s replicates). %s Reproduce: `%s`. Campaign summary: %s/blob/%s/campaigns/%s/README.md. ",

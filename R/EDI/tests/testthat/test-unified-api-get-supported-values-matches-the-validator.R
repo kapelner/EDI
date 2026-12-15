@@ -58,8 +58,6 @@ test_that("family, argument and verb are checked against the schema", {
 	expect_error(inf$get_supported_values("no_such_family", "type"), class = "edi_invalid_argument")
 	expect_error(inf$get_supported_values("bootstrap", "B"), class = "edi_invalid_argument")
 	expect_error(inf$get_supported_values("bootstrap", "type", "estimate"), class = "edi_invalid_argument")
-	# the removed getters name it
-	err = tryCatch(inf$get_supported_bootstrap_ci_types(), error = function(e) e)
-	expect_s3_class(err, "edi_defunct_procedure_method")
-	expect_match(conditionMessage(err), "get_supported_values(\"bootstrap\", \"type\", \"ci\")", fixed = TRUE)
+	# the removed getters are gone from the object (DECISION-v1.1.0-TODO-299as): no stub, no binding
+	expect_null(inf$get_supported_bootstrap_ci_types)
 })

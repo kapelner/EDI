@@ -47,10 +47,8 @@ test_that("an unavailable SE gives NA and one edi_wald_unavailable_warning namin
 	# v1.0.6-TODO-225: this used to fall back to the bootstrap with a warning naming the model.
 	f <- zi_fx()
 	freeze_without_se(f)
-	unlockBinding("compute_bootstrap_confidence_interval", f$inf)
-	unlockBinding("compute_bootstrap_two_sided_pval", f$inf)
-	f$inf$compute_bootstrap_confidence_interval <- function(...) stop("bootstrap must not be called")
-	f$inf$compute_bootstrap_two_sided_pval <- function(...) stop("bootstrap must not be called")
+	edi_test_removed_method(f$inf, "compute_bootstrap_confidence_interval") <- function(...) stop("bootstrap must not be called")
+	edi_test_removed_method(f$inf, "compute_bootstrap_two_sided_pval") <- function(...) stop("bootstrap must not be called")
 	expect_warning(ci <- f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()), "InferenceCountZeroInflatedPoisson: the Wald",
 		class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
