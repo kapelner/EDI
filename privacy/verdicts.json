@@ -11,6 +11,12 @@
   "kind": "benign",
   "text": "Same external GitHub Pages URL as the other hits, listed in a research finding's Sources line. [TERM #30] appears only inside the host name of a public third-party site."
  },
+ "R/package_metadata/audits/research_log.json:11154#term30": {
+  "hash": "2d1e3e3d28dfa772",
+  "judged_at": "2026-12-15T01:26:14+00:00",
+  "kind": "benign",
+  "text": "The [TERM #30] match sits inside the GitHub Pages subdomain of a URL in a list of cited research sources. The URL points to a third party's public econometrics course page on quantile regression. It looks like an unrelated username that contains the term as a substring, not a reference to the person the list protects. The owner may glance at it if [TERM #30] could belong to that site's author."
+ },
  "R/package_metadata/new_feature_plans/v1_4_0/censored_count_response.md:406#term8": {
   "hash": "f520cac74c50b60c",
   "judged_at": "2026-11-17T10:08:27+00:00",
