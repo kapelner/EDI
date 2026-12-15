@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy R/EDI/DESCRIPTION's Version into every other file that states the package version.
+"""Copy R/EDI/DESCRIPTION's Version (and keywords) into every other file that states them.
 
 Owner, 2026-11-19: DESCRIPTION is the single source of truth for the version number. Edit only
 DESCRIPTION, then run this script; the pre-push hook runs it with --check and refuses a push while
@@ -18,10 +18,14 @@ Copies kept in sync:
                                         (capability_matrix.R also reads DESCRIPTION when it regenerates)
   README.md, R/EDI/README.md,
   python/README.md, python/README_PYPI.md   BibTeX `version = {X.Y.Z}`
+Keywords (owner, 2026-12-15): DESCRIPTION's X-schema.org-keywords (comma-separated, the codemetar /
+r-universe convention) is the single source for codemeta.json's "keywords" array; --check also
+refuses a push while the two disagree. Edit the keywords only in DESCRIPTION.
 NEWS.md and python/CHANGELOG.md are not rewritten: their top section may already name the next
 version (the news-version audit checks that they are not behind).
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -35,6 +39,26 @@ def description_version(root=ROOT):
     if not m:
         sys.exit("R/EDI/DESCRIPTION has no Version field")
     return m.group(1)
+
+
+def description_keywords(root=ROOT):
+    """The comma-separated X-schema.org-keywords field (DCF continuation lines joined), or None."""
+    text = (root / "R/EDI/DESCRIPTION").read_text()
+    m = re.search(r"^X-schema\.org-keywords:(.*(?:\n[ \t]+.*)*)", text, re.M)
+    if not m:
+        return None
+    joined = re.sub(r"\s+", " ", m.group(1)).strip()
+    return [k.strip() for k in joined.split(",") if k.strip()]
+
+
+def _codemeta_keywords(text, keywords):
+    """Replaces codemeta.json's top-level "keywords" array, keeping the file's 2-space layout."""
+    m = re.search(r'^(\s*)"keywords":\s*\[[^\]]*\]', text, re.M)
+    if not m:
+        return text
+    ind = m.group(1)
+    body = ",\n".join(f"{ind}  {json.dumps(k, ensure_ascii=False)}" for k in keywords)
+    return text[:m.start()] + f'{ind}"keywords": [\n{body}\n{ind}]' + text[m.end():]
 
 
 def _pyproject(text, v):
@@ -74,6 +98,16 @@ def sync(root=ROOT, check=False):
             stale.append(rel)
             if not check:
                 p.write_text(new)
+    keywords = description_keywords(root)
+    cm = root / "codemeta.json"
+    if keywords is not None and cm.exists():
+        old = cm.read_text()
+        new = _codemeta_keywords(old, keywords)
+        if new != old:
+            if "codemeta.json" not in stale:
+                stale.append("codemeta.json")
+            if not check:
+                cm.write_text(new)
     return v, stale
 
 
@@ -84,7 +118,7 @@ def main():
     v, stale = sync(check=a.check)
     if a.check:
         if stale:
-            print(f"Version copies disagree with R/EDI/DESCRIPTION ({v}): {', '.join(stale)}.\n"
+            print(f"Version or keyword copies disagree with R/EDI/DESCRIPTION ({v}): {', '.join(stale)}.\n"
                   "Run: python3 scripts/sync_version.py", file=sys.stderr)
             sys.exit(1)
         return

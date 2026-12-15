@@ -328,4 +328,9 @@ URL: https://github.com/kapelner/EDI,
     https://kapelner.github.io/EDI/,
     https://pypi.org/project/edi-kernels/
 BugReports: https://github.com/kapelner/EDI/issues
+X-schema.org-keywords: experimental design, statistical inference,
+    randomization inference, covariate balance, matching on the fly,
+    sequential design, covariate-adaptive randomization, randomized
+    controlled trial, clinical trials, causal inference, survival analysis,
+    interval censoring, rerandomization, power analysis
 Config/roxygen2/version: 8.0.0.9000

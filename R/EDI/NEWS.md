@@ -12,8 +12,8 @@
 
 * Missing-covariate imputation draws its random-forest randomness from EDI's
   portable generator instead of the C++ standard library's, whose algorithms
-  differ between platforms. The same seed now gives the same imputed
-  covariates on Linux, macOS and Windows. Seeded results for designs with
+  differ between platforms. The same seed now gives the same random draws on
+  every platform. Seeded results for designs with
   missing covariates differ from earlier versions, and the forests are no
   longer bit-identical to the ranger package's. The algorithm is unchanged,
   and imputation accuracy is equivalent.

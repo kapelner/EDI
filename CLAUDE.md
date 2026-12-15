@@ -156,6 +156,10 @@ Owner ruling 2026-11-19. Change the version only in `R/EDI/DESCRIPTION`, then ru
 pre-push hook runs `sync_version.py --check` and refuses a push while any copy disagrees. `NEWS.md`
 and `python/CHANGELOG.md` are not copies; their top section may already name the next version.
 
+The keywords work the same way (owner, 2026-12-15): `X-schema.org-keywords` in `R/EDI/DESCRIPTION`
+(comma-separated) is the only place to edit them; `sync_version.py` copies them into `codemeta.json`'s
+`"keywords"` array, and `--check` refuses a push while the two disagree.
+
 ## Owner decisions: `PENDING_DECISIONS.md`, `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`
 
 Owner rulings 2026-11-21. The first two files are in `R/package_metadata/future_release_plans/` and use one id per decision,

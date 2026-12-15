@@ -54,6 +54,26 @@ class SyncVersion(unittest.TestCase):
         sv.sync(self.root)
         self.assertIn('version = "1.0.5"', self.read("python/pyproject.toml"))
 
+    def test_keywords_from_description(self):
+        (self.root / "R/EDI/DESCRIPTION").write_text(
+            "Package: EDI\nVersion: 1.0.4\nX-schema.org-keywords: experimental design,\n"
+            "    randomization inference, matching on the fly\nConfig/x: 1\n")
+        (self.root / "codemeta.json").write_text(
+            '{\n  "version": "1.0.4",\n  "keywords": [\n    "old"\n  ],\n  "author": []\n}\n')
+        self.assertIn("codemeta.json", sv.sync(self.root, check=True)[1])
+        sv.sync(self.root)
+        import json
+        cm = json.loads(self.read("codemeta.json"))
+        self.assertEqual(cm["keywords"], ["experimental design", "randomization inference", "matching on the fly"])
+        self.assertEqual(cm["author"], [])
+        self.assertIn('  "keywords": [\n    "experimental design",', self.read("codemeta.json"))
+        self.assertNotIn("codemeta.json", sv.sync(self.root, check=True)[1])
+
+    def test_no_keywords_field_leaves_codemeta_alone(self):
+        (self.root / "codemeta.json").write_text('{\n  "version": "1.0.4",\n  "keywords": ["keep"]\n}\n')
+        sv.sync(self.root)
+        self.assertIn('"keywords": ["keep"]', self.read("codemeta.json"))
+
 
 if __name__ == "__main__":
     unittest.main()
