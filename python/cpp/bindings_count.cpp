@@ -714,7 +714,7 @@ void bind_count(py::module_& m) {
     "all NaN and converged=False with an explanatory failure_message, while\n"
     "the hurdle part (independent of that subset) still fits normally.\n"
     "Unifies the R-side plain-fit and with-variance exports: the joint\n"
-    "vcov/ssq_b_j (for count-model parameter index j) and\n"
+    "observed_information/ssq_b_j (count-model parameter index j; no joint vcov is returned) and\n"
     "hurdle_ssq_b_j/hurdle_ssq_b_2 (hurdle-model coefficient variances) are\n"
     "always computed when not estimate_only. Parameters sourced from\n"
     "R/EDI/man/ documentation for fast_hurdle_negbin_with_var_cpp\n"
