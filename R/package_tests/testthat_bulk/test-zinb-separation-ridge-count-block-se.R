@@ -32,54 +32,6 @@ ridge_limit_count_vcov = function(fit, X, Xz, wt = NULL) {
 	solve(t(Tm) %*% fit$observed_information %*% Tm)[seq_along(other), seq_along(other)]
 }
 
-# The weighted draw of test-zinb-zip-limit-fit-also-tries-full-zinb-start.R: the multistart's best fit has the zero
-# part (about 323, -1184, 1378) on a ridge where every fitted zero probability is 0 or 1.
-zinb_ridge_weighted_case = function() {
-	X = cbind(1,
-		c(1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0),
-		c(0.11713669855841, 0.331902984203362, -0.219743199833013, -0.404341987829203, -0.646019089757559,
-		  -1.10092669762085, -0.020241069043869, -0.859630180877858, -1.24813589456517, 2.08046467872013,
-		  0.63564931626228, -0.474171062957135, -0.0181417348527479, 0.441775611781082, -1.14360648545507,
-		  -0.172139535375201, 0.716705365915455, -0.300312640739018, 0.261740459312881, 1.04684836534501,
-		  -0.916638037096082, 0.586896707329168, 0.138686722500672, -1.93711314195595, 0.673225746062365,
-		  0.560845429943011, 1.23830017767695, 1.56466927198394, -0.779781577827863, 0.501977447226336,
-		  0.403897028225053, 0.301689808510134, 2.0292713810532, 0.238581797721261, 0.655855469527304,
-		  -0.234534097763191, 0.547983778406361, -0.612386508252508, 0.038265931888127, 1.26865712441251))
-	y = c(0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 3, 0, 5, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0,
-		0, 1, 0, 0, 2, 0, 2, 0, 0, 0, 2, 0, 0)
-	wt = c(1.69001846370679, 0.180974125942043, 0.517717763522554, 1.22349552246221, 3.0535662676109,
-		2.93643430060511, 0.0406948930691507, 0.236604932102845, 0.022410811987554, 0.525534987744399,
-		4.87168328744437, 1.45432085126537, 0.556635675247435, 0.379152244850155, 0.321650352600835,
-		0.608436558610979, 0.220862772548032, 0.0968633839497344, 0.0437674799869406, 0.0252944798506789,
-		0.230572662926941, 0.366303482102809, 1.09729678259403, 0.676701779549123, 0.288382550432127,
-		1.12067539355233, 0.60935718510632, 1.38712467500172, 1.93026901986688, 0.186993076401202,
-		0.156855001412838, 0.269362989843659, 2.54229707141537, 4.72049818731651, 0.987496780416747,
-		0.821805742819635, 0.31283790821649, 0.435100856896998, 2.72342882861804, 0.13052087040213)
-	list(X = X, y = y, wt = wt)
-}
-
-test_that("a fit on a zero-part separation ridge reports a count-block covariance, never a pseudo-inverse", {
-	skip_if_not(zinb_native_available(), "native fast_zinb_cpp not loaded")
-	f = get("fast_zinb_cpp", envir = asNamespace("EDI"))
-	cs = zinb_ridge_weighted_case()
-	r = f(cs$X, cs$X, cs$y, weights = cs$wt)
-
-	expect_true(r$converged)
-	expect_equal(r$neg_ll, 30.34353, tolerance = 1e-5)
-	expect_true(isTRUE(r$zero_part_separation_ridge))
-	expect_false(r$information_invertible)
-	expect_identical(r$covariance_type, "count_block_zero_part_separated")
-	zero = 4:6; other = c(1:3, 7L)
-	expect_true(all(is.nan(r$vcov[zero, ])))
-	expect_true(all(is.nan(r$vcov[, zero])))
-	# every row is on the ridge here, so no zero-part direction stays identified
-	expect_identical(dim(r$zero_part_identified_basis), c(3L, 0L))
-	V = r$vcov[other, other]
-	expect_true(all(is.finite(V)))
-	expect_equal(V, ridge_limit_count_vcov(r, cs$X, cs$X, cs$wt), tolerance = 1e-8)
-	expect_equal(sqrt(V[2L, 2L]), 0.636982, tolerance = 1e-4)  # count-part treatment SE
-})
-
 zinb_one_arm_no_excess_zeros_design = function(seed) {
 	set.seed(seed)
 	n = 40L
@@ -92,6 +44,28 @@ zinb_one_arm_no_excess_zeros_design = function(seed) {
 	des$add_all_subject_responses(y)
 	des
 }
+
+test_that("a fit on a zero-part separation ridge reports a count-block covariance, never a pseudo-inverse", {
+	skip_if_not(zinb_native_available(), "native fast_zinb_cpp not loaded")
+	f = get("fast_zinb_cpp", envir = asNamespace("EDI"))
+	# no excess zeros in the treated arm: its zero logit runs off to about -22, the control arm's stays near -2.8
+	des = zinb_one_arm_no_excess_zeros_design(1L)
+	X = cbind(1, des$get_w()); y = as.numeric(des$get_y())
+	r = f(X, X, y)
+
+	expect_true(r$converged)
+	expect_true(isTRUE(r$zero_part_separation_ridge))
+	expect_identical(r$covariance_type, "count_block_zero_part_separated")
+	zero = 3:4; other = c(1:2, 5L)
+	expect_true(all(is.nan(r$vcov[zero, ])))
+	expect_true(all(is.nan(r$vcov[, zero])))
+	# the control rows keep one zero-part direction (intercept + 0 * w) identified
+	expect_identical(dim(r$zero_part_identified_basis), c(2L, 1L))
+	V = r$vcov[other, other]
+	expect_true(all(is.finite(V)))
+	expect_equal(V, ridge_limit_count_vcov(r, X, X), tolerance = 1e-8)
+	expect_equal(sqrt(V[2L, 2L]), 0.4649979, tolerance = 1e-5)  # count-part treatment SE
+})
 
 test_that("the class warns once, reports NA zero-part rows and the count-block treatment SE on the ridge", {
 	skip_on_cran()

@@ -4,8 +4,8 @@ library(EDI)
 # fast_poisson_glmm_cpp(X, y, group, j_T, n_gh = ...): with enough Gauss-Hermite nodes the ML fit
 # reaches lme4::glmer's optimum (same value of the exact marginal likelihood), the reported
 # negative log-likelihood is the full likelihood, ssq_b_T is the (0-based j_T) diagonal of vcov, and
-# coarse quadrature visibly moves the estimates (recorded: the default 20 nodes shifts the intercept
-# by ~0.07 on this fixture). j_T is a 0-based coefficient index (an out-of-range index gives NaN).
+# the adaptive rule is converged at 10 nodes (the old plain rule at 20 nodes shifted the intercept
+# by ~0.07 on this fixture; DECISION-v1.1.0-TODO-324a). j_T is a 0-based coefficient index (an out-of-range index gives NaN).
 
 skip_if_not_installed("lme4")
 K <- function(x) get(x, envir = asNamespace("EDI"))
@@ -121,10 +121,12 @@ test_that("a valid unconstrained Poisson GLMM warm start reaches the glmer refer
 	expect_lte(exact_nll(p_fit, f), ref_nll + 1e-4)
 })
 
-test_that("Poisson GLMM cold starts on rescaled pairs reach the same fixed-node likelihood", {
-	skip_if_not_installed("statmod")
+test_that("Poisson GLMM cold starts on rescaled pairs reach the same quadrature likelihood", {
 	# TODO-125: both stressed designs used to land about 0.76 NLL units
 	# above the 60-node optimum, despite returning converged = TRUE.
+	# DECISION-v1.1.0-TODO-324a: the kernel's rule is now adaptive Gauss-Hermite, so the reference likelihood is the
+	# R adaptive rule (helper-poisson-weibull-adaptive-quadrature-reference.R) at 20 nodes, converged to ~1e-9 at this
+	# pair SD; it used to be the plain 60-node rule (statmod::gauss.quad.prob).
 	set.seed(305L)
 	G <- 80L
 	g <- rep(seq_len(G), each = 2L)
@@ -133,15 +135,7 @@ test_that("Poisson GLMM cold starts on rescaled pairs reach the same fixed-node 
 	u <- rnorm(G, sd = 0.7)[g]
 	y <- rpois(length(g), exp(0.3 + 0.4 * treatment + 0.3 * x + u))
 	X <- cbind(1, treatment, as.numeric(scale(x)))
-	rule <- statmod::gauss.quad.prob(60L, dist = "normal")
-	fixed_nll <- function(par) {
-		eta <- drop(X %*% par[1:3])
-		mu <- exp(outer(eta, exp(par[4L]) * rule$nodes, "+"))
-		conditional <- matrix(dpois(y, mu, log = TRUE), nrow = length(y))
-		paired <- conditional[seq(1L, length(y), by = 2L), ] +
-			conditional[seq(2L, length(y), by = 2L), ]
-		-sum(log(drop(exp(paired) %*% rule$weights)))
-	}
+	fixed_nll <- function(par) pw_poisson_adaptive_neg_loglik(X, as.numeric(y), g, par, 20L)
 	ref <- lapply(c(-1, -0.3, 0.2), function(z) {
 		optim(c(0.3, 0.4, 0.3, z), fixed_nll, method = "BFGS", control = list(reltol = 1e-12))
 	})
@@ -180,12 +174,12 @@ test_that("ssq_b_T is vcov[j_T + 1, j_T + 1] for a 0-based j_T, and NaN for an o
 	expect_true(all(is.finite(diag(r$vcov))) && all(diag(r$vcov) > 0))
 })
 
-test_that("coarse quadrature moves the estimates: the intercept error shrinks from 10 to 80 nodes", {
+test_that("the adaptive rule is converged at 10 nodes on this fixture (the plain rule moved the intercept by ~0.07 at 20)", {
+	# DECISION-v1.1.0-TODO-324a: with the old plain rule the intercept error was > 0.05 at 10 nodes and < 0.005 only
+	# at 80; centred at each group's conditional mode, 10 nodes already agree with 160 to ~1e-6.
 	f <- fx()
 	fit <- function(ng) as.numeric(K("fast_poisson_glmm_cpp")(f$X, f$y, f$g, 1L, n_gh = ng)$b)
 	ref <- fit(160L)
-	e10 <- abs(fit(10L)[1] - ref[1]); e80 <- abs(fit(80L)[1] - ref[1])
-	expect_gt(e10, 0.05)
-	expect_lt(e80, 0.005)
-	expect_lt(e80, e10)
+	expect_lt(abs(fit(10L)[1] - ref[1]), 1e-4)
+	expect_lt(abs(fit(80L)[1] - ref[1]), 1e-5)
 })

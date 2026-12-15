@@ -151,11 +151,15 @@ inline double s_scale(const Eigen::VectorXd& r, double denom, double s_init, dou
 }
 
 // Preallocated buffers for the I-steps (one per fast_s_estimate call, so no
-// sharing across threads).
+// sharing across threads). wy, d and ldlt (v1.0.7-TODO-275) keep the weighted
+// response, the LDLT diagonal D and the factorization itself across I-steps;
+// a fresh LDLT allocated three buffers and the copy of D one more on every
+// step. Every value is computed as before (bit-identical).
 struct SWork {
-    Eigen::VectorXd w, sw, r_new, b_new, rhs;
+    Eigen::VectorXd w, sw, r_new, b_new, rhs, wy, d;
     Eigen::MatrixXd Xs, XtWX;
-    SWork(int n, int p) : w(n), sw(n), r_new(n), b_new(p), rhs(p), Xs(n, p), XtWX(p, p) {}
+    Eigen::LDLT<Eigen::MatrixXd> ldlt;
+    SWork(int n, int p) : w(n), sw(n), r_new(n), b_new(p), rhs(p), wy(n), d(p), Xs(n, p), XtWX(p, p), ldlt(p) {}
 };
 
 // One concentration (I-)step: bisquare weights at k0 for the current residuals
@@ -174,12 +178,15 @@ inline bool i_step(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, double de
     ws.Xs.noalias() = ws.sw.asDiagonal() * X;
     ws.XtWX.setZero();
     ws.XtWX.selfadjointView<Eigen::Lower>().rankUpdate(ws.Xs.transpose());
-    Eigen::LDLT<Eigen::MatrixXd> ldlt(ws.XtWX);   // reads the lower triangle
+    Eigen::LDLT<Eigen::MatrixXd>& ldlt = ws.ldlt;
+    ldlt.compute(ws.XtWX);   // reads the lower triangle
     if (ldlt.info() != Eigen::Success) return false;
-    const Eigen::VectorXd& d = ldlt.vectorD();
+    ws.d = ldlt.vectorD();
+    const Eigen::VectorXd& d = ws.d;
     const double dmax = d.cwiseAbs().maxCoeff();
     if (!(dmax > 0.0) || d.minCoeff() <= 1e-12 * dmax) return false;
-    ws.rhs.noalias() = X.transpose() * ws.w.cwiseProduct(y);
+    ws.wy = ws.w.cwiseProduct(y);
+    ws.rhs.noalias() = X.transpose() * ws.wy;
     ws.b_new = ldlt.solve(ws.rhs);
     if (!ws.b_new.allFinite()) return false;
     ws.r_new.noalias() = y - X * ws.b_new;

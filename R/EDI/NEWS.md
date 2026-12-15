@@ -9,6 +9,40 @@
 
 ## Breaking changes
 
+* **The likelihood optimizers stop at the maximum, not short of it**
+  (DECISION-v1.1.0-TODO-325). EDI's L-BFGS and Newton-Raphson likelihood
+  optimizers used to accept a point once its gradient, measured in standard
+  errors, was below a threshold that grew with the sample size and the scale of
+  the data, so large or large-scale fits were reported converged up to several
+  hundredths of a standard error from the maximum likelihood estimate (0.085 SE
+  at n = 5000 for the Gaussian LMM, 0.058 SE for proportional odds, up to 0.25 SE
+  on data with a large response scale). A fit is now converged only when that
+  gradient (the Newton decrement, `sqrt(g' H^-1 g)`) is at most
+  `convergence_tol`, `1e-6` by default, whatever `n`; the optimizer takes the one
+  or two Newton steps this needs. Estimates of every class fitted by these
+  optimizers (negative binomial, beta, ZOIB, the ordinal regressions, Weibull,
+  ZIP / hurdle, the KK mixed and frailty models, and the L-BFGS /
+  Newton-Raphson branches of the GLMs) move to the maximum by up to those
+  amounts, and Wald, score and likelihood-ratio results with them; a fit costs
+  one or two more Hessian evaluations. A point where the information matrix is
+  not positive definite is no longer reported converged on a small gradient
+  alone (a model's own boundary handling, such as the negative binomial's
+  Poisson limit, still applies).
+* **New: `convergence_tol`.** Set it package-wide with
+  `set_optimization_dispatch_policy(list(convergence_tol = 1e-8))` or per object
+  with `$set_convergence_tol()` (also a constructor argument of
+  `InferenceCountNegBin`, `InferencePropBetaRegr` and
+  `InferenceSurvivalWeibullRegr`); `$get_convergence_tol()` returns the value in
+  use. It must be between `1e-12` and `1e-2`; values above `1e-4` warn.
+  Changing it clears the object's cached results, and it is part of the state
+  that identifies a cached result. Every fit the object runs uses it (null and
+  constrained refits, bootstrap and randomization replicates,
+  confidence-interval inversion). The fit diagnostics
+  (`get_last_fit_diagnostics()`) report the achieved `newton_decrement` and a
+  `decrement_plateau` flag (a fit accepted because rounding stopped progress,
+  at most `1e-4`); the native kernels return both and take a trailing
+  `convergence_tol` argument.
+
 
 * Missing-covariate imputation draws its random-forest randomness from EDI's
   portable generator instead of the C++ standard library's, whose algorithms
@@ -314,6 +348,30 @@
 
 ## Changes that alter results
 
+* `InferenceCountZeroInflatedNegBin`: when the zero-inflation part is
+  separated (its coefficients have no finite maximum, so some fitted
+  zero-inflation probabilities run off to 0 or 1), the score,
+  likelihood-ratio and gradient tests and their confidence intervals now use
+  the limit of the fit along that ridge. The subjects the ridge drives to a
+  zero-inflation probability of 1 (zeros only) or 0 are held there, and the
+  count part, the size parameter (which may reach its Poisson limit) and the
+  zero-part directions the remaining subjects still identify are refitted to
+  the resulting reduced likelihood. The fits with the treatment effect held at
+  a hypothesized value use the same reduced likelihood, with the same subjects
+  held at 0 or 1. Before, every one of those fits stopped at an arbitrary point
+  on the ridge, so the likelihood profile jumped: a test could give p = 1 at a
+  value its own interval excluded, or reject a value its interval contained.
+  On simulated separated data (diamonds covariates in the zero formula,
+  n = 148, no treatment effect, about 70 usable replicates) each test now
+  agrees with its interval in every replicate (the likelihood-ratio test
+  disagreed in 15% before), the likelihood-ratio test rejects the true value
+  in 7% of replicates instead of 15%, and the p-value at each interval bound
+  is 0.05. Coverage of the 95% intervals is 0.93 (likelihood ratio), 0.91
+  (score) and 0.94 (gradient). The estimate, the Wald test and fits whose
+  zero part is not separated are unchanged (identical results); when the
+  separating direction cannot be confirmed or the limit fit fails, the tests
+  use the fit itself as before.
+
 * The ordinal KK mixed models (`InferenceOrdinalKKCLMM`, `InferenceOrdinalKKCLMMProbit`,
   `InferenceOrdinalKKCLMMCauchit`, `InferenceOrdinalKKCLMMCloglog` and
   `InferenceOrdinalKKGLMM`) now fit the fixed-effects cumulative-link model
@@ -378,6 +436,16 @@
   once per test, so the extra time is negligible
   (DECISION-v1.1.0-TODO-324b).
 
+* `edi_randomization(statistic = "score")` on `InferenceCountKKGLMM` and
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` likewise fits its null
+  model with the class's own adaptive rule (40 nodes for the Poisson GLMM, 30
+  for the Weibull frailty) instead of the old fixed rules (60 and 20 nodes), so
+  the statistic is again the treatment score of the class's likelihood. The
+  test stays exact. p-values do not move when the pair-to-pair SD is small; with
+  a pair SD of 1.5 they moved by up to 0.07 (Poisson) and 0.13 (Weibull) on
+  seeded matched designs with 999 draws, with no result crossing 0.05
+  (DECISION-v1.1.0-TODO-324a, DECISION-v1.1.0-TODO-324b).
+
 * `InferenceContinKKGLMM` (and the Gaussian linear mixed-model kernel behind
   it): the analytic Hessian put the cross term between the coefficients and
   the residual variance in the column for the pair variance, and left the
@@ -431,7 +499,10 @@
   (as before), reports the zero-part coefficients as `NA`, and reports the
   count-part treatment estimate with that standard error (or `NA` with the
   reason `"zero_part_separated_count_unidentified"`); its score, Wald and
-  gradient tests use the same limit information (DECISION-v1.1.0-TODO-326b).
+  gradient tests use the same limit information. A fit that stops on such a
+  ridge, where the information is singular and the usual convergence check
+  gives no verdict, counts as converged when it is stationary in that limit
+  model (DECISION-v1.1.0-TODO-326b).
 
 * The native fitters' variance of a coefficient (an entry of the inverse
   information matrix, used by the logistic, probit, Poisson, quasi-Poisson,
@@ -1645,6 +1716,17 @@
   about 10% faster with native compiler flags; small `"M"` fits are about
   7-10% faster; `"MM"` fits are unchanged (v1.0.7-TODO-262,
   v1.0.7-TODO-268).
+* Building an Inference object on a design is about 45% faster (median CPU
+  time per `$new()` from about 9 ms to 5 ms over the package's inference
+  classes). The design now remembers its covariate processing (the copy of
+  the covariates, the missing-data step and its model matrix) and redoes it
+  only after the data change; the covariate matrix for a `model_formula` and
+  the check for covariates that predict the response exactly are computed
+  once per design and formula and shared by the objects built on it. Adding a
+  subject or a response, overwriting the assignments, transforming the
+  response, or a bootstrap draw's resampled rows all make the design redo the
+  work. This matters where many objects are built on one design, such as
+  simulation studies (v1.1.0-TODO-330).
 * None of these changes alter any result: estimates, standard errors and
   p-values are identical to the last bit.
 

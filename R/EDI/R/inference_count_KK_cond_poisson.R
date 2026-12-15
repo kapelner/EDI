@@ -2066,7 +2066,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			usable = function(mod) {
 				isTRUE(mod$converged) && length(mod$b) == n_params && all(is.finite(mod$b)) &&
 					isTRUE(is.finite(mod$neg_loglik)) &&
-					(estimate_only || isTRUE(is.finite(mod$ssq_b_j) && mod$ssq_b_j >= 0))
+					(estimate_only || isTRUE(is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0))
 			}
 			mod = fit(warm_params, warm_fisher)
 			# A Newton step from the observed fit can diverge under a new assignment.

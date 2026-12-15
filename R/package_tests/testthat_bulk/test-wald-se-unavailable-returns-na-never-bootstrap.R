@@ -33,6 +33,12 @@ wna_design = function(response_type, gen = DesignFixedBernoulli, n = 60L, seed =
 }
 
 wna_stub = function(env, name, fn) {
+	# a removed public method (v1.1.0-TODO-299, DECISION-v1.1.0-TODO-299as): replace its private implementation,
+	# as assigning through the removed defunct stub did
+	if (!exists(name, envir = env, inherits = FALSE) && exists(".__enclos_env__", envir = env, inherits = FALSE)) {
+		edi_test_removed_method(env, name) <- fn
+		return(invisible(NULL))
+	}
 	if (bindingIsLocked(name, env)) unlockBinding(name, env)
 	assign(name, fn, envir = env)
 }

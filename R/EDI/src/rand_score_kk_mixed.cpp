@@ -43,8 +43,9 @@ using namespace Rcpp;
 //        Poisson rows of the positive matched counts plus Poisson reservoir rows; InferenceSurvivalGLMMWeibullFrailty-
 //        NormalOneLik: Weibull AFT rows, normal frailty on log time). r_i = d log L_g / d eta_i, the posterior mean
 //        over the group's random intercept (the n_gh-node rule) of d log p(y_i | eta_i + b) / d eta_i, as the KK CLMM
-//        core fast_ordinal_clmm_unit_scores_internal() (TODO-1). The zero-truncated Poisson rows use the class kernel's
-//        adaptive rule, and r_i is the exact eta_i-derivative of that quadrature (DECISION-v1.1.0-TODO-324b; see MixedNull). "Fixed rows" carry no random intercept: a Poisson
+//        core fast_ordinal_clmm_unit_scores_internal() (TODO-1). The zero-truncated Poisson, Poisson and Weibull rows use
+//        their class kernels' adaptive rule, and r_i is the exact eta_i-derivative of that quadrature
+//        (DECISION-v1.1.0-TODO-324b, DECISION-v1.1.0-TODO-324a; see MixedNull). "Fixed rows" carry no random intercept: a Poisson
 //        row scores its unit with y - mu, a conditional-logit pair row (design x_a - x_b, response y_a, the pair in a
 //        fixed orientation, lower-indexed unit first: at beta_T = 0 the pair binomial is the same either way) scores
 //        +(y_a - p) to unit a and -(y_a - p) to unit b. The log random-intercept SD carries the soft barrier of the
@@ -435,8 +436,14 @@ inline void ztp_res_d2(double y, double lam, double eneg, double& res, double& d
 // The gradient and the per-unit scores are the exact derivatives of that quadrature, the centre and scale terms included
 // (glmm::adaptive_gh_centre_derivatives(), with h_ut = d2_i, h_uut = d3_i for eta_i, glmm::ztpoisson_d3()), as the
 // kernel's gradient: so r_i summed against the treatment column is the kernel's treatment score at beta_T = 0 (the
-// kernel's notes on the two simpler schemes that failed apply here too). The other families keep the plain rule, which
-// is still the rule of their classes' kernels (ordinal, logistic) or is followed up separately (poisson, weibull).
+// kernel's notes on the two simpler schemes that failed apply here too). The "poisson" rows (InferenceCountKKGLMM) and the
+// "weibull" rows (InferenceSurvivalGLMMWeibullFrailtyNormalOneLik) do the same since their kernels moved to the adaptive
+// rule (DECISION-v1.1.0-TODO-324a; follow-up of DECISION-v1.1.0-TODO-324b): "poisson" mirrors PoissonGLMMObjective of
+// fast_poisson_glmm.cpp (the ztpoisson scheme with d2 = d3 = -mu), "weibull" mirrors WeibullFrailtyNormalLikelihood of
+// fast_weibull_frailty.cpp (its log sigma_eps also moves the centre and scale). Two differences from those kernels,
+// neither active at an interior fit: the soft barrier on log s (sigma_penalty(), |log s| > 5; the Weibull kernel has
+// none) and the wall at |log s| = 8 (the Weibull kernel clamps both log SDs at 8 instead). The "logistic" and
+// "cumlogit" families keep the plain rule, still the rule of their classes' kernels.
 class MixedNull : public NullModel {
     const RowFamily fam;
     const Eigen::MatrixXd& Xg;  // GH rows
@@ -452,7 +459,7 @@ class MixedNull : public NullModel {
     const int n_units, p, nm;
     const bool has_gh;
     GHRule gh;
-    const bool adaptive;        // ztpoisson rows: the kernel's adaptive rule
+    const bool adaptive;        // ztpoisson / poisson / weibull rows: the class kernel's adaptive rule
     glmm::GHRule agh;           // accurate weights (adaptive only)
     Eigen::VectorXd agh_base;   // log(w_k) + x_k^2, w_k the raw Gauss-Hermite weight
     Eigen::VectorXd lfact_g;    // lgamma(y + 1) of the GH rows (adaptive only)
@@ -464,7 +471,7 @@ public:
         fam(fam_), Xg(Xg_), yg(yg_), auxg(auxg_), unit_g(unit_g_), gr(make_groups(gid)), fixed_logistic(fixed_logistic_),
         Xf(Xf_), yf(yf_), ua(ua_), ub(ub_), n_units(n_units_), p(static_cast<int>(std::max(Xg_.cols(), Xf_.cols()))),
         nm(fam_.n_model()), has_gh(Xg_.rows() > 0), gh(gauss_hermite_rule(std::max(1, n_gh))),
-        adaptive(fam_.fam == Fam::ZTPOISSON) {
+        adaptive(fam_.fam == Fam::ZTPOISSON || fam_.fam == Fam::POISSON || fam_.fam == Fam::WEIBULL) {
         if (adaptive) {
             agh = glmm::gauss_hermite_rule_accurate(std::max(1, n_gh));
             agh_base = agh.log_norm_weights.array() + 0.5 * std::log(M_PI) + agh.nodes.array().square();
@@ -488,7 +495,9 @@ public:
             out += sigma_penalty(ls);
             g[nm + p] += sigma_penalty_grad(ls);
             if (adaptive) {
-                if (!eval_adaptive_ztp(beta, ls, out, g, ru)) return kInf;
+                const bool ok = (fam.fam == Fam::WEIBULL) ? eval_adaptive_weibull(mp[0], beta, ls, out, g, ru)
+                                                          : eval_adaptive_count(beta, ls, out, g, ru);
+                if (!ok) return kInf;
             } else {
             const int nn = static_cast<int>(gh.nodes.size());
             const Eigen::VectorXd bk = kSqrt2 * s * gh.nodes;
@@ -548,12 +557,14 @@ public:
         return out;
     }
 
-    // The adaptive-rule zero-truncated Poisson groups (nm = 0): adds the groups' negative log-likelihood to `out`, its
-    // gradient to g (beta block and log s) and each row's exact eta-derivative to its unit in ru. False when a group's
-    // integral is not finite. Mirrors HurdlePoissonGLMMObjective::operator() of fast_hurdle_poisson_glmm.cpp term by term
-    // (node skip at posterior < 1e-15 included).
-    bool eval_adaptive_ztp(const Eigen::VectorXd& beta, double ls, double& out, Eigen::VectorXd& g,
-                           Eigen::VectorXd& ru) const {
+    // The adaptive-rule count groups (nm = 0): zero-truncated Poisson ("ztpoisson") or Poisson ("poisson") rows. Adds the
+    // groups' negative log-likelihood to `out`, its gradient to g (beta block and log s) and each row's exact
+    // eta-derivative to its unit in ru. False when a group's integral is not finite. Mirrors, term by term (node skip at
+    // posterior < 1e-15 included), HurdlePoissonGLMMObjective::operator() of fast_hurdle_poisson_glmm.cpp (ztpoisson) or
+    // PoissonGLMMObjective::operator() of fast_poisson_glmm.cpp (poisson: d2 = d3 = -mu).
+    bool eval_adaptive_count(const Eigen::VectorXd& beta, double ls, double& out, Eigen::VectorXd& g,
+                             Eigen::VectorXd& ru) const {
+        const bool zt = fam.fam == Fam::ZTPOISSON;
         const double s = std::exp(ls), inv_s2 = 1.0 / (s * s);
         const int nn = static_cast<int>(agh.nodes.size());
         const double log_c = -0.5 * std::log(2.0 * M_PI) - ls;
@@ -572,8 +583,10 @@ public:
             glmm::adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
                 h = -0.5 * u * u * inv_s2; d1 = -u * inv_s2; d2 = -inv_s2;
                 for (int a = 0; a < sz; ++a) {
-                    const double eta = e0[a] + u, lam = std::exp(std::min(eta, 700.0)), eneg = std::exp(-lam);
+                    const double eta = e0[a] + u, lam = std::exp(std::min(eta, 700.0));
                     const double yy = yg[rows[a]];
+                    if (!zt) { h += yy * eta - lam; d1 += yy - lam; d2 -= lam; continue; }
+                    const double eneg = std::exp(-lam);
                     h += yy * eta - lam - ztp_log1mexp(lam, eneg, eta);
                     double res, d2e;
                     ztp_res_d2(yy, lam, eneg, res, d2e);
@@ -588,7 +601,14 @@ public:
                 double l = agh_base[k] + log_jac - 0.5 * b * b * inv_s2;
                 for (int a = 0; a < sz; ++a) {
                     const int row = rows[a];
-                    const double lam = ee0[a] * eb, eneg = std::exp(-lam), eta = e0[a] + b;
+                    const double eta = e0[a] + b;
+                    if (!zt) {
+                        const double lam = std::exp(std::min(eta, 700.0));
+                        l += yg[row] * eta - lam - lfact_g[row];
+                        de(a, k) = yg[row] - lam;
+                        continue;
+                    }
+                    const double lam = ee0[a] * eb, eneg = std::exp(-lam);
                     l += yg[row] * eta - lam - lfact_g[row] - ztp_log1mexp(lam, eneg, eta);
                     de(a, k) = ztp_res(yg[row], lam, eneg);
                 }
@@ -613,9 +633,14 @@ public:
             double sum_d2 = 0.0, sum_d3 = 0.0;
             for (int a = 0; a < sz; ++a) {
                 const double lam = std::exp(std::min(e0[a] + mu, 700.0));
-                double res, d2e;
-                ztp_res_d2(yg[rows[a]], lam, std::exp(-lam), res, d2e);
-                const double d3e = glmm::ztpoisson_d3(lam);
+                double d2e, d3e;
+                if (zt) {
+                    double res;
+                    ztp_res_d2(yg[rows[a]], lam, std::exp(-lam), res, d2e);
+                    d3e = glmm::ztpoisson_d3(lam);
+                } else {
+                    d2e = -lam; d3e = -lam;
+                }
                 hut[a] = d2e; huut[a] = d3e;
                 sum_d2 += d2e; sum_d3 += d3e;
             }
@@ -634,6 +659,117 @@ public:
                 g.segment(nm, p) -= rg[a] * Xg.row(row).transpose();
             }
             g[nm + p] -= dls;
+        }
+        return true;
+    }
+
+    // The adaptive-rule Weibull AFT groups (nm = 1, th = [log sigma_eps, beta, log s_u]), mirroring
+    // WeibullFrailtyNormalLikelihood::operator() of fast_weibull_frailty.cpp term by term (node skip at posterior < 1e-15
+    // included). Per row z = (log t - eta - u) / sigma_eps, log f = dead (z - log sigma_eps - log t) - exp(z); in u:
+    // d1 = (exp(z) - dead) / sigma_eps, d2 = -exp(z) / sigma_eps^2, d3 = exp(z) / sigma_eps^3. The centre and scale
+    // depend on eta_i, log sigma_eps and log s_u. Adds to out, g (log sigma_eps, beta, log s_u) and ru as above.
+    bool eval_adaptive_weibull(double lse, const Eigen::VectorXd& beta, double lsu, double& out, Eigen::VectorXd& g,
+                               Eigen::VectorXd& ru) const {
+        if (!std::isfinite(lse) || std::abs(lse) > kMaxAbsLogSigma) return false;
+        const double eps = std::exp(lse), inv_eps = 1.0 / eps;
+        const double su = std::exp(lsu), inv_su2 = 1.0 / (su * su);
+        const int nn = static_cast<int>(agh.nodes.size());
+        const double log_c = -0.5 * std::log(2.0 * M_PI) - lsu;
+        const Eigen::VectorXd eta0 = Xg * beta;
+        Eigen::VectorXd lt(nn), post(nn), bk(nn);
+        for (size_t gi = 0; gi < gr.start.size(); ++gi) {
+            const int sz = gr.size[gi];
+            std::vector<int> rows(sz);
+            Eigen::VectorXd bw(sz), bex(sz), dd(sz);  // (log t - eta) / sigma_eps, its exp, the event indicator
+            double const_g = 0.0;
+            for (int a = 0; a < sz; ++a) {
+                const int row = gr.order[gr.start[gi] + a];
+                rows[a] = row;
+                const double lyy = std::log(yg[row]);
+                bw[a] = (lyy - eta0[row]) * inv_eps;
+                bex[a] = std::exp(bw[a]);
+                dd[a] = auxg.size() ? auxg[row] : 0.0;
+                const_g += dd[a] * (-lse) - dd[a] * lyy;
+            }
+            // exp(z) at random intercept u, overflow-guarded as the kernel's exp_z()
+            auto exp_z = [&](int a, double u) {
+                double r = bex[a] * std::exp(-u * inv_eps);
+                if (!std::isfinite(r)) r = std::exp(std::min(bw[a] - u * inv_eps, 700.0));
+                return r;
+            };
+            double mu = 0.0, sc = su;
+            glmm::adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
+                h = -0.5 * u * u * inv_su2; d1 = -u * inv_su2; d2 = -inv_su2;
+                for (int a = 0; a < sz; ++a) {
+                    const double r = exp_z(a, u);
+                    h += dd[a] * (bw[a] - u * inv_eps) - r;
+                    d1 += (r - dd[a]) * inv_eps;
+                    d2 -= r * inv_eps * inv_eps;
+                }
+            }, su, mu, sc);
+            const double log_jac = std::log(kSqrt2 * sc) + log_c;
+            Eigen::MatrixXd rk(sz, nn), zk(sz, nn);
+            for (int k = 0; k < nn; ++k) {
+                const double b = mu + kSqrt2 * sc * agh.nodes[k];
+                bk[k] = b;
+                double l = agh_base[k] + log_jac - 0.5 * b * b * inv_su2 + const_g;
+                for (int a = 0; a < sz; ++a) {
+                    const double z = bw[a] - b * inv_eps, r = exp_z(a, b);
+                    l += dd[a] * z - r;
+                    rk(a, k) = r; zk(a, k) = z;
+                }
+                lt[k] = l;
+            }
+            const double lg = log_sum_exp_weights(lt, post);
+            if (!std::isfinite(lg)) return false;
+            out -= lg;
+            // direct terms (log-likelihood sense): rg = E[d log f / d eta], dlse = E[d / d log sigma_eps], dlsu
+            Eigen::VectorXd rg = Eigen::VectorXd::Zero(sz);
+            double dlse = 0.0, dlsu = 0.0, S1 = 0.0, S2 = 0.0;
+            for (int k = 0; k < nn; ++k) {
+                const double pw = post[k];
+                if (pw < 1e-15) continue;
+                double sum_s = 0.0;
+                for (int a = 0; a < sz; ++a) {
+                    const double r = rk(a, k), z = zk(a, k), dlf = (r - dd[a]) * inv_eps;
+                    sum_s += dlf;
+                    rg[a] += pw * dlf;
+                    dlse += pw * (r * z - dd[a] * (z + 1.0));
+                }
+                dlsu += pw * (bk[k] * bk[k] * inv_su2 - 1.0);
+                const double A = sum_s - bk[k] * inv_su2;
+                S1 += pw * A;
+                S2 += pw * A * kSqrt2 * agh.nodes[k];
+            }
+            // centre and scale terms: parameters eta_1..eta_sz, log sigma_eps, log s_u
+            Eigen::VectorXd hut(sz + 2), huut(sz + 2), dmu(sz + 2), ds(sz + 2);
+            hut[sz] = 0.0; huut[sz] = 0.0;
+            double sum_d2 = 0.0, sum_d3 = 0.0;
+            for (int a = 0; a < sz; ++a) {
+                const double z = bw[a] - mu * inv_eps, r = exp_z(a, mu);
+                const double d2 = -r * inv_eps * inv_eps, d3 = r * inv_eps * inv_eps * inv_eps;
+                hut[a] = d2; huut[a] = d3;
+                hut[sz] += (dd[a] - (z + 1.0) * r) * inv_eps;
+                huut[sz] += (z + 2.0) * r * inv_eps * inv_eps;
+                sum_d2 += d2; sum_d3 += d3;
+            }
+            const double Hc = sum_d2 - inv_su2;
+            if (std::isfinite(Hc) && Hc < 0.0) {
+                hut[sz + 1] = 2.0 * mu * inv_su2;
+                huut[sz + 1] = 2.0 * inv_su2;
+                glmm::adaptive_gh_centre_derivatives(hut, huut, sum_d3, Hc, sc, dmu, ds);
+                const double cs = S2 + 1.0 / sc;
+                for (int a = 0; a < sz; ++a) rg[a] += S1 * dmu[a] + cs * ds[a];
+                dlse += S1 * dmu[sz] + cs * ds[sz];
+                dlsu += S1 * dmu[sz + 1] + cs * ds[sz + 1];
+            }
+            for (int a = 0; a < sz; ++a) {
+                const int row = rows[a];
+                ru[unit_g[row]] += rg[a];
+                g.segment(nm, p) -= rg[a] * Xg.row(row).transpose();
+            }
+            g[0] -= dlse;
+            g[nm + p] -= dlsu;
         }
         return true;
     }

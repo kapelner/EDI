@@ -61,6 +61,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-330](#DECISION-v1.1.0-TODO-330) | [v1.1.0-TODO-330](release_v1_1_0.md) | (a) accept that an in-place `:=` on `get_X_imp()`'s table persists; the table is the design's own, read-only | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-328a](#DECISION-v1.1.0-TODO-328a) | [v1.1.0-TODO-328](release_v1_1_0.md#todo-328) | `Design$duplicate()` keeps the design's stored session seed (as built), consistent with keeping its cached draws | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-328](#DECISION-v1.1.0-TODO-328) | [v1.1.0-TODO-328](release_v1_1_0.md#todo-328) | (b) `seed = "auto"` with no object or design seed: one session draw stored on the design, shared by every Inference object on it; users can still set their own | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-326b](#DECISION-v1.1.0-TODO-326b) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB separation-ridge fits: keep the best fit, warn about separation, zero-part SEs NA with a reason (no pseudo-inverse) | 2026-12-15 |
@@ -68,6 +69,7 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-325](#DECISION-v1.1.0-TODO-325) | [v1.1.0-TODO-325](release_v1_1_0.md) | shared optimizers: converged iff gradient in SE units <= convergence_tol (default 1e-6), settable package-wide and per object | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-324b](#DECISION-v1.1.0-TODO-324b) | [v1.1.0-TODO-324](release_v1_1_0.md) | KK hurdle-Poisson randomization score statistic: null fit on the class's adaptive rule | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-324a](#DECISION-v1.1.0-TODO-324a) | [v1.1.0-TODO-324](release_v1_1_0.md) | adaptive quadrature for the Poisson GLMM and Weibull frailty kernels | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-321o](#DECISION-v1.1.0-TODO-321o) | [v1.1.0-TODO-321](release_v1_1_0.md) | inverse-information entry: LDLT when D >= 0 (incl. structurally singular PSD), LU only for indefinite | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321n](#DECISION-v1.1.0-TODO-321n) | [v1.1.0-TODO-321](release_v1_1_0.md) | LU branch in `compute_diagonal_inverse_entry()` for indefinite information | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321m](#DECISION-v1.1.0-TODO-321m) | [v1.1.0-TODO-321](release_v1_1_0.md) | symmetrize the information matrix before the native inverse entry | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321i](#DECISION-v1.1.0-TODO-321i) | [v1.1.0-TODO-321](release_v1_1_0.md) | GLMM kernels keep row weights; a cluster's weight is the mean of its nonzero rows' weights | 2026-12-15 |
@@ -1266,6 +1268,33 @@ Last updated 2026-12-15.
 
 ## v1.1.0
 
+<a id="DECISION-v1.1.0-TODO-330"></a>
+### DECISION-v1.1.0-TODO-330: Design construction caches: accept that an in-place `:=` on `get_X_imp()`'s table now persists (no longer undone by the next Inference `$new()`), or have `get_X_imp()` return a copy?
+
+- **TODO:** [v1.1.0-TODO-330](release_v1_1_0.md): **Every Inference `$new()` re-runs the design's covariate
+  pipeline, rebuilds its model matrix and reruns the perfect-predictor check, though the design has not changed.**
+- **Raised:** 2026-12-15, Claude (TODO-330 agent). A judgment call made while building the caches.
+- **Context:** `Design$get_X_imp()` returns the design's own `Ximp` data.table, not a copy (the pipeline already
+  keeps `Ximp` separate from `Xraw` so a caller's `:=` cannot reach the raw covariates). Before TODO-330 every
+  Inference `$new()` with a `model_formula` re-ran the covariate pipeline, which rebuilt `Ximp` from `Xraw`, so a
+  caller's in-place edit of that table was silently discarded at the next construction. Now the pipeline returns
+  early while the design is unchanged, and the caches compare their inputs with `identical()`, which cannot see an
+  in-place data.table edit of the same object. So such an edit now stays in `Ximp`, the design's `X` and any cached
+  Inference matrix keep the pre-edit values, and a matrix for a new formula is built from the edited table. No EDI
+  code edits that table in place (the four internal readers only read it); only a user's own `:=` on it is affected.
+- **Options:**
+  - (a) Accept as built: `get_X_imp()` is documented as the design's internal table, to be treated as read-only.
+    No cost.
+  - (b) `get_X_imp()` returns `data.table::copy(private$Ximp)`: any user edit is confined to the copy. Costs one
+    table copy per call (the four internal readers would read `private$Ximp` directly to avoid it).
+  - (c) Keep (a) and add a cheap tamper check (e.g. compare a column checksum in the pipeline key). Adds O(n p) work
+    to every construction, which gives back part of the saving.
+- **Recommendation (Claude):** (a); (b) if a user is known to edit that table.
+- **Ruling:** (a), 2026-12-16, owner ("DECISION-v1.1.0-TODO-330:(a)").
+- **Why:** No reason recorded (Claude's recommendation: no EDI code edits that table in place).
+- **Rejected:** (b) `get_X_imp()` returns a copy; (c) a checksum tamper check in the pipeline key.
+- **Revisit if:** a user is found editing `get_X_imp()`'s table in place, or EDI code starts to.
+
 <a id="DECISION-v1.1.0-TODO-328a"></a>
 ### DECISION-v1.1.0-TODO-328a: `seed = "auto"` per design: should `Design$duplicate()` keep the stored session seed (built), or clear it so each copy draws its own?
 
@@ -1518,6 +1547,38 @@ Last updated 2026-12-15.
 - **Ruling:** 2026-12-15, owner: (a): move the Poisson GLMM and Weibull frailty kernels to adaptive Gauss-Hermite quadrature, as done for the hurdle-Poisson GLMM.
 - **Why:** No reason recorded.
 - **Rejected:** (b) raise the plain defaults; (c) leave and document.
+
+<a id="DECISION-v1.1.0-TODO-321o"></a>
+### DECISION-v1.1.0-TODO-321o: `compute_diagonal_inverse_entry()` on structurally singular PSD information (an exact zero LDLT pivot): keep the LDLT generalized inverse (built), or send it to the LU like indefinite information?
+
+- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
+- **Context:** Implementing [DECISION-v1.1.0-TODO-321n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321n) (LU branch
+  for indefinite information). The first draft used the LDLT only when every D > 0 and the LU otherwise, which also
+  moved positive semidefinite matrices with an exact zero pivot (an exactly duplicated or all-zero column). For those
+  the old LDLT solve zeroes the null component: a generalized inverse, whose diagonal entry is the true variance of
+  any coefficient that is still estimable. The LU instead gave NaN or a different arbitrary value. The ruling's own
+  framing was "results change only in indefinite cases".
+- **Options on the table:**
+  - (a) Built: LDLT when it succeeds with no negative D (PD or structurally singular PSD: unchanged); LU only when a
+    D is negative or the LDLT reports a zero pivot with a nonzero column (indefinite). Consequence: estimable
+    coefficients next to an aliased column keep their variance; a coefficient that is itself aliased keeps the old
+    value 0 (a zero variance), which most callers reject through their `> 0` guard (exception: the KK conditional
+    Poisson R guard `ssq_b_j >= 0` in `inference_count_KK_cond_poisson.R` ~L2068 accepts 0 and would give SE 0;
+    that was already so before this change).
+  - (b) LU for every non-PD matrix. Consequence: aliased coefficients become NaN (good), but estimable ones next
+    to an aliased column also become NaN or a different value.
+- **Evidence (2026-12-15, Claude, instrumented kernel swap of the logistic, ordinal cloglog and KK21 TUs over 236
+  test files):** under (b), 20 of 917 calls in the suite took the LU branch and 16 results changed, in 5 files
+  (KK21 stepwise collinearity / dispatcher tests, `test-glm-fitters-sandwich-parts.R`, `test-kk21-beta-std-lgamma.R`,
+  `test-kk21-negbin-fast-digamma.R`); one test then failed:
+  `test-kk21-negbin-fast-digamma.R` "KK21 negative-binomial weights preserve edge and stepwise invariants" (the
+  stepwise candidate design has a constant assignment column, an exact duplicate of the intercept; weights went from
+  (2.35, 0.94, 1.28) to (2.35, NA, 1.63)). Under (a) that test passes with bit-identical weights.
+- **Recommendation (Claude):** (a).
+- **Raised:** 2026-12-15 by Claude (compute_diagonal_inverse_entry LU-branch agent).
+- **Ruling:** (a), 2026-12-15, owner: keep LDLT whenever it succeeds with every D >= 0 (PD and structurally singular PSD matrices unchanged); partial-pivot LU only for indefinite matrices.
+- **Why:** No reason recorded. (For a matrix singular by construction, the LDLT generalized inverse gives the true variance of every coefficient that is still estimable.)
+- **Rejected:** (b) strict LU unless every D > 0.
 
 <a id="DECISION-v1.1.0-TODO-321n"></a>
 ### DECISION-v1.1.0-TODO-321n: `compute_diagonal_inverse_entry()` (about 25 C++ fitters) silently pseudo-inverts indefinite information: fix with an LU branch (results change only in indefinite cases) or leave?
@@ -3285,25 +3346,29 @@ checked for the same effect and treated the same way if it shows it.
   `makeActiveBinding()` for each of the 70 names of `EDI_DEFUNCT_PROCEDURE_METHODS` on every new object. Profiling
   a calibration-harness LR task (ContinOLS, n = 200) put 41% of its time in `InferenceContinOLS$new()`, most of it
   in that install. It is the fixed per-call slowdown of the Wald and LR calibration tasks between campaigns.
-- **Evidence (2026-12-15, Claude; ContinOLS, n = 200, 200 calls each, median of 3, 2 cores, machine load ~20-38,
-  same R session with the install replaced by a no-op):** `InferenceContinOLS$new()` 283 ms -> 57 ms per object
-  (about 5x); `new()` plus a Wald `compute_pval()` 346 ms -> 135 ms per call; `duplicate()` 254 ms -> 77 ms. Each
-  object carried 71 active bindings before, 1 after. (Absolute times are inflated by the machine load; the ratio
-  is the result.)
+- **Evidence (2026-12-15, Claude; ContinOLS, n = 200, 2 cores, machine load 40-58, so absolute times are about
+  5x a quiet machine's):** interleaved, warmed-up A/B in one R session (6 rounds of 100 calls each, stubs on / off
+  in random order; stubs reinstated by wrapping the root `initialize()` with the HEAD version of the install):
+  `InferenceContinOLS$new()` median 266 ms with the stubs vs 181 ms without (the stubs were about 32% of
+  construction); `new()` plus a Wald `compute_pval()` 518 ms vs 459 ms (about 11% of the call). Each object
+  carried 71 active bindings with the stubs, 1 without. A first, non-interleaved run (stubs first, then a no-op
+  install) showed 283 -> 57 ms per object, but that order put the warm-up and a falling machine load on the stub
+  side, so it overstates the gain; a second sequential run at lower load showed no clear difference for `new()`
+  (30 vs 29 ms) and 44 vs 22 ms for `duplicate()`. The interleaved figures are the ones to quote.
 - **Options:**
   - (a) remove the stubs now: a removed name is absent from the object, and calling it is R's plain
     "attempt to apply non-function" error; the migration map and NEWS table still name every replacement;
   - (b) keep the stubs through v1.3.x (the plan as moved to v1.4.0-TODO-25);
   - (c) install them once per class (on the generator) instead of per object.
 - **Ruling:** (a), 2026-12-15, owner: "remove the defunct procedure methods now. update the TODOs".
-- **Why:** the construction cost the stubs added to every Inference object (numbers above), paid again by every
-  `duplicate()` and so by every resampling worker and calibration call (Claude's measurement; the owner's order
-  gave no further reason).
+- **Why:** the construction cost the stubs added to every Inference object (numbers above: about a third of
+  `new()`), paid again by every `duplicate()` and so by every resampling worker and calibration call (Claude's
+  measurement; the owner's order gave no further reason).
 - **Rejected:** (b) keep the stubs; (c) install them once per class.
 - **Amends:** the stub part of [DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b) ("each public one leaves a
   defunct stub that errors with `edi_defunct_procedure_method`"). The rest of 299b (removal with no deprecation
-  period, NEWS migration table) stands. The `edi_defunct_argument` errors for removed arguments are not stubs and
-  stay until v1.4.0-TODO-25.
+  period, NEWS migration table) stands. (The `edi_defunct_argument` errors were at first kept until v1.4.0-TODO-25;
+  see the amendment below: they went in v1.1.0 too.)
 - **How it is applied (2026-12-15):** deleted `R/EDI/R/unified_api_defunct.R`, `R/EDI/R/unified_api_defunct_table.R`
   (and their DESCRIPTION Collate lines) and `R/package_tests/unified_api_migration/generate_defunct_procedure_methods.R`;
   removed the install calls from `inference_all_abstract.R`. `edi_procedure_key_of_legacy()` stays (message labels in

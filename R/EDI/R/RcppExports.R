@@ -517,6 +517,7 @@ get_beta_regression_hessian_cpp <- function(X, y, params) {
 #'   parameter layout) of parameters to hold fixed rather than estimate.
 #' @param fixed_values Optional values to fix the parameters named by
 #'   \code{fixed_idx} at; must be the same length as \code{fixed_idx}.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param optimization_alg Optimization algorithm; see Details.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix (over
 #'   \code{c(beta, log(phi))}) to warm-start curvature information for the first
@@ -548,8 +549,8 @@ get_beta_regression_hessian_cpp <- function(X, y, params) {
 #' X = cbind(1, matrix(rnorm(200), 100, 2))
 #' y = plogis(0.5 * X[, 2] - 0.5 * X[, 3] + rnorm(100, sd = 0.3))
 #' fast_beta_regression_cpp(X, y)
-fast_beta_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_start = TRUE, start_phi = 10.0, compute_std_errs = FALSE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_beta_regression_cpp`, X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only)
+fast_beta_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_start = TRUE, start_phi = 10.0, compute_std_errs = FALSE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_beta_regression_cpp`, X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' Fast Weighted Beta Regression, Estimate Only (C++ Backend)
@@ -584,6 +585,7 @@ fast_beta_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_st
 #'   parameter layout) of parameters to hold fixed rather than estimate.
 #' @param fixed_values Optional values to fix the parameters named by
 #'   \code{fixed_idx} at.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param optimization_alg Optimization algorithm; see
 #'   \code{\link{fast_beta_regression_cpp}}.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix to
@@ -600,8 +602,8 @@ fast_beta_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_st
 #'   for the (unweighted) variance-augmented variant.
 #' @export
 #' @keywords internal
-fast_beta_regression_weighted_cpp <- function(X, y, weights, warm_start_beta = NULL, smart_cold_start = TRUE, start_phi = 10.0, compute_std_errs = FALSE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_beta_regression_weighted_cpp`, X, y, weights, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only)
+fast_beta_regression_weighted_cpp <- function(X, y, weights, warm_start_beta = NULL, smart_cold_start = TRUE, start_phi = 10.0, compute_std_errs = FALSE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_beta_regression_weighted_cpp`, X, y, weights, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' Fast Beta Regression with Variance (C++ Backend)
@@ -632,6 +634,7 @@ fast_beta_regression_weighted_cpp <- function(X, y, weights, warm_start_beta = N
 #'   parameter layout) of parameters to hold fixed rather than estimate.
 #' @param fixed_values Optional values to fix the parameters named by
 #'   \code{fixed_idx} at.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param optimization_alg Optimization algorithm; see
 #'   \code{\link{fast_beta_regression_cpp}}.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix (over
@@ -657,8 +660,8 @@ fast_beta_regression_weighted_cpp <- function(X, y, weights, warm_start_beta = N
 #' X = cbind(1, matrix(rnorm(200), 100, 2))
 #' y = plogis(0.5 * X[, 2] - 0.5 * X[, 3] + rnorm(100, sd = 0.3))
 #' fast_beta_regression_with_var_cpp(X, y)
-fast_beta_regression_with_var_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_start = TRUE, start_phi = 10.0, compute_std_errs = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_beta_regression_with_var_cpp`, X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_beta_regression_with_var_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_start = TRUE, start_phi = 10.0, compute_std_errs = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_beta_regression_with_var_cpp`, X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, convergence_tol)
 }
 
 get_clogit_plus_glmm_score_cpp <- function(X_disc_r, y_disc_r, X_conc_r, y_conc_r, group_conc_r, params_r, has_discordant, has_concordant, max_abs_log_sigma = 8.0) {
@@ -4790,6 +4793,10 @@ fast_zinb_cpp <- function(X, Xzi, y, warm_start_params = NULL, maxit = 1000L, to
 #' @param tol Convergence tolerance on the free gradient (relative to
 #'   \code{1 + |nll|}).
 #' @param weights Optional nonnegative case weights.
+#' @param poisson_limit Logical; \code{TRUE} fits the size parameter's
+#'   Poisson limit (\eqn{\theta \to \infty}, the ridge fit at its Poisson
+#'   boundary): exact Poisson count densities, the dispersion coordinate held
+#'   at its input value and given unit information.
 #' @return A likelihood-fit list (\code{params}, \code{neg_loglik},
 #'   \code{converged}, \code{score}, \code{observed_information},
 #'   \code{information}, \code{vcov}) plus \code{ridge_face},
@@ -4798,8 +4805,8 @@ fast_zinb_cpp <- function(X, Xzi, y, warm_start_params = NULL, maxit = 1000L, to
 #'   \code{reason} (\code{""} on success).
 #' @export
 #' @keywords internal
-fast_zinb_ridge_limit_cpp <- function(X, Xzi, y, face_params, warm_start_params = NULL, face = NULL, fixed_idx = NULL, fixed_values = NULL, maxit = 200L, tol = 1e-10, weights = NULL) {
-    .Call(`_EDI_fast_zinb_ridge_limit_cpp`, X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values, maxit, tol, weights)
+fast_zinb_ridge_limit_cpp <- function(X, Xzi, y, face_params, warm_start_params = NULL, face = NULL, fixed_idx = NULL, fixed_values = NULL, maxit = 200L, tol = 1e-10, weights = NULL, poisson_limit = FALSE) {
+    .Call(`_EDI_fast_zinb_ridge_limit_cpp`, X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values, maxit, tol, weights, poisson_limit)
 }
 
 #' Fast G-Computation (Standardization) Point Estimate for a Logit-Link Model (C++)

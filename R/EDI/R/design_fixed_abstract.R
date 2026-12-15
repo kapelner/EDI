@@ -103,6 +103,7 @@ DesignFixed = R6::R6Class("DesignFixed",
 			private$X = NULL
 			private$Ximp = NULL
 			private$model_matrix_stale = TRUE
+			private$bump_data_version()  # v1.1.0-TODO-330
 			invisible(self)
 		}
 	),

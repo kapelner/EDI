@@ -325,6 +325,7 @@ Design = R6::R6Class("Design",
 		#'   interval-censored: the confirmed-by time / interval upper bound.
 		#' @return Called for its side effect of recording subject \code{t}'s response; the return value is not meaningful.
 		add_one_subject_response = function(t, y = NULL, y_L = NULL, y_R = NULL) {
+			private$bump_data_version()  # v1.1.0-TODO-330: responses / assignments change
 			# Always enforced, and before the checkmate asserts so the message is
 			# the same with asserts on or off (v1.0.6-TODO-53): an NA y used to be
 			# stored silently, and the error only came much later from inference
@@ -441,6 +442,7 @@ Design = R6::R6Class("Design",
 		#'   interval upper bound.
 		#' @return Called for its side effect of recording every subject's response; the return value is not meaningful.
 		add_all_subject_responses = function(ys = NULL, y_Ls = NULL, y_Rs = NULL) {
+			private$bump_data_version()  # v1.1.0-TODO-330: responses / assignments change
 			if (is.null(ys)) ys = rep(NA_real_, private$t)
 			if (is.null(y_Ls)) y_Ls = rep(NA_real_, private$t)
 			if (is.null(y_Rs)) y_Rs = rep(NA_real_, private$t)
@@ -511,6 +513,7 @@ Design = R6::R6Class("Design",
 		#' @param w A \{0,1\} vector of subject assignments (1 = treated, 0 = control).
 		#' @return Called for its side effect of replacing the stored assignments with \code{w}; the return value is not meaningful.
 		overwrite_all_subject_assignments = function(w) {
+			private$bump_data_version()  # v1.1.0-TODO-330: responses / assignments change
 			# One body for both families (v1.0.6-TODO-106): DesignFixed no longer overrides it.
 			# The w being overwritten is the whole trial's, so all subjects must be in: for
 			# a fixed design add_all_subjects_to_experiment() sets t = n, and for a sequential
@@ -638,7 +641,9 @@ Design = R6::R6Class("Design",
 		},
 		#' @description Get imputed X information
 		#'
-		#' @return 		Same as \code{Xraw} except with imputations.
+		#' @return 		Same as \code{Xraw} except with imputations. This is the design's own table, not a copy:
+		#' 			treat it as read-only. An in-place edit (for example with \code{data.table}'s \code{:=}) is not
+		#' 			detected and leaves the design's model matrix out of step with it.
 		get_X_imp = function(){
 			private$ensure_model_matrix_current()
 			private$Ximp
@@ -989,6 +994,7 @@ Design = R6::R6Class("Design",
 		#' @param ordinal_levels If the transformed response type is "ordinal", the labels for the levels.
 		#' @return The transformed response vector, invisibly.
 		transform_y = function(transform_fun, transformed_response_type, ordinal_levels = NULL) {
+			private$bump_data_version()  # v1.1.0-TODO-330: responses / assignments change
 			if (should_run_asserts()) {
 				assertFunction(transform_fun)
 				if (!identical(names(formals(transform_fun))[1], "y_original")) {
@@ -1055,6 +1061,23 @@ Design = R6::R6Class("Design",
 		},
 		edi_version_created = NULL,
 		model_matrix_stale = FALSE,
+		# v1.1.0-TODO-330: construction caches shared by the Inference objects built on this
+		# design. data_version is bumped by every subject, response and assignment mutation
+		# (bump_data_version()); covariate_pipeline_snapshot records the inputs and outputs of
+		# the last covariate_impute_if_necessary_and_then_create_model_matrix() run, so a repeat
+		# call on unchanged data returns at once; inference_model_matrix_cache holds the
+		# Inference model_formula matrices and perfect_predictor_cache the perfect-predictor
+		# results. Every key also holds the input objects themselves, compared with
+		# identical(), so a direct write to a private field (bootstrap workers do this)
+		# invalidates them without a version bump. See edi_covariate_pipeline_key() below.
+		data_version = 0L,
+		covariate_pipeline_snapshot = NULL,
+		inference_model_matrix_cache = NULL,
+		perfect_predictor_cache = NULL,
+		bump_data_version = function(){
+			private$data_version = private$data_version + 1L
+			invisible(NULL)
+		},
 		# v1.0.7-TODO-242: set only on a bootstrap draw's worker / subset design. TRUE makes a
 		# model-matrix rebuild start from the design's current Ximp (the resampled rows of the
 		# original imputation) instead of re-running the missing-data step on Xraw.
@@ -1164,6 +1187,7 @@ Design = R6::R6Class("Design",
 		uses_covariates = FALSE, #does this design use the covariates to make assignments? The default is FALSE
 		no_covariates_left_warning_emitted = FALSE,
 		resample_assignment = function(){
+			private$bump_data_version()  # v1.1.0-TODO-330: responses / assignments change
 			n = private$n
 			i_b = sample_int_replace_cpp(n, n)
 			private$w    = private$w[i_b]
@@ -1200,7 +1224,10 @@ Design = R6::R6Class("Design",
 			}
 		},
 		covariate_impute_if_necessary_and_then_create_model_matrix = function(){
-			Xraw_current = if (is.data.table(private$Xraw)) private$Xraw[seq_len(private$t)] else private$Xraw[seq_len(private$t), , drop = FALSE]
+			# v1.1.0-TODO-330: nothing this function reads has changed since its last run, and
+			# that run's result is what a re-run would give: return at once.
+			if (edi_covariate_pipeline_is_current(self, private)) return(invisible(FALSE))
+			Xraw_current =if (is.data.table(private$Xraw)) private$Xraw[seq_len(private$t)] else private$Xraw[seq_len(private$t), , drop = FALSE]
 			#make a copy... sometimes the raw will be the same as the imputed if there are no imputations
 			#(as.data.table rather than copy: the reusable-bootstrap-worker machinery
 			#deliberately stores the worker design's Xraw as a plain data.frame --
@@ -1324,6 +1351,13 @@ Design = R6::R6Class("Design",
 				}
 			}
 			private$model_matrix_stale = FALSE
+			# v1.1.0-TODO-330: an incremental sequential imputation (new rows imputed from the
+			# forests of an earlier full fit) is not what a re-run at the same t gives (a full
+			# refit), so that result is never treated as current.
+			st = private$seq_imputation_state
+			rerun_gives_same = !any(column_has_missingness) || is.null(st) || identical(st$t_fit, st$t)
+			private$covariate_pipeline_snapshot = if (rerun_gives_same) edi_covariate_pipeline_key(self, private) else NULL
+			invisible(FALSE)
 		},
 		ensure_model_matrix_current = function(){
 			if (isTRUE(private$model_matrix_stale) || is.null(private$X) || is.null(private$Ximp)) {
@@ -1472,4 +1506,44 @@ edi_sequential_missranger = function(self, private, impute_seed) {
 	private$seq_imputation_state = list(t = t_now, t_fit = t_now, names = names(Xin),
 		Xin_prev = as.data.frame(Xin), Ximp = copy(out), fit = fit)
 	out
+}
+
+# v1.1.0-TODO-330: what covariate_impute_if_necessary_and_then_create_model_matrix() reads
+# (rows 1..t of Xraw, the missing-data and formula settings, the imputation seed and state)
+# and what it leaves behind (Ximp, X). The data objects are held, not hashed: identical()
+# returns at once on the same object, so the check is cheap while nothing changed, and any
+# reassignment of one of these fields (a new subject, a bootstrap worker writing its
+# resampled rows, a restored snapshot) makes the key differ. In-place data.table writes to
+# Xraw (set() in add_one_subject()) only fill rows past t and come with a t change and a
+# data_version bump.
+edi_covariate_pipeline_key = function(self, private) {
+	list(
+		data_version = private$data_version,
+		t = private$t,
+		Xraw = private$Xraw,
+		Ximp = private$Ximp,
+		X = private$X,
+		missingness_method = private$missingness_method,
+		include_is_missing_as_a_new_feature = private$include_is_missing_as_a_new_feature,
+		design_formula = private$design_formula,
+		cluster_col = private$cluster_col,
+		uses_covariates = private$uses_covariates,
+		seed = private$seed,
+		rebuild_model_matrix_from_ximp = isTRUE(private$rebuild_model_matrix_from_ximp),
+		sequential_imputation = private$sequential_imputation,
+		imputation_refit_proportion = private$imputation_refit_proportion,
+		seq_imputation_state = private$seq_imputation_state,
+		num_cores = self$num_cores
+	)
+}
+
+# v1.1.0-TODO-330: TRUE when the last covariate pipeline run is still current, so a repeat call
+# can return without copying Xraw, rescanning it and rebuilding the model matrix. A verbose
+# design always re-runs (it warns about all-missing covariates on every run), and so does a
+# design whose matrix was marked stale.
+edi_covariate_pipeline_is_current = function(self, private) {
+	snap = private$covariate_pipeline_snapshot
+	if (is.null(snap) || isTRUE(private$verbose) || isTRUE(private$model_matrix_stale) ||
+			is.null(private$X) || is.null(private$Ximp)) return(FALSE)
+	identical(snap, edi_covariate_pipeline_key(self, private))
 }

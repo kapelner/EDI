@@ -1,6 +1,8 @@
 #ifndef EDI_NEGBIN_BOUNDARY_CONVERGENCE_H
 #define EDI_NEGBIN_BOUNDARY_CONVERGENCE_H
 
+#include <vector>
+
 // Family-local convergence handling for the Poisson limit of negative-binomial
 // likelihoods.  This deliberately lives outside _helper_functions_core.h: the
 // rule is valid only for a final log(theta) coordinate in a NegBin likelihood.
@@ -39,7 +41,8 @@ inline bool accept_negbin_poisson_boundary_convergence(NegBinLikelihood& fun,
                                                         const FixedParamSpec& fixed_spec,
                                                         int dispersion_index,
                                                         double tol,
-                                                        LikelihoodFitResult& fit) {
+                                                        LikelihoodFitResult& fit,
+                                                        double convergence_tol = kEdiDefaultConvergenceTol) {
     if (fit.converged || fit.params.size() <= dispersion_index ||
         !fit.params.allFinite() || !std::isfinite(fit.params[dispersion_index]) ||
         fit.params[dispersion_index] < kNegBinPoissonBoundaryLogTheta ||
@@ -49,10 +52,35 @@ inline bool accept_negbin_poisson_boundary_convergence(NegBinLikelihood& fun,
 
     Eigen::VectorXd gradient(fit.params.size());
     const double value = fun(fit.params, gradient);
-    if (!std::isfinite(value) || !gradient.allFinite() ||
-        !(gradient[dispersion_index] < 0.0)) {
-        return false;
+    if (!std::isfinite(value) || !gradient.allFinite()) return false;
+
+    // DECISION-v1.1.0-TODO-325: the shared optimizers judge a point by the Newton decrement over all free
+    // parameters. In the Poisson limit the log(theta) direction is flat (its information -> 0, so the overall
+    // decrement stalls around 1e-4 while theta drifts), which no longer passes. Certify the boundary on the
+    // non-dispersion block instead: log(theta) beyond the boundary and the decrement of the coefficients with
+    // log(theta) held at its value at most convergence_tol (the coefficients are then at their conditional MLE,
+    // which no longer depends on theta to any printed precision).
+    {
+        std::vector<int> beta_free;
+        for (int i = 0; i < fixed_spec.free_idx.size(); ++i)
+            if (fixed_spec.free_idx[i] != dispersion_index) beta_free.push_back(fixed_spec.free_idx[i]);
+        if (!beta_free.empty()) {
+            const Eigen::VectorXi idx = Eigen::Map<const Eigen::VectorXi>(beta_free.data(), (Eigen::Index)beta_free.size());
+            const NewtonDecrementResult nd = newton_decrement(subset_vector(gradient, idx),
+                                                              subset_matrix(fun.hessian(fit.params), idx, idx));
+            if (nd.ok && newton_decrement_within_se_tol(nd.lambda2, convergence_tol)) {
+                fit.value = value;
+                fit.converged = true;
+                fit.hit_iteration_cap = false;
+                fit.dispersion_at_poisson_boundary = true;
+                fit.newton_decrement = newton_decrement_lambda(nd.lambda2);
+                fit.decrement_plateau = false;
+                return true;
+            }
+        }
     }
+
+    if (!(gradient[dispersion_index] < 0.0)) return false;
 
     double non_dispersion_gradient_sq = 0.0;
     for (int i = 0; i < fixed_spec.free_idx.size(); ++i) {

@@ -313,6 +313,7 @@ R/package_tests/testthat_bulk/test-design-class-registry-inference-functions-and
 R/package_tests/testthat_bulk/test-design-component-allowed-host-overrides-and-functional-owned-state-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-component-registry-clear-and-restore-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-component-validator-remaining-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-design-construction-caches-invalidate-on-design-mutation.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-design-core-helper-contracts.R,correctness,1.9,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-covariate-impute-character-matrix-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-covariate-missingness-methods-and-subject-data-cache-reference.R,correctness,1,measured_with_30_percent_headroom

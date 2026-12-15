@@ -146,6 +146,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 					set(private$Xraw, next_t, seq_len(ncol(private$Xraw)), as.list(x_new[1L, ]))
 					private$t = next_t
 					private$model_matrix_stale = TRUE
+					private$bump_data_version()  # v1.1.0-TODO-330
 					if (private$t > (ncol(private$Xraw) + 2) && private$uses_covariates && private$assignment_rule_reads_model_matrix) {
 						private$covariate_impute_if_necessary_and_then_create_model_matrix()
 					}
@@ -282,6 +283,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 			#iterate t
 			private$t = next_t #t must be an integer for data.table's fast "set" function below to work
 			private$model_matrix_stale = TRUE
+			private$bump_data_version()  # v1.1.0-TODO-330
 			#we only bother with imputation and model matrices if we have enough data otherwise it's a huge mess
 			#thus, designs cannot utilize imputations nor model matrices until this condition is met
 			#luckily, those are the designs implemented herein so we have complete control (if you are extending this package, you'll have to deal with this issue here)

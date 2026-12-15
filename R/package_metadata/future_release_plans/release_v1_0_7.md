@@ -7371,6 +7371,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
   - Closed 2026-12-14 by dismissal. `fast_digamma` already handles positive beta shapes natively, and `digamma_phi` is evaluated once before the observation loop. The two in-loop `Rf_digamma` call sites in the local `EDI.so` handle zero shapes from underflow. The third is the precision fallback before the loop.
   - Disassembly of the retained `fast_beta_regression.o` reproduces the `malloc` finding. Following branch targets puts the call on the growth path of the post-loop `grad.resize`, outside any cycle in the function. The local `EDI.so` likewise calls Eigen's resize after the observation loop. The audit uses instruction address ranges between backward jumps and their targets, which include this out-of-line growth path. Both decision IDs are recorded in `R/package_metadata/audits/DISMISSED_DECISIONS.md`.
+  - Re-checked 2026-12-15 (v1.0.7-TODO-276): no candidate change to re-time with varied inputs (dismissed on disassembly); dismissal stands.
 
 <a id="todo-265"></a>
 
@@ -7382,6 +7383,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the finding it targets; or it is shown not to help and the decision is dismissed with that reason.
   - Closed 2026-12-15 by dismissal. The retained per-file object allocates the coefficient copy and linear predictor before the observation loop. The current shared library also materializes the negated gradient product after that loop. Both `Rf_digamma` call sites are fallbacks for nonpositive arguments, in the theta setup and the distinct-count table fill. Positive arguments already use `fast_digamma` in those two places.
   - A temporary `EDI_CORE_ONLY` harness reused Eigen storage for the coefficient copy, predictor and gradient product. It matched bit-for-bit on 72 objective/gradient comparisons and 64 optimizer fits, including weights, fixed dispersion, warm starts and both optimizers. In three single-core runs of 20 ABBA blocks per workload, the pooled median full-fit speedups at 40, 150, 224 and 1,000 rows were 3.01%, −1.77%, 0.76% and 0.84%. The lower ends of the 95% intervals were 0.14%, −5.12%, −1.21% and −2.42%. The 150-row isolated objective was 5.11% faster (95% interval 2.92% to 8.68%), but its full fit did not speed up. No full-fit workload met the 2% threshold, so the kernel change was dropped.
+  - Re-timed 2026-12-15 with varied inputs (v1.0.7-TODO-276): dismissal stands.
 
 <a id="todo-266"></a>
 
@@ -7422,6 +7424,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Local disassembly (2026-12-14): the retained per-file object puts the three scratch-vector allocations before the observation loop. Its `malloc` belongs to `grad.setZero(params.size())` and is reached only when the output gradient changes size. The local shared library calls Eigen's resize helper from the same setup path. Following branch targets in both artifacts puts every allocation outside the function's cycles. The detector's backward-jump address ranges include these sites. Reusing the three vectors would save allocations per objective evaluation.
   - Closed 2026-12-14 by dismissal. A temporary standalone binary compared the current objective with a functor-owned scratch-buffer candidate. Objectives, scores, Hessians, and fixed and unrestricted fits using L-BFGS and Newton matched bit-for-bit across six fixtures. Disassembly confirmed the candidate removes the scratch allocations from `operator()`.
   - Three single-core runs of 20 ABBA blocks per fixture gave median full-fit time reductions of 3.91%, 2.34%, and 2.14% at 40, 150, and 1,000 rows. The lower ends of the pooled 95% speedup intervals were 1.90%, 1.27%, and 0.63%, respectively. The isolated objective took 4.48%, 5.49%, and 5.17% longer, respectively. Buffer reuse missed the fit-speed threshold in the pooled results, so the kernel change was dropped.
+  - Re-timed 2026-12-15 with varied inputs (v1.0.7-TODO-276): dismissal stands.
 
 <a id="todo-268"></a>
 
@@ -7486,6 +7489,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - Local disassembly (2026-12-14): the retained per-file object allocates the factorization's matrix copy inside each IRLS iteration, immediately after `weighted_crossprod_rhs` and before `Eigen::LDLT::compute`. The local shared library also emits a trial-vector resize arm inside backtracking. That arm requires a length mismatch, while the trial vector, predictor, and step direction all have `nrow(X)` entries. The candidate for measurement reuses the LDLT object across iterations and calls the same `compute` routine.
   - Closed 2026-12-14 by dismissal. In a temporary `EDI_CORE_ONLY` harness, all result fields matched bit-for-bit on 48 comparisons covering log and identity links, boundary and interior fixtures, fixed and unrestricted coefficients, weighted fits, warm starts, and iteration-capped estimate-only fits.
   - Two single-core runs of 20 ABBA blocks each compared full fits on the log link. Pooled median times with LDLT reuse were 4.10% longer for the unrestricted boundary fit, 0.31% longer for the fixed boundary refit, 1.84% longer for the unrestricted interior fit, and 2.25% longer for the fixed interior refit. Every 95% interval included zero and missed the required 2% speedup at its lower bound. The kernel change was dropped.
+  - Re-timed 2026-12-15 with varied inputs (v1.0.7-TODO-276): dismissal stands.
 
 <a id="todo-271"></a>
 
@@ -7564,6 +7568,54 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
     class's truths (`calibrate_study_truths.R --only InferenceIncidBinomialIdentityRiskDiff`), and check FixedBernoulli
     and FixedBlocking@0.2 n = 1000 cells with `run_calibration_study.R`. Under (b), add accepted rows citing this TODO.
   - Status 2026-12-15 (agent): investigation done, see above; waiting on the owner decision.
+  - Status 2026-12-15 (agent, ruling (c) implemented; no R/EDI code change, roxygen only): `CAL_DGP_BY_CLASS` maps
+    `InferenceIncidBinomialIdentityRiskDiff` to the new dgp `incidence_identity`
+    (`R/package_tests/calibration/calibration_fast_tier_common.R`): P(y = 1) = 0.3 + 0.05 eta, clamped to [0.05, 0.95]
+    as a guard only. Over 200,000 study subjects the null probabilities have mean 0.33 and range 0.105-0.547; treated
+    probabilities reach at most 0.904 (n = 50 power80), so the clamp never binds at any study effect (fast tier p = 2
+    data: 0.19-0.43 null, at most 0.73 at the sign check). The probed 0.5 + 0.1 eta was not used: its null range is
+    0.11-0.99 and n = 50 power80 would push treated probabilities past 1.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-272b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-272b) (confirm the
+    identity-link calibration coefficients P = 0.3 + 0.05 eta, or use a steeper slope?).
+    - Effects: `CAL_DGP_STUDY_EFFECT_SCALE["incidence_identity"] = 4.158` = 0.9028 / (0.05 x 4.343); the class's `~.`
+      null SD x sqrt(n) on these data is 0.9028 (FixedBernoulli@0.5, n = 1000, 300 reps; `~1` 0.8999). Risk
+      differences 0.143 / 0.250 / 0.358 at n = 50, 0.072 / 0.125 / 0.179 at n = 200. Sign-check scale 4 (risk
+      difference 0.30, against about 0.33 on the default data). `calibration_study_effects.csv` is unchanged (one row
+      per response type; the per-dgp scale carries the class's own scale, as for `incidence_log`).
+    - Truths: `calibrate_study_truths.R --only InferenceIncidBinomialIdentityRiskDiff --cores 1` rewrote the class's 24
+      rows of `calibration_study_truths.csv` (n_big 20,000, k = 8; no other row changed). Every truth is within 0.0053
+      of 0.05 x scale x effect (the identity link collapses, so `~1` and `~.` share it), MC SE of each truth 0.0016-0.0039.
+    - Check, `cal_study_run_rep()` (installed EDI built 2026-12-15 from the working tree; p-values only except where
+      coverage is shown; level 0.05), score / LR / gradient / Wald:
+
+      | cell | reps | `~.` | `~1` |
+      |---|---|---|---|
+      | FixedBernoulli@0.5 n = 1000 null | 1-300 | 0.027 / 0.027 / 0.027 / 0.027 | 0.030 (all four) |
+      | FixedBernoulli@0.5 n = 1000 null | 5001-5300 | 0.060 / 0.060 / 0.060 / 0.060 | 0.067 (all four) |
+      | FixedBlocking@0.2 n = 1000 null | 1-300 | 0.057 / 0.057 / 0.057 / 0.051 | 0.053 / 0.050 / 0.053 / 0.050 |
+      | FixedBernoulli@0.5 n = 50 null | 1-300 | 0.071 / 0.074 / 0.061 / 0.028 (Wald finite in 71) | 0.057 / 0.063 / 0.057 / 0.063 |
+      | FixedBlocking@0.2 n = 50 null | 1-300 | 0.074 / 0.054 / 0.047 / 0.031 (Wald finite in 64) | 0.043 / 0.040 / 0.043 / 0.067 |
+      | FixedBernoulli@0.5 n = 200 power20 | 200 | 0.180 / 0.185 / 0.185 / 0.176 | 0.185-0.190 |
+      | FixedBernoulli@0.5 n = 200 power50 | 200 | 0.455 / 0.455 / 0.460 / 0.436; coverage 0.925-0.930 | 0.465-0.470; coverage 0.930 |
+      | FixedBernoulli@0.5 n = 200 power80 | 200 | 0.725 / 0.735 / 0.735 / 0.713 | 0.745 |
+      | FixedBernoulli@0.5 n = 50 power50 | 200 | 0.381 / 0.401 / 0.396 / 0.227 (Wald finite in 66) | 0.410-0.425 |
+
+      The n = 1000 oversize is gone (it was 0.117 / 0.107 / 0.087 on logistic data); the Bernoulli n = 1000 seeds 1-300
+      run low in `~1` as well, and fresh seeds are nominal (pooled 600: 0.044 `~.`, 0.048 `~1`). At n = 50 the `~.` MLE
+      is on the boundary in about 76-79% of null reps even on identity-link data (Wald NA there, by design), and the
+      score test at n = 50 runs 0.07 (the small-sample excess already accepted for this class at prob_T 0.2, v1.1 TODO-175
+      rows; those 12 study and 2 fast-tier accepted rows are kept). Power sits a little under target at n = 200 (0.18 /
+      0.46 / 0.73 for 0.20 / 0.50 / 0.80), as for the log-binomial class.
+    - Docs: roxygen paragraph added in `R/EDI/R/inference_incidence_binomial_identity.R` (class block, after the
+      "Validity requires ..." sentence): on data not following an identity-link model the constrained `~.` MLE often
+      lies on the boundary and score / LR / gradient are anti-conservative, worse as n grows; the "Small samples"
+      source note now says the campaign drew logistic data. Rd not regenerated (no roxygenize run).
+    - Test: `R/package_tests/testthat_bulk/test-calibration-identity-risk-difference-dgp.R` (mapping, scales,
+      probabilities inside [0.05, 0.95] unclamped at every study effect and at the sign check, identity-link potential
+      outcomes, truths equal the risk difference): 24 expectations pass with `NOT_CRAN=true`. Also passing: the
+      equal-block, horizon-truth, shared-randomization-draws and fit-warnings calibration tests (36 / 58 / 10 / 49).
+    - Stays open until a campaign on the new data confirms the n = 200 / 1000 cells (as v1.0.7-TODO-23); the next
+      campaign's rows for this class are not comparable with earlier ones (dgp changed).
 
 <a id="todo-273"></a>
 
@@ -7577,6 +7629,17 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
     - Guard test: `cpp_tests/crossprod_copies/` (target `test_crossprod_copies`, header-only, registered in `cpp_tests/CMakeLists.txt`). It compares each copy with its original by `memcmp` on 1,620 cases per copy, including reused buffers. Both test cases pass. A copy edited to change the summation order fails it, for each copy. A rewrite that keeps the arithmetic, such as swapping the operands of the dot product, still passes, as it should. CI: `cpp-tests.yml` builds every target (`cmake --build` with no `--target`) and runs `ctest --no-tests=error`, so the new target runs there with no workflow change.
     - `-fsyntax-only` with the R headers passed on `fast_probit_regression.cpp`, `fast_robust_regression.cpp`, `irls_crossprod_workspace.h` and `_helper_functions_core.h`.
   - Decided 2026-12-15 (owner): share the robust body, keep the probit copy under its guard; see [DECISION-v1.0.7-TODO-273](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-273).
+  - Option (b) implemented and checked 2026-12-15 (agent, commit b7b23eaf): one bit-for-bit difference found, in NaN sign bits only.
+    - Built: `weighted_crossprod_colmajor_into()` in `_helper_functions_core.h` holds the column-major body, and `weighted_crossprod()`'s column-major branch calls it. The robust IRLS loop calls it with its reused buffers, so the robust copy is gone. The probit copy `probit_score_crossprod_ws()` stays in `irls_crossprod_workspace.h`. `cpp_tests/crossprod_copies/` now guards the probit copy and the shared body against the pre-refactor body.
+    - Baseline: the parent of b7b23eaf. That commit also changed `compute_diagonal_inverse_entry()` (DECISION-v1.1.0-TODO-321n), so the "new" header was the parent's header with only the crossprod hunk applied. Its crossprod code matches HEAD's text exactly. The parent had no robust copy committed, so the robust comparison covers the v1.0.7-TODO-268 workspace change and this one together.
+    - Helper level: old `weighted_crossprod()` against the new `weighted_crossprod()` and `weighted_crossprod_colmajor_into()`, by `memcmp`. Both versions were extracted verbatim into separate namespaces of one binary. There were 1,968 cases (n 0 to 5,000, p 0 to 31, six weight kinds, three covariate kinds) and 33,277 comparisons per build. Inputs were column-major, `Map`, `Ref`, block, `middleRows`, `middleCols`, row-major and expression weights. Buffers were reused, and some were wrongly sized. Portable `-O2`: 0 mismatches.
+    - Native `-O3 -march=native -funroll-loops -fno-math-errno`: 15 mismatches. All came from the NaN/Inf weight kind with `middleRows` or `middleCols` inputs, where the column starts differ in alignment. Every differing entry was NaN in both versions. Only the sign bit differed (`7ff8…` against `fff8…`), and finite entries were identical. With weights carrying R's `NA` payload, some entries were `NA` in one version and a plain NaN in the other, which R can tell apart with `is.nan()`. A contiguous `Map` at an unaligned address showed no difference. GCC orders the operands of the vectorized dot product differently in the two inlining contexts, and that only shows when NaNs meet. Owner decision below.
+    - Robust full fits: `fast_robust_regression_internal()` plus `fast_robust_regression_ssq_b_j_internal()`, every result field dumped as raw bytes, old and new in separate executables. 6,300 fixtures covered `"M"` and `"MM"`, n 4 to 1,500, p 1 to 12, outliers, exact fits, collinear columns and Cauchy errors. They also covered warm starts, warm weights with zeros, warm Fisher information, fixed coefficients, scales of 1e-12 and 1, caps of 1 to 3, a loose tolerance and estimate-only fits. All were identical with both flag sets; 240 threw the same error in both.
+    - Other callers: `trail callers weighted_crossprod` found no symbol in the graph, so the callers came from grep. Four were checked under `EDI_CORE_ONLY`, each identical with both flag sets. Poisson IRLS (`fast_poisson_regression_internal`) and logistic (`fast_logistic_regression_internal`, the parent's file, so without v1.0.7-TODO-274) had 1,152 fixtures each. The log-binomial and identity-binomial constrained fits, plus expected information, had 576. The OLS HC2 sandwich (`ols_hc2_post_fit_result`) had 128.
+    - Callers not checked: `kk21_weights.cpp`, `kk21_stepwise_survival.cpp`, `fast_probit_regression.cpp` (information and Hessian helpers), `fast_hurdle_negbin.cpp`, `fast_cpoisson_combined.cpp`, `fast_continuation_ratio_regression.cpp`, `fast_clogit_plus_glmm.cpp`, `fast_logistic_glmm.cpp`, `fast_weibull_regression.cpp`, `gcomp_speedups.cpp`, `_helper_functions.cpp`, the GLM sandwich in `robust_post_fit_speedups.cpp`, and `robust_null_unit_scores_internal()`. `fast_clogit_plus_glmm.cpp` and `fast_logistic_glmm.cpp` pass `middleRows` blocks, the input kind that showed the NaN-sign difference.
+    - Timing: native flags, single core, 2 runs of 20 ABBA blocks, a fresh dataset for every timed unit, load average 6 to 18. Robust `"M"` 40×2 was 16.69% and 11.82% faster. Robust `"M"` 1,000×5 was 7.19% and 9.89% faster; that gain is mostly v1.0.7-TODO-268. Poisson 200×5 changed +0.41% (−4.07% to +3.63%) and −0.05% (−4.19% to +6.28%). The old-against-old control at robust 1,000×5 gave +2.51% (−3.76% to +7.07%) and +1.88% (−0.48% to +4.10%). So Poisson is within noise.
+    - Tests: `test_crossprod_copies`, built against the working tree, passed 2 of 2 tests. `-fsyntax-only` with the R headers passed on `fast_robust_regression.cpp`, `fast_probit_regression.cpp`, `fast_logistic_regression.cpp` and `fast_poisson_regression.cpp`.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-273b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-273b) (the shared crossprod body flips NaN sign bits (and NA against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body?).
 
 ### Compiled-code audit detector findings, run 49245051280, 2026-12-15
 
@@ -7615,3 +7678,63 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3), including the SplitMix64 start sequence, and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
   - Audit decision: `compiled-code-df303568a`, `compiled-code-dab0783fd`, `compiled-code-de2f5c756`.
   - Done when: the change is measured faster with identical results and merged, and the next compiled-code run no longer reports the findings it targets; or it is shown not to help and the decisions are dismissed with that reason.
+  - Local investigation (2026-12-15): in a per-file `-O2 -g` object of the current source (read with `objdump -dr --inlines` and its line table), `i_step` calls the `LDLT` constructor out of line on every call; it allocates the factorization's matrix, transpositions and temporary. Binding `ldlt.vectorD()` to `const Eigen::VectorXd&` makes a heap copy of D on every call as well. The six other `malloc` sites inlined in `i_step` are resize paths of same-size assignments (`Xs`, `rhs`, `b_new`, `r_new`, `b`), which never run. The `evaluate` lambda's two sites are both `Eigen::VectorXd r = y - X * b`, one allocation per start. `mad_of`'s one site is its `std::vector`. With `malloc` and `operator new` wrapped at link time, a fast-S search at n = 200, p = 5 made 19.0 allocations per start: about 8 in the two I-steps, 1 residual, 1 MAD buffer, and about 9 in the elemental draw (the row vector, the `PartialPivLU`, its solve and the by-value start). The draw's allocations are outside this TODO's scope. The weighted response `w.cwiseProduct(y)` showed no heap allocation at this size.
+  - Three parts were built and measured separately, each behind its own switch: (1) LDLT reuse, meaning `ldlt`, `d` and `wy` in `SWork`, `LDLT::compute`, D copied into `ws.d` and the weighted response written to `ws.wy` before the GEMV; (2) a residual buffer `ws.r` for `evaluate`, filled by `r.noalias() = y - X * b`; (3) an |r| buffer `ws.abs_r` passed to `mad_of` and `s_scale`, resized to n and overwritten before `std::nth_element`, so the selection sees the same values in the same order. Allocations per start went from 19.0 to 11.3 with (1), and to 18.0 with (2) or (3) alone. With (1), the rest of a 10-start search (setup and the final refinement of the 5 best starts) made 54 allocations instead of 1,377.
+  - A temporary `EDI_CORE_ONLY` harness (`/tmp/claude-1000/todo275/`) wrapped each version of the file in its own namespace and linked the old file and one variant into one binary. It compared every output field by `memcmp`: the `fast_s_estimate` coefficients, scale and ok flag, every `RobustModelResult` field of `fast_robust_regression_internal`, and every field of `robust_null_unit_scores_internal`'s `"MM"` null fit. There were 7,236 comparisons per binary: 5,220 fast-S searches, 1,848 full fits and 168 null fits. The sizes ran from n = 1 to 3,000 with p = 0 to 8 (p = 0 at five sizes, n <= p at 3×3), over 12 data kinds. The kinds were clean, 20% outliers, 10% leverage points, an exact fit of 60% of rows, an exact fit of all rows, rank-deficient X (a doubled column, a zero column), a binary treatment with dummies, Cauchy errors, constant y, tied y and a large-offset covariate. Extra starts were none, least squares, absurd (1e6), wrong-length plus least squares, and NaN plus zeros. nsamp was 0, 1, 7, 50 and 500 (0, 50 and 500 above n = 200). The full fits covered `"MM"` cold with and without the smart start, warm and absurd warm starts, a fixed first or last coefficient, a variance index, an iteration cap of 1, estimate-only fits with a loose tolerance, and `"M"` and fixed-scale controls. 532 searches (494 native) returned the exact-fit scale 0, and 192 cases threw the same error in both versions. All 7,236 matched bit-for-bit for each part alone and for the final source, with both portable `-O2` and native `-O3 -march=native -funroll-loops -fno-math-errno` flags (8 binaries).
+  - Three single-core runs of 20 ABBA blocks per workload timed each part against the old file. Each block cycles 8 contaminated datasets of the same size, as v1.0.7-TODO-268 found necessary. "fast-S search" is `fast_s_estimate` with a least-squares extra start and 500 starts; `"MM"` fit is a cold `fast_robust_regression_internal` fit, whose time is nearly all fast-S. The machine was heavily loaded (load average 11 to 50, and other agents share cores 0 and 1). Pooled median speedups, with the 95% interval:
+
+    | Workload | LDLT, native | LDLT, `-O2` | residual, native | residual, `-O2` | MAD, native | MAD, `-O2` |
+    |---|---|---|---|---|---|---|
+    | fast-S search, 40×2 | 4.07% (−1.54% to 10.74%) | 7.53% (−0.87% to 11.64%) | 4.19% (−0.25% to 7.50%) | 3.45% (−4.34% to 7.03%) | 3.19% (−1.11% to 13.87%) | 0.38% (−2.75% to 5.64%) |
+    | fast-S search, 200×5 | 0.71% (−7.44% to 2.90%) | 2.74% (−1.30% to 9.06%) | 1.06% (−8.59% to 8.36%) | 2.61% (−1.94% to 8.51%) | 3.07% (−6.09% to 9.57%) | −1.13% (−6.85% to 4.49%) |
+    | fast-S search, 1,000×5 | 2.61% (0.10% to 6.35%) | −4.82% (−9.10% to −1.23%) | −0.18% (−5.84% to 3.09%) | 4.94% (−0.63% to 8.50%) | 2.37% (−1.77% to 8.17%) | −1.38% (−4.07% to 1.12%) |
+    | fast-S search, 2,000×8 | 0.29% (−1.62% to 3.32%) | −1.75% (−5.03% to 0.99%) | 1.32% (0.28% to 3.72%) | −0.65% (−3.86% to 3.06%) | 0.09% (−1.77% to 1.36%) | −1.60% (−2.99% to 2.02%) |
+    | `"MM"` fit, 40×2 | 7.13% (−1.57% to 17.86%) | 5.86% (2.76% to 10.97%) | 0.51% (−5.04% to 6.87%) | −0.46% (−5.48% to 6.27%) | 3.11% (−5.30% to 7.85%) | −2.81% (−10.19% to 2.73%) |
+    | `"MM"` fit, 200×5 | −3.07% (−9.05% to 2.72%) | 3.19% (−6.63% to 7.24%) | −1.16% (−10.36% to 6.91%) | 3.72% (−1.69% to 6.13%) | 4.89% (1.55% to 8.72%) | 0.84% (−6.36% to 3.31%) |
+    | `"MM"` fit, 1,000×5 | 2.34% (−3.56% to 7.77%) | −2.71% (−4.65% to 0.54%) | −3.20% (−8.17% to 0.85%) | −0.65% (−3.15% to 1.78%) | −1.25% (−2.75% to 1.68%) | −0.60% (−3.42% to 2.96%) |
+    | `"MM"` fit, 2,000×8 | 2.27% (−0.31% to 3.75%) | −1.01% (−3.75% to 1.73%) | 0.20% (−2.62% to 3.16%) | −1.45% (−3.68% to 0.24%) | −0.61% (−4.58% to 3.76%) | −1.56% (−3.11% to 0.60%) |
+
+  - The residual and MAD buffers meet the 2% rule nowhere, so both were dropped (they were never applied to the source). The LDLT reuse met it only at the `-O2` `"MM"` fit at 40×2. Three more runs of LDLT at 40×2 and 1,000×5 did not reproduce that alone: 3.65% (−2.43% to 11.46%). Pooled over all six runs it was 5.24% (2.22% to 9.28%), while the `-O2` `"MM"` fit at 1,000×5 was 3.08% slower (−4.25% to −0.09%). With native flags, the six-run pools were 7.16% (−0.58%) for the `"MM"` fit at 40×2 and 0.49% (−2.92%) at 1,000×5; no native workload meets the rule. The arithmetic agrees: about 5,000 fewer allocations in a 500-start fit, at tens of nanoseconds each, is well under 1% of a 110 ms fit at 200×5. That matches v1.0.7-TODO-270, where LDLT reuse alone was not faster.
+  - The LDLT reuse is in the working tree pending the owner's ruling. It is bit-identical (above), and its `-O2 -g` object no longer calls the `LDLT` constructor in `i_step`. The detector would still count 7 `malloc` sites there, all same-size resize paths, so the next audit may report the finding again.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-275](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-275) (keep the fast-S LDLT reuse, which meets the 2% rule only at one `-O2` workload, or revert it and dismiss all three audit decisions?).
+
+<a id="todo-276"></a>
+
+- [x] TODO-276 (added 2026-12-15, agent, owner request): **Re-time the four dismissed compiled-code candidates (v1.0.7-TODO-264, 265, 267 and 270) with varied inputs.**
+  - Where: the dismissal notes of [v1.0.7-TODO-264](#todo-264) (beta regression), [v1.0.7-TODO-265](#todo-265) (negative binomial), [v1.0.7-TODO-267](#todo-267) (adjacent-category logit) and [v1.0.7-TODO-270](#todo-270) (constrained binomial IRLS). Kernels: `R/EDI/src/fast_beta_regression.cpp`, `fast_negbin_regression.cpp`, `fast_adjacent_category_logit.cpp` and `fast_log_binomial_regression.cpp`.
+  - What: each candidate was dismissed partly because it missed the 2% rule of `.github/scripts/compiled_code_verify.py`, timed by refitting one identical dataset. [v1.0.7-TODO-268](#todo-268) found that this style can mislead: with a repeated input the branch predictor learns data-dependent branches, and small layout changes then look like 9% to 18% slowdowns. Rebuild each candidate in a temporary `EDI_CORE_ONLY` harness, with old and new in one binary, re-check it bit for bit, and time full fits on different same-size datasets per timed unit, with an unchanged-vs-unchanged control.
+  - Done when: each candidate either still misses 2% (the dismissal stands, with a sub-bullet on the old entry) or clears it in both builds or with native flags only (an owner decision on reopening it is added). No change goes to `R/EDI/src`.
+  - Method (2026-12-15): one binary per build held three copies of the kernel file, renamed per copy: the current source, an identical control copy and the candidate. The harness built the current working-tree source in `$TMPDIR` with portable `-O2` and with the native flags `-O3 -march=native -funroll-loops -fno-math-errno`. Each timed unit fits a fresh set of same-size datasets once each (12 to 480 per unit, generated per block and shared by A and B within the block). The ABBA scoring copies the script: 20 blocks of A B B A, log ratio of means, median with a seeded bootstrap 95% interval, three single-core runs pooled (60 blocks). Each table cell gives the pooled median speedup and its 95% interval. The rule needs the lower end at 2% or more.
+  - Machine: CPUs 0 and 1, the only ones agents may use, are hyperthread siblings and were shared with other jobs. A thread got about a quarter of a core, and wall-clock blocks varied by ±10% to ±20%. The final runs therefore timed thread CPU time (`CLOCK_THREAD_CPUTIME_ID`) with nothing else of this task running on CPU 1. The controls show the noise floor that remains: their medians range from −3.5% to 4.4%, and two control intervals exclude zero. A gain of 2% at the lower end needs a median of about 4% here.
+  - v1.0.7-TODO-264: no timing. Its dismissal names no candidate change. `fast_digamma` already covers positive shapes and `digamma_phi` is already computed before the loop. The `malloc` the detector found is the growth path of the post-loop `grad.resize`, outside every cycle. With nothing left to move, there is nothing to re-time. The dismissal stands.
+  - v1.0.7-TODO-267, functor-owned scratch vectors (`log_unnorm`, `prob`, `cdf` as `mutable` members sized in the constructor, reused by `operator()`): bit for bit in both builds on 912 direct objective, gradient and Hessian evaluations and 2,035 fits. The fixtures covered n from 6 to 1,000, 0 to 6 covariates, 2 to 7 levels, weights with zeros, covariates scaled by 30, fixed coefficients, warm starts (including absurd ones with warm Fisher information), iteration caps of 1 and 3, and L-BFGS and Newton. The 17 fits that threw gave the same error in both versions.
+
+    | Workload | Candidate, native | Control, native | Candidate, `-O2` | Control, `-O2` |
+    |---|---|---|---|---|
+    | fit, 40×2, 4 levels | −1.16% (−2.49% to 4.29%) | −0.71% (−7.14% to 2.00%) | 3.75% (1.74% to 7.63%) | 1.08% (−1.63% to 6.89%) |
+    | fit, 150×3, 5 levels | 0.27% (−2.83% to 1.92%) | 1.60% (−1.16% to 4.51%) | 2.55% (−0.07% to 4.35%) | −0.93% (−4.28% to 1.76%) |
+    | fit, 1,000×5, 5 levels | −5.40% (−7.25% to −1.07%) | 1.89% (−0.22% to 4.20%) | 2.97% (0.46% to 4.74%) | 0.24% (−3.29% to 2.71%) |
+
+    No workload meets the rule in either build. The closest is the `-O2` fit at 40×2 (lower end 1.74%), and with native flags the 1,000-row fit is slower. The dismissal stands.
+  - v1.0.7-TODO-270, one `Eigen::LDLT` object declared before the IRLS loop and refactored with `ldlt.compute(XtWX)` each iteration: bit for bit in both builds on every result field of 1,024 fits. The fixtures covered the log and identity links, n from 12 to 1,000, 1 to 5 columns, and interior and boundary data. 248 of those fits ended with rows on a bound. They also covered weights with zeros, a fixed treatment or covariate coefficient, warm starts, warm weights with warm Fisher information, a cold start without smart start, and iteration caps of 1 and 2 (one estimate-only). Timing used the log link, fixing the treatment coefficient at 0 for the refits.
+
+    | Workload | Candidate, native | Control, native | Candidate, `-O2` | Control, `-O2` |
+    |---|---|---|---|---|
+    | unrestricted boundary fit, 200×3 | 2.50% (−0.32% to 7.77%) | 1.14% (−1.75% to 4.57%) | 0.22% (−1.89% to 4.74%) | 2.19% (−1.43% to 5.05%) |
+    | fixed boundary refit, 200×3 | 0.68% (−2.73% to 2.82%) | −0.17% (−3.15% to 3.08%) | 1.37% (−0.87% to 2.65%) | −1.21% (−4.62% to 1.92%) |
+    | unrestricted interior fit, 200×3 | −3.41% (−4.76% to 0.35%) | 0.97% (−1.83% to 4.95%) | −1.86% (−7.25% to 2.56%) | −3.48% (−8.79% to −0.34%) |
+    | fixed interior refit, 200×3 | −2.21% (−4.77% to −0.10%) | 0.09% (−2.93% to 2.67%) | 0.24% (−1.20% to 2.79%) | 0.10% (−2.36% to 3.42%) |
+    | unrestricted interior fit, 1,000×5 | −1.73% (−3.39% to 1.44%) | 4.36% (−0.75% to 7.86%) | 2.62% (−0.35% to 3.96%) | 0.07% (−1.93% to 3.66%) |
+
+    No workload meets the rule in either build, and every candidate median lies within the control range. The dismissal stands, in line with v1.0.7-TODO-275, where LDLT reuse alone was not faster.
+  - v1.0.7-TODO-265, reused storage in `NBLogLik::operator()` for the coefficient copy, the linear predictor and the gradient product (computed into a member, then negated into `grad`): bit for bit in both builds on 360 objective/gradient comparisons (two calls on the same object each) and 1,080 fits. The fixtures covered n from 8 to 1,000, 1 to 7 columns, theta of 0.5, 3 and Poisson-like data, weights with zeros, fixed theta, a fixed coefficient, smart and warm starts (one with warm Fisher information), an estimate-only fit capped at 3 iterations, and L-BFGS and Newton. Timing used the package's call (`smart_cold_start = FALSE`, L-BFGS) on theta = 2 data.
+
+    | Workload | Candidate, native | Control, native | Candidate, `-O2` | Control, `-O2` |
+    |---|---|---|---|---|
+    | fit, 40×2 | −0.32% (−1.92% to 3.40%) | −0.93% (−3.76% to 1.63%) | 1.38% (−1.01% to 2.72%) | −0.67% (−4.86% to 2.60%) |
+    | fit, 150×3 | −0.73% (−3.33% to 1.07%) | 0.52% (−2.80% to 3.38%) | 1.64% (−0.22% to 5.68%) | 3.73% (1.13% to 6.46%) |
+    | fit, 224×4 | −1.28% (−4.59% to 1.51%) | 1.14% (−2.82% to 3.56%) | 0.81% (−3.74% to 4.26%) | 1.77% (−0.52% to 3.59%) |
+    | fit, 1,000×4 | 0.67% (−1.43% to 5.02%) | −0.64% (−5.94% to 1.88%) | −1.34% (−3.15% to 0.64%) | 0.34% (−2.29% to 3.73%) |
+
+    No workload meets the rule in either build, and no candidate median is above 1.7%. The dismissal stands.
+  - Result: all four dismissals stand, and no owner decision is needed. With varied inputs none of the three timed candidates comes near the 2% rule, so the repeated-input artifact of v1.0.7-TODO-268 did not hide a real gain in these kernels. The harness, the raw block files and the progress notes stayed in `$TMPDIR/retime_dismissed/` and were not committed. That includes the first wall-clock runs, set aside for contention.

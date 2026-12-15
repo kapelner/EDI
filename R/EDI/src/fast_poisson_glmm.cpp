@@ -1,4 +1,4 @@
-// Poisson GLMM for KK designs via Gauss-Hermite quadrature.
+// Poisson GLMM for KK designs via adaptive Gauss-Hermite quadrature (DECISION-v1.1.0-TODO-324a).
 //
 // Model:  log E[Y_ij | u_i] = X_ij' beta + u_i
 //   u_i ~ N(0, sigma^2)    (random intercept per matched pair / singleton)

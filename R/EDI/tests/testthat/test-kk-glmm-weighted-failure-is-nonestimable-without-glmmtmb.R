@@ -1,6 +1,9 @@
 # v1.1.0-TODO-321: the KK GLMM Bayesian-bootstrap (weighted) refits are native only. A failed native weighted fit
 # is nonestimable with a reason; glmmTMB is never called in its place (KK hurdle-Poisson IVWC matched pairs,
 # KK Poisson GLMM, KK linear mixed model).
+# A weighted refit runs inside run_isolated_weighted_refit(), which restores the unweighted caches
+# afterwards, so the refit's nonestimable reason is read from last_weighted_refit.
+weighted_refit_reason = function(inf) inf$.__enclos_env__$private$last_weighted_refit$nonestimable_reason
 
 count_glmmtmb_calls = function() {
 	env = new.env()
@@ -51,7 +54,7 @@ test_that("KK hurdle-Poisson IVWC: the weighted matched-pair fit is the native k
 		fast_poisson_regression_weighted_cpp = function(...) stop("forced failure"),
 		.package = "EDI")
 	expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
-	expect_identical(inf$get_nonestimable_reason(), "kk_glmm_fit_failed")
+	expect_identical(weighted_refit_reason(inf), "kk_glmm_fit_failed")
 	expect_identical(calls$n, 0L)
 })
 
@@ -66,7 +69,7 @@ test_that("KK Poisson GLMM: a failed native weighted fit is nonestimable, never 
 	expect_true(is.finite(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
 	local_mocked_bindings(fast_poisson_glmm_cpp = function(...) list(converged = FALSE, b = c(NA_real_, NA_real_)), .package = "EDI")
 	expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
-	expect_identical(inf$get_nonestimable_reason(), "kk_poisson_glmm_weighted_fit_failed")
+	expect_identical(weighted_refit_reason(inf), "kk_poisson_glmm_weighted_fit_failed")
 	expect_identical(calls$n, 0L)
 })
 
@@ -82,7 +85,7 @@ test_that("KK linear mixed model: a failed native weighted fit is nonestimable, 
 	local_mocked_bindings(fast_gaussian_lmm_cpp = function(...) list(converged = FALSE, b = NA_real_),
 		fast_gaussian_lmm_gls_cpp = function(...) stop("forced failure"), .package = "EDI")
 	expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)))
-	expect_identical(inf$get_nonestimable_reason(), "kk_lmm_weighted_fit_failed")
+	expect_identical(weighted_refit_reason(inf), "kk_lmm_weighted_fit_failed")
 	expect_identical(calls$n, 0L)
 })
 

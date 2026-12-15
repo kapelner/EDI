@@ -236,10 +236,16 @@ struct BetaPolishOutcome {
 	int steps = 0;
 	double value = std::numeric_limits<double>::quiet_NaN();
 	double gradient_norm = std::numeric_limits<double>::quiet_NaN();
+	double newton_decrement = std::numeric_limits<double>::quiet_NaN();
+	bool plateau = false;
 };
 
+// DECISION-v1.1.0-TODO-325: the threshold is the caller's convergence_tol (default kBetaPolishDecrementTol = 1e-6,
+// the shared optimizers' default).
 BetaPolishOutcome beta_regression_newton_polish(BetaRegression& fun, Eigen::VectorXd& params,
-                                                const FixedParamSpec& fixed_spec) {
+                                                const FixedParamSpec& fixed_spec,
+                                                double convergence_tol = kBetaPolishDecrementTol) {
+	convergence_tol = edi_sanitize_convergence_tol(convergence_tol);
 	BetaPolishOutcome out;
 	const Eigen::VectorXi& free_idx = fixed_spec.free_idx;
 	const int k = static_cast<int>(free_idx.size());
@@ -262,7 +268,8 @@ BetaPolishOutcome beta_regression_newton_polish(BetaRegression& fun, Eigen::Vect
 		const bool observed_ok = nd.ok;
 		if (!nd.ok) nd = newton_decrement(g_free, subset_matrix(fun.expected_hessian(params), free_idx, free_idx));
 		if (!nd.ok) break;  // curvature unusable: not judged converged
-		out.converged = observed_ok && std::sqrt(nd.lambda2) <= kBetaPolishDecrementTol;
+		out.converged = observed_ok && std::sqrt(nd.lambda2) <= convergence_tol;
+		out.newton_decrement = observed_ok ? std::sqrt(nd.lambda2) : std::numeric_limits<double>::quiet_NaN();
 		// Stop once the next Newton step would move the parameters by less than ~1e-12 standard errors.
 		if (nd.lambda2 <= 1e-24 || it == kBetaPolishMaxSteps) break;
 		double t = 1.0;
@@ -289,7 +296,15 @@ BetaPolishOutcome beta_regression_newton_polish(BetaRegression& fun, Eigen::Vect
 			}
 			t *= 0.5;
 		}
-		if (!accepted) break;  // out.converged keeps the verdict at the current point
+		if (!accepted) {
+			// DECISION-v1.1.0-TODO-325: no step lowers the objective any more (rounding): accepted, flagged, only
+			// when lambda <= max(1e-4, convergence_tol), the shared optimizers' plateau rule.
+			if (!out.converged && observed_ok && std::sqrt(nd.lambda2) <= edi_decrement_plateau_tol(convergence_tol)) {
+				out.converged = true;
+				out.plateau = true;
+			}
+			break;
+		}
 		out.converged = false;  // re-judged at the new point on the next pass
 		++out.steps;
 	}
@@ -310,7 +325,8 @@ ModelResult fast_beta_regression_internal(const Eigen::Ref<const Eigen::MatrixXd
                                         std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
                                         std::string optimization_alg = "lbfgs",
                                         std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
-                                        bool estimate_only = false) {
+                                        bool estimate_only = false,
+                                        double convergence_tol = kEdiDefaultConvergenceTol) {
     int p = X.cols();
     require_length(warm_start_beta, p, "warm_start_beta");
     require_square_matrix(warm_start_fisher_info, p + 1, "warm_start_fisher_info");
@@ -345,12 +361,13 @@ ModelResult fast_beta_regression_internal(const Eigen::Ref<const Eigen::MatrixXd
         h_ptr = &H_start;
     }
 
-    LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, 1000, 1e-6, optimization_alg, "lbfgs", 0, h_ptr);
+    LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, 1000, 1e-6, optimization_alg, "lbfgs", 0, h_ptr,
+                                                        convergence_tol);
     params = fit.params;
     // DECISION-v1.1.0-TODO-321g: finish with Newton steps; `converged` now means a small gradient in
     // standard-error units (see beta_regression_newton_polish above), whatever the optimizer reported.
     // When the polish cannot evaluate the start point, the optimizer's result stands but is not converged.
-    BetaPolishOutcome polish = beta_regression_newton_polish(fun, params, fixed_spec);
+    BetaPolishOutcome polish = beta_regression_newton_polish(fun, params, fixed_spec, convergence_tol);
     if (std::isfinite(polish.value)) {
         fit.value = polish.value;
         fit.gradient_norm = polish.gradient_norm;
@@ -358,6 +375,8 @@ ModelResult fast_beta_regression_internal(const Eigen::Ref<const Eigen::MatrixXd
     }
     fit.converged = polish.converged;
     if (fit.converged) fit.hit_iteration_cap = false;
+    res.newton_decrement = polish.newton_decrement;
+    res.decrement_plateau = polish.converged && polish.plateau;
 
     res.b = params.head(p);
     res.dispersion = std::exp(params[p]); // phi
@@ -502,6 +521,7 @@ Eigen::MatrixXd get_beta_regression_hessian_cpp(const Eigen::Map<Eigen::MatrixXd
 //'   parameter layout) of parameters to hold fixed rather than estimate.
 //' @param fixed_values Optional values to fix the parameters named by
 //'   \code{fixed_idx} at; must be the same length as \code{fixed_idx}.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param optimization_alg Optimization algorithm; see Details.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix (over
 //'   \code{c(beta, log(phi))}) to warm-start curvature information for the first
@@ -534,7 +554,7 @@ Eigen::MatrixXd get_beta_regression_hessian_cpp(const Eigen::Map<Eigen::MatrixXd
 //' y = plogis(0.5 * X[, 2] - 0.5 * X[, 3] + rnorm(100, sd = 0.3))
 //' fast_beta_regression_cpp(X, y)
 // [[Rcpp::export]]
-List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, double start_phi = 10.0, bool compute_std_errs = false, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false) {
+List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, double start_phi = 10.0, bool compute_std_errs = false, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false, double convergence_tol = 1e-6) {
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
 
@@ -556,7 +576,7 @@ List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Null
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only);
+        estimate_only, convergence_tol);
 
     Eigen::VectorXd params_full(fit.b.size() + 1);
     params_full.head(fit.b.size()) = fit.b;
@@ -576,6 +596,7 @@ List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Null
 		.set("num_iter", fit.num_iter)
 		.set("hit_iteration_cap", fit.hit_iteration_cap)
 		.set("gradient_norm", fit.gradient_norm)
+		.set("newton_decrement", fit.newton_decrement)
 		.set("min_eigenvalue_information", fit.min_eigenvalue_information)
 		.set("fisher_information", fit.XtWX)
 		.set("expected_information", expected_information));
@@ -613,6 +634,7 @@ List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Null
 //'   parameter layout) of parameters to hold fixed rather than estimate.
 //' @param fixed_values Optional values to fix the parameters named by
 //'   \code{fixed_idx} at.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param optimization_alg Optimization algorithm; see
 //'   \code{\link{fast_beta_regression_cpp}}.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix to
@@ -630,7 +652,7 @@ List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Null
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
-List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Nullable<NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, double start_phi = 10.0, bool compute_std_errs = false, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false) {
+List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Nullable<NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, double start_phi = 10.0, bool compute_std_errs = false, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false, double convergence_tol = 1e-6) {
 	NumericVector weights_r_coerced(weights); Eigen::Map<const Eigen::VectorXd> weights_vec_coerced(weights_r_coerced.begin(), weights_r_coerced.size());
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
@@ -657,7 +679,7 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-        estimate_only);
+        estimate_only, convergence_tol);
 
     Eigen::VectorXd params_full(fit.b.size() + 1);
     params_full.head(fit.b.size()) = fit.b;
@@ -677,6 +699,7 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 		.set("num_iter", fit.num_iter)
 		.set("hit_iteration_cap", fit.hit_iteration_cap)
 		.set("gradient_norm", fit.gradient_norm)
+		.set("newton_decrement", fit.newton_decrement)
 		.set("min_eigenvalue_information", fit.min_eigenvalue_information)
 		.set("fisher_information", fit.XtWX)
 		.set("expected_information", expected_information));
@@ -710,6 +733,7 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 //'   parameter layout) of parameters to hold fixed rather than estimate.
 //' @param fixed_values Optional values to fix the parameters named by
 //'   \code{fixed_idx} at.
+//' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 //' @param optimization_alg Optimization algorithm; see
 //'   \code{\link{fast_beta_regression_cpp}}.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix (over
@@ -736,7 +760,7 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 //' y = plogis(0.5 * X[, 2] - 0.5 * X[, 3] + rnorm(100, sd = 0.3))
 //' fast_beta_regression_with_var_cpp(X, y)
 // [[Rcpp::export]]
-List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, double start_phi = 10.0, bool compute_std_errs = true, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue) {
+List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, double start_phi = 10.0, bool compute_std_errs = true, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = "lbfgs", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, double convergence_tol = 1e-6) {
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
 
 
@@ -757,7 +781,8 @@ List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
         nullable_to_optional<Eigen::VectorXd>(fixed_values),
         optimization_alg,
-        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info));
+        nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
+        false, convergence_tol);
     FixedParamSpec fixed_spec = make_fixed_param_spec(
         X.cols() + 1,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
@@ -788,6 +813,7 @@ List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 		.set("num_iter", fit.num_iter)
 		.set("hit_iteration_cap", fit.hit_iteration_cap)
 		.set("gradient_norm", fit.gradient_norm)
+		.set("newton_decrement", fit.newton_decrement)
 		.set("min_eigenvalue_information", fit.min_eigenvalue_information)
 		.set("fisher_information", fit.XtWX)
 		.set("expected_information", expected_information));

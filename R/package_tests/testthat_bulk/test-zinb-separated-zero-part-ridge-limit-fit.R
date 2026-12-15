@@ -5,8 +5,8 @@ library(EDI)
 # gradient tests use the ridge-limit fit (fast_zinb_ridge_limit_cpp()): the subjects the ridge drives to a zero
 # probability of 1 (structural zeros) or 0 are held there, and the count part, theta and the zero-part directions
 # the other subjects still identify are fitted to the reduced likelihood. The full fit and every null fit
-# (treatment effect fixed at delta) use the same face, so the profile in delta is smooth: no null fit beats the
-# full fit, and the intervals are the inversion of their tests (the p-value at each bound is alpha). Before, the
+# (treatment effect fixed at delta) maximize the same reduced likelihood on the same face, so the profile in delta is
+# smooth: no null fit beats the full fit, and the intervals are the inversion of their tests (the p-value at each bound is alpha). Before, the
 # null refits stopped at arbitrary points on the ridge (LR p = 1 at delta = 0 with 0 outside the interval).
 
 zinb_ridge_design = local({
@@ -38,7 +38,7 @@ test_that("the ridge-limit full fit is certified, converged and at least as good
 	priv = inf$.__enclos_env__$private
 	spec = suppressWarnings(priv$get_likelihood_test_spec())
 	skip_if(is.null(spec))
-	skip_if_not(isTRUE(priv$cached_mod$zero_part_separation_ridge))
+	skip_if_not(isTRUE((priv$cached_mod$mod %||% priv$cached_mod)$zero_part_separation_ridge))
 	rl = spec$full_fit
 	expect_true(isTRUE(rl$ridge_limit))
 	expect_true(isTRUE(rl$converged))
@@ -72,10 +72,14 @@ test_that("the ridge-limit profile is smooth: no null fit beats the full fit and
 	expect_true(all(is.finite(prof)))
 	expect_true(all(prof >= full_nll - 1e-8))
 	expect_equal(spec$neg_loglik(spec$fit_null(est)), full_nll, tolerance = 1e-7)
-	# smooth (convex near the estimate): second differences are nonnegative
-	expect_true(all(diff(prof, differences = 2) > -1e-6))
-	# every null fit sits on the full fit's face
-	expect_identical(spec$fit_null(0)$ridge_face, spec$full_fit$ridge_face)
+	# smooth: the profile rises monotonically away from the estimate (the old ridge points jumped up and down)
+	up = deltas >= est
+	expect_true(all(diff(prof[up]) > -1e-8))
+	expect_true(all(diff(prof[!up]) < 1e-8))
+	# every null fit is the exact limit on the full fit's face
+	f0 = spec$fit_null(0)
+	expect_true(isTRUE(f0$ridge_limit))
+	expect_identical(f0$ridge_face, spec$full_fit$ridge_face)
 })
 
 test_that("the ZINB ridge-limit LR, score and gradient intervals are the inversion of their tests", {
@@ -106,9 +110,9 @@ test_that("a ZINB fit off the separation ridge keeps the ordinary likelihood tes
 	priv = inf$.__enclos_env__$private
 	spec = suppressWarnings(priv$get_likelihood_test_spec())
 	skip_if(is.null(spec))
-	skip_if(isTRUE(priv$cached_mod$zero_part_separation_ridge))
+	skip_if(isTRUE((priv$cached_mod$mod %||% priv$cached_mod)$zero_part_separation_ridge))
 	expect_false(isTRUE(spec$full_fit$ridge_limit))
-	expect_identical(priv$cached_values$zinb_ridge_limit_reason, "not_on_ridge")
+	expect_identical(priv$cached_values$zinb_ridge_limit_status, "not_on_ridge")
 })
 
 test_that("fast_zinb_ridge_limit_cpp validates its face", {

@@ -1,5 +1,6 @@
 #ifdef EDI_CORE_ONLY
 #include "_helper_functions_core.h"
+#include <vector>
 #include "result_map.h"
 #else
 #include "_helper_functions.h"
@@ -644,6 +645,38 @@ edi::ResultMap fast_clogit_plus_glmm_internal(
 		hit_iteration_cap = std::isfinite(neg_ll) && fit.hit_iteration_cap;
 		niter = fit.niter;
 		gradient_norm = fit.gradient_norm;
+		// DECISION-v1.1.0-TODO-325: the shared optimizers judge a fit by the Newton decrement over all free
+		// parameters and give no verdict where the information is not positive definite. In KK matched data the
+		// GLMM part's log sigma runs to the max_abs_log_sigma cap (concordant pairs), where the intercept and log
+		// sigma are not identified and the information is singular, so such fits were no longer converged. Certify
+		// that boundary on the identified block: hold the intercept and log sigma at their values, finish the
+		// remaining free coefficients (the conditional-logit block that carries the treatment effect) with Newton,
+		// and accept when that block's decrement passes and the objective did not rise.
+		if (!converged && std::isfinite(neg_ll) && has_concordant && n_par >= 3 && par.allFinite() &&
+			std::abs(par[n_par - 1]) >= max_abs_log_sigma - 1.0) {
+			std::vector<int> fix_list;
+			std::vector<double> fix_vals;
+			for (int k = 0; k < n_par; ++k) {
+				bool is_free = false;
+				for (int i = 0; i < fixed_spec.free_idx.size(); ++i) if (fixed_spec.free_idx[i] == k) { is_free = true; break; }
+				if (!is_free || k == 0 || k == n_par - 1) { fix_list.push_back(k); fix_vals.push_back(par[k]); }
+			}
+			if ((int)fix_list.size() < n_par) {
+				Eigen::VectorXi fidx = Eigen::Map<const Eigen::VectorXi>(fix_list.data(), (Eigen::Index)fix_list.size());
+				Eigen::VectorXd fval = Eigen::Map<const Eigen::VectorXd>(fix_vals.data(), (Eigen::Index)fix_vals.size());
+				FixedParamSpec block_spec = make_fixed_param_spec(n_par, fidx, fval);
+				LikelihoodFitResult bf = optimize_fixed_likelihood(obj, par, block_spec, maxit, eps_g, "newton_raphson", "lbfgs");
+				if (bf.converged && std::isfinite(bf.value) && bf.params.allFinite() &&
+					bf.value <= neg_ll + 1e-9 * std::max(1.0, std::abs(neg_ll))) {
+					par = bf.params;
+					neg_ll = bf.value;
+					converged = true;
+					hit_iteration_cap = false;
+					niter += bf.niter;
+					gradient_norm = bf.gradient_norm;
+				}
+			}
+		}
 	} catch (...) {
 		return edi::ResultMap()
 			.set("params", par)

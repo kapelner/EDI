@@ -1,6 +1,9 @@
 # v1.1.0-TODO-321: the ordinal KK CLMM / KK GLMM Bayesian-bootstrap refits are EDI's native kernels with
 # case weights. A failed native weighted fit is nonestimable (NA with a reason), and ordinal::clmm /
 # ordinal::clm are never called in its place.
+# A weighted refit runs inside run_isolated_weighted_refit(), which restores the unweighted caches
+# afterwards, so the refit's nonestimable reason is read from last_weighted_refit.
+weighted_refit_reason = function(inf) inf$.__enclos_env__$private$last_weighted_refit$nonestimable_reason
 
 ordinal_kk_weighted_design = function(seed = 21L, n = 60L) {
 	set.seed(seed)
@@ -47,7 +50,7 @@ test_that("KK CLMM weighted refit (all four links): native weighted kernel; fail
 			expect_true(is.na(inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = TRUE)), info = cls),
 			fast_ordinal_clmm_cpp = function(...) stop("forced native failure"),
 			.package = "EDI")
-		expect_identical(inf$get_nonestimable_reason(), "kk_clmm_weighted_fit_failed", info = cls)
+		expect_identical(weighted_refit_reason(inf), "kk_clmm_weighted_fit_failed", info = cls)
 	}
 	expect_identical(calls$n, 0L)
 })
@@ -63,7 +66,7 @@ test_that("KK CLMM weighted refit: a non-converged native fit (after the Newton 
 		fast_ordinal_clmm_cpp = function(...) list(alpha = c(0, 0, 0), b = c(0.1, 0.1), log_sigma = 0,
 			converged = FALSE, gradient_norm = 1, neg_loglik = 1),
 		.package = "EDI")
-	expect_identical(inf$get_nonestimable_reason(), "kk_clmm_weighted_fit_failed")
+	expect_identical(weighted_refit_reason(inf), "kk_clmm_weighted_fit_failed")
 	expect_identical(calls$n, 0L)
 })
 
@@ -86,7 +89,7 @@ test_that("KK ordinal GLMM weighted refit: native weighted kernel; failure is no
 		fast_ordinal_glmm_cpp = function(...) list(converged = FALSE, b = NA_real_, hit_iteration_cap = FALSE,
 			gradient_norm = NA_real_),
 		.package = "EDI")
-	expect_identical(inf$get_nonestimable_reason(), "kk_glmm_weighted_fit_failed")
+	expect_identical(weighted_refit_reason(inf), "kk_glmm_weighted_fit_failed")
 	expect_identical(calls$n, 0L)
 })
 

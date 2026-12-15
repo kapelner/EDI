@@ -75,12 +75,20 @@ test_that("a deliberately capped maxit on near-Poisson intercept-only count data
 	expect_identical(r$b, r2$b)
 })
 
-test_that("the same data under an unconstrained maxit converges normally without needing the rescue (dispersion_at_poisson_boundary stays FALSE), confirming the capped-maxit fixture above is genuinely exercising the rescue path, not just always-TRUE behavior", {
+# DECISION-v1.1.0-TODO-325 (2026-12-15): this test used the rescue fixture's near-Poisson data and expected the
+# uncapped fit to converge in the interior. Under the scale-free stopping rule the uncapped fit on Poisson data
+# ends in the Poisson limit (the log(theta) direction is flat: its information is ~1e-6 and its Hessian entry is
+# inexact there, so the overall Newton decrement stalls near 1e-4) and is certified there by the boundary rule,
+# which is the right verdict for Poisson data. The "not always TRUE" check therefore uses clearly overdispersed
+# counts, whose MLE is interior.
+test_that("clearly overdispersed counts converge in the interior without the rescue (dispersion_at_poisson_boundary stays FALSE), so the rescue above is not always-TRUE behavior", {
 	f <- get("fast_hurdle_negbin_cpp", envir = asNamespace("EDI"))
-	fixture <- hurdle_rescue_fixture()
-	skip_if(is.null(fixture), "no (seed, maxit) triggered the Poisson-boundary rescue")
-
-	r <- f(fixture$X, fixture$y, X_hurdle_r = fixture$X, maxit = 100000L)
+	set.seed(11)
+	n <- 300L
+	X <- matrix(1, n, 1)
+	y <- rnbinom(n, mu = 10, size = 2)
+	r <- f(X, y, X_hurdle_r = X, maxit = 100000L)
 	expect_true(r$converged)
 	expect_false(isTRUE(r$dispersion_at_poisson_boundary))
+	expect_lt(log(r$theta_hat), log(1e4))
 })

@@ -883,10 +883,83 @@ ZeroAugmentedCountLikelihoodSource = list(
 				}
 				information
 			}
+			# The ordinary null fit (beta_j = delta), as fit_null() has always done it.
+			ordinary_null = function(delta, start = NULL){
+				warm_fisher = private$get_fit_warm_start_fisher(start_len)
+				fit_from = function(warm_start_params) if (is_zinb) {
+					fast_zinb_cpp_guarded(
+						X = X_fit,
+						y = y,
+						Xzi = Xzi_fit,
+						warm_start_params = warm_start_params,
+						warm_start_fisher_info = warm_fisher,
+						smart_cold_start = private$smart_cold_start_default,
+						estimate_only = FALSE,
+						optimization_alg = private$optimization_alg,
+						fixed_idx = j_treat,
+						fixed_values = delta
+					)
+				} else {
+					edi_check_count_kernel_inputs("fast_zero_augmented_poisson_cpp", X_fit, y, Xzi_fit)
+					fast_zero_augmented_poisson_cpp(
+						X_fit,
+						y,
+						Xzi_fit,
+						is_hurdle = is_hurdle,
+						warm_start_params = warm_start_params,
+						warm_start_fisher_info = warm_fisher,
+						smart_cold_start = private$smart_cold_start_default,
+						estimate_only = FALSE,
+						optimization_alg = private$optimization_alg,
+						fixed_idx = j_treat,
+						fixed_values = delta
+					)
+				}
+				fit = fit_from(start %||% private$get_fit_warm_start_for_length("params", start_len))
+				# TODO-169 (2026-10-28): a start chained from the previous CI-search
+				# delta can sit where the zero-inflation logits have saturated
+				# (pi ~ 0, zero gradient), and the refit then "converges" there at a
+				# too-high nll -- the LR/score CI stops being the inversion of the
+				# test. Also refit from the full fit with element j set to delta and
+				# keep the lower nll.
+				# v1.0.6-TODO-240 (2026-12-15): for ZINB this refit also runs for the
+				# test's own null fit (start = NULL), and calls the raw kernel. With
+				# covariates in the zero formula the zero part is usually separated and
+				# the full fit sits on that ridge. fast_zinb_cpp_guarded() drops a warm
+				# start on the ridge (v1.0.6-TODO-6), so the refit "from the full fit"
+				# had become a second cold start, and the cold start stops far below the
+				# ridge (one diamonds-type dataset at delta = 0: nll 179.13 cold vs
+				# 169.87 from the full fit, full nll 169.20; LR p 8e-6 vs 0.25). The CI
+				# search, chained along the ridge, tracked the full-fit profile, so the
+				# test rejected at 0 while the interval contained it.
+				full_start = as.numeric(private$cached_mod$params %||% NULL)
+				if ((!is.null(start) || is_zinb) && length(full_start) == start_len && all(is.finite(full_start))) {
+					full_start[j_treat] = delta
+					nll_of = function(f) {
+						v = if (is.null(f)) NA_real_ else suppressWarnings(as.numeric(f[["neg_loglik"]] %||% f[["neg_ll"]] %||% NA_real_)[1L])
+						if (is.finite(v)) v else Inf
+					}
+					alt = tryCatch(
+						if (is_zinb) {
+							alt_fit = fast_zinb_cpp(X = X_fit, y = y, Xzi = Xzi_fit,
+								warm_start_params = full_start, warm_start_fisher_info = NULL,
+								smart_cold_start = private$smart_cold_start_default, estimate_only = FALSE,
+								optimization_alg = private$optimization_alg, fixed_idx = j_treat, fixed_values = delta)
+							if (isTRUE(alt_fit$converged)) alt_fit else NULL
+						} else fit_from(full_start),
+						error = function(e) NULL
+					)
+					if (nll_of(alt) < nll_of(fit)) fit = alt
+				}
+				if (!is.null(fit) && is.null(fit$b) && is.null(fit$params) && !is.null(fit$coefficients)) {
+					fit$params = as.numeric(c(fit$coefficients$cond, fit$coefficients$zi))
+				}
+				fit
+			}
 			# v1.0.6-TODO-240, DECISION-v1.0.6-TODO-240 (b): on a separated zero part the
 			# tests use the ridge-limit fit (fast_zinb_ridge_limit_cpp(), see its comment in
-			# fast_zinb.cpp) for the full fit and every null fit, on the full fit's face.
-			ridge_limit = if (is_zinb) zinb_ridge_limit_full_fit(private, X_fit, Xzi_fit, y) else NULL
+			# fast_zinb.cpp) for the full fit and every null fit (zinb_ridge_limit_null_fit()).
+			ridge_limit = if (is_zinb) zinb_ridge_limit_full_fit(private, X_fit, Xzi_fit, y, j_treat, ordinary_null) else NULL
 			list(
 				X = X_fit,
 				Xzi = Xzi_fit,
@@ -894,79 +967,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 				j = j_treat,
 				full_fit = ridge_limit %||% private$cached_mod,
 				fit_null = function(delta, start = NULL){
-					if (!is.null(ridge_limit)) {
-						return(zinb_ridge_limit_null_fit(ridge_limit, X_fit, Xzi_fit, y, j_treat, delta, start))
-					}
-					warm_fisher = private$get_fit_warm_start_fisher(start_len)
-					fit_from = function(warm_start_params) if (is_zinb) {
-						fast_zinb_cpp_guarded(
-							X = X_fit,
-							y = y,
-							Xzi = Xzi_fit,
-							warm_start_params = warm_start_params,
-							warm_start_fisher_info = warm_fisher,
-							smart_cold_start = private$smart_cold_start_default,
-							estimate_only = FALSE,
-							optimization_alg = private$optimization_alg,
-							fixed_idx = j_treat,
-							fixed_values = delta
-						)
-					} else {
-						edi_check_count_kernel_inputs("fast_zero_augmented_poisson_cpp", X_fit, y, Xzi_fit)
-						fast_zero_augmented_poisson_cpp(
-							X_fit,
-							y,
-							Xzi_fit,
-							is_hurdle = is_hurdle,
-							warm_start_params = warm_start_params,
-							warm_start_fisher_info = warm_fisher,
-							smart_cold_start = private$smart_cold_start_default,
-							estimate_only = FALSE,
-							optimization_alg = private$optimization_alg,
-							fixed_idx = j_treat,
-							fixed_values = delta
-						)
-					}
-					fit = fit_from(start %||% private$get_fit_warm_start_for_length("params", start_len))
-					# TODO-169 (2026-10-28): a start chained from the previous CI-search
-					# delta can sit where the zero-inflation logits have saturated
-					# (pi ~ 0, zero gradient), and the refit then "converges" there at a
-					# too-high nll -- the LR/score CI stops being the inversion of the
-					# test. Also refit from the full fit with element j set to delta and
-					# keep the lower nll.
-					# v1.0.6-TODO-240 (2026-12-15): for ZINB this refit also runs for the
-					# test's own null fit (start = NULL), and calls the raw kernel. With
-					# covariates in the zero formula the zero part is usually separated and
-					# the full fit sits on that ridge. fast_zinb_cpp_guarded() drops a warm
-					# start on the ridge (v1.0.6-TODO-6), so the refit "from the full fit"
-					# had become a second cold start, and the cold start stops far below the
-					# ridge (one diamonds-type dataset at delta = 0: nll 179.13 cold vs
-					# 169.87 from the full fit, full nll 169.20; LR p 8e-6 vs 0.25). The CI
-					# search, chained along the ridge, tracked the full-fit profile, so the
-					# test rejected at 0 while the interval contained it.
-					full_start = as.numeric(private$cached_mod$params %||% NULL)
-					if ((!is.null(start) || is_zinb) && length(full_start) == start_len && all(is.finite(full_start))) {
-						full_start[j_treat] = delta
-						nll_of = function(f) {
-							v = if (is.null(f)) NA_real_ else suppressWarnings(as.numeric(f[["neg_loglik"]] %||% f[["neg_ll"]] %||% NA_real_)[1L])
-							if (is.finite(v)) v else Inf
-						}
-						alt = tryCatch(
-							if (is_zinb) {
-								alt_fit = fast_zinb_cpp(X = X_fit, y = y, Xzi = Xzi_fit,
-									warm_start_params = full_start, warm_start_fisher_info = NULL,
-									smart_cold_start = private$smart_cold_start_default, estimate_only = FALSE,
-									optimization_alg = private$optimization_alg, fixed_idx = j_treat, fixed_values = delta)
-								if (isTRUE(alt_fit$converged)) alt_fit else NULL
-							} else fit_from(full_start),
-							error = function(e) NULL
-						)
-						if (nll_of(alt) < nll_of(fit)) fit = alt
-					}
-					if (!is.null(fit) && is.null(fit$b) && is.null(fit$params) && !is.null(fit$coefficients)) {
-						fit$params = as.numeric(c(fit$coefficients$cond, fit$coefficients$zi))
-					}
-					fit
+					if (is.null(ridge_limit)) return(ordinary_null(delta, start))
+					zinb_ridge_limit_null_fit(ridge_limit, X_fit, Xzi_fit, y, j_treat, delta, start)
 				},
 				extract_start = function(fit){
 					as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
@@ -2305,61 +2307,92 @@ zinb_ridge_limit_information = function(information, basis, n_cond, n_zi) {
 
 # v1.0.6-TODO-240, DECISION-v1.0.6-TODO-240 (b) (owner, 2026-12-15): the ridge-limit full fit that the ZINB
 # score / LR / gradient tests use when the zero part is separated (the definition is in fast_zinb.cpp, above
-# fast_zinb_ridge_limit_cpp()). NULL (the tests keep the ordinary fit) when the fit is not on a separation ridge,
-# its zero part is partly fixed or at the zero-inflation / Poisson boundary, or the limit fit fails: it must
-# converge on a certified face and reach a negative log-likelihood no higher than the ridge fit's (the limit is the
-# supremum along the ridge). Cached per full fit; the reason for a NULL is kept in
-# cached_values$zinb_ridge_limit_reason.
-zinb_ridge_limit_full_fit = function(private, X, Xzi, y) {
-	fit = private$cached_mod
+# fast_zinb_ridge_limit_cpp()). Its face is the one every null fit then uses, so it should be the best face found:
+# the class's fit can stop on a poorer face than the null fit at delta = 0 reaches (one diamonds-type dataset: the
+# class fit's face gives 202.3, the delta = 0 null fit's face with the treatment effect freed 179.5), so two faces
+# are tried: the class fit's, and that of the ordinary null fit at delta = 0 (ordinary_null(0), fit_null()'s
+# ordinary path) with the treatment coefficient freed again. Each candidate must
+# converge on a certified face; the lowest negative log-likelihood is kept. NULL (the tests keep the ordinary fit)
+# when the class fit is not on a separation ridge, its zero part is partly fixed or at the zero-inflation-off
+# boundary, or no candidate succeeds, or the best one is worse than the class fit (the limit is the supremum along
+# its ridge). theta ranges over (0, infinity] in the full and every null fit: the kernel switches to the Poisson
+# limit of the reduced likelihood when theta runs past the ZINB fit's Poisson boundary, so a ridge fit at that
+# boundary (also the reduced "ZIP" fit) is handled too. Cached per class fit; the outcome is kept in
+# cached_values$zinb_ridge_limit_status ("ridge_limit_used", else the reason for NULL).
+zinb_ridge_limit_full_fit = function(private, X, Xzi, y, j = 2L, ordinary_null = NULL) {
+	# cached_mod is the class's fit summary; the kernel's own fit list is its $mod.
+	fit = private$cached_mod$mod %||% private$cached_mod
 	params = as.numeric(fit$params %||% NULL)
-	cache = private$cached_values$zinb_ridge_limit
-	if (!is.null(cache) && identical(cache$params, params)) return(cache$fit)
+	# [[ ]]: exact names (`$` would partially match the status entry).
+	cache = private$cached_values[["zinb_ridge_limit_cache"]]
+	if (is.list(cache) && identical(cache$params, params)) return(cache$fit)
 	reason = NULL
 	limit = NULL
+	n_par = ncol(X) + ncol(Xzi) + 1L
+	limit_of = function(face_params, ws = face_params, face = NULL, fixed = FALSE, delta = 0) tryCatch({
+		f = if (fixed) {
+			fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = face_params, warm_start_params = ws,
+				face = face, fixed_idx = as.integer(j), fixed_values = delta)
+		} else {
+			fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = face_params, warm_start_params = ws, face = face)
+		}
+		if (!isTRUE(f$converged) || !is.finite(f$neg_loglik)) {
+			reason <<- if (nzchar(f$reason %||% "")) f$reason else "ridge_limit_fit_not_converged"
+			NULL
+		} else f
+	}, error = function(e) { reason <<- paste0("ridge_limit_error: ", conditionMessage(e)); NULL })
 	if (!isTRUE(fit$zero_part_separation_ridge)) {
 		reason = "not_on_ridge"
 	} else if (isTRUE(private$cached_values$zero_inflation_fallback) || isTRUE(fit$zero_inflation_at_boundary) ||
-			isTRUE(fit$dispersion_at_poisson_boundary) || nzchar(as.character(fit$reduced_model %||% "")[1L])) {
+			identical(as.character(fit$reduced_model %||% "")[1L], "NegBinNoZI")) {
 		reason = "zero_part_fixed_or_boundary"
-	} else if (length(params) != ncol(X) + ncol(Xzi) + 1L || any(!is.finite(params))) {
+	} else if (length(params) != n_par || any(!is.finite(params))) {
 		reason = "ridge_fit_params_unusable"
 	} else {
-		limit = tryCatch(fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = params),
-			error = function(e) { reason <<- paste0("ridge_limit_error: ", conditionMessage(e)); NULL })
+		candidates = list(limit_of(params))
+		if (is.function(ordinary_null)) {
+			ord0 = tryCatch(ordinary_null(0), error = function(e) NULL)
+			p0 = as.numeric(ord0$params %||% NULL)
+			if (isTRUE(ord0$converged) && isTRUE(ord0$zero_part_separation_ridge) && length(p0) == n_par && all(is.finite(p0))) {
+				own0 = limit_of(p0, fixed = TRUE, delta = 0)
+				if (!is.null(own0)) candidates[[2L]] = limit_of(as.numeric(own0$params), face = own0$ridge_face)
+			}
+		}
+		vals = vapply(candidates, function(f) if (is.null(f)) Inf else as.numeric(f$neg_loglik), numeric(1))
 		ridge_nll = suppressWarnings(as.numeric(fit$neg_loglik %||% fit$neg_ll %||% NA_real_)[1L])
-		if (!is.null(limit)) {
-			limit_nll = as.numeric(limit$neg_loglik)
-			if (!isTRUE(limit$converged)) {
-				reason = if (nzchar(limit$reason %||% "")) limit$reason else "ridge_limit_fit_not_converged"
-				limit = NULL
-			} else if (!is.finite(limit_nll) || (is.finite(ridge_nll) && limit_nll > ridge_nll + 1e-6 * (1 + abs(ridge_nll)))) {
+		if (any(is.finite(vals))) {
+			limit = candidates[[which.min(vals)]]
+			if (is.finite(ridge_nll) && min(vals) > ridge_nll + 1e-6 * (1 + abs(ridge_nll))) {
 				reason = "ridge_limit_below_ridge_fit"
 				limit = NULL
 			}
 		}
 	}
-	private$cached_values$zinb_ridge_limit = list(params = params, fit = limit)
-	private$cached_values$zinb_ridge_limit_reason = reason
+	if (!is.null(limit)) reason = NULL
+	private$cached_values[["zinb_ridge_limit_cache"]] = list(params = params, fit = limit)
+	private$cached_values[["zinb_ridge_limit_status"]] = reason %||% "ridge_limit_used"
 	limit
 }
 
-# The null fit (count coefficient j fixed at delta) of the ridge-limit model, on the full limit fit's face (never
-# re-detected, so every delta maximizes the same reduced likelihood). Started from the full limit fit with
-# element j = delta and, when given, from the CI search's chained start; the lower negative log-likelihood among
-# converged fits is kept. NULL when neither converges.
+# The null fit (count coefficient j fixed at delta) on a separated zero part: the ridge-limit model on the full
+# limit fit's face (ridge_face, never re-detected), so every delta maximizes the same reduced likelihood and the
+# profile in delta is smooth (DECISION-v1.0.6-TODO-240 (b)). Started from the full limit fit with element j = delta
+# and, when given, from the CI search's chained start; the lower negative log-likelihood among converged fits is
+# kept. NULL when neither converges. Re-detecting the face per delta (the best face the ordinary null fit reaches)
+# was tried and dropped: the faces it reaches vary erratically with delta, so the profile jumped again and null fits
+# beat the full fit; see DECISION-v1.0.6-TODO-240b for the cost of the fixed face.
 zinb_ridge_limit_null_fit = function(ridge_limit, X, Xzi, y, j, delta, start = NULL) {
-	from = function(ws) tryCatch({
+	limit_from = function(ws) tryCatch({
 		f = fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = as.numeric(ridge_limit$params),
 			warm_start_params = ws, face = ridge_limit$ridge_face, fixed_idx = as.integer(j), fixed_values = delta)
 		if (isTRUE(f$converged) && is.finite(f$neg_loglik)) f else NULL
 	}, error = function(e) NULL)
 	full_start = as.numeric(ridge_limit$params)
 	full_start[j] = delta
-	best = from(full_start)
+	best = limit_from(full_start)
 	start = as.numeric(start %||% NULL)
 	if (length(start) == length(full_start) && all(is.finite(start))) {
-		alt = from(start)
+		alt = limit_from(start)
 		if (!is.null(alt) && (is.null(best) || alt$neg_loglik < best$neg_loglik)) best = alt
 	}
 	best
@@ -2754,7 +2787,9 @@ za_cached_conditional_estimate = function(private, estimate_only) {
 				private$cached_values$s_beta_hat_T = sqrt(ssq)
 				private$clear_nonestimable_state()
 			} else {
-				private$cache_nonestimable_se(mod$se_na_reason %||% "model_standard_error_unavailable")
+				# DECISION-v1.1.0-TODO-326b: a fit-specific reason (zero part separated, count part unidentified) wins.
+				if (is.character(mod$se_na_reason)) private$cache_nonestimable_se(mod$se_na_reason)
+				else private$cache_nonestimable_se("model_standard_error_unavailable")
 			}
 		}
 	}

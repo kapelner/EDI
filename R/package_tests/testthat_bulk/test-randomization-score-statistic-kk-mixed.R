@@ -229,22 +229,34 @@ test_that("KK LMM: null fit = lme4::lmer(REML = FALSE), r = V^-1 residuals = num
 		c(dt$params[1L], 0, dt$params[-1L]))[2L], tolerance = 1e-9)
 })
 
-test_that("KK Poisson GLMM: numeric derivatives of the GH marginal log-likelihood, glmer (AGQ), kernel score, cluster scores", {
+test_that("KK Poisson GLMM: the null fit is the class kernel's constrained fit, r = the kernel likelihood's unit scores, kernel score, cluster scores, glmer (AGQ)", {
+	# DECISION-v1.1.0-TODO-324a / -324b: the Poisson null fit uses the class kernel's adaptive 40-node rule
+	# (fast_poisson_glmm.cpp), so the references are the kernel itself.
 	skip_without_score_exports()
 	inf <- new_inf("InferenceCountKKGLMM", kk_des(4, "count", n = 60L, effect = 0.3))
 	p <- priv_of(inf)
 	r <- scores_of(inf)
 	dt <- detail_of("InferenceCountKKGLMM", inf)
 	X0 <- dt$X; y <- dt$y; grp <- dt$group; w <- as.numeric(p$w); k <- ncol(X0)
+	expect_identical(dt$n_gh, 40L)
 	expect_true(isTRUE(dt$converged) && isTRUE(dt$accepted))
-	eta <- drop(X0 %*% dt$params[seq_len(k)])
-	ll <- function(e) gh_loglik(e, grp, dt$params[k + 1L], function(et, i) stats::dpois(y[i], exp(et), log = TRUE), 60L)
-	expect_equal(r[1:12], num_unit_derivs(ll, eta, 1:12), tolerance = 1e-6)
-	theta <- c(dt$params[1L], 0, dt$params[-1L])
+	be <- dt$params[seq_len(k)]; ls <- dt$params[k + 1L]
+	theta <- c(be[1L], 0, be[-1L], ls)
+	# the class kernel with beta_T fixed at 0 lands on the same null fit
+	kf <- EDI:::fast_poisson_glmm_cpp(with_w(X0, w), y, grp, j_T = 2L, warm_start_params = theta, fixed_idx = 2L,
+		fixed_values = 0)
+	expect_true(isTRUE(kf$converged))
+	expect_equal(c(as.numeric(kf$b), kf$log_sigma), theta, tolerance = 1e-6)
+	# per-unit scores: the kernel's score along a unit's own indicator column at coefficient 0
+	for (i in 1:8) expect_equal(r[i], EDI:::get_poisson_glmm_score_cpp(cbind(X0, as.numeric(seq_along(y) == i)), y, grp,
+		c(be, 0, ls))[k + 1L], tolerance = 1e-8, info = i)
 	expect_equal(sum(w * r), EDI:::get_poisson_glmm_score_cpp(with_w(X0, w), y, grp, theta)[2L], tolerance = 1e-8)
-	cs <- EDI:::kk_glmm_cluster_scores_cpp(with_w(X0, w), y, grp, grp, theta, 60L, 0L, length(unique(grp)),
+	cs <- EDI:::kk_glmm_cluster_scores_cpp(with_w(X0, w), y, grp, grp, theta, 40L, 0L, length(unique(grp)),
 		matrix(0, 0, k + 1L), numeric(0), integer(0))
 	expect_equal(as.numeric(tapply(w * r, grp, sum)[as.character(unique(grp))]), cs$S[, 2L], tolerance = 1e-8)
+	# the null scores are stationary on the null design; deterministic across fresh null fits
+	expect_lt(max(abs(drop(crossprod(X0, r)))), 1e-6 * length(y))
+	expect_identical(scores_of(new_inf("InferenceCountKKGLMM", kk_des(4, "count", n = 60L, effect = 0.3))), r)
 	skip_if_not_installed("lme4")
 	g <- lme4::glmer(y ~ X0[, -1L] + (1 | g), family = stats::poisson, data = data.frame(y = y, g = factor(grp)), nAGQ = 25)
 	expect_equal(as.numeric(dt$params[seq_len(k)]), unname(lme4::fixef(g)), tolerance = 2e-3)
@@ -346,7 +358,7 @@ test_that("KK hurdle Poisson OneLik: the null fit is the class kernel's constrai
 	ker_ll <- function(i, t) -EDI:::get_hurdle_poisson_glmm_neg_loglik_cpp(cbind(Xm, as.numeric(pos == i)), y[pos], gp,
 		c(be, t, ls))
 	for (i in pos[1:5]) expect_equal(r[i], (ker_ll(i, h) - ker_ll(i, -h)) / (2 * h), tolerance = 1e-6, info = i)
-	expect_equal(r[res], y[res] - exp(eta[res]), tolerance = 1e-10)
+	expect_equal(unname(r[res]), unname(y[res] - exp(eta[res])), tolerance = 1e-10)
 	# the null scores are stationary on the null design
 	expect_lt(max(abs(drop(crossprod(X0, r)))), 1e-6 * length(y))
 	# deterministic: a second inference object (fresh null fit) gives identical scores
@@ -365,24 +377,46 @@ test_that("KK hurdle Poisson OneLik: the score p-value does not depend on the co
 	expect_identical(pv[1L], pv[2L])
 })
 
-test_that("Weibull frailty classes: normal frailty and Clayton copula scores = numeric derivatives and the kernels' scores", {
+test_that("KK Poisson GLMM and Weibull normal frailty: the score p-value does not depend on the core count", {
+	skip_without_score_exports()
+	for (cl in c("InferenceCountKKGLMM", "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik")) {
+		des <- kk_des(if (identical(cl, "InferenceCountKKGLMM")) 4 else 9, classes[[cl]], n = 60L, effect = 0.3)
+		pv <- vapply(c(1L, 2L), function(nc) {
+			inf <- new_inf(cl, des)
+			inf$num_cores <- nc
+			inf$set_seed(17)
+			verb_score(inf, r = 199L)
+		}, numeric(1))
+		expect_identical(pv[1L], pv[2L], info = cl)
+	}
+})
+
+test_that("Weibull frailty classes: normal frailty and Clayton copula scores = the kernels' unit derivatives and scores", {
 	skip_without_score_exports()
 	des <- kk_des(9, "survival", n = 60L, effect = 0.3)
-	# normal frailty
+	# normal frailty: the null fit uses the class kernel's adaptive 30-node rule (fast_weibull_frailty.cpp,
+	# DECISION-v1.1.0-TODO-324a / -324b), so the references are the kernel itself
 	inf <- new_inf("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", des)
 	p <- priv_of(inf)
 	r <- scores_of(inf)
 	dt <- detail_of("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", inf)
 	X0 <- dt$X; y <- dt$y; d <- dt$dead; grp <- dt$group; w <- as.numeric(p$w); k <- ncol(X0)
+	expect_identical(dt$n_gh, 30L)
 	expect_true(isTRUE(dt$converged) && isTRUE(dt$accepted))
 	lse <- dt$params[1L]; be <- dt$params[1L + seq_len(k)]; lsu <- dt$params[k + 2L]
-	eta <- drop(X0 %*% be)
-	ll <- function(e) gh_loglik(e, grp, lsu, function(et, i) {
-		z <- (log(y[i]) - et) / exp(lse); d[i] * (z - lse - log(y[i])) - exp(z)
-	}, 20L)
-	expect_equal(r[1:10], num_unit_derivs(ll, eta, 1:10), tolerance = 1e-6)
-	expect_equal(sum(w * r), EDI:::get_weibull_frailty_score_cpp(with_w(X0, w), y, d, grp,
-		c(be[1L], 0, be[-1L], lse, lsu))[2L], tolerance = 1e-8)
+	theta <- c(be[1L], 0, be[-1L], lse, lsu)
+	kf <- EDI:::fast_weibull_frailty_cpp(with_w(X0, w), y, d, grp, warm_start_params = theta, fixed_idx = 2L,
+		fixed_values = 0)
+	expect_true(isTRUE(kf$converged))
+	expect_equal(as.numeric(kf$params), theta, tolerance = 1e-6)
+	# per-unit scores: the derivative of the kernel's log-likelihood along a unit's own indicator column
+	h <- 1e-5
+	ker_ll <- function(i, t) -EDI:::get_weibull_frailty_neg_loglik_cpp(cbind(X0, as.numeric(seq_along(y) == i)), y, d,
+		grp, c(be, t, lse, lsu))
+	for (i in 1:8) expect_equal(r[i], (ker_ll(i, h) - ker_ll(i, -h)) / (2 * h), tolerance = 1e-6, info = i)
+	expect_equal(sum(w * r), EDI:::get_weibull_frailty_score_cpp(with_w(X0, w), y, d, grp, theta)[2L], tolerance = 1e-8)
+	expect_lt(max(abs(drop(crossprod(X0, r)))), 1e-6 * length(y))
+	expect_identical(scores_of(new_inf("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", des)), r)
 	# Clayton copula: independent data (independence boundary) and dependent pairs (shared gamma frailty)
 	set.seed(10); n <- 60L
 	dk <- DesignSeqOneByOneKK14$new(response_type = "survival", n = n, verbose = FALSE)

@@ -18,6 +18,12 @@ make_cont_design = function(){
 }
 
 stub_method = function(env, name, f){
+	# a removed public method (v1.1.0-TODO-299, DECISION-v1.1.0-TODO-299as): replace its private implementation,
+	# as assigning through the removed defunct stub did
+	if (!exists(name, envir = env, inherits = FALSE) && exists(".__enclos_env__", envir = env, inherits = FALSE)) {
+		edi_test_removed_method(env, name) <- f
+		return(invisible(NULL))
+	}
 	unlockBinding(name, env)
 	assign(name, f, envir = env)
 	lockBinding(name, env)

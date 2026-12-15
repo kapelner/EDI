@@ -592,8 +592,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_beta_regression_cpp
-List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, double start_phi, bool compute_std_errs, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only);
-RcppExport SEXP _EDI_fast_beta_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP start_phiSEXP, SEXP compute_std_errsSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP) {
+List fast_beta_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, double start_phi, bool compute_std_errs, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only, double convergence_tol);
+RcppExport SEXP _EDI_fast_beta_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP start_phiSEXP, SEXP compute_std_errsSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP, SEXP convergence_tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -608,13 +608,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< std::string >::type optimization_alg(optimization_algSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
     Rcpp::traits::input_parameter< bool >::type estimate_only(estimate_onlySEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_beta_regression_cpp(X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only));
+    Rcpp::traits::input_parameter< double >::type convergence_tol(convergence_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_beta_regression_cpp(X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol));
     return rcpp_result_gen;
 END_RCPP
 }
 // fast_beta_regression_weighted_cpp
-List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, double start_phi, bool compute_std_errs, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only);
-RcppExport SEXP _EDI_fast_beta_regression_weighted_cpp(SEXP XSEXP, SEXP ySEXP, SEXP weightsSEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP start_phiSEXP, SEXP compute_std_errsSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP) {
+List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, double start_phi, bool compute_std_errs, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only, double convergence_tol);
+RcppExport SEXP _EDI_fast_beta_regression_weighted_cpp(SEXP XSEXP, SEXP ySEXP, SEXP weightsSEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP start_phiSEXP, SEXP compute_std_errsSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP, SEXP convergence_tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -630,13 +631,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< std::string >::type optimization_alg(optimization_algSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
     Rcpp::traits::input_parameter< bool >::type estimate_only(estimate_onlySEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_beta_regression_weighted_cpp(X, y, weights, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only));
+    Rcpp::traits::input_parameter< double >::type convergence_tol(convergence_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_beta_regression_weighted_cpp(X, y, weights, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol));
     return rcpp_result_gen;
 END_RCPP
 }
 // fast_beta_regression_with_var_cpp
-List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, double start_phi, bool compute_std_errs, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
-RcppExport SEXP _EDI_fast_beta_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP start_phiSEXP, SEXP compute_std_errsSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP) {
+List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, double start_phi, bool compute_std_errs, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, double convergence_tol);
+RcppExport SEXP _EDI_fast_beta_regression_with_var_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP start_phiSEXP, SEXP compute_std_errsSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP convergence_tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -650,7 +652,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type fixed_values(fixed_valuesSEXP);
     Rcpp::traits::input_parameter< std::string >::type optimization_alg(optimization_algSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_beta_regression_with_var_cpp(X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info));
+    Rcpp::traits::input_parameter< double >::type convergence_tol(convergence_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_beta_regression_with_var_cpp(X, y, warm_start_beta, smart_cold_start, start_phi, compute_std_errs, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, convergence_tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -4260,8 +4263,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_zinb_ridge_limit_cpp
-List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y, const Eigen::Map<Eigen::VectorXd>& face_params, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, Rcpp::Nullable<Rcpp::IntegerVector> face, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, int maxit, double tol, Rcpp::Nullable<Rcpp::NumericVector> weights);
-RcppExport SEXP _EDI_fast_zinb_ridge_limit_cpp(SEXP XSEXP, SEXP XziSEXP, SEXP ySEXP, SEXP face_paramsSEXP, SEXP warm_start_paramsSEXP, SEXP faceSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP weightsSEXP) {
+List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y, const Eigen::Map<Eigen::VectorXd>& face_params, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, Rcpp::Nullable<Rcpp::IntegerVector> face, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, int maxit, double tol, Rcpp::Nullable<Rcpp::NumericVector> weights, bool poisson_limit);
+RcppExport SEXP _EDI_fast_zinb_ridge_limit_cpp(SEXP XSEXP, SEXP XziSEXP, SEXP ySEXP, SEXP face_paramsSEXP, SEXP warm_start_paramsSEXP, SEXP faceSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP weightsSEXP, SEXP poisson_limitSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -4276,7 +4279,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_zinb_ridge_limit_cpp(X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values, maxit, tol, weights));
+    Rcpp::traits::input_parameter< bool >::type poisson_limit(poisson_limitSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_zinb_ridge_limit_cpp(X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values, maxit, tol, weights, poisson_limit));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -6565,9 +6569,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_bai_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_bai_distr_parallel_cpp, 7},
     {"_EDI_get_beta_regression_score_cpp", (DL_FUNC) &_EDI_get_beta_regression_score_cpp, 3},
     {"_EDI_get_beta_regression_hessian_cpp", (DL_FUNC) &_EDI_get_beta_regression_hessian_cpp, 3},
-    {"_EDI_fast_beta_regression_cpp", (DL_FUNC) &_EDI_fast_beta_regression_cpp, 11},
-    {"_EDI_fast_beta_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_beta_regression_weighted_cpp, 12},
-    {"_EDI_fast_beta_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_beta_regression_with_var_cpp, 10},
+    {"_EDI_fast_beta_regression_cpp", (DL_FUNC) &_EDI_fast_beta_regression_cpp, 12},
+    {"_EDI_fast_beta_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_beta_regression_weighted_cpp, 13},
+    {"_EDI_fast_beta_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_beta_regression_with_var_cpp, 11},
     {"_EDI_get_clogit_plus_glmm_score_cpp", (DL_FUNC) &_EDI_get_clogit_plus_glmm_score_cpp, 9},
     {"_EDI_get_clogit_plus_glmm_hessian_cpp", (DL_FUNC) &_EDI_get_clogit_plus_glmm_hessian_cpp, 9},
     {"_EDI_fast_clogit_plus_glmm_cpp", (DL_FUNC) &_EDI_fast_clogit_plus_glmm_cpp, 19},
@@ -6787,7 +6791,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_zero_one_inflated_beta_hessian_cpp", (DL_FUNC) &_EDI_get_zero_one_inflated_beta_hessian_cpp, 4},
     {"_EDI_fast_zero_one_inflated_beta_cpp", (DL_FUNC) &_EDI_fast_zero_one_inflated_beta_cpp, 10},
     {"_EDI_fast_zinb_cpp", (DL_FUNC) &_EDI_fast_zinb_cpp, 13},
-    {"_EDI_fast_zinb_ridge_limit_cpp", (DL_FUNC) &_EDI_fast_zinb_ridge_limit_cpp, 11},
+    {"_EDI_fast_zinb_ridge_limit_cpp", (DL_FUNC) &_EDI_fast_zinb_ridge_limit_cpp, 12},
     {"_EDI_gcomp_fractional_logit_point_estimate_cpp", (DL_FUNC) &_EDI_gcomp_fractional_logit_point_estimate_cpp, 3},
     {"_EDI_gcomp_logistic_point_estimate_cpp", (DL_FUNC) &_EDI_gcomp_logistic_point_estimate_cpp, 3},
     {"_EDI_gcomp_logistic_post_fit_cpp", (DL_FUNC) &_EDI_gcomp_logistic_post_fit_cpp, 5},

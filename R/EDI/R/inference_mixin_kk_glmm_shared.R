@@ -239,16 +239,24 @@ kk_glmm_rand_score_glm_start = function(X, y, family) {
 	b
 }
 
-# InferenceCountKKGLMM: the Poisson random-intercept GLMM (60-node rule, as fast_poisson_glmm_cpp) on the null design;
-# r_i = the posterior mean of y_i - exp(eta_i + b) over the group's random intercept.
+# The node counts of the Poisson GLMM and normal-frailty Weibull kernels' adaptive rules (the n_gh defaults of
+# fast_poisson_glmm_cpp() and fast_weibull_frailty_cpp(), DECISION-v1.1.0-TODO-324a).
+KK_POISSON_GLMM_N_GH = 40L
+KK_WEIBULL_FRAILTY_N_GH = 30L
+
+# InferenceCountKKGLMM: the Poisson random-intercept GLMM on the null design, integrated with the class kernel's own rule:
+# adaptive Gauss-Hermite with fast_poisson_glmm_cpp()'s default 40 nodes (DECISION-v1.1.0-TODO-324a), the Poisson rows of
+# rand_score_kk_mixed.cpp mirroring the kernel term by term, so the statistic is the class likelihood's treatment score
+# at the null fit (follow-up of DECISION-v1.1.0-TODO-324b); r_i = the exact eta_i-derivative of that quadrature.
 kk_poisson_glmm_rand_score_residuals = function(private, detail = FALSE) {
 	lay = kk_mixed_rand_score_layout(private)
 	X0 = kk_mixed_rand_score_null_X(private)
 	y = as.numeric(private$y)
 	b = kk_glmm_rand_score_glm_start(X0, y, "poisson")
 	start = if (is.null(b)) NULL else c(b, log(0.5))
-	out = kk_glmm_null_unit_scores_cpp("poisson", X0, y, lay$group, n_units = private$n, start = start, n_gh = 60L)
-	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, start = start, y = y, n_gh = 60L))
+	out = kk_glmm_null_unit_scores_cpp("poisson", X0, y, lay$group, n_units = private$n, start = start,
+		n_gh = KK_POISSON_GLMM_N_GH)
+	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, start = start, y = y, n_gh = KK_POISSON_GLMM_N_GH))
 }
 
 # InferenceOrdinalKKGLMM: the cumulative-logit random-intercept GLMM (20-node rule, as fast_ordinal_glmm_cpp; the same
@@ -341,9 +349,12 @@ kk_frailty_rand_score_refuse_general_censoring = function(self, private) {
 }
 
 # InferenceSurvivalGLMMWeibullFrailtyNormalOneLik: the Weibull AFT with a normal random intercept on log time per pair
-# (reservoir units their own group; 20-node rule, as fast_weibull_frailty_cpp) on the null design; params [log sigma,
-# beta, log s_u]; r_i = the posterior mean of (exp(z_i) - delta_i) / sigma, z_i = (log t_i - eta_i - u) / sigma (a
-# positive coefficient lengthens times, the class's log time ratio). Start: the Weibull AFT kernel on the null design.
+# (reservoir units their own group) on the null design, integrated with the class kernel's own rule: adaptive
+# Gauss-Hermite with fast_weibull_frailty_cpp()'s default 30 nodes (DECISION-v1.1.0-TODO-324a; the Weibull rows of
+# rand_score_kk_mixed.cpp mirror the kernel term by term); params [log sigma, beta, log s_u]; r_i = the exact
+# eta_i-derivative of that quadrature, the posterior mean of (exp(z_i) - delta_i) / sigma, z_i = (log t_i - eta_i - u) /
+# sigma, plus the centre and scale terms (a positive coefficient lengthens times, the class's log time ratio). Start: the
+# Weibull AFT kernel on the null design.
 kk_weibull_frailty_rand_score_residuals = function(private, detail = FALSE) {
 	lay = kk_mixed_rand_score_layout(private)
 	X0 = kk_mixed_rand_score_null_X(private)
@@ -352,8 +363,10 @@ kk_weibull_frailty_rand_score_residuals = function(private, detail = FALSE) {
 	fit = tryCatch(suppressWarnings(fast_weibull_regression_cpp(X0, y, dead, estimate_only = TRUE)), error = function(e) NULL)
 	pw = as.numeric(fit$params %||% c(fit$b, fit$log_sigma))
 	start = if (length(pw) == ncol(X0) + 1L && all(is.finite(pw))) c(pw[ncol(X0) + 1L], pw[seq_len(ncol(X0))], log(0.5)) else NULL
-	out = kk_glmm_null_unit_scores_cpp("weibull", X0, y, lay$group, n_units = private$n, aux = dead, start = start, n_gh = 20L)
-	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, start = start, y = y, dead = dead, n_gh = 20L))
+	out = kk_glmm_null_unit_scores_cpp("weibull", X0, y, lay$group, n_units = private$n, aux = dead, start = start,
+		n_gh = KK_WEIBULL_FRAILTY_N_GH)
+	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, start = start, y = y, dead = dead,
+		n_gh = KK_WEIBULL_FRAILTY_N_GH))
 }
 
 # InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik: the Clayton-copula Weibull AFT on the design's pairs, reservoir units

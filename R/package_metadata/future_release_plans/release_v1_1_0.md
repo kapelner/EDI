@@ -3916,6 +3916,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-15 (owner): remove the per-object defunct procedure-method stubs now, in v1.1.0 (amends the stub part of DECISION-v1.1.0-TODO-299b); see [DECISION-v1.1.0-TODO-299as](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299as).
   - Decided 2026-12-15 (owner, "those argument errors also go in v1.1.0"): the `edi_defunct_argument` errors are removed in v1.1.0 too; a removed argument is now an ordinary unknown-argument error, and v1.4.0-TODO-25 is closed; see [DECISION-v1.1.0-TODO-299as](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299as) (amended).
   - Status 2026-12-15 (later): stubs removed (`unified_api_defunct.R`, `unified_api_defunct_table.R`, `generate_defunct_procedure_methods.R` deleted; no install call in `Inference$initialize()` / `duplicate()`); plan TODO-12 is done for the stubs. The `edi_defunct_argument` errors were removed later the same day too (owner amendment, above).
+  - Status 2026-12-16 (agent, coordinator request): six test files still replaced an implementation by assigning to the removed public name on the object (`stub_method(inf, "approximate_*_distribution_beta_hat_T", f)` / `wna_stub(inf, "compute_bootstrap_*", f)`), which went through the defunct stub's active binding; with the stubs gone they errored with `no binding for "approximate_..."` (or a locked-environment add). That was 35 erroring tests, under `load_all(compile = FALSE)` and the installed EDI alike. Fixed in the tests only: each file's stub helper now sends a name the object no longer binds to `edi_test_removed_method(env, name) <- f`, which replaces the private implementation as the stub did. Files: `R/EDI/tests/testthat/test-bayesian-wald-pval-se-na-warns-and-nested-resampling-restores-operation.R`, `test-bootstrap-pval-min-valid-fraction.R`, `test-rand-bootstrap-pval-na-rm-false-every-path.R`; `R/package_tests/testthat_bulk/test-rand-and-bootstrap-pval-silent-na-warns.R`, `test-rand-bootstrap-ci-and-bayesian-bca-silent-na-warns.R`, `test-wald-se-unavailable-returns-na-never-bootstrap.R`. All 48 tests in them pass (356 expectations). The search matched only literal removed names in stub / `assign` / `unlockBinding` calls, so a helper that gets the name from a variable would not have been found; a full-suite run would catch those.
 
 - [ ] TODO-300 (added 2026-12-02 as v1.2.0-TODO-271, agent, owner request: "write a new plan to implement type=score
   for randomization tests throughout the inference classes"; moved to v1.1.0 2026-12-03, owner): **`type = "score"` randomization p-values for every inference class**
@@ -4632,7 +4633,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     non-symmetric case of `test-inverse-information-diagonal-entry-native-without-r-fallback.R` (now symmetrized);
     both fail on the current EDI.so for the new behaviour and pass with the kernel swap. Needs a rebuild (no export
     or signature change, no `compileAttributes`).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-321o](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-321o) (structurally singular PSD information in `compute_diagonal_inverse_entry()`: keep the LDLT generalized inverse, or send it to the LU?).
+  - Decided 2026-12-15 (owner): LDLT when every D >= 0, LU only for indefinite information; see [DECISION-v1.1.0-TODO-321o](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321o).
   - Done when: none of the listed fallbacks remain; each removal is backed by a stress run (at least 1,000 seeded
     fits per class over the comprehensive-test datasets and the v1.1.0-TODO-288 stress cells) showing the native
     failure rate is no higher than the old native-plus-fallback rate, or the remaining failures are reported
@@ -4747,6 +4748,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       test; its test now checks it against the plain-rule likelihood): DECISION-v1.1.0-TODO-324b.
     - Other kernels: see [DECISION-v1.1.0-TODO-324a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324a).
   - Decided 2026-12-15 (owner): adaptive quadrature for the Poisson GLMM and Weibull frailty kernels; see [DECISION-v1.1.0-TODO-324a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-324a).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-324c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324c) (Weibull frailty at sigma_u = 0: boundary refit, or a boundary case in the shared stopping rule?).
   - Decided 2026-12-15 (owner): the KK hurdle-Poisson randomization score statistic's null fit moves to the class's adaptive rule; see [DECISION-v1.1.0-TODO-324b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-324b).
   - Progress 2026-12-15 (Claude, DECISION-v1.1.0-TODO-324b implemented; C++ changed, needs the owner's rebuild;
     verified by kernel swap, no export signature change):
@@ -4766,7 +4768,108 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       20 nodes no longer match once the adaptive Poisson GLMM / Weibull frailty kernels (DECISION-v1.1.0-TODO-324a,
       another agent) land. They need the same port as a follow-up, and their score checks in
       `test-randomization-score-statistic-kk-mixed.R` (against `get_poisson_glmm_score_cpp()` /
-      `get_weibull_frailty_score_cpp()`) will fail until then.
+      `get_weibull_frailty_score_cpp()`) will fail until then. On the 17:04 rebuild the Poisson one already fails
+      (sum(w r) vs `get_poisson_glmm_score_cpp()`: 3.6e-6 apart, beyond the 1e-8 tolerance); the Weibull one still passed.
+    - Tests on the 17:04 rebuild: the two hurdle blocks of `test-randomization-score-statistic-kk-mixed.R` pass (19
+      expectations), as do all 13 KK hurdle-Poisson / hurdle-Poisson GLMM files. The null-size simulations were
+      skipped (`skip_on_cran`).
+  - Progress 2026-12-15 (Claude, DECISION-v1.1.0-TODO-324a implemented; C++ changed, needs the owner's rebuild;
+    verified by kernel swap; no export signature change, only defaults, and `R/RcppExports.R` defaults were hand-edited
+    to match, so `compileAttributes()` regenerates the same text):
+    - `src/fast_poisson_glmm.cpp` (`PoissonGLMMObjective`) and `src/fast_weibull_frailty.cpp`
+      (`WeibullFrailtyNormalLikelihood`) integrate each cluster by adaptive Gauss-Hermite quadrature at its conditional
+      mode, with the `_glmm_engine.h` helpers and the hurdle pattern: Newton mode search from u = 0 at every
+      evaluation, exact gradient including the centre / scale terms, relative-accuracy weights. Poisson Hessian:
+      central differences of that gradient (was the Louis identity); Weibull keeps `numerical_hessian()`.
+      `kk_cluster_sandwich.cpp` family 0 (Poisson) now uses the same adaptive rule and finite-difference unit
+      Hessians, so the CR3 unit scores still sum to the kernel's score (checked to ~1e-13).
+    - Checks (kernel swap): log-likelihood vs a dense-grid integral at pair SD 3: Poisson 1.4e-5 at 40 nodes, Weibull
+      5.5e-7 at 40 nodes (the old 20 plain Weibull nodes: 2.1); score vs numDeriv of the likelihood <= 4e-7; Poisson
+      Hessian vs numDeriv of the score ~1e-10 relative.
+    - Grid: 20/50/150 pairs x pair SD 0.3/1/2/3 x 2 seeds (Poisson also unweighted / Bayesian-bootstrap weights: 48
+      datasets; Weibull 24, the kernel takes no weights), each against a 100-node adaptive fit; "pol" = after Newton
+      polishing at each node count (isolates quadrature error from optimizer stopping, v1.1.0-TODO-325). Worst gaps
+      (treatment estimate in SE; log sigma):
+
+      | n_gh | Poisson est | Poisson pol | Poisson log sigma | Weibull est | Weibull log sigma_u |
+      |---|---|---|---|---|---|
+      | old default (60 / 20 plain) | 6.5 (SE off 53%) | - | 1.3 | 0.70 (SE off 52%) | 0.37 |
+      | 7 | 1.4e-3 | 1.4e-3 | 3.3e-2 | 6.1e-3 | 0.32 |
+      | 15 | 4.8e-4 | 2.9e-4 | 8.0e-3 | 6.6e-4 | 0.83 (SD 0.3, flat in sigma_u) |
+      | 20 | 2.7e-4 | 1.0e-4 | 2.9e-3 | 1.8e-5 | 4.2e-3 |
+      | 30 | 2.1e-4 | 7.1e-5 | 1.4e-3 | 6.6e-6 | 1.5e-4 |
+      | 40 | 4.0e-4 | 5.5e-5 | 5.9e-4 | 1.1e-6 | 1.1e-5 |
+      | 60 | 1.8e-4 | 6.5e-5 | 3.5e-5 | 1.9e-7 | 2.7e-7 |
+
+      Log sigma is the binding criterion in both. Defaults: Poisson 40 (30 misses with 1.4e-3 at pair SD 3), Weibull 30
+      (20 misses with 4.2e-3 at pair SD 0.3). No fit in the grid ended unconverged.
+    - Cost per fit (P = 20/50/150 pairs, loaded machine): Poisson old 60 plain 94/176/451 ms, new 40 adaptive
+      68/129/352 ms; Weibull old 20 plain 6.5/10/29 ms, new 30 adaptive 6.8/11/46 ms.
+    - Kept: weights outside the integral (integer pair weights still equal replicating pairs), the cluster weight rule
+      (DECISION-v1.1.0-TODO-321i), the soft log-sigma barrier and the Weibull log-scale clamps, the diagnostic fields;
+      the kernels have no threading.
+    - Default sites changed: C++ defaults, `R/RcppExports.R`, `fit_null` in `inference_count_KK_combined.R` (60L ->
+      40L), the CR3 call in `inference_count_KK_cond_poisson.R` (60L -> 40L), `python/cpp/bindings_glmm.cpp` /
+      `bindings_survival.cpp` defaults and docstrings (`python/src/edi_kernels/_core.pyi` is generated and still shows
+      60 / 20, as it still shows 7 for the hurdle kernel).
+    - Not changed (the DECISION-v1.1.0-TODO-324b agent's follow-up): `rand_score_kk_mixed.cpp`'s `poisson` (60 plain) and
+      `weibull` (20 plain) null fits and their callers in `inference_mixin_kk_glmm_shared.R`.
+    - Tests (on the owner's 18:29 relink, which contains these kernels: its fits equal the kernel-swap fits exactly):
+      new `test-poisson-glmm-and-weibull-frailty-default-adaptive-quadrature-converged.R` (with the R reference in
+      `helper-poisson-weibull-adaptive-quadrature-reference.R`) passes. Re-pinned or rewritten for the adaptive rule
+      (DECISION-v1.1.0-TODO-321h): the CR3 per-unit reference (`test-kk-count-cluster-cr3-standard-error-floor.R`: R
+      adaptive reference, the class's CR3 call at 40 nodes), the shipped-default check (60L -> 40L), the score error
+      check (`...score-hessian-kernels-reference.R`: no longer monotone from 20 nodes, all <= 1e-5), the rescaled-pairs
+      reference (`...glmer-agreement-reference.R`: R adaptive rule at 20 nodes instead of the plain 60-node rule) and
+      the "coarse quadrature moves the intercept" check (now: converged at 10 nodes). The glmer / exact-integral
+      goldens pass unchanged. Python pin `test_fast_poisson_glmm.py`: b = [0.396505411462932, 0.32504298400233,
+      -0.181494048503991] -> [0.396487999397213, 0.325085355978889, -0.181512711240533], log_sigma -0.98803693350734 ->
+      -0.988063566993672, neg_loglik 344.026120170644 -> 344.026120050629, vcov[0,0] 0.0100496726397232 ->
+      0.0100496141841041, vcov[1,1] 0.0127772516541618 -> 0.0127772566843258.
+    - Not from this change, found here: with the DECISION-v1.1.0-TODO-325 stopping rule now in
+      `_helper_functions_core.h`, Weibull frailty fits whose MLE is at sigma_u = 0 end `converged = FALSE` (log sigma_u
+      runs to the -8 clamp; the old plain kernel compiled against the current header gives the identical fit), so the
+      classes return NA. Fails: `EDI/tests/testthat/test-weibull-frailty-normal.R`,
+      `test-kk-weibull-frailty-onelik-randomization-estimate-refit-reference.R`,
+      `test-glmm-weibull-frailty-normal-onelik-randomization-estimate-effective-time-dead-reference.R`, and the Python
+      pin `test_fast_weibull_frailty.py` (log_sigma_u -5.21 -> -8.09, not re-pinned). Needs a sigma_u = 0 boundary
+      rule in the Weibull kernel (as the hurdle kernel's DECISION-v1.1.0-TODO-321d refit) or a boundary case in the
+      TODO-325 rule.
+  - Progress 2026-12-15 (Claude, follow-up of DECISION-v1.1.0-TODO-324b after DECISION-v1.1.0-TODO-324a; C++ changed,
+    needs the owner's rebuild; verified by kernel swap, no export signature change):
+    - `src/rand_score_kk_mixed.cpp`: the `poisson` and `weibull` rows of `MixedNull` now integrate with their class
+      kernels' adaptive rule, as the `ztpoisson` rows do. `eval_adaptive_ztp()` became `eval_adaptive_count()`
+      (ztpoisson unchanged term by term; poisson mirrors `PoissonGLMMObjective`, d2 = d3 = -mu) and the new
+      `eval_adaptive_weibull()` mirrors `WeibullFrailtyNormalLikelihood` (centre / scale terms in eta_i, log sigma_eps
+      and log s_u). `cumlogit` and `logistic` keep the plain rule (their kernels are plain).
+    - `R/inference_mixin_kk_glmm_shared.R`: `KK_POISSON_GLMM_N_GH = 40L` and `KK_WEIBULL_FRAILTY_N_GH = 30L` (the kernels'
+      defaults) replace the hard-coded 60L / 20L in `kk_poisson_glmm_rand_score_residuals()` and
+      `kk_weibull_frailty_rand_score_residuals()`; comments updated.
+    - Kept, not in the kernels: the soft barrier on log s (|log s| > 5) and the wall at |log s| = 8 of `MixedNull`.
+      The Weibull kernel has no barrier and clamps log sigma_u at -8, where it now reports `converged = FALSE`
+      (DECISION-v1.1.0-TODO-324c). So at sigma_u = 0 the score null fit stops at log s_u = -5 and is accepted (2 of the
+      12 Weibull designs below) while the class's own fit there is NA; no boundary rule was added here.
+    - Agreement: sum(w r) equals `get_poisson_glmm_score_cpp()` to 9e-16 (was 3.6e-6) and `get_weibull_frailty_score_cpp()`
+      to 8e-15, both at the null fit; the Poisson CR3 cluster scores (`kk_glmm_cluster_scores_cpp(..., 40L, 0L, ...)`)
+      to 3e-15. `fast_poisson_glmm_cpp()` / `fast_weibull_frailty_cpp()` with beta_T fixed at 0, started at the null
+      fit, stay there (converged). Each unit score equals the kernel's score (Poisson) or the derivative of the kernel's
+      log-likelihood (Weibull) along that unit's indicator column.
+    - p-values (r = 999, seed 17, KK14 n = 60, effect 0.25, 6 seeds each at pair SD 0.6 and 1.5), old -> new: at SD
+      0.6 Poisson moves 0 on all 6, Weibull 0 or 0.002; at SD 1.5 Poisson -0.066 (0.202 -> 0.136), 0.014, -0.008,
+      0.008, -0.004 (0.020 -> 0.016), 0.004; Weibull -0.132 (0.744 -> 0.612), -0.056 (0.980 -> 0.924), 0.026, -0.010,
+      -0.002, 0. No accept / reject flip at 0.05. Null-fit time (median, loaded machine): Poisson 74 -> 17 ms, Weibull
+      42 -> 19 ms.
+    - Tests: `test-randomization-score-statistic-kk-mixed.R` rewritten for the Poisson and normal-frailty blocks (kernel
+      references: constrained kernel fit, per-unit kernel scores, total and cluster scores, determinism) plus a new
+      core-count invariance block for both classes; no values were pinned, so nothing to re-pin.
+      Kernel swap on the owner's 18:29 EDI.so: `test-randomization-score-statistic-kk-mixed.R` 269 pass, 0 fail (2
+      skipped, `skip_on_cran`: the null-size simulation and the score-vs-refit agreement). In 31 related Poisson
+      GLMM / KK count GLMM / Weibull normal-frailty / randomization-score files the only failures are outside this
+      change: the known Weibull sigma_u = 0 ones (DECISION-v1.1.0-TODO-324c: `...normal-onelik-randomization-estimate-
+      effective-time-dead-reference.R` 4, `test-kk-weibull-frailty-onelik-randomization-estimate-refit-reference.R` 1),
+      and the `InferenceCountNegBin` / `InferenceCountHurdleNegBin` / `InferenceCountZeroInflatedPoisson` score null
+      fits returning NA in `test-randomization-score-statistic-ci-survival-proportion-count.R` (7) and
+      `test-randomization-score-statistic-count.R` (6), which fail the same way without the swap.
 - [ ] TODO-325 (added 2026-12-15, Claude, owner request; found by the beta-kernel agent for DECISION-v1.1.0-TODO-321g):
   **Audit the shared optimizers' stopping rule: fits are reported converged short of the maximum.**
   - The shared optimizers in `src/_helper_functions_core.h` accept a point when the squared Newton decrement is at most
@@ -4794,6 +4897,75 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     - The hurdle-Poisson GLMM Newton rows could not be measured: the exported score uses fixed quadrature, the fit uses
       adaptive quadrature. Re-measure after v1.1.0-TODO-324.
   - Decided 2026-12-15 (owner): shared optimizers: converged iff gradient in SE units <= convergence_tol (default 1e-6), settable package-wide and per object; see [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325).
+  - Progress 2026-12-15 (Claude, implementation; NOT complete, needs compileAttributes + a full rebuild):
+    - Driver (`src/_helper_functions_core.h`): converged iff lambda = sqrt(g' H^-1 g) on the observed Hessian <=
+      `convergence_tol` (`kEdiDefaultConvergenceTol` = 1e-6, sanitized to [1e-12, 1e-2]), decoupled from `tol`. The
+      L-BFGS finish (`lbfgs_finish_with_newton_decrement()`) always runs (the `||g|| < tol` shortcut is gone), takes
+      at least 10 damped Newton steps when LBFGSpp stopped on its own, accepts a full step that is flat within
+      rounding but lowers the gradient, and accepts a rounding plateau only at lambda <= max(1e-4, convergence_tol),
+      flagged (`decrement_plateau`). No PD observed Hessian = not converged (the 5%-of-|f| fallback and the
+      exception fallback are gone). Newton (`optimize_likelihood_newton_impl()`): iteration unchanged, verdicts by
+      lambda (the `||g|| < tol` exit needs lambda <= convergence_tol; step-size exits above it keep iterating; stalled
+      exits and three full steps not lowering lambda below 0.9x are flagged plateaus <= 1e-4; `newton_stalled_at_optimum()`
+      and the relative rule no longer decide); a flat-within-rounding full step that lowers the gradient is accepted.
+      Every driver entry point takes a trailing `convergence_tol` (default 1e-6). `LikelihoodFitResult` /
+      `ModelResult` carry `newton_decrement` and `decrement_plateau`. The relative `newton_decrement_within_tol()`
+      stays for the IRLS kernels and the GLMM engine's warm-start screen.
+    - User control: `get/set_optimization_dispatch_policy()` hold `convergence_tol` (validated by
+      `edi_validate_convergence_tol()`: 1e-12..1e-2, warning above 1e-4); `Inference$set_convergence_tol()` /
+      `get_convergence_tol()` (NULL follows the policy; a change clears cached values, warm starts, the null-fit warm
+      cache and `cached_mod`); `EDI_UNIFIED_MODEL_STATE$convergence_tol` (the effective value) in the state key;
+      constructor argument on `InferenceCountNegBin`, `InferencePropBetaRegr`, `InferenceSurvivalWeibullRegr`;
+      `edi_classify_fit()` diagnostics gain `newton_decrement` / `decrement_plateau`. R callers pass the value
+      through `edi_call_kernel_ct()` (only when it differs from 1e-6; see DECISION-v1.1.0-TODO-325b).
+    - Kernel plumbing done (trailing `convergence_tol` export argument + `newton_decrement` / `decrement_plateau` in
+      the result): negbin (3 exports), proportional odds (3), ordinal probit / cloglog / cauchit (2 each, via
+      `ordinal_fixed_link_internal.h`), ZIP / hurdle Poisson (`fast_zero_augmented_poisson_cpp`), Weibull AFT
+      (`fast_weibull_regression_cpp`, `_general_cpp`), beta (3; its polish now uses convergence_tol and the plateau
+      rule). R callers done: NegBin class + count rand-score null fit, Weibull class, beta class (+ beta/ZOIB
+      rand-score null fits), every ordinal fit through `ordinal_fit_scaled()` (cumulative-link classes, gcomp,
+      partial PO). Python prototypes updated (`bindings_count.cpp` negbin, `bindings_ordinal.cpp` x4,
+      `bindings_survival.cpp` Weibull general, `bindings_proportion.cpp` beta); the pybind wrappers do not expose
+      the argument yet.
+    - Left (the driver rule already applies to all of them at the default 1e-6; only a non-default per-object value
+      is not passed yet): adjacent category, continuation ratio, stereotype, ZOIB, hurdle NB / truncated NB, Cox /
+      strat Cox L-BFGS branch, dep-cens / Clayton-Weibull, GLM L-BFGS / NR branches, Gaussian LMM, conditional
+      logit + GLMM, conditional Poisson combined, ordinal GLMM / CLMM, hurdle-Poisson GLMM, logistic GLMM
+      (`_glmm_engine.h`), and the phase-2 files under other agents' edits (Poisson GLMM, Weibull frailty, ZINB,
+      KK mixed randomization score); R callers of ZIP / hurdle / ZINB (`inference_count_zero_augmented_poisson_abstract.R`
+      was being edited by another session) and of the Weibull kernel outside `InferenceSurvivalWeibullRegr`.
+    - Kernel-level boundary certifications added because the shared rule no longer accepts non-PD points:
+      `accept_negbin_poisson_boundary_convergence()` (`_negbin_boundary_convergence.h`, used by negbin, hurdle NB,
+      ZINB) now also certifies the Poisson limit when log(theta) is past the boundary and the coefficient block's
+      decrement is <= convergence_tol (small near-Poisson data: the log-theta information is ~1e-6 and its Hessian
+      entry inexact there, so the full decrement stalls at ~1e-4; this broke
+      `test-count-negbin-deferred-fit-and-count-response-guard.R`); `fast_clogit_plus_glmm.cpp` certifies fits with
+      log sigma at the max_abs_log_sigma cap on the conditional-logit block (intercept and log sigma held), which
+      the after-grid showed non-converged in 9/12 cells. Both were edited after the 18:19/18:29 builds started:
+      UNVERIFIED, rerun those tests and the clogit row (`full_after.R clogit_glmm lbfgs`) after the next rebuild.
+    - Evidence (audit section 6, `../audits/shared_optimizer_stopping_rule_audit.md`): on the 17:04 build (new driver
+      at the default) every L-BFGS kernel except clogit + GLMM is <= 7.7e-7 SE in all cells (before: up to 0.25 SE);
+      Newton rows unchanged or better. Newly non-converged: dep-cens n = 50 (2 seeds, both algs) and hurdle-Poisson
+      GLMM n = 50 seed 2 (non-PD, expected); ZOIB Newton stress seed 1 (lambda 1.25e-4) and beta Newton stress seed 2
+      (8.9e-6), both to recheck with the later Newton flat-step refinement; clogit + GLMM (fixed, unverified).
+    - Resampling cost, n = 500, Bayesian bootstrap B = 200 / randomization p-value r = 200, same process type,
+      pre-ruling kernels (b7b23eaf, kernel swap) vs the 18:29 build, machine at load 40-55 (noisy): negbin 6.0 ->
+      8.4 s / 3.2 -> 3.6 s; proportional odds 4.7 -> 6.1 / 2.4 -> 2.6; ZIP 24.3 -> 33.9 / 0.36 -> 0.41; hurdle Poisson
+      3.3 -> 4.7 / 0.36 -> 0.51 (about +30-40% on the bootstrap path, every replicate now pays at least one Hessian
+      in the L-BFGS finish). Point estimates: negbin moved 4e-6 (log RR), the others unchanged to 1e-9.
+    - Tests: `R/package_tests/testthat_bulk/test-shared-optimizer-scale-free-convergence-tol.R` (6 tests) passes on
+      the 18:29 build. Re-pinned: `test-hurdle-negbin-poisson-boundary-rescue-acceptance-reference.R` second test
+      (near-Poisson data now ends at the certified boundary; the "rescue is not always TRUE" check uses overdispersed
+      counts). Selected bulk run (62 of 233 relevant files done on the 17:04 build): failures attributable to this
+      change: the stereotype zero-weight-vs-dropped-rows check (params 18.6/19.4 on a flat direction differ by
+      3.7e-6 > tolerance 1e-8; not re-pinned, owner call), the cond. adj.-cat separated-fit reason codes
+      (DECISION-v1.1.0-TODO-325c), the negbin deferred-fit NA (boundary fix above). Not attributable (working-tree
+      drift / concurrent edits): `_EDI_get_column_types_cpp` not found (RcppExports newer than that .so: KK
+      cond-logit GLMM golden, KK hurdle-Poisson IVWC), `za_family()` "attempt to apply non-function" (ZAP abstract
+      under edit), three hurdle-NB R-builder / glmmTMB-guard files (not investigated). Goldens that passed:
+      contin-KK-GLMM, contin-KK-BAI, count-KK-cond-Poisson migration goldens. No golden or tolerance was loosened.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325c) (separated fits now report not converged instead of separation: reclassify or accept?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325b) (kernel-level absolute-gradient acceptances and conditional passing of convergence_tol: keep or tighten?).
 - [ ] TODO-326 (added 2026-12-15, Claude, owner request; found by the ZINB agent for DECISION-v1.1.0-TODO-321f):
   **ZINB: a general multistart; 9% of stress fits end at a worse optimum.**
   - In a 1,016-fit stress run (n 20/40/100; ZIP, ZINB and NB truths; unweighted and Dirichlet-weighted), 92 fits ended
@@ -4876,6 +5048,22 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       The non-ridge pseudo-inverse branch (exact design collinearity, v1.0.5 TODO-4 note) is unchanged.
       Test: `R/package_tests/testthat_bulk/test-zinb-separation-ridge-count-block-se.R`. Python test
       `test_with_var_rejects_a_duplicated_information_column` not run (no wheel build).
+    - Follow-up 2026-12-15 evening (Claude; C++, after the owner's 17:04 build, needs a rebuild): with the
+      scale-free stopping rule of DECISION-v1.1.0-TODO-325 in that build, a start that ends on a ridge gets no
+      convergence verdict (singular information), so the multistart can no longer keep it. Two changes:
+      (1) `accept_zinb_ridge_limit_convergence()` accepts such a fit (some |eta_z| >= 18.42) when its Newton
+      decrement in the ridge-limit model (T'g, J = T'HT) is <= 1e-4 with J positive definite, flagged
+      `decrement_plateau` above 1e-6; (2) on the ridge a J that is still singular (an aliased count design)
+      gets the identified-coordinates rule instead of all NaN. Even so, the weighted fixture of
+      `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R` now stops at glmmTMB's 30.61027 (the ridge start
+      ends at 30.34353 with gradient norm 2e-4 and is not stationary in the limit model): that test fails in the
+      17:04 build and with this change; feeding such candidates through `fast_zinb_ridge_limit_cpp()`
+      (v1.0.6-TODO-240's face fit) is the likely fix and is left open. The 326b ridge test was moved to an
+      unweighted fixture that does not depend on it. Re-pinned per DECISION-v1.1.0-TODO-321h:
+      `test-zinb-poisson-boundary-rescue-acceptance-reference.R` covariance type
+      "observed_conditional_on_poisson_boundary" -> "count_block_zero_part_separated";
+      `R/EDI/tests/testthat/test-information-inverse-guard.R` (duplicated count column on Poisson data)
+      "pseudo_inverse_identified_coordinates" -> "count_block_zero_part_separated".
 <a id="todo-327"></a>
 
 - [x] TODO-327 (added 2026-12-15, Claude, owner request 2026-12-15; found by the v1.0.7-TODO-272 triage): **Calibration
@@ -4954,3 +5142,107 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     vignette (new "One seed per design" section), NEWS, plan §5 `seed` row. Tests:
     `R/package_tests/testthat_bulk/test-seed-auto-one-session-seed-per-design.R`.
 
+<a id="todo-329"></a>
+
+- [x] TODO-329 (added 2026-12-15, Claude, owner request; found comparing calibration campaigns 2026-11-15-e36c7710 and
+  2026-12-14-b0c41456): **The exhaustive Greedy swap search got 1.8-2.3x slower per draw with the near-tie rule.**
+  - Cause: commit 07b4e391 (2026-12-03, v1.0.7-TODO-26) rewrote `exhaustive_best_improvement_search()` in
+    `R/EDI/src/greedy_pairwise_swap_engine.h` around `best_improving_swap()`. The draws changed on purpose; the
+    slowdown did not. Two things cost time:
+    - a second full O(n_T x n_C) scan in every round whose runner-up is within the tie window (4.5 of 13.2 rounds
+      per draw at n = 1000 with continuous X, because `objective_tie_margin()` is absolute below |delta| = 1 and
+      the Mahalanobis deltas are about 1e-5 there);
+    - a slower inner loop: `treated[ti]`, `treated.size()` and `control.size()` reloaded on every pair, and the
+      runner-up test `delta < improvement_limit && delta < runner_up` puts the about-50% branch first, so it
+      mispredicts. At n = 200 there are no rescans and the search was still 1.4-1.9x slower.
+  - Measured 2026-12-15 (sourceCpp builds of the e36c7710 and HEAD kernels, same inputs and seeds, back to back,
+    loaded machine, 2 cores): Greedy `mahal_dist`, n = 1000, n_T = 500, continuous X (the calibration cell): HEAD/old
+    2.05; n = 200: 1.87. Across 16 configurations (n 200/1000, continuous/discrete X, both objectives, n_T = n/2 and
+    0.3n) HEAD/old ran 1.04-3.3, plus one outlier not explained: n = 200, continuous, `mahal_dist`, n_T = 60, where
+    the e36c7710 kernel took 2.5 ms per draw against 21 ms at n_T = 100 (HEAD/old 15, fix/old 7).
+  - Fix (applied to the source 2026-12-15, needs the owner's build): `best_improving_swap_one_scan()` for the
+    unpruned search keeps, during its one scan, every pair at or below the tie cutoff at visit time. The cutoff only
+    falls as the minimum falls, so the kept pairs include the whole final window; the lowest subject pair among them
+    is the pair the second scan chose. The scan hoists `treated[ti]` and the sizes, and the runner-up test checks
+    `delta < runner_up` first. The pruned search (`DesignFixedGreedyDOptimal`, `optimal_design_search.cpp`) is
+    unchanged: its second scan prunes at the final cutoff, and making it one-scan needs its own identity check.
+  - Result: fix/HEAD 0.30-0.99 (calibration cell 0.45, about 2.2x faster). Against e36c7710, continuous X at
+    n_T = n/2 is back to 0.80-1.01; n_T = 0.3n or discrete X at n = 1000 stays up to 1.1-1.5x slower: windows holding
+    many exact ties still cost, and the old search did no tie handling. Draws identical to HEAD in all 16
+    configurations (`identical()` on the full `w` matrices) and in 8 seed-pinned `DesignFixedGreedy` cases with tied
+    covariates (about half their rounds have a near tie).
+  - Test: `R/package_tests/testthat_bulk/test-greedy-exhaustive-search-near-tie-draws-are-pinned.R` (digests from
+    the two-scan build; passes on it, and must still pass after the rebuild).
+  - Rand task at n = 1000 (Rprof, HEAD build, `InferenceContinOLS` `~1`, 40 draws): the Greedy kernel is 83% of the
+    sampled time, one-off byte compilation under `load_all()` 15%, and the score statistic, sequential-MC logic and
+    unified-API wrappers together about 2%. The kernel is the whole per-draw story.
+  - Done 2026-12-15 (coordinator): the owner's rebuild (installed EDI.so 18:29, after the header edit at 17:39) includes
+    the one-scan search. On it, `test-greedy-exhaustive-search-near-tie-draws-are-pinned.R` passes 8/8 and
+    `test-cross-platform-reproducibility-digests.R` passes 155/155 (run with `package = "EDI"`; it calls internal helpers).
+    Timed again: 100 `DesignFixedGreedy` redraws at n = 1000 (calibration seed 1) take 35.4 s, 354 ms per draw, at load
+    average ~19, against ~1.7 s per draw measured on the pre-fix build earlier the same day at higher load; the clean
+    old/new ratio is the agent's back-to-back kernel comparison above (fixed / HEAD 0.45 on this cell).
+  - Done when: the owner's build includes the header change, that test and
+    `test-cross-platform-reproducibility-digests.R` pass on it, and a Greedy n = 1000 rand task is timed again.
+- [x] TODO-330 (added 2026-12-15, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
+  findings 1, 4 and 5): **Every Inference `$new()` re-runs the design's covariate pipeline, rebuilds its model matrix
+  and reruns the perfect-predictor check, though the design has not changed.**
+  - Cost (audit, CPU time, state 2, mean 11.5 ms per `$new()`): the covariate re-pass
+    (`inference_all_abstract.R:182` → `covariate_impute_if_necessary_and_then_create_model_matrix()`,
+    `design_abstract.R:1202`) about 4 ms; the per-object model matrix (`inference_all_abstract.R:215`,
+    `create_model_matrix_from_features()`) about 1.7 ms; the perfect-predictor check (`:251`) about 0.6 ms.
+  - Fix: a data-version counter on the design, bumped by every subject, response and covariate mutation; the
+    covariate pipeline returns early when it already ran at the current version; the reduced model matrix and the
+    perfect-predictor result are cached on the design, keyed by (data version, deparsed formula, column filter).
+  - Done when: results are identical (existing goldens and cross-platform digests pass), a test shows a mutation of
+    the design (new subject, `add_one_subject_response`, covariate change, bootstrap rebuild) invalidates the cache,
+    and `$new()` CPU time is remeasured on the audit's classes.
+  - Status 2026-12-15 (Claude, TODO-330 agent): done. The design keeps `data_version` (bumped by adding subjects,
+    responses, overwriting assignments, `transform_y()`, `resample_assignment()`) and a snapshot of the pipeline's
+    inputs and outputs (`Xraw`, `Ximp`, `X`, `t`, the missing-data / formula / cluster / seed / imputation settings and
+    state), compared with `identical()` (immediate on the same object), so direct private-field writes by bootstrap
+    workers, the simulation framework and snapshot restores also invalidate it (`edi_covariate_pipeline_key()`,
+    `design_abstract.R`). An incremental sequential imputation is never treated as current (a re-run refits, as
+    before), and a verbose design always re-runs. The `model_formula` matrices (`helper_model_matrix.R`,
+    keyed also by the formula's text and its resolved functions, the asserts flag and the `contrasts` / `na.action`
+    options; not cached when a formula variable is not a covariate) and the perfect-predictor results (keyed by X,
+    y, w, dead, y_L, y_R, censoring and response type) are cached on the design.
+    - Identical results: 420 class x design x formula cells (plus missing covariates on fixed and sequential designs,
+      incremental and full imputation, and a leakage covariate) give identical matrices, imputations, dropped
+      covariates and estimates with the caches on and off. `test-cross-platform-reproducibility-digests.R` passes
+      (155). 152 bulk files (goldens, seeded-reproducibility, imputation, model-matrix, perfect-predictor, design)
+      and 60 package-test files: 4 failures + 3 errors (4 bulk files, KK GLMM/CLMM goldens) and 7 failures (4
+      package files), each the same with the caches off (concurrent edits elsewhere in the tree, not this change).
+    - New test `R/package_tests/testthat_bulk/test-design-construction-caches-invalidate-on-design-mutation.R`
+      (46 expectations): new subject, response, assignment overwrite, covariate change, bootstrap rebuild,
+      `duplicate()`, incremental imputation; each against the uncached result.
+    - Remeasured (`audits/constructor_cost_audit.md`, "Remeasure after v1.1.0-TODO-330";
+      `audits/constructor_cost_audit_todo330_remeasure.csv`): median `$new()` 9.0 -> 5.0 ms CPU over the 404 cells.
+  - Decided 2026-12-16 (owner): (a) accept that an in-place `:=` on `get_X_imp()`'s table persists; see
+    [DECISION-v1.1.0-TODO-330](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-330).
+- [x] TODO-331 (added 2026-12-15, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
+  finding 2): **R6 sets up about 340 private methods per Inference object (median 341, max 448), about 26% of
+  `$new()`.**
+  - Fix options, in rising order of risk: move rarely used component method sets (bootstrap, jackknife, subsampling,
+    randomization CI, BRT, likelihood-test machinery) to lazy components (`install_lazy_inference_component()`);
+    turn methods that only read `self`/`private` into namespace functions called as `fn(self, private, ...)`;
+    `portable = FALSE` (not recommended without a separate review: it changes scoping for user subclasses).
+  - Halving the method count saves about 1.5-2 ms per object (audit's synthetic scaling).
+  - Watch out: the component system, clone semantics and `super` resolution of lazily installed methods (see the
+    2026-10-22 R6 lazy-install learning).
+  - Done when: a plan for the method sets to move is written, the moved sets pass their tests, results are
+    identical, and `$new()` CPU time and the per-class private-method count are remeasured.
+  - Status 2026-12-15 (Claude, measurement only, no package code changed): option (a) as worded cannot reach the
+    target. A lazy component still puts one stub closure per method into `private` (`lazy_component_entries()`), and
+    R6 rebinds and locks a stub exactly like a real method; 54 of the 80 component specs are already lazy, and stubs
+    are already 190-224 of the ~350-450 private methods per class (InferenceContinOLS: 353 at the leaf, 190 stubs).
+    Synthetic R6 timings (CPU, 2 cores): `new()` cost depends on binding count, not body size (340 methods 1.13 ms,
+    same with 200-line bodies 1.06 ms; 170 methods 0.46 ms; 340 NULL private fields 0.13 ms). R6-only `new()` of five
+    real class shapes is 3.3-5.6 ms; turning every stub into a NULL field (upper bound, not implementable as is) gives
+    2.7-3.8 ms. Only methods no code outside their component names could lose their stub safely: 218 of the 887 lazy
+    private methods by a token scan of the package, 41 if tests are counted, about 0.3 ms per object. The levers that
+    would remove the stub cost (namespace functions, one dispatcher per component) change call sites and clone or
+    override semantics. Proposal sent to the coordinator; nothing implemented. Scripts: `$TMPDIR/t331/`.
+  - Closed 2026-12-16 (owner): measured; lazy loading does not lower the per-object R6 cost, so the done-when as
+    worded cannot be met. No package code changed. The remaining lever (pure, never-overridden, no-`super` helpers
+    to namespace functions, about 1 ms per object at most) was not taken up.

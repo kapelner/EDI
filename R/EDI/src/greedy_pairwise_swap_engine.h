@@ -69,6 +69,49 @@ inline std::pair<int, int> best_improving_swap(
 	return best;
 }
 
+// The same choice as best_improving_swap() for a scan that visits every pair
+// with a pure delta (the unpruned search), in one scan instead of two: the
+// pairs that can still fall in the tie window are kept as they are visited.
+// The window only shrinks as the minimum falls (objective_tie_upper() is
+// increasing), so every pair in the final window was kept when visited, and
+// the lowest (treated, control) subject pair among the kept pairs inside the
+// final window is the pair a second scan would choose. Same draws, one scan
+// (v1.1.0-TODO-329: the second scan made Greedy about 2x slower per draw).
+template <typename Scan>
+inline std::pair<int, int> best_improving_swap_one_scan(
+	const std::vector<int>& treated, const std::vector<int>& control,
+	double epsilon, Scan scan, std::vector<std::pair<std::pair<int, int>, double>>& window
+) {
+	const double improvement_limit = -std::max(epsilon, objective_relative_tolerance);
+	std::pair<int, int> best{-1, -1};
+	double best_delta = improvement_limit;
+	double runner_up = std::numeric_limits<double>::infinity();
+	const auto cutoff = [&]() { return std::min(improvement_limit, objective_tie_upper(best_delta)); };
+	window.clear();
+	double window_upper = cutoff();
+	scan(cutoff, [&](int ti, int ci, double delta) {
+		if (delta < best_delta) {
+			runner_up = best.first >= 0 ? best_delta : runner_up;
+			best_delta = delta;
+			best = {ti, ci};
+			window_upper = cutoff();
+		} else if (delta < runner_up && delta < improvement_limit) {
+			runner_up = delta;
+		}
+		if (delta <= window_upper && delta < improvement_limit) window.push_back({{ti, ci}, delta});
+	});
+	if (best.first >= 0 && runner_up <= cutoff()) {
+		const double final_cutoff = cutoff();
+		for (const auto& [pair, delta] : window) {
+			if (delta <= final_cutoff &&
+			    std::pair{treated[pair.first], control[pair.second]} < std::pair{treated[best.first], control[best.second]}) {
+				best = pair;
+			}
+		}
+	}
+	return best;
+}
+
 template <typename Objective>
 inline void apply_improving_swap(Objective& obj, std::vector<int>& treated,
 	std::vector<int>& control, std::pair<int, int> choice) {
@@ -95,14 +138,19 @@ inline void exhaustive_best_improvement_search(
 	double epsilon = 0.0
 ) {
 	const auto scan = [&](const auto&, const auto& visit) {
-		for (int ti = 0; ti < static_cast<int>(treated.size()); ti++) {
-			for (int ci = 0; ci < static_cast<int>(control.size()); ci++) {
-				visit(ti, ci, obj.delta(treated[ti], control[ci]));
+		const int nt = static_cast<int>(treated.size());
+		const int nc = static_cast<int>(control.size());
+		const int* const control_idx = control.data();
+		for (int ti = 0; ti < nt; ti++) {
+			const int i = treated[ti];
+			for (int ci = 0; ci < nc; ci++) {
+				visit(ti, ci, obj.delta(i, control_idx[ci]));
 			}
 		}
 	};
+	std::vector<std::pair<std::pair<int, int>, double>> window;
 	while (true) {
-		const auto choice = best_improving_swap(treated, control, epsilon, scan);
+		const auto choice = best_improving_swap_one_scan(treated, control, epsilon, scan, window);
 		if (choice.first < 0) break;
 		apply_improving_swap(obj, treated, control, choice);
 	}

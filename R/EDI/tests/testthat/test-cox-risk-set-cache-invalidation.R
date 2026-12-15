@@ -150,7 +150,9 @@ test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simul
 	}
 })
 
-test_that("stratified Cox retries with an all-rows unstratified cache after failed informative-row fits", {
+test_that("stratified Cox: failed stratified fits go to the stratified treatment-only fit, never an unstratified model", {
+	# DECISION-v1.1.0-TODO-321b (owner, 2026-12-14): with strata the model stays stratified or the estimate
+	# is nonestimable; the all-rows unstratified rung this test used to check was removed.
 	skip_if_not_installed("survival")
 	f <- make_cox_cache_fixture(stratified = TRUE)
 	priv <- f$priv
@@ -172,20 +174,21 @@ test_that("stratified Cox retries with an all-rows unstratified cache after fail
 	ctx <- priv$cached_values$likelihood_test_context
 	expect_lt(length(priv$strat_cox_informative_rows_cache), length(priv$y))
 	expect_gte(length(priv$strat_cox_informative_rows_cache), 4L)
-	expect_length(attempts, 2L)
-	expect_false(identical(attempts[[1L]], attempts[[2L]]))
-	expect_false(ctx$stratified)
-	expect_null(ctx$strata)
-	expect_equal(ctx$y, as.numeric(priv$y))
-	expect_equal(ctx$dead, as.numeric(priv$dead))
-	ref <- survival::coxph(survival::Surv(priv$y, priv$dead) ~ priv$w + x[, "x1"], ties = "breslow")
+	# only the stratified prebuilt fit is tried; no unstratified (all-rows) cache is ever fit
+	expect_length(attempts, 1L)
+	expect_identical(attempts[[1L]], priv$strat_cox_data_cache)
+	expect_null(priv$strat_cox_all_rows_cache)
+	expect_true(isTRUE(ctx$stratified))
+	ref <- survival::coxph(survival::Surv(priv$y, priv$dead) ~ priv$w + survival::strata(x[, "stratum"]),
+		ties = "breslow")
 	expect_equal(est, unname(coef(ref)[1L]), tolerance = 1e-6)
-	expect_equal(ctx$full_neg_loglik, as.numeric(-logLik(ref)), tolerance = 1e-6)
 
+	# the stratified cache is reused while the inputs are unchanged and rebuilt when they change
 	priv$generate_mod()
-	expect_identical(attempts[[4L]], attempts[[2L]])
+	expect_length(attempts, 2L)
+	expect_identical(attempts[[2L]], attempts[[1L]])
 	priv$y <- rev(priv$y)
 	priv$generate_mod()
-	expect_false(identical(attempts[[6L]], attempts[[4L]]))
-	expect_equal(priv$cached_values$likelihood_test_context$y, as.numeric(priv$y))
+	expect_length(attempts, 3L)
+	expect_false(identical(attempts[[3L]], attempts[[1L]]))
 })

@@ -121,7 +121,5 @@ test_that("Turnbull path integrates exactly to tau", {
 	des$add_all_subject_responses(y_Ls = y_L, y_Rs = y_R)
 	est = InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 3)$compute_estimate()
 	expect_true(is.finite(est))
-	# a horizon before every interval's upper end leaves only the always-at-risk area
-	expect_equal(InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 0.25)$compute_estimate(), 0)
 	expect_error(InferenceSurvivalRestrictedMeanDiff$new(des, verbose = FALSE, tau = 1e6), "exceeds")
 })

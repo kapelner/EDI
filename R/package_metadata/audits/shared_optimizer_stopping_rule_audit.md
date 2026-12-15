@@ -351,10 +351,102 @@ cond. Poisson, KK21 Weibull) move only where Newton fell back to L-BFGS (negbin 
   singular in (intercept, log sigma), and only the conditional-logit block is identified. Judging lambda on the
   identified block (as this audit did) is the right rule for it.
 
+
+## 6. After the ruling (DECISION-v1.1.0-TODO-325, implemented 2026-12-15)
+
+The scale-free rule (converged iff lambda <= convergence_tol = 1e-6 on the observed Hessian; flagged rounding plateau
+<= 1e-4; no verdict, so not converged, where H is not positive definite) was measured with the same grid
+(`full_after.R`; GLMM / frailty kernels L-BFGS only), against the build of 2026-12-15 17:04, whose
+`_helper_functions_core.h` already carried the new driver at its default. Raw rows: `after/res_*.csv`; table:
+`summ_after.R`. Two later driver refinements (a flat-within-rounding full Newton step that lowers the gradient is
+accepted inside Newton too; the Newton plateau needs three full steps not below 0.9x the previous lambda) and the
+kernel-level boundary certifications (negative binomial Poisson limit on the coefficient block; conditional logit +
+GLMM at the log-sigma cap on the conditional-logit block) were added after that build and are not in these rows.
+
+Worst max |theta - theta_hat| / SE per cell, before / after. "Total fit s" sums the fit times of the 24-48 fits per
+row; the after runs shared 2 cores with three other jobs on a machine at load 40-55 (the before runs did not), so the
+time column is not a like-for-like cost comparison (see the per-class timing below for that).
+
+| kernel | alg | n=50 before/after | n=500 | n=5000 | stress | max dSE after (all cells) | non-converged before/after | total fit s before/after |
+|---|---|---|---|---|---|---|---|---|
+| adjcat | lbfgs | 6.4e-04 / 3.6e-08 | 1.2e-03 / 5.0e-07 | 3.0e-03 / 3.8e-08 | 1.8e-02 / 2.5e-07 | 5.0e-07 | 0 / 0 | 1.8 / 14.2 |
+| adjcat | newton_raphson | 6.5e-12 / 6.5e-12 | 6.6e-08 / 6.6e-08 | 1.0e-07 / 1.0e-07 | 8.1e-08 / 8.1e-08 | 1.0e-07 | 0 / 0 | 1.6 / 15.4 |
+| beta | lbfgs | 3.5e-13 / 3.5e-13 | 9.6e-13 / 9.6e-13 | 9.3e-12 / 9.3e-12 | 3.8e-09 / 3.8e-09 | 3.8e-09 | NA / NA | NA / NA |
+| beta | newton_raphson | 3.3e-13 / 3.3e-13 | 9.3e-13 / 9.3e-13 | 1.0e-11 / 1.0e-11 | 7.5e-09 / 6.3e-06 | 6.3e-06 | 0 / 1 | 2.5 / 15.7 |
+| clayton | lbfgs | 9.1e-05 / 1.2e-08 | 1.5e-04 / 1.8e-07 | 8.4e-04 / 1.3e-08 | 3.1e-03 / 5.8e-07 | 5.8e-07 | 0 / 0 | 0.9 / 4.2 |
+| clayton | newton_raphson | 9.1e-05 / 6.5e-09 | 5.0e-04 / 1.1e-07 | 8.4e-04 / 1.3e-08 | 1.5e-06 / 1.5e-06 | 1.5e-06 | 0 / 0 | 2.1 / 8.3 |
+| clogit_glmm | lbfgs | 4.9e-03 / 3.5e-03 | 4.5e-03 / 2.1e-07 | 5.6e-02 / 1.7e-04 | 1.8e-02 / 4.3e-04 | 3.5e-03 | NA / NA | NA / NA |
+| contratio | lbfgs | 1.5e-04 / 7.2e-10 | 1.1e-03 / 2.0e-08 | 2.0e-03 / 1.1e-08 | 6.5e-03 / 1.1e-07 | 1.1e-07 | 0 / 0 | 0.7 / 8.1 |
+| contratio | newton_raphson | 6.3e-11 / 6.3e-11 | 2.4e-10 / 2.4e-10 | 3.1e-11 / 3.1e-11 | 6.0e-11 / 6.0e-11 | 2.4e-10 | 0 / 0 | 0.9 / 11.3 |
+| cox | lbfgs | 2.4e-05 / 5.9e-11 | 1.1e-05 / 1.6e-07 | 1.7e-06 / 1.3e-07 | 7.8e-07 / 7.8e-07 | 7.8e-07 | 0 / 0 | 0.4 / 2.0 |
+| cox | newton_raphson | 3.7e-08 / 3.7e-08 | 1.1e-11 / 1.1e-11 | 2.5e-06 / 2.5e-06 | 4.6e-13 / 4.6e-13 | 2.5e-06 | 0 / 0 | 0.3 / 2.1 |
+| cpoisson | default | 1.3e-11 / 1.3e-11 | 1.3e-13 / 1.3e-13 | 6.0e-13 / 6.0e-13 | 4.2e-12 / 4.2e-12 | 1.3e-11 | 0 / 0 | 0.1 / 0.2 |
+| dep_cens | lbfgs | - / - | 5.2e-04 / 6.7e-08 | 2.0e-03 / 4.4e-07 | 4.1e-04 / 5.0e-08 | 4.4e-07 | 0 / 2 | 13.9 / 68.2 |
+| dep_cens | newton_raphson | - / - | 9.8e-13 / 9.8e-13 | 3.4e-03 / 2.3e-07 | 7.9e-05 / 1.5e-09 | 2.3e-07 | 0 / 2 | 21.6 / 81.9 |
+| gaussian_lmm | lbfgs | 5.0e-03 / 8.0e-08 | 1.2e-02 / 2.3e-07 | 8.5e-02 / 3.0e-10 | 2.5e-01 / 6.1e-08 | 2.3e-07 | 0 / 0 | 0.7 / 3.2 |
+| hurdle_pois | lbfgs | 2.7e-04 / 1.0e-08 | 8.0e-04 / 2.5e-08 | 1.2e-03 / 4.0e-09 | 1.3e-01 / 3.4e-08 | 3.4e-08 | 0 / 0 | 1.4 / 7.4 |
+| hurdle_pois | newton_raphson | 5.6e-10 / 5.6e-10 | 5.9e-09 / 5.9e-09 | 6.6e-08 / 6.6e-08 | 3.1e-08 / 3.1e-08 | 6.6e-08 | 0 / 0 | 0.7 / 3.1 |
+| hurdle_pois_glmm | lbfgs | - / - | 3.7e-03 / 4.1e-07 | 6.3e-03 / 2.2e-07 | 7.8e-03 / 5.5e-07 | 5.5e-07 | 0 / 1 | 14.3 / 55.9 |
+| logistic_glmm | lbfgs | 2.4e-04 / 7.8e-08 | 2.5e-03 / 1.7e-08 | 6.6e-03 / 4.3e-07 | 1.2e-02 / 8.8e-08 | 4.3e-07 | 0 / 0 | 27.7 / 336.8 |
+| logistic_lbfgs | lbfgs | 3.6e-05 / 1.5e-10 | 2.8e-04 / 5.9e-10 | 5.7e-04 / 2.5e-09 | 1.1e-03 / 3.4e-09 | 3.4e-09 | 0 / 0 | 0.5 / 5.7 |
+| logistic_lbfgs | newton_raphson | 6.2e-10 / 6.2e-10 | 3.0e-15 / 3.0e-15 | 4.7e-15 / 4.7e-15 | 1.9e-14 / 1.9e-14 | 6.2e-10 | 0 / 0 | 0.1 / 1.1 |
+| ls_aft | default | 1.7e-10 / 1.7e-10 | 2.5e-15 / 2.5e-15 | 7.3e-15 / 7.3e-15 | 2.0e-14 / 2.0e-14 | 1.7e-10 | 0 / 0 | 0.7 / 1.4 |
+| negbin | lbfgs | 9.7e-03 / 6.0e-10 | 4.9e-03 / 2.9e-07 | 1.6e-03 / 2.9e-08 | 2.7e-02 / 3.6e-12 | 2.9e-07 | 0 / 0 | 0.4 / 3.4 |
+| negbin | newton_raphson | 2.5e-08 / 2.5e-08 | 2.9e-08 / 2.9e-08 | 3.1e-13 / 3.1e-13 | 2.7e-02 / 3.6e-12 | 2.9e-08 | 0 / 0 | 2.1 / 7.5 |
+| ord_cauchit | lbfgs | 2.1e-03 / 2.2e-07 | 1.2e-02 / 8.2e-11 | 5.9e-03 / 3.0e-07 | 9.9e-03 / 3.5e-13 | 3.0e-07 | 0 / 0 | 0.7 / 10.1 |
+| ord_cauchit | newton_raphson | 6.9e-10 / 6.9e-10 | 3.2e-07 / 3.2e-07 | 1.2e-06 / 1.2e-06 | 2.3e-06 / 1.0e-06 | 1.2e-06 | 0 / 0 | 1.0 / 16.8 |
+| ord_cloglog | lbfgs | 6.1e-04 / 9.4e-08 | 1.6e-03 / 1.6e-07 | 2.0e-02 / 6.0e-07 | 2.8e-02 / 6.5e-14 | 6.0e-07 | 0 / 0 | 0.7 / 8.9 |
+| ord_cloglog | newton_raphson | 3.3e-08 / 3.3e-08 | 5.3e-11 / 5.3e-11 | 1.4e-11 / 1.4e-11 | 5.6e-11 / 5.6e-11 | 3.3e-08 | 0 / 0 | 0.9 / 8.2 |
+| ord_probit | lbfgs | 1.3e-03 / 3.0e-09 | 2.1e-03 / 4.3e-08 | 1.6e-03 / 3.3e-08 | 4.3e-03 / 4.8e-08 | 4.8e-08 | 0 / 0 | 0.5 / 6.5 |
+| ord_probit | newton_raphson | 1.1e-09 / 1.1e-09 | 1.0e-10 / 1.0e-10 | 7.1e-11 / 7.1e-11 | 2.7e-10 / 2.7e-10 | 1.1e-09 | 0 / 0 | 0.7 / 7.3 |
+| ordinal_clmm | lbfgs | 2.6e+02 / 2.6e+02 | 8.9e-10 / 4.5e-07 | 6.5e-08 / 2.6e-07 | 1.3e-08 / 7.0e-09 | 2.6e+02 | 0 / 0 | 190.9 / 328.1 |
+| ordinal_glmm | lbfgs | 1.1e-07 / 1.0e-07 | 2.8e-09 / 6.3e-09 | 2.5e-08 / 1.6e-09 | 9.5e-08 / 3.0e-08 | 1.0e-07 | 0 / 0 | 181.3 / 695.7 |
+| poisson_glmm | lbfgs | 6.6e-04 / 7.3e-09 | 2.8e-04 / 3.5e-07 | 1.7e-03 / 4.6e-07 | 1.9e-02 / 2.2e-08 | 4.6e-07 | 0 / 0 | 60.1 / 233.5 |
+| poisson_nr | lbfgs | 2.1e-05 / 1.4e-07 | 1.9e-04 / 9.3e-10 | 2.8e-03 / 2.4e-08 | 8.2e-02 / 3.5e-07 | 3.5e-07 | 0 / 0 | 0.1 / 1.0 |
+| poisson_nr | newton_raphson | 5.6e-08 / 5.6e-08 | 1.5e-07 / 1.5e-07 | 9.7e-08 / 9.7e-08 | 5.0e-07 / 5.0e-07 | 5.0e-07 | 0 / 0 | 0.1 / 1.6 |
+| probit_lbfgs | lbfgs | 1.1e-04 / 3.7e-07 | 1.6e-04 / 6.3e-07 | 4.4e-04 / 2.7e-07 | 1.2e-03 / 4.5e-08 | 6.3e-07 | 0 / 0 | 0.4 / 5.3 |
+| probit_lbfgs | newton_raphson | 1.2e-09 / 1.2e-09 | 2.3e-09 / 2.3e-09 | 1.9e-10 / 1.9e-10 | 1.6e-09 / 1.6e-09 | 2.3e-09 | 0 / 0 | 0.2 / 1.7 |
+| propodds | lbfgs | 1.4e-03 / 1.7e-07 | 1.7e-02 / 2.4e-08 | 5.8e-02 / 1.7e-07 | 3.7e-02 / 7.6e-09 | 1.7e-07 | 0 / 0 | 0.6 / 6.9 |
+| propodds | newton_raphson | 2.7e-10 / 2.7e-10 | 2.0e-09 / 2.0e-09 | 1.2e-09 / 1.2e-09 | 6.8e-10 / 6.8e-10 | 2.0e-09 | 0 / 0 | 0.8 / 9.3 |
+| stereotype | lbfgs | - / - | - / - | 1.1e-02 / 1.1e-09 | 9.5e-03 / 6.8e-07 | 6.8e-07 | 0 / 0 | 5.1 / 32.3 |
+| stereotype | newton_raphson | - / - | - / - | 9.0e-08 / 9.0e-08 | 3.3e-06 / 3.3e-06 | 3.3e-06 | 0 / 0 | 9.7 / 51.9 |
+| strat_cox | lbfgs | 2.4e-05 / 5.9e-11 | 1.3e-05 / 7.2e-13 | 5.6e-06 / 1.8e-07 | 8.2e-07 / 6.7e-07 | 6.7e-07 | 0 / 0 | 0.5 / 4.6 |
+| strat_cox | newton_raphson | 3.7e-08 / 3.7e-08 | 1.7e-11 / 1.7e-11 | 1.1e-06 / 1.1e-06 | 9.6e-11 / 9.6e-11 | 1.1e-06 | 0 / 0 | 0.4 / 3.0 |
+| trunc_negbin | lbfgs | 2.0e-04 / 1.3e-08 | 6.1e-04 / 4.0e-08 | 1.7e-03 / 1.1e-07 | 1.2e-02 / 7.7e-07 | 7.7e-07 | 0 / 0 | 7.3 / 41.5 |
+| trunc_negbin | newton_raphson | 1.3e-05 / 1.7e-10 | 1.6e-08 / 1.6e-08 | 1.9e-06 / 1.9e-06 | 4.6e-08 / 4.6e-08 | 1.9e-06 | 0 / 0 | 7.8 / 35.6 |
+| weibull | lbfgs | 5.7e-05 / 1.1e-09 | 5.8e-04 / 1.3e-08 | 2.8e-04 / 4.3e-09 | 1.6e-03 / 1.2e-08 | 1.3e-08 | 0 / 0 | 0.2 / 2.0 |
+| weibull | newton_raphson | 5.9e-08 / 5.9e-08 | 8.7e-11 / 8.7e-11 | 2.9e-11 / 2.9e-11 | 3.0e-06 / 2.7e-06 | 2.7e-06 | 0 / 0 | 0.3 / 3.3 |
+| weibull_frailty | lbfgs | 7.2e-04 / 8.2e-08 | 2.5e-02 / 1.5e-10 | 6.6e-02 / 1.5e-10 | 6.9e-02 / 5.7e-07 | 5.7e-07 | 0 / 0 | 6.9 / 33.6 |
+| weibull_general | lbfgs | 6.7e-05 / 8.7e-10 | 2.7e-04 / 4.0e-09 | 1.1e-04 / 1.4e-10 | 2.5e-03 / 4.7e-08 | 4.7e-08 | 0 / 0 | 0.2 / 2.4 |
+| weibull_general | newton_raphson | 3.6e-09 / 3.6e-09 | 7.5e-08 / 7.5e-08 | 2.8e-08 / 2.8e-08 | 2.7e-06 / 1.3e-06 | 1.3e-06 | 0 / 0 | 0.4 / 4.0 |
+| zinb | lbfgs | - / - | 1.5e-03 / 5.5e-07 | 5.9e-03 / 7.3e-09 | 1.3e-02 / 1.5e-08 | 5.5e-07 | 0 / 0 | 1.7 / 6.9 |
+| zinb | newton_raphson | 7.2e-06 / - | 2.8e-04 / 2.7e-08 | 4.9e-03 / 2.4e-08 | 1.3e-02 / 1.5e-08 | 2.7e-08 | 0 / 0 | 3.6 / 12.7 |
+| zip | lbfgs | 2.9e-04 / 8.9e-09 | 8.3e-04 / 2.9e-08 | 2.2e-03 / 4.5e-08 | 9.7e-02 / 2.6e-10 | 4.5e-08 | 0 / 0 | 1.1 / 8.5 |
+| zip | newton_raphson | 2.0e-11 / 2.0e-11 | 2.4e-10 / 2.4e-10 | 4.0e-13 / 4.0e-13 | 4.2e-08 / 4.2e-08 | 4.2e-08 | 0 / 0 | 0.8 / 3.9 |
+| zoib | lbfgs | - / - | 4.6e-03 / 5.0e-07 | 1.8e-05 / 2.9e-06 | 1.8e-02 / 5.6e-07 | 2.9e-06 | 0 / 0 | 7.2 / 48.5 |
+| zoib | newton_raphson | - / - | 3.7e-09 / 3.7e-09 | 6.1e-08 / 6.1e-08 | 9.0e-05 / 9.0e-05 | 9.0e-05 | 0 / 1 | 2.6 / 28.0 |
+
+Every L-BFGS row except the conditional logit + GLMM is now <= 7.7e-7 SE (target <= ~1e-5 met); Newton rows are
+unchanged where Newton converged itself (the step-size exit already ended at 1e-6 SE or better) and now also <= 1e-6
+where it used to fall back to L-BFGS (negative binomial stress 2.7e-2 -> 3.6e-12; Weibull frailty Newton not rerun).
+
+Fits no longer reported converged (all were non-PD or boundary cases the audit listed in section 3, plus one new
+class of case):
+
+- dep-cens transform n = 50 seeds 1 and 3 (information not PD; both algorithms), hurdle-Poisson GLMM n = 50 seed 2
+  (lambda 0.13, not PD at the point): expected under the ruling.
+- ZOIB Newton, stress seed 1: lambda 1.25e-4, just above the 1e-4 plateau bound (before: the same point, reported
+  converged). Beta Newton, stress seed 2: lambda 8.9e-6 (its own polish could not take the last step); both should be
+  rechecked with the Newton flat-step refinement, which was added for exactly this case.
+- Conditional logit + GLMM, 9 of 12 cells: in KK matched data log sigma sits at the max_abs_log_sigma cap, the full
+  information is singular, and the shared rule gives no verdict. Fixed in `fast_clogit_plus_glmm.cpp` (block
+  certification on the conditional-logit block, the audit's own measurement rule); re-measurement:
+  `after/res_clogit_glmm_blockfix.csv` (see v1.1.0-TODO-325 progress).
+
 ## Files
 
 `R/package_metadata/audits/shared_optimizer_stopping_rule_audit_files/`: `load.R` (load_all, compile = FALSE),
 `harness.R` (measurement), `kernels.R` (data generators and kernel adapters), `full.R` (the n / stress grid; one
-argument selects kernels), `tolsweep.R`, `summ.R`, and the outputs `all_results.csv` (768 fits) and `tolsweep.csv`.
+argument selects kernels), `tolsweep.R`, `summ.R`, and the outputs `all_results.csv` (768 fits) and `tolsweep.csv`; after the ruling: `full_after.R`, `summ_after.R`, `after/res_*.csv`.
 Run from the repo root as `taskset -c 0,1 nice Rscript R/package_metadata/audits/shared_optimizer_stopping_rule_audit_files/full.R`.
 The full grid took about 2.5 core-hours (the GLMM / frailty Newton fits at n = 20,000 dominate).

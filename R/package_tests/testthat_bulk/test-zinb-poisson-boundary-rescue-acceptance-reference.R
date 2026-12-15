@@ -26,7 +26,14 @@ test_that("genuinely Poisson-distributed data (no true overdispersion or zero-in
 	expect_true(isTRUE(r$dispersion_at_poisson_boundary))
 	log_theta <- r$params[3L]  # params = c(count intercept, zero-inflation intercept, log(theta))
 	expect_equal(log_theta, log(1e4), tolerance = 1e-6)   # kNegBinPoissonBoundaryLogTheta
-	expect_identical(r$covariance_type, "observed_conditional_on_poisson_boundary")
+	# DECISION-v1.1.0-TODO-326b (2026-12-15), re-pinned per DECISION-v1.1.0-TODO-321h: these data have almost no
+	# zeros, so the zero-inflation intercept also runs off (pi -> 0 for every row, a separation ridge); the kernel
+	# now labels the covariance by the ridge (count block of the ridge-limit information, zero part NaN) instead of
+	# "observed_conditional_on_poisson_boundary". Old -> new: "observed_conditional_on_poisson_boundary" ->
+	# "count_block_zero_part_separated".
+	expect_true(isTRUE(r$zero_part_separation_ridge))
+	expect_identical(r$covariance_type, "count_block_zero_part_separated")
+	expect_true(is.finite(r$vcov[1L, 1L]) && all(is.nan(r$vcov[2L, ])))
 
 	# the boundary rescue is deterministic given the same data, not RNG-driven
 	r2 <- f(X, X, y, maxit = 100000L)

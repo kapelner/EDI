@@ -341,7 +341,7 @@ ModelResult fast_neg_bin_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
     // DECISION-v1.1.0-TODO-325: converged iff the gradient in SE units is <= convergence_tol.
     LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, maxit, eps_g, optimization_alg, "lbfgs", 0, h_ptr,
                                                         convergence_tol);
-    accept_negbin_poisson_boundary_convergence(fun, fixed_spec, p, eps_g, fit);
+    accept_negbin_poisson_boundary_convergence(fun, fixed_spec, p, eps_g, fit, convergence_tol);
     params = fit.params;
 
     res.b = params.head(p);

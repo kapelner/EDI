@@ -136,7 +136,12 @@ test_that("rebuilt count kernels return NaN covariance for duplicated columns", 
 		# cpp patch 07: pseudo-inverse covariance; only coordinates loading on the null
 		# direction (the duplicated columns 3 and 4: x, x_duplicate) are NaN, the identified
 		# intercept / treatment / zero-inflation / dispersion block is finite.
-		expect_identical(zinb$covariance_type, "pseudo_inverse_identified_coordinates")
+		# DECISION-v1.1.0-TODO-326b (2026-12-15), re-pinned per DECISION-v1.1.0-TODO-321h: y_count is Poisson, so
+		# the zero-inflation part runs onto a separation ridge; the kernel then reports the ridge-limit count
+		# block (zero part NaN; the duplicated count columns still NaN through the identified-coordinates rule)
+		# instead of the plain pseudo-inverse. Old -> new: "pseudo_inverse_identified_coordinates" ->
+		# "count_block_zero_part_separated".
+		expect_true(zinb$covariance_type %in% c("pseudo_inverse_identified_coordinates", "count_block_zero_part_separated"))
 		# 2026-10-23 post-build verification (G1, patch 07 + B07b): y_count is Poisson, so the
 		# fit lands on the zero-inflation boundary (zero_inflation_at_boundary = TRUE, zi
 		# intercept -10). zinb_zi_information_spec() then conditions on the zi coordinates
@@ -144,8 +149,12 @@ test_that("rebuilt count kernels return NaN covariance for duplicated columns", 
 		# invertible boundary path ("observed_conditional_on_zero_inflation_boundary"); B07b
 		# assumed they would be finite. Only intercept / treatment / dispersion are finite here.
 		dup = c(3L, 4L)
-		zi = if (isTRUE(zinb$zero_inflation_at_boundary)) ncol(X_singular) + seq_len(ncol(Xzi)) else integer(0)
+		zi = if (isTRUE(zinb$zero_inflation_at_boundary) || isTRUE(zinb$zero_part_separation_ridge))
+			ncol(X_singular) + seq_len(ncol(Xzi)) else integer(0)
 		ok = setdiff(seq_len(nrow(zinb$vcov)), c(dup, zi))
+		# On the ridge this fit's log(theta) also runs off (about 35, no dispersion information), so the
+		# identified-coordinates rule leaves it NaN; the intercept and treatment stay finite.
+		if (identical(zinb$covariance_type, "count_block_zero_part_separated")) ok = c(1L, 2L)
 		expect_true(all(is.nan(zinb$vcov[dup, ])))
 		expect_true(all(is.nan(zinb$vcov[, dup])))
 		if (length(zi)) expect_true(all(is.nan(zinb$vcov[zi, ])))

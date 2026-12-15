@@ -41,15 +41,16 @@ def _synthetic_data():
     return X, y, group_id
 
 
-# R reference, EDI 1.0.5, re-pinned 2026-10-24 when the default n_gh went 20 -> 60
-# (G4-C R8 node-count scan; the 2026-10-11 20-node pins were reproduced exactly with
-# n_gh = 20L on this dataset before re-pinning). Via:
+# R reference, re-pinned 2026-12-15 when the kernel moved to adaptive Gauss-Hermite quadrature with 40 nodes
+# (DECISION-v1.1.0-TODO-324a; the build of 2026-12-15 17:04, which also has the DECISION-v1.1.0-TODO-325 stopping rule).
+# Before: 60 plain nodes (re-pinned 2026-10-24 from 20), b = [0.396505411462932, 0.32504298400233,
+# -0.181494048503991], log_sigma = -0.98803693350734, neg_loglik = 344.026120170644. Via:
 #   EDI:::fast_poisson_glmm_cpp(X, y, group_id, j_T = 1L)
-R_B = np.array([0.396505411462932, 0.32504298400233, -0.181494048503991])
-R_LOG_SIGMA = -0.98803693350734
-R_NEG_LOGLIK = 344.026120170644
-R_VCOV_00 = 0.0100496726397232
-R_VCOV_11 = 0.0127772516541618
+R_B = np.array([0.396487999397213, 0.325085355978889, -0.181512711240533])
+R_LOG_SIGMA = -0.988063566993672
+R_NEG_LOGLIK = 344.026120050629
+R_VCOV_00 = 0.0100496141841041
+R_VCOV_11 = 0.0127772566843258
 
 
 def test_matches_r_fixture():

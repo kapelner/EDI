@@ -2,11 +2,9 @@ library(testthat)
 library(EDI)
 
 # C++ kernels: get_poisson_glmm_score_cpp / _hessian_cpp (random-intercept Poisson, params = beta,
-# log sigma, Gauss-Hermite with n_gh nodes) against numDeriv of the group-by-group marginal
-# likelihood integral; get_probit_regression_score_cpp and the ordinal-probit score / Hessian against
-# numDeriv of hand-written log-likelihoods. Quadrature accuracy: the GLMM kernels converge to the
-# integral as n_gh grows (n_gh = 80 agrees to ~1e-6; the default 20 nodes is visibly less accurate on
-# this count fixture -- recorded, not asserted).
+# log sigma, adaptive Gauss-Hermite with n_gh nodes since DECISION-v1.1.0-TODO-324a) against numDeriv of the
+# group-by-group marginal likelihood integral; get_probit_regression_score_cpp and the ordinal-probit score /
+# Hessian against numDeriv of hand-written log-likelihoods.
 
 skip_if_not_installed("numDeriv")
 K <- function(x) get(x, envir = asNamespace("EDI"))
@@ -35,12 +33,15 @@ test_that("Poisson GLMM score and Hessian equal numeric derivatives of the margi
 	expect_equal(unname(h), unname(t(h)), tolerance = 1e-8)
 })
 
-test_that("the quadrature error of the score shrinks as the node count grows", {
+test_that("the quadrature error of the score is small at 7 nodes and at the numeric-reference floor from 20", {
+	# DECISION-v1.1.0-TODO-324a: the adaptive rule converges much faster than the old plain rule (whose error
+	# shrank from 20 to 40 to 80 nodes and was ~1e-4 only at 80); from 20 nodes the gap is the integrate() /
+	# numDeriv reference's own error, so it is no longer monotone in the node count.
 	f <- pg_fixture()
 	ref <- -numDeriv::grad(pg_nll, q0, dat = f)
-	err <- vapply(c(20L, 40L, 80L), function(ng) max(abs(K("get_poisson_glmm_score_cpp")(f$X, f$y, f$g, q0, ng) - ref)), 0)
-	expect_true(err[2] < err[1] && err[3] < err[2])
-	expect_lt(err[3], 1e-4)
+	err <- vapply(c(7L, 20L, 40L, 80L), function(ng) max(abs(K("get_poisson_glmm_score_cpp")(f$X, f$y, f$g, q0, ng) - ref)), 0)
+	expect_lt(err[1], 1e-3)
+	expect_lt(max(err[2:4]), 1e-5)
 })
 
 test_that("probit score equals the numeric gradient", {

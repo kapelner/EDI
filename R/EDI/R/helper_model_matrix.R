@@ -97,6 +97,55 @@ edi_all_missing_covariates = function(data, columns){
 	}, logical(1))]
 }
 
+# v1.1.0-TODO-330: the design-level cache of Inference model_formula matrices. Every Inference
+# object built on one design with one formula builds the same matrix from the same Ximp, so the
+# first one stores it and the rest reuse it. The key holds the design's Ximp/Xraw objects
+# (identical() is immediate on the same object, and a rebuilt or reassigned Ximp differs), t,
+# the design's data_version, the formula's text and the functions it calls as resolved in its
+# environment, and the options model.matrix() reads. NULL (no caching) when the formula names
+# a variable that is not an analysis column of Ximp: that variable would come from the
+# formula's environment, which the key cannot see.
+edi_inference_model_matrix_cache_key = function(des_priv, model_formula) {
+	if (!is.environment(des_priv) || !exists("inference_model_matrix_cache", envir = des_priv, inherits = FALSE)) return(NULL)
+	Ximp = des_priv$Ximp
+	env = environment(model_formula)
+	if (is.null(Ximp) || !inherits(model_formula, "formula") || !is.environment(env)) return(NULL)
+	vars = all.vars(model_formula)
+	nms = names(Ximp)
+	if (!all(setdiff(vars, ".") %in% nms[!startsWith(nms, ".assignment_only_")])) return(NULL)
+	fun_names = setdiff(all.names(model_formula), vars)
+	list(
+		formula = paste(deparse(model_formula), collapse = "\n"),
+		funs = lapply(stats::setNames(fun_names, fun_names), function(f) get0(f, envir = env, mode = "function")),
+		Ximp = Ximp,
+		Xraw = des_priv$Xraw,
+		t = des_priv$t,
+		data_version = des_priv$data_version,
+		missingness_method = des_priv$missingness_method,
+		asserts = should_run_asserts(),
+		contrasts = getOption("contrasts"),
+		na_action = getOption("na.action")
+	)
+}
+
+edi_inference_model_matrix_cache_get = function(des_priv, key) {
+	if (is.null(key)) return(NULL)
+	for (entry in des_priv$inference_model_matrix_cache) {
+		if (identical(entry$key, key)) return(entry$X)
+	}
+	NULL
+}
+
+# Stores X under key. Entries built from another Ximp can never match again, so they are dropped;
+# at most 16 formulas are kept per design.
+edi_inference_model_matrix_cache_put = function(des_priv, key, X) {
+	if (is.null(key)) return(invisible(NULL))
+	keep = Filter(function(entry) identical(entry$key$Ximp, key$Ximp) && !identical(entry$key, key),
+		des_priv$inference_model_matrix_cache)
+	des_priv$inference_model_matrix_cache = c(utils::tail(keep, 15L), list(list(key = key, X = X)))
+	invisible(NULL)
+}
+
 # The one R entry point for dropping design-matrix columns for exact or numerical
 # rank deficiency (owner request 2026-11-29, v1.0.7-TODO-251): every inference path
 # that reduces a matrix to a full-rank column set calls this, and it calls the

@@ -133,6 +133,20 @@ render_one = function(input, out_dir, load_all_dir) {
     add(sprintf("error in chunk '%s'", label(options)), x)
     prev_error(x, options)
   }
+  # Chunk progress on stderr (the job's .stderr.log): when a render times out, the parent reports
+  # the last chunk that started, so a hang can be located without rerunning (2026-12-15).
+  chunk_t0 = NULL
+  fmt$knitr$knit_hooks$strict_chunk_progress = function(before, options) {
+    if (before) {
+      chunk_t0 <<- Sys.time()
+      message(sprintf("strict-render: chunk '%s' started", label(options)))
+    } else {
+      message(sprintf("strict-render: chunk '%s' done in %.1f s", label(options),
+                      as.numeric(difftime(Sys.time(), chunk_t0, units = "secs"))))
+    }
+    NULL
+  }
+  fmt$knitr$opts_chunk$strict_chunk_progress = TRUE
   stem = tools::file_path_sans_ext(basename(input))
   inter = file.path(out_dir, paste0(stem, "_intermediates"))
   dir.create(inter, recursive = TRUE, showWarnings = FALSE)
@@ -174,7 +188,19 @@ run_all = function(files, opts) {
     secs = as.numeric(difftime(Sys.time(), job$t0, units = "secs"))
     if (timed_out) {
       job$proc$kill()
-      out = list(seconds = secs, problems = sprintf("timed out after %.0f s", opts$timeout))
+      msg = sprintf("timed out after %.0f s", opts$timeout)
+      log_file = file.path(opts$out_dir, paste0(basename(files[i]), ".stderr.log"))
+      progress = if (file.exists(log_file)) grep("^strict-render: chunk ", readLines(log_file, warn = FALSE), value = TRUE) else character()
+      if (length(progress)) {
+        msg = paste0(msg, "; last progress: ", sub("^strict-render: ", "", progress[length(progress)]))
+        done = grep(" done in ", progress, value = TRUE)
+        if (length(done)) {
+          secs_done = as.numeric(sub(".* done in ([0-9.]+) s$", "\\1", done))
+          slow = order(-secs_done)[seq_len(min(3L, length(done)))]
+          msg = paste0(msg, "; slowest finished: ", paste(sub("^strict-render: chunk ", "", done[slow]), collapse = ", "))
+        }
+      }
+      out = list(seconds = secs, problems = msg)
     } else {
       out = tryCatch(job$proc$get_result(), error = function(e) {
         msg = conditionMessage(e)

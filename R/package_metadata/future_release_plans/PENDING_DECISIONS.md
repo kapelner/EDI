@@ -28,14 +28,16 @@ Last updated 2026-12-15.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.2.0-TODO-286](#DECISION-v1.2.0-TODO-286) | [v1.2.0-TODO-286](release_v1_2_0.md) | K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)? |
+| [DECISION-v1.1.0-TODO-324c](#DECISION-v1.1.0-TODO-324c) | [v1.1.0-TODO-324](release_v1_1_0.md) | Weibull normal frailty at sigma_u = 0: add a fixed sigma_u = 0 boundary refit (as DECISION-v1.1.0-TODO-321d for hurdle-Poisson), or a boundary case in the shared stopping rule? |
 | [DECISION-v1.1.0-TODO-327b](#DECISION-v1.1.0-TODO-327b) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: flag a cell when a model-changing kind occurs in more than 5% of its rows (built), or another share? |
 | [DECISION-v1.1.0-TODO-327a](#DECISION-v1.1.0-TODO-327a) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: which kinds count as model-changing (dropped covariates, boundary, non-convergence, as built)? |
+| [DECISION-v1.1.0-TODO-325c](#DECISION-v1.1.0-TODO-325c) | [v1.1.0-TODO-325](release_v1_1_0.md) | Separated / diverging fits (e.g. the KK conditional-logit treatment-only fit) are now reported not converged / fit_unavailable instead of separation: classify a non-converged fit with an extreme treatment coefficient as separation, or accept the new reason? |
+| [DECISION-v1.1.0-TODO-325b](#DECISION-v1.1.0-TODO-325b) | [v1.1.0-TODO-325](release_v1_1_0.md) | Kernel-level acceptances that bypass the scale-free rule (Weibull standardized polish `||g|| < tol`, NegBin Poisson-boundary coefficient gradient, ZINB near-stationary rules), and passing `convergence_tol` to kernels only when it differs from 1e-6: keep as built, or tighten? |
 | [DECISION-v1.1.0-TODO-323e](#DECISION-v1.1.0-TODO-323e) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise? |
 | [DECISION-v1.1.0-TODO-323d](#DECISION-v1.1.0-TODO-323d) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-up: replicate rule, core-hour budget and cell priority (significance-first, 2,000 core-hours, as built)? |
 | [DECISION-v1.1.0-TODO-323c](#DECISION-v1.1.0-TODO-323c) | [v1.1.0-TODO-323](release_v1_1_0.md) | Gate bias at the power effects too, or keep it reported only (built)? |
 | [DECISION-v1.1.0-TODO-323b](#DECISION-v1.1.0-TODO-323b) | [v1.1.0-TODO-323](release_v1_1_0.md) | Bias gate tolerance: derived from the size level (built), a fixed 0.1 SD, or the rate check alone? |
 | [DECISION-v1.1.0-TODO-323a](#DECISION-v1.1.0-TODO-323a) | [v1.1.0-TODO-323](release_v1_1_0.md) | Gate the MSE and SE-ratio convergence verdicts, or keep them reported only (built)? |
-| [DECISION-v1.1.0-TODO-321o](#DECISION-v1.1.0-TODO-321o) | [v1.1.0-TODO-321](release_v1_1_0.md) | `compute_diagonal_inverse_entry()` on structurally singular PSD information (an exact zero LDLT pivot): keep the LDLT generalized inverse (built), or send it to the LU like indefinite information? |
 | [DECISION-v1.1.0-TODO-319](#DECISION-v1.1.0-TODO-319) | [v1.1.0-TODO-319](release_v1_1_0.md) | `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document? |
 | [DECISION-v1.1.0-TODO-318c](#DECISION-v1.1.0-TODO-318c) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: what should `use_rcpp = FALSE` do? |
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
@@ -58,6 +60,9 @@ Last updated 2026-12-15.
 | [DECISION-v1.1.0-TODO-200a](#DECISION-v1.1.0-TODO-200a) | [v1.1.0-TODO-200](release_v1_1_0.md) | Which reservoir rule is right for the two KK conditional-logit OneLik classes? |
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
+| [DECISION-v1.0.7-TODO-275](#DECISION-v1.0.7-TODO-275) | [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | Fast-S LDLT reuse in `SWork`: keep it (bit-identical; meets the 2% rule only for the `-O2` `"MM"` fit at 40×2), or revert it and dismiss the three audit decisions? |
+| [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
+| [DECISION-v1.0.7-TODO-272b](#DECISION-v1.0.7-TODO-272b) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | Identity-binomial calibration data: confirm P = 0.3 + 0.05 eta (covariates weakly prognostic, never near 0 or 1), or use a steeper slope? |
 | [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | ZIP with no count above 1 is not identified: refuse the estimate with a classed warning (as the hurdle classes do), or keep it? |
 | [DECISION-v1.0.7-TODO-232](#DECISION-v1.0.7-TODO-232) | [v1.0.7-TODO-232](release_v1_0_7.md#todo-232) | KK CLMM Bayesian bootstrap too slow on Cauchit / Cloglog: add weights to the native CLMM kernel, or refuse it for these links? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
@@ -82,6 +87,8 @@ Last updated 2026-12-15.
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
 | [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
+| [DECISION-v1.0.6-TODO-240b](#DECISION-v1.0.6-TODO-240b) | [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) | ZINB ridge-limit tests: hold every null fit on the full fit's separation face (as built), or search faces per hypothesized value? |
+| [DECISION-v1.0.6-TODO-238a](#DECISION-v1.0.6-TODO-238a) | [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) | KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw? |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
 | [DECISION-v1.0.6-TODO-74](#DECISION-v1.0.6-TODO-74) | [v1.0.7-TODO-37](release_v1_0_7.md#todo-37) | Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both? |
@@ -272,6 +279,73 @@ Last updated 2026-12-15.
   `test-calibration-fit-warnings-recorded.R`.
 - **Recommendation (Claude):** (a), or (b) if the owner treats a substituted procedure as a calibration problem.
 
+<a id="DECISION-v1.1.0-TODO-325c"></a>
+### DECISION-v1.1.0-TODO-325c: Separated / diverging fits (e.g. the KK conditional-logit treatment-only fit) are now reported not converged / fit_unavailable instead of separation: classify a non-converged fit with an extreme treatment coefficient as separation, or accept the new reason?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-15, Claude (TODO-325 implementation agent), from a bulk-test failure.
+- **Context:** under quasi-complete separation the L-BFGS logistic fit diverges; the information is numerically
+  singular there, so the scale-free rule gives no verdict and the fit is no longer `converged`. The old rule
+  called it converged (relative decrement / the 5%-of-|f| fallback) and `edi_classify_fit()` then named it
+  `extreme_treatment_coefficient` (category `separation`). Now the same fit is rejected earlier with
+  `fit_unavailable` / `not_converged`. The estimate is NA either way; only the reason and the diagnostic category
+  change. Seen in `test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R`
+  (`InferenceOrdinalKKCondAdjCatLogitRegr`, `~ 1` and `~ .`: 4 failures + 1 error, left failing).
+- **Options:**
+  - (a) Classify first by divergence: in `edi_classify_fit_core_cpp()`, a fit whose treatment coefficient is finite
+    and beyond the policy's `max_abs_treatment_coef` is `separation` whether or not it converged, and the callers
+    that drop non-converged fits before classifying (e.g. `fast_logistic_regression_with_var_fit()`'s walk) keep
+    the fit for classification. Keeps the old diagnoses.
+  - (b) Accept the new reason codes and re-pin the tests (separation is then visible only as non-convergence).
+- **Recommendation (Claude):** (a); separation is the more useful diagnosis, and it does not change any estimate.
+
+<a id="DECISION-v1.1.0-TODO-325b"></a>
+### DECISION-v1.1.0-TODO-325b: Kernel-level acceptances that bypass the scale-free rule (Weibull standardized polish `||g|| < tol`, NegBin Poisson-boundary coefficient gradient, ZINB near-stationary rules), and passing `convergence_tol` to kernels only when it differs from 1e-6: keep as built, or tighten?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-15, Claude (TODO-325 implementation agent). Judgment calls made while building.
+- **Context:** the shared driver (`_helper_functions_core.h`) now declares a fit converged only when
+  lambda = sqrt(g' H^-1 g) <= convergence_tol (or a flagged rounding plateau <= 1e-4). Three kernel-level rules still
+  set `converged = TRUE` on an absolute gradient after the driver: (1) `fit_weibull_aft_with_column_scaling()`
+  (`fast_weibull_regression.cpp`) sets it when its standardized-scale Newton polish reaches `||g|| < tol`; (2)
+  `accept_negbin_poisson_boundary_convergence()` (`_negbin_boundary_convergence.h`, used by negbin, hurdle NB and
+  ZINB) accepts theta -> infinity when the non-dispersion gradient is below max(10 tol, 1e-6) (a real boundary
+  optimum, where H is singular in log theta, so lambda cannot judge it); (3) the ZINB near-stationary / boundary
+  rules (`fast_zinb.cpp`, phase 2, under another agent's edit). Separately, the R callers pass `convergence_tol` to a
+  kernel only when it differs from 1e-6 (`edi_call_kernel_ct()` in `globals.R`), so the default path does not depend
+  on the kernel's argument list.
+- **Options:**
+  - (a) As built: keep (1)-(3) (boundary certification is the kernel's job per the ruling; (1) only fires after the
+    driver already reached lambda <= convergence_tol in the measured cases) and the conditional passing.
+  - (b) Make (1) also require lambda <= convergence_tol on the free block; keep (2)/(3) as boundary certifications.
+  - (c) (b), and always pass `convergence_tol` to the kernels (drop `edi_call_kernel_ct()`'s default shortcut).
+- **Recommendation (Claude):** (b) for the Weibull polish (small change, same rule everywhere), keep (2) and (3);
+  the conditional passing is harmless either way (the C++ default equals the R default).
+
+<a id="DECISION-v1.1.0-TODO-324c"></a>
+### DECISION-v1.1.0-TODO-324c: Weibull normal frailty at sigma_u = 0: add a fixed sigma_u = 0 boundary refit (as DECISION-v1.1.0-TODO-321d for hurdle-Poisson), or a boundary case in the shared stopping rule?
+
+- **TODO:** [v1.1.0-TODO-324](release_v1_1_0.md): **Hurdle-Poisson GLMM: the default Gauss-Hermite rule is too coarse** (the Weibull frailty kernel moved to adaptive quadrature under DECISION-v1.1.0-TODO-324a)
+- **Context:** Under the new stopping rule (DECISION-v1.1.0-TODO-325), a Weibull normal-frailty fit whose MLE is at
+  sigma_u = 0 runs log sigma_u down to the -8 clamp, is not certified (no PD Hessian at the boundary) and reports
+  `converged = FALSE`; the classes then return NA. The old plain kernel compiled against the new driver behaves the
+  same, so the cause is the stopping rule, not the quadrature. Failing: `test-weibull-frailty-normal.R`,
+  `test-kk-weibull-frailty-onelik-randomization-estimate-refit-reference.R`,
+  `test-glmm-weibull-frailty-normal-onelik-randomization-estimate-effective-time-dead-reference.R`, and the Python
+  pin `test_fast_weibull_frailty.py` (log_sigma_u -5.21 -> -8.09).
+- **Options:**
+  - (a) A fixed sigma_u = 0 boundary refit in the Weibull frailty kernel (the plain Weibull AFT model), certified
+    by the stopping rule on the remaining parameters, as the owner ruled for hurdle-Poisson in
+    DECISION-v1.1.0-TODO-321d ("sigma^2 = 0 is a valid estimate").
+  - (b) A generic boundary case in the shared stopping rule: certify a fit whose variance parameter sits at its clamp
+    on the remaining block (projected gradient / KKT), for every GLMM kernel.
+  - (c) Leave it: such datasets report NA.
+- **Recommendation (Claude):** (b) if it can be done in one place for all random-effect kernels, else (a) for the
+  Weibull frailty now; (c) contradicts DECISION-v1.1.0-TODO-321d.
+- **Raised:** 2026-12-15 by Claude (TODO-324a agent).
+
 <a id="DECISION-v1.1.0-TODO-323e"></a>
 ### DECISION-v1.1.0-TODO-323e: Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise?
 
@@ -364,35 +438,6 @@ Last updated 2026-12-15.
   excess at the largest n fails); (c) gate both.
 - **Recommendation (Claude):** (a) for now; reconsider (b) after the first campaign with SE columns.
 - **Raised:** 2026-12-15 by Claude (owner request 2026-12-15).
-
-<a id="DECISION-v1.1.0-TODO-321o"></a>
-### DECISION-v1.1.0-TODO-321o: `compute_diagonal_inverse_entry()` on structurally singular PSD information (an exact zero LDLT pivot): keep the LDLT generalized inverse (built), or send it to the LU like indefinite information?
-
-- **TODO:** [v1.1.0-TODO-321](release_v1_1_0.md): **Remove the silent R / external-package fallbacks**
-- **Context:** Implementing [DECISION-v1.1.0-TODO-321n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321n) (LU branch
-  for indefinite information). The first draft used the LDLT only when every D > 0 and the LU otherwise, which also
-  moved positive semidefinite matrices with an exact zero pivot (an exactly duplicated or all-zero column). For those
-  the old LDLT solve zeroes the null component: a generalized inverse, whose diagonal entry is the true variance of
-  any coefficient that is still estimable. The LU instead gave NaN or a different arbitrary value. The ruling's own
-  framing was "results change only in indefinite cases".
-- **Options:**
-  - (a) Built: LDLT when it succeeds with no negative D (PD or structurally singular PSD: unchanged); LU only when a
-    D is negative or the LDLT reports a zero pivot with a nonzero column (indefinite). Consequence: estimable
-    coefficients next to an aliased column keep their variance; a coefficient that is itself aliased keeps the old
-    value 0 (a zero variance), which most callers reject through their `> 0` guard (exception: the KK conditional
-    Poisson R guard `ssq_b_j >= 0` in `inference_count_KK_cond_poisson.R` ~L2068 accepts 0 and would give SE 0;
-    that was already so before this change).
-  - (b) LU for every non-PD matrix. Consequence: aliased coefficients become NaN (good), but estimable ones next
-    to an aliased column also become NaN or a different value.
-- **Evidence (2026-12-15, Claude, instrumented kernel swap of the logistic, ordinal cloglog and KK21 TUs over 236
-  test files):** under (b), 20 of 917 calls in the suite took the LU branch and 16 results changed, in 5 files
-  (KK21 stepwise collinearity / dispatcher tests, `test-glm-fitters-sandwich-parts.R`, `test-kk21-beta-std-lgamma.R`,
-  `test-kk21-negbin-fast-digamma.R`); one test then failed:
-  `test-kk21-negbin-fast-digamma.R` "KK21 negative-binomial weights preserve edge and stepwise invariants" (the
-  stepwise candidate design has a constant assignment column, an exact duplicate of the intercept; weights went from
-  (2.35, 0.94, 1.28) to (2.35, NA, 1.63)). Under (a) that test passes with bit-identical weights.
-- **Recommendation (Claude):** (a).
-- **Raised:** 2026-12-15 by Claude (compute_diagonal_inverse_entry LU-branch agent).
 
 <a id="DECISION-v1.1.0-TODO-319"></a>
 ### DECISION-v1.1.0-TODO-319: `optimization_alg` on the classes that ignore it: wire it up, reject it, warn, or document?
@@ -936,6 +981,95 @@ Last updated 2026-12-15.
 
 ## v1.0.7
 
+<a id="DECISION-v1.0.7-TODO-275"></a>
+### DECISION-v1.0.7-TODO-275: Fast-S LDLT reuse in `SWork`: keep it, or revert it and dismiss the three audit decisions?
+
+- **TODO:** [v1.0.7-TODO-275](release_v1_0_7.md#todo-275): **Fast-S robust estimator: keep the I-step's LDLT and the
+  per-start residual and MAD buffers in `SWork`.**
+- **Context:** three parts were measured separately against the old file, in single-core ABBA runs (3 runs of 20 blocks,
+  8 workloads, portable `-O2` and native flags). Each part was bit-identical on 7,236 comparisons per build. The
+  residual buffer and the MAD buffer met the 2% rule at no workload and were dropped. The LDLT reuse (`ldlt`, `d`, `wy`
+  in `SWork`, `LDLT::compute`) cut allocations per start from 19.0 to 11.3. It met the rule at one workload only: the
+  `-O2` `"MM"` fit at 40×2, 5.86% (2.76% to 10.97%). Three more runs there did not reproduce it alone (3.65%, −2.43% to
+  11.46%), and the six-run pool is 5.24% (2.22% to 9.28%). The same build's `"MM"` fit at 1,000×5 is 3.08% slower over
+  six runs (−4.25% to −0.09%). No native workload meets the rule. The change is in the working tree
+  (`R/EDI/src/fast_robust_regression.cpp`, `SWork` and `i_step`).
+- **Options:**
+  - (a) Keep the LDLT reuse; dismiss the other two parts' decisions. Consequence: fewer allocations, no result change,
+    a gain only for small fits with `-O2` and a measured 3% loss at 1,000×5 with `-O2`. The detector still sees 7
+    `malloc` sites (same-size resize paths) in `i_step`, so the audit may report it again.
+  - (b) Revert the LDLT reuse and dismiss all three decisions (`compiled-code-df303568a`, `compiled-code-dab0783fd`,
+    `compiled-code-de2f5c756`) in `R/package_metadata/audits/DISMISSED_DECISIONS.md`. Draft line: "fast-S `i_step`, the
+    `evaluate` lambda and `mad_of` (v1.0.7-TODO-275): LDLT reuse and the residual and MAD buffers were bit-identical
+    but missed the 2% bar; LDLT reuse met it only for one -O2 workload and was 3% slower at 1,000×5 (date)".
+    Consequence: the source stays as at HEAD, as v1.0.7-TODO-270 ruled for the same kind of change.
+- **Evidence:** full timing table, harness description and allocation counts in the TODO (2026-12-15).
+- **Recommendation (agent):** (b). The one passing cell is the smallest workload with `-O2` only, and it held in the
+  pool but not in the replication alone. The same build is measurably slower at 1,000×5, and nothing passes with native
+  flags. The allocation arithmetic predicts well under 1%.
+- **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-275.
+
+<a id="DECISION-v1.0.7-TODO-273b"></a>
+### DECISION-v1.0.7-TODO-273b: The shared `weighted_crossprod()` body changes NaN sign bits in native builds: accept it, or go back to an inline body?
+
+- **TODO:** [v1.0.7-TODO-273](release_v1_0_7.md#todo-273): **Guard the two workspace copies of shared cross-product
+  helpers against silent drift.**
+- **Context:** option (b) of [DECISION-v1.0.7-TODO-273](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-273) is committed
+  (b7b23eaf). The ruling's revisit-if was "a full-fit check of another `weighted_crossprod()` caller differs
+  bit-for-bit". No full fit differed. The robust fits (6,300 fixtures) and four other callers (Poisson IRLS, logistic,
+  log/identity binomial, OLS HC2 sandwich; 3,008 fixtures) were identical with both flag sets. At the helper level,
+  `-O2` was identical on 33,277 comparisons. With native flags, 15 of 33,277 differed. All 15 had NaN/Inf weights and
+  `middleRows` / `middleCols` inputs, where the columns start at different alignments. Only NaN entries differed: the
+  sign bit (`7ff8…` against `fff8…`), and with R `NA` weights, `NA` in one version and a plain NaN in the other. Finite
+  entries were identical, and a contiguous unaligned `Map` showed no difference. GCC orders the vectorized dot
+  product's operands differently in the two inlining contexts, which matters only when NaNs meet.
+- **Options:**
+  - (a) Accept it and keep option (b) as committed. Record that "bit-identical" holds for finite results, and for NaN
+    results only up to sign and payload. Consequence: no code change. A caller that passes NaN or `NA` weights with a
+    block X, natively built, may return NaN where it returned `NA` (`is.na()` is TRUE for both; `is.nan()` differs).
+    No checked full fit reaches this: robust and the GLM kernels refuse or never form NaN weights. Callers that pass
+    `middleRows` blocks (`fast_clogit_plus_glmm.cpp`, `fast_logistic_glmm.cpp`) were not checked.
+  - (b) Restore the inline column-major body in `weighted_crossprod()` and keep `weighted_crossprod_colmajor_into()`
+    only for the robust loop, guarded against the inline body by `cpp_tests/crossprod_copies/`. Consequence: every
+    other caller's code is as before, and a second body returns, under the guard (the shape of the rejected option (a)
+    of DECISION-v1.0.7-TODO-273).
+  - (c) Revert to option (a) of DECISION-v1.0.7-TODO-273 (robust copy back in `irls_crossprod_workspace.h`).
+    Consequence: as (b), and it reverses the owner's ruling.
+- **Evidence (agent, 2026-12-15):** counts, fixtures, callers not checked and timing are in the TODO. Robust `"M"` was
+  12-17% faster at 40×2 and 7-10% at 1,000×5 (mostly v1.0.7-TODO-268). Poisson 200×5 was within noise (+0.41%,
+  −0.05%), against an old-against-old control of +2.51% and +1.88%. `test_crossprod_copies` passed 2 of 2 tests. Its
+  inputs do not hit the native NaN case, so the guard does not catch this difference.
+- **Recommendation (agent):** (a). The difference is only the sign or payload of a NaN, in native builds, with
+  non-finite weights. No fitted value, SE or finite entry changed in any check.
+- **Raised:** 2026-12-15, by the agent verifying the DECISION-v1.0.7-TODO-273 (b) implementation.
+
+<a id="DECISION-v1.0.7-TODO-272b"></a>
+### DECISION-v1.0.7-TODO-272b: Identity-binomial calibration data: confirm P = 0.3 + 0.05 eta, or use a steeper slope?
+
+- **TODO:** [v1.0.7-TODO-272](release_v1_0_7.md#todo-272): **`InferenceIncidBinomialIdentityRiskDiff`: covariate-adjusted
+  score / LR / gradient oversized at n = 1000.**
+- **Context:** implementing [DECISION-v1.0.7-TODO-272](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-272) (c) needed a
+  choice of intercept and slope for the new `incidence_identity` dgp (`calibration_fast_tier_common.R`,
+  `CAL_INCID_IDENTITY_*`). The study's eta has SD 1 and range about -3.9 to 4.9; the n = 50 power80 risk difference is
+  0.358. Built: P = 0.3 + 0.05 eta, clamped to [0.05, 0.95] only as a guard.
+- **Options:**
+  - (a) Keep 0.3 + 0.05 eta (as built). Null probabilities 0.105-0.547 (mean 0.33), treated at most 0.904: the clamp
+    never binds at any study effect, so every cell is pure identity-link data. Consequence: the covariates are only
+    weakly prognostic (about 0.027 risk per unit covariate), so `~.` and `~1` behave almost alike and the study says
+    little about how much covariate adjustment helps this class.
+  - (b) The probed 0.5 + 0.1 eta (the TODO's triage). Null probabilities 0.11-0.99; the n = 50 power50 / power80 and
+    some n = 200 treated probabilities pass 0.95, so the clamp binds and those cells are not pure identity-link data
+    (as DECISION-v1.0.7-TODO-23b accepted for the log-binomial cap). Stronger covariates.
+  - (c) An intermediate slope, e.g. 0.3 + 0.075 eta (null 0.01-0.67 at the extremes; would need a lower clamp floor or
+    intercept to stay inside [0.05, 0.95]), with the effect scale and truths recomputed.
+- **Evidence (agent, 2026-12-15, option (a) as built):** null size at n = 1000 is nominal (Blocking@0.2:
+  0.057 / 0.057 / 0.057 / 0.051 score / LR / gradient / Wald `~.`; Bernoulli@0.5 pooled over 600 reps 0.044 `~.`); power
+  at n = 200 is 0.18 / 0.46 / 0.73 against 0.20 / 0.50 / 0.80; truths match the risk difference within 0.0053. Full
+  tables in the TODO.
+- **Recommendation (agent):** (a): the point of the ruling is data the model describes everywhere, and (a) is the only
+  option where no subject's probability is clamped.
+- **Raised:** 2026-12-15, by the agent implementing DECISION-v1.0.7-TODO-272.
+
 <a id="DECISION-v1.0.7-TODO-233"></a>
 ### DECISION-v1.0.7-TODO-233: Zero-inflated Poisson with no count above 1 is not identified: refuse the estimate (as the hurdle classes do), or keep returning it?
 
@@ -1358,6 +1492,65 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   (matches whenever the reservoir is non-empty, 15 pairs of 30).
 - **Options:** (a) confirm the closed [0, 1]; (b) tighten to (0, 1) and change the test.
 - **Raised:** 2026-11-21, by the agent that fixed the TODO (judgment call against the entry's text).
+
+<a id="DECISION-v1.0.6-TODO-240b"></a>
+### DECISION-v1.0.6-TODO-240b: ZINB ridge-limit tests: hold every null fit on the full fit's separation face (as built), or search faces per hypothesized value?
+
+- **TODO:** [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) (open): **`InferenceCountZeroInflatedNegBin` `~.` LR / score /
+  gradient CIs are not the inversion of their own tests.**
+- **Context:** implementing [DECISION-v1.0.6-TODO-240](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240) (b)
+  (`fast_zinb_ridge_limit_cpp()` in `R/EDI/src/fast_zinb.cpp`; `zinb_ridge_limit_full_fit()` /
+  `zinb_ridge_limit_null_fit()` in `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R`). A "face" is the set
+  of subjects the ridge drives to a zero-inflation probability of 1 (zeros) or 0; the limit fit maximizes the reduced
+  likelihood with those held there. Judgment call (agent, 2026-12-15): the full limit fit takes the better of two
+  faces (the class fit's, and that of the ordinary null fit at delta = 0 with the treatment effect freed again), and
+  every null fit uses that one face, never re-detected. That makes one smooth profile, as the ruling asked, but which
+  face is best can change with delta: on 17 diamonds-type replicates the ordinary null fit beat the face-held null fit
+  by 6.8 to 27 in negative log-likelihood at 3 of 85 (replicate, delta) points, so there the null likelihood is
+  understated and the LR / score statistics are too large. On the suite's diamonds data almost every subject is on
+  the face (148 of 148 in all 69 limit fits), so the reduced model is a Poisson or NB fit on the non-structural rows.
+- **Evidence** (beta = 0, diamonds-type DGP: n = 148, Bernoulli, `~.`, replicates 1-120 with seeds 1-120, about 70
+  usable; kernel swap of the working-tree `fast_zinb.cpp`):
+  | null fits | LR disagree | score | gradient | coverage LR / score / gradient | LR reject at 0 |
+  |---|---|---|---|---|---|
+  | before (ordinary ridge points) | 10/68 (14.7%) | 1/70 | 2/71 | 0.941 / 0.929 / 0.930 | 0.147 |
+  | one face, class fit's face only | 0/74 | 1/70 | 0/72 | 0.905 / 0.900 / 0.931 | 0.095 |
+  | one face, best of two (as built) | 0/72 | 0/66 | 0/69 | 0.931 / 0.909 / 0.942 | 0.069 |
+  | face re-detected per delta (envelope) | 0/68 | 1/69 | 1/70 | 0.882 / 0.899 / 0.943 | 0.118 |
+  The envelope (each null fit also tries the ordinary null fit's own face and keeps the best) was built and dropped:
+  the faces the ordinary fit reaches vary erratically with delta, so on the regression-test dataset the profile jumped
+  again (nll differences -1.97 to +1.33 between deltas 0.125 apart, null fits beating the full fit), and 8 to 22 of
+  the replicates had p = 1 at delta = 0.
+- **Options:**
+  - (a) **one face per object (as built):** smooth profile, every test agrees with its interval, the p-value at each
+    bound is alpha. The null likelihood is understated where another face fits better at that delta (coverage 0.91 to
+    0.94 above).
+  - (b) **a real face search per delta:** a combinatorial search over realizable separation patterns at each delta
+    (the profile is the envelope over all faces; continuous if every face is found). Correct in principle; costly
+    and not designed yet.
+  - (c) **one face, plus refusal:** also run the ordinary null fit at each delta and return NA with a reason
+    ("separation pattern changes with delta") when it beats the face-held fit by more than a margin. Honest, about
+    doubles the cost of each null fit, and makes the CI search fail where it crosses such a delta.
+- **Recommendation (agent):** (a) for v1.0.6; (b) only if the owner wants exact profiles on separated data.
+- **Raised:** 2026-12-15, by the agent implementing DECISION-v1.0.6-TODO-240 (b).
+
+<a id="DECISION-v1.0.6-TODO-238a"></a>
+### DECISION-v1.0.6-TODO-238a: KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw?
+
+- **TODO:** [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) (ticked): **Ordinal KK random-effects Bayesian bootstrap CI
+  excludes the point estimate in the `~1` / `~1` KK21stepwise cell.**
+- **Context:** implementing [DECISION-v1.0.6-TODO-238](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-238) (b), the
+  `InferenceOrdinalKKCLMM*` and `InferenceOrdinalKKGLMM` classes decide "no matched pairs" once, at construction,
+  from the observed design (`kk_ordinal_design_has_no_pairs()`, `R/EDI/R/helper_ordinal_mixed_fit.R`). That choice
+  then applies to every refit of the object: randomization redraws, bootstrap and jackknife samples, and null fits.
+  A redraw that happens to form pairs (or lose them) does not switch models.
+- **Options:**
+  - (a) keep it: one model per object, fixed by the observed design. Every resampled statistic is the same
+    statistic as the observed one, which is what a randomization or bootstrap reference distribution needs.
+  - (b) decide per refit: each redraw uses the sigma_b = 0 fit only if it has no pairs. The statistic would change
+    definition across draws, mixing two models in one reference distribution.
+- **Recommendation (coordinator):** (a).
+- **Raised:** 2026-12-15, by the agent that implemented DECISION-v1.0.6-TODO-238 (b) (judgment call not in the ruling).
 
 <a id="DECISION-v1.0.6-TODO-158"></a>
 ### DECISION-v1.0.6-TODO-158: Confirm the perfect-predictor detection's three judgment calls

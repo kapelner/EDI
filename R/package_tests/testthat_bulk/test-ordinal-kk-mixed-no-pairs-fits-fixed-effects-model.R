@@ -39,7 +39,7 @@ test_that("with no matched pair the estimate and SE are the fixed-effects cumula
   des <- kk_ordinal_no_pairs_fixture()
   for (cls in names(kk_ordinal_no_pair_links)) {
     inf <- get(cls)$new(des, model_formula = ~ 1, verbose = FALSE)
-    expect_warning(est <- inf$compute_estimate(), class = "edi_kk_no_matched_pairs_warning")
+    expect_warning(est <- as.numeric(inf$compute_estimate()), class = "edi_kk_no_matched_pairs_warning")
     # once per object
     expect_no_warning(inf$compute_estimate())
     priv <- inf$.__enclos_env__$private
@@ -47,7 +47,7 @@ test_that("with no matched pair the estimate and SE are the fixed-effects cumula
     y <- factor(priv$y)
     ref <- ordinal::clm(y ~ priv$w, link = kk_ordinal_no_pair_links[[cls]])
     expect_equal(est, unname(coef(ref)[["priv$w"]]), tolerance = 1e-4, info = cls)
-    se <- suppressWarnings(inf$compute_se())
+    se <- as.numeric(suppressWarnings(inf$compute_se()))
     expect_equal(se, sqrt(vcov(ref)["priv$w", "priv$w"]), tolerance = 1e-3, info = cls)
   }
 })
@@ -66,15 +66,15 @@ test_that("with no matched pair every procedure runs on the sigma_b = 0 fit", {
     edi_param_bootstrap(B = 9, seed = 1))
   for (cls in c("InferenceOrdinalKKCLMMProbit", "InferenceOrdinalKKGLMM")) {
     inf <- get(cls)$new(des, model_formula = ~ 1, verbose = FALSE)
-    est <- suppressWarnings(inf$compute_estimate())
+    est <- as.numeric(suppressWarnings(inf$compute_estimate()))
     expect_true(is.finite(est), info = cls)
     pp <- if (cls == "InferenceOrdinalKKGLMM") c(procs, lik_procs) else procs
     for (pr in pp) {
-      p <- suppressWarnings(inf$compute_pval(procedure = pr))
+      p <- as.numeric(suppressWarnings(inf$compute_pval(procedure = pr)))
       expect_true(is.finite(p) && p >= 0 && p <= 1, info = paste(cls, pr$family))
     }
     # the percentile Bayesian-bootstrap CI is centred on the estimate (it sat 0.6-0.9 away before)
-    ci <- suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 49, seed = 2)))
+    ci <- as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 49, seed = 2))))
     expect_true(all(is.finite(ci)) && ci[1] <= est && est <= ci[2], info = cls)
   }
 })
@@ -90,7 +90,7 @@ test_that("no-pair KK GLMM likelihood-ratio statistic equals the fixed-effects o
   full <- ordinal::clm(y ~ priv$w)
   null <- ordinal::clm(y ~ 1)
   p_ref <- stats::pchisq(2 * (as.numeric(logLik(full)) - as.numeric(logLik(null))), 1, lower.tail = FALSE)
-  p <- suppressWarnings(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")))
+  p <- as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))))
   expect_equal(p, p_ref, tolerance = 1e-4)
 })
 

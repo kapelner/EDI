@@ -1979,10 +1979,11 @@ inline LikelihoodFitResult optimize_likelihood_newton_impl(LikelihoodFunctor& fu
             fit.newton_decrement = lambda;
             return fit;
         }
-        // Three full steps in a row that did not halve lambda, at lambda <= max(1e-4, convergence_tol): the
-        // rounding floor, accepted and flagged. (Above that, Newton keeps iterating as before.)
+        // Three full steps in a row that left lambda essentially unchanged (not below 0.9 of the previous value),
+        // at lambda <= max(1e-4, convergence_tol): the rounding floor, accepted and flagged. Slow (linear)
+        // convergence still counts as progress, and above that bound Newton keeps iterating as before.
         if (nd.ok) {
-            no_progress = (lambda < 0.5 * prev_lambda) ? 0 : no_progress + 1;
+            no_progress = (lambda < 0.9 * prev_lambda) ? 0 : no_progress + 1;
             prev_lambda = lambda;
             if (no_progress >= 3 && lambda <= plateau_tol) {
                 fit.value = current_value;
@@ -2009,7 +2010,17 @@ inline LikelihoodFitResult optimize_likelihood_newton_impl(LikelihoodFunctor& fu
             edi_check_R_user_interrupt_every(step_iter++);
             Eigen::VectorXd candidate = params - step_scale * step;
             double candidate_value = likelihood_value(fun, candidate);
-            if (std::isfinite(candidate_value) && candidate_value < current_value) {
+            bool take = std::isfinite(candidate_value) && candidate_value < current_value;
+            // DECISION-v1.1.0-TODO-325: near the optimum the objective's change falls below rounding (|f| large); a
+            // full step that does not raise it beyond rounding and shrinks the gradient is still progress (as in
+            // the L-BFGS finish), so Newton reaches lambda <= convergence_tol instead of stalling above it.
+            if (!take && step_scale == 1.0 && nd.ok && std::isfinite(candidate_value) &&
+                candidate_value <= current_value + 1e-13 * std::max(1.0, std::abs(current_value))) {
+                Eigen::VectorXd g_c(candidate.size());
+                fun(candidate, g_c);
+                take = g_c.allFinite() && g_c.norm() < gnorm;
+            }
+            if (take) {
                 params = candidate;
                 fit.value = candidate_value;
                 accepted = true;

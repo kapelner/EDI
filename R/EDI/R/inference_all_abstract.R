@@ -178,45 +178,54 @@ Inference = R6::R6Class("Inference",
 				# Ensure the design matrix is built
 				private$X = private$get_X()
 			} else {
-				# Ensure design is ready
+				# Ensure design is ready (v1.1.0-TODO-330: returns at once when the design is unchanged)
 				private$des_obj_priv_int$covariate_impute_if_necessary_and_then_create_model_matrix()
-				
-				X_imp_analysis = des_obj$get_X_imp()
-				analysis_col_names = names(X_imp_analysis)[!startsWith(names(X_imp_analysis), ".assignment_only_")]
-				X_imp_analysis = if (length(analysis_col_names)) {
-					as.data.frame(X_imp_analysis)[, analysis_col_names, drop = FALSE]
+				# v1.1.0-TODO-330: every Inference object built on this design with this formula
+				# gets the same matrix; take it from the design's cache when the key matches.
+				mm_key = edi_inference_model_matrix_cache_key(private$des_obj_priv_int, model_formula)
+				cached_X = edi_inference_model_matrix_cache_get(private$des_obj_priv_int, mm_key)
+				if (!is.null(cached_X)) {
+					private$model_formula = model_formula
+					private$X = cached_X
 				} else {
-					as.data.frame(X_imp_analysis)[, integer(0), drop = FALSE]
-				}
+					X_imp_analysis = des_obj$get_X_imp()
+					analysis_col_names = names(X_imp_analysis)[!startsWith(names(X_imp_analysis), ".assignment_only_")]
+					X_imp_analysis = if (length(analysis_col_names)) {
+						as.data.frame(X_imp_analysis)[, analysis_col_names, drop = FALSE]
+					} else {
+						as.data.frame(X_imp_analysis)[, integer(0), drop = FALSE]
+					}
 				
-				if (identical(des_obj$get_missingness_method(), "impute")) {
-					formula_vars = all.vars(model_formula)
-					required_vars = setdiff(formula_vars, ".")
-					check_vars = if ("." %in% formula_vars) names(X_imp_analysis) else required_vars
-					all_missing = edi_all_missing_covariates(X_imp_analysis, check_vars)
-					absent = setdiff(required_vars, names(X_imp_analysis))
-					if (length(absent)) {
-						all_missing = c(all_missing, edi_all_missing_covariates(des_obj$get_X_raw(), absent))
+					if (identical(des_obj$get_missingness_method(), "impute")) {
+						formula_vars = all.vars(model_formula)
+						required_vars = setdiff(formula_vars, ".")
+						check_vars = if ("." %in% formula_vars) names(X_imp_analysis) else required_vars
+						all_missing = edi_all_missing_covariates(X_imp_analysis, check_vars)
+						absent = setdiff(required_vars, names(X_imp_analysis))
+						if (length(absent)) {
+							all_missing = c(all_missing, edi_all_missing_covariates(des_obj$get_X_raw(), absent))
+						}
+						unavailable = intersect(required_vars, all_missing)
+						if (length(unavailable)) {
+							stop("model_formula references covariates missing for every subject and excluded from analysis after imputation: ",
+								paste(unavailable, collapse = ", "), ".", call. = FALSE)
+						}
+						if (length(all_missing)) {
+							X_imp_analysis = X_imp_analysis[, setdiff(names(X_imp_analysis), all_missing), drop = FALSE]
+						}
 					}
-					unavailable = intersect(required_vars, all_missing)
-					if (length(unavailable)) {
-						stop("model_formula references covariates missing for every subject and excluded from analysis after imputation: ",
-							paste(unavailable, collapse = ", "), ".", call. = FALSE)
+					if (should_run_asserts()) {
+						assertFormulaContext(model_formula, X_imp_analysis, context = "model_formula")
 					}
-					if (length(all_missing)) {
-						X_imp_analysis = X_imp_analysis[, setdiff(names(X_imp_analysis), all_missing), drop = FALSE]
+					private$model_formula = model_formula
+					# Path #3: final numeric design matrix
+					private$X = create_model_matrix_from_features(private$model_formula, X_imp_analysis)
+					# TODO-111: a zero-column covariate frame (data.table) reports nrow 0,
+					# so the helper returns a 0 x 0 matrix; rebuild it as t x 0.
+					if (ncol(private$X) == 0L && nrow(private$X) != des_obj$get_t()) {
+						private$X = matrix(NA_real_, nrow = des_obj$get_t(), ncol = 0L)
 					}
-				}
-				if (should_run_asserts()) {
-					assertFormulaContext(model_formula, X_imp_analysis, context = "model_formula")
-				}
-				private$model_formula = model_formula
-				# Path #3: final numeric design matrix
-				private$X = create_model_matrix_from_features(private$model_formula, X_imp_analysis)
-				# TODO-111: a zero-column covariate frame (data.table) reports nrow 0,
-				# so the helper returns a 0 x 0 matrix; rebuild it as t x 0.
-				if (ncol(private$X) == 0L && nrow(private$X) != des_obj$get_t()) {
-					private$X = matrix(NA_real_, nrow = des_obj$get_t(), ncol = 0L)
+					edi_inference_model_matrix_cache_put(private$des_obj_priv_int, mm_key, private$X)
 				}
 				# TODO-103: a user formula that uses the cluster column is collinear with
 				# treatment under cluster assignment (treatment is constant within cluster).
@@ -2488,7 +2497,16 @@ edi_perfect_predictor_check = function(self, private, lazy = FALSE){
 		}
 		t
 	})
-	res = tryCatch(edi_find_perfect_predictors(targets, Xm, w), error = function(e) list(drop = integer(0)))
+	# v1.1.0-TODO-330: the result depends only on these design-level inputs, so Inference objects
+	# built on the same design with the same matrix share it (the warning below is still per object).
+	pp_key = list(X = X, y = private$y, w = private$w, dead = private$dead, y_L = private$y_L, y_R = private$y_R,
+		has_general_censoring = isTRUE(private$has_general_censoring), response_type = private$des_obj$get_response_type())
+	pp_hit = edi_perfect_predictor_cache_get(private$des_obj_priv_int, pp_key)
+	res = if (!is.null(pp_hit)) pp_hit$res else {
+		r = tryCatch(edi_find_perfect_predictors(targets, Xm, w), error = function(e) list(drop = integer(0)))
+		edi_perfect_predictor_cache_put(private$des_obj_priv_int, pp_key, r)
+		r
+	}
 	if (is.null(res)) {
 		# Too few responses: saturation, not leakage. Re-check lazily if more arrive.
 		private$perfect_predictor_state = "pending"
@@ -2520,6 +2538,23 @@ edi_perfect_predictor_check = function(self, private, lazy = FALSE){
 			"test and resampling result is for the model without them. ",
 			"Suppress with suppressWarnings(expr, classes = \"edi_perfect_predictor_warning\")."),
 			call = NULL, dropped = dropped, scales = unique(res$scales))))
+	invisible(NULL)
+}
+
+# v1.1.0-TODO-330: design-level cache of perfect-predictor results, keyed by every input of the
+# check (compared with identical(), so a changed response, assignment or matrix never matches).
+# Returns list(res = <result>) on a hit (the result itself may be NULL: too few responses), else NULL.
+edi_perfect_predictor_cache_get = function(des_priv, key) {
+	if (!is.environment(des_priv) || !exists("perfect_predictor_cache", envir = des_priv, inherits = FALSE)) return(NULL)
+	for (entry in des_priv$perfect_predictor_cache) {
+		if (identical(entry$key, key)) return(list(res = entry$res))
+	}
+	NULL
+}
+
+edi_perfect_predictor_cache_put = function(des_priv, key, res) {
+	if (!is.environment(des_priv) || !exists("perfect_predictor_cache", envir = des_priv, inherits = FALSE)) return(invisible(NULL))
+	des_priv$perfect_predictor_cache = c(utils::tail(des_priv$perfect_predictor_cache, 15L), list(list(key = key, res = res)))
 	invisible(NULL)
 }
 

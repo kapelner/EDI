@@ -212,12 +212,15 @@ InferencePropBetaRegr = define_inference_class(
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param optimization_alg Character scalar specifying the optimization algorithm. 
 		#'   Default is dispatched via policy.
+		#' @param convergence_tol Stopping tolerance of the likelihood optimizer, in standard-error units (see
+		#'   \code{set_convergence_tol()}); \code{NULL} (default) follows the package-wide value (\code{1e-6}).
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, convergence_tol = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
+			self$set_convergence_tol(convergence_tol)
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -275,7 +278,7 @@ InferencePropBetaRegr = define_inference_class(
 						} else {
 							10
 						}
-						fast_beta_regression_weighted_cpp(
+						edi_call_kernel_ct(fast_beta_regression_weighted_cpp,
 							X = X_fit,
 							y = y_fit,
 							weights = row_weights,
@@ -284,7 +287,7 @@ InferencePropBetaRegr = define_inference_class(
 							smart_cold_start = private$smart_cold_start_default,
 							start_phi = start_phi,
 							estimate_only = estimate_only,
-							optimization_alg = private$optimization_alg
+							optimization_alg = private$optimization_alg, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy()
 						)
 					}, error = function(e) NULL)
 					# DECISION-v1.1.0-TODO-321g: only a converged native weighted beta fit is used (the kernel's
@@ -430,7 +433,7 @@ InferencePropBetaRegr = define_inference_class(
 			# keeps its fixed log(phi), unchanged.
 			is_marginal = identical(edi_effective_estimand(private), "marginal_mean_diff")
 			has_vc = !is_marginal && isTRUE(is.finite(private$cached_vc_params))
-			res = fast_beta_regression_cpp(
+			res = edi_call_kernel_ct(fast_beta_regression_cpp,
 				X = X, y = sanitize_beta_response(as.numeric(private$y)),
 				warm_start_beta = start_beta,
 				warm_start_fisher_info = ws_args$warm_start_fisher_info,
@@ -438,7 +441,7 @@ InferencePropBetaRegr = define_inference_class(
 				smart_cold_start = private$smart_cold_start_default,
 				optimization_alg = private$optimization_alg,
 				fixed_idx    = if (has_vc) as.integer(ncol(X) + 1L) else NULL,
-				fixed_values = if (has_vc) as.numeric(private$cached_vc_params) else NULL
+				fixed_values = if (has_vc) as.numeric(private$cached_vc_params) else NULL, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy()
 			)
 
 			if (is.null(res) || !is.finite(res$coefficients[2])){
@@ -478,12 +481,12 @@ InferencePropBetaRegr = define_inference_class(
 			ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
 			start_beta_full = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
 			full_res = tryCatch(
-				fast_beta_regression_cpp(
+				edi_call_kernel_ct(fast_beta_regression_cpp,
 					X = X_fit, y = y_sim,
 					warm_start_beta = start_beta_full,
 					warm_start_fisher_info = ws_args$warm_start_fisher_info,
 					smart_cold_start = private$smart_cold_start_default,
-					optimization_alg = private$optimization_alg
+					optimization_alg = private$optimization_alg, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy()
 				),
 				error = function(e) NULL
 			)
@@ -498,13 +501,13 @@ InferencePropBetaRegr = define_inference_class(
 				fit_null = function(d, start = NULL){
 					ws_args_null = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
 					res = tryCatch(
-						fast_beta_regression_cpp(
+						edi_call_kernel_ct(fast_beta_regression_cpp,
 							X = X_fit, y = y_sim,
 							warm_start_beta = (if (!is.null(start)) start[seq_len(ncol(X_fit))] else full_fit_boot$b),
 							warm_start_fisher_info = ws_args_null$warm_start_fisher_info,
 							fixed_idx = j, fixed_values = d,
 							smart_cold_start = TRUE,
-							optimization_alg = private$optimization_alg
+							optimization_alg = private$optimization_alg, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy()
 						),
 						error = function(e) NULL
 					)
@@ -527,13 +530,13 @@ InferencePropBetaRegr = define_inference_class(
 				fit_null = function(delta, start = NULL){
 					ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
 					ws_start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
-					res = fast_beta_regression_cpp(
+					res = edi_call_kernel_ct(fast_beta_regression_cpp,
 						X_fit, y,
 						fixed_idx = j_treat, fixed_values = delta,
 						warm_start_beta = if (!is.null(start)) start[1:ncol(X_fit)] else ws_start_beta,
 						warm_start_fisher_info = ws_args$warm_start_fisher_info,
 						smart_cold_start = private$smart_cold_start_default,
-						optimization_alg = private$optimization_alg
+						optimization_alg = private$optimization_alg, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy()
 					)
 					if (is.null(res)) return(NULL)
 					list(b = as.numeric(res$coefficients), phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
@@ -584,24 +587,24 @@ InferencePropBetaRegr = define_inference_class(
 					# start_beta is used; see beta_regr_warm_start_beta().
 					start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit), use_params_prefix = FALSE)
 					if (estimate_only) {
-						res = fast_beta_regression_cpp(
+						res = edi_call_kernel_ct(fast_beta_regression_cpp,
 							X_fit, y_san,
 							warm_start_beta = start_beta,
 							warm_start_fisher_info = ws_args$warm_start_fisher_info,
 							compute_std_errs = FALSE,
 							smart_cold_start = private$smart_cold_start_default,
-							optimization_alg = private$optimization_alg
+							optimization_alg = private$optimization_alg, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy()
 						)
 						if (is.null(res)) return(NULL)
 						list(b = res$coefficients, ssq_b_2 = NA_real_, phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
 						     expected_information = res$expected_information)
 					} else {
-						res = fast_beta_regression_with_var_cpp(
+						res = edi_call_kernel_ct(fast_beta_regression_with_var_cpp,
 							X_fit, y_san,
 							warm_start_beta = start_beta,
 							warm_start_fisher_info = ws_args$warm_start_fisher_info,
 							smart_cold_start = private$smart_cold_start_default,
-							optimization_alg = private$optimization_alg
+							optimization_alg = private$optimization_alg, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy()
 						)
 						if (is.null(res)) return(NULL)
 						list(b = res$coefficients,
@@ -753,7 +756,7 @@ prop_rand_score_covariates = function(X_full) {
 prop_rand_score_beta = function(private, detail = FALSE) {
 	y = sanitize_beta_response(as.numeric(private$y))
 	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
-	fit = tryCatch(suppressWarnings(fast_beta_regression_cpp(X0, y, smart_cold_start = TRUE, estimate_only = TRUE)),
+	fit = tryCatch(suppressWarnings(edi_call_kernel_ct(fast_beta_regression_cpp, X0, y, smart_cold_start = TRUE, estimate_only = TRUE, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy())),
 		error = function(e) NULL)
 	start = if (is.null(fit)) NULL else c(as.numeric(fit$coefficients), log(as.numeric(fit$phi)))
 	if (length(start) != ncol(X0) + 1L || !all(is.finite(start))) start = NULL
@@ -793,8 +796,8 @@ prop_rand_score_zoib = function(private, detail = FALSE) {
 	Xz = if (identical(direction, "marginal")) {
 		count_rand_score_null_design(private, prop_rand_score_covariates(private$build_component_matrix(private$model_formula_zero_one)))
 	} else matrix(1, nrow = length(y), ncol = 1L)
-	fit = tryCatch(suppressWarnings(fast_beta_regression_cpp(Xb[interior, , drop = FALSE], y[interior], smart_cold_start = TRUE,
-		estimate_only = TRUE)), error = function(e) NULL)
+	fit = tryCatch(suppressWarnings(edi_call_kernel_ct(fast_beta_regression_cpp, Xb[interior, , drop = FALSE], y[interior], smart_cold_start = TRUE,
+		estimate_only = TRUE, convergence_tol = private$convergence_tol %||% edi_convergence_tol_policy())), error = function(e) NULL)
 	start = if (is.null(fit)) NULL else c(as.numeric(fit$coefficients), log(as.numeric(fit$phi)))
 	if (length(start) != ncol(Xb) + 1L || !all(is.finite(start))) start = NULL
 	out = zoib_null_unit_scores_cpp(y, Xb, Xz, direction = direction, start_beta = start)

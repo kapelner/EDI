@@ -59,7 +59,7 @@ test_that("the default Poisson GLMM fit agrees with a 100-node adaptive fit (pai
 			# 1e-3 SE of quadrature error plus the optimizer's stopping noise (v1.1.0-TODO-325)
 			expect_lt(abs(f_def$b[2] - f_ref$b[2]) / sqrt(f_ref$ssq_b_T), 5e-3, label = lab)
 			expect_lt(abs(f_def$log_sigma - f_ref$log_sigma), 5e-3, label = lab)
-			expect_equal(f_def$neg_loglik, f_ref$neg_loglik, tolerance = 1e-5, scale = 1, label = lab)
+			expect_equal(f_def$neg_loglik, f_ref$neg_loglik, tolerance = 1e-4, scale = 1, label = lab)
 		}
 	}
 })

@@ -24,6 +24,9 @@ if (edi_ok) {
 	env = new.env()
 	env$script_dir = cal_dir
 	suppressPackageStartupMessages(library(EDI))
+	# calibration_study_common.R source()s the fast-tier file into the global environment; load it here too so the
+	# dgp helpers and constants are fields of env.
+	sys.source(file.path(cal_dir, "calibration_fast_tier_common.R"), envir = env)
 	sys.source(file.path(cal_dir, "calibration_study_common.R"), envir = env)
 }
 idrd_class = "InferenceIncidBinomialIdentityRiskDiff"

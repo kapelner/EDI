@@ -448,9 +448,11 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' likelihood, and the others contribute their negative-binomial likelihood),
 #' and the count part, the size parameter and the zero-part directions the
 #' other subjects still identify are fitted to that reduced likelihood. The fits
-#' with the treatment effect held at a hypothesized value use the same reduced
-#' likelihood, so the likelihood profile is a smooth function of that value and
-#' each interval is the inversion of its test. The separating direction is read
+#' with the treatment effect held at a hypothesized value are computed the same
+#' way, on the separation pattern of the full fit or, when another one fits
+#' better at that value, on that one, so the likelihood profile is a continuous
+#' function of the hypothesized value and each interval is the inversion of its
+#' test. The separating direction is read
 #' from the fit (the subjects whose fitted zero-inflation logit is 10 or more
 #' in absolute value) and must be confirmed as a direction along which exactly
 #' those subjects separate; when it is not, or the limit fit fails, the tests

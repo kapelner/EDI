@@ -402,6 +402,87 @@ FixedParamSpec zinb_zi_information_spec(const FixedParamSpec& optimization_spec,
     return information_spec;
 }
 
+// DECISION-v1.1.0-TODO-326b (owner, 2026-12-15): keep the highest-likelihood
+// fit even when its zero part runs onto a separation ridge, but report no
+// pseudo-inverse covariance for it. The ridge rule is the one the R classes
+// already use for every zero-augmented fit (zero_augmented_zero_part_separation(),
+// v1.0.6-TODO-103), applied to the rows with positive weight:
+//   * some fitted zero-inflation probability is numerically 0 or 1,
+//     |eta_z| >= qlogis(1 - 1e-8) ~ 18.42; or
+//   * some |eta_z| >= 10 (ZERO_AUGMENTED_RIDGE_ETA_EDGE) and the zero-part
+//     block of the observed information (original coordinates) is not
+//     positive definite or has smallest / largest eigenvalue below 1e-5.
+// A zero-inflation-off boundary fit (NegBinNoZI) is not a ridge here: its zero
+// part is already left out of the information.
+constexpr double kZinbRidgeEtaEdge = 10.0;
+constexpr double kZinbRidgeEtaExtreme = 18.420680743952367;  // qlogis(1 - 1e-8)
+constexpr double kZinbRidgeFlatRatio = 1e-5;
+
+bool zinb_zero_part_on_ridge(const Eigen::VectorXd& eta_z, const Eigen::VectorXd* weights,
+                             const Eigen::MatrixXd& zero_information) {
+    double max_abs = 0.0;
+    for (int i = 0; i < eta_z.size(); ++i) {
+        if (weights != nullptr && !((*weights)[i] > 0.0)) continue;
+        if (!std::isfinite(eta_z[i])) return true;
+        max_abs = std::max(max_abs, std::abs(eta_z[i]));
+    }
+    if (max_abs >= kZinbRidgeEtaExtreme) return true;
+    if (max_abs < kZinbRidgeEtaEdge) return false;
+    if (zero_information.size() == 0 || !zero_information.allFinite()) return true;
+    Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(0.5 * (zero_information + zero_information.transpose()),
+                                                      Eigen::EigenvaluesOnly);
+    if (es.info() != Eigen::Success) return true;
+    const double lo = es.eigenvalues().minCoeff(), hi = es.eigenvalues().maxCoeff();
+    return !(lo > 0.0) || lo / hi < kZinbRidgeFlatRatio;
+}
+
+// DECISION-v1.1.0-TODO-326b: the free-coordinate map T of the ridge-limit
+// model. In the limit the rows with |eta_z| >= 10 (or zero weight) have their
+// zero probability fixed at 0 or 1, so only zero-part directions in the row
+// space of Xz restricted to the other rows remain estimable. Q is an
+// orthonormal basis of that row space (SVD of the restricted design over the
+// free zero-part columns, rank tolerance 1e-9 relative to the largest singular
+// value); T = diag(I, Q, I) maps (other free coordinates, Q coordinates) to the
+// free coordinates, other coordinates first. Returns the number of other
+// (count and dispersion) coordinates.
+int zinb_ridge_limit_transform(const FixedParamSpec& information_spec,
+                               const Eigen::Ref<const Eigen::MatrixXd>& Xz, const Eigen::VectorXd& eta_z,
+                               const Eigen::VectorXd* weights, int p_cond, int p_zi,
+                               Eigen::MatrixXd& T, Eigen::MatrixXd& Q,
+                               std::vector<int>& other_pos, std::vector<int>& zero_pos) {
+    const auto& free = information_spec.free_idx;
+    other_pos.clear();
+    zero_pos.clear();
+    for (int i = 0; i < free.size(); ++i) {
+        if (free[i] >= p_cond && free[i] < p_cond + p_zi) zero_pos.push_back(i);
+        else other_pos.push_back(i);
+    }
+    std::vector<int> rows;
+    for (int i = 0; i < eta_z.size(); ++i) {
+        if (weights != nullptr && !((*weights)[i] > 0.0)) continue;
+        if (std::abs(eta_z[i]) < kZinbRidgeEtaEdge) rows.push_back(i);
+    }
+    const int q = static_cast<int>(zero_pos.size());
+    Q = Eigen::MatrixXd(q, 0);
+    if (!rows.empty() && q > 0) {
+        Eigen::MatrixXd Xn(rows.size(), q);
+        for (size_t r = 0; r < rows.size(); ++r)
+            for (int c = 0; c < q; ++c) Xn(r, c) = Xz(rows[r], free[zero_pos[c]] - p_cond);
+        Eigen::JacobiSVD<Eigen::MatrixXd> svd(Xn, Eigen::ComputeFullV);
+        const Eigen::VectorXd sv = svd.singularValues();
+        int rank = 0;
+        if (sv.size() > 0 && sv[0] > 0.0)
+            for (int k = 0; k < sv.size(); ++k) rank += sv[k] > 1e-9 * sv[0];
+        Q = svd.matrixV().leftCols(rank);
+    }
+    const int m_other = static_cast<int>(other_pos.size()), r = static_cast<int>(Q.cols());
+    T = Eigen::MatrixXd::Zero(free.size(), m_other + r);
+    for (int a = 0; a < m_other; ++a) T(other_pos[a], a) = 1.0;
+    for (int c = 0; c < q; ++c)
+        for (int j = 0; j < r; ++j) T(zero_pos[c], m_other + j) = Q(c, j);
+    return m_other;
+}
+
 // Zero-inflation-boundary analog of accept_zinb_poisson_boundary_convergence
 // (and fit_zip_reduced_fallback). Unlike the theta boundary -- where a
 // runaway optimizer reliably reports hit_iteration_cap/!converged -- a
@@ -590,6 +671,71 @@ bool accept_zinb_near_stationary_gradient(double tol, LikelihoodFitResult& fit) 
 	fit.converged = true;
 	fit.hit_iteration_cap = false;
 	return true;
+}
+
+// DECISION-v1.1.0-TODO-326b with the scale-free stopping rule of
+// DECISION-v1.1.0-TODO-325: on a separation ridge the information is singular,
+// so the shared optimizers give no convergence verdict and the fit (often the
+// highest likelihood, which 326b keeps) would be reported unconverged. Such a
+// fit (some positive-weight |eta_z| >= qlogis(1 - 1e-8), every zero-part
+// coefficient free, not the NegBinNoZI boundary) is accepted when it is
+// stationary in the ridge-limit model: the Newton decrement
+// lambda = sqrt(g' J^-1 g) of that model's free coordinates (T' g with J = T' H T,
+// see zinb_ridge_limit_transform(); invariant to the fitted basis) is at most
+// kEdiDecrementPlateauTol, with J positive definite. It is flagged as a plateau
+// acceptance when lambda exceeds kEdiDefaultConvergenceTol.
+bool accept_zinb_ridge_limit_convergence(ZeroInflatedNegBin& obj, const Eigen::Ref<const Eigen::MatrixXd>& Xz,
+                                         const FixedParamSpec& fixed_spec, int p_cond, int p_zi,
+                                         LikelihoodFitResult& fit) {
+    const int n_par = p_cond + p_zi + 1;
+    if (fit.converged || fit.zero_inflation_at_boundary || fit.params.size() != n_par || !fit.params.allFinite() ||
+        !std::isfinite(fit.value) || p_zi == 0)
+        return false;
+    for (int i = 0; i < fixed_spec.fixed_idx.size(); ++i)
+        if (fixed_spec.fixed_idx[i] >= p_cond && fixed_spec.fixed_idx[i] < p_cond + p_zi) return false;
+    const Eigen::VectorXd* weights = obj.weights();
+    const Eigen::VectorXd eta_z = Xz * fit.params.segment(p_cond, p_zi);
+    double max_abs = 0.0;
+    for (int i = 0; i < eta_z.size(); ++i) {
+        if (weights != nullptr && !((*weights)[i] > 0.0)) continue;
+        if (!std::isfinite(eta_z[i])) return false;
+        max_abs = std::max(max_abs, std::abs(eta_z[i]));
+    }
+    if (max_abs < kZinbRidgeEtaExtreme) return false;
+    const int dispersion = n_par - 1;
+    const bool zip = fit.reduced_model == "ZIP";
+    Eigen::MatrixXd H = Eigen::MatrixXd::Zero(n_par, n_par);
+    Eigen::VectorXd g = Eigen::VectorXd::Zero(n_par);
+    if (zip) {
+        ZipLimitLikelihood zl(obj, dispersion);
+        H.topLeftCorner(dispersion, dispersion) = zl.hessian(fit.params.head(dispersion));
+        Eigen::VectorXd gz(dispersion);
+        zl(fit.params.head(dispersion), gz);
+        g.head(dispersion) = gz;
+    } else {
+        H = obj.hessian(fit.params);
+        obj(fit.params, g);
+    }
+    const FixedParamSpec spec = negbin_information_spec(fixed_spec, dispersion, zip || fit.dispersion_at_poisson_boundary);
+    Eigen::MatrixXd T, Q;
+    std::vector<int> other_pos, zero_pos;
+    zinb_ridge_limit_transform(spec, Xz, eta_z, weights, p_cond, p_zi, T, Q, other_pos, zero_pos);
+    const Eigen::MatrixXd H_free = subset_matrix(H, spec.free_idx, spec.free_idx);
+    const Eigen::VectorXd g_free = subset_vector(g, spec.free_idx);
+    if (!H_free.allFinite() || !g_free.allFinite() || T.cols() == 0) return false;
+    const Eigen::MatrixXd J = T.transpose() * (0.5 * (H_free + H_free.transpose())) * T;
+    const Eigen::VectorXd gt = T.transpose() * g_free;
+    Eigen::LDLT<Eigen::MatrixXd> ldlt(J);
+    if (ldlt.info() != Eigen::Success || !(ldlt.vectorD().array() > 0.0).all()) return false;
+    const double lambda2 = gt.dot(ldlt.solve(gt));
+    if (!std::isfinite(lambda2) || lambda2 < 0.0) return false;
+    const double lambda = std::sqrt(lambda2);
+    if (lambda > kEdiDecrementPlateauTol) return false;
+    fit.converged = true;
+    fit.hit_iteration_cap = false;
+    fit.newton_decrement = lambda;
+    fit.decrement_plateau = lambda > kEdiDefaultConvergenceTol;
+    return true;
 }
 
 bool fit_zip_reduced_fallback(ZeroInflatedNegBin& zinb, const FixedParamSpec& zinb_spec,
@@ -842,6 +988,10 @@ LikelihoodFitResult run_zinb_fit_from(ZeroInflatedNegBin& obj,
     // (accept_zinb_near_stationary_gradient no-ops when fit.converged is
     // already true).
     const bool near_stationary_accepted = accept_zinb_near_stationary_gradient(tol, fit);
+    // DECISION-v1.1.0-TODO-326b: a fit stopped on a zero-part separation ridge.
+    const bool ridge_accepted = accept_zinb_ridge_limit_convergence(
+        obj, Xz, fixed_spec, static_cast<int>(Xc.cols()), static_cast<int>(Xz.cols()), fit);
+    (void) ridge_accepted;
 #ifndef EDI_CORE_ONLY
     if (zinb_debug_enabled()) {
         Rcpp::Rcout << "DEBUG final fit: primary_accepted=" << primary_accepted
@@ -1274,40 +1424,6 @@ struct ZinbInformation {
     Eigen::MatrixXd zero_basis;
 };
 
-// DECISION-v1.1.0-TODO-326b (owner, 2026-12-15): keep the highest-likelihood
-// fit even when its zero part runs onto a separation ridge, but report no
-// pseudo-inverse covariance for it. The ridge rule is the one the R classes
-// already use for every zero-augmented fit (zero_augmented_zero_part_separation(),
-// v1.0.6-TODO-103), applied to the rows with positive weight:
-//   * some fitted zero-inflation probability is numerically 0 or 1,
-//     |eta_z| >= qlogis(1 - 1e-8) ~ 18.42; or
-//   * some |eta_z| >= 10 (ZERO_AUGMENTED_RIDGE_ETA_EDGE) and the zero-part
-//     block of the observed information (original coordinates) is not
-//     positive definite or has smallest / largest eigenvalue below 1e-5.
-// A zero-inflation-off boundary fit (NegBinNoZI) is not a ridge here: its zero
-// part is already left out of the information.
-constexpr double kZinbRidgeEtaEdge = 10.0;
-constexpr double kZinbRidgeEtaExtreme = 18.420680743952367;  // qlogis(1 - 1e-8)
-constexpr double kZinbRidgeFlatRatio = 1e-5;
-
-bool zinb_zero_part_on_ridge(const Eigen::VectorXd& eta_z, const Eigen::VectorXd* weights,
-                             const Eigen::MatrixXd& zero_information) {
-    double max_abs = 0.0;
-    for (int i = 0; i < eta_z.size(); ++i) {
-        if (weights != nullptr && !((*weights)[i] > 0.0)) continue;
-        if (!std::isfinite(eta_z[i])) return true;
-        max_abs = std::max(max_abs, std::abs(eta_z[i]));
-    }
-    if (max_abs >= kZinbRidgeEtaExtreme) return true;
-    if (max_abs < kZinbRidgeEtaEdge) return false;
-    if (zero_information.size() == 0 || !zero_information.allFinite()) return true;
-    Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(0.5 * (zero_information + zero_information.transpose()),
-                                                      Eigen::EigenvaluesOnly);
-    if (es.info() != Eigen::Success) return true;
-    const double lo = es.eigenvalues().minCoeff(), hi = es.eigenvalues().maxCoeff();
-    return !(lo > 0.0) || lo / hi < kZinbRidgeFlatRatio;
-}
-
 // DECISION-v1.1.0-TODO-326b: covariance of the count part (and log(theta)) at
 // a ridge fit, from the information of the ridge-limit model instead of a
 // pseudo-inverse. In the limit the rows with |eta_z| >= 10 have their zero
@@ -1332,33 +1448,10 @@ bool zinb_ridge_count_covariance(const Eigen::MatrixXd& H_free, const FixedParam
     vcov = Eigen::MatrixXd::Constant(n_par, n_par, nan);
     const auto& free = information_spec.free_idx;
     std::vector<int> other_pos, zero_pos;
-    for (int i = 0; i < free.size(); ++i) {
-        if (free[i] >= p_cond && free[i] < p_cond + p_zi) zero_pos.push_back(i);
-        else other_pos.push_back(i);
-    }
-    std::vector<int> rows;
-    for (int i = 0; i < eta_z.size(); ++i) {
-        if (weights != nullptr && !((*weights)[i] > 0.0)) continue;
-        if (std::abs(eta_z[i]) < kZinbRidgeEtaEdge) rows.push_back(i);
-    }
-    const int q = static_cast<int>(zero_pos.size());
-    Eigen::MatrixXd Q(q, 0);
-    if (!rows.empty() && q > 0) {
-        Eigen::MatrixXd Xn(rows.size(), q);
-        for (size_t r = 0; r < rows.size(); ++r)
-            for (int c = 0; c < q; ++c) Xn(r, c) = Xz(rows[r], free[zero_pos[c]] - p_cond);
-        Eigen::JacobiSVD<Eigen::MatrixXd> svd(Xn, Eigen::ComputeFullV);
-        const Eigen::VectorXd sv = svd.singularValues();
-        int rank = 0;
-        if (sv.size() > 0 && sv[0] > 0.0)
-            for (int k = 0; k < sv.size(); ++k) rank += sv[k] > 1e-9 * sv[0];
-        Q = svd.matrixV().leftCols(rank);
-    }
-    const int m_other = static_cast<int>(other_pos.size()), r = static_cast<int>(Q.cols());
-    Eigen::MatrixXd T = Eigen::MatrixXd::Zero(free.size(), m_other + r);
-    for (int a = 0; a < m_other; ++a) T(other_pos[a], a) = 1.0;
-    for (int c = 0; c < q; ++c)
-        for (int j = 0; j < r; ++j) T(zero_pos[c], m_other + j) = Q(c, j);
+    Eigen::MatrixXd T, Q;
+    const int m_other = zinb_ridge_limit_transform(information_spec, Xz, eta_z, weights, p_cond, p_zi, T, Q,
+                                                   other_pos, zero_pos);
+    const int q = static_cast<int>(zero_pos.size()), r = static_cast<int>(Q.cols());
 
     // Basis of the identified zero-part directions in original coordinates
     // (for the R-side information hooks): zero-part coordinates transform by
@@ -1373,24 +1466,41 @@ bool zinb_ridge_count_covariance(const Eigen::MatrixXd& H_free, const FixedParam
         zero_basis = Eigen::MatrixXd(p_zi, 0);
     }
 
+    if (m_other == 0) return false;
     const Eigen::MatrixXd J = T.transpose() * (0.5 * (H_free + H_free.transpose())) * T;
-    bool invertible = false;
-    const Eigen::MatrixXd J_inv = invert_free_information(J, invertible);
-    if (!invertible || m_other == 0) return false;
-    Eigen::MatrixXd C = J_inv.topLeftCorner(m_other, m_other);
     std::vector<int> other_idx(m_other);
     for (int a = 0; a < m_other; ++a) other_idx[a] = free[other_pos[a]];
-    if (scaling.active()) {
-        Eigen::MatrixXd M(m_other, m_other);
+    Eigen::MatrixXd M = Eigen::MatrixXd::Identity(m_other, m_other);
+    if (scaling.active())
         for (int a = 0; a < m_other; ++a)
             for (int b = 0; b < m_other; ++b) M(a, b) = scaling.to_original(other_idx[a], other_idx[b]);
-        C = (M * C * M.transpose()).eval();
+    bool invertible = false;
+    const Eigen::MatrixXd J_inv = invert_free_information(J, invertible);
+    Eigen::MatrixXd C;
+    if (invertible) {
+        C = M * J_inv.topLeftCorner(m_other, m_other) * M.transpose();
+    } else {
+        // J is singular once the ridge directions are gone only when the count
+        // design itself is aliased (e.g. a duplicated count column): as on the
+        // non-ridge path (v1.0.5 TODO-4 note), coordinates loading on the null
+        // direction are NaN and the rest keep their (generalized-inverse
+        // invariant) covariance.
+        Eigen::MatrixXd R = Eigen::MatrixXd::Identity(J.rows(), J.rows());
+        R.topLeftCorner(m_other, m_other) = M;
+        C = identified_pseudo_inverse_free_information(J, R).topLeftCorner(m_other, m_other);
     }
     C = (0.5 * (C + C.transpose())).eval();
-    if (!C.allFinite() || (C.diagonal().array() <= 0.0).any()) {
-        vcov.setConstant(nan);
-        return false;
+    bool any_identified = false;
+    for (int a = 0; a < m_other; ++a) {
+        if (!std::isfinite(C(a, a))) continue;
+        if (!(C(a, a) > 0.0)) {
+            C.row(a).setConstant(nan);
+            C.col(a).setConstant(nan);
+            continue;
+        }
+        any_identified = true;
     }
+    if (!any_identified) return false;
     for (int a = 0; a < m_other; ++a)
         for (int b = 0; b < m_other; ++b) vcov(other_idx[a], other_idx[b]) = C(a, b);
     return true;
@@ -1686,9 +1796,12 @@ List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen:
 // reduced model in which the count part (with the treatment effect), theta
 // and the identified zero-part directions alpha are ordinarily estimable, so
 // its maximiser is the limit of the fit along the ridge (the extended MLE on
-// that face). The null fits (one count coefficient fixed at delta) maximise
-// the same l* on the same face, so the profile in delta is smooth and the
-// likelihood-ratio, score and gradient statistics come from one likelihood.
+// that face). A null fit (one count coefficient fixed at delta) maximises l*
+// on a given face (face = the full limit fit's ridge_face) or on the face of
+// its own ridge fit; the R caller keeps the best face, so the null value is
+// an exact face supremum at every delta and the profile is continuous, and
+// the likelihood-ratio, score and gradient statistics come from these
+// limit likelihoods rather than from wherever the optimizer stopped.
 // The score and information are those of l*, mapped to the full coordinates
 // with T = diag(I, Q, 1): score (U_beta, Q U_alpha, U_theta) and information
 // T J T' + (I - T T'), unit information and zero score on the separated
@@ -1715,11 +1828,14 @@ class ZinbRidgeLimitLikelihood {
     const std::vector<int>& m_face;  // +1 (pi = 1), -1 (pi = 0), 0 (free)
     const Eigen::VectorXd* m_wt;
     const int m_n, m_pc, m_r;
+    // theta -> infinity (the ZINB fit's Poisson boundary): the count density
+    // is the exact Poisson one and the last coordinate is ignored.
+    const bool m_poisson;
 public:
     ZinbRidgeLimitLikelihood(const Eigen::Ref<const Eigen::VectorXd>& y, const Eigen::MatrixXd& Xc,
                              const Eigen::MatrixXd& Z, const std::vector<int>& face,
-                             const Eigen::VectorXd* weights)
-        : m_y(y), m_Xc(Xc), m_Z(Z), m_face(face), m_wt(weights),
+                             const Eigen::VectorXd* weights, bool poisson = false)
+        : m_y(y), m_Xc(Xc), m_Z(Z), m_face(face), m_wt(weights), m_poisson(poisson),
           m_n(static_cast<int>(y.size())), m_pc(static_cast<int>(Xc.cols())), m_r(static_cast<int>(Z.cols())) {}
 
     int size() const { return m_pc + m_r + 1; }
@@ -1743,13 +1859,19 @@ public:
             const double mu = std::exp(ec);
             const double denom = theta + mu;
             const double log_denom = std::log(denom);
-            const double log_phi = theta * (log_theta - log_denom);   // log NB(0)
+            const double log_phi = m_poisson ? -mu : theta * (log_theta - log_denom);   // log P(Y = 0)
             double li, wc, wz = 0.0, dlt;
             if (m_face[i] < 0 || yi > 0.0) {
-                // NB log-density (and, for a free positive count, + log(1 - pi)).
-                li = std::lgamma(yi + theta) - lgamma_theta - std::lgamma(yi + 1.0) + log_phi + yi * (ec - log_denom);
-                wc = -(yi - mu * (yi + theta) / denom);
-                dlt = -(fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
+                // NB (or Poisson) log-density (and, for a free positive count, + log(1 - pi)).
+                if (m_poisson) {
+                    li = yi * ec - mu - std::lgamma(yi + 1.0);
+                    wc = mu - yi;
+                    dlt = 0.0;
+                } else {
+                    li = std::lgamma(yi + theta) - lgamma_theta - std::lgamma(yi + 1.0) + log_phi + yi * (ec - log_denom);
+                    wc = -(yi - mu * (yi + theta) / denom);
+                    dlt = -(fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
+                }
                 if (m_face[i] == 0) {
                     const double ez = eta_z[i];
                     li -= softplus(ez);
@@ -1765,9 +1887,9 @@ public:
                 const double p = std::exp(log_pi), q = std::exp(log_q), phi = std::exp(log_phi);
                 const double inv_den = std::exp(-li);
                 wz = -(p * q * (1.0 - phi)) * inv_den;
-                const double d_phi_d_ec = -mu * theta * phi / denom;
+                const double d_phi_d_ec = m_poisson ? -mu * phi : -mu * theta * phi / denom;
                 wc = -(q * d_phi_d_ec) * inv_den;
-                const double d_phi_d_theta = phi * (log_theta - log_denom + 1.0 - theta / denom);
+                const double d_phi_d_theta = m_poisson ? 0.0 : phi * (log_theta - log_denom + 1.0 - theta / denom);
                 dlt = -q * d_phi_d_theta * theta * inv_den;
             }
             nll -= wi * li;
@@ -1918,51 +2040,15 @@ bool zinb_ridge_limit_certified(const Eigen::Ref<const Eigen::MatrixXd>& Xz, con
 
 } // namespace
 
-//' @title Ridge-limit fit of a zero-inflated negative binomial model with a
-//'   separated zero part (C++)
-//' @description The limit of the ZINB fit along a zero-part separation ridge:
-//'   the subjects that the ridge point \code{face_params} drives to a fitted
-//'   zero-inflation logit of 10 or more (zeros only) have their zero
-//'   probability held at 1, those at -10 or less at 0, and the count part,
-//'   \eqn{\theta} and the zero-part directions still identified by the other
-//'   subjects are fitted to the resulting reduced likelihood by damped Newton.
-//'   Used by the likelihood-ratio, score and gradient tests of
-//'   \code{InferenceCountZeroInflatedNegBin}.
-//' @param X Count-part design matrix.
-//' @param Xzi Zero-part design matrix.
-//' @param y Nonnegative integer counts.
-//' @param face_params Full parameter vector \code{c(beta_count, gamma_zero,
-//'   log_theta)} of a fit on the ridge; defines the face when \code{face} is
-//'   \code{NULL}.
-//' @param warm_start_params Optional start (full parameter vector); default
-//'   \code{face_params}.
-//' @param face Optional integer vector (one entry per subject: 1 = zero
-//'   probability 1, -1 = zero probability 0, 0 = free), e.g. the
-//'   \code{ridge_face} of an earlier call; then never changed.
-//' @param fixed_idx Optional 1-based indices of fixed count-part or
-//'   dispersion parameters.
-//' @param fixed_values Their values.
-//' @param maxit Maximum Newton iterations.
-//' @param tol Convergence tolerance on the free gradient (relative to
-//'   \code{1 + |nll|}).
-//' @param weights Optional nonnegative case weights.
-//' @return A likelihood-fit list (\code{params}, \code{neg_loglik},
-//'   \code{converged}, \code{score}, \code{observed_information},
-//'   \code{information}, \code{vcov}) plus \code{ridge_face},
-//'   \code{zero_part_identified_basis}, \code{face_certified},
-//'   \code{face_stable}, \code{n_structural_zero}, \code{n_no_inflation} and
-//'   \code{reason} (\code{""} on success).
-//' @export
-//' @keywords internal
-// [[Rcpp::export]]
-List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y,
+static List fast_zinb_ridge_limit_impl(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y,
                                const Eigen::Map<Eigen::VectorXd>& face_params,
                                Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,
                                Rcpp::Nullable<Rcpp::IntegerVector> face = R_NilValue,
                                Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
                                Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
                                int maxit = 200, double tol = 1e-10,
-                               Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+                               Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
+                               bool poisson_limit = false) {
     NumericVector y_r(y);
     Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
     const int n = static_cast<int>(y_vec.size());
@@ -1986,6 +2072,7 @@ List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen
         if (k >= pc && k < pc + pz) Rcpp::stop("fast_zinb_ridge_limit_cpp: zero-part coefficients cannot be fixed");
         fixed0.push_back(k);
     }
+    if (poisson_limit) fixed0.push_back(pc + pz);
     Eigen::VectorXd start = face_params;
     if (warm_start_params.isNotNull()) {
         Eigen::VectorXd ws = Rcpp::as<Eigen::VectorXd>(NumericVector(warm_start_params));
@@ -2054,7 +2141,7 @@ List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen
             for (int f0 : fixed0) is_fixed = is_fixed || (orig >= 0 && f0 == orig);
             if (!is_fixed) free_red.push_back(k);
         }
-        ZinbRidgeLimitLikelihood lik(y_vec, Xcs, Zs, fc, wp);
+        ZinbRidgeLimitLikelihood lik(y_vec, Xcs, Zs, fc, wp, poisson_limit);
         nt = zinb_ridge_limit_newton(lik, u, free_red, maxit, tol);
         par.resize(pc + r + 1);
         par.head(pc) = nt.u.head(pc).cwiseQuotient(sc);
@@ -2089,14 +2176,19 @@ List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen
     u_fin.head(pc) = par.head(pc).cwiseProduct(sc);
     u_fin.segment(pc, r) = par.segment(pc, r).cwiseProduct(sz);
     u_fin[pc + r] = par[pc + r];
-    ZinbRidgeLimitLikelihood lik(y_vec, Xcs, Zs, fc, wp);
+    ZinbRidgeLimitLikelihood lik(y_vec, Xcs, Zs, fc, wp, poisson_limit);
     Eigen::VectorXd g_u(pc + r + 1);
     const double nll = lik(u_fin, g_u);
     Eigen::MatrixXd H_u = zinb_ridge_limit_hessian(lik, u_fin);
     Eigen::VectorXd S(pc + r + 1);
     S.head(pc) = sc; S.segment(pc, r) = sz; S[pc + r] = 1.0;
-    const Eigen::VectorXd g_red = S.cwiseProduct(g_u);                  // d nll / d (beta, alpha, log_theta)
-    const Eigen::MatrixXd J = S.asDiagonal() * H_u * S.asDiagonal();     // observed information of l*
+    Eigen::VectorXd g_red = S.cwiseProduct(g_u);                        // d nll / d (beta, alpha, log_theta)
+    Eigen::MatrixXd J = S.asDiagonal() * H_u * S.asDiagonal();           // observed information of l*
+    if (poisson_limit) {
+        // theta is not a parameter of the Poisson limit: unit information, no score.
+        J.row(pc + r).setZero(); J.col(pc + r).setZero(); J(pc + r, pc + r) = 1.0;
+        g_red[pc + r] = 0.0;
+    }
 
     Eigen::MatrixXd T = Eigen::MatrixXd::Zero(n_par, pc + r + 1);
     for (int k = 0; k < pc; ++k) T(k, k) = 1.0;
@@ -2118,9 +2210,9 @@ List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen
     if (invertible) {
         const Eigen::MatrixXd C = T * J_inv * T.transpose();
         for (int a = 0; a < n_par; ++a) {
-            if (a >= pc && a < pc + pz) continue;
+            if ((a >= pc && a < pc + pz) || (poisson_limit && a == n_par - 1)) continue;
             for (int b = 0; b < n_par; ++b) {
-                if (b >= pc && b < pc + pz) continue;
+                if ((b >= pc && b < pc + pz) || (poisson_limit && b == n_par - 1)) continue;
                 vcov(a, b) = C(a, b);
             }
         }
@@ -2145,11 +2237,86 @@ List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen
     out["n_no_inflation"] = n_minus;
     out["num_iter"] = nt.niter;
     out["gradient_norm"] = nt.gradient_norm;
-    out["dispersion_at_poisson_boundary"] = false;
+    out["dispersion_at_poisson_boundary"] = poisson_limit;
     out["zero_inflation_at_boundary"] = false;
     out["reduced_model"] = "";
     out["reason"] = reason;
     out["coefficients"] = List::create(Named("cond") = params.head(pc), Named("zi") = params.segment(pc, pz));
     return out;
+}
+//' @title Ridge-limit fit of a zero-inflated negative binomial model with a
+//'   separated zero part (C++)
+//' @description The limit of the ZINB fit along a zero-part separation ridge:
+//'   the subjects that the ridge point \code{face_params} drives to a fitted
+//'   zero-inflation logit of 10 or more (zeros only) have their zero
+//'   probability held at 1, those at -10 or less at 0, and the count part,
+//'   \eqn{\theta} and the zero-part directions still identified by the other
+//'   subjects are fitted to the resulting reduced likelihood by damped Newton.
+//'   Used by the likelihood-ratio, score and gradient tests of
+//'   \code{InferenceCountZeroInflatedNegBin}.
+//' @param X Count-part design matrix.
+//' @param Xzi Zero-part design matrix.
+//' @param y Nonnegative integer counts.
+//' @param face_params Full parameter vector \code{c(beta_count, gamma_zero,
+//'   log_theta)} of a fit on the ridge; defines the face when \code{face} is
+//'   \code{NULL}.
+//' @param warm_start_params Optional start (full parameter vector); default
+//'   \code{face_params}.
+//' @param face Optional integer vector (one entry per subject: 1 = zero
+//'   probability 1, -1 = zero probability 0, 0 = free), e.g. the
+//'   \code{ridge_face} of an earlier call; then never changed.
+//' @param fixed_idx Optional 1-based indices of fixed count-part or
+//'   dispersion parameters.
+//' @param fixed_values Their values.
+//' @param maxit Maximum Newton iterations.
+//' @param tol Convergence tolerance on the free gradient (relative to
+//'   \code{1 + |nll|}).
+//' @param weights Optional nonnegative case weights.
+//' @param poisson_limit Logical; \code{TRUE} fits only the size parameter's
+//'   Poisson limit (\eqn{\theta \to \infty}): exact Poisson count densities,
+//'   the dispersion coordinate held at its input value and given unit
+//'   information. With \code{FALSE} (the default) \eqn{\theta} is fitted, and
+//'   the Poisson limit is used instead when the fitted \eqn{\log\theta} runs
+//'   past the ZINB fit's Poisson boundary (\eqn{\log 10^4}), or when the
+//'   finite-\eqn{\theta} fit fails or is no better: the reduced likelihood's
+//'   supremum over \eqn{\theta \in (0, \infty]}.
+//' @return A likelihood-fit list (\code{params}, \code{neg_loglik},
+//'   \code{converged}, \code{score}, \code{observed_information},
+//'   \code{information}, \code{vcov}) plus \code{ridge_face},
+//'   \code{zero_part_identified_basis}, \code{face_certified},
+//'   \code{face_stable}, \code{n_structural_zero}, \code{n_no_inflation} and
+//'   \code{reason} (\code{""} on success).
+//' @export
+//' @keywords internal
+// [[Rcpp::export]]
+List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y,
+                               const Eigen::Map<Eigen::VectorXd>& face_params,
+                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,
+                               Rcpp::Nullable<Rcpp::IntegerVector> face = R_NilValue,
+                               Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,
+                               Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
+                               int maxit = 200, double tol = 1e-10,
+                               Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,
+                               bool poisson_limit = false) {
+    if (poisson_limit)
+        return fast_zinb_ridge_limit_impl(X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values,
+                                          maxit, tol, weights, true);
+    // The reduced likelihood's supremum over theta in (0, infinity]: the
+    // finite-theta fit, unless it fails, runs past the Poisson boundary used
+    // by fit_zinb() (log theta = log(1e4)), or the Poisson limit is no worse.
+    List free_fit = fast_zinb_ridge_limit_impl(X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values,
+                                               maxit, tol, weights, false);
+    const Eigen::VectorXd pf = Rcpp::as<Eigen::VectorXd>(free_fit["params"]);
+    const double log_theta = pf[pf.size() - 1];
+    const bool free_ok = Rcpp::as<bool>(free_fit["converged"]) && std::isfinite(log_theta) &&
+                         log_theta <= kNegBinPoissonBoundaryLogTheta;
+    if (free_ok && log_theta < kNegBinPoissonBoundaryLogTheta - 3.0) return free_fit;
+    List pois_fit = fast_zinb_ridge_limit_impl(X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values,
+                                               maxit, tol, weights, true);
+    if (!Rcpp::as<bool>(pois_fit["converged"])) return free_fit;
+    if (!free_ok) return pois_fit;
+    const double nll_free = Rcpp::as<double>(free_fit["neg_loglik"]);
+    const double nll_pois = Rcpp::as<double>(pois_fit["neg_loglik"]);
+    return nll_pois <= nll_free + 1e-9 * (1.0 + std::abs(nll_free)) ? pois_fit : free_fit;
 }
 #endif // EDI_CORE_ONLY
