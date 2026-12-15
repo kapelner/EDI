@@ -2,22 +2,8 @@
  "rpy-parity-d0dbc92a9": {
   "first_seen": "2026-12-15T15:30:18+00:00",
   "key": "argument_mismatch",
-  "last_seen": "2026-12-15T22:29:56+00:00",
-  "text": "`python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm` (argument_mismatch): The R export fast_ordinal_glmm_cpp takes a final argument `weights = R_NilValue` (nonnegative case weights, one per row of X; each group's integrated log-likelihood is weighted, zero-weight rows are dropped, and a group's weight is the mean of its rows' weights). The Python binding has no counterpart. Its py::arg list ends at `warm_start_fisher_info` and it calls the 17-argument fast_ordinal_glmm_internal. A weighted R fit can't be reproduced from Python. By contrast, fast_poisson_glmm exposes `row_weights`. Suggested: Add an optional `weights` (or `row_weights`, to match fast_poisson_glmm) argument to the Python fast_ordinal_glmm binding. It should pass through to the weighted core at R/EDI/src/fast_ordinal_glmm.cpp:275-296 and be documented in the docstring. If the omission is intentional, say so in the docstring.",
+  "last_seen": "2026-12-15T23:11:40+00:00",
+  "text": "`python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm` (argument_mismatch): The R export fast_ordinal_glmm_cpp has a trailing `Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue` argument (optional case weights, v1.1.0-TODO-321). It changes the fit: zero-weight rows are dropped and each group's weight is the mean of its remaining rows' weights. The Python binding has no `weights` py::arg. Its lambda calls the unweighted wrapper fast_ordinal_glmm_internal, which passes std::nullopt to fast_ordinal_glmm_internal_weighted. A Python user cannot reproduce R's weighted fit. Suggested: Add an optional `weights` py::arg to the Python binding and call fast_ordinal_glmm_internal_weighted, or document in the docstring that case weights are not exposed in Python. This is a human decision.",
   "unit": "python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm"
- },
- "rpy-parity-d39157c10": {
-  "first_seen": "2026-12-15T22:29:56+00:00",
-  "key": "behaviour_mismatch",
-  "last_seen": "2026-12-15T22:29:56+00:00",
-  "text": "`python/cpp/bindings_binary.cpp::<name>` (behaviour_mismatch): The Python docstring for all four log/identity binomial bindings says `warm_start_weights : Optional initial working weights for the first iteration.` The R roxygen for the unweighted exports says `@param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the ...`. The kernel uses it only when `weighted` is true (`has_warm_start_weights = weighted && warm_start_weights.has_value()`). It is only length-checked otherwise. In Python the `_with_var` variants have no weights argument, and the unweighted path (weights=None) ignores it, so the docstring overstates its effect. The docstring text occurs twice in the file (full_doc and full_doc_with_var), so a unique-match docstring fix is not possible. Suggested: In both parameter lists, say that warm_start_weights is used only by the weighted fit (weights supplied) and is ignored by the unweighted and _with_var fits, as in R's roxygen.",
-  "unit": "python/cpp/bindings_binary.cpp::<name>"
- },
- "rpy-parity-d4ebe3683": {
-  "first_seen": "2026-12-15T15:30:18+00:00",
-  "key": "argument_mismatch",
-  "last_seen": "2026-12-15T22:29:56+00:00",
-  "text": "`python/cpp/bindings_count.cpp::fast_zinb` (argument_mismatch): R's fast_zinb_cpp takes `Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue` (case weights; 'integer weights equal row replication') and `bool estimate_only = false`. The Python binding fast_zinb has no `weights` or `estimate_only` argument (py::arg list ends at `warm_start_fisher_info`). Weights change the fit, so a Python user cannot reproduce R's weighted ZINB fit. Neither the docstring nor a comment says the omission is intended. Suggested: Add an optional `weights` argument to the Python binding and pass it through to fit_zinb (as R does), or add a docstring sentence saying weights are not supported in Python. `estimate_only` is a performance option only.",
-  "unit": "python/cpp/bindings_count.cpp::fast_zinb"
  }
 }
