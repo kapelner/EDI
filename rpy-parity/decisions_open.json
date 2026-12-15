@@ -1,9 +1,30 @@
 {
+ "rpy-parity-d0dbc92a9": {
+  "first_seen": "2026-12-15T15:30:18+00:00",
+  "key": "argument_mismatch",
+  "last_seen": "2026-12-15T15:30:18+00:00",
+  "text": "`python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm` (argument_mismatch): R's fast_ordinal_glmm_cpp has a trailing `weights` argument (nonnegative case weights, which change the fit). The Python binding fast_ordinal_glmm has no counterpart. It calls the 17-argument unweighted fast_ordinal_glmm_internal, and the weighted core fast_ordinal_glmm_internal_weighted is not exposed. The docstring does not mention the omission. Suggested: Expose `weights` in the Python binding by calling fast_ordinal_glmm_internal_weighted, or document that weights are unsupported in Python.",
+  "unit": "python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm"
+ },
+ "rpy-parity-d4ebe3683": {
+  "first_seen": "2026-12-15T15:30:18+00:00",
+  "key": "argument_mismatch",
+  "last_seen": "2026-12-15T15:30:18+00:00",
+  "text": "`python/cpp/bindings_count.cpp::fast_zinb` (argument_mismatch): R's fast_zinb_cpp takes `Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue` (nonnegative case weights; the roxygen says integer weights equal row replication) and passes `weights_ptr` to fit_zinb and zinb_information. The Python fast_zinb binding has no `weights` argument and calls fast_zinb_internal without weights. A Python user cannot reproduce a weighted R fit. Suggested: Add an optional `weights` py::arg to fast_zinb and fast_zinb_with_var and forward it to the kernel. Otherwise, add a docstring sentence saying case weights are R-only.",
+  "unit": "python/cpp/bindings_count.cpp::fast_zinb"
+ },
  "rpy-parity-daa59cfcf": {
   "first_seen": "2026-12-15T13:10:20+00:00",
   "key": "other",
-  "last_seen": "2026-12-15T13:10:20+00:00",
-  "text": "`python/cpp/bindings_binary.cpp::<name>` (other): The Python docstring for the log/identity binomial bindings says \"warm_start_weights : Optional initial working weights for the first iteration.\" (bindings_binary.cpp:101-102 and 134-135). The R Rd and roxygen for the unweighted fit say \"Ignored by this unweighted fit (accepted for symmetry with the weighted variant); a vector whose length is not nrow(X) is an error.\" (fast_log_binomial_regression_cpp.Rd:46; fast_log_binomial_regression.cpp:1447). The kernel agrees with R: `has_warm_start_weights = weighted && warm_start_weights.has_value()` (fast_log_binomial_regression.cpp:670). So warm_start_weights only takes effect when `weights` is given. In the unweighted path, and in every *_with_var binding (which has no weights argument), it is only length-checked. Suggested: Reword the warm_start_weights text in the shared docstring in bindings_binary.cpp (the full_doc and full_doc_with_var blocks). Say it is used as initial working weights only when `weights` is supplied (the weighted fit). Otherwise it is ignored apart from a length check that requires length nrow(X). The same line appears in several literals, so this cannot be applied as a one-occurrence docstring edit.",
+  "last_seen": "2026-12-15T15:30:18+00:00",
+  "text": "`python/cpp/bindings_binary.cpp::<name>` (other): The shared docstring for the unweighted and with_var variants says \"warm_start_weights : Optional initial working weights for the first iteration.\" The R roxygen for the unweighted exports (fast_log_binomial_regression_cpp, fast_identity_binomial_regression_cpp and both _with_var_cpp) says \"Ignored by this unweighted fit (accepted for symmetry with the ...\". The kernel uses `has_warm_start_weights = weighted && warm_start_weights.has_value()`, so the weights are used only when `weights` is passed, and otherwise they are only length-checked. The Python docstring doesn't say this. For the with_var functions the argument is never used, because they take no weights. Suggested: Change the docstring for warm_start_weights to say it is used only when `weights` is given (the weighted backend) and is ignored by the unweighted fit and by the *_with_var functions. The identical line appears in both full_doc (line 102) and full_doc_with_var (line 135), so a single-occurrence automatic edit isn't possible. Edit both by hand.",
   "unit": "python/cpp/bindings_binary.cpp::<name>"
+ },
+ "rpy-parity-df078ea61": {
+  "first_seen": "2026-12-15T15:30:18+00:00",
+  "key": "docstring",
+  "last_seen": "2026-12-15T15:30:18+00:00",
+  "text": "`python/cpp/bindings_glmm.cpp::fast_poisson_glmm` (docstring): Docstring lists the \"variance_boundary_hit diagnostic\" as shared machinery. fast_poisson_glmm_internal never sets a variance_boundary_hit field. A grep of fast_poisson_glmm.cpp finds no occurrence, and the results set log_sigma and others only. (not applied: the change is not confined to one string literal (newline or quote in the text))",
+  "unit": "python/cpp/bindings_glmm.cpp::fast_poisson_glmm"
  }
 }
