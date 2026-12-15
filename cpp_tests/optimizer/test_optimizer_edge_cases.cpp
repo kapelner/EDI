@@ -233,7 +233,9 @@ TEST_CASE("non-finite input fails cleanly, never throws", "[optimizer][nonfinite
         Objective wrapped = quadratic();
         wrapped.h = plain.h;
         const LikelihoodFitResult fit = optimize_likelihood_newton_then_lbfgs(wrapped, vec({0.0, 0.0}), 100, 1e-8);
-        CHECK(fit.converged);
+        // DECISION-v1.1.0-TODO-325: convergence is certified by the Newton decrement, which needs a usable
+        // Hessian; with a NaN Hessian there is no verdict, so L-BFGS reaches the optimum but not "converged".
+        CHECK_FALSE(fit.converged);
         CHECK_THAT(fit.params[0], WithinAbs(1.0, 1e-6));
         CHECK_THAT(fit.params[1], WithinAbs(-2.0, 1e-6));
     }
@@ -265,7 +267,8 @@ TEST_CASE("non-finite input fails cleanly, never throws", "[optimizer][nonfinite
             return wrapped.hessian_calls > 2 ? Eigen::MatrixXd(Eigen::MatrixXd::Constant(2, 2, kNaN)) : good_h2(x);
         };
         const LikelihoodFitResult fit = optimize_likelihood_newton_then_lbfgs(wrapped, vec({-1.2, 1.0}), 1000, 1e-8);
-        CHECK(fit.converged);
+        // DECISION-v1.1.0-TODO-325: no usable Hessian at the end, so no Newton-decrement verdict: not converged.
+        CHECK_FALSE(fit.converged);
         CHECK_THAT(fit.params[0], WithinAbs(1.0, 1e-4));
         CHECK_THAT(fit.params[1], WithinAbs(1.0, 1e-4));
     }
@@ -295,9 +298,11 @@ TEST_CASE("L-BFGS: an unusable Hessian cannot certify a large-gradient stop", "[
     LikelihoodFitResult fit;
     fit.params = vec({0.0});
     fit.value = 100.0;
-    SECTION("a small gradient can accompany a boundary stop") {
+    SECTION("a small gradient no longer certifies a stop without positive-definite curvature") {
+        // DECISION-v1.1.0-TODO-325: the gradient fallback for a non-positive-definite Hessian is gone;
+        // kernels certify boundary optima themselves.
         lbfgs_finish_with_newton_decrement(o, fit, vec({0.1}), 1e-8, true, 1);
-        CHECK(fit.converged);
+        CHECK_FALSE(fit.converged);
     }
     SECTION("a large gradient indicates a premature stop") {
         lbfgs_finish_with_newton_decrement(o, fit, vec({20.0}), 1e-8, true, 1);
