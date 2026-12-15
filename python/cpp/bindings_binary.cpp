@@ -81,7 +81,7 @@ static void bind_constrained_binomial(py::module_& m, const char* name,
         "y : ndarray\n"
         "    Numeric vector of binary (0/1) responses.\n"
         "weights : ndarray, optional\n"
-        "    Optional nonnegative row weights; if provided, routes to the weighted\n"
+        "    Optional nonnegative row weights (warm_start_weights is used only when given; otherwise ignored); if provided, routes to the weighted\n"
         "    fit backend.\n"
         "maxit : int, default 100\n"
         "    Maximum number of iterations.\n"
