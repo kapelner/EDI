@@ -2488,6 +2488,7 @@ get_negbin_regression_expected_hessian_cpp <- function(X, y, params) {
 #' @param maxit Maximum number of optimizer iterations.
 #' @param eps_f Currently unused (accepted for interface compatibility); only
 #'   \code{eps_g} is passed to the optimizer.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param eps_g Convergence tolerance on the gradient norm.
 #' @param fixed_idx Optional integer indices (into the \code{c(beta, log(theta))}
 #'   parameter layout) of parameters to hold fixed rather than estimate.
@@ -2527,8 +2528,8 @@ get_negbin_regression_expected_hessian_cpp <- function(X, y, params) {
 #' y = rnbinom(n, mu = exp(0.5 + 0.4 * X[, 2] + 0.2 * X[, 3]), size = 2)
 #' fit = fast_neg_bin_with_var_cpp(X, y)
 #' fit$vcov
-fast_neg_bin_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = FALSE, maxit = 1000L, eps_f = 1e-8, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_neg_bin_with_var_cpp`, X, y, warm_start_params, smart_cold_start, maxit, eps_f, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only)
+fast_neg_bin_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = FALSE, maxit = 1000L, eps_f = 1e-8, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_neg_bin_with_var_cpp`, X, y, warm_start_params, smart_cold_start, maxit, eps_f, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' @title Fast Negative Binomial Regression (C++)
@@ -2541,6 +2542,7 @@ fast_neg_bin_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold
 #' @param maxit Maximum number of optimizer iterations.
 #' @param eps_f Currently unused (accepted for interface compatibility); only
 #'   \code{eps_g} is passed to the optimizer.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param eps_g Convergence tolerance on the gradient norm (the optimizer's
 #'   stopping criterion).
 #' @param fixed_idx Optional integer indices (into the \code{c(beta, log(theta))}
@@ -2558,8 +2560,8 @@ fast_neg_bin_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold
 #' X = cbind(1, rbinom(n, 1, 0.5), matrix(rnorm(n * 2), n, 2))
 #' y = rnbinom(n, mu = exp(0.5 + 0.4 * X[, 2] + 0.2 * X[, 3]), size = 2)
 #' fast_neg_bin_cpp(X, y)
-fast_neg_bin_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = FALSE, maxit = 1000L, eps_f = 1e-8, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_neg_bin_cpp`, X, y, warm_start_params, smart_cold_start, maxit, eps_f, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only)
+fast_neg_bin_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = FALSE, maxit = 1000L, eps_f = 1e-8, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_neg_bin_cpp`, X, y, warm_start_params, smart_cold_start, maxit, eps_f, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' Fast Weighted Negative Binomial Regression, Estimate Only (C++ Backend)
@@ -2581,6 +2583,7 @@ fast_neg_bin_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = 
 #' @param maxit Maximum number of optimizer iterations.
 #' @param eps_f Currently unused (accepted for interface compatibility); only
 #'   \code{eps_g} is passed to the optimizer.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param eps_g Convergence tolerance on the gradient norm.
 #' @param fixed_idx Optional integer indices (into the \code{c(beta, log(theta))}
 #'   parameter layout) of parameters to hold fixed rather than estimate.
@@ -2608,8 +2611,8 @@ fast_neg_bin_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = 
 #' # e.g. bootstrap-style weights: some rows dropped (0), some doubled (2)
 #' w = sample(c(0, 1, 2), n, replace = TRUE)
 #' fast_neg_bin_weighted_cpp(X, y, weights = w)
-fast_neg_bin_weighted_cpp <- function(X, y, weights, warm_start_params = NULL, smart_cold_start = FALSE, maxit = 1000L, eps_f = 1e-8, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_neg_bin_weighted_cpp`, X, y, weights, warm_start_params, smart_cold_start, maxit, eps_f, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only)
+fast_neg_bin_weighted_cpp <- function(X, y, weights, warm_start_params = NULL, smart_cold_start = FALSE, maxit = 1000L, eps_f = 1e-8, eps_g = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_neg_bin_weighted_cpp`, X, y, weights, warm_start_params, smart_cold_start, maxit, eps_f, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 fast_ols_cpp <- function(X, y, fixed_idx = NULL, fixed_values = NULL) {
@@ -2697,6 +2700,7 @@ get_ordinal_cauchit_regression_hessian_cpp <- function(X, y, params, fixed_idx =
 #' @param warm_start_params Optional starting values for \eqn{[\alpha, \beta]}. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE}, use an initial OLS-based guess when starting from scratch (a "cold start") with no prior knowledge. This is ignored if a warm start is provided.
 #' @param maxit Maximum number of optimizer iterations.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance on the gradient norm.
 #' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
@@ -2728,8 +2732,8 @@ get_ordinal_cauchit_regression_hessian_cpp <- function(X, y, params, fixed_idx =
 #'   case by returning \code{NA} placeholders instead of an empty list.
 #' @export
 #' @keywords internal
-fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_ordinal_cauchit_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, estimate_only)
+fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cauchit_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' Fast Cumulative Ordinal Regression with a Cauchit Link, with Variance (C++)
@@ -2758,6 +2762,7 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 #'
 #' @return The same list as \code{\link{fast_ordinal_cauchit_regression_cpp}} with
@@ -2776,8 +2781,8 @@ fast_ordinal_cauchit_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_cauchit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
-    .Call(`_EDI_fast_ordinal_cauchit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
+fast_ordinal_cauchit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cauchit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol, convergence_tol)
 }
 
 fast_ordinal_clmm_unit_scores_cpp <- function(X, y, group_id, K, j_T, params, link = "logit", n_gh = 20L, max_abs_log_sigma = 8.0) {
@@ -2843,6 +2848,7 @@ get_ordinal_cloglog_regression_hessian_cpp <- function(X, y, params, fixed_idx =
 #' @param warm_start_params Optional starting values for \eqn{[\alpha, \beta]}. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE}, use an initial OLS-based guess when starting from scratch (a "cold start") with no prior knowledge. This is ignored if a warm start is provided.
 #' @param maxit Maximum number of optimizer iterations.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance.
 #' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
@@ -2875,8 +2881,8 @@ get_ordinal_cloglog_regression_hessian_cpp <- function(X, y, params, fixed_idx =
 #'   case by returning \code{NA} placeholders instead of an empty list.
 #' @export
 #' @keywords internal
-fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_ordinal_cloglog_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, estimate_only)
+fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cloglog_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' Fast Cumulative Ordinal Regression with a Complementary Log-Log Link, with Variance (C++)
@@ -2903,6 +2909,7 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -2920,8 +2927,8 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_cloglog_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
-    .Call(`_EDI_fast_ordinal_cloglog_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
+fast_ordinal_cloglog_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_cloglog_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol, convergence_tol)
 }
 
 get_ordinal_glmm_score_cpp <- function(X, y, group_id, params, K, n_gh = 20L, max_abs_log_sigma = 8.0) {
@@ -3093,6 +3100,7 @@ get_ordinal_probit_regression_hessian_cpp <- function(X, y, params, fixed_idx = 
 #' @param warm_start_params Optional starting values for \eqn{[\alpha, \beta]}. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE}, use an initial OLS-based guess when starting from scratch (a "cold start") with no prior knowledge. This is ignored if a warm start is provided.
 #' @param maxit Maximum number of optimizer iterations.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance.
 #' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
@@ -3125,8 +3133,8 @@ get_ordinal_probit_regression_hessian_cpp <- function(X, y, params, fixed_idx = 
 #'   case by returning \code{NA} placeholders instead of an empty list.
 #' @export
 #' @keywords internal
-fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_ordinal_probit_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, estimate_only)
+fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_probit_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' Fast Cumulative Ordinal Regression with a Probit Link, with Variance (C++)
@@ -3150,6 +3158,7 @@ fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, s
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #' @param maxit Maximum number of optimizer iterations (default 100).
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance (default \code{1e-6}; the ordinal R classes pass a tighter value).
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -3166,8 +3175,8 @@ fast_ordinal_probit_regression_cpp <- function(X, y, warm_start_params = NULL, s
 #'   variant and the full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_probit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6) {
-    .Call(`_EDI_fast_ordinal_probit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol)
+fast_ordinal_probit_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_probit_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol, convergence_tol)
 }
 
 #' Proportional-Odds Ordinal Regression Score, Standalone (C++)
@@ -3268,6 +3277,7 @@ get_ordinal_regression_hessian_cpp <- function(X, y, params) {
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #' @param estimate_only If \code{TRUE}, skip the post-fit Hessian/variance computation and
 #'   return only point estimates (faster). If \code{FALSE} (the default), also compute and
@@ -3290,8 +3300,8 @@ get_ordinal_regression_hessian_cpp <- function(X, y, params) {
 #'   the non-invertible case with explicit \code{NA} placeholders.
 #' @export
 #' @keywords internal
-fast_ordinal_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_ordinal_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only)
+fast_ordinal_regression_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_regression_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only, convergence_tol)
 }
 
 #' Fast Cumulative Ordinal Regression with a Logit Link, Weighted (C++)
@@ -3319,6 +3329,7 @@ fast_ordinal_regression_cpp <- function(X, y, warm_start_params = NULL, smart_co
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -3333,8 +3344,8 @@ fast_ordinal_regression_cpp <- function(X, y, warm_start_params = NULL, smart_co
 #'   full model documentation.
 #' @export
 #' @keywords internal
-fast_ordinal_regression_weighted_cpp <- function(X, y, weights, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_regression_weighted_cpp`, X, y, weights, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_ordinal_regression_weighted_cpp <- function(X, y, weights, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_regression_weighted_cpp`, X, y, weights, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, convergence_tol)
 }
 
 #' Fast Cumulative Ordinal Regression with a Logit Link, with Variance (C++)
@@ -3360,6 +3371,7 @@ fast_ordinal_regression_weighted_cpp <- function(X, y, weights, warm_start_param
 #' @param fixed_idx Optional 1-indexed positions (into \eqn{[\alpha,\beta]}) of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
 #' @param optimization_alg Optimization algorithm (default \code{"lbfgs"}).
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param warm_start_fisher_info Optional initial curvature (Fisher/observed information) matrix.
 #'
 #' @return A list with components \code{b}, \code{alpha}, \code{params}, \code{n_params},
@@ -3374,8 +3386,8 @@ fast_ordinal_regression_weighted_cpp <- function(X, y, weights, warm_start_param
 #'   for the observation-weighted variant.
 #' @export
 #' @keywords internal
-fast_ordinal_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_ordinal_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_ordinal_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, maxit = 100L, tol = 1e-6, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_ordinal_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, convergence_tol)
 }
 
 #' Fast G-Computation (Standardization) Point Estimate and Model-Based Inference
@@ -4399,6 +4411,7 @@ get_weibull_regression_hessian_cpp <- function(X, y, dead, params) {
 #' @param smart_cold_start Logical. If TRUE, use an initial OLS-based guess.
 #' @param estimate_only Logical. If TRUE, do not compute variance-covariance.
 #' @param maxit Maximum number of iterations.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance.
 #' @param fixed_idx Optional indices of fixed parameters.
 #' @param fixed_values Optional values for fixed parameters.
@@ -4415,8 +4428,8 @@ get_weibull_regression_hessian_cpp <- function(X, y, dead, params) {
 #'   (\code{"observed"}) and \code{vcov} (the covariance matrix of \code{params}).
 #' @export
 #' @keywords internal
-fast_weibull_regression_cpp <- function(X, y, dead, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL, cluster = NULL) {
-    .Call(`_EDI_fast_weibull_regression_cpp`, X, y, dead, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights, cluster)
+fast_weibull_regression_cpp <- function(X, y, dead, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL, cluster = NULL, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_weibull_regression_cpp`, X, y, dead, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights, cluster, convergence_tol)
 }
 
 fast_location_scale_aft_regression_cpp <- function(X, y, dead, dist = "lognormal", maxit = 100L, tol = 1e-8) {
@@ -4477,6 +4490,7 @@ get_weibull_regression_general_hessian_cpp <- function(X, y, y_L, y_R, params) {
 #' @param smart_cold_start Logical. If TRUE, use an initial OLS-based guess.
 #' @param estimate_only Logical. If TRUE, do not compute variance-covariance.
 #' @param maxit Maximum number of iterations.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance.
 #' @param fixed_idx Optional indices of fixed parameters.
 #' @param fixed_values Optional values for fixed parameters.
@@ -4493,8 +4507,8 @@ get_weibull_regression_general_hessian_cpp <- function(X, y, y_L, y_R, params) {
 #'   (\code{"observed"}) and \code{vcov} (the covariance matrix of \code{params}).
 #' @export
 #' @keywords internal
-fast_weibull_regression_general_cpp <- function(X, y, y_L, y_R, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
-    .Call(`_EDI_fast_weibull_regression_general_cpp`, X, y, y_L, y_R, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+fast_weibull_regression_general_cpp <- function(X, y, y_L, y_R, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_weibull_regression_general_cpp`, X, y, y_L, y_R, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, convergence_tol)
 }
 
 compute_weibull_rand_bootstrap_parallel_cpp <- function(y0, dead, Xc, i_mat, w_mat, delta, noise_mat, num_cores) {
@@ -4601,6 +4615,7 @@ get_zero_augmented_poisson_hessian_cpp <- function(X, y, Xzi, params, is_hurdle)
 #'   and return only \code{params}, \code{converged}, \code{neg_ll}/\code{neg_loglik}, and
 #'   \code{gradient_norm}.
 #' @param maxit Maximum number of optimizer iterations.
+#' @param convergence_tol Stopping tolerance of the likelihood optimizer in standard-error units: the fit is converged when the Newton decrement \eqn{\sqrt{g^\top H^{-1} g}}{sqrt(g' H^-1 g)} is at most this value (default \code{1e-6}). The returned \code{newton_decrement} is the value reached (\code{NA} when it could not be judged) and \code{decrement_plateau} is \code{TRUE} when the fit was accepted on the rounding-plateau rule (above \code{convergence_tol} but at most \code{1e-4}).
 #' @param tol Convergence tolerance.
 #' @param fixed_idx Optional 1-indexed positions of parameters to hold fixed.
 #' @param fixed_values Optional values, parallel to \code{fixed_idx}, of the fixed parameters.
@@ -4636,8 +4651,8 @@ get_zero_augmented_poisson_hessian_cpp <- function(X, y, Xzi, params, is_hurdle)
 #'   contains \code{NaN} in its free-parameter block.
 #' @export
 #' @keywords internal
-fast_zero_augmented_poisson_cpp <- function(X, y, Xzi, is_hurdle, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL) {
-    .Call(`_EDI_fast_zero_augmented_poisson_cpp`, X, y, Xzi, is_hurdle, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights)
+fast_zero_augmented_poisson_cpp <- function(X, y, Xzi, is_hurdle, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL, convergence_tol = 1e-6) {
+    .Call(`_EDI_fast_zero_augmented_poisson_cpp`, X, y, Xzi, is_hurdle, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights, convergence_tol)
 }
 
 get_zero_one_inflated_beta_score_cpp <- function(X, X_zero_one, y, params) {
@@ -4745,6 +4760,46 @@ fast_zero_one_inflated_beta_cpp <- function(X, X_zero_one, y, warm_start_params 
 #' @keywords internal
 fast_zinb_cpp <- function(X, Xzi, y, warm_start_params = NULL, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", smart_cold_start = TRUE, warm_start_fisher_info = NULL, estimate_only = FALSE, weights = NULL) {
     .Call(`_EDI_fast_zinb_cpp`, X, Xzi, y, warm_start_params, maxit, tol, fixed_idx, fixed_values, optimization_alg, smart_cold_start, warm_start_fisher_info, estimate_only, weights)
+}
+
+#' @title Ridge-limit fit of a zero-inflated negative binomial model with a
+#'   separated zero part (C++)
+#' @description The limit of the ZINB fit along a zero-part separation ridge:
+#'   the subjects that the ridge point \code{face_params} drives to a fitted
+#'   zero-inflation logit of 10 or more (zeros only) have their zero
+#'   probability held at 1, those at -10 or less at 0, and the count part,
+#'   \eqn{\theta} and the zero-part directions still identified by the other
+#'   subjects are fitted to the resulting reduced likelihood by damped Newton.
+#'   Used by the likelihood-ratio, score and gradient tests of
+#'   \code{InferenceCountZeroInflatedNegBin}.
+#' @param X Count-part design matrix.
+#' @param Xzi Zero-part design matrix.
+#' @param y Nonnegative integer counts.
+#' @param face_params Full parameter vector \code{c(beta_count, gamma_zero,
+#'   log_theta)} of a fit on the ridge; defines the face when \code{face} is
+#'   \code{NULL}.
+#' @param warm_start_params Optional start (full parameter vector); default
+#'   \code{face_params}.
+#' @param face Optional integer vector (one entry per subject: 1 = zero
+#'   probability 1, -1 = zero probability 0, 0 = free), e.g. the
+#'   \code{ridge_face} of an earlier call; then never changed.
+#' @param fixed_idx Optional 1-based indices of fixed count-part or
+#'   dispersion parameters.
+#' @param fixed_values Their values.
+#' @param maxit Maximum Newton iterations.
+#' @param tol Convergence tolerance on the free gradient (relative to
+#'   \code{1 + |nll|}).
+#' @param weights Optional nonnegative case weights.
+#' @return A likelihood-fit list (\code{params}, \code{neg_loglik},
+#'   \code{converged}, \code{score}, \code{observed_information},
+#'   \code{information}, \code{vcov}) plus \code{ridge_face},
+#'   \code{zero_part_identified_basis}, \code{face_certified},
+#'   \code{face_stable}, \code{n_structural_zero}, \code{n_no_inflation} and
+#'   \code{reason} (\code{""} on success).
+#' @export
+#' @keywords internal
+fast_zinb_ridge_limit_cpp <- function(X, Xzi, y, face_params, warm_start_params = NULL, face = NULL, fixed_idx = NULL, fixed_values = NULL, maxit = 200L, tol = 1e-10, weights = NULL) {
+    .Call(`_EDI_fast_zinb_ridge_limit_cpp`, X, Xzi, y, face_params, warm_start_params, face, fixed_idx, fixed_values, maxit, tol, weights)
 }
 
 #' Fast G-Computation (Standardization) Point Estimate for a Logit-Link Model (C++)

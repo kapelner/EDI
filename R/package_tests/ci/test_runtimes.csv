@@ -612,6 +612,7 @@ R/package_tests/testthat_bulk/test-inference-target-parent-components-and-ancest
 R/package_tests/testthat_bulk/test-inference-warm-start-state-tiers-and-ci-inversion-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-information-matrix-extraction-order-and-variance-fallbacks-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-information-score-analytic-references.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-interval-censored-logrank-gehan-rmst-match-interval-package.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-interval-censored-logrank-gehan-small-n-exact-path.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-interval-censored-survival-classes-run-without-interval-package.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-inverse-information-diagonal-entry-native-without-r-fallback.R,correctness,120,bootstrap
@@ -1301,6 +1302,7 @@ R/package_tests/testthat_bulk/test-set-num-cores-mirai-package-required-guard-re
 R/package_tests/testthat_bulk/test-set-package-threads-caching-and-env-contract.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-set-parallel-and-optimization-dispatch-policy-merge-reset-function-override-and-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-set-testing-type-and-information-preference-normalization-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-shared-optimizer-scale-free-convergence-tol.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-shift-randomization-responses-all-transform-branches-inverse-and-clamp-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-should-use-zhang-incidence-randomization-predicate-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-silent-na-kk-glmm-and-rand-bootstrap-nonestimable-warn.R,correctness,120,bootstrap
@@ -1513,6 +1515,7 @@ R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zinb-multistart-reaches-higher-likelihood.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-zinb-separated-zero-part-ridge-limit-fit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-separation-ridge-count-block-se.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-zip-limit-fit-also-tries-full-zinb-start.R,correctness,120,bootstrap
@@ -2655,6 +2658,7 @@ R/package_tests/testthat_bulk/test-inference-target-parent-components-and-ancest
 R/package_tests/testthat_bulk/test-inference-warm-start-state-tiers-and-ci-inversion-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-information-matrix-extraction-order-and-variance-fallbacks-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-information-score-analytic-references.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-interval-censored-logrank-gehan-rmst-match-interval-package.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-interval-censored-logrank-gehan-small-n-exact-path.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-interval-censored-survival-classes-run-without-interval-package.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inverse-information-diagonal-entry-native-without-r-fallback.R,coverage,240,bootstrap
@@ -3344,6 +3348,7 @@ R/package_tests/testthat_bulk/test-set-num-cores-mirai-package-required-guard-re
 R/package_tests/testthat_bulk/test-set-package-threads-caching-and-env-contract.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-set-parallel-and-optimization-dispatch-policy-merge-reset-function-override-and-dispatch-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-set-testing-type-and-information-preference-normalization-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-shared-optimizer-scale-free-convergence-tol.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-shift-randomization-responses-all-transform-branches-inverse-and-clamp-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-should-use-zhang-incidence-randomization-predicate-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-silent-na-kk-glmm-and-rand-bootstrap-nonestimable-warn.R,coverage,240,bootstrap
@@ -3556,6 +3561,7 @@ R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-multistart-reaches-higher-likelihood.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-zinb-separated-zero-part-ridge-limit-fit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-separation-ridge-count-block-se.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-spurious-zero-inflation-boundary-refit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-zip-limit-fit-also-tries-full-zinb-start.R,coverage,240,bootstrap
