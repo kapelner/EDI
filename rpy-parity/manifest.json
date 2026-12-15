@@ -1,14 +1,14 @@
 {
- "issue_hash": "67b2809a7f074949",
- "last_run": "2026-12-15T13:01:24+00:00",
- "open_pr": 113,
+ "issue_hash": "cd51d13c2bc3fbdf",
+ "last_run": "2026-12-15T13:10:20+00:00",
+ "open_pr": null,
  "units": {
   "python/cpp/bindings_binary.cpp::<name>": {
-   "audited_at": "2026-12-15T13:01:24+00:00",
+   "audited_at": "2026-12-15T13:10:20+00:00",
    "deps": "54e490571d537a37",
    "hash": "2b4eac15d44dfa13",
    "open_findings": 1,
-   "run": "49544560115"
+   "run": "49546680833"
   },
   "python/cpp/bindings_binary.cpp::<name_with_var>": {
    "audited_at": "2026-12-13T01:11:52+00:00",
@@ -67,11 +67,11 @@
    "run": "49417462293"
   },
   "python/cpp/bindings_count.cpp::fast_hurdle_negbin": {
-   "audited_at": "2026-12-15T13:01:24+00:00",
+   "audited_at": "2026-12-15T13:10:20+00:00",
    "deps": "c21a2e9c1fe51688",
-   "hash": "5fe7e6159a08943c",
-   "open_findings": 1,
-   "run": "49544560115"
+   "hash": "3af95fa502eca644",
+   "open_findings": 0,
+   "run": "49546680833"
   },
   "python/cpp/bindings_count.cpp::fast_neg_bin": {
    "audited_at": "2026-12-13T00:53:37+00:00",
@@ -109,11 +109,11 @@
    "run": "49417462293"
   },
   "python/cpp/bindings_count.cpp::fast_zinb": {
-   "audited_at": "2026-12-15T13:01:24+00:00",
+   "audited_at": "2026-12-15T13:10:20+00:00",
    "deps": "369168abb3621ffa",
    "hash": "59104f1cc01f24d0",
-   "open_findings": 1,
-   "run": "49544560115"
+   "open_findings": 0,
+   "run": "49546680833"
   },
   "python/cpp/bindings_count.cpp::fast_zinb_with_var": {
    "audited_at": "2026-11-21T23:15:09+00:00",
@@ -242,11 +242,11 @@
    "run": "49544560115"
   },
   "python/cpp/bindings_glmm.cpp::fast_hurdle_poisson_glmm": {
-   "audited_at": "2026-12-15T13:01:24+00:00",
+   "audited_at": "2026-12-15T13:10:20+00:00",
    "deps": "5446b8630b8609cb",
    "hash": "93cf155749524ca0",
-   "open_findings": 1,
-   "run": "49544560115"
+   "open_findings": 0,
+   "run": "49546680833"
   },
   "python/cpp/bindings_glmm.cpp::fast_logistic_glmm": {
    "audited_at": "2026-11-21T23:15:09+00:00",
