@@ -264,6 +264,7 @@ R/package_tests/testthat_bulk/test-coxph-general-censoring-icenreg-dispatch.R,co
 R/package_tests/testthat_bulk/test-coxph-general-censoring-non-wald-testing-type-rejected-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-coxph-general-censoring-weighted-bootstrap-rejected-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-coxph-generate-mod-extreme-coefficients-guard-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-coxph-get-standard-error-diverged-nuisance-generalized-inverse-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-coxph-icen-extreme-coefficients-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-coxph-icen-fit-failure-nonfinite-variance-and-bootstrap-budget-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-coxph-interval-censored-fits-without-suggested-packages.R,correctness,120,bootstrap
@@ -398,6 +399,7 @@ R/package_tests/testthat_bulk/test-extended-robins-standard-error-unavailable-gu
 R/package_tests/testthat_bulk/test-extract-se-from-rq-fit-fallback-contract.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-factorial-design-two-arm-mapping-balance-and-factor-validation-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fast-beta-regression-cpp-fallback-chain-reference.R,correctness,1.1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-fast-coxph-regression-unconverged-kernel-result-stops-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-fast-coxph-regression-wrapper-and-optimizer-name-normalization-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fast-glm-direct-helper-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-fast-logistic-helper-separated-covariate-fallback-reference.R,correctness,3,measured_with_30_percent_headroom
@@ -472,6 +474,7 @@ R/package_tests/testthat_bulk/test-hurdle-negbin-poisson-boundary-rescue-accepta
 R/package_tests/testthat_bulk/test-hurdle-negbin-unconverged-unweighted-fit-is-nonestimable.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-glmmtmb-core-count-invariance.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-refit-count-mle-not-finite-contracts.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-refit-count-treatment-unidentified-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-default-quadrature-converged.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-score-hessian-neg-loglik-unweighted-input-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-weighted-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -552,6 +555,7 @@ R/package_tests/testthat_bulk/test-inference-interval-censored-not-supported-gua
 R/package_tests/testthat_bulk/test-inference-likelihood-parameter-layout-live-fits.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-inference-nonestimable-state-thread-policy-and-par-lapply-serial-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-procedure-regime-registry.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-inference-procedure-validity-inference-class-argument-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-inference-procedure-validity-lookup.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-inference-public-method-names-generator-lookup-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-rand-custom-bare-external-pointer-no-recorded-signature-guard-reference.R,correctness,6.2,measured_with_30_percent_headroom
@@ -768,7 +772,9 @@ R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-hl-variance-and-bootstrap-ci-r
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-jackknife-always-nonestimable-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-statistic-edge-contracts.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk14-assign-wt-corrupt-match-vector-assert-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk14-design-matching-threshold-early-phase-and-pair-invariants-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk21-assign-wt-missing-match-record-guard-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk21-beta-negbin-weight-kernel-contract-and-degenerate-cases-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk21-continuous-weight-kernel-perfect-fit-zero-sse-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk21-count-weight-native-negbin-matches-glm-nb.R,correctness,120,bootstrap
@@ -1069,6 +1075,7 @@ R/package_tests/testthat_bulk/test-partial-likelihood-migration-baseline.R,corre
 R/package_tests/testthat_bulk/test-partial-odds-backend-fallback-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-partial-odds-direct-backend-fits-and-benchmark-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-partial-odds-shared-se-guards-missing-wald-and-formula-builders-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-partial-odds-unknown-nonparallel-covariate-error-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-partial-odds-vgam-primary-backend-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-partial-odds-vgam-sign-and-parallel-spec-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-partial-odds-weighted-fit-cascade-fast-vgam-and-fallback-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1360,6 +1367,7 @@ R/package_tests/testthat_bulk/test-simulation-framework-sync-results-bz2-rename-
 R/package_tests/testthat_bulk/test-simulation-framework-valid-inference-types-capability-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-framework-validate-custom-replication-data-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-framework-validate-r6-init-args-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-simulation-framework-verbose-run-initial-progress-frame-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-simulation-framework.R,correctness,4.7,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-grid-legacy-hook-estimand-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-report-completed-state-contracts.R,correctness,1,measured_with_30_percent_headroom
@@ -1496,6 +1504,7 @@ R/package_tests/testthat_bulk/test-zero-augmented-poisson-mean-sandwich-vcov-and
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-record-fit-summary-builder-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-robust-likelihood-tests.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-weighted-glmmtmb-core-count-invariance.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-zero-augmented-poisson-weighted-refit-count-treatment-unidentified-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-weighted-refit-design-and-fit-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zero-covariate-kk-survival.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zero-inflated-count-family-descriptors-and-bootstrap-fallback-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -2332,6 +2341,7 @@ R/package_tests/testthat_bulk/test-coxph-general-censoring-icenreg-dispatch.R,co
 R/package_tests/testthat_bulk/test-coxph-general-censoring-non-wald-testing-type-rejected-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-coxph-general-censoring-weighted-bootstrap-rejected-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-coxph-generate-mod-extreme-coefficients-guard-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-coxph-get-standard-error-diverged-nuisance-generalized-inverse-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-coxph-icen-extreme-coefficients-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-coxph-icen-fit-failure-nonfinite-variance-and-bootstrap-budget-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-coxph-interval-censored-fits-without-suggested-packages.R,coverage,240,bootstrap
@@ -2466,6 +2476,7 @@ R/package_tests/testthat_bulk/test-extended-robins-standard-error-unavailable-gu
 R/package_tests/testthat_bulk/test-extract-se-from-rq-fit-fallback-contract.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-factorial-design-two-arm-mapping-balance-and-factor-validation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-beta-regression-cpp-fallback-chain-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-fast-coxph-regression-unconverged-kernel-result-stops-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-coxph-regression-wrapper-and-optimizer-name-normalization-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-glm-direct-helper-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-fast-logistic-helper-separated-covariate-fallback-reference.R,coverage,3,measured_with_30_percent_headroom
@@ -2540,6 +2551,7 @@ R/package_tests/testthat_bulk/test-hurdle-negbin-poisson-boundary-rescue-accepta
 R/package_tests/testthat_bulk/test-hurdle-negbin-unconverged-unweighted-fit-is-nonestimable.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-glmmtmb-core-count-invariance.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-refit-count-mle-not-finite-contracts.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-refit-count-treatment-unidentified-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-default-quadrature-converged.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-score-hessian-neg-loglik-unweighted-input-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-poisson-glmm-weighted-reference.R,coverage,1,measured_with_30_percent_headroom
@@ -2620,6 +2632,7 @@ R/package_tests/testthat_bulk/test-inference-interval-censored-not-supported-gua
 R/package_tests/testthat_bulk/test-inference-likelihood-parameter-layout-live-fits.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-nonestimable-state-thread-policy-and-par-lapply-serial-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-procedure-regime-registry.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-inference-procedure-validity-inference-class-argument-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-procedure-validity-lookup.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-public-method-names-generator-lookup-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-rand-custom-bare-external-pointer-no-recorded-signature-guard-reference.R,coverage,240,bootstrap
@@ -2836,7 +2849,9 @@ R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-hl-variance-and-bootstrap-ci-r
 R/package_tests/testthat_bulk/test-kk-wilcox-ivwc-jackknife-always-nonestimable-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-wilcox-statistic-edge-contracts.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk14-assign-wt-corrupt-match-vector-assert-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk14-design-matching-threshold-early-phase-and-pair-invariants-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-kk21-assign-wt-missing-match-record-guard-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-beta-negbin-weight-kernel-contract-and-degenerate-cases-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-continuous-weight-kernel-perfect-fit-zero-sse-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk21-count-weight-native-negbin-matches-glm-nb.R,coverage,240,bootstrap
@@ -3137,6 +3152,7 @@ R/package_tests/testthat_bulk/test-partial-likelihood-migration-baseline.R,cover
 R/package_tests/testthat_bulk/test-partial-odds-backend-fallback-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-partial-odds-direct-backend-fits-and-benchmark-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-partial-odds-shared-se-guards-missing-wald-and-formula-builders-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-partial-odds-unknown-nonparallel-covariate-error-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-partial-odds-vgam-primary-backend-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-partial-odds-vgam-sign-and-parallel-spec-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-partial-odds-weighted-fit-cascade-fast-vgam-and-fallback-reference.R,coverage,240,bootstrap
@@ -3428,6 +3444,7 @@ R/package_tests/testthat_bulk/test-simulation-framework-sync-results-bz2-rename-
 R/package_tests/testthat_bulk/test-simulation-framework-valid-inference-types-capability-branches-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-simulation-framework-validate-custom-replication-data-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-simulation-framework-validate-r6-init-args-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-simulation-framework-verbose-run-initial-progress-frame-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-simulation-framework.R,coverage,7.4,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-grid-legacy-hook-estimand-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-simulation-report-completed-state-contracts.R,coverage,1,measured_with_30_percent_headroom
@@ -3564,6 +3581,7 @@ R/package_tests/testthat_bulk/test-zero-augmented-poisson-mean-sandwich-vcov-and
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-record-fit-summary-builder-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-robust-likelihood-tests.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-weighted-glmmtmb-core-count-invariance.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-zero-augmented-poisson-weighted-refit-count-treatment-unidentified-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zero-augmented-poisson-weighted-refit-design-and-fit-unavailable-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zero-covariate-kk-survival.R,coverage,30,bootstrap
 R/package_tests/testthat_bulk/test-zero-inflated-count-family-descriptors-and-bootstrap-fallback-reference.R,coverage,240,bootstrap

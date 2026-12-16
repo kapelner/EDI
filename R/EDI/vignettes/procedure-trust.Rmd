@@ -91,7 +91,7 @@ it. A procedure with a better order can still be worse at n = 30.
 | `n_pairs` | number of matched pairs | `InferenceOrdinalPairedSignTest` |
 | `n_pairs_plus_reservoir` | matched pairs plus unmatched subjects | 26 classes |
 | `n_min_arm` | size of the smaller arm | designs `@prob_T` |
-| `n_events` | number of events (failures, or incident cases) | 25 classes |
+| `n_events` | number of events (failures, or incident cases) | 26 classes |
 | `n_nonzero` | number of nonzero counts | `InferenceCountHurdleNegBin`, `InferenceCountHurdlePoisson`, `InferenceCountKKHurdlePoissonOneLik` |
 | `n_clusters` | number of clusters | designs `DesignFixedBlockedCluster`, `DesignFixedCluster` |
 | `n_strata` | number of strata | `InferenceIncidCMH` |
