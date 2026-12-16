@@ -235,3 +235,6 @@ R/package_metadata/gcc_bug_report/repro.ii
 /R/package_tests/unified_api_golden/work/*.log
 /R/package_tests/unified_api_golden/work/*.txt
 /R/package_tests/unified_api_golden/work_verbs/
+
+# Per-job outputs of the studentized randomization weak-null prototype runs (harness_hc_types.R)
+R/package_tests/studentized_rand_weak_null_prototype/res_hc/job_*.csv
