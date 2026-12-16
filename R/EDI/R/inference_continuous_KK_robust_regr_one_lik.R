@@ -366,6 +366,13 @@ ContinKKRobustRegrOneLikSource = list(
 	)
 )
 
+# v1.1.0-TODO-294 plan TODO-6: which M-estimator bread the CR types use. "bread" is the signed-psi' bread
+# s (X' diag(psi'(r / s)) X)^-1 (the M-estimator's Jacobian, as built and recommended); "bread_abs_psi_prime" is
+# sandwich::bread.rlm()'s |psi'| form. The two differ only for the bisquare ("MM") when a residual falls in its
+# descending zone. Owner decision pending: DECISION-v1.1.0-TODO-294aa; the ruling changes this one value.
+# (Kept above the class's roxygen block: between the block and the class it would take the class's docs.)
+EDI_KK_ROBUST_REGR_CR_BREAD = "bread"
+
 #' Robust-Regression Combined-Likelihood Inference for KK Designs
 #'
 #' Fits a single stacked robust regression over matched-pair differences and reservoir
@@ -454,12 +461,6 @@ ContinKKRobustRegrOneLikSource = list(
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Quasi And Robust
 # Estimators" / "KK And IVWC Estimators"): see
 # ContinKKRobustRegrOneLikSource above.
-# v1.1.0-TODO-294 plan TODO-6: which M-estimator bread the CR types use. "bread" is the signed-psi' bread
-# s (X' diag(psi'(r / s)) X)^-1 (the M-estimator's Jacobian, as built and recommended); "bread_abs_psi_prime" is
-# sandwich::bread.rlm()'s |psi'| form. The two differ only for the bisquare ("MM") when a residual falls in its
-# descending zone. Owner decision pending: DECISION-v1.1.0-TODO-294aa; the ruling changes this one value.
-EDI_KK_ROBUST_REGR_CR_BREAD = "bread"
-
 InferenceContinKKRobustRegrOneLik = define_inference_class(
 	classname = "InferenceContinKKRobustRegrOneLik",
 	inherit = Inference,
