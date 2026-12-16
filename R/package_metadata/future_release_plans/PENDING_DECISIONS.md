@@ -45,6 +45,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
+| [DECISION-v1.1.0-TODO-294at](#DECISION-v1.1.0-TODO-294at) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalCauchitRegr` and `InferenceContinRobustRegr` fail the tier-3 HC1 weak-null size gate (studentized plan TODO-7d): keep `"estimate"` as their randomization default (the plan's rule), add a minimum-n rule, or try another SE first? |
 | [DECISION-v1.1.0-TODO-294as](#DECISION-v1.1.0-TODO-294as) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceSuite` `se` row of a Wald request the class does not offer (its p-value / CI rows refused): keep the class's default SE (built), or refuse the `se` row too? |
 | [DECISION-v1.1.0-TODO-294ar](#DECISION-v1.1.0-TODO-294ar) | [v1.1.0-TODO-294](release_v1_1_0.md) | Resampling studentized `se = "auto"` flip (Phase 5 flip 2, DECISION-v1.1.0-TODO-299ar): the calibration harness has no studentized resampling procedure, so the ruled calibration subset cannot measure it; apply the prepared patch as its own commit now, or first add a studentized-bootstrap cell to the calibration harness? |
 | [DECISION-v1.1.0-TODO-294aq](#DECISION-v1.1.0-TODO-294aq) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effects cluster sandwich: in CR1's (n - 1) / (n - k), is n the data rows the likelihood is fitted on (built) or the number of clusters G (what `sandwich::vcovCL(type = "HC1")` gives on merDeriv's cluster-level scores)? |
@@ -786,6 +787,36 @@ Last updated 2026-12-16.
 - **Recommendation (Claude):** (a). The old path was fast only because it skipped the step that makes it MM, and the
   new one is still faster than `MASS::rlm`.
 - **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
+
+<a id="DECISION-v1.1.0-TODO-294at"></a>
+### DECISION-v1.1.0-TODO-294at: Cauchit and robust regression fail the tier-3 HC1 size gate: keep `"estimate"`, add a minimum-n rule, or try another SE?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7, and
+  [v1.1.0-TODO-289](release_v1_1_0.md) (`new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md` TODO-7d,
+  whose rule asks for this decision when a class is oversized).
+- **Raised:** 2026-12-16 by Claude (plan TODO-7 agent).
+- **Context:** TODO-7d checks the weak-null size of the HC1-studentized randomization test on the tier-3 classes
+  (studentized plan §2c, "Tier-3 HC1 size runs"; *spread* cells, n = 4 n_T, r = 39, alpha 0.05, gate 0.05 + 2 MC SE).
+  Six classes pass. Two do not:
+  - `InferenceOrdinalCauchitRegr` (ordinal *spread*): HC1 0.210 at n_T = 24 (400 data sets, MC SE 0.020), 0.146 at
+    n_T = 48 (82, MC SE 0.039); class SE 0.36 / 0.38, raw 0.54 / 0.55. The sandwich more than halves the oversize but
+    the test stays well above 0.05; heavy-tailed cauchit estimates on this cell are the likely cause (2026-12-01 saw
+    the same raw 0.515).
+  - `InferenceContinRobustRegr` (N(0, 9) vs N(0, 1), symmetric, so the location shift is 0): HC1 0.125 at n_T = 24
+    (400, MC SE 0.017), 0.100 at n_T = 48 (90, MC SE 0.032; inside the gate, 0.114, but not clearly at 0.05); class SE
+    0.44 / 0.49, raw 0.45 / 0.49. Its HC bread is still DECISION-v1.1.0-TODO-294aa's open question (signed psi').
+  The plan's rule: an oversized class keeps `"estimate"` as its randomization default; the owner decides on a
+  minimum-n rule.
+- **Options:**
+  - (a) Both keep `statistic = "estimate"` as the default (the plan's rule); `"studentized"` stays available per call
+    with a help-page note that its weak-null size is not controlled at these sizes.
+  - (b) A minimum-n rule: `"studentized"` by default only from a measured n_T (needs the n_T = 30 / 48 / 96 grid; for
+    cauchit no tested size passes yet).
+  - (c) Before deciding, rerun with a different SE: HC3-like leverage adjustments do not exist on tier 3; candidates
+    are the jackknife SE per draw (expensive) or, for robust regression, the |psi'| bread of 294aa.
+- **Recommendation (Claude):** (a) now, with (c) for robust regression once 294aa is ruled; revisit cauchit only if a
+  later run at n_T >= 96 passes.
 
 <a id="DECISION-v1.1.0-TODO-294as"></a>
 ### DECISION-v1.1.0-TODO-294as: `InferenceSuite` `se` row of a Wald request the class does not offer: keep the class's default SE, or refuse the row?

@@ -4601,6 +4601,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// zinb_evaluate_cpp
+List zinb_evaluate_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, const Eigen::Map<Eigen::VectorXd>& y, const Eigen::Map<Eigen::VectorXd>& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_zinb_evaluate_cpp(SEXP XSEXP, SEXP XziSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type Xzi(XziSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(zinb_evaluate_cpp(X, Xzi, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_zinb_cpp
 List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, int maxit, double tol, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, bool smart_cold_start, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only, Rcpp::Nullable<Rcpp::NumericVector> weights);
 RcppExport SEXP _EDI_fast_zinb_cpp(SEXP XSEXP, SEXP XziSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP smart_cold_startSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP, SEXP weightsSEXP) {
@@ -7228,6 +7243,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_zero_one_inflated_beta_score_cpp", (DL_FUNC) &_EDI_get_zero_one_inflated_beta_score_cpp, 4},
     {"_EDI_get_zero_one_inflated_beta_hessian_cpp", (DL_FUNC) &_EDI_get_zero_one_inflated_beta_hessian_cpp, 4},
     {"_EDI_fast_zero_one_inflated_beta_cpp", (DL_FUNC) &_EDI_fast_zero_one_inflated_beta_cpp, 10},
+    {"_EDI_zinb_evaluate_cpp", (DL_FUNC) &_EDI_zinb_evaluate_cpp, 5},
     {"_EDI_fast_zinb_cpp", (DL_FUNC) &_EDI_fast_zinb_cpp, 13},
     {"_EDI_fast_zinb_ridge_limit_cpp", (DL_FUNC) &_EDI_fast_zinb_ridge_limit_cpp, 12},
     {"_EDI_gcomp_fractional_logit_point_estimate_cpp", (DL_FUNC) &_EDI_gcomp_fractional_logit_point_estimate_cpp, 3},

@@ -31,6 +31,65 @@ using namespace Rcpp;
 
 namespace {
 
+// v1.0.6-TODO-240, DECISION-v1.0.6-TODO-240c (b): stable NegBin pieces for large theta.
+// Past theta = 1e4 (kNegBinPoissonBoundaryLogTheta) the direct forms
+// lgamma(y + theta) - lgamma(theta), theta * (log theta - log(theta + mu)) and the
+// digamma difference cancel catastrophically: by log(theta) ~ 25 they are noise and by
+// 35 they are wildly wrong (a ZINB fit reported nll -8664.5 where the true value was
+// 215.85), and L-BFGS followed that noise. Above the threshold the loops below use these
+// rearrangements (x = mu / theta); below it they keep the direct forms, bit for bit.
+inline bool nb_use_large_theta_forms(double log_theta) {
+    return log_theta > kNegBinPoissonBoundaryLogTheta;
+}
+// x - log1p(x) for x >= 0, without cancellation near 0.
+inline double nb_x_minus_log1p(double x) {
+    if (x < 1e-2) {
+        double term = x, s = 0.0;
+        for (int k = 2; k <= 10; ++k) {
+            term *= -x;                         // (-1)^(k-1) x^k
+            s -= term / static_cast<double>(k); // + x^2/2 - x^3/3 + ...
+        }
+        return s;
+    }
+    return x - std::log1p(x);
+}
+// log P_NB(Y = 0) = theta * log(theta / (theta + mu)) = -theta * log1p(mu / theta).
+inline double nb_log_phi_large(double theta, double mu) {
+    return -theta * std::log1p(mu / theta);
+}
+// theta * d log(phi) / d theta = theta * (log theta - log(theta + mu) + 1 - theta / (theta + mu))
+// = theta * (g(x) - x^2 / (1 + x)), g(x) = x - log1p(x).
+inline double nb_dlogphi_dlogtheta_large(double theta, double mu) {
+    const double x = mu / theta;
+    return theta * (nb_x_minus_log1p(x) - x * x / (1.0 + x));
+}
+// sum_{j < y} log1p(j / theta) = lgamma(y + theta) - lgamma(theta) - y log(theta).
+inline double nb_sum_log1p_j_over_theta(double y, double theta) {
+    double s = 0.0;
+    const int yi = static_cast<int>(y);
+    for (int j = 1; j < yi; ++j) s += std::log1p(static_cast<double>(j) / theta);
+    return s;
+}
+// -sum_{j < y} j / (theta + j) = theta * (digamma(y + theta) - digamma(theta)) - y.
+inline double nb_neg_sum_j_over_theta_plus_j(double y, double theta) {
+    double s = 0.0;
+    const int yi = static_cast<int>(y);
+    for (int j = 1; j < yi; ++j) s -= static_cast<double>(j) / (theta + static_cast<double>(j));
+    return s;
+}
+// NegBin log-density of y > 0 without -lgamma(y + 1), from the table value
+// sum_log1p = nb_sum_log1p_j_over_theta(y, theta):
+// sum_log1p - (theta + y) log1p(mu / theta) + y * eta_c.
+inline double nb_pos_loglik_large(double y, double theta, double mu, double eta_c, double sum_log1p) {
+    return sum_log1p - (theta + y) * std::log1p(mu / theta) + y * eta_c;
+}
+// Its derivative in log(theta), from neg_sum_j = nb_neg_sum_j_over_theta_plus_j(y, theta):
+// theta * (digamma(y + theta) - digamma(theta) + log theta - log(theta + mu) + 1 - (y + theta) / (theta + mu))
+// = neg_sum_j + theta * g(mu / theta) - (mu - y) * mu / (theta + mu).
+inline double nb_pos_dloglik_dlogtheta_large(double y, double theta, double mu, double neg_sum_j) {
+    return neg_sum_j + theta * nb_x_minus_log1p(mu / theta) - (mu - y) * mu / (theta + mu);
+}
+
 class ZeroInflatedNegBin {
     const Eigen::Ref<const Eigen::VectorXd> m_y;
     const Eigen::Ref<const Eigen::MatrixXd> m_Xc;
@@ -108,6 +167,11 @@ public:
         m_lse    = m_eta_z.array().max(0.0)
                  + (1.0 + (-(m_eta_z.array().abs())).exp()).log();// softplus(eta_z) = log(1+exp(eta_z))
         m_phi    = (theta * (log_theta - m_logden)).exp();        // (theta/(theta+mu))^theta
+        // DECISION-v1.0.6-TODO-240c (b): stable forms past theta = 1e4 (see nb_use_large_theta_forms()).
+        const bool large_theta = nb_use_large_theta_forms(log_theta);
+        if (large_theta) {
+            for (int i = 0; i < m_n; ++i) m_phi[i] = std::exp(nb_log_phi_large(theta, m_mu[i]));
+        }
         m_ld0    = (m_p + (1.0 - m_p) * m_phi).log();             // log(p + (1-p)*phi), y==0 branch
 
         // Hoist theta-only special functions out of the observation loop.
@@ -116,7 +180,14 @@ public:
 
         // Fill preallocated per-distinct-y tables.
         const int nd = static_cast<int>(m_distinct_y.size());
+        // With large_theta the two tables hold nb_sum_log1p_j_over_theta() and
+        // nb_neg_sum_j_over_theta_plus_j() instead.
         for (int k = 0; k < nd; ++k) {
+            if (large_theta) {
+                m_lgamma_yptheta[k]  = nb_sum_log1p_j_over_theta(m_distinct_y[k], theta);
+                m_digamma_yptheta[k] = nb_neg_sum_j_over_theta_plus_j(m_distinct_y[k], theta);
+                continue;
+            }
             const double ypt = m_distinct_y[k] + theta;
             m_lgamma_yptheta[k]  = std::lgamma(ypt);
             m_digamma_yptheta[k] = fast_digamma(ypt);
@@ -149,18 +220,31 @@ public:
                 const double d_phi_d_ec = -mu * theta * phi / denom;
                 m_w_c[i] = -((1.0 - p) * d_phi_d_ec) * inv_den;
 
-                const double d_phi_d_theta = phi * (log_theta - log_denom + 1.0 - theta / denom);
-                d_log_theta -= (1.0 - p) * d_phi_d_theta * theta * inv_den;
+                if (large_theta) {
+                    d_log_theta -= (1.0 - p) * phi * nb_dlogphi_dlogtheta_large(theta, mu) * inv_den;
+                } else {
+                    const double d_phi_d_theta = phi * (log_theta - log_denom + 1.0 - theta / denom);
+                    d_log_theta -= (1.0 - p) * d_phi_d_theta * theta * inv_den;
+                }
             } else {
                 const int slot = m_y_slot[i];
-                nll -= -m_lse[i]  // log(1-p)
-                     + m_lgamma_yptheta[slot] - lgamma_theta - m_lgamma_y1[slot]
-                     + theta * (log_theta - log_denom) + yi * (ec - log_denom);
+                if (large_theta) {
+                    nll -= -m_lse[i] - m_lgamma_y1[slot]
+                         + nb_pos_loglik_large(yi, theta, mu, ec, m_lgamma_yptheta[slot]);
+                } else {
+                    nll -= -m_lse[i]  // log(1-p)
+                         + m_lgamma_yptheta[slot] - lgamma_theta - m_lgamma_y1[slot]
+                         + theta * (log_theta - log_denom) + yi * (ec - log_denom);
+                }
 
                 m_w_z[i] = p;
                 m_w_c[i] = -(yi - mu * (yi + theta) / denom);
 
-                d_log_theta -= (m_digamma_yptheta[slot] - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
+                if (large_theta) {
+                    d_log_theta -= nb_pos_dloglik_dlogtheta_large(yi, theta, mu, m_digamma_yptheta[slot]);
+                } else {
+                    d_log_theta -= (m_digamma_yptheta[slot] - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
+                }
             }
             if (wi != 1.0) {
                 nll = nll_before + wi * (nll - nll_before);
@@ -219,18 +303,26 @@ public:
                 const double p = 1.0 / (1.0 + std::exp(-eta_z[i]));
                 const double denom = theta + mu;
                 const double log_denom = std::log(denom);
+                const bool large_theta = nb_use_large_theta_forms(log_theta);  // DECISION-v1.0.6-TODO-240c (b)
                 if (yi <= 0.0) {
-                    const double phi = std::exp(theta * (log_theta - log_denom));
+                    const double phi = large_theta ? std::exp(nb_log_phi_large(theta, mu))
+                                                   : std::exp(theta * (log_theta - log_denom));
                     const double inv_den = 1.0 / (p + (1.0 - p) * phi);
                     s_z = (p * (1.0 - p) * (1.0 - phi)) * inv_den;
                     s_c = ((1.0 - p) * (-mu * theta * phi / denom)) * inv_den;
-                    const double d_phi_d_theta = phi * (log_theta - log_denom + 1.0 - theta / denom);
-                    s_lt = (1.0 - p) * d_phi_d_theta * theta * inv_den;
+                    if (large_theta) {
+                        s_lt = (1.0 - p) * phi * nb_dlogphi_dlogtheta_large(theta, mu) * inv_den;
+                    } else {
+                        const double d_phi_d_theta = phi * (log_theta - log_denom + 1.0 - theta / denom);
+                        s_lt = (1.0 - p) * d_phi_d_theta * theta * inv_den;
+                    }
                 } else {
                     s_z = -p;
                     s_c = yi - mu * (yi + theta) / denom;
-                    s_lt = (fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 -
-                            (yi + theta) / denom) * theta;
+                    s_lt = large_theta
+                        ? nb_pos_dloglik_dlogtheta_large(yi, theta, mu, nb_neg_sum_j_over_theta_plus_j(yi, theta))
+                        : (fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 -
+                           (yi + theta) / denom) * theta;
                 }
             }
             S.row(i).head(m_pc) = (wi * s_c) * m_Xc.row(i);
@@ -392,9 +484,15 @@ public:
             const double mu        = std::exp(eta[i]);
             const double denom     = theta + mu;
             const double log_denom = std::log(denom);
+            w_c[i] = -wi * (yi - mu * (yi + theta) / denom);
+            if (nb_use_large_theta_forms(log_theta)) {  // DECISION-v1.0.6-TODO-240c (b)
+                nll -= wi * (nb_pos_loglik_large(yi, theta, mu, eta[i], nb_sum_log1p_j_over_theta(yi, theta))
+                             - std::lgamma(yi + 1.0));
+                d_log_theta -= wi * nb_pos_dloglik_dlogtheta_large(yi, theta, mu, nb_neg_sum_j_over_theta_plus_j(yi, theta));
+                continue;
+            }
             nll -= wi * (std::lgamma(yi + theta) - lgamma_theta - std::lgamma(yi + 1.0)
                  + theta * (log_theta - log_denom) + yi * (eta[i] - log_denom));
-            w_c[i] = -wi * (yi - mu * (yi + theta) / denom);
             d_log_theta -= wi * (fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 - (yi + theta) / denom) * theta;
         }
         grad.resize(m_pc + 1);
@@ -1745,6 +1843,38 @@ edi::ResultMap fast_zinb_with_var_internal(const Eigen::Ref<const Eigen::MatrixX
 }
 
 #ifndef EDI_CORE_ONLY
+// v1.0.6-TODO-240 (owner request 2026-12-17): the ZINB negative log-likelihood, score and
+// observed information at given parameters, in fast_zinb_cpp()'s conventions
+// (params = c(beta_count, beta_zero, log_theta); score = -gradient of the negative
+// log-likelihood; observed_information = its Hessian, numerical as in the fit; hessian = minus
+// that). Used by the likelihood specs' fallbacks when a fit object lacks these fields
+// (inference_count_zero_augmented_poisson_abstract.R); they used to call ZINB evaluators that
+// no longer existed. Internal, not exported. Runs on aligned copies (v1.0.6-TODO-243).
+// [[Rcpp::export]]
+List zinb_evaluate_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi,
+                       const Eigen::Map<Eigen::VectorXd>& y, const Eigen::Map<Eigen::VectorXd>& params,
+                       Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+    const int n_par = static_cast<int>(X.cols() + Xzi.cols() + 1);
+    if (params.size() != n_par)
+        Rcpp::stop("zinb_evaluate_cpp: params must have ncol(X) + ncol(Xzi) + 1 entries");
+    if (X.rows() != y.size() || Xzi.rows() != y.size())
+        Rcpp::stop("zinb_evaluate_cpp: X, Xzi and y must have the same number of rows");
+    std::optional<Eigen::VectorXd> weights_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+    if (weights_opt.has_value() && weights_opt->size() != y.size())
+        Rcpp::stop("zinb_evaluate_cpp: weights must have one entry per element of y");
+    const Eigen::MatrixXd Xc = zinb_aligned_copy(X);
+    const Eigen::MatrixXd Xz = zinb_aligned_copy(Xzi);
+    const Eigen::VectorXd yv = zinb_aligned_copy(y);
+    const Eigen::VectorXd par = zinb_aligned_copy(params);
+    ZeroInflatedNegBin obj(yv, Xc, Xz, weights_opt.has_value() ? &(*weights_opt) : nullptr);
+    Eigen::VectorXd grad(n_par);
+    const double nll = obj(par, grad);
+    const Eigen::MatrixXd H = obj.hessian(par);
+    return make_uniform_likelihood_fit_result(par, nll, true, Eigen::VectorXd(-grad), H, false);
+}
+#endif // EDI_CORE_ONLY
+
+#ifndef EDI_CORE_ONLY
 //' @title Fast Zero-Inflated Negative Binomial Regression (C++)
 //' @description High-performance zero-inflated negative binomial model fitting via L-BFGS.
 //' @param X Numeric matrix of predictors for the count component (including intercept).
@@ -1986,7 +2116,10 @@ public:
             const double mu = std::exp(ec);
             const double denom = theta + mu;
             const double log_denom = std::log(denom);
-            const double log_phi = m_poisson ? -mu : theta * (log_theta - log_denom);   // log P(Y = 0)
+            // DECISION-v1.0.6-TODO-240c (b): stable forms past theta = 1e4 when not at the exact Poisson limit.
+            const bool large_theta = !m_poisson && nb_use_large_theta_forms(log_theta);
+            const double log_phi = m_poisson ? -mu
+                : (large_theta ? nb_log_phi_large(theta, mu) : theta * (log_theta - log_denom));   // log P(Y = 0)
             double li, wc, wz = 0.0, dlt;
             if (m_face[i] < 0 || yi > 0.0) {
                 // NB (or Poisson) log-density (and, for a free positive count, + log(1 - pi)).
@@ -1994,6 +2127,10 @@ public:
                     li = yi * ec - mu - std::lgamma(yi + 1.0);
                     wc = mu - yi;
                     dlt = 0.0;
+                } else if (large_theta) {
+                    li = nb_pos_loglik_large(yi, theta, mu, ec, nb_sum_log1p_j_over_theta(yi, theta)) - std::lgamma(yi + 1.0);
+                    wc = -(yi - mu * (yi + theta) / denom);
+                    dlt = -nb_pos_dloglik_dlogtheta_large(yi, theta, mu, nb_neg_sum_j_over_theta_plus_j(yi, theta));
                 } else {
                     li = std::lgamma(yi + theta) - lgamma_theta - std::lgamma(yi + 1.0) + log_phi + yi * (ec - log_denom);
                     wc = -(yi - mu * (yi + theta) / denom);
@@ -2016,8 +2153,12 @@ public:
                 wz = -(p * q * (1.0 - phi)) * inv_den;
                 const double d_phi_d_ec = m_poisson ? -mu * phi : -mu * theta * phi / denom;
                 wc = -(q * d_phi_d_ec) * inv_den;
-                const double d_phi_d_theta = m_poisson ? 0.0 : phi * (log_theta - log_denom + 1.0 - theta / denom);
-                dlt = -q * d_phi_d_theta * theta * inv_den;
+                if (large_theta) {
+                    dlt = -q * phi * nb_dlogphi_dlogtheta_large(theta, mu) * inv_den;
+                } else {
+                    const double d_phi_d_theta = m_poisson ? 0.0 : phi * (log_theta - log_denom + 1.0 - theta / denom);
+                    dlt = -q * d_phi_d_theta * theta * inv_den;
+                }
             }
             nll -= wi * li;
             w_c[i] = wi * wc;
