@@ -106,8 +106,13 @@ or every subject driven to probability 0 with no fitted zero-inflation
 probability above 5\%), otherwise a warning of class
 \code{edi_zero_part_separation_warning} (a subclass of
 \code{edi_logistic_separation_warning}). The count-part treatment estimate is
-kept, since the fit keeps the highest likelihood even when it lies on the
-ridge. Its standard error then comes from the count part's information in
+kept: it is the best of the fits the optimizer reaches from its fixed set of
+starting points. Along a separation ridge the likelihood is flat and has
+many stopping points, so this fit need not have the highest likelihood
+there, and a change in the last digits of the data (or another platform's
+floating-point arithmetic) can move it. For the same data on the same
+machine it is always the same fit, whatever was computed before. Its
+standard error then comes from the count part's information in
 the separation limit: the zero-inflation probabilities driven past a logit of
 10 in absolute value are held at 0 or 1, and only the zero-part directions
 still identified by the other subjects are estimated alongside the count part
