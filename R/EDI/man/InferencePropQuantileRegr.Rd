@@ -117,12 +117,14 @@ What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use unde
 se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
 
 \itemize{
-\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Quantile regression has its own SE family (quantreg 'nid' sandwich, 'ker', 'iid'); HC types are defined for least-squares-type residuals and do not apply. On cluster designs the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: CR0 with the kernel-density bread, CR1 its df scaling.
+\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Quantile regression has its own SE family (quantreg 'nid' sandwich, 'ker', 'iid'); HC types are defined for least-squares-type residuals and do not apply. On cluster designs (clusters or KK pairs) the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies to the logit-scale fit: subgradient scores summed per cluster with the kernel-density bread (Gaussian kernel and Hall-Sheather bandwidth by default, as quantreg's se = 'ker'; the uniform kernel of Stata's qreg2 and the Bofinger bandwidth by choice), CR0 without and CR1 with the small-sample factor.
 \item \strong{The class's own SE} (\code{se = "class_default"}): the quantreg 'nid' (Hendricks-Koenker) sandwich.
-\item \strong{Accepted \code{se}:} \code{"class_default"}.
-\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 4 ships them (until then this class offers its own SE only).
-\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
-\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}, \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution) on a design without clusters; \code{"CR1"}, with \code{df = "auto"} giving \code{"clusters"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"clusters"}, \code{"normal"} or a positive number.
+With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}.
 }
 }
 
@@ -150,6 +152,52 @@ confounded by block (Simpson's paradox) and can be biased; then include the
 blocking covariate(s) explicitly as factor covariates. For non-linear models
 (GLM, ordinal, survival) omitting blocks changes the estimand to a
 block-marginal effect. See \code{DesignFixedBlocking}.
+}
+
+\section{Cluster-robust standard errors}{
+
+On a cluster design (a cluster-randomized design's clusters, or KK matched pairs with
+reservoir subjects as singletons), \code{edi_wald(se = "CR0")} (\code{"CR0a"}),
+\code{"CR0b"} and \code{"CR1"} give the cluster-robust quantile-regression sandwich of
+Parente and Santos Silva (2016),
+\deqn{\hat V = \hat A^{-1} \Big(\sum_g S_g S_g^\top\Big) \hat A^{-1}, \qquad
+  S_g = \sum_{i \in g} x_i \left(\tau - 1\{r_i < 0\}\right), \qquad
+  \hat A = \sum_i \hat f_i x_i x_i^\top,}{V = A^(-1) (sum_g S_g S_g') A^(-1),
+  S_g = sum_{i in g} x_i (tau - 1{r_i < 0}), A = sum_i f_i x_i x_i',}
+where the bread \eqn{\hat A^{-1}}{A^(-1)} is Powell's (1991) kernel estimate of the
+density-weighted information at the fitted quantile, and a point the fit interpolates
+(a residual within \eqn{\sqrt{\epsilon}}{sqrt(eps)} of zero) is scored \eqn{\tau}{tau}.
+CR0 has no small-sample factor, CR0b multiplies it by \eqn{G/(G - 1)} and CR1 by
+\eqn{G/(G - 1) \cdot (n - 1)/(n - p)}{G/(G - 1) (n - 1)/(n - p)}; the Wald test and interval
+use t(G - 1) (\code{df = "clusters"}). On a cluster design \code{edi_wald()} with its
+defaults is CR1 with t(G - 1); on a design without clusters it stays the class's own
+\code{"nid"} SE described above. No HC type applies (quantile regression has its own
+unit-level SE), and neither do CR2 / CR3 (no hat matrix).
+
+\strong{Kernel and bandwidth.} By default the density estimate
+\eqn{\hat f_i}{f_i} uses the \strong{Gaussian kernel} with the \strong{Hall-Sheather
+bandwidth}, as \code{quantreg::summary.rq(se = "ker")} (Koenker 2005): with every subject
+its own cluster, CR0 then has \code{summary.rq(se = "ker")}'s bread. To use the
+\strong{uniform kernel} \eqn{\hat f_i = 1\{|r_i| \le c\} / (2c)}{f_i = 1{|r_i| <= c} / (2c)}
+of Powell (1991), Parente and Santos Silva (2016) and Stata's \code{qreg2} (Machado,
+Parente and Santos Silva), pass \code{edi_wald(se = "CR1", quantile_kernel = "uniform")};
+for the \strong{Bofinger bandwidth} pass \code{quantile_bandwidth = "bofinger"}, e.g.
+\code{inf$compute_ci(procedure = edi_wald(se = "CR1", quantile_kernel = "uniform",
+quantile_bandwidth = "bofinger"))}. The choice applies to that call only. The bandwidth
+is \code{quantreg::bandwidth.rq()} at \code{alpha = 0.05} on the \eqn{\tau}{tau} scale,
+converted to the residual scale with \eqn{\min(sd, IQR/1.34)}{min(sd, IQR/1.34)} of the
+residuals. The two kernels agree asymptotically; in small samples the uniform one gives a
+rougher bread. See \code{\link{edi_wald}}.
+
+References: Parente, P. M. D. C. and Santos Silva, J. M. C. (2016). Quantile regression
+with clustered data. \emph{Journal of Econometric Methods}, 5(1), 1-15,
+\doi{10.1515/jem-2014-0011} (the cluster sandwich and the uniform kernel; Stata
+\code{qreg2}, Machado, Parente and Santos Silva). Koenker, R. (2005). \emph{Quantile
+Regression}. Cambridge University Press, section 3.4 (the Gaussian kernel of
+\code{quantreg::summary.rq(se = "ker")}). Powell, J. L. (1991). Estimation of monotonic
+regression models under quantile restrictions. In W. Barnett, J. Powell and G. Tauchen
+(eds.), \emph{Nonparametric and Semiparametric Methods in Econometrics and Statistics},
+Cambridge University Press, 357-384 (the kernel bread).
 }
 
 \examples{

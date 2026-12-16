@@ -18,7 +18,9 @@ edi_wald(
   se = "auto",
   df = "auto",
   information = "auto",
-  nuisance = "held_fixed"
+  nuisance = "held_fixed",
+  quantile_kernel = "gaussian",
+  quantile_bandwidth = "hall_sheather"
 )
 
 edi_asymp(
@@ -131,7 +133,9 @@ edi_jackknife(unit = "auto")
     \code{"CR1S"}), \code{"CR2a"} (the whitened \eqn{(I - H_{gg})^{-1/2}}{(I - H_gg)^(-1/2)} adjustment on the
     \eqn{W^{1/2}}{W^(1/2)}-weighted rows), \code{"CR2b"} (alias \code{"CR2"}, clubSandwich's \code{"CR2"}; equal
     to CR2a on a least-squares fit) and \code{"CR3"}. A cluster whose whole \eqn{I - H_{gg}}{I - H_gg} block is zero
-    contributes zero to CR2 / CR3.
+    contributes zero to CR2 / CR3. On the quantile-regression classes the CR types are Parente and Santos
+    Silva's (2016) cluster sandwich with a kernel-density bread (\code{quantile_kernel},
+    \code{quantile_bandwidth} below).
   \item \code{"jackknife"} or an \code{edi_jackknife()} spec: the class's jackknife SE, where the class has
     a jackknife.
   \item \code{"bootstrap"}: in the vocabulary, not accepted by any class's Wald procedure yet.
@@ -235,6 +239,36 @@ coefficients:
 }
 Left out of the printed spec (\code{procedure_used()}) at its default.}
 
+\item{quantile_kernel, quantile_bandwidth}{The density estimate in the bread of the cluster-robust
+quantile-regression sandwich, on \code{InferenceContinQuantileRegr}, \code{InferencePropQuantileRegr},
+\code{InferenceContinKKQuantileRegrOneLik} and \code{InferencePropKKQuantileRegrOneLik} with
+\code{se = "CR0"} (\code{"CR0a"}), \code{"CR0b"} or \code{"CR1"} on a cluster design. That sandwich is
+Parente and Santos Silva's (2016): the subgradient scores \eqn{x_i(\tau - 1\{r_i < 0\})}{x_i (tau - 1{r_i < 0})}
+summed per cluster (a residual within \eqn{\sqrt{\epsilon}}{sqrt(eps)} of zero, i.e. a point the fit
+interpolates, counts as not negative and is scored \eqn{\tau}{tau}), with Powell's (1991) kernel estimate
+\eqn{(\sum_i \hat f_i x_i x_i')^{-1}}{(sum_i f_i x_i x_i')^(-1)} of the inverse density-weighted information as bread.
+\itemize{
+  \item \code{quantile_kernel = "gaussian"} (default): the Gaussian kernel of
+    \code{quantreg::summary.rq(se = "ker")} (Koenker 2005, \emph{Quantile Regression}, Cambridge University
+    Press, section 3.4), so on a design where every subject is its own cluster CR0 is \code{summary.rq(se = "ker")}'s
+    covariance. \code{quantile_kernel = "uniform"}: the uniform kernel
+    \eqn{\hat f_i = 1\{|r_i| \le c\} / (2c)}{f_i = 1{|r_i| <= c} / (2c)} of Powell (1991), Parente and Santos
+    Silva (2016) and Stata's \code{qreg2} (Machado, Parente and Santos Silva).
+  \item \code{quantile_bandwidth = "hall_sheather"} (default): the Hall-Sheather (1988) bandwidth, quantreg's
+    and \code{qreg2}'s default; \code{"bofinger"}: the Bofinger (1975) bandwidth. Either is
+    \code{quantreg::bandwidth.rq()} at \code{alpha = 0.05} (halved until \eqn{\tau \pm h}{tau +/- h} lies in
+    (0, 1)), times \eqn{\min(sd, IQR / 1.34)}{min(sd, IQR / 1.34)} of the residuals.
+}
+Accepted with the defaults on every class; a non-default value is refused on other classes and with any
+\code{se} other than the CR types (the class's own quantile SE, \code{"class_default"}, is quantreg's
+\code{"nid"} with its own rule). Left out of the printed spec at their defaults. Only \code{edi_wald()} has
+them: the studentized resampling statistics use the defaults.
+References: Parente, P. M. D. C. and Santos Silva, J. M. C. (2016), Quantile regression with clustered
+data, \emph{Journal of Econometric Methods} 5(1), 1-15, \doi{10.1515/jem-2014-0011}; Powell, J. L. (1991),
+Estimation of monotonic regression models under quantile restrictions, in Barnett, Powell and Tauchen (eds.),
+\emph{Nonparametric and Semiparametric Methods in Econometrics and Statistics}, Cambridge University Press,
+357-384; Koenker, R. (2005), \emph{Quantile Regression}, Cambridge University Press.}
+
 \item{test}{Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.}
 
@@ -260,11 +294,20 @@ object its own seed (\code{set_seed()}) or pass \code{seed} here.}
 
 \item{variance}{Variance the score, gradient and likelihood-ratio tests are calibrated with
 (1.0.x \code{set_likelihood_test_variance()}): \code{"model"} (model-based information) or
-\code{"robust"} (the sandwich variance at the null-restricted fit: Kent 1982, Boos 1992), where the
-class supports it (today \code{InferenceCountHurdlePoisson} and
-\code{InferenceCountZeroInflatedPoisson}). \code{"auto"} is the class default (\code{"robust"}
-for \code{InferenceCountHurdlePoisson}, \code{"model"} elsewhere). The Bartlett-corrected and the
-native tests ignore it (it resolves to \code{"not_applicable"}) and refuse \code{"robust"}.}
+\code{"robust"} (the sandwich variance at the null-restricted fit, from the per-unit scores: the
+generalized score test of Boos 1992 and the likelihood ratio rescaled by the model-based over the robust
+variance of the tested coefficient, Kent 1982), where the class supports it: the score and likelihood-ratio
+tests of \code{InferenceCountHurdlePoisson}, \code{InferenceCountZeroInflatedPoisson},
+\code{InferenceCountHurdleNegBin}, \code{InferencePropBetaRegr}, \code{InferencePropZeroOneInflatedBetaRegr},
+the ordinal regressions (proportional odds, ordered probit, cauchit, cloglog, adjacent-category,
+continuation-ratio, stereotype), \code{InferenceSurvivalWeibullRegr}, \code{InferenceSurvivalCoxPHRegr} and
+\code{InferenceSurvivalStratCoxPHRegr}; the gradient test only on the first two (a robust gradient test
+for the others is planned for EDI v1.2.0). \code{"auto"} is the class's default for that test
+(\code{"robust"} where the robust test passed the package's small-sample calibration check, else
+\code{"model"}). A robust p-value that cannot be computed on a degenerate fit falls back to the
+model-based one, and the result's diagnostics say so (\code{variance_used}, \code{variance_fallback_reason}).
+The Bartlett-corrected and the native tests ignore it (it resolves to \code{"not_applicable"}) and refuse
+\code{"robust"}.}
 
 \item{statistic}{Parametric bootstrap statistic: \code{"lik_ratio"} or \code{"estimate"};
 randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}.

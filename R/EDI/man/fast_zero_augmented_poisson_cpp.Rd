@@ -93,6 +93,22 @@ On optimizer failure (an internal exception, never an R error), and
   observation), \code{information} (the observed information over
   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
   \code{FALSE} only \code{reason} is given.
+  Both forms include \code{zero_part_ridge_certified}: \code{TRUE} when the
+  zero part is separated (some fitted zero probabilities run off to 0 or 1
+  and the information is singular there) and the fit was completed in the
+  separation limit, with those probabilities held at 0 or 1 and the count
+  part and the zero-part directions still identified by the other subjects
+  refitted to the convergence rule above. The returned zero-part
+  coefficients then put every separated subject's zero logit at 30 or more
+  in absolute value, and the full form adds
+  \code{zero_part_separation_ridge = TRUE}, \code{covariance_type}
+  (\code{"count_block_zero_part_separated"}, or
+  \code{"zero_part_separated_count_unidentified"} when the count part is not
+  identified in that limit), \code{zero_part_identified_basis},
+  \code{ridge_face} (per subject: 1 = zero probability 1, -1 = 0, 0 = free),
+  \code{n_structural_zero} and \code{n_no_inflation}; \code{vcov} has
+  \code{NaN} zero-part rows and columns and its count block is the
+  covariance of the separation-limit model, and no sandwich parts are given.
 }
 \description{
 Fits, by direct maximum likelihood, a two-component count model with a
