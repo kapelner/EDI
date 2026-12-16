@@ -1602,6 +1602,7 @@ R/EDI/tests/testthat/test-class-architecture-paired-overrides.R,coverage,30,boot
 R/EDI/tests/testthat/test-clayton-logtheta-optimizer-bound.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-clogit-glmm-buffer-reuse.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-clogit-plus-glmm-cpp-equivalence.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-clogit-plus-glmm-sigma-zero-boundary-converges.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cloglog-parametric-bootstrap-native-sign.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cluster-batched-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cluster-permutation-flat-indices.R,coverage,1,measured_with_30_percent_headroom

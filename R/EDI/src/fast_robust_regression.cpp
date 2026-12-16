@@ -765,6 +765,85 @@ edi::ResultMap robust_null_unit_scores_internal(const Eigen::Ref<const Eigen::Ma
         .set("rank", static_cast<int>(keep.size()));
 }
 
+// v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md, plan TODO-19): the M-estimator `sandwich_parts`
+// of a robust-regression fit, evaluated at the returned coefficients b and the returned scale s (the "Common C++
+// contract" of that plan; the shared engine robust_sandwich_engine.h takes `scores` and `bread`).
+//
+// psi is the one the fit used: Huber, psi(u) = max(-c, min(c, u)), psi'(u) = 1{|u| <= c}, c = `c_huber`
+// (default 1.345), for method "M"; Tukey bisquare, psi(u) = u (1 - (u / c)^2)^2 on |u| <= c (else 0),
+// psi'(u) = (1 - t)(1 - 5t), t = (u / c)^2, on t < 1 (else 0), c = `c_bisquare` (4.685), for "MM". These are
+// MASS::psi.huber / MASS::psi.bisquare (MASS's psi(u) returns the weight psi(u) / u; deriv = 1 gives psi').
+// The scale s is held at its estimate (not a parameter): for "M" the normalized MAD median|r| / 0.6745 computed
+// at the top of the last IRLS iteration, for "MM" the S scale (both are what MASS::rlm returns as `s`).
+//
+// The estimating equation is sum_i x_i psi(r_i / s) = 0, r_i = y_i - x_i'b, so
+//   scores       n x k, row i = x_i psi(r_i / s)        (= sandwich::estfun(MASS::rlm fit))
+//   information  k x k, X' diag(psi'(r_i / s)) X / s     (minus the Jacobian of the estimating equation in b)
+//   bread        information^-1 = s (X' diag(psi') X)^-1 (covariance_from_information: LDLT, pseudo-inverse
+//                when singular)
+// over the free columns `param_idx` (all columns unless the fit fixed some). HC0 = bread (scores' scores) bread
+// is then the Huber (1967) M-estimator sandwich with the scale held fixed:
+//   s^2 (X' D X)^-1 (sum_i psi(r_i / s)^2 x_i x_i') (X' D X)^-1,  D = diag(psi'(r_i / s)).
+// It does not include the scale-estimation term (which vanishes asymptotically under symmetric errors); this is
+// the convention of sandwich::sandwich(MASS::rlm fit). sandwich 3.1.1's bread.rlm uses |psi'| instead of psi'
+// (it forms the bread from sqrt(|psi'|) x_i rows); for Huber psi' is 0 / 1 so the two agree exactly, for the
+// bisquare they differ whenever some |r_i / s| lies in the descending zone (c / sqrt(5), c), where psi' < 0.
+// `bread` is the M-estimator bread with the signed psi'; `bread_abs_psi_prime` = s (X' diag(|psi'|) X)^-1 is
+// sandwich's version, so either convention can be read without recomputation. This is not MASS's own
+// summary.rlm variance (Huber's kappa-corrected formula, the fit's ssq_b_j). There is no hat matrix (no Xw):
+// the engine refuses HC2-HC5 on these parts (tier 3: HC0, HC1, CR0, CR1).
+edi::ResultMap robust_regression_sandwich_parts(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                                const Eigen::Ref<const Eigen::VectorXd>& y,
+                                                const Eigen::VectorXd& b,
+                                                double scale,
+                                                const std::string& method,
+                                                double c_huber,
+                                                double c_bisquare,
+                                                const Eigen::VectorXi& free_idx) {
+    const int n = static_cast<int>(X.rows());
+    const int k = static_cast<int>(free_idx.size());
+    Eigen::MatrixXd X_free(n, k);
+    Eigen::VectorXd param_idx(k);
+    for (int j = 0; j < k; ++j) {
+        X_free.col(j) = X.col(free_idx[j]);
+        param_idx[j] = static_cast<double>(free_idx[j] + 1);
+    }
+    const Eigen::VectorXd r = y - X * b;
+    Eigen::VectorXd u(n), psi(n), psi_prime(n);
+    const bool huber = (method == "M");
+    const double c = huber ? c_huber : c_bisquare;
+    for (int i = 0; i < n; ++i) {
+        const double ui = r[i] / scale;
+        u[i] = ui;
+        if (huber) {
+            psi[i] = std::max(-c, std::min(c, ui));
+            psi_prime[i] = (std::abs(ui) <= c) ? 1.0 : 0.0;
+        } else {
+            const double t = (ui / c) * (ui / c);
+            psi[i] = (t < 1.0) ? ui * (1.0 - t) * (1.0 - t) : 0.0;
+            psi_prime[i] = (t < 1.0) ? (1.0 - t) * (1.0 - 5.0 * t) : 0.0;
+        }
+    }
+    const Eigen::MatrixXd scores = psi.asDiagonal() * X_free;
+    const Eigen::MatrixXd information = X_free.transpose() * psi_prime.asDiagonal() * X_free / scale;
+    const Eigen::MatrixXd information_abs = X_free.transpose() * psi_prime.cwiseAbs().asDiagonal() * X_free / scale;
+    return edi::ResultMap()
+        .set("method", method)
+        .set("psi_function", std::string(huber ? "huber" : "bisquare"))
+        .set("tuning_constant", c)
+        .set("scale", scale)
+        .set("X", Eigen::MatrixXd(X))
+        .set("param_idx", param_idx)
+        .set("residuals", r)
+        .set("u", u)
+        .set("psi", psi)
+        .set("psi_prime", psi_prime)
+        .set("scores", scores)
+        .set("information", information)
+        .set("bread", covariance_from_information(information))
+        .set("bread_abs_psi_prime", covariance_from_information(information_abs));
+}
+
 #ifndef EDI_CORE_ONLY
 //' Fast Robust (M/MM-Estimator) Linear Regression (C++)
 //'

@@ -166,6 +166,32 @@ public:
         return -loglik;
     }
 
+    // Per-unit score of the log-likelihood (n x (p+1), columns [beta, log_sigma]):
+    // row i is d log L_i / d params, the same per-row terms operator() sums, so
+    // colSums equal minus its gradient (v1.1.0-TODO-294 plan TODO-20). Exact
+    // rows: x_i (e^w - 1)/sigma and e^w w - (w + 1); censored rows (right, left
+    // or interval): x_i D_eta / D and D_logsigma / D.
+    Eigen::MatrixXd score_contributions(const Eigen::VectorXd& params) {
+        const auto beta = params.head(m_p);
+        const double sigma = std::exp(params[m_p]);
+        m_eta.noalias() = m_X * beta;
+        m_w = ((m_log_y_safe - m_eta.array()) / sigma).min(700.0);
+        m_exp_w = m_w.exp();
+        Eigen::ArrayXd s_eta = m_is_exact_d * (m_exp_w - 1.0) / sigma;
+        Eigen::ArrayXd s_logsigma = m_is_exact_d * (m_exp_w * m_w - (m_w + 1.0));
+        for (int i = 0; i < m_n; ++i) {
+            if (!m_is_exact[i]) {
+                const CensoredRow r = censored_row_terms(i, m_eta[i], sigma);
+                s_eta[i] = r.D_eta / r.D;
+                s_logsigma[i] = r.D_logsigma / r.D;
+            }
+        }
+        Eigen::MatrixXd U(m_n, m_p + 1);
+        U.leftCols(m_p) = m_X.array().colwise() * s_eta;
+        U.col(m_p) = s_logsigma.matrix();
+        return U;
+    }
+
     Eigen::MatrixXd hessian(const Eigen::VectorXd& params) {
         int total_p = params.size();
         Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
@@ -891,6 +917,26 @@ Eigen::MatrixXd get_weibull_regression_hessian_cpp(SEXP X,
     return -fun.hessian(params_vec);
 }
 
+// Per-unit Weibull AFT scores, exact / right-censored responses (v1.1.0-TODO-294
+// plan TODO-20): the n x (p+1) matrix whose row i is d log L_i / d [beta,
+// log_sigma] at `params` (survreg's log-scale parameterization). colSums equal
+// get_weibull_regression_score_cpp(); the sandwich meat of
+// SurvivalWeibullRegr / SurvivalKKWeibullMarginal is built from these rows.
+// Internal (no R documentation): the sandwich-parts input of the robust SEs.
+// [[Rcpp::export]]
+Eigen::MatrixXd get_weibull_regression_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
+                                                               const Eigen::Map<Eigen::VectorXd>& y,
+                                                               const Eigen::Map<Eigen::VectorXd>& dead,
+                                                               const Eigen::Map<Eigen::VectorXd>& params) {
+    const int n = (int)X.rows();
+    const int p = (int)X.cols();
+    if (y.size() != n || dead.size() != n) Rcpp::stop("y and dead must have one entry per row of X.");
+    if (params.size() != p + 1) Rcpp::stop("params must have length ncol(X) + 1 ([beta, log_sigma]).");
+    const Eigen::VectorXd unit_w = Eigen::VectorXd::Ones(n);
+    EdiCaseWeightedWeibullAFTLikelihood fun(y, dead, X, unit_w);
+    return fun.weighted_score_rows(params);
+}
+
 //' @title Fast Weibull AFT Regression (C++)
 //' @description Weibull Accelerated Failure Time model fitting, exact/
 //'   right-censored responses only. See fast_weibull_regression_general_cpp
@@ -1151,6 +1197,31 @@ Eigen::MatrixXd get_weibull_regression_general_hessian_cpp(const Eigen::Map<Eige
 
     WeibullAFTLikelihoodGeneral fun(y_vec, y_L_vec, y_R_vec, X);
     return -fun.hessian(params);
+}
+
+// Per-unit Weibull AFT scores under general censoring (v1.1.0-TODO-294 plan
+// TODO-20): same input convention as get_weibull_regression_general_score_cpp()
+// (exact rows: y finite; censored rows: y NA, [y_L, y_R] with y_L = 0 left- and
+// y_R = Inf right-censored). Returns the n x (p+1) matrix of d log L_i / d
+// [beta, log_sigma]; colSums equal get_weibull_regression_general_score_cpp().
+// [[Rcpp::export]]
+Eigen::MatrixXd get_weibull_regression_general_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
+                                                                       SEXP y,
+                                                                       SEXP y_L,
+                                                                       SEXP y_R,
+                                                                       const Eigen::Map<Eigen::VectorXd>& params) {
+    NumericVector y_r(y);
+    NumericVector y_L_r(y_L);
+    NumericVector y_R_r(y_R);
+    const int n = (int)X.rows();
+    if (y_r.size() != n || y_L_r.size() != n || y_R_r.size() != n) Rcpp::stop("y, y_L and y_R must have one entry per row of X.");
+    if (params.size() != X.cols() + 1) Rcpp::stop("params must have length ncol(X) + 1 ([beta, log_sigma]).");
+    Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
+    Eigen::Map<const Eigen::VectorXd> y_L_vec(y_L_r.begin(), y_L_r.size());
+    Eigen::Map<const Eigen::VectorXd> y_R_vec(y_R_r.begin(), y_R_r.size());
+
+    WeibullAFTLikelihoodGeneral fun(y_vec, y_L_vec, y_R_vec, X);
+    return fun.score_contributions(params);
 }
 
 //' @title Fast Weibull AFT Regression, General Censoring (C++)
