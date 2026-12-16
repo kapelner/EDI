@@ -240,7 +240,7 @@ test_that("end to end: the studentized interval pivots each replicate by its nam
 		ok = is.finite(piv)
 		q = stats::quantile(piv[ok], c(0.975, 0.025), type = 8, names = FALSE)
 		expect_equal(as.numeric(r), c(est - q[1L] * se_hat, est - q[2L] * se_hat), tolerance = 1e-10, info = se)
-		r0 = inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39))
+		r0 = inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39, se = "class_default"))
 		# the same resamples (same seed), different SEs
 		expect_identical(as.numeric(resampled_draws(r0)), as.numeric(d))
 		expect_false(isTRUE(all.equal(attr(resampled_draws(r0), "se"), attr(d, "se"))))
@@ -286,33 +286,47 @@ test_that("memoization: each se has its own entry and its own draws; returning t
 	expect_identical(EDI:::edi_studentized_se_type(wp), "class_default")
 })
 
-test_that("se = \"class_default\" (and \"auto\") reproduce the 1.0.x numbers exactly", {
+test_that("se = \"class_default\" (and \"auto\" before the resampling flip) reproduce the 1.0.x numbers exactly", {
 	skip_on_cran()
+	flipped = isTRUE(EDI:::EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD)
 	for (k in names(STUD_SE_CLASS_DEFAULT_GOLDEN)) {
 		inf = stud_golden_new(k)
 		g = STUD_SE_CLASS_DEFAULT_GOLDEN[[k]]
 		q = function(e) suppressMessages(suppressWarnings(as.numeric(e)))
-		for (se in c("auto", "class_default")) {
+		for (se in if (flipped) "class_default" else c("auto", "class_default")) {
 			expect_equal(q(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39, se = se))), g$boot_stud_ci, tolerance = 1e-12, info = paste(k, se))
 			expect_equal(q(inf$compute_pval(procedure = edi_bootstrap(type = "bootstrap-t", B = 39, se = se))), g$boot_t_pval, tolerance = 1e-12, info = paste(k, se))
 			expect_equal(q(inf$compute_ci(procedure = edi_bootstrap(type = "symmetric-percentile-t", B = 39, se = se))), g$boot_spt_ci, tolerance = 1e-12, info = paste(k, se))
 			expect_equal(q(inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 39, se = se))), g$rboot_stud_pval, tolerance = 1e-12, info = paste(k, se))
 			if (!anyNA(g$rboot_spt_ci)) expect_equal(q(inf$compute_ci(procedure = edi_rand_bootstrap(type = "symmetric-percentile-t", B = 59, se = se))), g$rboot_spt_ci, tolerance = 1e-12, info = paste(k, se))
 		}
-		expect_identical(procedure_used(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39))))$args$se, "class_default")
+		# "auto": the class's own SE before the flip, edi_wald()'s resolved default after it
+		auto_se = if (flipped) procedure_used(inf$compute_se())$args$se else "class_default"
+		expect_identical(procedure_used(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39))))$args$se, auto_se)
 	}
 })
 
+# Runs `code` with the resampling "auto" switch set to `value` (restored on exit), so both settings are checked
+# whichever one the tree ships.
+stud_with_auto_flip = function(value, code) {
+	ns = asNamespace("EDI")
+	old = get("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", envir = ns)
+	unlockBinding("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", ns)
+	assign("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", value, envir = ns)
+	on.exit({ assign("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", old, envir = ns); lockBinding("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", ns) })
+	force(code)
+}
+
 test_that("se = \"auto\" keeps the class's own SE until the resampling flip; with the flip it is edi_wald()'s default", {
 	skip_on_cran()
-	expect_false(EDI:::EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD)
+	expect_true(is.logical(EDI:::EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD) && length(EDI:::EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD) == 1L)
 	unit = stud_ols_new(unified_api_fixture_design("continuous", "bernoulli"))
 	clus = stud_ols_new(rse_lin_cluster_design("continuous"))
-	ns = asNamespace("EDI")
-	unlockBinding("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", ns)
-	assign("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", TRUE, envir = ns)
-	on.exit({ assign("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", FALSE, envir = ns); lockBinding("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", ns) })
-	for (o in list(list(inf = unit, se = "HC2"), list(inf = clus, se = "CR2b"))) {
+	stud_with_auto_flip(FALSE, {
+		expect_identical(procedure_used(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))$args$se, "class_default")
+		expect_identical(procedure_used(clus$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19)))$args$se, "class_default")
+	})
+	stud_with_auto_flip(TRUE, for (o in list(list(inf = unit, se = "HC2"), list(inf = clus, se = "CR2b"))) {
 		expect_identical(procedure_used(o$inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))$args$se, o$se)
 		expect_identical(procedure_used(o$inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19)))$args$se, o$se)
 		# the same SE edi_wald() resolves "auto" to
@@ -320,7 +334,7 @@ test_that("se = \"auto\" keeps the class's own SE until the resampling flip; wit
 		# the Bayesian bootstrap and the non-studentized types are unchanged
 		expect_identical(procedure_used(o$inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, weights = "bayesian")))$args$se, "class_default")
 		expect_identical(procedure_used(o$inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 19)))$args$se, "not_applicable")
-	}
+	})
 })
 
 test_that("refusals carry the reason and leave the object as it was", {
@@ -361,4 +375,94 @@ test_that("refusals carry the reason and leave the object as it was", {
 	# the studentized randomization statistic itself is still refused as not yet available
 	refused(unit$compute_pval(procedure = edi_randomization(statistic = "studentized", se = "HC2")),
 		"randomization_studentized_statistic_not_yet_available", "planned for EDI v1.1.0")
+})
+
+# ---- tier 3 (likelihood, HC0 / HC1) and tier 4 (KK pair clusters, CR types): the specs take them as edi_wald() does
+
+test_that("tier 3 (beta regression): each replicate's HC1 SE is edi_wald(se = \"HC1\") on that replicate's data", {
+	skip_on_cran()
+	expect_true(all(c("HC0", "HC1") %in% EDI:::edi_unified_studentized_se_values(stud_ctx("InferencePropBetaRegr"), TRUE)))
+	d = rse_glm_unit_data()
+	inf = rse_glm_new("InferencePropBetaRegr", rse_glm_unit_design("InferencePropFractionalLogit"))
+	inf$num_cores = 1L
+	priv = inf$.__enclos_env__$private
+	refit = function(i_b, w) {
+		des = rse_glm_fill(DesignFixedTestFixture$new(n = length(i_b), response_type = "proportion", verbose = FALSE),
+			data.frame(x = d$x[i_b]), w, d$yp[i_b])
+		sub = rse_glm_new("InferencePropBetaRegr", des)
+		c(theta = as.numeric(sub$compute_estimate()), HC0 = as.numeric(sub$compute_se(procedure = edi_wald(se = "HC0"))),
+			HC1 = as.numeric(sub$compute_se(procedure = edi_wald(se = "HC1"))))
+	}
+	set.seed(29481L)
+	for (b in 1:2) {
+		dr = priv$bootstrap_sample_indices(priv$n)
+		ref = refit(dr$i_b, d$w[dr$i_b])
+		for (se in c("HC0", "HC1")) {
+			st = priv$bootstrap_replication_stats(dr, require_se = TRUE, se_type = se)
+			expect_equal(unname(st[["theta"]]), unname(ref[["theta"]]), tolerance = 1e-6)
+			expect_equal(unname(st[["se"]]), unname(ref[[se]]), tolerance = 1e-6, info = paste(b, se))
+		}
+	}
+	dr = priv$generate_rand_bootstrap_draws(1L, materialize_w = TRUE)[[1L]]
+	ref = refit(dr$i_b, dr$w_b)
+	st = priv$run_rand_bootstrap_iteration_with_se(dr, 0, "none", priv$y, se_type = "HC1")
+	expect_equal(unname(st[["se0"]]), unname(ref[["HC1"]]), tolerance = 1e-6)
+	# end to end: the studentized interval pivots by HC1 and uses the observed edi_wald(se = "HC1")
+	r = inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "HC1"))
+	expect_identical(procedure_used(r)$args$se, "HC1")
+	dd = resampled_draws(r)
+	est = as.numeric(inf$compute_estimate())
+	piv = (as.numeric(dd) - est) / attr(dd, "se")
+	q = stats::quantile(piv[is.finite(piv)], c(0.975, 0.025), type = 8, names = FALSE)
+	se_hat = as.numeric(inf$compute_se(procedure = edi_wald(se = "HC1")))
+	expect_equal(as.numeric(r), c(est - q[1L] * se_hat, est - q[2L] * se_hat), tolerance = 1e-8)
+	# a type tier 3 does not have is refused with the registry's reason
+	err = tryCatch(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "HC2")), edi_unsupported_procedure = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure")
+})
+
+test_that("tier 4 (KK GEE on KK14 pairs): the studentized specs take its CR types; the pivot uses edi_wald(se = \"CR1\")", {
+	skip_on_cran()
+	expect_true("CR1" %in% EDI:::edi_unified_studentized_se_values(stud_ctx("InferenceIncidKKGEE"), TRUE))
+	inf = suppressWarnings(InferenceIncidKKGEE$new(unified_api_fixture_design("incidence", "kk14"), verbose = FALSE))
+	inf$num_cores = 1L
+	r = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "CR1")))
+	expect_identical(procedure_used(r)$args$se, "CR1")
+	dd = resampled_draws(r)
+	expect_gt(mean(is.finite(attr(dd, "se"))), 0.5)
+	est = as.numeric(inf$compute_estimate())
+	piv = (as.numeric(dd) - est) / attr(dd, "se")
+	q = stats::quantile(piv[is.finite(piv)], c(0.975, 0.025), type = 8, names = FALSE)
+	se_hat = as.numeric(suppressWarnings(inf$compute_se(procedure = edi_wald(se = "CR1"))))
+	expect_equal(as.numeric(r), c(est - q[1L] * se_hat, est - q[2L] * se_hat), tolerance = 1e-8)
+	# same resamples as the class's own SE, different replicate SEs
+	r0 = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "class_default")))
+	expect_identical(as.numeric(resampled_draws(r0)), as.numeric(dd))
+	expect_false(isTRUE(all.equal(attr(resampled_draws(r0), "se"), attr(dd, "se"))))
+	# a per-subject HC type ignores the pairing and is refused (tier 4 lists CR types only)
+	err = tryCatch(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "HC1")), edi_unsupported_procedure = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure")
+})
+
+test_that("after the resampling flip, \"auto\" on tier 3 and tier 4 resolves to edi_wald()'s default for that class and design", {
+	skip_on_cran()
+	beta = rse_glm_new("InferencePropBetaRegr", rse_glm_unit_design("InferencePropFractionalLogit"))
+	beta$num_cores = 1L
+	gee = suppressWarnings(InferenceIncidKKGEE$new(unified_api_fixture_design("incidence", "kk14"), verbose = FALSE))
+	gee$num_cores = 1L
+	stud_with_auto_flip(TRUE, for (inf in list(beta, gee)) {
+		wald_se = procedure_used(suppressWarnings(inf$compute_se()))$args$se
+		boot = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))
+		expect_identical(procedure_used(boot)$args$se, wald_se)
+		rb = suppressWarnings(inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19)))
+		expect_identical(procedure_used(rb)$args$se, wald_se)
+		# identical to naming that type
+		expect_identical(as.numeric(boot), as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = wald_se)))))
+	})
+	# the ruled defaults: HC1 on tier 3 without clusters; on KK pairs the class's cluster default
+	stud_with_auto_flip(TRUE, {
+		expect_identical(procedure_used(beta$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))$args$se, "HC1")
+		expect_true(procedure_used(suppressWarnings(gee$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19))))$args$se %in% EDI:::EDI_UNIFIED_WALD_CR_SE)
+	})
+	stud_with_auto_flip(FALSE, expect_identical(procedure_used(beta$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))$args$se, "class_default"))
 })

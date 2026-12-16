@@ -229,6 +229,39 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		max_abs_log_sigma = 8,
 		bootstrap_extreme_estimate_threshold = 8,
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
+		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = <CR type>) on KK designs. The conditional-logit + random-intercept
+		# fit (InferencePropKKGLMM): the cluster sandwich of its joint marginal likelihood
+		# (clogit_plus_glmm_cluster_sandwich_parts_cpp(), plan TODO-22; clusters = each discordant pair's conditional-logit
+		# row and each concordant / reservoir random-intercept group), CR0-CR1. The reservoir-logit fit
+		# (InferenceIncidKKCondLogitGLMMOneLik, no random effect): a logistic regression on independent rows, so the C++
+		# sandwich_parts of fast_logistic_regression_with_var_cpp() at the class's coefficients, each row its own cluster,
+		# CR0-CR3 (as InferenceIncidKKCondLogitOneLik). A weighted fit (bootstrap case weights) has no sandwich here.
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			fit = private$cached_mod
+			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
+			params = as.numeric(fit$params)
+			j = as.integer(ctx$j_T)
+			if (private$uses_reservoir_logit()) {
+				a = ctx$a
+				if (is.null(a)) return(edi_wald_cluster_parts(private, NULL))
+				if (any(a$wt != 1)) return(list(na_reason = "sandwich_weighted_fit_unsupported"))
+				lf = tryCatch(fast_logistic_regression_with_var_cpp(as.matrix(a$Z), as.numeric(a$y), j = j, warm_start_beta = params,
+					optimization_alg = "newton_raphson"), error = function(e) NULL)
+				sp = lf$sandwich_parts
+				if (is.null(sp)) return(edi_wald_cluster_parts(private, NULL))
+				return(edi_wald_cluster_parts(private, sp, cluster_ids = seq_len(nrow(as.matrix(sp$scores))), j = j,
+					estimate = as.numeric(lf$b)[j]))
+			}
+			d = ctx$d
+			if (is.null(d)) return(edi_wald_cluster_parts(private, NULL))
+			sp = tryCatch(clogit_plus_glmm_cluster_sandwich_parts_cpp(as.matrix(d$X_disc), as.numeric(d$y_disc), as.matrix(d$X_conc),
+				as.numeric(d$y_conc), as.integer(d$group_conc), params, isTRUE(d$has_discordant), isTRUE(d$has_concordant),
+				max_abs_log_sigma = private$max_abs_log_sigma), error = function(e) NULL)
+			n_rows = (if (isTRUE(d$has_discordant)) length(d$y_disc) else 0L) + (if (isTRUE(d$has_concordant)) length(d$y_conc) else 0L)
+			edi_wald_random_effect_parts(private, sp, n_rows = n_rows, j = j, estimate = params[j])
+		},
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && isTRUE(private$cached_values$s_beta_hat_T > 0)) return(invisible(NULL))

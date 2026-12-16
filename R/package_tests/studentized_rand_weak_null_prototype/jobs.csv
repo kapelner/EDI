@@ -46,3 +46,5 @@ InferenceOrdinalPairedSignTest,C,ord_spread,bm,1500
 InferenceAllSimpleAverageDiff,Yes,cont_spread,,1500
 InferenceAllSimpleMeanDiffPooledVar,Yes,cont_spread,,1500
 InferenceAllSimpleAverageDiff,Yes,cnt_spread,,1500
+InferenceOrdinalGCompMeanDiff,B,ord_spread,,1500
+InferenceContinRobustRegr,A,cont_spread,,1500

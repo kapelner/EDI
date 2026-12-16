@@ -420,6 +420,27 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				c(alpha_par, beta_nore, 0.0)
 			}, error = function(e) NULL)
 		},
+		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = "CR0" / "CR0b" / "CR1") on KK designs, the cluster sandwich of the
+		# CLMM's marginal likelihood (fast_ordinal_clmm_sandwich_parts_cpp(), plan TODO-22, with the fit's own Hessian as
+		# the information); log sigma held at its estimate at its boundary (DECISION-v1.1.0-TODO-294am pending).
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			fit = private$cached_mod
+			if (is.null(fit) || is.null(fit$params)) return(edi_wald_cluster_parts(private, NULL))
+			X_fit = private$clmm_X_for_rcpp()
+			y_levels = sort(unique(private$y))
+			K = length(y_levels)
+			y = as.integer(match(private$y, y_levels))
+			params = as.numeric(fit$params)
+			j = K  # K - 1 thresholds, then the treatment (first column of X_fit)
+			if (length(params) != K - 1L + ncol(X_fit) + 1L) return(edi_wald_cluster_parts(private, NULL))
+			info = fit$information
+			if (is.null(info) || !identical(as.integer(fit$information_param_idx), seq_along(params))) info = NULL
+			n_gh = if (isTRUE(private$kk_ordinal_no_pairs)) 1L else KK_CLMM_N_GH
+			sp = tryCatch(fast_ordinal_clmm_sandwich_parts_cpp(X_fit, y, as.integer(private$clmm_group_id()), K, params,
+				link = private$clmm_link(), n_gh = n_gh, information = info), error = function(e) NULL)
+			edi_wald_random_effect_parts(private, sp, n_rows = length(y), j = j, estimate = params[j])
+		},
 		shared = function(estimate_only = FALSE){
 			private$shared_rcpp(estimate_only)
 		},

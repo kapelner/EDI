@@ -955,6 +955,23 @@ InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = define_inference_class(
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival KK migration this stretch.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = "CR0" / "CR0b" / "CR1") on KK designs, the cluster sandwich of the
+		# log-normal frailty Weibull's marginal likelihood (weibull_frailty_cluster_sandwich_parts_cpp(), plan TODO-22, the
+		# kernel's 30-node adaptive rule); params [beta (treatment first), log sigma, log sigma_u], log sigma_u held at its estimate at its
+		# boundary (DECISION-v1.1.0-TODO-294am pending).
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			fit = private$cached_mod
+			if (is.null(ctx) || is.null(fit) || is.null(fit$params)) return(edi_wald_cluster_parts(private, NULL))
+			params = as.numeric(fit$params)
+			X = as.matrix(ctx$X)
+			if (length(params) != ncol(X) + 2L) return(edi_wald_cluster_parts(private, NULL))
+			j = as.integer(ctx$j_treat %||% 1L)
+			sp = tryCatch(weibull_frailty_cluster_sandwich_parts_cpp(X, as.numeric(ctx$y), as.numeric(ctx$dead), as.integer(ctx$group_id),
+				params, KK_WEIBULL_FRAILTY_N_GH), error = function(e) NULL)
+			edi_wald_random_effect_parts(private, sp, n_rows = length(ctx$y), j = j, estimate = params[j])
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
 		# scores, the Weibull AFT with a normal frailty per pair on the null design (kk_weibull_frailty_rand_score_residuals());
 		# right-censored data only.

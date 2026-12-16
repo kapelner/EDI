@@ -1716,3 +1716,51 @@ edi_wald_zero_augmented_parts = function(private, default_check = FALSE) {
 	if (isTRUE(default_check)) return(is.list(sp) && isFALSE(sp$available))
 	edi_wald_likelihood_parts(private, sp, j = 2L)
 }
+
+# ---- edi_wald(se = <CR type>) on the tier-4 random-effects classes (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-11) ----
+
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-11 / TODO-22
+#' The Wald parts of a random-effects class (a GLMM / CLMM / frailty fit) from a plan TODO-22
+#' *_cluster_sandwich_parts_cpp() export `sp`: one score row per cluster of the marginal likelihood (`score_g`, over
+#' `param_idx`, the variance component left out where the export held it at its estimate), the bread = the inverse
+#' observed information over the same parameters. `n_rows` is the number of data rows the likelihood is fitted on:
+#' the cluster rows are laid out on that many rows (each cluster's score on one row, zero rows assigned to existing
+#' clusters, so every sum per cluster is the cluster's score), so CR1's (n - 1) / (n - k) counts the fitted rows, as
+#' for the other tier-4 classes (DECISION-v1.1.0-TODO-294aq pending); G = the clusters in the likelihood. `j` is the
+#' treatment's position in the fit's full parameter vector and `estimate` that parameter's value in `params`, the
+#' point the parts were evaluated at (the dispatcher checks it against the class's estimate). Layout only; every
+#' number comes from the C++ export and hc_meat_cpp().
+#' @keywords internal
+#' @noRd
+edi_wald_random_effect_parts = function(private, sp, n_rows, j, estimate) {
+	if (is.null(sp) || isFALSE(sp$available) || is.null(sp$score_g) || is.null(sp$bread)) return(edi_wald_cluster_parts(private, sp))
+	S = as.matrix(sp$score_g)
+	G = nrow(S)
+	idx = as.integer(sp$param_idx)
+	if (!(as.integer(j) %in% idx)) return(list(na_reason = "sandwich_treatment_parameter_not_in_parts"))
+	n_rows = max(as.integer(n_rows)[1L], G)
+	if (n_rows > G) S = rbind(S, matrix(0, n_rows - G, ncol(S)))
+	ids = c(seq_len(G), rep_len(seq_len(G), n_rows - G))
+	parts = list(scores = S, bread = as.matrix(sp$bread), param_idx = idx, available = TRUE,
+		sigma_fixed = isTRUE(sp$sigma_fixed), sigma_fixed_reason = as.character(sp$sigma_fixed_reason %||% ""))
+	edi_wald_cluster_parts(private, parts, cluster_ids = ids, j = j, estimate = estimate)
+}
+
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-11 / TODO-22
+#' The Wald parts of the Gaussian LMM class from gaussian_lmm_cluster_sandwich_parts_cpp(): its GLS pieces (Xw =
+#' V_g^(-1/2) X_g, the whitened working residuals, the GLS bread (X'V^-1 X)^-1, one cluster id per row in the export's
+#' row order, and the fitted exchangeable covariance as CR2b's working model: theta = v_e + v_b, theta_rho =
+#' v_b / (v_e + v_b)). Both variance components are held at their estimates, as clubSandwich::vcovCR() on an lme4::lmer
+#' fit, so CR0a-CR3 come from hc_meat_cpp() on the fixed effects.
+#' @keywords internal
+#' @noRd
+edi_wald_lmm_gls_parts = function(private, sp, j, estimate) {
+	if (is.null(sp) || isFALSE(sp$available) || is.null(sp$Xw) || is.null(sp$bread_gls)) return(edi_wald_cluster_parts(private, sp))
+	Xw = as.matrix(sp$Xw)
+	r = as.numeric(sp$resid_working)
+	n = nrow(Xw)
+	parts = list(scores = Xw * r, Xw = Xw, resid_whitened = r, bread = as.matrix(sp$bread_gls),
+		param_idx = seq_len(ncol(Xw)), variance = rep_len(as.numeric(sp$theta), n),
+		theta_rho = as.numeric(sp$theta_rho)[1L], available = TRUE)
+	edi_wald_cluster_parts(private, parts, cluster_ids = as.numeric(sp$row_cluster_ids), j = j, estimate = estimate)
+}

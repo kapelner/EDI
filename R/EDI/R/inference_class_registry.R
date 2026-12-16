@@ -2117,6 +2117,15 @@ EDI_ROBUST_SE_TIER3_CLASSES = c("InferencePropBetaRegr", "InferencePropZeroOneIn
 	"InferenceOrdinalGCompMeanDiff", "InferenceContinRobustRegr", "InferenceSurvivalWeibullRegr",
 	"InferenceSurvivalCoxPHRegr", "InferenceSurvivalStratCoxPHRegr", "InferenceSurvivalDepCensTransformRegr")
 
+#' The tier-4 random-effects classes of v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-11): CR types
+#' from the per-cluster scores of the marginal likelihood (the LMM: its GLS cluster sandwich, CR0-CR3).
+#' @keywords internal
+#' @noRd
+EDI_ROBUST_SE_RANDOM_EFFECT_CLASSES = c("InferenceContinKKGLMM", "InferenceIncidKKCondLogitGLMMOneLik",
+	"InferenceCountKKGLMM", "InferencePropKKGLMM", "InferenceOrdinalKKGLMM", "InferenceOrdinalKKCLMM",
+	"InferenceOrdinalKKCLMMCloglog", "InferenceOrdinalKKCLMMCauchit", "InferenceOrdinalKKCLMMProbit",
+	"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik", "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik")
+
 EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	all_hc = EDI_HC_SE_TYPES
 	hc01 = c("HC0", "HC1")
@@ -2293,21 +2302,34 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceSurvivalDepCensTransformRegr = robust_se_props("classical", hc01, hc01, cr01,
 			"Fully parametric joint likelihood of log event and log censoring times (bivariate normal, dependence rho = tanh(atanh_rho)) with independent per-subject terms, all parameters estimated jointly: an M-estimator, so the HC0 score sandwich over all parameters (rho included) is valid and HC1 scales it by n/(n-p). The SE today is the model-based inverse observed information. No hat matrix, so HC2-HC5 are refused; CR0-CR1 on cluster designs. When atanh_rho sits at its +/-3 clamp the observed information can be singular (14 of 150 simulated fits at n = 150) and the sandwich must then return NA with a classed reason."),
 		# ---- Random-effects OneLik fits: cluster sandwich on marginal-likelihood scores (tier 4) ----
+		# v1.1.0-TODO-294 plan TODO-11 (2026-12-16): CR types through edi_wald(se = , df = ) (sandwich_fit = "cluster",
+		# private$wald_cluster_parts(): the plan TODO-22 *_cluster_sandwich_parts_cpp() exports, one score row per cluster
+		# of the marginal likelihood, bread = inverse observed information over every parameter; the variance component is
+		# held at its estimate at its boundary, DECISION-v1.1.0-TODO-294am pending). The LMM uses its GLS pieces (variance
+		# components held at their estimates, as clubSandwich::vcovCR on lmer), so CR0-CR3 there.
 		InferenceContinKKGLMM = robust_se_props("classical", character(), character(), all_cr,
-			paste(glmm_note, "Exception: the linear mixed model has a GLS hat matrix, so CR2-CR3 also apply (clubSandwich::vcovCR on lmer).")),
-		InferenceIncidKKCondLogitGLMMOneLik = robust_se_props("classical", character(), character(), cr01, glmm_note),
+			paste(glmm_note, "Exception: the linear mixed model has a GLS hat matrix, so CR2-CR3 also apply; every CR type is the GLS cluster sandwich with both variance components held at their estimates (= clubSandwich::vcovCR on lme4::lmer(REML = FALSE)), CR2 in clubSandwich's form (CR2b) with the fitted exchangeable covariance as working model."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
+		InferenceIncidKKCondLogitGLMMOneLik = robust_se_props("classical", character(), character(), all_cr,
+			paste(kk_note, "Despite its name the fit has no random effect (since v1.0.5): the discordant-pair conditional logit plus the reservoir logistic is a logistic regression on independent rows (one within-pair difference row per discordant pair, one row per reservoir subject), the likelihood of InferenceIncidKKCondLogitOneLik, so each row is its own cluster and the weighted hat matrix gives 1 x 1 H_gg blocks: CR0-CR3 (CR2 / CR3 = HC2 / HC3 on the rows)."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceCountKKGLMM = robust_se_props("jackknife_max", character(), character(), cr01,
-			paste(glmm_note, "Reports max(model SE, delete-one-matched-set jackknife SE) today, already a pair-cluster robust SE.")),
-		InferencePropKKGLMM = robust_se_props("classical", character(), character(), cr01, glmm_note),
-		InferenceOrdinalKKGLMM = robust_se_props("classical", character(), character(), cr01, glmm_note),
-		InferenceOrdinalKKCLMM = robust_se_props("classical", character(), character(), cr01, glmm_note),
-		InferenceOrdinalKKCLMMCloglog = robust_se_props("classical", character(), character(), cr01, glmm_note),
-		InferenceOrdinalKKCLMMCauchit = robust_se_props("classical", character(), character(), cr01, glmm_note),
-		InferenceOrdinalKKCLMMProbit = robust_se_props("classical", character(), character(), cr01, glmm_note),
+			paste(glmm_note, "Reports max(model SE, delete-one-matched-set jackknife SE) today, already a pair-cluster robust SE."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
+		InferencePropKKGLMM = robust_se_props("classical", character(), character(), cr01,
+			paste(glmm_note, "Clusters: each discordant pair (a conditional-logit row) and each random-intercept group of the concordant / reservoir rows."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
+		InferenceOrdinalKKGLMM = robust_se_props("classical", character(), character(), cr01, glmm_note, cr_supported = cr01, sandwich_fit = "cluster"),
+		InferenceOrdinalKKCLMM = robust_se_props("classical", character(), character(), cr01, glmm_note, cr_supported = cr01, sandwich_fit = "cluster"),
+		InferenceOrdinalKKCLMMCloglog = robust_se_props("classical", character(), character(), cr01, glmm_note, cr_supported = cr01, sandwich_fit = "cluster"),
+		InferenceOrdinalKKCLMMCauchit = robust_se_props("classical", character(), character(), cr01, glmm_note, cr_supported = cr01, sandwich_fit = "cluster"),
+		InferenceOrdinalKKCLMMProbit = robust_se_props("classical", character(), character(), cr01, glmm_note, cr_supported = cr01, sandwich_fit = "cluster"),
 		InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = robust_se_props("classical", character(), character(), cr01,
-			paste(glmm_note, "Frailty is the random effect; the censored-data score sandwich is the standard frailty robust SE.")),
+			paste(glmm_note, "Frailty is the random effect (log-gamma frailty as the Clayton-copula Weibull AFT; clusters are the pairs and the reservoir subjects, log theta held at its estimate at log theta <= -5 or at its clamp 6); the censored-data score sandwich is the standard frailty robust SE."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
 		InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = robust_se_props("classical", character(), character(), cr01,
-			paste(glmm_note, "Frailty is the random effect; the censored-data score sandwich is the standard frailty robust SE.")),
+			paste(glmm_note, "Frailty is the random effect; the censored-data score sandwich is the standard frailty robust SE."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
 		# ---- Quantile regression: own SE axis; cluster version exists (Parente & Santos Silva 2016) ----
 		# v1.1.0-TODO-294 plan TODO-12 (2026-12-16): the CR types are the Parente & Santos Silva cluster sandwich
 		# (subgradient scores summed per cluster, Powell kernel-density bread; quantile_regr_sandwich_parts_cpp() and
@@ -2404,6 +2426,8 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	# they keep their own "nid" SE.
 	for (nm in names(props)) {
 		if (!identical(props[[nm]]$sandwich_fit, "cluster") || identical(nm, "InferenceCountPoissonKKGEE")) next
+		# STEP-A-ONLY (plan TODO-11): the random-effects classes keep their own SE until step B flips them
+		if (nm %in% EDI_ROBUST_SE_RANDOM_EFFECT_CLASSES) next
 		cr2 = "CR2b" %in% props[[nm]]$cr_types_supported
 		props[[nm]]$cr_type_default = if (cr2) "CR2b" else "CR1"
 		props[[nm]]$cr_df_type_default = if (cr2) "bell_mccaffrey" else "clusters"

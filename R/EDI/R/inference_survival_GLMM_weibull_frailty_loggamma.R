@@ -1136,6 +1136,25 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = define_inference_class(
 			kk_frailty_rand_score_refuse_general_censoring(self, private)
 			rand_score_at_delta(self, private, "kk_clayton", function() kk_clayton_rand_score_residuals(private), delta)
 		}
+		,
+		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = "CR0" / "CR0b" / "CR1") on KK designs, the cluster sandwich of the
+		# Clayton-copula Weibull AFT likelihood (the log-gamma frailty; clayton_weibull_aft_cluster_sandwich_parts_cpp(),
+		# plan TODO-22; clusters = the pairs and the reservoir subjects); params [beta incl. intercept, log sigma, log theta],
+		# log theta held at its estimate at log theta <= -5 or at its clamp 6 (DECISION-v1.1.0-TODO-294am pending).
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			if (is.null(ctx) || is.null(ctx$start)) return(edi_wald_cluster_parts(private, NULL))
+			params = as.numeric(ctx$start)
+			X = as.matrix(ctx$X)
+			if (length(params) != ncol(X) + 2L) return(edi_wald_cluster_parts(private, NULL))
+			j = as.integer(ctx$j_treat %||% 2L)
+			P = ctx$pair_idx
+			P = if (length(P)) matrix(as.integer(P), ncol = 2L) else matrix(0L, 0L, 2L)
+			sp = tryCatch(clayton_weibull_aft_cluster_sandwich_parts_cpp(X, as.numeric(ctx$y), as.numeric(ctx$dead), P,
+				as.integer(ctx$singleton_rows), params), error = function(e) NULL)
+			edi_wald_random_effect_parts(private, sp, n_rows = length(ctx$y), j = j, estimate = params[j])
+		}
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(

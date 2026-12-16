@@ -221,6 +221,21 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		use_gls_fast_path_bootstrap = FALSE,
 		cached_vc_params = NULL,   # c(log_sigma_e, log_sigma_b) from last full Rcpp fit
 		rand_gls_null_fit = NULL,
+		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = <CR type>) on KK designs. The GLS cluster sandwich of the fixed
+		# effects at the fit's variance components (gaussian_lmm_cluster_sandwich_parts_cpp(), plan TODO-22), which is
+		# clubSandwich::vcovCR() on lme4::lmer(REML = FALSE): CR0a-CR3, CR2b with the fitted exchangeable covariance.
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			fit = private$cached_mod
+			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
+			params = as.numeric(fit$params %||% fit$b)
+			j = as.integer(ctx$j_treat)
+			if (length(params) != ncol(ctx$X) + 2L) return(edi_wald_cluster_parts(private, NULL))
+			sp = tryCatch(gaussian_lmm_cluster_sandwich_parts_cpp(as.matrix(ctx$X), as.numeric(ctx$y), as.integer(ctx$group_id), params),
+				error = function(e) NULL)
+			edi_wald_lmm_gls_parts(private, sp, j = j, estimate = params[j])
+		},
 		compute_randomization_worker_estimate = function(worker_state){
 			theta = edi_randomization_statistic(worker_state$worker_priv, estimate_only = TRUE)
 			if (isTRUE(worker_state$worker$is_nonestimable("estimate"))) return(NA_real_)

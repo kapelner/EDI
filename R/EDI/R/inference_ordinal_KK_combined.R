@@ -709,6 +709,22 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			as.integer(group_id)
 		},
 		supports_likelihood_tests = function() TRUE,
+		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = "CR0" / "CR0b" / "CR1") on KK designs, the cluster sandwich of the
+		# cumulative-logit GLMM's marginal likelihood (ordinal_glmm_cluster_sandwich_parts_cpp(), plan TODO-22, the fit's
+		# rule: 20 nodes, or the one-node sigma_b = 0 rule without pairs); params [K - 1 thresholds, beta, log sigma], log
+		# sigma held at its estimate at its boundary (DECISION-v1.1.0-TODO-294am pending).
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			fit = private$cached_mod
+			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
+			params = as.numeric(fit$params %||% ctx$start)
+			j = as.integer(ctx$j_treat)
+			if (length(params) != as.integer(ctx$K) - 1L + ncol(ctx$X) + 1L) return(edi_wald_cluster_parts(private, NULL))
+			sp = tryCatch(ordinal_glmm_cluster_sandwich_parts_cpp(as.matrix(ctx$X), as.numeric(ctx$y), as.integer(ctx$group_id), params,
+				as.integer(ctx$K), as.integer(ctx$n_gh %||% 20L), 8.0), error = function(e) NULL)
+			edi_wald_random_effect_parts(private, sp, n_rows = length(ctx$y), j = j, estimate = params[j])
+		},
 		shared = function(estimate_only = FALSE){
 			private$shared_rcpp(estimate_only)
 		},

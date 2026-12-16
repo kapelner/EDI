@@ -200,6 +200,20 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$private_methods$compute_lik_ratio_two_sided_pval_private,
 		cached_vc_params = NULL,
 		glmm_response_type = function() "count",
+		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = "CR0" / "CR0b" / "CR1") on KK designs, the cluster sandwich of the
+		# Poisson GLMM's marginal likelihood (poisson_glmm_cluster_sandwich_parts_cpp(), plan TODO-22, the class kernel's
+		# adaptive rule); log sigma held at its estimate at its boundary (DECISION-v1.1.0-TODO-294am pending).
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			fit = private$cached_mod
+			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
+			params = as.numeric(c(fit$b, fit$log_sigma))
+			j = as.integer(ctx$j_treat)
+			sp = tryCatch(poisson_glmm_cluster_sandwich_parts_cpp(as.matrix(ctx$X), as.numeric(ctx$y), as.integer(ctx$group_id), params,
+				KK_POISSON_GLMM_N_GH), error = function(e) NULL)
+			edi_wald_random_effect_parts(private, sp, n_rows = length(ctx$y), j = j, estimate = params[j])
+		},
 		compute_weighted_glmm_bootstrap_estimate = function(row_weights){
 			group_id = kk_glmm_group_ids(private$m, private$n)
 			# drop rows with zero or non-finite weight
