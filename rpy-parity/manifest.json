@@ -1,13 +1,13 @@
 {
- "issue_hash": "cd51d13c2bc3fbdf",
- "last_run": "2026-12-15T23:11:40+00:00",
- "open_pr": 114,
+ "issue_hash": "be65d2acb3630ff0",
+ "last_run": "2026-12-16T09:04:41+00:00",
+ "open_pr": null,
  "units": {
   "python/cpp/bindings_binary.cpp::<name>": {
    "audited_at": "2026-12-15T23:11:40+00:00",
    "deps": "54e490571d537a37",
    "hash": "2b4eac15d44dfa13",
-   "open_findings": 1,
+   "open_findings": 0,
    "run": "49668841121"
   },
   "python/cpp/bindings_binary.cpp::<name_with_var>": {
@@ -326,11 +326,11 @@
    "run": "49576025834"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm": {
-   "audited_at": "2026-12-15T23:11:40+00:00",
+   "audited_at": "2026-12-16T09:04:41+00:00",
    "deps": "bbede7f4c0a35f47",
    "hash": "16ee6f909ce57e8c",
    "open_findings": 1,
-   "run": "49668841121"
+   "run": "49758950592"
   },
   "python/cpp/bindings_ordinal.cpp::fast_ordinal_probit_regression": {
    "audited_at": "2026-12-15T15:30:18+00:00",

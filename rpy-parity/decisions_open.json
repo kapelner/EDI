@@ -2,8 +2,8 @@
  "rpy-parity-d0dbc92a9": {
   "first_seen": "2026-12-15T15:30:18+00:00",
   "key": "argument_mismatch",
-  "last_seen": "2026-12-15T23:11:40+00:00",
-  "text": "`python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm` (argument_mismatch): The R export fast_ordinal_glmm_cpp has a trailing `Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue` argument (optional case weights, v1.1.0-TODO-321). It changes the fit: zero-weight rows are dropped and each group's weight is the mean of its remaining rows' weights. The Python binding has no `weights` py::arg. Its lambda calls the unweighted wrapper fast_ordinal_glmm_internal, which passes std::nullopt to fast_ordinal_glmm_internal_weighted. A Python user cannot reproduce R's weighted fit. Suggested: Add an optional `weights` py::arg to the Python binding and call fast_ordinal_glmm_internal_weighted, or document in the docstring that case weights are not exposed in Python. This is a human decision.",
+  "last_seen": "2026-12-16T09:04:41+00:00",
+  "text": "`python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm` (argument_mismatch): R's fast_ordinal_glmm_cpp has a 'weights' argument: 'Optional nonnegative case weights, one per row of X ... Each group's integrated log-likelihood is multiplied by its group weight'. The Python binding has no 'weights' py::arg. It calls fast_ordinal_glmm_internal, which hard-codes std::nullopt for weights. Neither the docstring nor the code says weights are unsupported. A Python user cannot reproduce R's weighted fits, such as the Bayesian-bootstrap refits. Suggested: Add an optional 'weights' argument to the Python binding and pass it to fast_ordinal_glmm_internal_weighted, as the R export does. If the omission is intentional, say so in the docstring.",
   "unit": "python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm"
  }
 }
