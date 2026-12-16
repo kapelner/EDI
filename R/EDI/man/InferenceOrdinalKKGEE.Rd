@@ -34,14 +34,19 @@ refit the same clustered estimator. It will remain
 disabled until the weighted ordinal-GEE implementation planned for v1.1.0
 is complete.
 
-Under (quasi-)complete separation (for example every treated subject in the
-top category), the fit has no finite solution and the sandwich standard error
-collapses. The class then warns once (\code{edi_logistic_separation_warning})
-and returns \code{NA} for the asymptotic p-value and confidence interval, and
-the jackknife methods return \code{NA} with an \code{edi_procedure_na_warning}
-(reason \code{jackknife_full_data_separation}); the point estimate is
-unchanged. Use the randomization test, merge sparse categories, or fit fewer
-covariates.
+When the two responses within the matched pairs are perfectly ordered (for
+example every treated subject is in the top category, so one member of every
+pair is), the local odds ratio of the working association is infinite and the
+model cannot be fitted: the estimate is \code{NA} with reason
+\code{ordinal_kk_gee_association_infinite} and one
+\code{edi_nonestimable_estimate_warning}, and so are the inferences built on it.
+Under other (quasi-)complete separation (for example by a covariate), the fit
+has no finite solution and the sandwich standard error collapses. The class
+then warns once (\code{edi_logistic_separation_warning}) and returns \code{NA}
+for the asymptotic p-value and confidence interval, and the jackknife methods
+return \code{NA} with an \code{edi_procedure_na_warning} (reason
+\code{jackknife_full_data_separation}); the point estimate is unchanged. Merge
+sparse categories, fit fewer covariates, or use another ordinal class.
 }
 \section{Score randomization test}{
 
@@ -100,12 +105,14 @@ What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use unde
 se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
 
 \itemize{
-\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do. native C++ local-odds-ratio GEE robust variance (CR0) today; ordinal GEE has no hat matrix, so CR0-CR1 only.
+\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do. native C++ local-odds-ratio GEE robust variance (CR0) by default; ordinal GEE has no hat matrix, so CR0-CR1 only.
 \item \strong{The class's own SE} (\code{se = "class_default"}): the CR0 cluster sandwich.
-\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"jackknife"}.
-\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 4 ships them (until then this class offers its own SE only).
-\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
-\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"normal"} or a positive number.
+\item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+\item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}.
+\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution) on a design without clusters; \code{"CR1"}, with \code{df = "auto"} giving \code{"clusters"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
+Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"clusters"}, \code{"normal"} or a positive number.
+With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}.
 }
 }
 

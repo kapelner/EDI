@@ -146,10 +146,16 @@ tier 2 on the ten GLM classes above and, through the delta method on their worki
 \code{wald_mle_on_parameter_space_boundary}, except on an identity-binomial fit
 with the treatment as its only covariate. \code{se} changes only SE-based
 procedures: the Wald test and interval here and, through their own \code{se} argument, the studentized
-resampling statistics of \code{edi_bootstrap()} and \code{edi_rand_bootstrap()} (which accept
-\code{"class_default"} and the jackknife only, until the sandwich types are added there, planned for EDI v1.1.0 (see the EDI roadmap on GitHub);
-\code{"auto"} is \code{"class_default"} for their studentized types and \code{"not_applicable"}
-otherwise). \code{edi_randomization(statistic = "studentized")} is planned for EDI v1.1.0 (see the EDI roadmap on GitHub) and refused
+resampling statistics of \code{edi_bootstrap()} (types \code{"studentized"}, \code{"bootstrap-t"},
+\code{"symmetric-percentile-t"}) and \code{edi_rand_bootstrap()} (\code{"studentized"},
+\code{"symmetric-percentile-t"}). Those accept the values listed here for the class (the sandwich types
+with the same design restrictions) except the jackknife: each replicate's SE is the named type computed on
+that replicate's fit, a resampled cluster or pair counting as its own cluster each time it is drawn, and the
+observed estimate is studentized by the same type; \code{"auto"} is \code{"class_default"} there for now
+(the SE the class reports), and \code{"not_applicable"} for the other types, which divide by no SE (an
+explicit \code{se} with them is refused). The Bayesian bootstrap (\code{weights = "bayesian"}) takes the
+class's own SE only, since its replicates are weighted refits.
+\code{edi_randomization(statistic = "studentized")} is planned for EDI v1.1.0 (see the EDI roadmap on GitHub) and refused
 today; \code{edi_randomization()}'s \code{se} resolves to \code{"not_applicable"}. \code{se} does not
 change the likelihood-ratio, score and gradient tests (their variance is \code{edi_asymp(variance = )}) or
 the exact and rank tests.}
