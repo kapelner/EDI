@@ -38,14 +38,14 @@ for (f in files) {
 		cat("run_structural_checks: missing", f, "-- run from R/EDI/tests\n", file = stderr())
 		quit(status = 2L)
 	}
-	res <- as.data.frame(testthat::test_file(f, reporter = "silent"))
+	res <- as.data.frame(testthat::test_file(f, reporter = "silent", package = "EDI", load_package = "installed"))
 	n_fail <- sum(res$failed > 0L, na.rm = TRUE)
 	n_err <- sum(res$error, na.rm = TRUE)
 	cat(sprintf("run_structural_checks: %-56s tests=%d failed=%d errors=%d\n", basename(f), nrow(res), n_fail, n_err))
 	if (n_fail > 0L || n_err > 0L) {
 		failed <- TRUE
 		# Re-run verbosely so the unlisted gap / drift details are printed.
-		testthat::test_file(f, reporter = "summary")
+		testthat::test_file(f, reporter = "summary", package = "EDI", load_package = "installed")
 	}
 }
 quit(status = if (failed) 1L else 0L)
