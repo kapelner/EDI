@@ -190,8 +190,8 @@ edi_register_unified_family("bootstrap",
 				resample = edi_unified_bootstrap_resample_values(ctx, ctx$mode),
 				# DECISION-v1.1.0-TODO-299ac (1): both schemes are design-gated, so read live.
 				weights = c(if (isTRUE(ctx$has_cap("nonparametric_bootstrap"))) "multinomial", if (isTRUE(ctx$has_cap("bayesian_bootstrap"))) "bayesian"),
-				# v1.1.0-TODO-294: not the sandwich types until that plan's TODO-7 wires them into the worker hooks
-				se = edi_unified_studentized_se_types(ctx$support),
+				# v1.1.0-TODO-294 TODO-7: edi_wald()'s values on the studentized types (sandwich types per replicate)
+				se = edi_unified_studentized_se_values(ctx, isTRUE(ctx$spec$args$type %in% EDI_UNIFIED_STUDENTIZED_TYPES), ctx$mode),
 				scaling = ctx$sch$scaling$values,
 				NULL)
 		},
@@ -199,6 +199,10 @@ edi_register_unified_family("bootstrap",
 			if (identical(verb, "se") && identical(edi_unified_bootstrap_mode(spec), "m_out_of_n")) {
 				edi_unified_refuse(inf, "bootstrap", verb, "m", spec$args$m, "NULL", "m_out_of_n_bootstrap_has_no_se")
 			}
+			# v1.1.0-TODO-294 TODO-7: an explicit sandwich se this call cannot use, with the registry's reason
+			mode = edi_unified_bootstrap_mode(spec)
+			edi_unified_studentized_refuse_unsupported(inf, spec, verb, support,
+				intersect(EDI_UNIFIED_STUDENTIZED_TYPES, unlist(EDI_BOOTSTRAP_FAMILY_VOCABULARY$types[[mode]][c("pval", "ci")])), mode)
 		},
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; verb = ctx$verb; ci = identical(verb, "ci"); private = ctx$private; inf = ctx$inf
@@ -224,13 +228,18 @@ edi_register_unified_family("bootstrap",
 					bayesian = md("type") %||% "percentile",
 					m_out_of_n = md("type") %||% ctx$sch$type$m_out_of_n_by_verb[[verb]])
 			}
-			if (is_auto(a$se)) a$se = if (a$type %in% EDI_UNIFIED_STUDENTIZED_TYPES) "class_default" else "not_applicable"
+			# v1.1.0-TODO-294 TODO-7: "auto" through the edi_wald() resolver once the resampling flip is on
+			if (is_auto(a$se)) a$se = if (a$type %in% EDI_UNIFIED_STUDENTIZED_TYPES) edi_unified_studentized_auto_se(ctx, mode) else "not_applicable"
+			edi_unified_studentized_refuse_estimand(inf, list(family = "bootstrap", args = a), verb, ctx$estimand)
 			# DECISION-v1.1.0-TODO-299g: 25 draws per tail of an interval (50 for BCa / studentized types), else 999
 			if (is_auto(a$B)) a$B = edi_default_bootstrap_B(verb, a$type, ctx$call$alpha)
 			list(args = a, seed_needed = TRUE, method = method)
 		},
 		value_predicates = list(list(arg = "resample", values = setdiff(EDI_UNIFIED_RESAMPLE_VALUES, EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default),
-			requires = "blocking_design_resample")),
+			requires = "blocking_design_resample"),
+			# v1.1.0-TODO-294 TODO-7: the design dependence of the sandwich types, as for edi_wald()
+			list(arg = "se", values = EDI_UNIFIED_WALD_CR_SE, requires = "cluster_design"),
+			list(arg = "se", values = EDI_UNIFIED_WALD_UNIT_ONLY_SE, requires = "no_cluster_design")),
 		# One-sided p-values (plan §4b): the signed types of every scheme; "symmetric" is refused. A class
 		# whose own p-value method has no `alternative` is refused when the call dispatches.
 		one_sided = function(spec, support) isTRUE(spec$args$type %in% EDI_UNIFIED_BOOTSTRAP_TYPE_ARG$one_sided),
@@ -267,7 +276,8 @@ edi_register_unified_family("bootstrap",
 			x
 		},
 		dispatch = function(ctx) {
-			if (!identical(ctx$verb, "se")) return(edi_unified_bootstrap_dispatch_captured(ctx))
+			# v1.1.0-TODO-294 TODO-7: the resolved se reaches the worker hooks for this call only
+			if (!identical(ctx$verb, "se")) return(edi_with_studentized_se(ctx$private, ctx$a$se, function() edi_unified_bootstrap_dispatch_captured(ctx)))
 			d = ctx$draws %||% stop("the bootstrap distribution could not be computed")
 			fin = d[is.finite(d)]
 			list(value = if (length(fin) >= 2L) edi_sd(fin) else NA_real_, diagnostics = list(usable_replicates = length(fin)))
@@ -412,4 +422,212 @@ edi_unified_subsampling_sensitivity = function(self, private, procedure, control
 		args$subsampling_type = r
 	}
 	edi_unified_run_isolated(self, list(seed = seed), function() do.call(private$compute_subsampling_sensitivity_private, args))
+}
+
+# ---- the `se` of the studentized resampling specs (v1.1.0-TODO-294 TODO-7) ------------------------------
+#
+# edi_bootstrap(type = <studentized>), edi_rand_bootstrap(type = <studentized>) and edi_randomization(statistic =
+# "studentized") divide by a standard error. Their `se` takes the edi_wald() vocabulary, checked against the same
+# class-support entries (wald_se_types, generated from the robust-SE registry), so a class's sandwich types reach
+# these specs in the change that ships them for edi_wald(): nothing here lists a class. The family's dispatch hook
+# hands the resolved `se` to the computation for the duration of the call (private$unified_studentized_se, the
+# unified plan's per-call settings rule, its section 10; never stored state), and the worker hooks take it as an
+# argument: each replicate's SE is the class's sandwich implementation (edi_unified_wald_sandwich_fit(), the C++
+# engine hc_meat_cpp()) on that replicate's fit. "class_default" runs the 1.0.x code unchanged (each replicate's
+# s_beta_hat_T), so its numbers and its caches are exactly as before; every other value keys its own caches.
+
+# Refs: v1.1.0-TODO-294 TODO-7; DECISION-v1.1.0-TODO-299ar
+#' Whether `se = "auto"` on the studentized resampling specs follows the registry's ruled default
+#' (se_type_default / cr_type_default through edi_unified_wald_auto_se(), the resolver edi_wald() uses). FALSE keeps
+#' 1.0.x's "class_default". The switch is the unified API's Phase 5 flip 2 for the resampling families, which
+#' DECISION-v1.1.0-TODO-299ar makes its own commit (golden regeneration plus a calibration subset run), so it is
+#' off until that commit; turning it on is this one value.
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = FALSE
+
+#' The `se` value a studentized resampling call resolves "auto" to: the class's own SE, or (once the flip above is
+#' on) the edi_wald() resolver's ruled default, the same SE a bare edi_wald() call uses. The Bayesian bootstrap keeps
+#' the class's own SE (its replicates are weighted refits, which have no sandwich implementation).
+#' @keywords internal
+#' @noRd
+edi_unified_studentized_auto_se = function(ctx, mode = "ordinary") {
+	if (!isTRUE(EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD) || identical(mode, "bayesian")) return("class_default")
+	edi_unified_wald_auto_se(ctx$inf, ctx$support, ctx$call$estimate_type, ctx$estimand)$se
+}
+
+#' The `se` a studentized resampling computation reads while a verb runs on this object: the resolved sandwich
+#' type the family dispatch handed it, else "class_default" (outside a verb call, and for the class's own SE).
+#' @keywords internal
+#' @noRd
+edi_studentized_se_type = function(private) {
+	se = private$unified_studentized_se
+	if (is.character(se) && length(se) == 1L && se %in% EDI_UNIFIED_WALD_SANDWICH_SE) se else "class_default"
+}
+
+#' Run `fn` with the call's resolved `se` handed to the studentized computation on `private` (restored on exit,
+#' so a nested or later call never sees it). Only the sandwich values are handed over; every other value leaves
+#' the 1.0.x path untouched.
+#' @keywords internal
+#' @noRd
+edi_with_studentized_se = function(private, se, fn) {
+	prev = private$unified_studentized_se
+	private$unified_studentized_se = if (is.character(se) && length(se) == 1L && se %in% EDI_UNIFIED_WALD_SANDWICH_SE) se else NULL
+	on.exit(private$unified_studentized_se <- prev, add = TRUE)
+	fn()
+}
+
+#' Cluster ids of one resampled sample (a bootstrap or bootstrap-randomization draw: rows i_b of the object), for
+#' the CR types. Every drawn cluster is its own cluster, also when the same cluster is drawn twice: a KK draw
+#' numbers its drawn pairs (m_vec_b, reservoir 0 = singletons); a cluster design's draw lists each drawn cluster's
+#' rows contiguously and in ascending order (resample_group_rows_cpp()), so a new cluster starts where the label
+#' changes or the row index does not increase. NULL when the object's design has no clusters.
+#' @keywords internal
+#' @noRd
+edi_resampling_draw_cluster_ids = function(inf, draw) {
+	if (!is.null(draw$m_vec_b)) {
+		m = as.integer(draw$m_vec_b)
+		m[is.na(m)] = 0L
+		return(compute_cluster_ids_cpp(m))
+	}
+	parent = edi_unified_wald_cluster_ids(inf)
+	if (is.null(parent)) return(NULL)
+	i_b = as.integer(draw$i_b)
+	lab = parent[i_b]
+	k = length(i_b)
+	if (k < 1L) return(integer())
+	new_cluster = c(TRUE, lab[-1L] != lab[-k] | i_b[-1L] <= i_b[-k])
+	cumsum(new_cluster)
+}
+
+#' The standard error of `inf`'s current fit under the sandwich type `se`: the class's sandwich implementation
+#' (edi_unified_wald_sandwich_fit(), every number from the C++ engine), on the fit compute_estimate() just made.
+#' Clears the object's sandwich memo first, since a resampling worker's memo describes its previous replicate, and
+#' takes the replicate's cluster ids for a CR type (`cluster_ids`, NULL = the object's own design). NA when the
+#' sandwich is unavailable (e.g. a leverage-one unit, a constant response within each arm), as for edi_wald().
+#' @keywords internal
+#' @noRd
+edi_studentized_sandwich_se = function(inf, se, cluster_ids = NULL) {
+	priv = inf$.__enclos_env__$private
+	priv$cached_values$wald_sandwich = NULL
+	priv$cached_values$resampling_cluster_ids = cluster_ids
+	on.exit(priv$cached_values$resampling_cluster_ids <- NULL, add = TRUE)
+	fit = tryCatch(edi_unified_wald_sandwich_fit(inf, priv, se), error = function(e) list(se = NA_real_))
+	s = suppressWarnings(as.numeric(fit$se)[1L])
+	if (length(s) != 1L || !is.finite(s) || s <= 0) return(NA_real_)
+	if (identical(edi_wald_outcome_arm_status(priv), "no_outcome_variation_within_arms")) return(NA_real_)
+	s
+}
+
+#' One replicate's standard error for a studentized resampling statistic: the class's own (s_beta_hat_T, 1.0.x)
+#' under "class_default", else the named sandwich type on the replicate's fit (edi_studentized_sandwich_se()). The
+#' worker hooks call this with the resolved `se` as an argument.
+#' @keywords internal
+#' @noRd
+edi_studentized_replicate_se = function(inf, se = "class_default", cluster_ids = NULL) {
+	if (identical(se, "class_default")) return(as.numeric(inf$.__enclos_env__$private$cached_values$s_beta_hat_T)[1L])
+	edi_studentized_sandwich_se(inf, se, cluster_ids)
+}
+
+#' The observed-data standard error of a studentized resampling statistic under the call's `se`: NULL under
+#' "class_default" (the caller keeps its 1.0.x infer_original_se()), else the sandwich type on the object's fit
+#' (memoized with the edi_wald() sandwich of the same type, cached_values$wald_sandwich).
+#' @keywords internal
+#' @noRd
+edi_studentized_observed_se = function(self, private) {
+	se = edi_studentized_se_type(private)
+	if (identical(se, "class_default")) return(NULL)
+	fit = tryCatch({
+		# the sandwich describes (and checks itself against) the class's own fit
+		self$compute_estimate(estimate_only = FALSE)
+		edi_unified_wald_sandwich_fit(self, private, se)
+	}, error = function(e) list(se = NA_real_))
+	s = suppressWarnings(as.numeric(fit$se)[1L])
+	if (length(s) != 1L || !is.finite(s) || s <= 0) return(NA_real_)
+	if (identical(edi_wald_outcome_arm_status(private), "no_outcome_variation_within_arms")) return(NA_real_)
+	s
+}
+
+#' The `se` values a studentized resampling call accepts (edi_bootstrap(), edi_rand_bootstrap(),
+#' edi_randomization(statistic = "studentized")), class support from the registry as edi_wald()'s: on a studentized
+#' type of a scheme whose replicates have the class's sandwich implementation, every value edi_wald() lists
+#' (wald_se_types: the class's own SE, "classical" and the HC / CR types its tier ships, and the jackknife where
+#' registered); otherwise (a non-studentized type, which reads no SE; the Bayesian bootstrap, whose replicates are
+#' weighted refits) the values without the sandwich types, as before. Never "jackknife": no worker computes a
+#' jackknife SE per replicate (it used to be accepted and silently ignored).
+#' @keywords internal
+#' @noRd
+edi_unified_studentized_se_values = function(ctx, studentized, mode = "ordinary") {
+	# the jackknife SE has no per-replicate implementation here (refused by edi_unified_studentized_refuse_unsupported())
+	sandwich = isTRUE(studentized) && !identical(mode, "bayesian")
+	setdiff(edi_unified_studentized_se_types(ctx$support, sandwich = sandwich), "jackknife")
+}
+
+#' Refuse an explicit sandwich `se` a studentized resampling call cannot use, before resolution, with the reason:
+#' a type the class's registry does not list (its tier note, and whether the type applies but is not shipped yet,
+#' as edi_wald() says); any sandwich type on the Bayesian bootstrap; any sandwich type on an explicit
+#' non-studentized type (which reads no SE). `type_arg` names the spec's type argument ("type", or "statistic" for
+#' edi_randomization()).
+#' @keywords internal
+#' @noRd
+edi_unified_studentized_refuse_unsupported = function(inf, spec, verb, support, studentized_values, mode = "ordinary", type_arg = "type") {
+	se = spec$args$se
+	if (!(is.character(se) && length(se) == 1L) || se %in% c("auto", "class_default", "not_applicable")) return(invisible(NULL))
+	if (se %in% names(EDI_UNIFIED_SE_ALIASES)) se = EDI_UNIFIED_SE_ALIASES[[se]]
+	family = spec$family
+	label = paste0("this ", EDI_UNIFIED_FAMILY_SCHEMA[[family]]$label %||% family, " procedure")
+	ctor = EDI_UNIFIED_FAMILY_SCHEMA[[family]]$constructor
+	# the validator lets se = "jackknife" past its class-support check (edi_wald() turns it into a spec), so refuse it
+	# here: no worker computes a delete-one jackknife SE for every replicate
+	if (identical(se, "jackknife")) {
+		edi_unified_raise(inf, family, paste0(family, "_jackknife_se_not_supported"),
+			why = sprintf("%s(se = \"jackknife\") for compute_%s(): a studentized resampling statistic would need a delete-one jackknife (n refits) inside every replicate, which EDI does not compute; use se = \"class_default\" (or \"auto\") or a sandwich type the class lists, or edi_wald(se = \"jackknife\") for the jackknife Wald procedure",
+				ctor, verb),
+			label = label)
+	}
+	sv = support$wald_se_types %||% "class_default"
+	if (!(se %in% sv)) {
+		e = edi_unified_robust_se_entry(inf)
+		pending = !is.null(e) && se %in% c(e$hc_types_applicable, e$cr_types_applicable,
+			ifelse(e$cr_types_applicable %in% names(EDI_UNIFIED_SE_ALIASES), EDI_UNIFIED_SE_ALIASES[e$cr_types_applicable], e$cr_types_applicable))
+		note = if (!is.null(e) && is.character(e$hc_note) && !is.na(e$hc_note)) e$hc_note else NULL
+		edi_unified_raise(inf, family, paste0(family, "_se_not_supported"),
+			why = paste0(sprintf("%s(se = \"%s\") for compute_%s(); the class registry lists %s (the values edi_wald() accepts)", ctor, se, verb,
+				paste0("\"", sv, "\"", collapse = ", ")),
+				# v1.1.0-TODO-294 (its robust-SE tier)
+				if (pending) ". The type applies to this class, but EDI has not shipped it yet (planned for EDI v1.1.0; see the EDI roadmap on GitHub)",
+				if (!is.null(note)) paste0(". Registry note: ", sub("\\.$", "", note))),
+			label = label)
+	}
+	if (identical(mode, "bayesian")) {
+		edi_unified_raise(inf, family, "bayesian_bootstrap_sandwich_se_not_supported",
+			why = sprintf("%s(weights = \"bayesian\", se = \"%s\") for compute_%s(): a Bayesian-bootstrap replicate is a weighted refit, and the sandwich SE types are implemented for the unweighted fit only, so the studentized Bayesian bootstrap uses the class's own SE (se = \"class_default\" or \"auto\"); the ordinary bootstrap (weights = \"multinomial\") takes se = \"%s\"",
+				ctor, se, verb, se),
+			label = label)
+	}
+	tv = spec$args[[type_arg]]
+	if (is.character(tv) && length(tv) == 1L && !identical(tv, "auto") && !(tv %in% studentized_values)) {
+		edi_unified_raise(inf, family, paste0(family, "_se_not_applicable_to_type"),
+			why = sprintf("%s(%s = \"%s\", se = \"%s\") for compute_%s(): `se` is the standard error a studentized statistic divides by, and %s = \"%s\" divides by none; %s",
+				ctor, type_arg, tv, se, verb, type_arg, tv,
+				if (length(studentized_values)) sprintf("use %s = %s with se = \"%s\", or leave se = \"auto\"", type_arg,
+					paste0("\"", studentized_values, "\"", collapse = " / "), se) else "this scheme has no studentized type, so leave se = \"auto\""),
+			label = label)
+	}
+	invisible(NULL)
+}
+
+#' Refuse a sandwich `se` on a studentized resampling call under an estimand whose sandwich the class does not
+#' compute (the rule edi_wald() applies, edi_unified_wald_sandwich_estimand_rule()), after resolution.
+#' @keywords internal
+#' @noRd
+edi_unified_studentized_refuse_estimand = function(inf, spec, verb, estimand) {
+	se = spec$args$se
+	if (!(is.character(se) && length(se) == 1L && se %in% EDI_UNIFIED_WALD_SANDWICH_SE)) return(invisible(NULL))
+	if (!is.na(edi_unified_wald_sandwich_estimand_rule(inf, estimand))) return(invisible(NULL))
+	family = spec$family
+	edi_unified_raise(inf, family, paste0(family, "_se_not_supported_for_estimand"),
+		why = sprintf("%s(se = \"%s\") for compute_%s() with estimand = \"%s\": %s's sandwich SE types are the SE of the fitted treatment coefficient, not of the per-call \"%s\" estimand; use se = \"class_default\" (or \"auto\") for this estimand",
+			EDI_UNIFIED_FAMILY_SCHEMA[[family]]$constructor, se, verb, estimand, class(inf)[1L], estimand),
+		label = paste0("this ", EDI_UNIFIED_FAMILY_SCHEMA[[family]]$label %||% family, " procedure"))
 }

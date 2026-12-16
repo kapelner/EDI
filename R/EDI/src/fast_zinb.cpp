@@ -23,6 +23,7 @@
 #include <unordered_map>
 #include <stdexcept>
 #include "_negbin_boundary_convergence.h"
+#include "likelihood_sandwich_parts.h"
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -177,6 +178,66 @@ public:
 
     Eigen::MatrixXd hessian(const Eigen::VectorXd& par) {
         return numerical_hessian(*this, par);
+    }
+
+    // v1.1.0-TODO-294, plan TODO-17: per-unit log-likelihood scores in
+    // (beta_count, gamma_zero, log theta), n x (pc + pz + 1), times the case weight
+    // (zero-weight rows are zero): row i is d log f_i / d par, so the column sums are
+    // minus operator()'s gradient. With poisson_limit = true they are the scores of the
+    // exact theta -> infinity (ZIP) limit of poisson_limit_value_gradient() (log theta
+    // column zero), used when the fit is the reduced ZIP model.
+    Eigen::MatrixXd score_contributions(const Eigen::VectorXd& par, bool poisson_limit = false) const {
+        const double log_theta = par[m_pc + m_pz];
+        const double theta = std::exp(std::min(log_theta, 700.0));
+        const Eigen::VectorXd eta_c = m_Xc * par.head(m_pc);
+        const Eigen::VectorXd eta_z = m_Xz * par.segment(m_pc, m_pz);
+        const double digamma_theta = fast_digamma(theta);
+        Eigen::MatrixXd S = Eigen::MatrixXd::Zero(m_n, m_pc + m_pz + 1);
+        for (int i = 0; i < m_n; ++i) {
+            const double wi = (m_wt != nullptr) ? (*m_wt)[i] : 1.0;
+            if (wi == 0.0) continue;
+            const double yi = m_y[i];
+            const double mu = std::exp(eta_c[i]);
+            double s_c, s_z, s_lt = 0.0;
+            if (poisson_limit) {
+                const double ez = eta_z[i];
+                const double log_pi = ez > 0.0 ? -std::log1p(std::exp(-ez)) : ez - std::log1p(std::exp(ez));
+                const double log_q = ez > 0.0 ? -ez - std::log1p(std::exp(-ez)) : -std::log1p(std::exp(ez));
+                const double pi = std::exp(log_pi);
+                const double q = std::exp(log_q);
+                if (yi <= 0.0) {
+                    const double exp_neg_mu = std::exp(-mu);
+                    const double hi = std::max(log_pi, log_q - mu), lo = std::min(log_pi, log_q - mu);
+                    const double p0 = std::exp(hi + std::log1p(std::exp(lo - hi)));
+                    s_c = -(q * mu * exp_neg_mu / p0);
+                    s_z = pi * q * (1.0 - exp_neg_mu) / p0;
+                } else {
+                    s_c = yi - mu;
+                    s_z = -pi;
+                }
+            } else {
+                const double p = 1.0 / (1.0 + std::exp(-eta_z[i]));
+                const double denom = theta + mu;
+                const double log_denom = std::log(denom);
+                if (yi <= 0.0) {
+                    const double phi = std::exp(theta * (log_theta - log_denom));
+                    const double inv_den = 1.0 / (p + (1.0 - p) * phi);
+                    s_z = (p * (1.0 - p) * (1.0 - phi)) * inv_den;
+                    s_c = ((1.0 - p) * (-mu * theta * phi / denom)) * inv_den;
+                    const double d_phi_d_theta = phi * (log_theta - log_denom + 1.0 - theta / denom);
+                    s_lt = (1.0 - p) * d_phi_d_theta * theta * inv_den;
+                } else {
+                    s_z = -p;
+                    s_c = yi - mu * (yi + theta) / denom;
+                    s_lt = (fast_digamma(yi + theta) - digamma_theta + log_theta - log_denom + 1.0 -
+                            (yi + theta) / denom) * theta;
+                }
+            }
+            S.row(i).head(m_pc) = (wi * s_c) * m_Xc.row(i);
+            S.row(i).segment(m_pc, m_pz) = (wi * s_z) * m_Xz.row(i);
+            S(i, m_pc + m_pz) = wi * s_lt;
+        }
+        return S;
     }
 
     const Eigen::VectorXd* weights() const { return m_wt; }
@@ -1704,7 +1765,15 @@ edi::ResultMap fast_zinb_with_var_internal(const Eigen::Ref<const Eigen::MatrixX
 //' @return A list containing coefficients, convergence status, and, when
 //'   \code{estimate_only = FALSE}, \code{information_invertible}. A singular or
 //'   non-finite free information block sets that field to \code{FALSE} and
-//'   returns a \code{NaN} free-parameter covariance block.
+//'   returns a \code{NaN} free-parameter covariance block. Unless
+//'   \code{estimate_only}, the list ends with
+//'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+//'   \code{available}, \code{param_idx} (1-based positions of the parameters
+//'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+//'   observation), \code{information} (the observed information over
+//'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+//'   \code{FALSE} only \code{reason} is given. Not available on a zero-part
+//'   separation ridge or when the information is singular.
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
@@ -1793,6 +1862,38 @@ List fast_zinb_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen:
         Named("cond") = params.head(p_cond),
         Named("zi") = params.segment(p_cond, p_zi)
     );
+    // v1.1.0-TODO-294, plan TODO-17: per-unit scores over the parameters vcov covers (log
+    // theta dropped at the Poisson boundary, the zero part dropped at the
+    // zero-inflation boundary, fixed parameters dropped) and the bread (that block of
+    // vcov, the inverse observed information, in the original basis) for the HC0 / HC1
+    // sandwich (likelihood_sandwich_parts.h). At the Poisson boundary (reduced ZIP fit)
+    // the scores are those of the ZIP limit. Not available on a zero-part separation
+    // ridge (vcov is the ridge-limit count block there, which is not the inverse
+    // information of these parameters) or when the information is singular (vcov is a
+    // pseudo-inverse).
+    if (info.zero_part_ridge) {
+        out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable("zinb",
+            "the zero part is on a separation ridge")), "sandwich_parts");
+    } else if (!info.invertible || !params.allFinite()) {
+        out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable("zinb",
+            "the observed information of the free parameters is not invertible")), "sandwich_parts");
+    } else {
+        FixedParamSpec information_spec = negbin_information_spec(fixed, p_cond + p_zi, fit.dispersion_at_poisson_boundary);
+        information_spec = zinb_zi_information_spec(information_spec, p_cond, p_zi, fit.zero_inflation_at_boundary);
+        const Eigen::MatrixXd bread = edi_lik_sandwich::block(info.vcov, information_spec.free_idx);
+        if (!bread.allFinite()) {
+            out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable("zinb",
+                "the observed information of the free parameters is not invertible")), "sandwich_parts");
+        } else {
+            const Eigen::MatrixXd X_copy = zinb_aligned_copy(X);
+            const Eigen::MatrixXd Xzi_copy = zinb_aligned_copy(Xzi);
+            const Eigen::VectorXd y_copy = zinb_aligned_copy(y_vec);
+            const ZeroInflatedNegBin obj(y_copy, X_copy, Xzi_copy, weights_ptr);
+            out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts("zinb",
+                obj.score_contributions(params, fit.reduced_model == "ZIP"), information_spec.free_idx,
+                edi_lik_sandwich::block(info.hessian, information_spec.free_idx), bread)), "sandwich_parts");
+        }
+    }
     return out;
 }
 #endif // EDI_CORE_ONLY

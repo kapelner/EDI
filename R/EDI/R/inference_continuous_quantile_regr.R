@@ -123,6 +123,8 @@ QuantileRegrSharedPrivate = list(
 		if (!is.null(coef_vec) && length(coef_vec) == length(coef_names)){
 			names(coef_vec) = coef_names
 			private$cached_values$full_coefficients = coef_vec
+			# v1.1.0-TODO-294 plan TODO-23: the fit the kernel sandwich pieces are taken at.
+			.cache_quantile_sandwich_inputs(private, X_fit, private$quantile_fit_response(), coef_vec, j_treat)
 		}
 		beta = if (!is.null(coef_vec) && length(coef_vec) >= j_treat) as.numeric(coef_vec[j_treat]) else NA_real_
 		private$cached_values$beta_hat_T = if (is.finite(beta)) beta else NA_real_
@@ -175,6 +177,7 @@ QuantileRegrSharedPrivate = list(
 		}
 		private$cached_values$beta_hat_T = as.numeric(coef_vec[j_treat])
 		private$cached_values$full_coefficients = stats::setNames(coef_vec, colnames(X_fit))
+		.cache_quantile_sandwich_inputs(private, X_fit, private$quantile_fit_response(), coef_vec, j_treat, weights = row_weights)
 		private$cached_values$full_vcov = NULL
 		if (!estimate_only) {
 			coef_name = if (!is.null(colnames(X_fit)) && length(colnames(X_fit)) >= j_treat) colnames(X_fit)[j_treat] else NA_character_

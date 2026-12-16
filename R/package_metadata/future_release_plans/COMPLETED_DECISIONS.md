@@ -174,6 +174,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-298b](#DECISION-v1.1.0-TODO-298b) | [v1.1.0-TODO-298](release_v1_1_0.md) | (c) each beta_j row of `get_summary()` uses its coefficient's own Bell-McCaffrey / Imbens-Kolesar df | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | the dedicated same-draws replay pass for beta_j percentile intervals (only get_summary() with a bootstrap pays it) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-294y](#DECISION-v1.1.0-TODO-294y) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalKKGEE`: replace `multgee` with an EDI C++ ordinal GEE (not scores computed from multgee's fit) | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294x](#DECISION-v1.1.0-TODO-294x) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) InferenceSuite: key of resolved se / df under the table, and the se row follows the request's se | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-294w](#DECISION-v1.1.0-TODO-294w) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) the class's own Wald records its reference df so its CI prints it | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-294v](#DECISION-v1.1.0-TODO-294v) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) robust-SE vocabulary R-only in v1.1.0; Python parity (test 6) not applicable | 2026-12-12 |
@@ -326,8 +327,10 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-285](#DECISION-v1.0.6-TODO-285) | [v1.0.6-TODO-206](release_v1_0_6.md#todo-206) | 1.2-1.3x is close enough; no further speedups; allowlist row stays until the v1.0.6 release | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-270](#DECISION-v1.0.6-TODO-270) | [v1.0.7-TODO-122](release_v1_0_7.md#todo-122) | retain the five-block threshold with a narrow SPBR exception and targeted grid | 2026-12-11 |
 | [DECISION-v1.0.6-TODO-270a](#DECISION-v1.0.6-TODO-270a) | [v1.0.7-TODO-122](release_v1_0_7.md#todo-122) | few permuted blocks per stratum: auto unit switches to observation_within_block | 2026-11-20 |
+| [DECISION-v1.0.6-TODO-243](#DECISION-v1.0.6-TODO-243) | [v1.0.6-TODO-243](release_v1_0_6.md#todo-243) | (a) keep the deterministic ZINB fit on a separated zero part, rule documented; (c) deterministic multistart deferred to v1.2.0-TODO-290 | 2026-12-16 |
 | [DECISION-v1.0.6-TODO-241](#DECISION-v1.0.6-TODO-241) | [v1.0.6-TODO-241](release_v1_0_6.md#todo-241) | (a) fix: dP_e Hessian term in column p, not p + 1 | 2026-12-15 |
 | [DECISION-v1.0.6-TODO-240](#DECISION-v1.0.6-TODO-240) | [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) | (b) compute the ridge-limit fit in C++ for ZINB score / LR / gradient on a separated zero part | 2026-12-15 |
+| [DECISION-v1.0.6-TODO-240b](#DECISION-v1.0.6-TODO-240b) | [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) | (a) hold every ZINB null fit on one separation face (best of two), as built; (b) per-delta face search deferred to v1.2.0-TODO-291 | 2026-12-16 |
 | [DECISION-v1.0.6-TODO-238](#DECISION-v1.0.6-TODO-238) | [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) | (b) no matched pair: pair variance = 0 (fixed-effects) fit in every procedure, documented | 2026-12-15 |
 | [DECISION-v1.0.6-TODO-235](#DECISION-v1.0.6-TODO-235) | [v1.0.6-TODO-169](release_v1_0_6.md#todo-169) | refuse the surrogate Bayesian bootstrap of the loggamma Weibull frailty IVWC class | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-234](#DECISION-v1.0.6-TODO-234) | [v1.0.6-TODO-168](release_v1_0_6.md#todo-168) | align both treated-count roundings (changes realized allocations at ties / n = 3 mod 4) | 2026-11-19 |
@@ -4896,6 +4899,24 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   `InferenceAllSimpleAverageDiff` under another name).
 - **Revisit if:** the class's purpose changes (e.g. it is merged with `InferenceAllSimpleAverageDiff`).
 
+<a id="DECISION-v1.1.0-TODO-294y"></a>
+### DECISION-v1.1.0-TODO-294y: OrdinalKKGEE scores: compute them from multgee's fit, or replace multgee with an EDI C++ ordinal GEE?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-24 ("`OrdinalKKGEE`: its
+  fit comes from `multgee::ordLORgee`").
+- **Context:** `InferenceOrdinalKKGEE` fits a proportional-odds local-odds-ratio GEE (uniform local odds ratios, logit
+  link, clusters = KK pairs and reservoir singletons) with `multgee::ordLORgee` and reports its robust (CR0) SE. The
+  tier-4 CR0–CR1 types (plan TODO-6) need the per-cluster GEE scores and the bread, which `multgee` does not return.
+- **Options:**
+  - (a) Keep `multgee` for the fit and compute the per-cluster scores and bread in C++ from its returned coefficients
+    and association structure.
+  - (b) Replace `multgee` with an EDI C++ ordinal GEE that returns the scores and bread itself.
+- **Raised:** plan TODO-24 (2026-12-02 code audit), which asked for a decision if the answer meant replacing `multgee`.
+- **Ruling:** (b), 2026-12-16, owner (in chat): replace `multgee` with an EDI C++ ordinal GEE.
+- **Why:** No reason recorded.
+- **Rejected:** (a) computing the scores / bread in C++ from `multgee`'s returned coefficients and association structure.
+
 <a id="DECISION-v1.1.0-TODO-294x"></a>
 ### DECISION-v1.1.0-TODO-294x: `InferenceSuite` printed table: it names each row's request (`wald`, `hc1`), not the resolved `se` / `df`; keep (resolved spec in `get_results()$procedure` and each row's `result`), or add the resolved `se` / `df` to the printed table?
 
@@ -8995,6 +9016,53 @@ existing cost while qualifying the adaptive path.
 - **Why:** No reason recorded.
 - **Rejected:** (b) the t reference with (units - strata) df.
 
+<a id="DECISION-v1.0.6-TODO-243"></a>
+### DECISION-v1.0.6-TODO-243: ZINB on a separated zero part: keep the fitter's deterministic stopping point as the estimate (documented), report the ridge-limit fit, or add a deterministic multistart?
+
+- **TODO:** [v1.0.6-TODO-243](release_v1_0_6.md#todo-243): **`InferenceCountZeroInflatedNegBin`'s own fit
+  depends on call order.**
+- **Context:** the call-order dependence was not a cache or a shared warm start: `fast_zinb_cpp()` gave different fits
+  for bit-identical data at different memory addresses (Eigen's vectorized sums over a `Map` of R memory peel to the
+  first aligned element, so the rounding followed the pointer), and on a separated zero part the fit's path along the
+  flat ridge amplifies those last bits. Fixed in `fast_zinb.cpp` (the fit and its information now run on owned,
+  aligned copies; `zinb_aligned_copy()`), so a fresh object now gives the same estimate and SE whatever is called
+  first. Left: the fit is deterministic but it is not the best fit there is. Judgment call (agent, 2026-12-16): keep
+  it and document the rule ("the best of the fits reached from the fitter's fixed starts; on a ridge it need not have
+  the highest likelihood"), now in the class's roxygen.
+- **Evidence** (diamonds-type DGP of v1.0.6-TODO-240: n = 148, Bernoulli, `~.`, beta = 0; replicates 1-40, 24 with a
+  usable likelihood spec, 22 of them on the ridge; kernel swap of the fixed `fast_zinb.cpp`): refitting each dataset
+  ten times with `X` multiplied by 1 +/- 2e-16 entrywise (`fast_zinb_cpp_guarded()`, the class's call) found a fit
+  more than 1 unit of negative log-likelihood better than the class fit in 15 of 24 replicates (median gap 3.4, max
+  32.7; replicate 7: class 202.26, best 179.47; replicate 6: 205.44 vs 172.75). The treatment estimate moved by a
+  median 0.013 (max 0.33) between the class fit and the best perturbed fit, and its SD over the ten perturbations had
+  median 0.022 (max 0.19), against a Wald SE of about 0.15. The ridge-limit full fit of DECISION-v1.0.6-TODO-240b
+  (best of two faces) improved the class fit by more than 1 in 5 of 22 ridge replicates and was itself more than 1
+  below the best perturbed fit in 8 of 22.
+- **Options:**
+  - (a) **keep the deterministic fit, documented (as built):** no further result change; estimates on separated
+    data remain sensitive to the last digits of the data and to the platform's arithmetic (the fit is reproducible
+    on one machine, not across machines).
+  - (b) **report the ridge-limit fit's treatment estimate and count-block SE when the zero part is separated:** the
+    estimate, Wald SE and the score / LR / gradient intervals then come from the same fit; better likelihood in 5 of
+    22 ridge replicates, unchanged elsewhere; still one face, so still below the best fit found in 8 of 22. Changes
+    results (NEWS).
+  - (c) **a deterministic multistart on a separated zero part** (for example the face of each of several fixed
+    starts, or fixed scaled perturbations of the start, keeping the lowest negative log-likelihood), possibly
+    combined with (b): closest to "the best fit found", several times the cost of a separated fit, changes results,
+    and needs a design and a study first.
+- **Recommendation (agent):** (a) for v1.0.6; (b) or (c) as a follow-up if separated ZINB fits matter, since the
+  remaining spread (SD 0.02 against an SE of 0.15) is the estimator's, not the code's.
+- **Raised:** 2026-12-16, by the agent working on v1.0.6-TODO-243.
+- **Ruling:** (a) for v1.0.6: keep the deterministic fit (aligned-copy kernel) as the estimate, with the rule documented
+  in the class roxygen; (c), a deterministic multistart on a separated zero part, is the follow-up, filed as
+  [v1.2.0-TODO-290](release_v1_2_0.md#todo-290). 2026-12-16, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (b) report the ridge-limit fit's estimate and SE (still one face; below the best fit found in 8 of 22
+  ridge replicates); (c) in v1.0.6 (needs a design and a study; deferred to v1.2.0, not rejected).
+- **Revisit if:** separated ZINB fits turn out to matter in practice (a user report, or the calibration campaign
+  flagging ZINB estimate cells on separated data), or the v1.2.0-TODO-290 study finds the multistart estimate moves
+  materially against the SE.
+
 <a id="DECISION-v1.0.6-TODO-241"></a>
 ### DECISION-v1.0.6-TODO-241: Gaussian LMM analytic Hessian puts the beta-log sigma_e cross term in the log sigma_b column: fix it (vcov output changes) or keep it?
 
@@ -9057,6 +9125,58 @@ existing cost while qualifying the adaptive path.
   gradient tests (and their CIs) on it, 2026-12-15, owner.
 - **Why:** No reason recorded.
 - **Rejected:** (a) refuse the tests with NA on a separated zero part; (c) accept and document.
+
+<a id="DECISION-v1.0.6-TODO-240b"></a>
+### DECISION-v1.0.6-TODO-240b: ZINB ridge-limit tests: hold every null fit on the full fit's separation face (as built), or search faces per hypothesized value?
+
+- **TODO:** [v1.0.6-TODO-240](release_v1_0_6.md#todo-240): **`InferenceCountZeroInflatedNegBin` `~.` LR / score /
+  gradient CIs are not the inversion of their own tests.**
+- **Context:** implementing [DECISION-v1.0.6-TODO-240](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240) (b)
+  (`fast_zinb_ridge_limit_cpp()` in `R/EDI/src/fast_zinb.cpp`; `zinb_ridge_limit_full_fit()` /
+  `zinb_ridge_limit_null_fit()` in `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R`). A "face" is the set
+  of subjects the ridge drives to a zero-inflation probability of 1 (zeros) or 0; the limit fit maximizes the reduced
+  likelihood with those held there. Judgment call (agent, 2026-12-15): the full limit fit takes the better of two
+  faces (the class fit's, and that of the ordinary null fit at delta = 0 with the treatment effect freed again), and
+  every null fit uses that one face, never re-detected. That makes one smooth profile, as the ruling asked, but which
+  face is best can change with delta: on 17 diamonds-type replicates the ordinary null fit beat the face-held null fit
+  by 6.8 to 27 in negative log-likelihood at 3 of 85 (replicate, delta) points, so there the null likelihood is
+  understated and the LR / score statistics are too large. On the suite's diamonds data almost every subject is on
+  the face (148 of 148 in all 69 limit fits), so the reduced model is a Poisson or NB fit on the non-structural rows.
+- **Evidence** (beta = 0, diamonds-type DGP: n = 148, Bernoulli, `~.`, replicates 1-120 with seeds 1-120, about 70
+  usable; kernel swap of the working-tree `fast_zinb.cpp`):
+  | null fits | LR disagree | score | gradient | coverage LR / score / gradient | LR reject at 0 |
+  |---|---|---|---|---|---|
+  | before (ordinary ridge points) | 10/68 (14.7%) | 1/70 | 2/71 | 0.941 / 0.929 / 0.930 | 0.147 |
+  | one face, class fit's face only | 0/74 | 1/70 | 0/72 | 0.905 / 0.900 / 0.931 | 0.095 |
+  | one face, best of two (as built) | 0/72 | 0/66 | 0/69 | 0.931 / 0.909 / 0.942 | 0.069 |
+  | face re-detected per delta (envelope) | 0/68 | 1/69 | 1/70 | 0.882 / 0.899 / 0.943 | 0.118 |
+  The envelope (each null fit also tries the ordinary null fit's own face and keeps the best) was built and dropped:
+  the faces the ordinary fit reaches vary erratically with delta, so on the regression-test dataset the profile jumped
+  again (nll differences -1.97 to +1.33 between deltas 0.125 apart, null fits beating the full fit), and 8 to 22 of
+  the replicates had p = 1 at delta = 0.
+- **Options:**
+  - (a) **one face per object (as built):** smooth profile, every test agrees with its interval, the p-value at each
+    bound is alpha. The null likelihood is understated where another face fits better at that delta (coverage 0.91 to
+    0.94 above).
+  - (b) **a real face search per delta:** a combinatorial search over realizable separation patterns at each delta
+    (the profile is the envelope over all faces; continuous if every face is found). Correct in principle; costly
+    and not designed yet.
+  - (c) **one face, plus refusal:** also run the ordinary null fit at each delta and return NA with a reason
+    ("separation pattern changes with delta") when it beats the face-held fit by more than a margin. Honest, about
+    doubles the cost of each null fit, and makes the CI search fail where it crosses such a delta.
+- **Recommendation (agent):** (a) for v1.0.6; (b) only if the owner wants exact profiles on separated data.
+- **Raised:** 2026-12-15, by the agent implementing DECISION-v1.0.6-TODO-240 (b).
+- **Ruling:** (a) for v1.0.6: one face per object, the better of the class fit's face and the delta = 0 null fit's
+  face, held for every null fit (as built); (b), a real face search per hypothesized value, is filed as
+  [v1.2.0-TODO-291](release_v1_2_0.md#todo-291). 2026-12-16, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (c) one face plus an NA refusal when the ordinary null fit beats the face-held fit (doubles the cost of
+  each null fit, and the CI search fails where it crosses such a delta); the per-delta envelope over the ordinary null
+  fit's face (built and dropped: the profile jumped again); (b) in v1.0.6 (not designed; deferred to v1.2.0, not
+  rejected).
+- **Revisit if:** the understated null likelihood shows up beyond the 3 of 85 (replicate, delta) points seen here (for
+  example ZINB LR / score size or coverage flags on separated data in a calibration campaign), or v1.2.0-TODO-291
+  produces a face search cheap enough to replace the single face.
 
 <a id="DECISION-v1.0.6-TODO-238"></a>
 ### DECISION-v1.0.6-TODO-238: Ordinal KK CLMM / GLMM with no matched pair: keep the Bayesian-bootstrap fix only (sigma held at the observed fit), or also fix the point estimate (sigma = 0, or refuse)?

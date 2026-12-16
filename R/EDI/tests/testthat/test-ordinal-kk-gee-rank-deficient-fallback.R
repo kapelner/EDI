@@ -1,8 +1,4 @@
 test_that("InferenceOrdinalKKGEE falls back to a QR-hardened candidate when the raw design is rank-deficient", {
-	# multgee is Suggests-only: the ASAN/UBSAN and no-Suggests check jobs
-	# deliberately do not install it (run 34101001008 failed here with
-	# "Package 'multgee' is required for InferenceOrdinalKKGEE").
-	skip_if_not_installed("multgee")
 	# Regression for the 2026-09-06 comprehensive-results investigation:
 	# fit_ordinal_gee_mod() was called directly on the raw, unreduced
 	# gee_predictors_df(), unlike the shared GEE mixin's own fits
@@ -11,11 +7,11 @@ test_that("InferenceOrdinalKKGEE falls back to a QR-hardened candidate when the 
 	# of rank-reduced candidate designs. Some fixture covariate matrices
 	# (e.g. "diamonds"'s ~0+. model.matrix, which keeps every level of its
 	# first categorical factor) are rank-deficient, and
-	# multgee::ordLORgee()'s vglm() backend refuses any non-full-rank
+	# multgee::ordLORgee()'s vglm() backend refused any non-full-rank
 	# design ("vglm() only handles full-rank models"), an error the
-	# original tryCatch silently swallowed into NULL -- reproduced here
-	# with an exactly duplicated covariate column, which produces the
-	# identical vglm error.
+	# original tryCatch silently swallowed into NULL; the native ordinal
+	# GEE that replaced it refuses such a design too -- reproduced here
+	# with an exactly duplicated covariate column.
 	n <- 100L
 	set.seed(9903L)
 	x1 <- rnorm(n)

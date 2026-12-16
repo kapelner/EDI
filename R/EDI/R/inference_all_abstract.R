@@ -1065,6 +1065,9 @@ Inference = R6::R6Class("Inference",
 		# Draw-capture env set by edi_unified_bootstrap_dispatch_captured() while a bootstrap verb runs.
 		# Declared so a user R6 subclass (locked private env) can bind it.
 		unified_draws_capture = NULL,
+		# The resolved sandwich `se` of a studentized resampling verb while it runs (edi_with_studentized_se(),
+		# v1.1.0-TODO-294 TODO-7; NULL otherwise). Declared for the same reason.
+		unified_studentized_se = NULL,
 		# Per-estimate-context cache store (unified_api_family_estimate.R); declared for the same reason.
 		estimate_context_store = NULL,
 		estimate_context = NULL,

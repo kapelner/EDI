@@ -362,7 +362,7 @@ inference_stop_rand_ci_exact_zero_one = function(class_name) {
 
 EDI_INFERENCE_EXCLUDED_CAPABILITIES = local({
 	exclusions = list(
-		# ordLORgee supplies the primary estimate, but the current non-uniform
+		# The local-odds-ratio GEE supplies the primary estimate, but the current non-uniform
 		# weighted-refit hook uses a plain, non-clustered proportional-odds model.
 		# Re-enable only after the v1.1.0 weighted ordinal-GEE plan is complete.
 		InferenceOrdinalKKGEE = "bayesian_bootstrap",
@@ -1413,7 +1413,6 @@ EDI_INFERENCE_REQUIRED_PACKAGES = list(
 	InferenceContinKKQuantileRegrOneLik = "quantreg",
 	InferencePropKKQuantileRegrIVWC = "quantreg",
 	InferencePropKKQuantileRegrOneLik = "quantreg",
-	InferenceOrdinalKKGEE = "multgee",
 	InferenceBaiAdjustedTKK14 = "nbpMatching",
 	InferenceBaiAdjustedTKK21 = "nbpMatching"
 )
@@ -2215,7 +2214,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceCountPoissonKKGEE = robust_se_props("CR0", character(), character(), all_cr,
 			paste(kk_note, "GEE robust (CR0) today.")),
 		InferenceOrdinalKKGEE = robust_se_props("CR0", character(), character(), cr01,
-			paste(kk_note, "multgee robust variance (CR0) today; ordinal GEE has no hat matrix, so CR0-CR1 only.")),
+			paste(kk_note, "native C++ local-odds-ratio GEE robust variance (CR0) today; ordinal GEE has no hat matrix, so CR0-CR1 only.")),
 		InferenceIncidKKModifiedPoisson = robust_se_props("CR0", character(), character(), all_cr,
 			paste(kk_note, "Pair-cluster sandwich (CR0) today.")),
 		InferenceIncidKKGCompRiskDiff = robust_se_props("delta_CR0", character(), character(), all_cr,

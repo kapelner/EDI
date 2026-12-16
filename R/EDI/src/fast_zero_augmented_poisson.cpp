@@ -8,6 +8,7 @@
 #include <Rmath.h>
 #endif
 #include <stdexcept>
+#include "likelihood_sandwich_parts.h"
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -399,6 +400,62 @@ edi::ResultMap fast_zap_with_var_internal(const Eigen::Ref<const Eigen::MatrixXd
         .set("min_eigenvalue_information", fit.min_eigenvalue_information);
 }
 
+// v1.1.0-TODO-294, plan TODO-17: per-unit score contributions (n x (p + q), one row per
+// unit) of the zero-inflated Poisson or hurdle Poisson log-likelihood at
+// params = c(beta_count, gamma_zero); pi = expit(Xzi gamma) is P(structural zero) for
+// ZIP and P(y = 0) for the hurdle. Row i is d log f_i / d params, times the case weight
+// w_i when weights are given (zero-weight rows are zero), so the column sums are the
+// total score. The C++ port of the former R zero_augmented_poisson_score_contributions(),
+// with its guards kept so results are unchanged: lambda = exp(min(eta, 700)), the
+// hurdle's 1 - exp(-lambda) and the ZIP's P(y = 0) floored at 1e-15.
+Eigen::MatrixXd zap_score_contributions(const Eigen::Ref<const Eigen::VectorXd>& params,
+                                        const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                        const Eigen::Ref<const Eigen::MatrixXd>& Xzi,
+                                        const Eigen::Ref<const Eigen::VectorXd>& y,
+                                        bool is_hurdle,
+                                        const Eigen::VectorXd* weights = nullptr) {
+    const int n = static_cast<int>(X.rows());
+    const int p = static_cast<int>(X.cols());
+    const int q = static_cast<int>(Xzi.cols());
+    const Eigen::VectorXd eta_c = X * params.head(p);
+    const Eigen::VectorXd eta_z = Xzi * params.segment(p, q);
+    Eigen::MatrixXd S = Eigen::MatrixXd::Zero(n, p + q);
+    for (int i = 0; i < n; ++i) {
+        const double wi = (weights != nullptr && weights->size() == n) ? (*weights)[i] : 1.0;
+        if (wi == 0.0) continue;
+        const double lambda = std::exp(std::min(eta_c[i], 700.0));
+        const double pi = 1.0 / (1.0 + std::exp(-eta_z[i]));
+        double c_count = 0.0, c_zero = 0.0;
+        if (is_hurdle) {
+            if (y[i] == 0.0) {
+                c_zero = 1.0 - pi;
+            } else {
+                const double denom = std::max(1.0 - std::exp(-lambda), 1e-15);
+                c_count = y[i] - lambda / denom;
+                c_zero = -pi;
+            }
+        } else {
+            if (y[i] == 0.0) {
+                const double e0 = std::exp(-lambda);
+                const double A = std::max(pi + (1.0 - pi) * e0, 1e-15);
+                c_count = -((1.0 - pi) * e0 * lambda / A);
+                c_zero = pi * (1.0 - pi) * (1.0 - e0) / A;
+            } else {
+                c_count = y[i] - lambda;
+                c_zero = -pi;
+            }
+        }
+        if (wi != 1.0) {
+            c_count *= wi;
+            c_zero *= wi;
+        }
+        // The hurdle's zero rows carry no count-part score (the columns stay 0).
+        if (!(is_hurdle && y[i] == 0.0)) S.row(i).head(p) = c_count * X.row(i);
+        S.row(i).segment(p, q) = c_zero * Xzi.row(i);
+    }
+    return S;
+}
+
 #ifndef EDI_CORE_ONLY
 namespace {
 // v1.0.6-TODO-140 (4), 2026-11-19: argument checks for the exported kernels.
@@ -453,6 +510,35 @@ Eigen::VectorXd get_zero_augmented_poisson_score_cpp(const Eigen::Map<Eigen::Mat
 	Eigen::VectorXd grad(params.size());
 	fun(params, grad);
 	return -grad;
+}
+
+//' Zero-Augmented Poisson Per-Unit Score Contributions (C++)
+//'
+//' The n x (p + q) matrix of per-unit score contributions of the zero-inflated
+//' Poisson (\code{is_hurdle = FALSE}) or hurdle Poisson (\code{is_hurdle = TRUE})
+//' log-likelihood at \code{params = c(beta_count, gamma_zero)}; row i is the
+//' gradient of unit i's log-likelihood (times its case weight when
+//' \code{weights} is given), so the column sums are the total score. Its
+//' crossproduct is the meat of the sandwich covariance.
+//' @param params Numeric vector \code{c(beta_count, gamma_zero)}.
+//' @param X Count-part design matrix (n x p).
+//' @param Xzi Zero-part design matrix (n x q).
+//' @param y Nonnegative counts, length n.
+//' @param is_hurdle Logical; hurdle (\code{TRUE}) or zero-inflated mixture.
+//' @param weights Optional nonnegative case weights, length n.
+//' @return An n x (p + q) numeric matrix.
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+Eigen::MatrixXd zero_augmented_poisson_score_contributions_cpp(const Eigen::Map<Eigen::VectorXd>& params, const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y, bool is_hurdle = false, Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+	zap_check_kernel_inputs(y, X.rows(), Xzi.rows(), "zero_augmented_poisson_score_contributions_cpp");
+	zap_check_params_length(params.size(), X.cols() + Xzi.cols(), "zero_augmented_poisson_score_contributions_cpp");
+	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+	std::optional<Eigen::VectorXd> weights_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+	if (weights_opt.has_value() && weights_opt->size() != X.rows())
+		Rcpp::stop("zero_augmented_poisson_score_contributions_cpp: weights must have one entry per row of X");
+	return zap_score_contributions(params, X, Xzi, y_vec_coerced, is_hurdle,
+		weights_opt.has_value() ? &(*weights_opt) : nullptr);
 }
 
 // [[Rcpp::export]]
@@ -561,7 +647,13 @@ Eigen::MatrixXd get_zero_augmented_poisson_hessian_cpp(const Eigen::Map<Eigen::M
 //'   sub-vectors splitting \code{params} back into its two components). The free
 //'   information block is checked with \code{FullPivLU}; if it is singular or
 //'   non-finite, \code{information_invertible} is \code{FALSE} and \code{vcov}
-//'   contains \code{NaN} in its free-parameter block.
+//'   contains \code{NaN} in its free-parameter block. The list ends with
+//'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+//'   \code{available}, \code{param_idx} (1-based positions of the parameters
+//'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+//'   observation), \code{information} (the observed information over
+//'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+//'   \code{FALSE} only \code{reason} is given.
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
@@ -715,6 +807,18 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
         Named("cond") = params.head(p_cond),
         Named("zi") = params.tail(p_zi)
     );
+    // v1.1.0-TODO-294, plan TODO-17: per-unit scores over the free parameters and the
+    // bread (the free block of vcov, the inverse observed information) for the HC0 / HC1
+    // sandwich (likelihood_sandwich_parts.h).
+    const std::string zap_model = is_hurdle ? "hurdle_poisson" : "zip";
+    if (information_invertible && params.allFinite()) {
+        out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts(zap_model,
+            zap_score_contributions(params, X, Xzi, y_vec, is_hurdle, weights_ptr),
+            fixed_spec.free_idx, H_free, cov_free)), "sandwich_parts");
+    } else {
+        out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable(zap_model,
+            "the observed information of the free parameters is not invertible")), "sandwich_parts");
+    }
     return out;
 }
 #endif // EDI_CORE_ONLY

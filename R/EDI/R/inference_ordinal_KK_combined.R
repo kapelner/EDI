@@ -1,7 +1,7 @@
 #' GEE Inference for KK Designs with Ordinal Response
 #'
 #' Fits a \strong{proportional-odds local-odds-ratio} Generalized Estimating
-#' Equations model, via \code{multgee::ordLORgee}, for ordinal responses under a
+#' Equations model for ordinal responses under a
 #' KK matching-on-the-fly design, using the treatment indicator and,
 #' optionally, all recorded covariates as predictors. Each GEE cluster is
 #' either a matched pair (2 members) or a reservoir singleton (1 member) — GEE
@@ -11,15 +11,22 @@
 #' longitudinal/repeated-measures tool. Unlike the other \verb{Inference*KKGEE}
 #' classes in this family (continuous/count/incidence/proportion, which use an
 #' internal Rcpp solver with an exchangeable working correlation), this ordinal
-#' class always requires the \pkg{multgee} package. The raw \pkg{multgee} treatment coefficient
-#' is negated when reported so that, consistently with EDI's other ordinal
-#' estimators, a positive estimate means movement toward higher response
-#' categories. Inference is quasi-likelihood/
+#' class models the category indicators of each subject with a cumulative-logit
+#' marginal model and a working association of one common ("uniform") log local
+#' odds ratio within a pair, estimated from the pairs' cross-classified responses
+#' by a linear-by-linear log-linear model; the pair's joint category
+#' probabilities follow by iterative proportional fitting. This is the
+#' local-odds-ratio GEE of Touloumis, Agresti and Kateri (2013), the model of
+#' \code{multgee::ordLORgee(LORstr = "uniform")}, fitted by EDI's own C++ solver
+#' (\pkg{multgee} is not needed). The fitted treatment coefficient (on
+#' \eqn{\mathrm{logit}\,P(Y \le j) = \alpha_j + x'\beta}) is negated when
+#' reported so that, consistently with EDI's other ordinal estimators, a positive
+#' estimate means movement toward higher response categories. Inference is quasi-likelihood/
 #' estimating-equation based (\code{likelihood_tier = "quasi"}): standard
 #' errors are GEE sandwich (robust) standard errors, not model-likelihood-based.
-#' Bayesian-bootstrap inference is temporarily unavailable because
-#' \code{multgee::ordLORgee} does not accept the non-uniform observation
-#' weights needed to refit the same clustered estimator. It will remain
+#' Bayesian-bootstrap inference is temporarily unavailable because the ordinal
+#' GEE solver does not yet accept the non-uniform observation weights needed to
+#' refit the same clustered estimator. It will remain
 #' disabled until the weighted ordinal-GEE implementation planned for v1.1.0
 #' is complete.
 #'
@@ -32,16 +39,18 @@
 #' unchanged. Use the randomization test, merge sparse categories, or fit fewer
 #' covariates.
 #'
-#' @references Touloumis, A. (2015). "R Package multgee: A Generalized
-#'   Estimating Equations Solver for Multinomial Responses." \emph{Journal of
-#'   Statistical Software}, 64(8), 1-14, \doi{10.18637/jss.v064.i08}, for the
-#'   local-odds-ratio GEE solver used here; Liang, K.-Y., and Zeger, S. L.
+#' @references Touloumis, A., Agresti, A., and Kateri, M. (2013). "GEE for
+#'   Multinomial Responses Using a Local Odds Ratios Parameterization."
+#'   \emph{Biometrics}, 69(3), 633-640, \doi{10.1111/biom.12054}, for the
+#'   local-odds-ratio GEE fitted here; Touloumis, A. (2015). "R Package multgee: A
+#'   Generalized Estimating Equations Solver for Multinomial Responses."
+#'   \emph{Journal of Statistical Software}, 64(8), 1-14,
+#'   \doi{10.18637/jss.v064.i08}, for the reference implementation it reproduces; Liang, K.-Y., and Zeger, S. L.
 #'   (1986). "Longitudinal Data Analysis Using Generalized Linear Models."
 #'   \emph{Biometrika}, 73(1), 13-22, \doi{10.1093/biomet/73.1.13}, for the
 #'   underlying GEE estimating-equation framework.
 #'
 #' @examples
-#' if (requireNamespace("multgee", quietly = TRUE)) {
 #' \donttest{
 #' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
 #' for (i in 1:10) {
@@ -51,12 +60,10 @@
 #' inf = InferenceOrdinalKKGEE$new(seq_des)
 #' inf$compute_estimate()
 #' }
-#' }
 #' @section Score randomization test:
 #' Not offered: \code{compute_pval(procedure = edi_randomization(statistic = "score"))}
 #' is refused (\code{edi_unsupported_procedure}), because the local-odds-ratio GEE
-#' is fit by \pkg{multgee} and the package has no C++ core for its null fit and
-#' estimating function. The default randomization statistic is available.
+#' has no null-fit score hook for that statistic yet. The default randomization statistic is available.
 #' @eval rd_small_sample_section("InferenceOrdinalKKGEE")
 #' @export
 InferenceOrdinalKKGEE = define_inference_class(
@@ -70,10 +77,9 @@ InferenceOrdinalKKGEE = define_inference_class(
 	),
 	public = list(
 		#' @description Initialize KK ordinal GEE inference, validate the ordinal
-		#'   matched/reservoir design, and prepare the \code{multgee::ordLORgee}
-		#'   proportional-odds local-odds-ratio GEE fitting machinery used by
-		#'   \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}}. Requires
-		#'   the \pkg{multgee} package; errors at construction if it is not installed.
+		#'   matched/reservoir design, and prepare the proportional-odds
+		#'   local-odds-ratio GEE fitting machinery used by
+		#'   \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}}.
 		#' @param des_obj A completed \code{Design} object with an ordinal response.
 		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   the formula from the design object is used and its pre-computed design matrix is
@@ -83,11 +89,6 @@ InferenceOrdinalKKGEE = define_inference_class(
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			if (should_run_asserts()) {
-				if (!check_package_installed("multgee")){
-					stop("Package 'multgee' is required for ", class(self)[1], ". Please install it.")
-				}
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_gee_shared(des_obj)
 		},
@@ -97,9 +98,9 @@ InferenceOrdinalKKGEE = define_inference_class(
 		#'   description), so no built-in inference method reaches it; it runs only
 		#'   when called directly. If the supplied weights are all
 		#'   (numerically) equal, this short-circuits to the unweighted
-		#'   \code{$compute_estimate(estimate_only = TRUE)} (the \code{multgee}
+		#'   \code{$compute_estimate(estimate_only = TRUE)} (the
 		#'   proportional-odds GEE fit) rather than refitting. Otherwise, since
-		#'   \code{multgee::ordLORgee} does not support observation weights, this
+		#'   the ordinal GEE solver does not yet take observation weights, this
 		#'   falls back to a \strong{different, approximating} model: a plain
 		#'   (non-GEE, no matched-pair clustering) weighted proportional-odds
 		#'   ordinal logistic regression via
@@ -162,41 +163,71 @@ InferenceOrdinalKKGEE = define_inference_class(
 	),
 	private = list(
 		# Bayesian bootstrap is deliberately disabled for this class because the
-		# primary estimator is multgee::ordLORgee whereas non-uniform weighted
+		# primary estimator is the local-odds-ratio GEE whereas non-uniform weighted
 		# refits currently use a non-GEE surrogate. See the v1.1.0 implementation
 		# plan in package_metadata/new_feature_plans.
 		supports_bayesian_bootstrap = function() FALSE,
 		gee_response_type = function() "ordinal",
 		gee_family        = function() stats::binomial(link = "logit"),
-		# Ordinal response requires ordLORgee, not geeglm.
+		# Ordinal response: the native proportional-odds local-odds-ratio GEE
+		# (ordinal_lor_gee_cpp(), fast_ordinal_lor_gee.cpp), which replaced
+		# multgee::ordLORgee(LORstr = "uniform", link = "logit") per
+		# DECISION-v1.1.0-TODO-294y (v1.1.0-TODO-294, plan TODO-24). The returned
+		# list keeps the fields the rest of the class read from the multgee fit
+		# (coefficients in multgee's parameterization, robust.variance,
+		# naive.variance, linear.predictors) and adds sandwich_parts (per-subject
+		# and per-pair scores, pair ids, bread) for the CR0 / CR1 types.
+		# NULL when the fit fails (rank-deficient design, fewer than three
+		# observed categories, no pair, an infinite local odds ratio, or a
+		# robust covariance that is not positive definite), as multgee's errors did.
 		fit_ordinal_gee_mod = function(bstart = NULL, predictors_df = NULL){
 			group_id = kk_glmm_group_ids(private$m, private$n)
 			pred_df = predictors_df %||% private$gee_predictors_df()
-			dat = data.frame(y = factor(private$y, ordered = TRUE), pred_df, group_id = group_id)
-			dat = dat[order(dat$group_id), ]
-			id_sorted = dat$group_id
-
-			fixed_terms = setdiff(colnames(dat), c("y", "group_id"))
-			formula_gee = stats::as.formula(paste("y ~", paste(fixed_terms, collapse = " + ")))
-
-			# multgee::ordLORgee() calls options(contrasts = ...) and never restores
-			# it (upstream); put the user's option back so this fit leaves the
-			# user's options() untouched (CRAN policy).
-			old_contrasts = options("contrasts")
-			on.exit(options(old_contrasts), add = TRUE)
-			tryCatch({
-				utils::capture.output(m <- suppressMessages(suppressWarnings(
-					multgee::ordLORgee(
-						formula_gee,
-						data   = dat,
-						id     = id_sorted,
-						LORstr = "uniform",
-						link   = "logit",
-						bstart = bstart
-					)
-				)))
-				m
-			}, error = function(e) NULL)
+			X_fit = as.matrix(pred_df)
+			storage.mode(X_fit) = "double"
+			fit = tryCatch(
+				ordinal_lor_gee_cpp(
+					X = X_fit,
+					y = as.numeric(private$y),
+					cluster_id = as.numeric(group_id),
+					start = if (is.null(bstart)) NULL else as.numeric(bstart)
+				),
+				error = function(e) NULL
+			)
+			# A warm start from a fit that did not converge (a diverged, separated
+			# fit) must not move the result: retry from the default start.
+			if (!is.null(fit) && !isTRUE(fit$converged) && !is.null(bstart)) {
+				fit_cold = tryCatch(
+					ordinal_lor_gee_cpp(X = X_fit, y = as.numeric(private$y), cluster_id = as.numeric(group_id)),
+					error = function(e) NULL
+				)
+				if (!is.null(fit_cold)) fit = fit_cold
+			}
+			if (is.null(fit)) return(NULL)
+			if (!all(is.finite(fit$robust_vcov)) || !(fit$robust_min_eigen > 0)) return(NULL)
+			K = length(fit$levels)
+			xnames = c(paste0("beta", seq_len(K - 1L), "0"), colnames(pred_df))
+			names(fit$coefficients) = xnames
+			dimnames(fit$robust_vcov) = list(xnames, xnames)
+			dimnames(fit$naive_vcov) = list(xnames, xnames)
+			fit$robust.variance = fit$robust_vcov
+			fit$naive.variance = fit$naive_vcov
+			fit$linear.predictors = fit$linear_predictors
+			colnames(fit$sandwich_parts$scores) = xnames
+			colnames(fit$sandwich_parts$score_g) = xnames
+			dimnames(fit$sandwich_parts$bread) = list(xnames, xnames)
+			fit
+		},
+		# summary table of the ordinal GEE fit, in the layout multgee's
+		# summary.LORgee() gave (rounded to 5 decimals): estimate, robust SE,
+		# robust z and its two-sided normal p-value per coefficient.
+		ordinal_gee_summary_table = function(mod){
+			b = mod$coefficients
+			se = sqrt(diag(mod$robust.variance))
+			z = b / se
+			tab = round(cbind(b, se, z, 2 * stats::pnorm(-abs(z))), 5)
+			dimnames(tab) = list(names(b), c("Estimate", "san.se", "san.z", "Pr(>|san.z|)"))
+			tab
 		},
 		# Unlike the mixin's own geeglm-based GEE fits (fit_gee_with_fallback,
 		# approximate_bootstrap_distribution_beta_hat_T's GEE loop), which
@@ -206,10 +237,10 @@ InferenceOrdinalKKGEE = define_inference_class(
 		# unreduced gee_predictors_df(). Some fixture covariate matrices
 		# (e.g. the "diamonds" dataset's `~0+.` model.matrix, which keeps
 		# every level of its first categorical factor -- an implicit
-		# intercept column) are then rank-deficient, and
-		# multgee::ordLORgee()'s vglm() backend refuses any non-full-rank
-		# design ("vglm() only handles full-rank models"), an error this
-		# function's tryCatch silently swallows into a plain NULL fit --
+		# intercept column) are then rank-deficient, and the ordinal GEE
+		# refuses any non-full-rank design (multgee::ordLORgee()'s vglm()
+		# backend did too: "vglm() only handles full-rank models"), an error
+		# fit_ordinal_gee_mod() turns into a plain NULL fit --
 		# reproduced exactly with a diamonds-shaped 148x24 design (74-89%
 		# NA rate on that dataset in the comprehensive-results survey).
 		# This wrapper mirrors the mixin's own fallback pattern: try each
@@ -231,7 +262,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 			}
 			NULL
 		},
-		# Randomization inference must reuse the ordLORgee fit (not the generic
+		# Randomization inference must reuse the ordinal GEE fit (not the generic
 		# geeglm-based mixin fallback, which errors on >2-level responses and
 		# silently returns NA for every permutation replicate) and must not
 		# write into cached_values, since permuted data is fit repeatedly.
@@ -241,7 +272,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 			beta = stats::coef(mod)
 			j_treat = private$gee_treatment_index(beta)
 			if (!is.finite(j_treat) || is.na(j_treat) || j_treat < 1L || j_treat > length(beta)) return(NA_real_)
-			# multgee parameterizes cumulative links as
+			# The ordinal GEE (like multgee) parameterizes cumulative links as
 			#   F^{-1}{Pr(Y <= j | x)} = alpha_j + x' beta,
 			# whereas EDI's ordinal estimand convention uses alpha_j - x' beta,
 			# so positive effects consistently mean movement toward higher categories.
@@ -254,7 +285,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 			bstart = private$get_fit_warm_start_for_length("beta", n_beta)
 			mod = private$fit_ordinal_gee_mod_with_fallback(bstart = bstart)
 			# v1.0.6-TODO-76: a warm start taken from a diverged (separated)
-			# earlier fit can make ordLORgee fail outright, which used to turn
+			# earlier fit made multgee::ordLORgee fail outright, which used to turn
 			# compute_estimate(estimate_only = TRUE) followed by any SE-based call
 			# into a silent NA fit. Retry from a cold start before giving up.
 			if (is.null(mod) && !is.null(bstart)) mod = private$fit_ordinal_gee_mod_with_fallback(bstart = NULL)
@@ -266,22 +297,25 @@ InferenceOrdinalKKGEE = define_inference_class(
 			private$set_fit_warm_start(beta, "beta")
 
 			j_treat = private$gee_treatment_index(beta)
-			# Convert multgee's positive-toward-lower cumulative-link coefficient
+			# Convert the fit's positive-toward-lower cumulative-link coefficient
 			# to EDI's positive-toward-higher ordinal estimand convention.
 			private$cached_values$beta_hat_T = -as.numeric(beta[j_treat])
 			if (estimate_only) return(invisible(NULL))
-			vcov_robust = tryCatch(stats::vcov(mod), error = function(e) NULL)
+			vcov_robust = mod$robust.variance
 			if (is.null(vcov_robust)) {
 				private$cached_values$s_beta_hat_T = NA_real_
 			} else {
 				private$cached_values$s_beta_hat_T = sqrt(as.numeric(vcov_robust[j_treat, j_treat]))
 			}
 			private$cached_values$df = Inf
-			private$cached_values$summary_table = summary(mod)$coefficients
+			private$cached_values$summary_table = private$ordinal_gee_summary_table(mod)
+			# Pieces for the CR0 / CR1 sandwich types (plan TODO-6): per-pair
+			# scores, pair ids and bread, in multgee's parameterization.
+			private$cached_values$ordinal_gee_sandwich_parts = mod$sandwich_parts
 			# v1.0.6-TODO-76: the ordinal analogue of the v1.0.6-TODO-72 check in
 			# shared_gee_default(). Under (quasi-)complete separation (e.g. every
 			# treated subject in the top category) the cumulative-logit GEE has no
-			# finite solution: ordLORgee stops at a huge beta_hat_T with a sandwich
+			# finite solution: the fit stops at a huge beta_hat_T with a sandwich
 			# SE that is not an estimate of anything (repro: estimate 23.6, CI
 			# (21.33, 25.80), p ~ 1e-95). When a subject's fitted cumulative
 			# probabilities are numerically 0 or 1, check the fitted predictors
@@ -306,7 +340,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 			invisible(NULL)
 		},
 		# v1.0.6-TODO-76: per subject, the largest |cumulative logit| of an
-		# ordLORgee fit (its linear.predictors, one column per cutpoint). A value
+		# ordinal GEE fit (its linear.predictors, one column per cutpoint). A value
 		# beyond qlogis(1 - eps) means some fitted cumulative probability, hence
 		# some category probability, is numerically 0 or 1. NULL if unavailable.
 		ordinal_gee_max_abs_cumulative_logit = function(mod){

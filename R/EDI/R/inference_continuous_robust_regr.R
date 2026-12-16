@@ -336,6 +336,11 @@ InferenceContinRobustRegr = define_inference_class(
 			if (estimate_only) return(invisible(NULL))
 			private$cached_values$s_beta_hat_T = as.numeric(sqrt(fit$ssq_b_j))
 			private$cached_values$df = nrow(X_fit) - ncol(X_fit)
+			# v1.1.0-TODO-294 plan TODO-19: keep the fit (with its C++ M-estimator `sandwich_parts`: per-unit scores
+			# x_i psi(r_i / s), bread (X' diag(psi') X / s)^-1, psi, psi') and the treatment column, for the robust
+			# SE types. Read only by the sandwich SE path; the class's own SE above is unchanged.
+			fit$j_treat = j_treat
+			private$cached_values$robust_regr_mod = fit
 			# A perfect/constant-response fit collapses the SE to ~0 (e.g. 1e-17), which
 			# would give a zero-width CI with a finite p. The SE is in the response's
 			# units, so the floor is relative to sd(y) (absolute when y is constant).

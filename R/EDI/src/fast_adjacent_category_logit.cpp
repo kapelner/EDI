@@ -106,6 +106,41 @@ public:
         return neg_ll;
     }
 
+    // v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-18): per-unit scores, row i =
+    // w_i * d log P(Y_i = y_i) / d params (n x (K - 1 + p), params order [alpha, beta]), the per-row terms of
+    // operator()'s gradient with the sign flipped, so the column sums are the total score. Zero-weight rows are 0.
+    MatrixXd score_contributions(const VectorXd& params) const {
+        const int n_alpha = m_K - 1;
+        Eigen::Map<const VectorXd> beta(params.data() + n_alpha, m_p);
+        MatrixXd S = MatrixXd::Zero(m_n, params.size());
+        std::vector<double> log_unnorm(m_K);
+        std::vector<double> prob(m_K);
+        for (int i = 0; i < m_n; ++i) {
+            const double wi = m_w ? m_w[i] : 1.0;
+            if (wi == 0.0) continue;
+            const double eta = (m_p > 0) ? m_X.row(i).dot(beta) : 0.0;
+            log_unnorm[n_alpha] = 0.0;
+            for (int k = n_alpha - 1; k >= 0; --k) log_unnorm[k] = log_unnorm[k + 1] + (params[k] - eta);
+            double max_log = log_unnorm[0];
+            for (int k = 1; k < m_K; ++k) if (log_unnorm[k] > max_log) max_log = log_unnorm[k];
+            double sum_exp = 0.0;
+            for (int k = 0; k < m_K; ++k) { prob[k] = std::exp(log_unnorm[k] - max_log); sum_exp += prob[k]; }
+            for (int k = 0; k < m_K; ++k) prob[k] /= sum_exp;
+            const int y_i = m_y[i];
+            double running_cdf = 0.0, ey = 0.0;
+            for (int k = 0; k < m_K; ++k) {
+                ey += static_cast<double>(k + 1) * prob[k];
+                if (k < n_alpha) {
+                    running_cdf += prob[k];
+                    S(i, k) = (k < y_i - 1) ? -wi * running_cdf : wi * (1.0 - running_cdf);
+                }
+            }
+            const double r = wi * (static_cast<double>(y_i) - ey);
+            for (int b = 0; b < m_p; ++b) S(i, n_alpha + b) = r * m_X(i, b);
+        }
+        return S;
+    }
+
     MatrixXd hessian(const VectorXd& params) const {
         const int n_alpha = m_K - 1;
         Eigen::Map<const VectorXd> beta(params.data() + n_alpha, m_p);
@@ -350,6 +385,55 @@ Eigen::MatrixXd get_adjacent_category_logit_hessian_cpp(const Eigen::Map<Eigen::
     std::vector<int> y_mapped = map_y_to_1K(y_vec_coerced, levels);
     AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size(), w_opt.has_value() ? w_opt->data() : nullptr);
     return -fun.hessian(params);
+}
+
+//' Adjacent-Category Logit Sandwich Parts, Standalone (C++)
+//'
+//' Per-unit scores and the bread of the adjacent-category logit model of
+//' \code{\link{fast_adjacent_category_logit_cpp}},
+//' \eqn{\log P(Y_i = k) / P(Y_i = k + 1) = \alpha_k - x_i^\top\beta}, at
+//' caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+//' cluster-robust) variances.
+//'
+//' @param X A numeric matrix of predictors (no intercept column).
+//' @param y A numeric vector of ordinal responses.
+//' @param params A numeric vector \eqn{[\alpha, \beta]}.
+//' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+//'   unweighted), as in \code{\link{get_adjacent_category_logit_score_cpp}}.
+//' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+//'   returns; the column sums of \code{scores} are
+//'   \code{\link{get_adjacent_category_logit_score_cpp}}.
+//' @export
+//' @keywords internal
+// [[Rcpp::export]]
+Rcpp::List get_adjacent_category_logit_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y,
+                                                          const Eigen::Map<Eigen::VectorXd>& params,
+                                                          Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+    NumericVector y_r_coerced(y);
+    if (X.rows() != y_r_coerced.size()) Rcpp::stop("y length must equal nrow(X)");
+    Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+    const std::optional<Eigen::VectorXd> w_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+    try { adjacent_category_check_weights(w_opt, X.rows()); } catch (const std::invalid_argument& e) { Rcpp::stop(e.what()); }
+    const auto levels = get_levels_weighted(y_vec_coerced, w_opt);
+    const Eigen::Index categories = levels.size();
+    if (categories < 2) Rcpp::stop("y must contain at least two categories");
+    if (params.size() != X.cols() + categories - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
+    }
+    std::vector<int> y_mapped = map_y_to_1K(y_vec_coerced, levels);
+    AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size(), w_opt.has_value() ? w_opt->data() : nullptr);
+    const VectorXd par = params;
+    const MatrixXd info = fun.hessian(par);
+    const MatrixXd bread = covariance_from_information(info);
+    return List::create(
+        Named("scores") = fun.score_contributions(par),
+        Named("bread") = bread,
+        Named("information") = info,
+        Named("params") = par,
+        Named("n_alpha") = static_cast<int>(categories - 1),
+        Named("n_beta") = static_cast<int>(X.cols()),
+        Named("n_gamma") = 0,
+        Named("parameterization") = std::string("log P(Y = k) / P(Y = k + 1) = alpha_k - x'beta"));
 }
 
 

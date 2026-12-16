@@ -723,12 +723,18 @@ void cox_weighted_newton_polish(const std::vector<CoxData>& strata_data, CoxFitR
     }
 }
 
-Eigen::MatrixXd compute_robust_vcov(
+// Lin-Wei (1989) score residuals of the Breslow partial likelihood at `beta`
+// (v1.1.0-TODO-294 plan TODO-20): an n_total x p matrix, = survival's
+// residuals(coxph(ties = "breslow"), type = "score") (times the case weight for a
+// weighted fit, as residuals(type = "dfbeta", weighted = TRUE) / vcov). Row order:
+// `row_map == nullptr` keeps the single-stratum convention (row = stratum offset +
+// the subject's input index within its stratum, i.e. input order for one stratum);
+// with `row_map`, row_map[s][j] is the original input row of stratum s's j-th
+// input subject, so the rows come back in the caller's order across strata.
+Eigen::MatrixXd compute_cox_score_residuals(
     const std::vector<CoxData>& strata_data,
     const std::vector<double>& beta,
-    const Eigen::MatrixXd& H_inv,
-    const std::vector<int>& cluster,
-    const FixedParamSpec& fixed_spec)
+    const std::vector<std::vector<int>>* row_map = nullptr)
 {
     int n_total = 0;
     for (const CoxData& sd : strata_data) n_total += sd.n;
@@ -739,8 +745,11 @@ Eigen::MatrixXd compute_robust_vcov(
     U.setZero();
 
     int row_offset = 0;
+    std::size_t stratum = 0;
     for (const CoxData& sd : strata_data) {
         const int ns = sd.n;
+        if (row_map != nullptr && (stratum >= row_map->size() || (int)(*row_map)[stratum].size() != ns))
+            throw std::invalid_argument("row_map does not match the strata.");
         Eigen::VectorXd eta = sd.X * beta_map;
         const int n_events = (int)sd.unique_event_times.size();
         Eigen::VectorXd risk_max(n_events);
@@ -800,15 +809,34 @@ Eigen::MatrixXd compute_robust_vcov(
             // Weighted fits: the subject's score residual times its case weight,
             // as survival::residuals.coxph(type = "dfbeta", weighted = TRUE).
             const double wi = sd.weight(i);
+            const int out_row = (row_map != nullptr) ? (*row_map)[stratum][sd.input_idx[i]] : row_offset + sd.input_idx[i];
             for (int q = 0; q < p; ++q) {
                 double B_iq    = (k_last >= 0) ? cum_B(q, k_last) : 0.0;
                 double e_yi_q  = (di > 0.5 && k_last >= 0) ? ek(q, k_last) : 0.0;
-                U(row_offset + sd.input_idx[i], q) =
+                U(out_row, q) =
                     wi * ((sd.X(i, q) - e_yi_q) * di - ei * (sd.X(i, q) * A_i - B_iq));
             }
         }
         row_offset += ns;
+        ++stratum;
     }
+    return U;
+}
+
+Eigen::MatrixXd compute_robust_vcov(
+    const std::vector<CoxData>& strata_data,
+    const std::vector<double>& beta,
+    const Eigen::MatrixXd& H_inv,
+    const std::vector<int>& cluster,
+    const FixedParamSpec& fixed_spec,
+    const std::vector<std::vector<int>>* row_map = nullptr,
+    Eigen::MatrixXd* score_residuals_out = nullptr)
+{
+    const int p = (int)beta.size();
+    const Eigen::MatrixXd U = compute_cox_score_residuals(strata_data, beta, row_map);
+    const int n_total = (int)U.rows();
+    if ((int)cluster.size() != n_total) throw std::invalid_argument("cluster must have one entry per row of X.");
+    if (score_residuals_out != nullptr) *score_residuals_out = U;
 
     std::unordered_map<int, Eigen::VectorXd> cluster_scores;
     cluster_scores.reserve(cluster.size());
@@ -1096,8 +1124,19 @@ List fast_coxph_regression_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& 
             .set("gradient_norm", fit.gradient_norm)
             .set("min_eigenvalue_information", fit.min_eigenvalue_information));
     }
-    Eigen::MatrixXd vcov_mat = (cluster.isNotNull()) ? compute_robust_vcov(strata_data, fit.beta, fit.vcov, std::vector<int>(IntegerVector(cluster).begin(), IntegerVector(cluster).end()), fixed_spec) : fit.vcov;
-    return edi::to_rcpp_list(edi::ResultMap()
+    // With `cluster`: `vcov` is the Lin-Wei cluster sandwich (as before), and the
+    // result also carries `vcov_model` (the inverse information) and
+    // `score_residuals` (n x p Lin-Wei score residuals, input row order) for the
+    // selectable robust SEs (v1.1.0-TODO-294 plan TODO-20).
+    Eigen::MatrixXd score_res;
+    Eigen::MatrixXd vcov_mat = fit.vcov;
+    if (cluster.isNotNull()) {
+        IntegerVector cl_r(cluster);
+        if (cl_r.size() != y.size()) Rcpp::stop("cluster must have one entry per row of X.");
+        vcov_mat = compute_robust_vcov(strata_data, fit.beta, fit.vcov, std::vector<int>(cl_r.begin(), cl_r.end()), fixed_spec,
+                                       nullptr, &score_res);
+    }
+    edi::ResultMap res = edi::ResultMap()
         .set("coefficients", coef_r)
         .set("vcov", vcov_mat)
         .set("converged", fit.converged)
@@ -1106,7 +1145,9 @@ List fast_coxph_regression_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& 
             .set("hit_iteration_cap", fit.hit_iteration_cap)
         .set("fisher_information", fit.hess_mat)
         .set("gradient_norm", fit.gradient_norm)
-        .set("min_eigenvalue_information", fit.min_eigenvalue_information));
+        .set("min_eigenvalue_information", fit.min_eigenvalue_information);
+    if (cluster.isNotNull()) res.set("vcov_model", fit.vcov).set("score_residuals", score_res);
+    return edi::to_rcpp_list(res);
 }
 
 // [[Rcpp::export]]
@@ -1124,7 +1165,8 @@ List fast_stratified_coxph_regression_cpp(
     Nullable<NumericVector> fixed_values = R_NilValue,
     std::string optimization_alg = "newton_raphson",
     Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-    Nullable<NumericVector> weights = R_NilValue)
+    Nullable<NumericVector> weights = R_NilValue,
+    Nullable<IntegerVector> cluster = R_NilValue)
 {
     const int n = (int)y.size();
     const int p = (int)X.cols();
@@ -1142,7 +1184,10 @@ List fast_stratified_coxph_regression_cpp(
     RowMajorMatrixXd X_rm = X;
     std::vector<CoxData> strata_data;
     strata_data.reserve(strata_map.size());
+    std::vector<std::vector<int>> row_map;  // stratum -> original rows, for the score residuals
+    row_map.reserve(strata_map.size());
     for (auto const& [sid, idx] : strata_map) {
+        row_map.push_back(idx);
         const int ns = (int)idx.size();
         Eigen::VectorXd y_s(ns), dead_s(ns), w_s;
         RowMajorMatrixXd X_s(ns, p);
@@ -1174,16 +1219,80 @@ List fast_stratified_coxph_regression_cpp(
             .set("gradient_norm", fit.gradient_norm)
             .set("min_eigenvalue_information", fit.min_eigenvalue_information));
     }
-    return edi::to_rcpp_list(edi::ResultMap()
+    // `cluster` (v1.1.0-TODO-294 plan TODO-20): as the unstratified fitter, `vcov`
+    // becomes the Lin-Wei cluster sandwich summed over strata (survival::coxph(... +
+    // strata(s), cluster = id)), with `vcov_model` and the n x p `score_residuals`
+    // (input row order) added. Without it the result is unchanged.
+    Eigen::MatrixXd score_res;
+    Eigen::MatrixXd vcov_mat = fit.vcov;
+    if (cluster.isNotNull()) {
+        IntegerVector cl_r(cluster);
+        if (cl_r.size() != n) Rcpp::stop("cluster must have one entry per row of X.");
+        if (p > 0 && !fit.beta.empty())
+            vcov_mat = compute_robust_vcov(strata_data, fit.beta, fit.vcov, std::vector<int>(cl_r.begin(), cl_r.end()),
+                                           fixed_spec, &row_map, &score_res);
+    }
+    edi::ResultMap res = edi::ResultMap()
         .set("coefficients", coef_r)
-        .set("vcov", fit.vcov)
+        .set("vcov", vcov_mat)
         .set("converged", fit.converged)
         .set("neg_ll", fit.neg_ll)
         .set("num_iter", fit.num_iter)
             .set("hit_iteration_cap", fit.hit_iteration_cap)
         .set("fisher_information", fit.hess_mat)
         .set("gradient_norm", fit.gradient_norm)
-        .set("min_eigenvalue_information", fit.min_eigenvalue_information));
+        .set("min_eigenvalue_information", fit.min_eigenvalue_information);
+    if (cluster.isNotNull()) res.set("vcov_model", fit.vcov).set("score_residuals", score_res);
+    return edi::to_rcpp_list(res);
+}
+
+// Lin-Wei score residuals at a given beta (v1.1.0-TODO-294 plan TODO-20): the
+// n x p matrix of survival's residuals(coxph(ties = "breslow"), type = "score"),
+// rows in input order. `strata` (optional) gives the stratified partial
+// likelihood (residuals of coxph(... + strata(s))); `weights` (optional case
+// weights) multiplies each row by its weight, as residuals(type = "dfbeta",
+// weighted = TRUE) does before the vcov multiply. colSums equal the total score
+// (get_coxph_score_cpp() / get_stratified_coxph_score_cpp()). Internal.
+// [[Rcpp::export]]
+Eigen::MatrixXd get_coxph_score_residuals_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead,
+                                              const Eigen::VectorXd& beta,
+                                              Nullable<IntegerVector> strata = R_NilValue,
+                                              Nullable<NumericVector> weights = R_NilValue) {
+    const int n = (int)y.size();
+    const int p = (int)X.cols();
+    if (X.rows() != n || dead.size() != n) Rcpp::stop("X, y and dead must have the same number of rows.");
+    if (beta.size() != p) Rcpp::stop("beta must have length ncol(X).");
+    const std::optional<Eigen::VectorXd> case_w = cox_case_weights_or_null(weights, n);
+    std::map<int, std::vector<int>> strata_map;
+    if (strata.isNotNull()) {
+        IntegerVector s_r(strata);
+        if (s_r.size() != n) Rcpp::stop("strata must have one entry per row of X.");
+        for (int i = 0; i < n; ++i) strata_map[s_r[i]].push_back(i);
+    } else {
+        std::vector<int> all(n);
+        std::iota(all.begin(), all.end(), 0);
+        strata_map[0] = all;
+    }
+    RowMajorMatrixXd X_rm = X;
+    std::vector<CoxData> strata_data;
+    std::vector<std::vector<int>> row_map;
+    strata_data.reserve(strata_map.size());
+    row_map.reserve(strata_map.size());
+    for (auto const& [sid, idx] : strata_map) {
+        row_map.push_back(idx);
+        const int ns = (int)idx.size();
+        Eigen::VectorXd y_s(ns), dead_s(ns), w_s;
+        RowMajorMatrixXd X_s(ns, p);
+        if (case_w.has_value()) w_s.resize(ns);
+        for (int ii = 0; ii < ns; ++ii) {
+            const int id = idx[ii];
+            y_s[ii] = y[id]; dead_s[ii] = dead[id]; X_s.row(ii) = X_rm.row(id);
+            if (case_w.has_value()) w_s[ii] = (*case_w)[id];
+        }
+        strata_data.emplace_back(y_s, dead_s, X_s, case_w.has_value() ? &w_s : nullptr);
+    }
+    const std::vector<double> beta_vec(beta.data(), beta.data() + p);
+    return compute_cox_score_residuals(strata_data, beta_vec, &row_map);
 }
 
 // [[Rcpp::export]]

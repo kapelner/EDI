@@ -94,7 +94,8 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 		get_likelihood_test_spec = function(){
 			ordinal_cumlink_likelihood_test_spec(private, fast_ordinal_cauchit_regression_cpp,
 				score_fn = get_ordinal_cauchit_regression_score_cpp,
-				hessian_fn = get_ordinal_cauchit_regression_hessian_cpp, link = "cauchit")
+				hessian_fn = get_ordinal_cauchit_regression_hessian_cpp, link = "cauchit",
+				sandwich_parts_fn = get_ordinal_cauchit_regression_sandwich_parts_cpp)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){

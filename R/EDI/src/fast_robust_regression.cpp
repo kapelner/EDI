@@ -940,6 +940,17 @@ edi::ResultMap robust_regression_sandwich_parts(const Eigen::Ref<const Eigen::Ma
 //'   returned scale (for \code{"MM"} the S scale, as \code{summary.rlm} uses
 //'   \code{object$s}); \code{NA} if \code{j} indexes a fixed
 //'   coefficient or the fit neither converged nor exhausted \code{maxit}.
+//'   Also \code{sandwich_parts}, the pieces of the M-estimator sandwich at the returned
+//'   coefficients and scale \eqn{\hat\sigma} (held fixed): \code{scores}, the
+//'   \eqn{n \times k} matrix with rows \eqn{x_i \psi(r_i/\hat\sigma)} (as
+//'   \code{sandwich::estfun} on the matching \code{MASS::rlm} fit); \code{information},
+//'   \eqn{X^\top \mathrm{diag}(\psi'(r_i/\hat\sigma)) X / \hat\sigma}; \code{bread}, its
+//'   inverse; \code{bread_abs_psi_prime}, the same with \eqn{|\psi'|} (the form
+//'   \code{sandwich::bread} uses, identical for Huber); and \code{psi}, \code{psi_prime},
+//'   \code{u} (\eqn{r_i/\hat\sigma}), \code{residuals}, \code{X}, \code{param_idx} (the
+//'   free columns covered), \code{method}, \code{psi_function}, \code{tuning_constant},
+//'   \code{scale}. \code{bread} times the crossproduct of \code{scores} times \code{bread}
+//'   is the heteroskedasticity-robust (HC0) M-estimator variance with the scale held fixed.
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
@@ -990,7 +1001,7 @@ List fast_robust_regression_cpp(
         res, X, y_vec, method, c, j, maxit, fixed_spec);
     double ssq_j = ssq_j_opt.has_value() ? *ssq_j_opt : NA_REAL;
 
-    return edi::to_rcpp_list(edi::ResultMap()
+    List out = edi::to_rcpp_list(edi::ResultMap()
         .set("coefficients", res.b)
         .set("scale", res.scale)
         .set("converged", res.converged)
@@ -999,6 +1010,11 @@ List fast_robust_regression_cpp(
         .set("min_eigenvalue_information", res.min_eigenvalue_information)
         .set("ssq_b_j", ssq_j)
         .set("fisher_information", res.XtWX));
+    // v1.1.0-TODO-294 plan TODO-19: the M-estimator sandwich pieces at (b, scale); see
+    // robust_regression_sandwich_parts() above for exactly which sandwich they give.
+    out.push_back(edi::to_rcpp_list(robust_regression_sandwich_parts(
+        X, y_vec, res.b, res.scale, method, c, 4.685, fixed_spec.free_idx)), "sandwich_parts");
+    return out;
 }
 
 // [[Rcpp::export]]

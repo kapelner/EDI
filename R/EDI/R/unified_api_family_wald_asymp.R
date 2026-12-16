@@ -606,14 +606,16 @@ edi_unified_wald_registry_support = function(x, capabilities = character()) {
 	list(wald_se_types = se, wald_df_types = df)
 }
 
-# Refs: v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-7 lifts this)
-#' The `se` values the studentized resampling specs accept (edi_bootstrap(), edi_rand_bootstrap(),
-#' edi_randomization(statistic = "studentized")): the class's Wald SE types without the sandwich types,
-#' which their worker hooks do not read yet.
+# Refs: v1.1.0-TODO-294 TODO-7
+#' The `se` values of the studentized resampling specs (edi_bootstrap(), edi_rand_bootstrap(),
+#' edi_randomization(statistic = "studentized")) from the class support: every value edi_wald() lists
+#' (`sandwich = TRUE`: the worker hooks compute each replicate's sandwich SE, unified_api_family_bootstrap.R), or
+#' those values without the sandwich types (a computation that reads no sandwich SE). The families choose per
+#' type and scheme (edi_unified_studentized_se_values()).
 #' @keywords internal
 #' @noRd
-edi_unified_studentized_se_types = function(support) {
-	setdiff(support$wald_se_types, EDI_UNIFIED_WALD_SANDWICH_SE)
+edi_unified_studentized_se_types = function(support, sandwich = TRUE) {
+	if (isTRUE(sandwich)) support$wald_se_types else setdiff(support$wald_se_types, EDI_UNIFIED_WALD_SANDWICH_SE)
 }
 
 #' Cluster ids of the object's design for the CR types: the cluster column of a cluster-randomized design,
@@ -625,6 +627,10 @@ edi_unified_wald_cluster_ids = function(inf) {
 	private = inf$.__enclos_env__$private
 	n = length(private$y)
 	if (n < 1L) return(NULL)
+	# v1.1.0-TODO-294 TODO-7: a resampled replicate's own clusters (edi_resampling_draw_cluster_ids()), set by the
+	# studentized resampling worker for the duration of its sandwich computation
+	rids = private$cached_values$resampling_cluster_ids
+	if (!is.null(rids) && length(rids) == n) return(rids)
 	ids = tryCatch(design_cluster_ids_for_inference(private$des_obj, private$des_obj_priv_int, n), error = function(e) NULL)
 	if (!is.null(ids)) return(ids)
 	if (!isTRUE(private$has_match_structure)) return(NULL)

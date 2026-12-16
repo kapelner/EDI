@@ -176,17 +176,23 @@ SurvivalKKWeibullMarginalSource = list(
 			beta_T = params[j_treat]
 			se_T = NA_real_
 			if (!is.null(cluster_ids)) {
-				# Per-obs score of the Weibull AFT loglik at the MLE, params = [beta, log_sigma]:
-				# w_i = (log y_i - x_i'beta)/sigma, s_beta_i = x_i (e^{w_i} - dead_i)/sigma,
-				# s_logsigma_i = w_i (e^{w_i} - dead_i) - dead_i.
-				sigma = exp(params[n_params])
-				d_vec = as.numeric(dead[ok])
-				w_vec = (log(as.numeric(y[ok])) - as.numeric(X_ok %*% params[seq_len(p)])) / sigma
-				resid_vec = exp(w_vec) - d_vec
-				U = cbind(X_ok * (resid_vec / sigma), w_vec * resid_vec - d_vec)
-				if (all(is.finite(U))) {
-					D_c = rowsum(U %*% vc, group = as.integer(cluster_ids[ok]))
-					v_T = crossprod(D_c)[j_treat, j_treat]
+				# v1.1.0-TODO-294 plan TODO-20: the per-unit Weibull AFT scores at the MLE,
+				# params = [beta, log_sigma] (w_i = (log y_i - x_i'beta)/sigma, s_beta_i =
+				# x_i (e^{w_i} - dead_i)/sigma, s_logsigma_i = w_i (e^{w_i} - dead_i) - dead_i),
+				# come from C++, and the cluster sandwich vcov %*% (sum_g u_g u_g') %*% vcov
+				# (CR0a, no small-sample factor, the survreg(cluster =) convention) from the
+				# sandwich engine.
+				X_sc = X_ok
+				storage.mode(X_sc) = "double"
+				U = tryCatch(
+					get_weibull_regression_score_contributions_cpp(X_sc, as.numeric(y[ok]), as.numeric(dead[ok]), params),
+					error = function(e) NULL
+				)
+				if (!is.null(U) && all(is.finite(U))) {
+					v_T = tryCatch(
+						hc_meat_cpp(U, NULL, NULL, vc, "CR0a", cluster_ids = as.integer(cluster_ids[ok]), warn = FALSE)$vcov[j_treat, j_treat],
+						error = function(e) NA_real_
+					)
 					if (is.finite(v_T) && v_T > 0) se_T = sqrt(v_T)
 				}
 			}

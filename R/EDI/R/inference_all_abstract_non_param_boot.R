@@ -1342,7 +1342,10 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			clear_parent_row_private_caches(sub_inf_priv, n_parent = NROW(private$w))
 			sub_inf
 		},
-		bootstrap_replication_stats = function(boot_draw, smooth = FALSE, require_se = FALSE){
+		# se_type (v1.1.0-TODO-294 TODO-7): the studentized call's resolved `se`; "class_default" reads the
+		# replicate's own s_beta_hat_T (1.0.x), a sandwich type computes it on the replicate's fit, with the
+		# replicate's own clusters for a CR type.
+		bootstrap_replication_stats = function(boot_draw, smooth = FALSE, require_se = FALSE, se_type = "class_default"){
 			sub_inf = private$bootstrap_subset_inference(boot_draw, smooth = smooth)
 			if (is.null(sub_inf)) return(c(theta = NA_real_, se = NA_real_))
 			tryCatch({
@@ -1350,7 +1353,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				# Reading cached_values$beta_hat_T is unreliable: some classes (e.g.
 				# GComp, KMDiff) return estimates directly without storing beta_hat_T.
 				theta = as.numeric(sub_inf$compute_estimate(estimate_only = !isTRUE(require_se)))[1L]
-				se = if (isTRUE(require_se)) as.numeric(sub_inf$.__enclos_env__$private$cached_values$s_beta_hat_T)[1L] else NA_real_
+				se = if (isTRUE(require_se)) edi_studentized_replicate_se(sub_inf, se_type,
+					cluster_ids = if (se_type %in% EDI_UNIFIED_WALD_CR_SE) edi_resampling_draw_cluster_ids(self, boot_draw)) else NA_real_
 				if (is.function(sub_inf$is_nonestimable) && isTRUE(sub_inf$is_nonestimable("estimate"))) {
 					return(c(theta = NA_real_, se = NA_real_))
 				}
@@ -1403,6 +1407,10 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				edi_assert_bootstrap_reimpute_supported(private)
 				stats_cache_key = paste0(stats_cache_key, "::reimpute")
 			}
+			# v1.1.0-TODO-294 TODO-7: the call's resolved `se`; a sandwich type keeps its own entry (draws computed
+			# with different SEs never mix), "class_default" keeps the 1.0.x key.
+			se_type = edi_studentized_se_type(private)
+			if (isTRUE(require_se) && !identical(se_type, "class_default")) stats_cache_key = paste0(stats_cache_key, "::se_type=", se_type)
 			stats_cache = private$cached_values$boot_stats_cache
 			cached_stats = stats_cache[[paste0(stats_cache_key, "::se")]]
 			if (is.null(cached_stats) && !isTRUE(require_se)) cached_stats = stats_cache[[paste0(stats_cache_key, "::nose")]]
@@ -1432,7 +1440,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			for (b in seq_len(B)) {
 				private$check_bootstrap_replicate_deadline("Bootstrap statistic replicate")
 				idx = private$bootstrap_sample_indices(n, bootstrap_type)
-				stats_mat[b, ] = private$bootstrap_replication_stats(idx, smooth = smooth, require_se = require_se)  # idx is a boot_draw list
+				stats_mat[b, ] = private$bootstrap_replication_stats(idx, smooth = smooth, require_se = require_se, se_type = se_type)  # idx is a boot_draw list
 				private$check_bootstrap_replicate_deadline("Bootstrap statistic replicate")
 				if (!is.null(pb)) utils::setTxtProgressBar(pb, b)
 			}
@@ -1666,6 +1674,9 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			private$ci_from_boot_distribution(boot_distr, alpha, "percentile", est = est)
 		},
 			infer_original_se = function(){
+				# v1.1.0-TODO-294 TODO-7: a studentized resampling call's sandwich `se` (NULL = the class's own SE)
+				se_sandwich = edi_studentized_observed_se(self, private)
+				if (!is.null(se_sandwich)) return(se_sandwich)
 				se_current = as.numeric(private$cached_values$s_beta_hat_T %||% NA_real_)[1L]
 				if (is.finite(se_current) && se_current > 0) {
 					return(se_current)

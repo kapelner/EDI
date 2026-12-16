@@ -110,7 +110,8 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 		get_likelihood_test_spec = function(){
 			ordinal_cumlink_likelihood_test_spec(private, fast_ordinal_regression_cpp,
 				score_fn = get_ordinal_regression_score_cpp,
-				hessian_fn = get_ordinal_regression_hessian_cpp, link = "logit")
+				hessian_fn = get_ordinal_regression_hessian_cpp, link = "logit",
+				sandwich_parts_fn = get_ordinal_regression_sandwich_parts_cpp)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			# v1.0.7-TODO-145: with fewer than 2 observed categories there are no

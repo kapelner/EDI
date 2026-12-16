@@ -224,6 +224,8 @@ KKQuantileRegrOneLikSource = list(
 				return(invisible(NULL))
 			}
 			private$cached_values$beta_hat_T   = beta
+			# v1.1.0-TODO-294 plan TODO-23: the fit the kernel sandwich pieces are taken at.
+			.cache_quantile_sandwich_inputs(private, X_stack, y_stack, coef(fit), j_beta_T)
 			if (!estimate_only) {
 				se = private$extract_se_from_rq(fit, "trt__")
 				private$cached_values$s_beta_hat_T = if (!is.na(se)) se else NA_real_
@@ -308,6 +310,7 @@ KKQuantileRegrOneLikSource = list(
 			if (is.null(fit)) return(if (estimate_only) NA_real_ else list(beta = NA_real_, se = NA_real_))
 			beta = tryCatch(coef(fit)[["trt__"]], error = function(e) NA_real_)
 			beta = if (is.finite(beta)) as.numeric(beta) else NA_real_
+			if (is.finite(beta)) .cache_quantile_sandwich_inputs(private, X_stack, y_stack, coef(fit), j_beta_T, weights = w_stack)
 			if (estimate_only) return(beta)
 			se = tryCatch(private$extract_se_from_rq(fit, "trt__"), error = function(e) NA_real_)
 			list(beta = beta, se = if (!is.na(se) && se > 0) se else NA_real_)

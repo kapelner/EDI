@@ -407,6 +407,8 @@ edi_register_unified_family("randomization",
 					why = sprintf("edi_randomization(statistic = \"studentized\") for compute_%s(): the studentized weak-null statistic (Wu & Ding 2021) is planned for EDI v1.1.0 (see the EDI roadmap on GitHub) and no class offers it yet; use statistic = \"estimate\" (or \"auto\")",
 						verb), label = "this randomization procedure")
 			}
+			# v1.1.0-TODO-294 TODO-7: an explicit sandwich (or jackknife) se this call cannot use, with the reason
+			edi_unified_studentized_refuse_unsupported(inf, spec, verb, support, "studentized", type_arg = "statistic")
 		},
 		post_validate = function(inf, spec, verb, support) {
 			edi_unified_check_rand_shift_domain(inf, spec, verb)
@@ -430,7 +432,9 @@ edi_register_unified_family("randomization",
 				# (the additive-shift classes).
 				if (is.function(ctx$inf$.__enclos_env__$private$rand_score_residuals) && (identical(ctx$verb, "pval") ||
 					rand_score_hook_takes_delta(ctx$inf$.__enclos_env__$private))) "score"),
-			se = "not_applicable",
+			# v1.1.0-TODO-294 TODO-7: the studentized statistic (v1.1.0-TODO-289) takes edi_wald()'s values; the other
+			# statistics divide by no SE
+			se = if (identical(ctx$spec$args$statistic, "studentized")) edi_unified_studentized_se_values(ctx, TRUE) else "not_applicable",
 			# DECISION-v1.1.0-TODO-299g: "exact" where the design's assignment law is uniform over a set it can list
 			enumeration = c("monte_carlo", if (is.numeric(n <- edi_design_assignment_count(ctx$inf$.__enclos_env__$private$des_obj)) &&
 				is.finite(n) && n >= 2) "exact"),
@@ -458,10 +462,15 @@ edi_register_unified_family("randomization",
 				a$pval_epsilon = "not_applicable"
 				a$on_search_failure = "not_applicable"
 			}
-			if (is_auto(a$se)) a$se = "not_applicable"
+			# v1.1.0-TODO-294 TODO-7: the studentized statistic's "auto" SE is edi_wald()'s (once the resampling flip is on)
+			if (is_auto(a$se)) a$se = if (identical(a$statistic, "studentized")) edi_unified_studentized_auto_se(ctx) else "not_applicable"
+			edi_unified_studentized_refuse_estimand(ctx$inf, list(family = "randomization", args = a), ctx$verb, ctx$estimand)
 			list(args = a, seed_needed = TRUE, method = method, attrs = list(rand_shift = edi_unified_resolve_rand_shift(ctx)))
 		},
-		value_predicates = list(list(arg = "type", values = "Zhang", requires = "zhang_incidence_randomization")),
+		value_predicates = list(list(arg = "type", values = "Zhang", requires = "zhang_incidence_randomization"),
+			# v1.1.0-TODO-294 TODO-7: the design dependence of the sandwich types, as for edi_wald()
+			list(arg = "se", values = EDI_UNIFIED_WALD_CR_SE, requires = "cluster_design"),
+			list(arg = "se", values = EDI_UNIFIED_WALD_UNIT_ONLY_SE, requires = "no_cluster_design")),
 		# One-sided p-values (§4b): wired today for the standard randomization test.
 		one_sided = function(spec, support) isTRUE(support$randomization_one_sided) && identical(spec$args$type, "standard"),
 		estimate_type_rule = edi_unified_estimate_type_rule_randomization,
@@ -608,14 +617,18 @@ edi_register_unified_family("rand_bootstrap",
 	hooks = list(
 		capability = function(verb, mode, spec) if (identical(verb, "ci")) "randomization_bootstrap_ci" else "randomization_bootstrap",
 		call_state = edi_unified_rand_call_state,
+		# v1.1.0-TODO-294 TODO-7: an explicit sandwich se this call cannot use, with the registry's reason
+		pre_validate = function(inf, spec, verb, support) {
+			edi_unified_studentized_refuse_unsupported(inf, spec, verb, support, intersect(EDI_UNIFIED_STUDENTIZED_TYPES, EDI_RAND_BOOTSTRAP_TYPES))
+		},
 		post_validate = function(inf, spec, verb, support) {
 			edi_unified_check_rand_shift_domain(inf, spec, verb)
 		},
 		supported_values = function(arg, ctx) switch(arg,
 			type = if (identical(ctx$verb, "ci")) ctx$support$rand_bootstrap_ci_types else ctx$support$rand_bootstrap_pval_types,
 			resample = ctx$sch$resample$values,
-			# v1.1.0-TODO-294: not the sandwich types until that plan's TODO-7 wires them into the worker hooks
-			se = edi_unified_studentized_se_types(ctx$support),
+			# v1.1.0-TODO-294 TODO-7: edi_wald()'s values on the studentized types (sandwich types per null draw)
+			se = edi_unified_studentized_se_values(ctx, isTRUE(ctx$spec$args$type %in% EDI_UNIFIED_STUDENTIZED_TYPES)),
 			NULL),
 		resolve = function(ctx) {
 			a = ctx$args; is_auto = ctx$is_auto; ci = identical(ctx$verb, "ci")
@@ -627,10 +640,15 @@ edi_register_unified_family("rand_bootstrap",
 			if (ci) {
 				if (is_auto(a$pval_epsilon)) a$pval_epsilon = ctx$method_default(method, "pval_epsilon") %||% 0.005
 			} else a$pval_epsilon = "not_applicable"
-			if (is_auto(a$se)) a$se = if (a$type %in% EDI_UNIFIED_STUDENTIZED_TYPES) "class_default" else "not_applicable"
+			# v1.1.0-TODO-294 TODO-7: "auto" through the edi_wald() resolver once the resampling flip is on
+			if (is_auto(a$se)) a$se = if (a$type %in% EDI_UNIFIED_STUDENTIZED_TYPES) edi_unified_studentized_auto_se(ctx) else "not_applicable"
+			edi_unified_studentized_refuse_estimand(ctx$inf, list(family = "rand_bootstrap", args = a), ctx$verb, ctx$estimand)
 			list(args = a, seed_needed = TRUE, method = method, attrs = list(rand_shift = edi_unified_resolve_rand_shift(ctx)))
 		},
 		value_predicates = list(list(arg = "resample", values = c("within_blocks", "resample_blocks"), requires = "blocking_design_resample"),
+			# v1.1.0-TODO-294 TODO-7: the design dependence of the sandwich types, as for edi_wald()
+			list(arg = "se", values = EDI_UNIFIED_WALD_CR_SE, requires = "cluster_design"),
+			list(arg = "se", values = EDI_UNIFIED_WALD_UNIT_ONLY_SE, requires = "no_cluster_design"),
 			# v1.1.0-TODO-299 Phase 4 review: the smoothed type's data requirement, refused in validation as the
 			# implementation's assert_rand_bootstrap_smoothing_supported() does
 			list(arg = "type", values = "smoothed", requires = "rand_bootstrap_smoothing")),
@@ -656,7 +674,8 @@ edi_register_unified_family("rand_bootstrap",
 			}
 			x
 		},
-		dispatch = function(ctx) edi_unified_rand_family_dispatch(ctx),
+		# v1.1.0-TODO-294 TODO-7: the resolved se reaches the worker hooks for this call only
+		dispatch = function(ctx) edi_with_studentized_se(ctx$private, ctx$a$se, function() edi_unified_rand_family_dispatch(ctx)),
 		# Used only when a result carries no captured draws (verbs without the family-draws hand-off).
 		draws_plan = function(call) {
 			a = call$spec$args

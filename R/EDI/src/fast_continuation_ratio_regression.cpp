@@ -249,6 +249,82 @@ Eigen::MatrixXd get_continuation_ratio_regression_hessian_cpp(const Eigen::Map<E
 	return -weighted_crossprod(X_aug, w);
 }
 
+//' Continuation-Ratio Logit Sandwich Parts, Standalone (C++)
+//'
+//' Per-unit scores and the bread of the continuation-ratio logit model of
+//' \code{\link{fast_continuation_ratio_regression_cpp}},
+//' \eqn{\mathrm{logit}\,P(Y_i > k \mid Y_i \ge k) = \alpha_k + x_i^\top\beta}, at
+//' caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+//' cluster-robust) variances. A subject contributes one Bernoulli row per
+//' threshold it reaches; its score row is the sum over those rows, so subjects
+//' (not the expanded rows) are the units.
+//'
+//' @param X A numeric matrix of predictors (no intercept column).
+//' @param y A numeric vector of ordinal responses.
+//' @param params A numeric vector \eqn{[\alpha, \beta]}.
+//' @param weights Optional nonnegative subject weights (\code{NULL}, the
+//'   default, is unweighted).
+//' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+//'   returns; the column sums of \code{scores} are
+//'   \code{\link{get_continuation_ratio_regression_score_cpp}}.
+//' @export
+//' @keywords internal
+// [[Rcpp::export]]
+Rcpp::List get_continuation_ratio_regression_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y,
+                                                                const Eigen::Map<Eigen::VectorXd>& params,
+                                                                Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+	NumericVector y_r_coerced(y);
+	Eigen::Map<const Eigen::VectorXd> y_vec(y_r_coerced.begin(), y_r_coerced.size());
+	const int n = X.rows();
+	const int p = X.cols();
+	if (y_vec.size() != n) Rcpp::stop("y length must equal nrow(X)");
+	const std::optional<Eigen::VectorXd> w_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+	ContinuationRatioAugmentedData aug;
+	try {
+		aug = build_continuation_ratio_augmented_data(X, y_vec, w_opt.has_value() ? &(*w_opt) : nullptr);
+	} catch (const std::invalid_argument& e) {
+		Rcpp::stop(e.what());
+	}
+	if (aug.n_alpha == 0) Rcpp::stop("y must contain at least two categories");
+	if (params.size() != aug.X_aug.cols()) {
+		Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
+	}
+	const int n_alpha = aug.n_alpha;
+	// Per-subject scores: the augmented rows are laid out subject by subject (build_continuation_ratio_augmented_data),
+	// min(level + 1, K - 1) rows each, so walk them in order and sum each subject's w (z - mu) x_aug.
+	const VectorXd eta = aug.X_aug * params;
+	const VectorXd mu = plogis_array_clamped(eta.array()).matrix();
+	std::vector<double> levels(y_vec.data(), y_vec.data() + n);
+	std::sort(levels.begin(), levels.end());
+	levels.erase(std::unique(levels.begin(), levels.end()), levels.end());
+	MatrixXd S = MatrixXd::Zero(n, n_alpha + p);
+	int row = 0;
+	for (int i = 0; i < n; ++i) {
+		const int lev = static_cast<int>(std::lower_bound(levels.begin(), levels.end(), y_vec[i]) - levels.begin());
+		const int rows_i = std::min(lev + 1, n_alpha);
+		double total = 0.0;
+		for (int j = 0; j < rows_i; ++j, ++row) {
+			const double r = aug.weights_aug[row] * (aug.z[row] - mu[row]);
+			S(i, j) += r;
+			total += r;
+		}
+		for (int b = 0; b < p; ++b) S(i, n_alpha + b) = total * X(i, b);
+	}
+	const VectorXd ww = (aug.weights_aug.array() * mu.array() * (1.0 - mu.array())).matrix();
+	const MatrixXd info = weighted_crossprod(aug.X_aug, ww);
+	const MatrixXd bread = covariance_from_information(info);
+	const VectorXd par = params;
+	return List::create(
+		Named("scores") = S,
+		Named("bread") = bread,
+		Named("information") = info,
+		Named("params") = par,
+		Named("n_alpha") = n_alpha,
+		Named("n_beta") = p,
+		Named("n_gamma") = 0,
+		Named("parameterization") = std::string("logit P(Y > k | Y >= k) = alpha_k + x'beta"));
+}
+
 static List continuation_ratio_fit_list(ContinuationRatioFit& cr, int p, bool include_weights) {
     edi::ResultMap out;
     if (cr.n_alpha == 0) {

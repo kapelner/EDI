@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <stdexcept>
 #include "_negbin_boundary_convergence.h"
+#include "likelihood_sandwich_parts.h"
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -407,6 +408,35 @@ public:
 		grad[m_p] = -score_log_theta;
 
 		return neg_ll;
+	}
+
+	// v1.1.0-TODO-294, plan TODO-17: per-unit log-likelihood scores of the zero-truncated
+	// NB count part in (beta, log theta), one row per positive count (the rows this object
+	// was built on), times the case weight: row i is d log f_i / d(beta, log theta), so the
+	// column sums are minus operator()'s gradient (same guards on mu and p0).
+	MatrixXd score_contributions(const Eigen::Ref<const VectorXd>& params) const {
+		const double theta = std::exp(params[m_p]);
+		const double log_r = std::log(theta);
+		const double digamma_r = fast_digamma(theta);
+		const VectorXd eta = (m_X * params.head(m_p)).array().min(700.0).matrix();
+		MatrixXd S = MatrixXd::Zero(m_n, m_p + 1);
+		for (int i = 0; i < m_n; ++i) {
+			const double wi = m_wt.size() ? m_wt[i] : 1.0;
+			if (wi == 0.0) continue;
+			const double mu_i = std::max(std::exp(eta[i]), 1e-10);
+			const double yi = m_distinct_y[m_y_slot[i]];
+			const double denom = theta + mu_i;
+			const double log_denom = std::log(denom);
+			double p0 = std::exp(theta * (log_r - log_denom));
+			p0 = std::min(std::max(p0, 1e-12), 1.0 - 1e-12);
+			const double trunc_denom = 1.0 - p0;
+			const double eta_score = yi - mu_i * (yi + theta) / denom - mu_i * p0 * theta / (trunc_denom * denom);
+			const double dlogf_dr = fast_digamma(yi + theta) - digamma_r + log_r - log_denom + 1.0 - (yi + theta) / denom;
+			const double dlogp0_dr = log_r - log_denom + 1.0 - theta / denom;
+			S.row(i).head(m_p) = (wi * eta_score) * m_X.row(i);
+			S(i, m_p) = wi * theta * (dlogf_dr + (p0 * dlogp0_dr) / trunc_denom);
+		}
+		return S;
 	}
 
 	MatrixXd hessian(const Eigen::Ref<const VectorXd>& params) {
@@ -1061,6 +1091,99 @@ inline void hnb_check_kernel_inputs(SEXP y, Eigen::Index n_X, Eigen::Index n_X_h
 		Rcpp::stop("%s: X_hurdle has %d rows but X has %d rows", kernel, (int)n_X_hurdle, (int)n_X);
 	}
 }
+
+// v1.1.0-TODO-294, plan TODO-17: sandwich_parts of a hurdle NB fit (likelihood_sandwich_parts.h)
+// over (beta, log theta, gamma): the count part's per-unit zero-truncated NB scores (zero on
+// the y = 0 rows), the zero part's logistic scores w_i (1{y_i > 0} - p_i) x_i, and the joint
+// bread. The hurdle likelihood factorizes, so the joint observed information is
+// block-diagonal and the bread joins the two blocks the fit already inverts: the count
+// part's free block (log theta dropped where the fit's own variance drops it: fixed, or at
+// the Poisson boundary) and the zero part's logistic covariance (hurdle_vcov when the zero
+// part was fitted on a rescaled basis, else the inverse of hurdle_fisher_information).
+List hnb_sandwich_parts(const Eigen::Ref<const Eigen::MatrixXd>& X, const Eigen::Ref<const Eigen::VectorXd>& y,
+                        const Eigen::Ref<const Eigen::MatrixXd>& X_hurdle, const edi::ResultMap& res,
+                        const std::optional<Eigen::VectorXi>& fixed_idx,
+                        const std::optional<Eigen::VectorXd>& fixed_values,
+                        const Eigen::VectorXd* weights) {
+	const std::string model = "hurdle_negbin";
+	auto unavailable = [&](const std::string& reason) {
+		return edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable(model, reason));
+	};
+	const int n = (int)X.rows(), p = (int)X.cols(), p_h = (int)X_hurdle.cols();
+	const Eigen::VectorXd* b = res.get_if<Eigen::VectorXd>("b");
+	const double* theta_hat = res.get_if<double>("theta_hat");
+	const Eigen::VectorXd* hurdle_b = res.get_if<Eigen::VectorXd>("hurdle_b");
+	const Eigen::MatrixXd* count_info = res.get_if<Eigen::MatrixXd>("observed_information");
+	const bool* at_boundary = res.get_if<bool>("dispersion_at_poisson_boundary");
+	if (b == nullptr || theta_hat == nullptr || count_info == nullptr || !b->allFinite() || !std::isfinite(*theta_hat))
+		return unavailable("the count part was not fitted");
+	if (hurdle_b == nullptr || !hurdle_b->allFinite())
+		return unavailable("the zero part was not fitted (no variation in y > 0)");
+
+	// Zero part: covariance and information in the original basis.
+	Eigen::MatrixXd hurdle_vcov, hurdle_info;
+	if (const Eigen::MatrixXd* hv = res.get_if<Eigen::MatrixXd>("hurdle_vcov")) hurdle_vcov = *hv;
+	if (const Eigen::MatrixXd* hi = res.get_if<Eigen::MatrixXd>("hurdle_fisher_information")) hurdle_info = *hi;
+	if (hurdle_info.rows() != p_h || hurdle_info.cols() != p_h || !hurdle_info.allFinite())
+		return unavailable("the zero part's information is not available");
+	if (hurdle_vcov.size() == 0) {
+		bool invertible = false;
+		hurdle_vcov = invert_free_information(hurdle_info, invertible);
+		if (!invertible) return unavailable("the zero part's information is not invertible");
+	}
+	if (!hurdle_vcov.allFinite()) return unavailable("the zero part's information is not invertible");
+
+	// Count part: the free block of the observed information and its inverse.
+	const FixedParamSpec count_fixed_spec = make_fixed_param_spec(p + 1, fixed_idx, fixed_values);
+	const FixedParamSpec information_spec = negbin_information_spec(
+		count_fixed_spec, p, at_boundary != nullptr && *at_boundary);
+	if (count_info->rows() != p + 1 || !count_info->allFinite())
+		return unavailable("the count part's information is not available");
+	const Eigen::MatrixXd H_free = subset_matrix(*count_info, information_spec.free_idx, information_spec.free_idx);
+	bool count_invertible = false;
+	const Eigen::MatrixXd cov_free = invert_free_information(H_free, count_invertible);
+	if (!count_invertible || !cov_free.allFinite())
+		return unavailable("the count part's observed information is not invertible");
+
+	// Per-unit scores over all p + 1 + p_h parameters.
+	auto row_weight = [&](int i) { return weights != nullptr ? (*weights)[i] : 1.0; };
+	std::vector<int> pos_rows;
+	for (int i = 0; i < n; ++i)
+		if (y[i] > 0.0 && row_weight(i) > 0.0) pos_rows.push_back(i);
+	MatrixXd X_pos((int)pos_rows.size(), p);
+	VectorXi y_pos((int)pos_rows.size());
+	VectorXd w_pos = weights != nullptr ? VectorXd((int)pos_rows.size()) : VectorXd();
+	for (size_t k = 0; k < pos_rows.size(); ++k) {
+		X_pos.row(k) = X.row(pos_rows[k]);
+		y_pos[k] = static_cast<int>(y[pos_rows[k]]);
+		if (weights != nullptr) w_pos[k] = (*weights)[pos_rows[k]];
+	}
+	const TruncatedNegBinCount count_fun(X_pos, y_pos, w_pos);
+	const Eigen::VectorXd count_params = (Eigen::VectorXd(p + 1) << *b, std::log(*theta_hat)).finished();
+	const MatrixXd count_scores = count_fun.score_contributions(count_params);
+	MatrixXd S = MatrixXd::Zero(n, p + 1 + p_h);
+	for (size_t k = 0; k < pos_rows.size(); ++k) S.row(pos_rows[k]).head(p + 1) = count_scores.row(k);
+	const Eigen::VectorXd eta_h = X_hurdle * (*hurdle_b);
+	for (int i = 0; i < n; ++i) {
+		const double wi = row_weight(i);
+		if (wi == 0.0) continue;
+		const double pr = 1.0 / (1.0 + std::exp(-eta_h[i]));
+		S.row(i).tail(p_h) = (wi * ((y[i] > 0.0 ? 1.0 : 0.0) - pr)) * X_hurdle.row(i);
+	}
+
+	// Joint index, information and bread (block-diagonal).
+	const int k_c = (int)information_spec.free_idx.size();
+	Eigen::VectorXi free_idx(k_c + p_h);
+	free_idx.head(k_c) = information_spec.free_idx;
+	for (int k = 0; k < p_h; ++k) free_idx[k_c + k] = p + 1 + k;
+	Eigen::MatrixXd information = Eigen::MatrixXd::Zero(k_c + p_h, k_c + p_h);
+	Eigen::MatrixXd bread = Eigen::MatrixXd::Zero(k_c + p_h, k_c + p_h);
+	information.topLeftCorner(k_c, k_c) = H_free;
+	information.bottomRightCorner(p_h, p_h) = hurdle_info;
+	bread.topLeftCorner(k_c, k_c) = cov_free;
+	bread.bottomRightCorner(p_h, p_h) = hurdle_vcov;
+	return edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts(model, S, free_idx, information, bread));
+}
 } // namespace
 
 // [[Rcpp::export]]
@@ -1136,7 +1259,13 @@ List fast_hurdle_negbin_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, co
 	if (conv && !*conv && fmsg && !fmsg->empty()) {
 		Rcpp::warning(*fmsg);
 	}
-	return edi::to_rcpp_list(res);
+	List out = edi::to_rcpp_list(res);
+	if (estimate_only) return out;
+	// v1.1.0-TODO-294, plan TODO-17: scores and joint bread for the HC0 / HC1 sandwich.
+	out.push_back(hnb_sandwich_parts(X_r, y_r_vec_coerced, X_hurdle_r, res,
+		nullable_to_optional<Eigen::VectorXi>(fixed_idx), nullable_to_optional<Eigen::VectorXd>(fixed_values),
+		weights_opt.has_value() ? &(*weights_opt) : nullptr), "sandwich_parts");
+	return out;
 }
 
 //' Fast Hurdle Negative-Binomial Regression, with Variance (C++ Backend)
@@ -1223,7 +1352,16 @@ List fast_hurdle_negbin_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, co
 //'   \code{hessian} (the negative of the observed information),
 //'   \code{hurdle_fisher_information} (the hurdle model's own information
 //'   matrix), and \code{failure_message} (empty on success, otherwise an
-//'   explanatory string for a degenerate count-part fit).
+//'   explanatory string for a degenerate count-part fit). Unless
+//'   \code{estimate_only}, the list ends with
+//'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+//'   \code{available}, \code{param_idx} (1-based positions of the parameters
+//'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+//'   observation), \code{information} (the observed information over
+//'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+//'   \code{FALSE} only \code{reason} is given. The parameters are \code{c(beta,
+//'   log(theta), hurdle_b)}; the bread is block-diagonal (the likelihood
+//'   factorizes).
 //' @seealso \code{\link{fast_logistic_regression_cpp}} for the hurdle
 //'   component's fitting engine.
 //'   \href{https://en.wikipedia.org/wiki/Negative_binomial_distribution}{Negative
@@ -1259,7 +1397,12 @@ List fast_hurdle_negbin_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEX
 		nullable_to_optional<Eigen::MatrixXd>(warm_start_hurdle_fisher_info),
 		false,
 		j);
-	return edi::to_rcpp_list(res);
+	List out = edi::to_rcpp_list(res);
+	// v1.1.0-TODO-294, plan TODO-17: scores and joint bread for the HC0 / HC1 sandwich.
+	out.push_back(hnb_sandwich_parts(X_r, y_r_vec_coerced, X_hurdle_r, res,
+		nullable_to_optional<Eigen::VectorXi>(fixed_idx), nullable_to_optional<Eigen::VectorXd>(fixed_values),
+		nullptr), "sandwich_parts");
+	return out;
 }
 
 // [[Rcpp::export]]

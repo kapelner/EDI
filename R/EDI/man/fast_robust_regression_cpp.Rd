@@ -71,6 +71,17 @@ If \code{estimate_only = TRUE}: a list with \code{coefficients}, \code{scale}
   returned scale (for \code{"MM"} the S scale, as \code{summary.rlm} uses
   \code{object$s}); \code{NA} if \code{j} indexes a fixed
   coefficient or the fit neither converged nor exhausted \code{maxit}.
+  Also \code{sandwich_parts}, the pieces of the M-estimator sandwich at the returned
+  coefficients and scale \eqn{\hat\sigma} (held fixed): \code{scores}, the
+  \eqn{n \times k} matrix with rows \eqn{x_i \psi(r_i/\hat\sigma)} (as
+  \code{sandwich::estfun} on the matching \code{MASS::rlm} fit); \code{information},
+  \eqn{X^\top \mathrm{diag}(\psi'(r_i/\hat\sigma)) X / \hat\sigma}; \code{bread}, its
+  inverse; \code{bread_abs_psi_prime}, the same with \eqn{|\psi'|} (the form
+  \code{sandwich::bread} uses, identical for Huber); and \code{psi}, \code{psi_prime},
+  \code{u} (\eqn{r_i/\hat\sigma}), \code{residuals}, \code{X}, \code{param_idx} (the
+  free columns covered), \code{method}, \code{psi_function}, \code{tuning_constant},
+  \code{scale}. \code{bread} times the crossproduct of \code{scores} times \code{bread}
+  is the heteroskedasticity-robust (HC0) M-estimator variance with the scale held fixed.
 }
 \description{
 Fits a robust linear regression by iteratively reweighted least squares (IRLS),

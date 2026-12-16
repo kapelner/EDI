@@ -863,8 +863,7 @@ against the existing total `get_*_score_cpp`, to 1e-8.
 - [ ] TODO-24: `OrdinalKKGEE`: its fit comes from `multgee::ordLORgee`. Compute the per-cluster GEE scores and bread
   in C++ from the returned coefficients and association structure, or replace the fit with an EDI C++ ordinal GEE;
   decide in this TODO (raise a DECISION if it means replacing `multgee`). Blocks TODO-6 for this class.
-  - Decided 2026-12-16 (owner, in chat): replace `multgee` with an EDI C++ ordinal GEE. Record it in
-    `COMPLETED_DECISIONS.md` when this TODO's work starts.
+  - Decided 2026-12-16 (owner): replace multgee with an EDI C++ ordinal GEE; see [DECISION-v1.1.0-TODO-294y](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294y).
 - [ ] TODO-25 (added 2026-12-04, DECISION-v1.1.0-TODO-294d): Robust likelihood tests by default wherever computable.
   - For every likelihood class whose per-unit scores exist (HurdlePoisson and ZIP today; the rest as TODO-17 to
     TODO-22 land), build the robust score / LR / gradient through the v1.1.0-TODO-174 machinery

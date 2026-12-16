@@ -498,7 +498,8 @@ List gcomp_logistic_cluster_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fi
 //' \code{\link{gcomp_logistic_point_estimate_cpp}}'s risk difference. Unlike
 //' \code{\link{gcomp_logistic_post_fit_cpp}}, this function computes
 //' \strong{point estimates only}; no sandwich covariance, standard errors, or
-//' inferential quantities are returned despite the \verb{_post_fit} name.
+//' inferential quantities are returned despite the \verb{_post_fit} name, only the
+//' gradient \code{grad_md} that a delta-method variance needs.
 //'
 //' @param X_fit Numeric matrix of predictors used to fit the model, including an
 //'   intercept column if the model has one (conventionally absorbed into the
@@ -511,7 +512,11 @@ List gcomp_logistic_cluster_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fi
 //' @param j_treat 1-based column index of the treatment indicator in \code{X_fit}.
 //' @return A list with elements \code{mean1} (standardized expected category score
 //'   under \eqn{T=1} for everyone), \code{mean0} (standardized expected category score
-//'   under \eqn{T=0} for everyone), and \code{md} (\code{mean1 - mean0}).
+//'   under \eqn{T=0} for everyone), \code{md} (\code{mean1 - mean0}) and
+//'   \code{grad_md}, the analytic gradient of \code{md} with respect to
+//'   \eqn{[\alpha, \beta]} (thresholds first, the order of the fit's parameters),
+//'   so \eqn{\nabla^\top V \nabla} is the delta-method variance of \code{md} for
+//'   any covariance \eqn{V} of the fitted parameters.
 //' @seealso \code{\link{gcomp_logistic_point_estimate_cpp}} for the binary-outcome
 //'   analogue; \code{\link{gcomp_logistic_post_fit_cpp}} for an example of the
 //'   sandwich-variance inference this function does \strong{not} provide.
@@ -551,9 +556,36 @@ List gcomp_ordinal_proportional_odds_post_fit_cpp( const Eigen::Map<Eigen::Matri
   double mean1 = compute_mean(eta1);
   double mean0 = compute_mean(eta0);
 
+  // v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-18): the analytic delta-method gradient of
+  // md with respect to theta = [alpha, beta] (the order of the fit's params / vcov), replacing the class's R
+  // central finite difference. With m(eta) = 1 + sum_k (1 - F(alpha_k - eta)) and f = F (1 - F):
+  // dm / d alpha_k = -f(alpha_k - eta), dm / d eta = sum_k f(alpha_k - eta); d eta1 / d beta_l = x_l for
+  // l != j_treat and 1 for j_treat, d eta0 / d beta_l = x_l for l != j_treat and 0 for j_treat.
+  const int p = X_fit.cols();
+  Eigen::VectorXd grad_md = Eigen::VectorXd::Zero(K_minus_1 + p);
+  for (int i = 0; i < n; ++i) {
+    double s1 = 0.0, s0 = 0.0;
+    for (int k = 0; k < K_minus_1; ++k) {
+      const double F1 = plogis_stable(alpha_hat[k] - eta1[i]);
+      const double F0 = plogis_stable(alpha_hat[k] - eta0[i]);
+      const double f1 = F1 * (1.0 - F1);
+      const double f0 = F0 * (1.0 - F0);
+      grad_md[k] += f0 - f1;
+      s1 += f1;
+      s0 += f0;
+    }
+    for (int l = 0; l < p; ++l) {
+      if (l == j_treat0) continue;
+      grad_md[K_minus_1 + l] += (s1 - s0) * X_fit(i, l);
+    }
+    grad_md[K_minus_1 + j_treat0] += s1;
+  }
+  grad_md /= static_cast<double>(n);
+
   return List::create(
     _["mean1"] = mean1,
     _["mean0"] = mean0,
-    _["md"] = mean1 - mean0
+    _["md"] = mean1 - mean0,
+    _["grad_md"] = grad_md
   );
 }

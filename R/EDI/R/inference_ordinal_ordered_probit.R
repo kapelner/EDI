@@ -57,7 +57,8 @@ OrdinalOrderedProbitLikelihoodSource = list(
 		get_likelihood_test_spec = function(){
 			ordinal_cumlink_likelihood_test_spec(private, fast_ordinal_probit_regression_cpp,
 				score_fn = get_ordinal_probit_regression_score_cpp,
-				hessian_fn = get_ordinal_probit_regression_hessian_cpp, link = "probit")
+				hessian_fn = get_ordinal_probit_regression_hessian_cpp, link = "probit",
+				sandwich_parts_fn = get_ordinal_probit_regression_sandwich_parts_cpp)
 		},
 		generate_mod = function(estimate_only = FALSE){
 			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
@@ -469,7 +470,7 @@ ordinal_cumlink_expected_information = function(X, y, params, link, eta_sign = -
 # v1.0.6-TODO-156).
 #' @keywords internal
 #' @noRd
-ordinal_cumlink_likelihood_test_spec = function(private, fit_fn, score_fn, hessian_fn, link) {
+ordinal_cumlink_likelihood_test_spec = function(private, fit_fn, score_fn, hessian_fn, link, sandwich_parts_fn = NULL) {
 	private$shared(estimate_only = FALSE)
 	ctx = private$cached_values$likelihood_test_context
 	if (is.null(ctx)) return(NULL)
@@ -504,6 +505,12 @@ ordinal_cumlink_likelihood_test_spec = function(private, fit_fn, score_fn, hessi
 		},
 		observed_information = function(fit){
 			-hessian_fn(X_fit, y, as.numeric(fit$params))
+		},
+		# Per-unit log-likelihood scores, observed information and bread in the kernel's parameterization at
+		# fit$params (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-18).
+		sandwich_parts = function(fit){
+			if (is.null(sandwich_parts_fn)) return(NULL)
+			sandwich_parts_fn(X_fit, y, as.numeric(fit$params))
 		},
 		fisher_information = function(fit){
 			ordinal_cumlink_expected_information(X_fit, y, fit$params, link)

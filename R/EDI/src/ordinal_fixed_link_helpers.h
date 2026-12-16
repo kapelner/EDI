@@ -322,6 +322,51 @@ public:
         return nll;
     }
 
+    // v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-18): per-unit scores, row i =
+    // w_i * d log P(Y_i = y_i) / d params (n x (K - 1 + p), columns in the params order [alpha, beta]), from the
+    // same expressions and 1e-12 probability floor as operator(), so the column sums are the total score
+    // (-grad). Rows with a response matching no level are NaN; invalid params (thresholds not increasing) give
+    // an all-NaN matrix.
+    Eigen::MatrixXd score_contributions(const Eigen::Ref<const Eigen::VectorXd>& params) const {
+        const int n_params = (m_K - 1) + m_p;
+        Eigen::MatrixXd S = Eigen::MatrixXd::Zero(m_n, n_params);
+        if (!validate_params(params)) {
+            S.setConstant(std::numeric_limits<double>::quiet_NaN());
+            return S;
+        }
+        const int n_alpha = m_K - 1;
+        const Eigen::VectorXd alpha = params.head(n_alpha);
+        const Eigen::VectorXd beta = params.tail(m_p);
+        const Eigen::VectorXd eta = m_X * beta;
+        for (int i = 0; i < m_n; ++i) {
+            const int yi_idx = m_y_idx[i];
+            if (yi_idx < 0) {
+                S.row(i).setConstant(std::numeric_limits<double>::quiet_NaN());
+                continue;
+            }
+            double p_upper = 1.0, f_upper = 0.0;
+            double p_lower = 0.0, f_lower = 0.0;
+            if (yi_idx < m_K - 1)
+                cdf_and_pdf(m_link, alpha[yi_idx] + m_eta_sign * eta[i], p_upper, f_upper);
+            if (yi_idx > 0)
+                cdf_and_pdf(m_link, alpha[yi_idx - 1] + m_eta_sign * eta[i], p_lower, f_lower);
+            const double prob = std::max(1e-12, p_upper - p_lower);
+            const double wi = obs_weight(i);
+            double dq_eta = 0.0;
+            if (yi_idx < m_K - 1) {
+                S(i, yi_idx) += wi * f_upper / prob;
+                dq_eta += f_upper;
+            }
+            if (yi_idx > 0) {
+                S(i, yi_idx - 1) -= wi * f_lower / prob;
+                dq_eta -= f_lower;
+            }
+            const double c = wi * dq_eta * m_eta_sign / prob;
+            for (int j = 0; j < m_p; ++j) S(i, n_alpha + j) = c * m_X(i, j);
+        }
+        return S;
+    }
+
     Eigen::MatrixXd hessian(const Eigen::Ref<const Eigen::VectorXd>& params) const {
         const int n_params = params.size();
         Eigen::MatrixXd H = Eigen::MatrixXd::Zero(n_params, n_params);
@@ -487,6 +532,139 @@ public:
             for (int r = 0; r < c; ++r)
                 H_data[c + r * n_params] = H_data[r + c * n_params];
         
+        return H;
+    }
+};
+
+// v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-18): the partial proportional-odds
+// cumulative-link likelihood in ordinal::clm's `nominal` parameterization, the one the class's observed-information
+// SE uses (ordinal_partial_po_information() in inference_ordinal_partial_proportional_odds.R):
+//
+//   F^{-1}(P(Y <= k | x)) = alpha_k + x_np' gamma_k - x_par' beta,  k = 1..K-1,
+//
+// params = [alpha_1..alpha_{K-1}, beta (ncol(X_par)), gamma_1, ..., gamma_{K-1}], each gamma_k of length
+// ncol(X_np) (threshold-major). With no nonparallel columns this is the proportional-odds model of
+// FixedOrdinalRegression(eta_sign = -1). Per-unit scores and the observed information (the negative Hessian of
+// the log-likelihood) share the 1e-12 probability floor of the fast solver. Optional nonnegative case weights
+// multiply each unit's log-likelihood. Levels are the sorted distinct values of y.
+class PartialProportionalOddsLikelihood {
+private:
+    const Eigen::Ref<const Eigen::MatrixXd> m_Xp;
+    const Eigen::Ref<const Eigen::MatrixXd> m_Xn;
+    const Eigen::Ref<const Eigen::VectorXd> m_weights;
+    const std::vector<double> m_levels;
+    const std::vector<int> m_y_idx;
+    const int m_n, m_p, m_q, m_K;
+    const Link m_link;
+    const bool m_use_weights;
+
+    double obs_weight(int i) const { return m_use_weights ? std::max(m_weights[i], 0.0) : 1.0; }
+
+    // z_ik and dz_ik / dparams (written into v, length n_params) for threshold k.
+    double z_and_v(const Eigen::Ref<const Eigen::VectorXd>& params, int i, int k, double xb,
+                   std::vector<double>& v) const {
+        const int n_alpha = m_K - 1;
+        std::fill(v.begin(), v.end(), 0.0);
+        v[k] = 1.0;
+        double z = params[k] - xb;
+        for (int j = 0; j < m_p; ++j) v[n_alpha + j] = -m_Xp(i, j);
+        const int off = n_alpha + m_p + k * m_q;
+        for (int j = 0; j < m_q; ++j) {
+            z += m_Xn(i, j) * params[off + j];
+            v[off + j] = m_Xn(i, j);
+        }
+        return z;
+    }
+
+public:
+    PartialProportionalOddsLikelihood(const Eigen::Ref<const Eigen::MatrixXd>& X_par,
+                                      const Eigen::Ref<const Eigen::MatrixXd>& X_np,
+                                      const Eigen::Ref<const Eigen::VectorXd>& y,
+                                      Link link = Link::Logit,
+                                      const Eigen::Ref<const Eigen::VectorXd>& weights = Eigen::VectorXd()) :
+        m_Xp(X_par), m_Xn(X_np), m_weights(weights), m_levels(init_levels(y)),
+        m_y_idx(init_level_indices(y, m_levels)), m_n(static_cast<int>(X_par.rows())),
+        m_p(static_cast<int>(X_par.cols())), m_q(static_cast<int>(X_np.cols())),
+        m_K(static_cast<int>(m_levels.size())), m_link(link), m_use_weights(weights.size() == X_par.rows()) {}
+
+    int n_levels() const { return m_K; }
+    int n_params() const { return (m_K - 1) * (1 + m_q) + m_p; }
+
+    // Per-unit scores (n x n_params): row i = w_i * d log P(Y_i = y_i) / d params. A unit whose category
+    // probability is not positive before the floor (crossing cumulative probabilities) still gets the floored
+    // value, as in the fast solver; a response matching no level gives a NaN row.
+    Eigen::MatrixXd score_contributions(const Eigen::Ref<const Eigen::VectorXd>& params) const {
+        const int d = n_params();
+        const int n_alpha = m_K - 1;
+        Eigen::MatrixXd S = Eigen::MatrixXd::Zero(m_n, d);
+        std::vector<double> vu(d), vl(d);
+        for (int i = 0; i < m_n; ++i) {
+            const int c = m_y_idx[i];
+            if (c < 0) { S.row(i).setConstant(std::numeric_limits<double>::quiet_NaN()); continue; }
+            double xb = 0.0;
+            for (int j = 0; j < m_p; ++j) xb += m_Xp(i, j) * params[n_alpha + j];
+            double Fu = 1.0, fu = 0.0, Fl = 0.0, fl = 0.0;
+            if (c < n_alpha) cdf_and_pdf(m_link, z_and_v(params, i, c, xb, vu), Fu, fu);
+            if (c > 0) cdf_and_pdf(m_link, z_and_v(params, i, c - 1, xb, vl), Fl, fl);
+            const double prob = std::max(1e-12, Fu - Fl);
+            const double wi = obs_weight(i);
+            for (int j = 0; j < d; ++j) {
+                double g = 0.0;
+                if (c < n_alpha) g += fu * vu[j];
+                if (c > 0) g -= fl * vl[j];
+                S(i, j) = wi * g / prob;
+            }
+        }
+        return S;
+    }
+
+    double neg_log_likelihood(const Eigen::Ref<const Eigen::VectorXd>& params) const {
+        const int d = n_params();
+        const int n_alpha = m_K - 1;
+        std::vector<double> v(d);
+        double nll = 0.0;
+        for (int i = 0; i < m_n; ++i) {
+            const int c = m_y_idx[i];
+            if (c < 0) return std::numeric_limits<double>::quiet_NaN();
+            double xb = 0.0;
+            for (int j = 0; j < m_p; ++j) xb += m_Xp(i, j) * params[n_alpha + j];
+            const double Fu = (c < n_alpha) ? cdf(m_link, z_and_v(params, i, c, xb, v)) : 1.0;
+            const double Fl = (c > 0) ? cdf(m_link, z_and_v(params, i, c - 1, xb, v)) : 0.0;
+            nll -= obs_weight(i) * std::log(std::max(1e-12, Fu - Fl));
+        }
+        return nll;
+    }
+
+    // Observed information: sum_i w_i [g g' / pi^2 - (f'(z_u) v_u v_u' - f'(z_l) v_l v_l') / pi].
+    Eigen::MatrixXd observed_information(const Eigen::Ref<const Eigen::VectorXd>& params) const {
+        const int d = n_params();
+        const int n_alpha = m_K - 1;
+        Eigen::MatrixXd H = Eigen::MatrixXd::Zero(d, d);
+        std::vector<double> vu(d), vl(d), g(d);
+        for (int i = 0; i < m_n; ++i) {
+            const int c = m_y_idx[i];
+            if (c < 0) continue;
+            double xb = 0.0;
+            for (int j = 0; j < m_p; ++j) xb += m_Xp(i, j) * params[n_alpha + j];
+            double Fu = 1.0, fu = 0.0, fpu = 0.0, Fl = 0.0, fl = 0.0, fpl = 0.0;
+            const bool has_u = c < n_alpha, has_l = c > 0;
+            if (has_u) cdf_pdf_fpdf(m_link, z_and_v(params, i, c, xb, vu), Fu, fu, fpu);
+            if (has_l) cdf_pdf_fpdf(m_link, z_and_v(params, i, c - 1, xb, vl), Fl, fl, fpl);
+            const double prob = std::max(1e-12, Fu - Fl);
+            const double wi = obs_weight(i);
+            for (int j = 0; j < d; ++j) g[j] = (has_u ? fu * vu[j] : 0.0) - (has_l ? fl * vl[j] : 0.0);
+            const double a = wi / (prob * prob), b = wi / prob;
+            for (int cc = 0; cc < d; ++cc) {
+                for (int r = 0; r <= cc; ++r) {
+                    double val = a * g[r] * g[cc];
+                    if (has_u) val -= b * fpu * vu[r] * vu[cc];
+                    if (has_l) val += b * fpl * vl[r] * vl[cc];
+                    H(r, cc) += val;
+                }
+            }
+        }
+        for (int cc = 0; cc < d; ++cc)
+            for (int r = 0; r < cc; ++r) H(cc, r) = H(r, cc);
         return H;
     }
 };

@@ -2162,6 +2162,53 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     and NEWS notes it. With v1.2.0-TODO-283 (partial proportional odds) done and the dead KK21 ordinal-weight
     methods deleted (2026-12-15), `MASS` leaves Imports. Closing this also closes v1.1.0-TODO-202.
 
+<a id="todo-290"></a>
+
+- [ ] TODO-290 (added 2026-12-16, Claude, owner request; follow-up of v1.0.6-TODO-243, ruling
+  [DECISION-v1.0.6-TODO-243](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-243) (c)): **`InferenceCountZeroInflatedNegBin`:
+  deterministic multistart when the zero part is separated.**
+  - Today (after v1.0.6-TODO-243) the fit is deterministic but on a separated zero part it is only the best of the
+    fits reached from the fitter's fixed starts. On the diamonds-type DGP (n = 148, Bernoulli, `~.`, beta = 0), ten
+    refits with `X` scaled by 1 +/- 2e-16 found a fit more than 1 nll unit better in 15 of 24 replicates (median gap
+    3.4, max 32.7); the estimate moved by a median 0.013 (max 0.33); its SD over perturbations had median 0.022
+    against a Wald SE of about 0.15.
+  - Design first: a fixed, seed-free set of starts used only when the zero part is separated (for example the face
+    of each of several fixed starts, or fixed scaled perturbations of the start), keeping the lowest negative
+    log-likelihood; decide whether to combine it with the ridge-limit fit (`fast_zinb_ridge_limit_cpp()`,
+    DECISION-v1.0.6-TODO-240 (b)) so the estimate, Wald SE and the score / LR / gradient intervals come from one fit.
+    Code in C++ (`R/EDI/src/fast_zinb.cpp`); R only dispatches.
+  - Study: on the v1.0.6-TODO-240 / -243 DGP, how often the multistart finds the best perturbed fit, the change in
+    estimate against the SE, cost per fit (separated fits only), and coverage / size of Wald, LR, score and gradient.
+  - Done when: the multistart is in the kernel, results stay independent of call order and memory layout (the
+    v1.0.6-TODO-243 bulk test still passes), the study above is recorded, the class roxygen states the new rule, and
+    NEWS lists it under changes that alter results.
+
+<a id="todo-291"></a>
+
+- [ ] TODO-291 (added 2026-12-16, Claude, owner request; follow-up of v1.0.6-TODO-240, ruling
+  [DECISION-v1.0.6-TODO-240b](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240b) (b)): **`InferenceCountZeroInflatedNegBin`
+  ridge-limit tests: search separation faces per hypothesized value.**
+  - Today (v1.0.6) the ridge-limit full fit takes the better of two faces (the class fit's, and the delta = 0 null
+    fit's with the treatment effect freed), and every null fit is held on that one face (`fast_zinb_ridge_limit_cpp()`
+    in `R/EDI/src/fast_zinb.cpp`; `zinb_ridge_limit_full_fit()` / `zinb_ridge_limit_null_fit()` in
+    `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R`). The profile is smooth and every test agrees with its
+    interval, but the best face can change with delta: on 17 diamonds-type replicates the ordinary null fit beat the
+    face-held null fit by 6.8 to 27 nll at 3 of 85 (replicate, delta) points, so there the null likelihood is
+    understated and LR / score are too large. Coverage at beta = 0 (about 70 replicates): LR 0.931, score 0.909,
+    gradient 0.942.
+  - Goal: the profile as the envelope over all realizable separation faces at each delta, continuous if every face is
+    found. Design first: how to enumerate or search realizable faces (a face is the set of subjects driven to a
+    zero-inflation probability of 1 or 0; a linear-programming separation check per candidate is one route), how to
+    bound the cost, and how to keep it deterministic. The naive envelope (also try the ordinary null fit's own face at
+    each delta) was built and dropped in v1.0.6: the faces the ordinary fit reaches vary erratically with delta, so the
+    profile jumped (nll steps -1.97 to +1.33 between deltas 0.125 apart, null fits beating the full fit, p = 1 at
+    delta = 0 in 8 to 22 replicates). Code in C++; R only dispatches.
+  - Coordinate with v1.2.0-TODO-290 (deterministic multistart for the ZINB estimate): one search could serve both the
+    estimate and the tests.
+  - Done when: on the v1.0.6-TODO-240 DGP no null fit is beaten by another face at the same delta, tests and CIs still
+    agree, LR / score / gradient coverage and size are recorded against the v1.0.6 single-face numbers above, cost
+    per CI is measured, and NEWS lists it under changes that alter results.
+
 - [x] TODO-288 (added 2026-12-14, Claude, owner request; done the same day): **Native random-forest covariate imputation:
   vendored ranger core plus a port of missRanger's loop, replacing `missRanger` / `missForest`.**
   - The ranger 0.18.0 C++ core (MIT, Marvin N. Wright) is vendored under `R/EDI/src/ranger/`, pruned to bare bones per

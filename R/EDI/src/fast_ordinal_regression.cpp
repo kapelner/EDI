@@ -9,6 +9,7 @@
 #endif
 #include "ordinal_fixed_link_helpers.h"
 #include "fast_ordinal_regression_internal.h"
+#include "ordinal_fixed_link_internal.h"
 #include "ordinal_scale_guard.h"
 #include <algorithm>
 #include <vector>
@@ -139,6 +140,101 @@ Eigen::MatrixXd get_ordinal_regression_hessian_cpp(const Rcpp::NumericMatrix& X,
         Rcpp::stop("params length must equal ncol(X) plus the number of category thresholds");
     }
     return -model.hessian(map_params);
+}
+
+//' Proportional-Odds Ordinal Regression Sandwich Parts, Standalone (C++)
+//'
+//' Per-unit scores and the bread of the logit-link cumulative
+//' (proportional-odds) model of \code{\link{fast_ordinal_regression_cpp}},
+//' \eqn{\mathrm{logit}\,P(Y_i \le k) = \alpha_k - x_i^\top\beta}, at
+//' caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+//' cluster-robust) variances.
+//'
+//' @param X A numeric matrix of predictors (no intercept column).
+//' @param y A numeric vector of ordinal responses; only the rank order of
+//'   distinct values matters.
+//' @param params A numeric vector \eqn{[\alpha, \beta]}: the strictly increasing
+//'   thresholds followed by the coefficients.
+//' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+//'   is unweighted); unit \eqn{i}'s log-likelihood is multiplied by its weight.
+//' @return A list: \code{scores} (the \eqn{n \times (K - 1 + p)} matrix whose
+//'   row \eqn{i} is the weighted gradient of unit \eqn{i}'s log-likelihood,
+//'   columns in the order of \code{params}, so its column sums are
+//'   \code{\link{get_ordinal_regression_score_cpp}}), \code{bread} (the inverse
+//'   of \code{information}), \code{information} (the observed information, minus
+//'   the Hessian of the log-likelihood), \code{params}, \code{n_alpha},
+//'   \code{n_beta}, \code{n_gamma} (0 here) and \code{parameterization}.
+//' @export
+//' @keywords internal
+// [[Rcpp::export]]
+Rcpp::List get_ordinal_regression_sandwich_parts_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y,
+                                                     const Rcpp::NumericVector& params,
+                                                     Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+    return edi_ordinal::fixed_link_ordinal_sandwich_parts(X, y, params, weights, edi_ordinal::Link::Logit, -1.0,
+        "logit P(Y <= k) = alpha_k - x'beta");
+}
+
+//' Partial Proportional-Odds Sandwich Parts, Standalone (C++)
+//'
+//' Per-unit scores and the bread of the partial proportional-odds
+//' cumulative-link model in \code{ordinal::clm}'s \code{nominal}
+//' parameterization,
+//' \eqn{F^{-1}(P(Y_i \le k)) = \alpha_k + x_{np,i}^\top\gamma_k - x_{par,i}^\top\beta},
+//' \eqn{k = 1, \ldots, K-1}, at caller-supplied \code{params}. With no
+//' nonparallel columns this is the proportional-odds model of
+//' \code{\link{get_ordinal_regression_sandwich_parts_cpp}}.
+//'
+//' @param X_parallel Numeric matrix of the covariates with one coefficient
+//'   (the treatment among them).
+//' @param X_nonparallel Numeric matrix (same number of rows, possibly zero
+//'   columns) of the covariates with one coefficient per threshold.
+//' @param y A numeric vector of ordinal responses; only the rank order of
+//'   distinct values matters.
+//' @param params A numeric vector \eqn{[\alpha_1, \ldots, \alpha_{K-1}, \beta,
+//'   \gamma_1, \ldots, \gamma_{K-1}]}, each \eqn{\gamma_k} of length
+//'   \code{ncol(X_nonparallel)}.
+//' @param link The link: \code{"logit"} (default), \code{"probit"},
+//'   \code{"cloglog"} or \code{"cauchit"}.
+//' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+//'   is unweighted).
+//' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+//'   returns, with \code{n_gamma} the number of nonparallel coefficients, plus
+//'   \code{neg_loglik} at \code{params}.
+//' @export
+//' @keywords internal
+// [[Rcpp::export]]
+Rcpp::List get_partial_proportional_odds_sandwich_parts_cpp(const Rcpp::NumericMatrix& X_parallel,
+                                                            const Rcpp::NumericMatrix& X_nonparallel,
+                                                            const Rcpp::NumericVector& y,
+                                                            const Rcpp::NumericVector& params,
+                                                            std::string link = "logit",
+                                                            Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+    const Eigen::Index n = y.size();
+    if (n == 0) Rcpp::stop("y must contain at least one category");
+    if (X_parallel.rows() != n || X_nonparallel.rows() != n) Rcpp::stop("y length must equal nrow(X_parallel) and nrow(X_nonparallel)");
+    edi_ordinal::Link lk;
+    if (link == "logit") lk = edi_ordinal::Link::Logit;
+    else if (link == "probit") lk = edi_ordinal::Link::Probit;
+    else if (link == "cloglog") lk = edi_ordinal::Link::Cloglog;
+    else if (link == "cauchit") lk = edi_ordinal::Link::Cauchit;
+    else Rcpp::stop("link must be one of \"logit\", \"probit\", \"cloglog\" or \"cauchit\"");
+    Eigen::Map<const Eigen::MatrixXd> map_Xp(X_parallel.begin(), X_parallel.rows(), X_parallel.cols());
+    Eigen::Map<const Eigen::MatrixXd> map_Xn(X_nonparallel.begin(), X_nonparallel.rows(), X_nonparallel.cols());
+    Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), n);
+    Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
+    if (!map_params.allFinite()) Rcpp::stop("params must be finite");
+    const Eigen::VectorXd w = edi_ordinal::ordinal_sandwich_parts_weights(weights, n);
+    edi_ordinal::PartialProportionalOddsLikelihood model(map_Xp, map_Xn, map_y, lk, w);
+    const int K = model.n_levels();
+    if (K < 2) Rcpp::stop("y must contain at least two categories");
+    if (map_params.size() != model.n_params()) {
+        Rcpp::stop("params length must equal (K - 1) * (1 + ncol(X_nonparallel)) + ncol(X_parallel)");
+    }
+    Rcpp::List out = edi_ordinal::ordinal_sandwich_parts_list(model.score_contributions(map_params),
+        model.observed_information(map_params), map_params, K - 1, (int)X_parallel.cols(),
+        (K - 1) * (int)X_nonparallel.cols(), link + "^{-1}(P(Y <= k)) = alpha_k + x_np'gamma_k - x_par'beta");
+    out["neg_loglik"] = model.neg_log_likelihood(map_params);
+    return out;
 }
 #endif // EDI_CORE_ONLY
 

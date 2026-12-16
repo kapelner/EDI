@@ -1,5 +1,5 @@
 # v1.0.6-TODO-76: two separation gaps left by v1.0.6-TODO-72.
-# (1) InferenceOrdinalKKGEE has its own ordLORgee dispatch, so the TODO-118 check
+# (1) InferenceOrdinalKKGEE has its own ordinal GEE dispatch, so the TODO-118 check
 #     never ran: with every treated subject in the top category its asymptotic CI
 #     was (21.33, 25.80) and p ~ 1e-95, silently. Now it warns once
 #     (edi_logistic_separation_warning) and the asymptotic p-value / CI are NA.
@@ -31,7 +31,6 @@ collect_warnings_122 = function(expr) {
 separated_ordinal_y = function(w) ifelse(w == 1, 4, sample(1:4, length(w), replace = TRUE))
 
 test_that("ordinal GEE retains Wald inference with an extreme fitted cumulative logit", {
-	skip_if_not_installed("multgee")
 	skip_if_not_installed("nbpMatching")
 	skip_if_not_installed("ordinal")
 	set.seed(1)
@@ -61,7 +60,6 @@ test_that("ordinal GEE retains Wald inference with an extreme fitted cumulative 
 })
 
 test_that("InferenceOrdinalKKGEE warns once and returns NA Wald results under separation", {
-	skip_if_not_installed("multgee")
 	des = make_kk14_design_122("ordinal", separated_ordinal_y)
 	expect_true(all(des$get_y()[des$get_w() == 1] == 4))
 	inf = InferenceOrdinalKKGEE$new(des)
@@ -81,7 +79,6 @@ test_that("InferenceOrdinalKKGEE warns once and returns NA Wald results under se
 })
 
 test_that("InferenceOrdinalKKGEE gives no separation warning and finite Wald results on ordinary data", {
-	skip_if_not_installed("multgee")
 	des = make_kk14_design_122("ordinal", function(w) sample(1:4, length(w), replace = TRUE), seed = 2)
 	inf = InferenceOrdinalKKGEE$new(des)
 	res = collect_warnings_122(list(p = edi_test_removed_method(inf, "compute_asymp_two_sided_pval")(), ci = edi_test_removed_method(inf, "compute_asymp_confidence_interval")()))
@@ -122,8 +119,7 @@ test_that("KK GEE jackknife returns NA with a reason when the full-data fit is s
 
 test_that("InferenceOrdinalKKGEE SE path still fits after an estimate-only fit on separated data", {
 	# The estimate-only fit leaves a warm start at the diverged solution, from
-	# which ordLORgee can fail; the SE path used to return a silent NA fit.
-	skip_if_not_installed("multgee")
+	# which multgee::ordLORgee could fail; the SE path used to return a silent NA fit.
 	des = make_kk14_design_122("ordinal", separated_ordinal_y)
 	inf = InferenceOrdinalKKGEE$new(des)
 	est = inf$compute_estimate(estimate_only = TRUE)
@@ -135,7 +131,6 @@ test_that("InferenceOrdinalKKGEE SE path still fits after an estimate-only fit o
 })
 
 test_that("InferenceOrdinalKKGEE jackknife returns NA with the separation reason", {
-	skip_if_not_installed("multgee")
 	des = make_kk14_design_122("ordinal", separated_ordinal_y)
 	inf = InferenceOrdinalKKGEE$new(des)
 	res = collect_warnings_122(edi_test_removed_method(inf, "compute_jackknife_wald_two_sided_pval")())

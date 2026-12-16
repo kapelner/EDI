@@ -5,7 +5,7 @@ library(EDI)
 # existing test anywhere in the suite (test-kk-gee-parity.R only exercises
 # compute_estimate() and compute_rand_two_sided_pval() on this class). Unlike
 # its continuous/count/incidence/proportion KK-GEE siblings, this method does
-# NOT delegate to the shared geepack mixin (multgee::ordLORgee does not
+# NOT delegate to the shared geepack mixin (the ordinal GEE solver does not
 # accept weights) -- it falls back to a genuinely different, non-clustered
 # weighted proportional-odds fit via fast_ordinal_regression_weighted_cpp,
 # per the method's own doc comment.
@@ -39,7 +39,6 @@ install_bb_context <- function(inf) {
 }
 
 test_that("weighted refit matches an independent MASS::polr fit under the row-expanded cluster weights", {
-	skip_if_not_installed("multgee")
 	skip_if_not_installed("geepack")
 	skip_if_not_installed("MASS")
 	fx <- make_ordinal_kk_gee_fixture()
@@ -64,8 +63,7 @@ test_that("weighted refit matches an independent MASS::polr fit under the row-ex
 	expect_true(is.na(se_after))
 })
 
-test_that("effectively-constant weights short-circuit to the unweighted multgee estimate", {
-	skip_if_not_installed("multgee")
+test_that("effectively-constant weights short-circuit to the unweighted ordinal GEE estimate", {
 	skip_if_not_installed("geepack")
 	fx <- make_ordinal_kk_gee_fixture()
 
@@ -86,9 +84,8 @@ test_that("all-zero weights are treated as effectively constant, not filtered ou
 	# Non-obvious contract, confirmed by reading the source: the short-circuit
 	# only checks max(row_weights) - min(row_weights) against a tolerance, so
 	# an all-zero weight vector is "effectively constant" too and reuses the
-	# unweighted multgee estimate, rather than being caught by the later
+	# unweighted ordinal GEE estimate, rather than being caught by the later
 	# is.finite(row_weights) & row_weights > 0 filter (which never runs).
-	skip_if_not_installed("multgee")
 	skip_if_not_installed("geepack")
 	fx <- make_ordinal_kk_gee_fixture(n_pairs = 15L, n_single = 5L)
 
@@ -103,7 +100,6 @@ test_that("all-zero weights are treated as effectively constant, not filtered ou
 })
 
 test_that("nonfinite weights are rejected by the input validator before reaching the fit", {
-	skip_if_not_installed("multgee")
 	skip_if_not_installed("geepack")
 	fx <- make_ordinal_kk_gee_fixture(n_pairs = 15L, n_single = 5L)
 
@@ -118,7 +114,6 @@ test_that("nonfinite weights are rejected by the input validator before reaching
 # docs-claims audit, finding docs-claims-dfabf84ea: the non-uniform weighted fallback leaves s_beta_hat_T = NA and
 # df = Inf (InferenceOrdinalKKGEE$compute_estimate_with_bootstrap_weights() docs).
 test_that("non-uniform weighted fallback records an NA standard error and df = Inf", {
-	skip_if_not_installed("multgee")
 	fx <- make_ordinal_kk_gee_fixture(n_pairs = 30L, n_single = 10L)
 	inf <- InferenceOrdinalKKGEE$new(fx$des, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private

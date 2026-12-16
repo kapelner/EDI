@@ -87,8 +87,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
 | [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
-| [DECISION-v1.0.6-TODO-243](#DECISION-v1.0.6-TODO-243) | [v1.0.6-TODO-243](release_v1_0_6.md#todo-243) | ZINB on a separated zero part: keep the fitter's deterministic stopping point as the estimate (documented), report the ridge-limit fit, or add a deterministic multistart? |
-| [DECISION-v1.0.6-TODO-240b](#DECISION-v1.0.6-TODO-240b) | [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) | ZINB ridge-limit tests: hold every null fit on the full fit's separation face (as built), or search faces per hypothesized value? |
 | [DECISION-v1.0.6-TODO-238a](#DECISION-v1.0.6-TODO-238a) | [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) | KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw? |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
@@ -1582,85 +1580,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   (matches whenever the reservoir is non-empty, 15 pairs of 30).
 - **Options:** (a) confirm the closed [0, 1]; (b) tighten to (0, 1) and change the test.
 - **Raised:** 2026-11-21, by the agent that fixed the TODO (judgment call against the entry's text).
-
-<a id="DECISION-v1.0.6-TODO-243"></a>
-### DECISION-v1.0.6-TODO-243: ZINB on a separated zero part: keep the fitter's deterministic stopping point as the estimate (documented), report the ridge-limit fit, or add a deterministic multistart?
-
-- **TODO:** [v1.0.6-TODO-243](release_v1_0_6.md#todo-243) (open): **`InferenceCountZeroInflatedNegBin`'s own fit
-  depends on call order.**
-- **Context:** the call-order dependence was not a cache or a shared warm start: `fast_zinb_cpp()` gave different fits
-  for bit-identical data at different memory addresses (Eigen's vectorized sums over a `Map` of R memory peel to the
-  first aligned element, so the rounding followed the pointer), and on a separated zero part the fit's path along the
-  flat ridge amplifies those last bits. Fixed in `fast_zinb.cpp` (the fit and its information now run on owned,
-  aligned copies; `zinb_aligned_copy()`), so a fresh object now gives the same estimate and SE whatever is called
-  first. Left: the fit is deterministic but it is not the best fit there is. Judgment call (agent, 2026-12-16): keep
-  it and document the rule ("the best of the fits reached from the fitter's fixed starts; on a ridge it need not have
-  the highest likelihood"), now in the class's roxygen.
-- **Evidence** (diamonds-type DGP of v1.0.6-TODO-240: n = 148, Bernoulli, `~.`, beta = 0; replicates 1-40, 24 with a
-  usable likelihood spec, 22 of them on the ridge; kernel swap of the fixed `fast_zinb.cpp`): refitting each dataset
-  ten times with `X` multiplied by 1 +/- 2e-16 entrywise (`fast_zinb_cpp_guarded()`, the class's call) found a fit
-  more than 1 unit of negative log-likelihood better than the class fit in 15 of 24 replicates (median gap 3.4, max
-  32.7; replicate 7: class 202.26, best 179.47; replicate 6: 205.44 vs 172.75). The treatment estimate moved by a
-  median 0.013 (max 0.33) between the class fit and the best perturbed fit, and its SD over the ten perturbations had
-  median 0.022 (max 0.19), against a Wald SE of about 0.15. The ridge-limit full fit of DECISION-v1.0.6-TODO-240b
-  (best of two faces) improved the class fit by more than 1 in 5 of 22 ridge replicates and was itself more than 1
-  below the best perturbed fit in 8 of 22.
-- **Options:**
-  - (a) **keep the deterministic fit, documented (as built):** no further result change; estimates on separated
-    data remain sensitive to the last digits of the data and to the platform's arithmetic (the fit is reproducible
-    on one machine, not across machines).
-  - (b) **report the ridge-limit fit's treatment estimate and count-block SE when the zero part is separated:** the
-    estimate, Wald SE and the score / LR / gradient intervals then come from the same fit; better likelihood in 5 of
-    22 ridge replicates, unchanged elsewhere; still one face, so still below the best fit found in 8 of 22. Changes
-    results (NEWS).
-  - (c) **a deterministic multistart on a separated zero part** (for example the face of each of several fixed
-    starts, or fixed scaled perturbations of the start, keeping the lowest negative log-likelihood), possibly
-    combined with (b): closest to "the best fit found", several times the cost of a separated fit, changes results,
-    and needs a design and a study first.
-- **Recommendation (agent):** (a) for v1.0.6; (b) or (c) as a follow-up if separated ZINB fits matter, since the
-  remaining spread (SD 0.02 against an SE of 0.15) is the estimator's, not the code's.
-- **Raised:** 2026-12-16, by the agent working on v1.0.6-TODO-243.
-
-<a id="DECISION-v1.0.6-TODO-240b"></a>
-### DECISION-v1.0.6-TODO-240b: ZINB ridge-limit tests: hold every null fit on the full fit's separation face (as built), or search faces per hypothesized value?
-
-- **TODO:** [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) (open): **`InferenceCountZeroInflatedNegBin` `~.` LR / score /
-  gradient CIs are not the inversion of their own tests.**
-- **Context:** implementing [DECISION-v1.0.6-TODO-240](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240) (b)
-  (`fast_zinb_ridge_limit_cpp()` in `R/EDI/src/fast_zinb.cpp`; `zinb_ridge_limit_full_fit()` /
-  `zinb_ridge_limit_null_fit()` in `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R`). A "face" is the set
-  of subjects the ridge drives to a zero-inflation probability of 1 (zeros) or 0; the limit fit maximizes the reduced
-  likelihood with those held there. Judgment call (agent, 2026-12-15): the full limit fit takes the better of two
-  faces (the class fit's, and that of the ordinary null fit at delta = 0 with the treatment effect freed again), and
-  every null fit uses that one face, never re-detected. That makes one smooth profile, as the ruling asked, but which
-  face is best can change with delta: on 17 diamonds-type replicates the ordinary null fit beat the face-held null fit
-  by 6.8 to 27 in negative log-likelihood at 3 of 85 (replicate, delta) points, so there the null likelihood is
-  understated and the LR / score statistics are too large. On the suite's diamonds data almost every subject is on
-  the face (148 of 148 in all 69 limit fits), so the reduced model is a Poisson or NB fit on the non-structural rows.
-- **Evidence** (beta = 0, diamonds-type DGP: n = 148, Bernoulli, `~.`, replicates 1-120 with seeds 1-120, about 70
-  usable; kernel swap of the working-tree `fast_zinb.cpp`):
-  | null fits | LR disagree | score | gradient | coverage LR / score / gradient | LR reject at 0 |
-  |---|---|---|---|---|---|
-  | before (ordinary ridge points) | 10/68 (14.7%) | 1/70 | 2/71 | 0.941 / 0.929 / 0.930 | 0.147 |
-  | one face, class fit's face only | 0/74 | 1/70 | 0/72 | 0.905 / 0.900 / 0.931 | 0.095 |
-  | one face, best of two (as built) | 0/72 | 0/66 | 0/69 | 0.931 / 0.909 / 0.942 | 0.069 |
-  | face re-detected per delta (envelope) | 0/68 | 1/69 | 1/70 | 0.882 / 0.899 / 0.943 | 0.118 |
-  The envelope (each null fit also tries the ordinary null fit's own face and keeps the best) was built and dropped:
-  the faces the ordinary fit reaches vary erratically with delta, so on the regression-test dataset the profile jumped
-  again (nll differences -1.97 to +1.33 between deltas 0.125 apart, null fits beating the full fit), and 8 to 22 of
-  the replicates had p = 1 at delta = 0.
-- **Options:**
-  - (a) **one face per object (as built):** smooth profile, every test agrees with its interval, the p-value at each
-    bound is alpha. The null likelihood is understated where another face fits better at that delta (coverage 0.91 to
-    0.94 above).
-  - (b) **a real face search per delta:** a combinatorial search over realizable separation patterns at each delta
-    (the profile is the envelope over all faces; continuous if every face is found). Correct in principle; costly
-    and not designed yet.
-  - (c) **one face, plus refusal:** also run the ordinary null fit at each delta and return NA with a reason
-    ("separation pattern changes with delta") when it beats the face-held fit by more than a margin. Honest, about
-    doubles the cost of each null fit, and makes the CI search fail where it crosses such a delta.
-- **Recommendation (agent):** (a) for v1.0.6; (b) only if the owner wants exact profiles on separated data.
-- **Raised:** 2026-12-15, by the agent implementing DECISION-v1.0.6-TODO-240 (b).
 
 <a id="DECISION-v1.0.6-TODO-238a"></a>
 ### DECISION-v1.0.6-TODO-238a: KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw?

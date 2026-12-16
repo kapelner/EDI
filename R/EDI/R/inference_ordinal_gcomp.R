@@ -6,8 +6,8 @@
 #' marginal difference in \strong{expected ordinal category score} by
 #' G-computation — see \code{\link{gcomp_ordinal_proportional_odds_post_fit_cpp}}
 #' for the exact standardization formula (\code{mean1 - mean0}). Standard
-#' errors are obtained by the \strong{delta method}: a central finite-difference
-#' gradient of the mean-difference functional with respect to the fitted
+#' errors are obtained by the \strong{delta method}: the analytic gradient of
+#' the mean-difference functional with respect to the fitted
 #' \eqn{[\alpha, \beta]} parameters, propagated through the model's fitted
 #' variance-covariance matrix, \eqn{\widehat{\mathrm{Var}}(\widehat{\mathrm{md}}) =
 #' \nabla^\top \widehat{\mathrm{Var}}(\hat\theta) \nabla}. If that delta-method
@@ -268,20 +268,21 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			private$cached_values$beta_hat_T = private$cached_values$md
 			private$cached_values$s_beta_hat_T = private$cached_values$se_md
 		},
+		# v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-18): the delta-method gradient of md in
+		# theta = [alpha, beta] is the analytic one computed in C++ (gcomp_ordinal_proportional_odds_post_fit_cpp()'s
+		# grad_md); it replaced a central finite difference here (2 (K - 1 + p) post-fit calls). `base_step` is kept
+		# for the old signature and ignored.
 		compute_md_gradient = function(X_fit, theta, n_alpha, j_treat, base_step = 1e-6){
-			n_params = length(theta)
-			grad = numeric(n_params)
-			for (j in seq_len(n_params)){
-				step = max(base_step, base_step * (1 + abs(theta[j])))
-				theta_plus = theta
-				theta_minus = theta
-				theta_plus[j] = theta[j] + step
-				theta_minus[j] = theta[j] - step
-				md_plus = private$compute_md_from_theta(X_fit, theta_plus, n_alpha, j_treat)
-				md_minus = private$compute_md_from_theta(X_fit, theta_minus, n_alpha, j_treat)
-				grad[j] = (md_plus - md_minus) / (2 * step)
-			}
-			grad
+			alpha_vec = theta[seq_len(n_alpha)]
+			coef_vec = theta[(n_alpha + 1):length(theta)]
+			as.numeric(
+				gcomp_ordinal_proportional_odds_post_fit_cpp(
+					X_fit = X_fit,
+					coef_hat = coef_vec,
+					alpha_hat = alpha_vec,
+					j_treat = j_treat
+				)$grad_md
+			)
 		},
 		compute_md_from_theta = function(X_fit, theta, n_alpha, j_treat){
 			alpha_vec = theta[seq_len(n_alpha)]

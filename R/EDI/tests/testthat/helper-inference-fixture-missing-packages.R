@@ -1,5 +1,4 @@
 # Classes backed by a Suggests package (quantreg for the quantile regressions,
-# multgee/geepack for InferenceOrdinalKKGEE,
 # nbpMatching for the Bai adjusted t) stop in their constructor when it is
 # absent, as on the R-devel valgrind and ASAN/UBSAN runners, which install only
 # EDI's hard dependencies (v1.0.6-TODO-127). The source of truth is the

@@ -310,6 +310,44 @@ public:
         return ll;
     }
 
+    // v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-18): per-unit scores, row i =
+    // w_i * d log P(Y_i = y_i) / d params (n x num_params(), params order [alpha, beta, gamma]), the per-row
+    // terms of loglik_grad(), so the column sums are the total score. Zero-weight rows are 0.
+    MatrixXd loglik_score_contributions(const Eigen::Ref<const VectorXd>& params) const {
+        const int n_alpha = num_alpha();
+        const int n_gamma = num_gamma();
+        const auto alpha = params.head(n_alpha);
+        const auto beta = params.segment(n_alpha, m_p);
+        VectorXd gamma = (n_gamma > 0) ? params.tail(n_gamma) : VectorXd(0);
+        MatrixXd S = MatrixXd::Zero(m_n, num_params());
+        VectorXd eta_all = (m_p > 0) ? VectorXd(m_X * beta) : VectorXd::Zero(m_n);
+        std::vector<double> score_vals;
+        MatrixXd dscore_dgamma(m_K, n_gamma);
+        compute_scores(gamma, score_vals, dscore_dgamma);
+        const Map<const VectorXd> score_vec(score_vals.data(), m_K);
+        VectorXd logits(m_K), probs(m_K);
+        for (int i = 0; i < m_n; ++i) {
+            const double wi = row_weight(i);
+            if (wi == 0.0) continue;
+            const double eta = eta_all[i];
+            logits.setZero();
+            for (int j = 2; j <= m_K; ++j) logits[j - 1] = alpha[j - 2] + score_vec[j - 1] * eta;
+            const double max_logit = logits.maxCoeff();
+            probs = (logits.array() - max_logit).exp().matrix();
+            probs /= probs.sum();
+            const int yi = m_y[i] - 1;
+            for (int j = 2; j <= m_K; ++j) S(i, j - 2) = wi * (((yi == (j - 1)) ? 1.0 : 0.0) - probs[j - 1]);
+            const double bw = wi * (score_vec[yi] - probs.dot(score_vec));
+            for (int b = 0; b < m_p; ++b) S(i, n_alpha + b) = bw * m_X(i, b);
+            for (int r = 0; r < n_gamma; ++r) {
+                double expected_dscore = 0.0;
+                for (int j = 0; j < m_K; ++j) expected_dscore += probs[j] * dscore_dgamma(j, r);
+                S(i, n_alpha + m_p + r) = (wi * eta) * (dscore_dgamma(yi, r) - expected_dscore);
+            }
+        }
+        return S;
+    }
+
     MatrixXd loglik_hessian(const Eigen::Ref<const VectorXd>& params) const {
         const int n_alpha = num_alpha();
         const int n_gamma = num_gamma();
@@ -965,6 +1003,54 @@ Eigen::MatrixXd get_stereotype_logit_hessian_cpp(const Rcpp::NumericMatrix& X,
 		Rcpp::stop("params length does not match the stereotype logit parameter layout");
 	}
 	return model.loglik_hessian(map_params);
+}
+
+//' Stereotype Logit Sandwich Parts, Standalone (C++)
+//'
+//' Per-unit scores and the bread of the stereotype logit model of
+//' \code{\link{fast_stereotype_logit_cpp}} at caller-supplied \code{params}
+//' \eqn{[\alpha_2, \ldots, \alpha_K, \beta, \gamma_1, \ldots, \gamma_{K-2}]}
+//' (the interior scores \eqn{\phi} enter through the unconstrained
+//' \eqn{\gamma}; \eqn{\alpha_1 = \phi_1 = 0} and \eqn{\phi_K = 1} identify
+//' the model), for sandwich (heteroskedasticity- or cluster-robust) variances.
+//'
+//' @param X A numeric matrix of predictors (no intercept column).
+//' @param y A numeric vector of categorical responses.
+//' @param params The full joint parameter vector.
+//' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+//'   unweighted), as in \code{\link{get_stereotype_logit_score_cpp}}.
+//' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+//'   returns, with \code{n_gamma} \eqn{= \max(0, K - 2)}; the column sums of
+//'   \code{scores} are \code{\link{get_stereotype_logit_score_cpp}}.
+//' @export
+//' @keywords internal
+// [[Rcpp::export]]
+Rcpp::List get_stereotype_logit_sandwich_parts_cpp(const Rcpp::NumericMatrix& X,
+                                                   const Rcpp::NumericVector& y,
+                                                   const Rcpp::NumericVector& params,
+                                                   Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
+    Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
+    Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
+    Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
+	StereotypeLogitRegression model(map_X, map_y, nullable_to_optional<Eigen::VectorXd>(weights));
+	if (model.num_categories() < 2) Rcpp::stop("y must contain at least two categories");
+	if (map_params.size() != model.num_params()) {
+		Rcpp::stop("params length does not match the stereotype logit parameter layout");
+	}
+	const MatrixXd info = -model.loglik_hessian(map_params);
+	const MatrixXd bread = covariance_from_information(info);
+	const VectorXd par = map_params;
+	return List::create(
+		Named("scores") = model.loglik_score_contributions(map_params),
+		Named("bread") = bread,
+		Named("information") = info,
+		Named("params") = par,
+		Named("n_alpha") = model.num_alpha(),
+		Named("n_beta") = static_cast<int>(X.cols()),
+		Named("n_gamma") = model.num_gamma(),
+		Named("parameterization") = std::string("P(Y = k) proportional to exp(alpha_k + phi_k x'beta), phi from gamma by the cumulative softmax"));
 }
 
 //' Fast Stereotype (Reduced-Rank Multinomial) Logistic Regression (C++)

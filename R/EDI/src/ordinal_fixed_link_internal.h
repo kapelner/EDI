@@ -255,6 +255,73 @@ Eigen::MatrixXd fixed_link_ordinal_hessian(const Rcpp::NumericMatrix& X,
     Eigen::VectorXd par = apply_fixed_values(map_params, fixed_spec);
     return -model.hessian(par);
 }
+
+// v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-18): checks optional case weights for the
+// ordinal sandwich-parts exports (length n, finite, nonnegative, at least one positive); returns an empty
+// vector when NULL.
+inline Eigen::VectorXd ordinal_sandwich_parts_weights(Rcpp::Nullable<Rcpp::NumericVector> weights, Eigen::Index n) {
+    if (weights.isNull()) return Eigen::VectorXd();
+    Rcpp::NumericVector w(weights.get());
+    if (w.size() != n) Rcpp::stop("weights must have one entry per row of X");
+    bool any_positive = false;
+    for (R_xlen_t i = 0; i < w.size(); ++i) {
+        if (!std::isfinite(w[i]) || w[i] < 0.0) Rcpp::stop("weights must be finite and nonnegative");
+        if (w[i] > 0.0) any_positive = true;
+    }
+    if (!any_positive) Rcpp::stop("weights must include at least one positive entry");
+    return Eigen::Map<const Eigen::VectorXd>(w.begin(), w.size());
+}
+
+// The common sandwich_parts list of the ordinal kernels: `scores` (n x k per-unit scores of the log-likelihood,
+// case weights applied, columns in the params order), `information` (the observed information, minus the
+// Hessian of the log-likelihood), `bread` (its inverse, covariance_from_information(): LDLT, pseudo-inverse
+// fallback; the same inverse the fits' `vcov` uses), `params`, the block sizes and a one-line statement of the
+// parameterization.
+inline Rcpp::List ordinal_sandwich_parts_list(const Eigen::MatrixXd& scores,
+                                              const Eigen::MatrixXd& information,
+                                              const Eigen::VectorXd& params,
+                                              int n_alpha, int n_beta, int n_gamma,
+                                              const std::string& parameterization) {
+    const Eigen::MatrixXd bread = covariance_from_information(information);
+    return Rcpp::List::create(
+        Rcpp::Named("scores") = Rcpp::wrap(scores),
+        Rcpp::Named("bread") = Rcpp::wrap(bread),
+        Rcpp::Named("information") = Rcpp::wrap(information),
+        Rcpp::Named("params") = Rcpp::wrap(params),
+        Rcpp::Named("n_alpha") = n_alpha,
+        Rcpp::Named("n_beta") = n_beta,
+        Rcpp::Named("n_gamma") = n_gamma,
+        Rcpp::Named("parameterization") = parameterization);
+}
+
+// Sandwich parts of a cumulative-link kernel (FixedOrdinalRegression with the kernel's link and eta_sign) at
+// params [alpha, beta]. Shared by the proportional-odds, probit, cloglog and cauchit exports.
+inline Rcpp::List fixed_link_ordinal_sandwich_parts(const Rcpp::NumericMatrix& X,
+                                                    const Rcpp::NumericVector& y,
+                                                    const Rcpp::NumericVector& params,
+                                                    Rcpp::Nullable<Rcpp::NumericVector> weights,
+                                                    Link link,
+                                                    double eta_sign,
+                                                    const std::string& parameterization) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
+    Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
+    Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
+    Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
+    const Eigen::VectorXd w = ordinal_sandwich_parts_weights(weights, X.rows());
+    FixedOrdinalRegression model(map_X, map_y, link, eta_sign, w);
+    if (model.n_levels() < 2) Rcpp::stop("y must contain at least two categories");
+    if (map_params.size() != X.cols() + model.n_levels() - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category thresholds");
+    }
+    for (int k = 1; k < model.n_levels() - 1; ++k) {
+        if (!(map_params[k] > map_params[k - 1])) Rcpp::stop("the thresholds in params must be strictly increasing");
+    }
+    const Eigen::MatrixXd scores = model.score_contributions(map_params);
+    const Eigen::MatrixXd info = model.hessian(map_params);
+    return ordinal_sandwich_parts_list(scores, info, map_params, model.n_levels() - 1, (int)X.cols(), 0,
+                                       parameterization);
+}
 #endif // EDI_CORE_ONLY
 
 }  // namespace edi_ordinal

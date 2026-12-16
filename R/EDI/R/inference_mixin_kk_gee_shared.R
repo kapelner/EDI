@@ -31,8 +31,7 @@ InferenceMixinKKGEEShared = list(
 		#'   \strong{Ordinal responses are the exception}:
 		#'   \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}} overrides
 		#'   this shared dispatch entirely and instead fits a proportional-odds
-		#'   local-odds-ratio GEE via \code{multgee::ordLORgee} (there is no
-		#'   internal Rcpp solver for that class). Under
+		#'   local-odds-ratio GEE with its own C++ solver. Under
 		#'   \code{harden = TRUE} (non-ordinal path only), multivariate fits
 		#'   preserve the treatment column and retry on reduced covariate sets
 		#'   (QR-based rank reduction and correlation-based pruning) if the full
@@ -274,7 +273,7 @@ InferenceMixinKKGEEShared = list(
 		shared = function(estimate_only = FALSE) private$shared_gee_dispatch(estimate_only),
 		# Default Rcpp implementation. Daughters that use this path define:
 		#   shared_gee_dispatch = function(e) private$shared_gee_default(e)
-		# Ordinal daughters define their own shared_gee_dispatch with ordLORgee logic.
+		# Ordinal daughters define their own shared_gee_dispatch (local-odds-ratio GEE).
 		shared_gee_default = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 			if (!estimate_only && isTRUE(private$cached_values$s_beta_hat_T > 0)) return(invisible(NULL))

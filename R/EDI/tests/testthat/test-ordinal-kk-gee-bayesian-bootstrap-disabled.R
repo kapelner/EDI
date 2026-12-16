@@ -1,6 +1,4 @@
 test_that("ordinal KK GEE does not advertise Bayesian bootstrap", {
-	skip_if_not_installed("multgee")
-
 	y = c(1L, 2L, 1L, 3L, 2L, 1L, 3L, 2L)
 	des = DesignSeqOneByOneKK14$new(n = length(y), response_type = "ordinal", verbose = FALSE)
 	for (i in seq_along(y)) {

@@ -489,6 +489,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_adjacent_category_logit_sandwich_parts_cpp
+Rcpp::List get_adjacent_category_logit_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_adjacent_category_logit_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_adjacent_category_logit_sandwich_parts_cpp(X, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_adjacent_category_logit_cpp
 List fast_adjacent_category_logit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, int maxit, double tol, bool smart_cold_start, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, Rcpp::Nullable<Rcpp::NumericVector> weights);
 RcppExport SEXP _EDI_fast_adjacent_category_logit_cpp(SEXP XSEXP, SEXP ySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP smart_cold_startSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP warm_start_paramsSEXP, SEXP warm_start_betaSEXP, SEXP weightsSEXP) {
@@ -750,6 +764,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_continuation_ratio_regression_sandwich_parts_cpp
+Rcpp::List get_continuation_ratio_regression_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_continuation_ratio_regression_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_continuation_ratio_regression_sandwich_parts_cpp(X, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_continuation_ratio_regression_cpp
 List fast_continuation_ratio_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, int maxit, double tol, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta, bool smart_cold_start, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info);
 RcppExport SEXP _EDI_fast_continuation_ratio_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP) {
@@ -883,8 +911,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_stratified_coxph_regression_cpp
-List fast_stratified_coxph_regression_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead, const Rcpp::IntegerVector& strata, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, bool estimate_only, int maxit, double tol, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Nullable<NumericVector> weights);
-RcppExport SEXP _EDI_fast_stratified_coxph_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP strataSEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP estimate_onlySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP weightsSEXP) {
+List fast_stratified_coxph_regression_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead, const Rcpp::IntegerVector& strata, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, bool estimate_only, int maxit, double tol, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Nullable<NumericVector> weights, Nullable<IntegerVector> cluster);
+RcppExport SEXP _EDI_fast_stratified_coxph_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP strataSEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP estimate_onlySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP weightsSEXP, SEXP clusterSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -902,7 +930,24 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< std::string >::type optimization_alg(optimization_algSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type weights(weightsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_stratified_coxph_regression_cpp(X, y, dead, strata, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights));
+    Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type cluster(clusterSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_stratified_coxph_regression_cpp(X, y, dead, strata, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights, cluster));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_coxph_score_residuals_cpp
+Eigen::MatrixXd get_coxph_score_residuals_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead, const Eigen::VectorXd& beta, Nullable<IntegerVector> strata, Nullable<NumericVector> weights);
+RcppExport SEXP _EDI_get_coxph_score_residuals_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP betaSEXP, SEXP strataSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::MatrixXd& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< const Eigen::VectorXd& >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type strata(strataSEXP);
+    Rcpp::traits::input_parameter< Nullable<NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_coxph_score_residuals_cpp(X, y, dead, beta, strata, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2504,6 +2549,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_ordinal_cauchit_regression_sandwich_parts_cpp
+Rcpp::List get_ordinal_cauchit_regression_sandwich_parts_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_ordinal_cauchit_regression_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_ordinal_cauchit_regression_sandwich_parts_cpp(X, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_ordinal_cauchit_regression_cpp
 List fast_ordinal_cauchit_regression_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, int maxit, double tol, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only, double convergence_tol);
 RcppExport SEXP _EDI_fast_ordinal_cauchit_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP, SEXP convergence_tolSEXP) {
@@ -2632,6 +2691,20 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Nullable<IntegerVector> >::type fixed_idx(fixed_idxSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericVector> >::type fixed_values(fixed_valuesSEXP);
     rcpp_result_gen = Rcpp::wrap(get_ordinal_cloglog_regression_hessian_cpp(X, y, params, fixed_idx, fixed_values));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_ordinal_cloglog_regression_sandwich_parts_cpp
+Rcpp::List get_ordinal_cloglog_regression_sandwich_parts_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_ordinal_cloglog_regression_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_ordinal_cloglog_regression_sandwich_parts_cpp(X, y, params, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2787,6 +2860,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_ordinal_probit_regression_sandwich_parts_cpp
+Rcpp::List get_ordinal_probit_regression_sandwich_parts_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_ordinal_probit_regression_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_ordinal_probit_regression_sandwich_parts_cpp(X, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_ordinal_probit_regression_cpp
 List fast_ordinal_probit_regression_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Nullable<NumericVector> warm_start_params, bool smart_cold_start, int maxit, double tol, std::string optimization_alg, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only, double convergence_tol);
 RcppExport SEXP _EDI_fast_ordinal_probit_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP optimization_algSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP, SEXP convergence_tolSEXP) {
@@ -2853,6 +2940,36 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
     rcpp_result_gen = Rcpp::wrap(get_ordinal_regression_hessian_cpp(X, y, params));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_ordinal_regression_sandwich_parts_cpp
+Rcpp::List get_ordinal_regression_sandwich_parts_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_ordinal_regression_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_ordinal_regression_sandwich_parts_cpp(X, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_partial_proportional_odds_sandwich_parts_cpp
+Rcpp::List get_partial_proportional_odds_sandwich_parts_cpp(const Rcpp::NumericMatrix& X_parallel, const Rcpp::NumericMatrix& X_nonparallel, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, std::string link, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_partial_proportional_odds_sandwich_parts_cpp(SEXP X_parallelSEXP, SEXP X_nonparallelSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP linkSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_parallel(X_parallelSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X_nonparallel(X_nonparallelSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type link(linkSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_partial_proportional_odds_sandwich_parts_cpp(X_parallel, X_nonparallel, y, params, link, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -3274,6 +3391,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// quantile_regr_sandwich_parts_cpp
+List quantile_regr_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const Eigen::Map<Eigen::VectorXd> beta, double tau, bool hs, std::string kernel, Rcpp::Nullable<Rcpp::NumericVector> weights, double alpha, double zero_tol);
+RcppExport SEXP _EDI_quantile_regr_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP betaSEXP, SEXP tauSEXP, SEXP hsSEXP, SEXP kernelSEXP, SEXP weightsSEXP, SEXP alphaSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< double >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< bool >::type hs(hsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type kernel(kernelSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(quantile_regr_sandwich_parts_cpp(X, y, beta, tau, hs, kernel, weights, alpha, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_ridit_scores_cpp
 List fast_ridit_scores_cpp(SEXP y, const Eigen::Map<Eigen::VectorXi>& ref_idx);
 RcppExport SEXP _EDI_fast_ridit_scores_cpp(SEXP ySEXP, SEXP ref_idxSEXP) {
@@ -3427,6 +3563,20 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
     rcpp_result_gen = Rcpp::wrap(get_stereotype_logit_hessian_cpp(X, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_stereotype_logit_sandwich_parts_cpp
+Rcpp::List get_stereotype_logit_sandwich_parts_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_get_stereotype_logit_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_stereotype_logit_sandwich_parts_cpp(X, y, params, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -3914,6 +4064,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_weibull_regression_score_contributions_cpp
+Eigen::MatrixXd get_weibull_regression_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::VectorXd>& y, const Eigen::Map<Eigen::VectorXd>& dead, const Eigen::Map<Eigen::VectorXd>& params);
+RcppExport SEXP _EDI_get_weibull_regression_score_contributions_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP paramsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_weibull_regression_score_contributions_cpp(X, y, dead, params));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fast_weibull_regression_cpp
 List fast_weibull_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, Nullable<NumericVector> warm_start_params, bool smart_cold_start, bool estimate_only, int maxit, double tol, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, std::string optimization_alg, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, Rcpp::Nullable<Rcpp::NumericVector> weights, Rcpp::Nullable<Rcpp::IntegerVector> cluster, double convergence_tol);
 RcppExport SEXP _EDI_fast_weibull_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP warm_start_paramsSEXP, SEXP smart_cold_startSEXP, SEXP estimate_onlySEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP optimization_algSEXP, SEXP warm_start_fisher_infoSEXP, SEXP weightsSEXP, SEXP clusterSEXP, SEXP convergence_tolSEXP) {
@@ -3982,6 +4146,21 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type y_R(y_RSEXP);
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
     rcpp_result_gen = Rcpp::wrap(get_weibull_regression_general_hessian_cpp(X, y, y_L, y_R, params));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_weibull_regression_general_score_contributions_cpp
+Eigen::MatrixXd get_weibull_regression_general_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP y_L, SEXP y_R, const Eigen::Map<Eigen::VectorXd>& params);
+RcppExport SEXP _EDI_get_weibull_regression_general_score_contributions_cpp(SEXP XSEXP, SEXP ySEXP, SEXP y_LSEXP, SEXP y_RSEXP, SEXP paramsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y_L(y_LSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y_R(y_RSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_weibull_regression_general_score_contributions_cpp(X, y, y_L, y_R, params));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -4148,6 +4327,22 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
     Rcpp::traits::input_parameter< bool >::type is_hurdle(is_hurdleSEXP);
     rcpp_result_gen = Rcpp::wrap(get_zero_augmented_poisson_score_cpp(X, y, Xzi, params, is_hurdle));
+    return rcpp_result_gen;
+END_RCPP
+}
+// zero_augmented_poisson_score_contributions_cpp
+Eigen::MatrixXd zero_augmented_poisson_score_contributions_cpp(const Eigen::Map<Eigen::VectorXd>& params, const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y, bool is_hurdle, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_zero_augmented_poisson_score_contributions_cpp(SEXP paramsSEXP, SEXP XSEXP, SEXP XziSEXP, SEXP ySEXP, SEXP is_hurdleSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type Xzi(XziSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< bool >::type is_hurdle(is_hurdleSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(zero_augmented_poisson_score_contributions_cpp(params, X, Xzi, y, is_hurdle, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -6563,6 +6758,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_exchangeable_resampling_draws_cpp", (DL_FUNC) &_EDI_exchangeable_resampling_draws_cpp, 11},
     {"_EDI_get_adjacent_category_logit_score_cpp", (DL_FUNC) &_EDI_get_adjacent_category_logit_score_cpp, 4},
     {"_EDI_get_adjacent_category_logit_hessian_cpp", (DL_FUNC) &_EDI_get_adjacent_category_logit_hessian_cpp, 4},
+    {"_EDI_get_adjacent_category_logit_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_adjacent_category_logit_sandwich_parts_cpp, 4},
     {"_EDI_fast_adjacent_category_logit_cpp", (DL_FUNC) &_EDI_fast_adjacent_category_logit_cpp, 12},
     {"_EDI_fast_adjacent_category_logit_with_var_cpp", (DL_FUNC) &_EDI_fast_adjacent_category_logit_with_var_cpp, 12},
     {"_EDI_compute_adj_cat_logit_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_adj_cat_logit_distr_parallel_cpp, 5},
@@ -6577,6 +6773,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_clogit_plus_glmm_cpp", (DL_FUNC) &_EDI_fast_clogit_plus_glmm_cpp, 19},
     {"_EDI_get_continuation_ratio_regression_score_cpp", (DL_FUNC) &_EDI_get_continuation_ratio_regression_score_cpp, 3},
     {"_EDI_get_continuation_ratio_regression_hessian_cpp", (DL_FUNC) &_EDI_get_continuation_ratio_regression_hessian_cpp, 3},
+    {"_EDI_get_continuation_ratio_regression_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_continuation_ratio_regression_sandwich_parts_cpp, 4},
     {"_EDI_fast_continuation_ratio_regression_cpp", (DL_FUNC) &_EDI_fast_continuation_ratio_regression_cpp, 10},
     {"_EDI_fast_continuation_ratio_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_continuation_ratio_regression_weighted_cpp, 11},
     {"_EDI_fast_continuation_ratio_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_continuation_ratio_regression_with_var_cpp, 10},
@@ -6584,7 +6781,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_build_stratified_cox_data_cache_cpp", (DL_FUNC) &_EDI_build_stratified_cox_data_cache_cpp, 4},
     {"_EDI_fast_coxph_regression_prebuilt_cpp", (DL_FUNC) &_EDI_fast_coxph_regression_prebuilt_cpp, 10},
     {"_EDI_fast_coxph_regression_cpp", (DL_FUNC) &_EDI_fast_coxph_regression_cpp, 14},
-    {"_EDI_fast_stratified_coxph_regression_cpp", (DL_FUNC) &_EDI_fast_stratified_coxph_regression_cpp, 14},
+    {"_EDI_fast_stratified_coxph_regression_cpp", (DL_FUNC) &_EDI_fast_stratified_coxph_regression_cpp, 15},
+    {"_EDI_get_coxph_score_residuals_cpp", (DL_FUNC) &_EDI_get_coxph_score_residuals_cpp, 6},
     {"_EDI_get_coxph_score_cpp", (DL_FUNC) &_EDI_get_coxph_score_cpp, 4},
     {"_EDI_get_coxph_hessian_cpp", (DL_FUNC) &_EDI_get_coxph_hessian_cpp, 4},
     {"_EDI_get_stratified_coxph_score_cpp", (DL_FUNC) &_EDI_get_stratified_coxph_score_cpp, 5},
@@ -6687,6 +6885,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_atan_cauchit_cpp", (DL_FUNC) &_EDI_fast_atan_cauchit_cpp, 1},
     {"_EDI_get_ordinal_cauchit_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_cauchit_regression_score_cpp, 5},
     {"_EDI_get_ordinal_cauchit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_cauchit_regression_hessian_cpp, 5},
+    {"_EDI_get_ordinal_cauchit_regression_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_ordinal_cauchit_regression_sandwich_parts_cpp, 4},
     {"_EDI_fast_ordinal_cauchit_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_cpp, 12},
     {"_EDI_fast_ordinal_cauchit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cauchit_regression_with_var_cpp, 11},
     {"_EDI_fast_ordinal_clmm_unit_scores_cpp", (DL_FUNC) &_EDI_fast_ordinal_clmm_unit_scores_cpp, 9},
@@ -6694,6 +6893,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_cloglog_link_eval_cpp", (DL_FUNC) &_EDI_fast_cloglog_link_eval_cpp, 1},
     {"_EDI_get_ordinal_cloglog_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_cloglog_regression_score_cpp, 5},
     {"_EDI_get_ordinal_cloglog_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_cloglog_regression_hessian_cpp, 5},
+    {"_EDI_get_ordinal_cloglog_regression_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_ordinal_cloglog_regression_sandwich_parts_cpp, 4},
     {"_EDI_fast_ordinal_cloglog_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_cpp, 12},
     {"_EDI_fast_ordinal_cloglog_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_cloglog_regression_with_var_cpp, 11},
     {"_EDI_get_ordinal_glmm_score_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_score_cpp, 7},
@@ -6702,10 +6902,13 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_ordinal_glmm_cpp", (DL_FUNC) &_EDI_fast_ordinal_glmm_cpp, 18},
     {"_EDI_get_ordinal_probit_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_score_cpp, 5},
     {"_EDI_get_ordinal_probit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_hessian_cpp, 5},
+    {"_EDI_get_ordinal_probit_regression_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_sandwich_parts_cpp, 4},
     {"_EDI_fast_ordinal_probit_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_cpp, 12},
     {"_EDI_fast_ordinal_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_probit_regression_with_var_cpp, 11},
     {"_EDI_get_ordinal_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_regression_score_cpp, 3},
     {"_EDI_get_ordinal_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_regression_hessian_cpp, 3},
+    {"_EDI_get_ordinal_regression_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_ordinal_regression_sandwich_parts_cpp, 4},
+    {"_EDI_get_partial_proportional_odds_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_partial_proportional_odds_sandwich_parts_cpp, 6},
     {"_EDI_fast_ordinal_regression_cpp", (DL_FUNC) &_EDI_fast_ordinal_regression_cpp, 12},
     {"_EDI_fast_ordinal_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_ordinal_regression_weighted_cpp, 12},
     {"_EDI_fast_ordinal_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_ordinal_regression_with_var_cpp, 11},
@@ -6730,6 +6933,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_probit_regression_cpp", (DL_FUNC) &_EDI_fast_probit_regression_cpp, 12},
     {"_EDI_fast_probit_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_probit_regression_weighted_cpp, 12},
     {"_EDI_fast_probit_regression_with_var_cpp", (DL_FUNC) &_EDI_fast_probit_regression_with_var_cpp, 10},
+    {"_EDI_quantile_regr_sandwich_parts_cpp", (DL_FUNC) &_EDI_quantile_regr_sandwich_parts_cpp, 9},
     {"_EDI_fast_ridit_scores_cpp", (DL_FUNC) &_EDI_fast_ridit_scores_cpp, 2},
     {"_EDI_fast_ridit_analysis_cpp", (DL_FUNC) &_EDI_fast_ridit_analysis_cpp, 3},
     {"_EDI_fast_robust_regression_cpp", (DL_FUNC) &_EDI_fast_robust_regression_cpp, 14},
@@ -6741,6 +6945,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_shuffle_cpp", (DL_FUNC) &_EDI_shuffle_cpp, 1},
     {"_EDI_get_stereotype_logit_score_cpp", (DL_FUNC) &_EDI_get_stereotype_logit_score_cpp, 4},
     {"_EDI_get_stereotype_logit_hessian_cpp", (DL_FUNC) &_EDI_get_stereotype_logit_hessian_cpp, 4},
+    {"_EDI_get_stereotype_logit_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_stereotype_logit_sandwich_parts_cpp, 4},
     {"_EDI_fast_stereotype_logit_cpp", (DL_FUNC) &_EDI_fast_stereotype_logit_cpp, 13},
     {"_EDI_fast_stereotype_logit_with_var_cpp", (DL_FUNC) &_EDI_fast_stereotype_logit_with_var_cpp, 13},
     {"_EDI_fast_stereotype_profile_loglik_cpp", (DL_FUNC) &_EDI_fast_stereotype_profile_loglik_cpp, 7},
@@ -6771,10 +6976,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_weibull_frailty_cpp", (DL_FUNC) &_EDI_fast_weibull_frailty_cpp, 15},
     {"_EDI_get_weibull_regression_score_cpp", (DL_FUNC) &_EDI_get_weibull_regression_score_cpp, 4},
     {"_EDI_get_weibull_regression_hessian_cpp", (DL_FUNC) &_EDI_get_weibull_regression_hessian_cpp, 4},
+    {"_EDI_get_weibull_regression_score_contributions_cpp", (DL_FUNC) &_EDI_get_weibull_regression_score_contributions_cpp, 4},
     {"_EDI_fast_weibull_regression_cpp", (DL_FUNC) &_EDI_fast_weibull_regression_cpp, 15},
     {"_EDI_fast_location_scale_aft_regression_cpp", (DL_FUNC) &_EDI_fast_location_scale_aft_regression_cpp, 6},
     {"_EDI_get_weibull_regression_general_score_cpp", (DL_FUNC) &_EDI_get_weibull_regression_general_score_cpp, 5},
     {"_EDI_get_weibull_regression_general_hessian_cpp", (DL_FUNC) &_EDI_get_weibull_regression_general_hessian_cpp, 5},
+    {"_EDI_get_weibull_regression_general_score_contributions_cpp", (DL_FUNC) &_EDI_get_weibull_regression_general_score_contributions_cpp, 5},
     {"_EDI_fast_weibull_regression_general_cpp", (DL_FUNC) &_EDI_fast_weibull_regression_general_cpp, 14},
     {"_EDI_compute_weibull_rand_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_weibull_rand_bootstrap_parallel_cpp, 8},
     {"_EDI_wilcox_hl_signed_rank_point_estimate_cpp", (DL_FUNC) &_EDI_wilcox_hl_signed_rank_point_estimate_cpp, 1},
@@ -6785,6 +6992,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_wilcox_hl_rand_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_wilcox_hl_rand_bootstrap_parallel_cpp, 8},
     {"_EDI_edi_wilcox_test_cpp", (DL_FUNC) &_EDI_edi_wilcox_test_cpp, 12},
     {"_EDI_get_zero_augmented_poisson_score_cpp", (DL_FUNC) &_EDI_get_zero_augmented_poisson_score_cpp, 5},
+    {"_EDI_zero_augmented_poisson_score_contributions_cpp", (DL_FUNC) &_EDI_zero_augmented_poisson_score_contributions_cpp, 6},
     {"_EDI_get_zero_augmented_poisson_hessian_cpp", (DL_FUNC) &_EDI_get_zero_augmented_poisson_hessian_cpp, 5},
     {"_EDI_fast_zero_augmented_poisson_cpp", (DL_FUNC) &_EDI_fast_zero_augmented_poisson_cpp, 15},
     {"_EDI_get_zero_one_inflated_beta_score_cpp", (DL_FUNC) &_EDI_get_zero_one_inflated_beta_score_cpp, 4},

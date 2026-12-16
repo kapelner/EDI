@@ -214,6 +214,28 @@ get_adjacent_category_logit_hessian_cpp <- function(X, y, params, weights = NULL
     .Call(`_EDI_get_adjacent_category_logit_hessian_cpp`, X, y, params, weights)
 }
 
+#' Adjacent-Category Logit Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the adjacent-category logit model of
+#' \code{\link{fast_adjacent_category_logit_cpp}},
+#' \eqn{\log P(Y_i = k) / P(Y_i = k + 1) = \alpha_k - x_i^\top\beta}, at
+#' caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+#' cluster-robust) variances.
+#'
+#' @param X A numeric matrix of predictors (no intercept column).
+#' @param y A numeric vector of ordinal responses.
+#' @param params A numeric vector \eqn{[\alpha, \beta]}.
+#' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+#'   unweighted), as in \code{\link{get_adjacent_category_logit_score_cpp}}.
+#' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+#'   returns; the column sums of \code{scores} are
+#'   \code{\link{get_adjacent_category_logit_score_cpp}}.
+#' @export
+#' @keywords internal
+get_adjacent_category_logit_sandwich_parts_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_adjacent_category_logit_sandwich_parts_cpp`, X, y, params, weights)
+}
+
 #' Fast Adjacent-Category Logit Regression, Direct MLE (C++ Backend)
 #'
 #' Fits the adjacent-category logit ordinal regression model
@@ -684,6 +706,30 @@ get_continuation_ratio_regression_hessian_cpp <- function(X, y, params) {
     .Call(`_EDI_get_continuation_ratio_regression_hessian_cpp`, X, y, params)
 }
 
+#' Continuation-Ratio Logit Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the continuation-ratio logit model of
+#' \code{\link{fast_continuation_ratio_regression_cpp}},
+#' \eqn{\mathrm{logit}\,P(Y_i > k \mid Y_i \ge k) = \alpha_k + x_i^\top\beta}, at
+#' caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+#' cluster-robust) variances. A subject contributes one Bernoulli row per
+#' threshold it reaches; its score row is the sum over those rows, so subjects
+#' (not the expanded rows) are the units.
+#'
+#' @param X A numeric matrix of predictors (no intercept column).
+#' @param y A numeric vector of ordinal responses.
+#' @param params A numeric vector \eqn{[\alpha, \beta]}.
+#' @param weights Optional nonnegative subject weights (\code{NULL}, the
+#'   default, is unweighted).
+#' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+#'   returns; the column sums of \code{scores} are
+#'   \code{\link{get_continuation_ratio_regression_score_cpp}}.
+#' @export
+#' @keywords internal
+get_continuation_ratio_regression_sandwich_parts_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_continuation_ratio_regression_sandwich_parts_cpp`, X, y, params, weights)
+}
+
 #' Fast Continuation-Ratio Regression, Direct MLE via Row Augmentation (C++ Backend)
 #'
 #' Fits the (forward) continuation-ratio logit ordinal regression model: for cut
@@ -860,8 +906,12 @@ fast_coxph_regression_cpp <- function(X, y, dead, warm_start_beta = NULL, smart_
     .Call(`_EDI_fast_coxph_regression_cpp`, X, y, dead, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, cluster, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights)
 }
 
-fast_stratified_coxph_regression_cpp <- function(X, y, dead, strata, warm_start_beta = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-9, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, weights = NULL) {
-    .Call(`_EDI_fast_stratified_coxph_regression_cpp`, X, y, dead, strata, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights)
+fast_stratified_coxph_regression_cpp <- function(X, y, dead, strata, warm_start_beta = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 100L, tol = 1e-9, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "newton_raphson", warm_start_fisher_info = NULL, weights = NULL, cluster = NULL) {
+    .Call(`_EDI_fast_stratified_coxph_regression_cpp`, X, y, dead, strata, warm_start_beta, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights, cluster)
+}
+
+get_coxph_score_residuals_cpp <- function(X, y, dead, beta, strata = NULL, weights = NULL) {
+    .Call(`_EDI_get_coxph_score_residuals_cpp`, X, y, dead, beta, strata, weights)
 }
 
 get_coxph_score_cpp <- function(X, y, dead, beta) {
@@ -2658,6 +2708,28 @@ get_ordinal_cauchit_regression_hessian_cpp <- function(X, y, params, fixed_idx =
     .Call(`_EDI_get_ordinal_cauchit_regression_hessian_cpp`, X, y, params, fixed_idx, fixed_values)
 }
 
+#' Ordinal Cauchit Regression Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the cauchit-link cumulative model of
+#' \code{\link{fast_ordinal_cauchit_regression_cpp}}, \eqn{F^{-1}(P(Y_i \le k)) = \alpha_k - x_i^\top\beta} with \eqn{F} the cauchit
+#' link, at caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+#' cluster-robust) variances. Same list as
+#' \code{\link{get_ordinal_regression_sandwich_parts_cpp}}; the column sums of
+#' \code{scores} are \code{\link{get_ordinal_cauchit_regression_score_cpp}}.
+#'
+#' @param X A numeric matrix of predictors (no intercept column).
+#' @param y A numeric vector of ordinal responses.
+#' @param params A numeric vector \eqn{[\alpha, \beta]} in the kernel's
+#'   parameterization (strictly increasing thresholds, then coefficients).
+#' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+#'   is unweighted).
+#' @return See \code{\link{get_ordinal_regression_sandwich_parts_cpp}}.
+#' @export
+#' @keywords internal
+get_ordinal_cauchit_regression_sandwich_parts_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_ordinal_cauchit_regression_sandwich_parts_cpp`, X, y, params, weights)
+}
+
 #' Fast Cumulative Ordinal Regression with a Cauchit Link (C++)
 #'
 #' Fits a cumulative-link ordinal regression model with the \strong{cauchit} link
@@ -2806,6 +2878,28 @@ get_ordinal_cloglog_regression_score_cpp <- function(X, y, params, fixed_idx = N
 
 get_ordinal_cloglog_regression_hessian_cpp <- function(X, y, params, fixed_idx = NULL, fixed_values = NULL) {
     .Call(`_EDI_get_ordinal_cloglog_regression_hessian_cpp`, X, y, params, fixed_idx, fixed_values)
+}
+
+#' Ordinal Cloglog Regression Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the complementary log-log cumulative model of
+#' \code{\link{fast_ordinal_cloglog_regression_cpp}}, \eqn{F^{-1}(P(Y_i \le k)) = \alpha_k + x_i^\top\beta} with \eqn{F} the cloglog
+#' link, at caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+#' cluster-robust) variances. Same list as
+#' \code{\link{get_ordinal_regression_sandwich_parts_cpp}}; the column sums of
+#' \code{scores} are \code{\link{get_ordinal_cloglog_regression_score_cpp}}.
+#'
+#' @param X A numeric matrix of predictors (no intercept column).
+#' @param y A numeric vector of ordinal responses.
+#' @param params A numeric vector \eqn{[\alpha, \beta]} in the kernel's
+#'   parameterization (strictly increasing thresholds, then coefficients).
+#' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+#'   is unweighted).
+#' @return See \code{\link{get_ordinal_regression_sandwich_parts_cpp}}.
+#' @export
+#' @keywords internal
+get_ordinal_cloglog_regression_sandwich_parts_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_ordinal_cloglog_regression_sandwich_parts_cpp`, X, y, params, weights)
 }
 
 #' Fast Cumulative Ordinal Regression with a Complementary Log-Log Link (C++)
@@ -3061,6 +3155,28 @@ get_ordinal_probit_regression_hessian_cpp <- function(X, y, params, fixed_idx = 
     .Call(`_EDI_get_ordinal_probit_regression_hessian_cpp`, X, y, params, fixed_idx, fixed_values)
 }
 
+#' Ordinal Probit Regression Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the ordered probit model of
+#' \code{\link{fast_ordinal_probit_regression_cpp}}, \eqn{F^{-1}(P(Y_i \le k)) = \alpha_k - x_i^\top\beta} with \eqn{F} the probit
+#' link, at caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+#' cluster-robust) variances. Same list as
+#' \code{\link{get_ordinal_regression_sandwich_parts_cpp}}; the column sums of
+#' \code{scores} are \code{\link{get_ordinal_probit_regression_score_cpp}}.
+#'
+#' @param X A numeric matrix of predictors (no intercept column).
+#' @param y A numeric vector of ordinal responses.
+#' @param params A numeric vector \eqn{[\alpha, \beta]} in the kernel's
+#'   parameterization (strictly increasing thresholds, then coefficients).
+#' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+#'   is unweighted).
+#' @return See \code{\link{get_ordinal_regression_sandwich_parts_cpp}}.
+#' @export
+#' @keywords internal
+get_ordinal_probit_regression_sandwich_parts_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_ordinal_probit_regression_sandwich_parts_cpp`, X, y, params, weights)
+}
+
 #' Fast Cumulative Ordinal Regression with a Probit Link (C++)
 #'
 #' Fits a cumulative-link ordinal regression model with the \strong{probit} link
@@ -3230,6 +3346,66 @@ get_ordinal_regression_score_cpp <- function(X, y, params) {
 #' @keywords internal
 get_ordinal_regression_hessian_cpp <- function(X, y, params) {
     .Call(`_EDI_get_ordinal_regression_hessian_cpp`, X, y, params)
+}
+
+#' Proportional-Odds Ordinal Regression Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the logit-link cumulative
+#' (proportional-odds) model of \code{\link{fast_ordinal_regression_cpp}},
+#' \eqn{\mathrm{logit}\,P(Y_i \le k) = \alpha_k - x_i^\top\beta}, at
+#' caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+#' cluster-robust) variances.
+#'
+#' @param X A numeric matrix of predictors (no intercept column).
+#' @param y A numeric vector of ordinal responses; only the rank order of
+#'   distinct values matters.
+#' @param params A numeric vector \eqn{[\alpha, \beta]}: the strictly increasing
+#'   thresholds followed by the coefficients.
+#' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+#'   is unweighted); unit \eqn{i}'s log-likelihood is multiplied by its weight.
+#' @return A list: \code{scores} (the \eqn{n \times (K - 1 + p)} matrix whose
+#'   row \eqn{i} is the weighted gradient of unit \eqn{i}'s log-likelihood,
+#'   columns in the order of \code{params}, so its column sums are
+#'   \code{\link{get_ordinal_regression_score_cpp}}), \code{bread} (the inverse
+#'   of \code{information}), \code{information} (the observed information, minus
+#'   the Hessian of the log-likelihood), \code{params}, \code{n_alpha},
+#'   \code{n_beta}, \code{n_gamma} (0 here) and \code{parameterization}.
+#' @export
+#' @keywords internal
+get_ordinal_regression_sandwich_parts_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_ordinal_regression_sandwich_parts_cpp`, X, y, params, weights)
+}
+
+#' Partial Proportional-Odds Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the partial proportional-odds
+#' cumulative-link model in \code{ordinal::clm}'s \code{nominal}
+#' parameterization,
+#' \eqn{F^{-1}(P(Y_i \le k)) = \alpha_k + x_{np,i}^\top\gamma_k - x_{par,i}^\top\beta},
+#' \eqn{k = 1, \ldots, K-1}, at caller-supplied \code{params}. With no
+#' nonparallel columns this is the proportional-odds model of
+#' \code{\link{get_ordinal_regression_sandwich_parts_cpp}}.
+#'
+#' @param X_parallel Numeric matrix of the covariates with one coefficient
+#'   (the treatment among them).
+#' @param X_nonparallel Numeric matrix (same number of rows, possibly zero
+#'   columns) of the covariates with one coefficient per threshold.
+#' @param y A numeric vector of ordinal responses; only the rank order of
+#'   distinct values matters.
+#' @param params A numeric vector \eqn{[\alpha_1, \ldots, \alpha_{K-1}, \beta,
+#'   \gamma_1, \ldots, \gamma_{K-1}]}, each \eqn{\gamma_k} of length
+#'   \code{ncol(X_nonparallel)}.
+#' @param link The link: \code{"logit"} (default), \code{"probit"},
+#'   \code{"cloglog"} or \code{"cauchit"}.
+#' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+#'   is unweighted).
+#' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+#'   returns, with \code{n_gamma} the number of nonparallel coefficients, plus
+#'   \code{neg_loglik} at \code{params}.
+#' @export
+#' @keywords internal
+get_partial_proportional_odds_sandwich_parts_cpp <- function(X_parallel, X_nonparallel, y, params, link = "logit", weights = NULL) {
+    .Call(`_EDI_get_partial_proportional_odds_sandwich_parts_cpp`, X_parallel, X_nonparallel, y, params, link, weights)
 }
 
 #' Fast Cumulative Ordinal Regression with a Logit Link, i.e. Proportional-Odds
@@ -3813,6 +3989,30 @@ fast_probit_regression_with_var_cpp <- function(X, y, j = 2L, warm_start_beta = 
     .Call(`_EDI_fast_probit_regression_with_var_cpp`, X, y, j, warm_start_beta, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_weights, warm_start_fisher_info)
 }
 
+#' Quantile-regression sandwich pieces at given coefficients
+#'
+#' Kernel (Powell) density bread, Hall-Sheather / Bofinger bandwidth and
+#' subgradient scores \eqn{x_i(\tau - 1\{r_i < 0\})} of a linear quantile
+#' regression at \code{beta}; see \code{quantile_sandwich_parts.h} for every
+#' element. \code{vcov_ker} equals \code{quantreg::summary.rq(fit, se = "ker",
+#' hs = hs)$cov} when \code{beta} is that fit's coefficients.
+#'
+#' @param X n x p design matrix as fitted.
+#' @param y Response as fitted.
+#' @param beta Coefficients (length p).
+#' @param tau Quantile level in (0, 1).
+#' @param hs \code{TRUE}: Hall-Sheather bandwidth; \code{FALSE}: Bofinger.
+#' @param kernel \code{"gaussian"} (quantreg's \code{"ker"}) or \code{"uniform"} (Powell).
+#' @param weights Optional non-negative case weights (as \code{rq(weights = )}).
+#' @param alpha Level in the Hall-Sheather bandwidth (quantreg default 0.05).
+#' @param zero_tol Weighted residuals at or below this in absolute value count as zero.
+#' @return A list; \code{available = FALSE} with a \code{reason} when the pieces cannot be formed.
+#' @keywords internal
+#' @noRd
+quantile_regr_sandwich_parts_cpp <- function(X, y, beta, tau, hs = TRUE, kernel = "gaussian", weights = NULL, alpha = 0.05, zero_tol = 1.4901161193847656e-08) {
+    .Call(`_EDI_quantile_regr_sandwich_parts_cpp`, X, y, beta, tau, hs, kernel, weights, alpha, zero_tol)
+}
+
 fast_ridit_scores_cpp <- function(y, ref_idx) {
     .Call(`_EDI_fast_ridit_scores_cpp`, y, ref_idx)
 }
@@ -3916,6 +4116,17 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #'   returned scale (for \code{"MM"} the S scale, as \code{summary.rlm} uses
 #'   \code{object$s}); \code{NA} if \code{j} indexes a fixed
 #'   coefficient or the fit neither converged nor exhausted \code{maxit}.
+#'   Also \code{sandwich_parts}, the pieces of the M-estimator sandwich at the returned
+#'   coefficients and scale \eqn{\hat\sigma} (held fixed): \code{scores}, the
+#'   \eqn{n \times k} matrix with rows \eqn{x_i \psi(r_i/\hat\sigma)} (as
+#'   \code{sandwich::estfun} on the matching \code{MASS::rlm} fit); \code{information},
+#'   \eqn{X^\top \mathrm{diag}(\psi'(r_i/\hat\sigma)) X / \hat\sigma}; \code{bread}, its
+#'   inverse; \code{bread_abs_psi_prime}, the same with \eqn{|\psi'|} (the form
+#'   \code{sandwich::bread} uses, identical for Huber); and \code{psi}, \code{psi_prime},
+#'   \code{u} (\eqn{r_i/\hat\sigma}), \code{residuals}, \code{X}, \code{param_idx} (the
+#'   free columns covered), \code{method}, \code{psi_function}, \code{tuning_constant},
+#'   \code{scale}. \code{bread} times the crossproduct of \code{scores} times \code{bread}
+#'   is the heteroskedasticity-robust (HC0) M-estimator variance with the scale held fixed.
 #' @export
 #' @keywords internal
 fast_robust_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_start = TRUE, method = "MM", j = 2L, c = 1.345, maxit = 50L, tol = 1e-7, fixed_idx = NULL, fixed_values = NULL, warm_start_weights = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE) {
@@ -3992,6 +4203,29 @@ get_stereotype_logit_score_cpp <- function(X, y, params, weights = NULL) {
 #' @keywords internal
 get_stereotype_logit_hessian_cpp <- function(X, y, params, weights = NULL) {
     .Call(`_EDI_get_stereotype_logit_hessian_cpp`, X, y, params, weights)
+}
+
+#' Stereotype Logit Sandwich Parts, Standalone (C++)
+#'
+#' Per-unit scores and the bread of the stereotype logit model of
+#' \code{\link{fast_stereotype_logit_cpp}} at caller-supplied \code{params}
+#' \eqn{[\alpha_2, \ldots, \alpha_K, \beta, \gamma_1, \ldots, \gamma_{K-2}]}
+#' (the interior scores \eqn{\phi} enter through the unconstrained
+#' \eqn{\gamma}; \eqn{\alpha_1 = \phi_1 = 0} and \eqn{\phi_K = 1} identify
+#' the model), for sandwich (heteroskedasticity- or cluster-robust) variances.
+#'
+#' @param X A numeric matrix of predictors (no intercept column).
+#' @param y A numeric vector of categorical responses.
+#' @param params The full joint parameter vector.
+#' @param weights Optional nonnegative row weights (\code{NULL}, the default, is
+#'   unweighted), as in \code{\link{get_stereotype_logit_score_cpp}}.
+#' @return A list as \code{\link{get_ordinal_regression_sandwich_parts_cpp}}
+#'   returns, with \code{n_gamma} \eqn{= \max(0, K - 2)}; the column sums of
+#'   \code{scores} are \code{\link{get_stereotype_logit_score_cpp}}.
+#' @export
+#' @keywords internal
+get_stereotype_logit_sandwich_parts_cpp <- function(X, y, params, weights = NULL) {
+    .Call(`_EDI_get_stereotype_logit_sandwich_parts_cpp`, X, y, params, weights)
 }
 
 #' Fast Stereotype (Reduced-Rank Multinomial) Logistic Regression (C++)
@@ -4402,6 +4636,10 @@ get_weibull_regression_hessian_cpp <- function(X, y, dead, params) {
     .Call(`_EDI_get_weibull_regression_hessian_cpp`, X, y, dead, params)
 }
 
+get_weibull_regression_score_contributions_cpp <- function(X, y, dead, params) {
+    .Call(`_EDI_get_weibull_regression_score_contributions_cpp`, X, y, dead, params)
+}
+
 #' @title Fast Weibull AFT Regression (C++)
 #' @description Weibull Accelerated Failure Time model fitting, exact/
 #'   right-censored responses only. See fast_weibull_regression_general_cpp
@@ -4475,6 +4713,10 @@ get_weibull_regression_general_score_cpp <- function(X, y, y_L, y_R, params) {
 #' @keywords internal
 get_weibull_regression_general_hessian_cpp <- function(X, y, y_L, y_R, params) {
     .Call(`_EDI_get_weibull_regression_general_hessian_cpp`, X, y, y_L, y_R, params)
+}
+
+get_weibull_regression_general_score_contributions_cpp <- function(X, y, y_L, y_R, params) {
+    .Call(`_EDI_get_weibull_regression_general_score_contributions_cpp`, X, y, y_L, y_R, params)
 }
 
 #' @title Fast Weibull AFT Regression, General Censoring (C++)
@@ -4558,6 +4800,27 @@ edi_wilcox_test_cpp <- function(x, y, alternative, mu, paired, exact, correct, c
 
 get_zero_augmented_poisson_score_cpp <- function(X, y, Xzi, params, is_hurdle) {
     .Call(`_EDI_get_zero_augmented_poisson_score_cpp`, X, y, Xzi, params, is_hurdle)
+}
+
+#' Zero-Augmented Poisson Per-Unit Score Contributions (C++)
+#'
+#' The n x (p + q) matrix of per-unit score contributions of the zero-inflated
+#' Poisson (\code{is_hurdle = FALSE}) or hurdle Poisson (\code{is_hurdle = TRUE})
+#' log-likelihood at \code{params = c(beta_count, gamma_zero)}; row i is the
+#' gradient of unit i's log-likelihood (times its case weight when
+#' \code{weights} is given), so the column sums are the total score. Its
+#' crossproduct is the meat of the sandwich covariance.
+#' @param params Numeric vector \code{c(beta_count, gamma_zero)}.
+#' @param X Count-part design matrix (n x p).
+#' @param Xzi Zero-part design matrix (n x q).
+#' @param y Nonnegative counts, length n.
+#' @param is_hurdle Logical; hurdle (\code{TRUE}) or zero-inflated mixture.
+#' @param weights Optional nonnegative case weights, length n.
+#' @return An n x (p + q) numeric matrix.
+#' @keywords internal
+#' @noRd
+zero_augmented_poisson_score_contributions_cpp <- function(params, X, Xzi, y, is_hurdle = FALSE, weights = NULL) {
+    .Call(`_EDI_zero_augmented_poisson_score_contributions_cpp`, params, X, Xzi, y, is_hurdle, weights)
 }
 
 get_zero_augmented_poisson_hessian_cpp <- function(X, y, Xzi, params, is_hurdle) {
@@ -4968,7 +5231,8 @@ gcomp_logistic_cluster_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, clus
 #' \code{\link{gcomp_logistic_point_estimate_cpp}}'s risk difference. Unlike
 #' \code{\link{gcomp_logistic_post_fit_cpp}}, this function computes
 #' \strong{point estimates only}; no sandwich covariance, standard errors, or
-#' inferential quantities are returned despite the \verb{_post_fit} name.
+#' inferential quantities are returned despite the \verb{_post_fit} name, only the
+#' gradient \code{grad_md} that a delta-method variance needs.
 #'
 #' @param X_fit Numeric matrix of predictors used to fit the model, including an
 #'   intercept column if the model has one (conventionally absorbed into the
@@ -4981,7 +5245,11 @@ gcomp_logistic_cluster_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, clus
 #' @param j_treat 1-based column index of the treatment indicator in \code{X_fit}.
 #' @return A list with elements \code{mean1} (standardized expected category score
 #'   under \eqn{T=1} for everyone), \code{mean0} (standardized expected category score
-#'   under \eqn{T=0} for everyone), and \code{md} (\code{mean1 - mean0}).
+#'   under \eqn{T=0} for everyone), \code{md} (\code{mean1 - mean0}) and
+#'   \code{grad_md}, the analytic gradient of \code{md} with respect to
+#'   \eqn{[\alpha, \beta]} (thresholds first, the order of the fit's parameters),
+#'   so \eqn{\nabla^\top V \nabla} is the delta-method variance of \code{md} for
+#'   any covariance \eqn{V} of the fitted parameters.
 #' @seealso \code{\link{gcomp_logistic_point_estimate_cpp}} for the binary-outcome
 #'   analogue; \code{\link{gcomp_logistic_post_fit_cpp}} for an example of the
 #'   sandwich-variance inference this function does \strong{not} provide.

@@ -295,6 +295,11 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 				observed_information = function(fit){
 					-get_ordinal_cloglog_regression_hessian_cpp(X_fit, y, as.numeric(fit$params))
 				},
+				# Per-unit log-likelihood scores, observed information and bread in the kernel's parameterization (alpha_k + x'beta) at
+				# fit$params (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-18).
+				sandwich_parts = function(fit){
+					get_ordinal_cloglog_regression_sandwich_parts_cpp(X_fit, y, as.numeric(fit$params))
+				},
 				# Expected information in the solver's native orientation
 				# (eta_sign = +1, as the Hessian above; v1.0.6-TODO-142). The
 				# C++ fit returns only the observed information (v1.0.6-TODO-156).

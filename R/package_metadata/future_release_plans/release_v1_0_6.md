@@ -6426,7 +6426,7 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
     (`inference_count_zero_augmented_poisson_abstract.R`): `zinb_ridge_limit_full_fit()` takes the better of the class
     fit's face and the delta = 0 ordinary null fit's face (freed), and is the spec's `full_fit`;
     `zinb_ridge_limit_null_fit()` holds every null fit on that face (judgment call:
-    [DECISION-v1.0.6-TODO-240b](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-240b)). Off the ridge, or when the limit
+    [DECISION-v1.0.6-TODO-240b](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240b)). Off the ridge, or when the limit
     fails or is not certified, the old path runs unchanged. **Results** (kernel swap, `sourceCpp` of the working-tree
     `fast_zinb.cpp` under `load_all(compile = FALSE)`; beta = 0, diamonds-type DGP n = 148 Bernoulli `~.`, seeds
     1-120, about 70 usable replicates; before = same code with the limit disabled): disagreement LR 10/68 (14.7%) -> 0/72,
@@ -6443,7 +6443,7 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
     in 59% of these replicates by up to 0.20), which is why the full limit fit also tries the delta = 0 face. The
     installed `EDI.so` needs the owner's rebuild; `R/RcppExports.R` / `src/RcppExports.cpp` already carry
     `fast_zinb_ridge_limit_cpp()` with its final signature (compileAttributes was run by another session at 18:20).
-  - Owner decision pending: [DECISION-v1.0.6-TODO-240b](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-240b) (ZINB ridge-limit tests: hold every null fit on the full fit's separation face, or search faces per hypothesized value?).
+  - Decided 2026-12-16 (owner): (a) one separation face per object (best of two), held for every null fit; (b) per-delta face search deferred to v1.2.0-TODO-291; see [DECISION-v1.0.6-TODO-240b](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240b).
   - Tests (2026-12-15, ridge limit): new `R/package_tests/testthat_bulk/test-zinb-separated-zero-part-ridge-limit-fit.R` (33 expectations pass with the kernel swap; the `fast_zinb_ridge_limit_cpp()` checks need the rebuilt `EDI.so`). With `NOT_CRAN=true` and the kernel swap, the 22 ZINB / zero-augmented files below and `test-zinb-multistart-reaches-higher-likelihood.R`, `test-zinb-separation-ridge-count-block-se.R`, `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R`, `test-zinb-poisson-boundary-rescue-acceptance-reference.R` and five `R/EDI/tests/testthat` ZINB files pass except 4 + 1 + 1 + 3 (and 1 error) expectations in `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R`, `test-zero-augmented-count-asymp-honors-testing-type.R`, `test-count-likelihood-families-focused.R` and `test-zero-augmented-ridge-warm-start-and-zero-part-separation.R`, which fail identically with the ridge limit disabled (not caused by this change).
   - Tests: new `R/package_tests/testthat_bulk/test-zinb-covariate-zero-part-null-refit-and-ci-inversion.R` (passes; fails 5 expectations on the pre-fix file); passing with `NOT_CRAN=true`: `test-zero-augmented-count-asymp-honors-testing-type.R`, `test-zinb-spurious-zero-inflation-boundary-refit.R`, `test-zero-augmented-likelihood-spec-exact-field-lookup.R`, `test-zero-inflated-negbin-supported-testing-types-override-reference.R`, `test-zinb-fit-unavailable-exact-reason-reference.R`, `test-count-likelihood-families-focused.R`, `test-full-likelihood-migration-baseline.R`, `test-bartlett-lr-approx-smoke-families.R`, `test-count-classes-estimates-match-glm-nb-and-pscl-and-zinb-kernel-reference.R`, `test-zero-inflated-smart-cold-start-and-risk-diff-nonestimable-reason.R`, `test-zero-inflated-no-zeros-error-and-resampling-fallback.R`. `test-zero-inflated-poisson-negbin-glmmtmb-weighted-bootstrap.R` fails 4 expectations before and after the change (unrelated).
 
@@ -6518,7 +6518,7 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
     change it is the owner decision below. NEWS entry under "Changes that alter results". The v1.0.6-TODO-240 status
     numbers above were measured with the address-dependent kernel; rerunning that study would shift them slightly.
     The installed `EDI.so` needs the owner's rebuild; the Rd of `InferenceCountZeroInflatedNegBin` needs regenerating.
-  - Owner decision pending: [DECISION-v1.0.6-TODO-243](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-243) (ZINB on a separated zero part: keep the fitter's deterministic stopping point as the estimate (documented), report the ridge-limit fit, or add a deterministic multistart?).
+  - Decided 2026-12-16 (owner): (a) keep the deterministic fit, rule documented; (c) deterministic multistart deferred to v1.2.0-TODO-290; see [DECISION-v1.0.6-TODO-243](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-243).
   - Tests (2026-12-16): new `R/package_tests/testthat_bulk/test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R`
     (registered in `test_runtimes.csv`): 43 of 43 pass with the fixed kernel, 39 fail with the old one. With
     `NOT_CRAN=true` and the kernel swap, 37 ZINB / ZIP / zero-augmented files (2,375 expectations): 2,328 pass, 13

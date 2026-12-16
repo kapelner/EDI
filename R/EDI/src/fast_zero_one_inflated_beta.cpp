@@ -7,6 +7,7 @@
 #include <RcppEigen.h>
 #include <Rmath.h>
 #endif
+#include "likelihood_sandwich_parts.h"
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -175,6 +176,54 @@ public:
 		grad.tail(m_p_zero_one) = -m_grad_gamma1;
 
 		return neg_ll;
+	}
+
+	// v1.1.0-TODO-294, plan TODO-17: per-unit log-likelihood scores in
+	// (beta, log phi, gamma0, gamma1), n x (p + 1 + 2 q): row i is d log f_i / d params, so
+	// the column sums are minus operator()'s gradient (same clamp of mu at 1e-8). Rows with
+	// y in {0, 1} carry no beta-part score.
+	Eigen::MatrixXd score_contributions(const Eigen::Ref<const Eigen::VectorXd>& params) const {
+		const int q = m_p_zero_one;
+		const double phi = std::exp(params[m_p]);
+		const double digamma_phi = fast_digamma(phi);
+		const Eigen::VectorXd eta = m_X * params.head(m_p);
+		const Eigen::VectorXd eta0 = m_X_zero_one * params.segment(m_p + 1, q);
+		const Eigen::VectorXd eta1 = m_X_zero_one * params.tail(q);
+		const DigammaFunctor digamma;
+		Eigen::MatrixXd S = Eigen::MatrixXd::Zero(m_n, m_p + 1 + 2 * q);
+		for (int i = 0; i < m_n; ++i) {
+			const double max_logit = std::max(std::max(eta0[i], eta1[i]), 0.0);
+			const double e0 = std::exp(eta0[i] - max_logit);
+			const double e1 = std::exp(eta1[i] - max_logit);
+			const double eb = std::exp(-max_logit);
+			const double denom = e0 + e1 + eb;
+			const double pi0 = e0 / denom;
+			const double pi1 = e1 / denom;
+			double c0, c1;
+			if (m_y[i] <= 0) {
+				c0 = 1.0 - pi0;
+				c1 = -pi1;
+			} else if (m_y[i] >= 1) {
+				c0 = -pi0;
+				c1 = 1.0 - pi1;
+			} else {
+				c0 = -pi0;
+				c1 = -pi1;
+				double mu = 1.0 / (1.0 + std::exp(-eta[i]));
+				if (mu < 1e-8) mu = 1e-8; else if (mu > 1.0 - 1e-8) mu = 1.0 - 1e-8;
+				const double one_minus_mu = 1.0 - mu;
+				const double dig_a = digamma(mu * phi);
+				const double dig_b = digamma(one_minus_mu * phi);
+				const double log_y = std::log(m_y[i]);
+				const double log1_y = std::log(1.0 - m_y[i]);
+				const double c_eta = -phi * (dig_a - dig_b - log_y + log1_y) * mu * one_minus_mu;
+				S.row(i).head(m_p) = c_eta * m_X.row(i);
+				S(i, m_p) = -phi * (-digamma_phi + mu * dig_a + one_minus_mu * dig_b - mu * log_y - one_minus_mu * log1_y);
+			}
+			S.row(i).segment(m_p + 1, q) = c0 * m_X_zero_one.row(i);
+			S.row(i).tail(q) = c1 * m_X_zero_one.row(i);
+		}
+		return S;
 	}
 
 	Eigen::MatrixXd hessian(const Eigen::Ref<const Eigen::VectorXd>& params){
@@ -668,7 +717,13 @@ Eigen::MatrixXd get_zero_one_inflated_beta_hessian_cpp(const Eigen::Map<Eigen::M
 //'   is non-finite or its free-parameter submatrix is not invertible, rather than an
 //'   error), \code{observed_information}/\code{fisher_information}/\code{information}
 //'   (three aliases for the same observed-information matrix; \code{information_type}
-//'   is always \code{"observed"}), and \code{hessian} (the negative of that same matrix).
+//'   is always \code{"observed"}), \code{hessian} (the negative of that same matrix) and
+//'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+//'   \code{available}, \code{param_idx} (1-based positions of the parameters
+//'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+//'   observation), \code{information} (the observed information over
+//'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+//'   \code{FALSE} only \code{reason} is given.
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
@@ -682,14 +737,37 @@ List fast_zero_one_inflated_beta_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const
 
     
 
-	return edi::to_rcpp_list(fast_zero_one_inflated_beta_result_internal(
+	const std::optional<Eigen::VectorXi> fixed_idx_opt = nullable_to_optional<Eigen::VectorXi>(fixed_idx);
+	const std::optional<Eigen::VectorXd> fixed_values_opt = nullable_to_optional<Eigen::VectorXd>(fixed_values);
+	edi::ResultMap res = fast_zero_one_inflated_beta_result_internal(
 		X, X_zero_one, y_vec_coerced,
 		nullable_to_optional<Eigen::VectorXd>(warm_start_params),
 		smart_cold_start,
-		nullable_to_optional<Eigen::VectorXi>(fixed_idx),
-		nullable_to_optional<Eigen::VectorXd>(fixed_values),
+		fixed_idx_opt,
+		fixed_values_opt,
 		optimization_alg,
 		nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-		estimate_only, NA_REAL));
+		estimate_only, NA_REAL);
+	List out = edi::to_rcpp_list(res);
+	if (estimate_only) return out;
+	// v1.1.0-TODO-294, plan TODO-17: per-unit scores in (beta, log phi, gamma0, gamma1)
+	// over the free parameters and the bread (the free block of vcov, the inverse observed
+	// information) for the HC0 / HC1 sandwich (likelihood_sandwich_parts.h). Built here, not
+	// in the shared result, so the Python binding's fields are unchanged.
+	const Eigen::VectorXd params = *res.get_if<Eigen::VectorXd>("params");
+	const Eigen::MatrixXd information = *res.get_if<Eigen::MatrixXd>("observed_information");
+	const Eigen::MatrixXd vcov = *res.get_if<Eigen::MatrixXd>("vcov");
+	const FixedParamSpec fixed_spec = make_fixed_param_spec(params.size(), fixed_idx_opt, fixed_values_opt);
+	const Eigen::MatrixXd bread = edi_lik_sandwich::block(vcov, fixed_spec.free_idx);
+	if (params.allFinite() && bread.allFinite()) {
+		ZeroOneInflatedBeta fun(y_vec_coerced, X, X_zero_one);
+		out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts("zoib",
+			fun.score_contributions(params), fixed_spec.free_idx,
+			edi_lik_sandwich::block(information, fixed_spec.free_idx), bread)), "sandwich_parts");
+	} else {
+		out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable("zoib",
+			"the observed information of the free parameters is not invertible")), "sandwich_parts");
+	}
+	return out;
 }
 #endif // EDI_CORE_ONLY

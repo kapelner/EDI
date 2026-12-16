@@ -6,6 +6,7 @@
 #include <RcppEigen.h>
 #include <Rmath.h>
 #endif
+#include "likelihood_sandwich_parts.h"
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -101,6 +102,36 @@ public:
 		grad[m_p] = d_neg_ll_d_phi * phi;
 
 		return neg_ll;
+	}
+
+	// v1.1.0-TODO-294, plan TODO-17: per-unit log-likelihood scores in (beta, log phi),
+	// n x (p + 1), times the row weight: row i is d log f_i / d(beta, log phi), so the
+	// column sums are minus operator()'s gradient (same clamp of mu at 1e-8).
+	Eigen::MatrixXd score_contributions(const Eigen::VectorXd& params) const {
+		const Eigen::VectorXd eta = m_X * params.head(m_p);
+		const double phi = std::exp(params[m_p]);
+		const double digamma_phi = fast_digamma(phi);
+		const double epsilon = 1e-8;
+		Eigen::MatrixXd S(m_n, m_p + 1);
+		Eigen::VectorXd coef(m_n);
+		for (int i = 0; i < m_n; ++i) {
+			double mui = 1.0 / (1.0 + std::exp(-eta[i]));
+			if (mui < epsilon) {
+				mui = epsilon;
+			} else if (mui > 1.0 - epsilon) {
+				mui = 1.0 - epsilon;
+			}
+			const double one_minus_mu = 1.0 - mui;
+			const double dig_a = fast_digamma(mui * phi);
+			const double dig_b = fast_digamma(one_minus_mu * phi);
+			const double weight = m_weights[i];
+			const double C = dig_a - dig_b - m_log_y[i] + m_log1_y[i];
+			coef[i] = -weight * phi * C * mui * one_minus_mu;
+			S(i, m_p) = -weight * phi * (-digamma_phi + mui * dig_a + one_minus_mu * dig_b -
+				mui * m_log_y[i] - one_minus_mu * m_log1_y[i]);
+		}
+		S.leftCols(m_p) = coef.asDiagonal() * m_X;
+		return S;
 	}
 
 	Eigen::MatrixXd hessian(const Eigen::VectorXd& params) {
@@ -746,8 +777,14 @@ List fast_beta_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 //'   \code{information_invertible} (whether the free information block passed
 //'   the invertibility check), and
 //'   \code{fisher_information} (the observed-information matrix \code{vcov} was
-//'   inverted from) and \code{expected_information} (the expected information,
-//'   used by the score test).
+//'   inverted from), \code{expected_information} (the expected information,
+//'   used by the score test) and
+//'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+//'   \code{available}, \code{param_idx} (1-based positions of the parameters
+//'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+//'   observation), \code{information} (the observed information over
+//'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+//'   \code{FALSE} only \code{reason} is given.
 //' @seealso \code{\link{fast_beta_regression_cpp}} for the estimate-only variant and
 //'   the full model/parameterization documentation;
 //'   \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
@@ -802,7 +839,7 @@ List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
     // DECISION-v1.1.0-TODO-306: the expected information for the score test; vcov stays observed.
     Eigen::MatrixXd expected_information = fun_neg_ll.expected_hessian(params_full);
 
-	return edi::to_rcpp_list(edi::ResultMap()
+	List out = edi::to_rcpp_list(edi::ResultMap()
 		.set("coefficients", fit.b)
 		.set("phi", fit.dispersion)
 		.set("neg_loglik", neg_loglik)
@@ -817,5 +854,16 @@ List fast_beta_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEX
 		.set("min_eigenvalue_information", fit.min_eigenvalue_information)
 		.set("fisher_information", fit.XtWX)
 		.set("expected_information", expected_information));
+	// v1.1.0-TODO-294, plan TODO-17: per-unit scores in (beta, log phi) over the free
+	// parameters and the bread (the free block of vcov, the inverse observed information)
+	// for the HC0 / HC1 sandwich (likelihood_sandwich_parts.h).
+	if (information_invertible && params_full.allFinite()) {
+		out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts("beta",
+			fun_neg_ll.score_contributions(params_full), fixed_spec.free_idx, H_free, cov_free)), "sandwich_parts");
+	} else {
+		out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable("beta",
+			"the observed information of the free parameters is not invertible")), "sandwich_parts");
+	}
+	return out;
 	}
 #endif // EDI_CORE_ONLY

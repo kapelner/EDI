@@ -199,6 +199,13 @@ ContinKKRobustRegrOneLikSource = list(
 			private$cached_values$beta_hat_T   = fit$beta
 			if (!estimate_only) {
 				private$cached_values$s_beta_hat_T = fit$se
+				# v1.1.0-TODO-294 plan TODO-19: keep the stacked fit (with its C++ M-estimator `sandwich_parts`:
+				# per-row scores x_k psi(r_k / s), bread (X' diag(psi') X / s)^-1, psi, psi'; one row per matched
+				# pair difference and per reservoir unit) and the treatment column, for the robust SE types. Read
+				# only by the sandwich SE path; the class's own SE above is unchanged.
+				mod = fit$mod
+				mod$j_treat = data$j_treat
+				private$cached_values$robust_regr_mod = mod
 			}
 			invisible(NULL)
 		},

@@ -445,7 +445,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				private$cached_values$fit_degenerate = TRUE
 				return(NULL)
 			}
-			score = zero_augmented_poisson_score_contributions(params, as.matrix(X_fit), as.matrix(Xzi_fit), as.numeric(private$y), is_hurdle = is_hurdle)
+			score = zero_augmented_poisson_score_contributions_cpp(params, as.matrix(X_fit), as.matrix(Xzi_fit), as.numeric(private$y), is_hurdle = is_hurdle)
 			meat = crossprod(score)
 			tryCatch(bread %*% meat %*% bread, error = function(e) NULL)
 		},
@@ -1004,7 +1004,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				# support the robust tests (supports_robust_likelihood_tests()).
 				score_contributions = if (!is_zinb) function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
-					zero_augmented_poisson_score_contributions(params, as.matrix(X_fit), as.matrix(Xzi_fit), y, is_hurdle = is_hurdle)
+					zero_augmented_poisson_score_contributions_cpp(params, as.matrix(X_fit), as.matrix(Xzi_fit), y, is_hurdle = is_hurdle)
 				},
 				# The hurdle likelihood factorizes, so the tested count-part
 				# coefficient's sandwich uses only the positive-count subjects and
@@ -2444,50 +2444,10 @@ zero_augmented_hurdle_count_block_sandwich_se = function(fit, X_fit, Xzi_fit, y,
 	}
 	log_rates = drop(X_fit %*% params[idx])
 	if (zero_augmented_fit_is_degenerate(bread, log_rates)) return(NA_real_)
-	score = zero_augmented_poisson_score_contributions(params, as.matrix(X_fit), as.matrix(Xzi_fit), as.numeric(y), is_hurdle = TRUE)[, idx, drop = FALSE]
+	score = zero_augmented_poisson_score_contributions_cpp(params, as.matrix(X_fit), as.matrix(Xzi_fit), as.numeric(y), is_hurdle = TRUE)[, idx, drop = FALSE]
 	v = tryCatch(as.numeric((bread %*% crossprod(score) %*% bread)[j_treat, j_treat]), error = function(e) NA_real_)
 	se = if (is.finite(v) && v > 0) sqrt(v) else NA_real_
 	if (is.finite(se) && se > sqrt(.Machine$double.eps)) se else NA_real_
-}
-
-# Per-subject score contributions (n x (p + q) matrix, one row per subject) of a
-# zero-inflated Poisson or hurdle Poisson log-likelihood at params = c(beta_count,
-# gamma_zero), the layout fast_zero_augmented_poisson_cpp() uses; pi =
-# plogis(Xzi gamma) is P(structural zero) for ZIP and P(y = 0) for hurdle. Their
-# column sums are the score; their crossproduct is the meat of the sandwich
-# covariance (zero_augmented_poisson_sandwich_vcov_full()) and of the robust
-# score / LR / gradient tests (get_likelihood_test_spec()$score_contributions,
-# v1.1.0-TODO-174). Poisson only: not valid for the NegBin variants.
-zero_augmented_poisson_score_contributions = function(params, X, Xzi, y, is_hurdle = FALSE) {
-	p = ncol(X)
-	q = ncol(Xzi)
-	lambda = exp(pmin(as.numeric(X %*% params[seq_len(p)]), 700))
-	pi = stats::plogis(as.numeric(Xzi %*% params[p + seq_len(q)]))
-	score = matrix(0, nrow = nrow(X), ncol = p + q)
-	is_zero = y == 0
-	if (isTRUE(is_hurdle)) {
-		if (any(is_zero)) {
-			score[is_zero, p + seq_len(q)] = (1 - pi[is_zero]) * Xzi[is_zero, , drop = FALSE]
-		}
-		if (any(!is_zero)) {
-			lambda_pos = lambda[!is_zero]
-			denom = pmax(1 - exp(-lambda_pos), 1e-15)
-			score[!is_zero, seq_len(p)] = (y[!is_zero] - lambda_pos / denom) * X[!is_zero, , drop = FALSE]
-			score[!is_zero, p + seq_len(q)] = -pi[!is_zero] * Xzi[!is_zero, , drop = FALSE]
-		}
-	} else {
-		if (any(is_zero)) {
-			e0 = exp(-lambda[is_zero])
-			A = pmax(pi[is_zero] + (1 - pi[is_zero]) * e0, 1e-15)
-			score[is_zero, seq_len(p)] = -((1 - pi[is_zero]) * e0 * lambda[is_zero] / A) * X[is_zero, , drop = FALSE]
-			score[is_zero, p + seq_len(q)] = (pi[is_zero] * (1 - pi[is_zero]) * (1 - e0) / A) * Xzi[is_zero, , drop = FALSE]
-		}
-		if (any(!is_zero)) {
-			score[!is_zero, seq_len(p)] = (y[!is_zero] - lambda[!is_zero]) * X[!is_zero, , drop = FALSE]
-			score[!is_zero, p + seq_len(q)] = -pi[!is_zero] * Xzi[!is_zero, , drop = FALSE]
-		}
-	}
-	score
 }
 
 # Negative log-likelihood of a zero-inflated Poisson mixture (not hurdle) at

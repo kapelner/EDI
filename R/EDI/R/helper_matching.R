@@ -168,6 +168,47 @@ split_kk_matched_reservoir_idx = function(m_vec, n){
 	if (is_bad_se(se)) NA_real_ else se
 }
 
+# v1.1.0-TODO-294 plan TODO-23: the quantile-regression classes
+# (InferenceContinQuantileRegr, InferencePropQuantileRegr and the KK quantile OneLik
+# classes) record the design, response, coefficients and case weights of the fit
+# behind their current estimate, so the kernel sandwich pieces are taken at exactly
+# that fit. The numbers are computed in C++ (quantile_regr_sandwich_parts_cpp).
+.cache_quantile_sandwich_inputs = function(private, X, y, coefficients, j_treat, weights = NULL){
+	private$cached_values$quantile_sandwich_inputs = list(
+		X = X,
+		y = as.numeric(y),
+		coefficients = as.numeric(coefficients),
+		j_treat = as.integer(j_treat),
+		weights = if (is.null(weights)) NULL else as.numeric(weights)
+	)
+	invisible(NULL)
+}
+
+# The sandwich pieces (Powell kernel bread, Hall-Sheather / Bofinger bandwidth,
+# subgradient scores) of the quantile fit cached by .cache_quantile_sandwich_inputs();
+# NULL when no fit is cached (fit the class first). With the cached coefficients,
+# `vcov_ker` is quantreg::summary.rq(se = "ker", hs = hs)$cov, and the engine's
+# HC0 / CR0a on `scores` and `bread` give the unit-level and cluster
+# (Parente & Santos Silva 2016) score sandwiches.
+edi_quantile_regr_sandwich_parts = function(private, hs = TRUE, kernel = c("gaussian", "uniform")){
+	kernel = match.arg(kernel)
+	inp = private$cached_values$quantile_sandwich_inputs
+	if (is.null(inp)) return(NULL)
+	parts = quantile_regr_sandwich_parts_cpp(inp$X, inp$y, inp$coefficients, private$tau,
+		hs = isTRUE(hs), kernel = kernel, weights = inp$weights)
+	cn = colnames(inp$X)
+	if (!is.null(cn)) {
+		if (!is.null(parts$scores)) colnames(parts$scores) = cn
+		for (nm in c("information", "bread", "meat_iid", "vcov_ker")) {
+			if (!is.null(parts[[nm]])) dimnames(parts[[nm]]) = list(cn, cn)
+		}
+	}
+	parts$coefficients = stats::setNames(inp$coefficients, cn)
+	parts$j_treat = inp$j_treat
+	parts$X = inp$X
+	parts
+}
+
 .complete_pair_index_matrix = function(pair_id){
 	pair_id = as.integer(pair_id)
 	valid = !is.na(pair_id) & pair_id > 0L

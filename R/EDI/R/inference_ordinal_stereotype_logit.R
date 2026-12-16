@@ -652,6 +652,11 @@ OrdinalStereotypeLikelihoodSource = list(
 				observed_information = function(fit){
 					-get_stereotype_logit_hessian_cpp(X_fit, y, as.numeric(fit$params))
 				},
+				# Per-unit log-likelihood scores, observed information and bread in the kernel's parameterization at
+				# fit$params (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-18).
+				sandwich_parts = function(fit){
+					get_stereotype_logit_sandwich_parts_cpp(X_fit, y, as.numeric(fit$params))
+				},
 				fisher_information = function(fit){
 					fit$fisher_information %||% (-get_stereotype_logit_hessian_cpp(X_fit, y, as.numeric(fit$params)))
 				},
@@ -1281,6 +1286,11 @@ OrdinalContinuationRatioLikelihoodSource = list(
 				},
 				observed_information = function(fit){
 					-get_continuation_ratio_regression_hessian_cpp(X_fit, y, as.numeric(fit$params))
+				},
+				# Per-unit log-likelihood scores, observed information and bread in the kernel's parameterization at
+				# fit$params (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-18).
+				sandwich_parts = function(fit){
+					get_continuation_ratio_regression_sandwich_parts_cpp(X_fit, y, as.numeric(fit$params))
 				},
 				fisher_information = function(fit){
 					fit$fisher_information %||% (-get_continuation_ratio_regression_hessian_cpp(X_fit, y, as.numeric(fit$params)))

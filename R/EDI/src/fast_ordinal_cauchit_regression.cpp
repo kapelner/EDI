@@ -53,6 +53,33 @@ Eigen::MatrixXd get_ordinal_cauchit_regression_hessian_cpp(const Rcpp::NumericMa
 														   Nullable<NumericVector> fixed_values = R_NilValue) {
 	return edi_ordinal::fixed_link_ordinal_hessian<OrdinalCauchitRegression>(X, y, params, fixed_idx, fixed_values);
 }
+
+//' Ordinal Cauchit Regression Sandwich Parts, Standalone (C++)
+//'
+//' Per-unit scores and the bread of the cauchit-link cumulative model of
+//' \code{\link{fast_ordinal_cauchit_regression_cpp}}, \eqn{F^{-1}(P(Y_i \le k)) = \alpha_k - x_i^\top\beta} with \eqn{F} the cauchit
+//' link, at caller-supplied \code{params}, for sandwich (heteroskedasticity- or
+//' cluster-robust) variances. Same list as
+//' \code{\link{get_ordinal_regression_sandwich_parts_cpp}}; the column sums of
+//' \code{scores} are \code{\link{get_ordinal_cauchit_regression_score_cpp}}.
+//'
+//' @param X A numeric matrix of predictors (no intercept column).
+//' @param y A numeric vector of ordinal responses.
+//' @param params A numeric vector \eqn{[\alpha, \beta]} in the kernel's
+//'   parameterization (strictly increasing thresholds, then coefficients).
+//' @param weights Optional nonnegative case weights (\code{NULL}, the default,
+//'   is unweighted).
+//' @return See \code{\link{get_ordinal_regression_sandwich_parts_cpp}}.
+//' @export
+//' @keywords internal
+// [[Rcpp::export]]
+Rcpp::List get_ordinal_cauchit_regression_sandwich_parts_cpp(const Rcpp::NumericMatrix& X,
+                                                        const Rcpp::NumericVector& y,
+                                                        const Rcpp::NumericVector& params,
+                                                        Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+	return edi_ordinal::fixed_link_ordinal_sandwich_parts(X, y, params, weights, edi_ordinal::Link::Cauchit, -1.0,
+		"cauchit P(Y <= k) = alpha_k - x'beta");
+}
 #endif // EDI_CORE_ONLY
 
 static double cauchit_legacy_alpha(int k, int K) {
