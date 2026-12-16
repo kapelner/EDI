@@ -101,7 +101,9 @@ test_that("resample reaches the old method under its 1.0.x name for every scheme
 	cases = list(
 		list(edi_bootstrap(type = "percentile", B = 49L, resample = "resample_blocks"), "compute_bootstrap_confidence_interval", list(type = "percentile", bootstrap_type = "resample_blocks")),
 		list(edi_bootstrap(weights = "bayesian", B = 49L, resample = "resample_blocks"), "compute_bayesian_bootstrap_confidence_interval", list(weighting_unit_type = "resample_blocks")),
-		list(edi_bootstrap(type = "studentized", B = 29L, resample = "resample_blocks"), "compute_bootstrap_confidence_interval", list(type = "studentized", bootstrap_type = "resample_blocks")))
+		# the 1.0.x method studentized by the class's own SE (v1.1.0-TODO-294 TODO-7: "auto" follows edi_wald() once the
+		# resampling flip is on, so the parity case names the class's own SE)
+		list(edi_bootstrap(type = "studentized", B = 29L, resample = "resample_blocks", se = "class_default"), "compute_bootstrap_confidence_interval", list(type = "studentized", bootstrap_type = "resample_blocks")))
 	for (cs in cases) {
 		old = bs2_object(des)
 		o = suppressWarnings(do.call(edi_test_removed_method(old, cs[[2]]), c(list(B = cs[[1]]$args$B, show_progress = FALSE), cs[[3]])))

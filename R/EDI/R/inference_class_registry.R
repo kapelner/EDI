@@ -2423,11 +2423,11 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	# robust_se_current, which edi_unified_wald_auto_se() resolves to "class_default"). InferenceCountPoissonKKGEE keeps
 	# its own Wald while DECISION-v1.1.0-TODO-334 is pending. The quantile-regression classes (plan TODO-12, 2026-12-16)
 	# join the CR1 + t(G - 1) group (Parente & Santos Silva's sandwich has no hat matrix); on a design without clusters
-	# they keep their own "nid" SE.
+	# they keep their own "nid" SE. The random-effects classes (plan TODO-11, step B, 2026-12-16) follow the same rule:
+	# CR2b + Bell-McCaffrey for the Gaussian LMM (GLS H_gg blocks) and the reservoir-logit InferenceIncidKKCondLogitGLMMOneLik,
+	# CR1 + t(G - 1) for the GLMM / CLMM / frailty fits.
 	for (nm in names(props)) {
 		if (!identical(props[[nm]]$sandwich_fit, "cluster") || identical(nm, "InferenceCountPoissonKKGEE")) next
-		# STEP-A-ONLY (plan TODO-11): the random-effects classes keep their own SE until step B flips them
-		if (nm %in% EDI_ROBUST_SE_RANDOM_EFFECT_CLASSES) next
 		cr2 = "CR2b" %in% props[[nm]]$cr_types_supported
 		props[[nm]]$cr_type_default = if (cr2) "CR2b" else "CR1"
 		props[[nm]]$cr_df_type_default = if (cr2) "bell_mccaffrey" else "clusters"

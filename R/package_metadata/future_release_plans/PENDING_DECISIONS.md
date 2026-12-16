@@ -45,6 +45,9 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
+| [DECISION-v1.1.0-TODO-294as](#DECISION-v1.1.0-TODO-294as) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceSuite` `se` row of a Wald request the class does not offer (its p-value / CI rows refused): keep the class's default SE (built), or refuse the `se` row too? |
+| [DECISION-v1.1.0-TODO-294ar](#DECISION-v1.1.0-TODO-294ar) | [v1.1.0-TODO-294](release_v1_1_0.md) | Resampling studentized `se = "auto"` flip (Phase 5 flip 2, DECISION-v1.1.0-TODO-299ar): the calibration harness has no studentized resampling procedure, so the ruled calibration subset cannot measure it; apply the prepared patch as its own commit now, or first add a studentized-bootstrap cell to the calibration harness? |
+| [DECISION-v1.1.0-TODO-294aq](#DECISION-v1.1.0-TODO-294aq) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effects cluster sandwich: in CR1's (n - 1) / (n - k), is n the data rows the likelihood is fitted on (built) or the number of clusters G (what `sandwich::vcovCL(type = "HC1")` gives on merDeriv's cluster-level scores)? |
 | [DECISION-v1.1.0-TODO-294ap](#DECISION-v1.1.0-TODO-294ap) | [v1.1.0-TODO-294](release_v1_1_0.md) | Cox / stratified Cox: the robust (Lin-Wei) score / LR passed the calibration gate but was not better than the model-based tests and slightly larger at n = 200 with covariates: make it the `variance = "auto"` default (built), or keep `"model"` for the Cox classes? |
 | [DECISION-v1.1.0-TODO-294ao](#DECISION-v1.1.0-TODO-294ao) | [v1.1.0-TODO-294](release_v1_1_0.md) | Hurdle Poisson / ZIP robust gradient test (1.0.x, DECISION-v1.1.0-TODO-174): keep it (built: hurdle Poisson's gradient stays robust by default, ZIP offers it per call), or make the gradient model-only on every class until the v1.2.0 robust gradient? |
 | [DECISION-v1.1.0-TODO-294an](#DECISION-v1.1.0-TODO-294an) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-3 classes whose own SE is already a sandwich (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE): default HC1 (built, the tier rule) or keep their own SE? |
@@ -783,6 +786,94 @@ Last updated 2026-12-16.
 - **Recommendation (Claude):** (a). The old path was fast only because it skipped the step that makes it MM, and the
   new one is still faster than `MASS::rlm`.
 - **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
+
+<a id="DECISION-v1.1.0-TODO-294as"></a>
+### DECISION-v1.1.0-TODO-294as: `InferenceSuite` `se` row of a Wald request the class does not offer: keep the class's default SE, or refuse the row?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-9 (building
+  [DECISION-v1.1.0-TODO-294x](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294x)).
+- **Raised:** 2026-12-16 by Claude (the agent building 294x).
+- **Context:** 294x makes the suite's `se` row of a Wald request (a request whose spec is an `edi_wald()`, which
+  includes the `"jackknife"` request `edi_wald(se = edi_jackknife())`) use that request's own `se`. When the class
+  does not offer the request at all (a planning refusal, or both its p-value and CI sides skipped by the capability /
+  registry checks, e.g. `"jackknife"` on `InferenceCountNegBin`), its p-value and CI rows are `refused` and there is no
+  p-value or interval for the SE to agree with. Asking for the request's SE there makes the verb refuse, so the row
+  would be `refused` too and the task would lose the SE it has always had. When the class offers the request but the
+  verb refuses its `se` type (e.g. an HC type the class has no sandwich for), the `se` row is refused alongside the
+  p-value and CI under either option.
+- **Built (option (a)):** a request the class does not offer keeps `compute_se(procedure = edi_wald())`, the class's
+  default SE, as before (`run_all_inference_request_offered()` in `R/EDI/R/inference_suite.R`); the existing test
+  `test-suite-unsupported-procedure-message.R` (a finite `se` on that row) stays as it was.
+- **Options:**
+  - (a) As built: default SE on the `se` row of a request the class does not offer.
+  - (b) Refuse the `se` row with the request's reason, like its p-value and CI rows (the `se` value of such a task is
+    then `NA`; `test-suite-unsupported-procedure-message.R` would change).
+- **Recommendation (Claude):** (a): the task keeps its estimate and SE, as a class with no applicable request does
+  (`request = NA`), and nothing in the row disagrees.
+
+<a id="DECISION-v1.1.0-TODO-294ar"></a>
+### DECISION-v1.1.0-TODO-294ar: Resampling studentized `se = "auto"` flip: apply the prepared patch now, or first add a studentized cell to the calibration harness?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7 (the `se =` argument of the studentized
+  resampling specs) and TODO-10 (rollout; unified-API Phase 5 flip 2 for the resampling families).
+- **Raised:** 2026-12-16 by Claude (plan TODO-7 agent).
+- **Context:** `edi_bootstrap(type = "studentized" / "bootstrap-t" / "symmetric-percentile-t")` and
+  `edi_rand_bootstrap(type = "studentized" / "symmetric-percentile-t")` take `se =`; their `"auto"` still resolves to
+  `"class_default"` behind the one switch `EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = FALSE`
+  (`unified_api_family_bootstrap.R`). Turning it on makes `"auto"` the type `edi_wald()` resolves (HC2 tiers 1-2,
+  HC1 tier 3, CR2 / CR1 on cluster and KK designs). [DECISION-v1.1.0-TODO-299ar](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)
+  requires this flip to be its own commit with regenerated goldens, followed by a calibration subset run. Two things
+  make that ambiguous now: (1) the calibration harness (`R/package_tests/calibration/`, fast tier and study) runs the
+  Wald, score, LR, gradient and randomization sentinels only; no studentized resampling procedure is in it, so a subset
+  run cannot show anything about this flip; (2) the owner's tooling commits the working tree periodically (it committed
+  this agent's test edits in `1ff120f8`), so a switch set to TRUE in the tree would land in a mixed commit without its
+  golden regeneration. Nothing else in the rulings is in doubt: the default bootstrap and bootstrap-randomization types
+  are percentile / BCa, so only calls that name a studentized type move.
+- **Prepared:** the flip as a patch (`studentized_se_auto_flip.patch`, in the agent's scratch dir; switch to TRUE plus the
+  NEWS sentence). The tests already cover both settings (`test-studentized-resampling-se-per-replicate-sandwich.R`
+  sets the switch each way), and the related bootstrap / rand-bootstrap test files pass with the switch forced on
+  (see plan TODO-7's note). Would move: 350 of the 566 studentized-type rows of the unified verbs golden
+  (`unified_api_golden_verbs.rds`; 312 of them status ok): HC2 on the 16 tier 1-2 classes, HC1 on the 19 tier-3
+  classes present, `"classical"` on `InferenceAllSimpleMeanDiffPooledVar` (54 rows, the same pooled SE, so their values
+  should not change); the comprehensive-suite CSV columns of the studentized bootstrap / bootstrap-t /
+  symmetric-percentile-t and studentized / symmetric-percentile-t randomization-bootstrap procedures for the same
+  classes (and the tier-4 KK classes on KK designs, which the golden corpus does not run); no calibration baseline
+  (none uses these procedures); no Python fixture.
+- **Options:**
+  - (a) Apply the patch as its own commit now with the golden regeneration, and record that the calibration subset
+    has no cell for these procedures (the size study in the studentized plan's §2c is the evidence instead).
+  - (b) First add a studentized bootstrap-t coverage / size cell to the calibration fast tier (one cheap class per
+    tier), run it with the switch off and on, then commit the flip.
+  - (c) Leave `"auto"` at `"class_default"` for the resampling families in v1.1.0 (users pass `se =` explicitly).
+- **Recommendation (Claude):** (b): the ruling asked for calibration evidence, and a bootstrap-t cell is cheap to add;
+  then (a)'s commit.
+
+<a id="DECISION-v1.1.0-TODO-294aq"></a>
+### DECISION-v1.1.0-TODO-294aq: Random-effects cluster sandwich: is n in CR1's (n - 1) / (n - k) the fitted rows or the clusters?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-11 (tier-4 random-effects fits).
+- **Raised:** 2026-12-16 by Claude (plan TODO-11 agent).
+- **Context:** a GLMM / CLMM / frailty marginal likelihood has one score per cluster (KK pair or reservoir subject),
+  not per row, so the plan TODO-22 exports return G cluster scores. EDI's CR1 is G / (G - 1) (n - 1) / (n - k)
+  (`sandwich::vcovCL(type = "HC1")`, clubSandwich "CR1S"), with n the sample size. Fed G cluster rows, the engine
+  would read n = G and give G / (G - k); merDeriv + `sandwich::vcovCL(type = "HC1")` on a `glmerMod` gives the same,
+  since its `estfun` has one row per cluster. The other tier-4 classes (plan TODO-6, e.g. the KK hurdle Poisson,
+  whose likelihood is a GLMM too) count n over the rows in the likelihood. On the 60-unit KK smoke designs (about 35
+  clusters, k = 5 to 7) the two choices differ by about 3 to 5% in the CR1 SE. CR0a and CR0b are the same either way.
+- **Built (option (a)):** n = the data rows the likelihood is fitted on (subjects; for the clogit + GLMM, discordant
+  pair rows plus concordant / reservoir rows), k = the parameters in the sandwich (the variance component counted
+  unless held at its boundary). Done by laying the G cluster scores on n rows (`edi_wald_random_effect_parts()`).
+  The Gaussian LMM's GLS sandwich has per-row pieces anyway, and its CR1 is clubSandwich's "CR1S" on `lmer` (n rows,
+  k fixed effects).
+- **Options:**
+  - (a) As built: n = fitted rows, consistent with the other tier-4 classes and with the plan's CR1 definition.
+  - (b) n = G: the cluster is the unit of the marginal likelihood; matches `vcovCL(HC1)` on merDeriv scores; a larger
+    correction (G / (G - k)) when G is small.
+- **Recommendation (Claude):** (a): the same CR1 for every KK class, and the small-G correction is the t(G - 1)
+  reference's job.
 
 <a id="DECISION-v1.1.0-TODO-294ap"></a>
 ### DECISION-v1.1.0-TODO-294ap: Cox / stratified Cox: make the robust score / LR the `variance = "auto"` default although it was not better than the model-based tests?

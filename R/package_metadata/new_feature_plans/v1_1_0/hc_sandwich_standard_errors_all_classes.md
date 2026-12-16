@@ -840,7 +840,28 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     112, `test-unified-api-family-wald-asymp-variance-and-registry.R` 525, `test-information-provenance-labels.R` 250,
     `test-robust-se-tier1-class-default-unchanged.R` 261, `test-unified-api-family-exact-jackknife-model-free-and-jackknife.R`
     453, `test-unified-api-missing-se-returns-na-with-reason.R` 84; 0 failures.
-  - Decided 2026-12-12 (owner): InferenceSuite gets a key of the resolved se / df under its table, and its se row follows the request's se (not built yet); see [DECISION-v1.1.0-TODO-294x](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294x).
+  - Decided 2026-12-12 (owner): InferenceSuite gets a key of the resolved se / df under its table, and its se row follows the request's se (built 2026-12-16); see [DECISION-v1.1.0-TODO-294x](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294x).
+  - 2026-12-16 (agent), DECISION-v1.1.0-TODO-294x built (`R/EDI/R/inference_suite.R` only). The wide view carries
+    each task's resolved `se` / `df` as an attribute (`se_df`, from `run_all_inference_task_se_df()`: the `se` / `df`
+    arguments of `procedure_used()` of the task's p-value, else CI, result, `"not_applicable"` dropped, plus
+    `reference: t(<df>)` / `normal` from `edi_result_wald_reference()`; the `procedure` text when the `result` column is
+    gone), so its columns are unchanged. `run_all_inference_build_display_table()` returns `se_df_key` (one entry per
+    class / request in table order, `"<class> / <request>"`; requests with no SE, such as a randomization test, left
+    out) and the text table (`print()`), the live `screen = TRUE` table (`run_all_inference_print_live_se_df_key()`,
+    after the cov mod key) and the HTML report (`<h2>SE / df key</h2>` after the cov mod key) print it under the table;
+    column widths and caps untouched. The `se` row of a request whose spec is an `edi_wald()` (the jackknife request
+    included) is `compute_se(procedure = edi_unified_se_spec_of(<task spec>))` (`run_all_inference_se_row_spec()`);
+    other requests, and a request the class does not offer, keep `compute_se(procedure = edi_wald())`
+    (DECISION-v1.1.0-TODO-294as pending). Roxygen (`run_all_inference()` `screen` / `quantity = "se"`,
+    `print.EDIInferenceSuiteResults()`) describes the key; parse-checked, not regenerated. Test:
+    `test-inference-suite-se-df-key-and-request-se-row.R` (7 tests, 76 expectations: wald + hc1 on OLS / PooledVar,
+    randomization omitted, a KK21 design with CR1 / CR2b, the HTML report, a hand-built table with no key, a request the
+    class does not offer, the jackknife; key text checked against `procedure_used()` / `format()` of each result, `se`
+    rows against `compute_se()` of the request). No existing print / golden test pinned the old `se` row; the
+    reference tests of the display builder, pretty / HTML tables, live cov key and print / summary, and the suite tests
+    listed in the hand-off, pass unchanged. With this, nothing in TODO-9 is open but the one roxygenize (the edi_wald
+    page, the per-class "Wald standard errors" sections and this key's docs); the vignette link waits on TODO-27.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294as](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294as) (the suite's `se` row of a Wald request the class does not offer: the class's default SE, as built, or refused?).
 - [ ] TODO-10: Apply the owner's ruling on the default SE (DECISION-v1.1.0-TODO-294, decided 2026-12-02:
   switch the Wald default in v1.1.0).
   - Record the ruling as a new registry field, `se_type_default`, in `EDI_INFERENCE_ROBUST_SE_PROPERTIES`
@@ -903,6 +924,49 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
   CR0/CR1 (CR0–CR3 for the LMM via its GLS hat matrix). Handle the boundary variance component as above. Parity:
   `merDeriv` + `sandwich` on the `lme4` equivalent, and `clubSandwich::vcovCR` for the LMM: test 8's tier-4 LMM and
   GLMM / CLMM / frailty rows.
+  - 2026-12-16 (agent), step A (types per call, defaults unchanged): registry `sandwich_fit = "cluster"` and
+    `cr_types_supported` for the 11 classes (`EDI_ROBUST_SE_RANDOM_EFFECT_CLASSES`); each has a private
+    `wald_cluster_parts()` hook on the plan TODO-22 exports (no new C++; `EDI.so` of 13:48 already had them):
+    `edi_wald_random_effect_parts()` (`helper_robust_sandwich.R`) lays the G cluster scores (`score_g`) on the n fitted
+    rows so CR1 = G / (G - 1) (n - 1) / (n - k) counts the rows, as the other tier-4 classes
+    (DECISION-v1.1.0-TODO-294aq pending), k = the parameters left in the sandwich; `edi_wald_lmm_gls_parts()` hands the
+    LMM's GLS pieces (Xw, whitened residuals, `bread_gls`, `theta` / `theta_rho`). Types: CR0a / CR0b / CR1 for
+    `InferenceCountKKGLMM` (Poisson, 40 adaptive nodes), `InferencePropKKGLMM` (clogit + GLMM), `InferenceOrdinalKKGLMM`,
+    the 4 CLMMs (the fit's own Hessian as information, 60 nodes, one node without pairs), both frailty OneLik classes
+    (log-normal: 30 adaptive nodes; log-gamma: the Clayton export, pairs + singletons); CR0a-CR3 (with Bell-McCaffrey for
+    CR2) for `InferenceContinKKGLMM` (GLS sandwich, both variance components held at their estimates = clubSandwich on
+    `lmer(REML = FALSE)`; CR2b with the fitted exchangeable covariance per TODO-22's finding; CR2a offered too) and for
+    `InferenceIncidKKCondLogitGLMMOneLik`, which has no random effect since v1.0.5 (its fit is the reservoir-logit
+    logistic on independent rows, InferenceIncidKKCondLogitOneLik's likelihood): its parts are
+    `fast_logistic_regression_with_var_cpp()`'s at the class's coefficients, each row its own cluster (registry
+    `cr_types_applicable` widened from CR0-CR1). The treatment coefficient stays conditional. Boundary variance component:
+    as built by TODO-22 (DECISION-v1.1.0-TODO-294am pending): the exports hold the last parameter at its estimate at
+    |log sigma| >= 5 (Clayton log theta <= -5 or at 6) or on a non-PD information; seen on the smoke data (InferencePropKKGLMM
+    fits log sigma = -8, its clamp, and the sandwich is then the fixed-effects one). The LMM's GLS sandwich holds both
+    variance components anyway. Weighted (bootstrap case-weight) refits: the exports are unweighted, so a sandwich on
+    such a fit is refused with a reason (`sandwich_weighted_fit_unsupported` for the reservoir logit; elsewhere the
+    weighted estimate differs from the cached unweighted fit, so `sandwich_fit_differs_from_class_fit`); the Bayesian
+    bootstrap keeps the class's own SE (plan TODO-7). The KK hurdle-Poisson GLMM class was done by TODO-6
+    (`kk_glmm_cluster_sandwich_parts_cpp()`); no other class uses `hurdle_poisson_glmm_cluster_sandwich_parts_cpp()`.
+    Class-support declarations and the frozen fixture refreshed for the 11 classes.
+  - 2026-12-16 (agent), step B (TODO-10's tier-4 flip for these classes, its own hunks; patch saved as
+    `todo11_stepB.patch` in the agent's scratch dir): the flip loop no longer skips them, so `cr_type_default` /
+    `cr_df_type_default` = CR2b / `"bell_mccaffrey"` for `InferenceContinKKGLMM` and
+    `InferenceIncidKKCondLogitGLMMOneLik`, CR1 / `"clusters"` for the other nine; `se_type_default` stays their own SE
+    (designs without pairs). NEWS sentence added to the v1.1.0 robust-SE entry. Would move (not regenerated): the
+    unified-API verbs golden (`R/package_tests/unified_api_golden/unified_api_golden_verbs.rds`) default Wald SE / CI /
+    p-value rows of these 11 classes on KK designs (and their no-argument `get_summary()` treatment row), the
+    comprehensive-suite CSV Wald columns and calibration baselines of the same classes; no Python fixture.
+  - Tests: `test-robust-se-df-parity-random-effects-tier.R` (133 expectations, live references: clubSandwich
+    CR0 / CR1S / CR2 / CR3 and Satterthwaite df on `lmer(REML = FALSE)` to 2e-4 (two ML optimizers); `sandwich::vcovCL` /
+    clubSandwich on `glm()` of the reservoir-logit rows to 1e-6; merDeriv `estfun` + full observed `vcov` on
+    `glmer(nAGQ = 25)` to 5e-3 (25 vs 40 adaptive nodes, lme4's finite-difference Hessian); numDeriv cluster sandwiches
+    of R-coded GH likelihoods (CLMM logit, clogit + GLMM, Clayton) or the kernels' per-cluster negative log-likelihood
+    (ordinal GLMM, log-normal frailty) to 1e-4; refusals; the default per the registry); updated
+    `test-robust-se-df-parity-cluster-tier.R` (the "cluster" class set) and `test-robust-se-default-is-ruled-robust-type.R`.
+    Not done: a stored goldens fixture for this tier (test 8's "goldens and live parity"); the CLMM probit / cauchit /
+    cloglog links are smoke-checked only.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294aq](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294aq) (n in CR1: the fitted rows, as built, or the clusters?).
 - [x] TODO-12 (added 2026-12-02): Cluster-robust quantile-regression SE (Parente & Santos Silva 2016: cluster-summed
   subgradient scores, kernel-density bread) as CR0/CR1 for `InferenceContinKKQuantileRegrOneLik`,
   `InferencePropKKQuantileRegrOneLik`, and the non-KK quantile classes on cluster designs. Parity: `quantreg`'s

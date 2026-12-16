@@ -12,8 +12,9 @@
 # Environment (all optional): HC_HARNESS_NT = n_T, comma-separated (default 24; n = 4 n_T, control arm 3x as in the n_min rule of the
 # studentized plan's TODO-7); HC_HARNESS_SE = comma-separated SE types (default "HC0,HC2,HC3"; "HC0,HC1" for the
 # tier-3 classes, studentized plan TODO-7d); HC_HARNESS_TAG = file-name suffix; HC_HARNESS_BUDGET_S = wall-clock cap
-# in seconds (default 3 x the job's budget_s); HC_HARNESS_PSEUDO = 1 also fits a balanced n = 4000 sample for the
-# pseudo-true value (a cell is a null for the class only when it is < 0.4 SE at this n).
+# in seconds per cell, one value or one per HC_HARNESS_NT value (default 3 x the job's budget_s); HC_HARNESS_PSEUDO = 1 also fits a balanced n = 4000 sample for the
+# pseudo-true value (a cell is a null for the class only when it is < 0.4 SE at this n); HC_HARNESS_SEED_OFFSET =
+# an integer added to the cell's seed, for a top-up run of new data sets (use a new HC_HARNESS_TAG and pool).
 # Columns obs_fail_<se> count the data sets whose observed SE was non-finite or zero (no p-value for them);
 # mean_drop_ / max_drop_ are the mean and largest per-data-set share of null draws dropped for the same reason.
 suppressMessages(pkgload::load_all(file.path(Sys.getenv("EDI_REPO", "../../.."), "R/EDI"), compile = FALSE, quiet = TRUE))
@@ -61,19 +62,35 @@ fit_class = function(x, y, w) {
 	hc = vapply(se_types, function(s) tryCatch(suppressWarnings(EDI:::edi_studentized_replicate_se(inf, s)), error = function(e) NA_real_), numeric(1))
 	c(est = est, own = own, hc)
 }
-budget_s = as.numeric(Sys.getenv("HC_HARNESS_BUDGET_S", as.numeric(job$budget_s) * 3))
+budget_s = as.numeric(strsplit(Sys.getenv("HC_HARNESS_BUDGET_S", as.character(as.numeric(job$budget_s) * 3)), ",", fixed = TRUE)[[1]])
+budget_s = budget_s[min(match(nT, nT_values), length(budget_s))]
 pseudo = c(est = NA_real_, se_n = NA_real_)
 if (identical(Sys.getenv("HC_HARNESS_PSEUDO"), "1")) {
 	set.seed(1000 + job_id); nb = 4000; xb = rnorm(nb); wb = rep(0:1, nb / 2)
 	big = tryCatch(fit_class(xb, dg$gen(xb, wb), wb), error = function(e) c(est = NA, own = NA))
 	pseudo = c(est = unname(big["est"]), se_n = unname(big["own"]) * sqrt(nb / n))
 }
-set.seed(2000 + job_id + 7919L * (nT != 24L))
+set.seed(2000 + job_id + 7919L * (nT != 24L) + as.integer(Sys.getenv("HC_HARNESS_SEED_OFFSET", "0")))
 stats = c("raw", "own", se_types)
 out = matrix(NA_real_, reps, length(stats), dimnames = list(NULL, stats))
 drop_share = matrix(NA_real_, reps, length(se_types), dimnames = list(NULL, se_types))
 obs_fail = matrix(FALSE, reps, length(se_types), dimnames = list(NULL, se_types))
 t_start = Sys.time()
+# the cell's result over the first k data sets (written every 5 data sets as a checkpoint, complete = FALSE, so a
+# killed run keeps what it measured; a later run skips any cell with a file, partial or not)
+cell_result = function(k, complete) {
+	rates = t(sapply(stats, function(s) rate(out[seq_len(k), s])))
+	ds = drop_share[seq_len(k), , drop = FALSE]; of = obs_fail[seq_len(k), , drop = FALSE]
+	data.frame(job = job_id, cls = job$cls, dgp = job$dgp, n = n, n_T = nT, r = r,
+		pseudo_true = pseudo[["est"]], pseudo_true_se_n = pseudo[["se_n"]],
+		as.list(setNames(as.vector(t(rates)), as.vector(outer(c("size", "mcse", "n"), stats, function(a, b) paste0(a, "_", b))))),
+		as.list(setNames(colMeans(ds, na.rm = TRUE), paste0("mean_drop_", se_types))),
+		as.list(setNames(apply(ds, 2, max, na.rm = TRUE), paste0("max_drop_", se_types))),
+		as.list(setNames(colSums(of), paste0("obs_fail_", se_types))),
+		complete = complete, secs = round(as.numeric(difftime(Sys.time(), t_start, units = "secs"))))
+}
+dir.create("res_hc", showWarnings = FALSE)
+k_done = 0L
 for (i in seq_len(reps)) {
 	x = rnorm(n); w = sample(rep(0:1, c(n - nT, nT))); y = dg$gen(x, w)
 	o = fit_class(x, y, w)
@@ -85,17 +102,11 @@ for (i in seq_len(reps)) {
 		obs_fail[i, s] = !(is.finite(o[s]) && o[s] > 0)
 		drop_share[i, s] = mean(!is.finite(D[s, ]) | D[s, ] <= 0)
 	}
-	if (difftime(Sys.time(), t_start, units = "secs") > budget_s) { out = out[seq_len(i), , drop = FALSE]; drop_share = drop_share[seq_len(i), , drop = FALSE]; obs_fail = obs_fail[seq_len(i), , drop = FALSE]; break }
+	k_done = i
+	if (i %% 5L == 0L) write.csv(cell_result(i, FALSE), out_file, row.names = FALSE)
+	if (difftime(Sys.time(), t_start, units = "secs") > budget_s) break
 }
-rates = t(sapply(stats, function(k) rate(out[, k])))
-res = data.frame(job = job_id, cls = job$cls, dgp = job$dgp, n = n, n_T = nT, r = r,
-	pseudo_true = pseudo[["est"]], pseudo_true_se_n = pseudo[["se_n"]],
-	as.list(setNames(as.vector(t(rates)), as.vector(outer(c("size", "mcse", "n"), stats, function(a, b) paste0(a, "_", b))))),
-	as.list(setNames(colMeans(drop_share, na.rm = TRUE), paste0("mean_drop_", se_types))),
-	as.list(setNames(apply(drop_share, 2, max, na.rm = TRUE), paste0("max_drop_", se_types))),
-	as.list(setNames(colSums(obs_fail), paste0("obs_fail_", se_types))),
-	secs = round(as.numeric(difftime(Sys.time(), t_start, units = "secs"))))
-dir.create("res_hc", showWarnings = FALSE)
+res = cell_result(k_done, TRUE)
 write.csv(res, out_file, row.names = FALSE)
 print(res[, c("job", "cls", "n_T", grep("^size_|^n_raw|secs", names(res), value = TRUE))])
 invisible(res)

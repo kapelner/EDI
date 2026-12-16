@@ -692,6 +692,17 @@
   (DECISION-v1.1.0-TODO-294), so their Wald SEs, intervals and p-values change;
   on a design without pairs they keep their own SE. `InferenceCountPoissonKKGEE`
   keeps its own Wald by default while its standard error is being decided.
+  The random-effects KK classes (`InferenceContinKKGLMM`, `InferenceCountKKGLMM`,
+  `InferencePropKKGLMM`, `InferenceOrdinalKKGLMM`, the four `InferenceOrdinalKKCLMM*`
+  classes, both `InferenceSurvivalGLMMWeibullFrailty*OneLik` classes and
+  `InferenceIncidKKCondLogitGLMMOneLik`) take the same cluster-robust types per
+  call, a cluster sandwich on each pair's (or reservoir subject's) score of the
+  marginal likelihood with the treatment coefficient still conditional (CR0, CR0b
+  and CR1; CR0 to CR3 for the linear mixed model, whose GLS sandwich equals
+  `clubSandwich::vcovCR()` on `lme4::lmer(REML = FALSE)`, and for
+  `InferenceIncidKKCondLogitGLMMOneLik`, a logistic fit on independent rows), and
+  their default `edi_wald()` on KK designs is now CR2 with the Bell-McCaffrey df
+  for those two and CR1 with t(G - 1) for the others.
   The likelihood and M-estimator classes without a hat matrix (tier 3:
   `InferencePropBetaRegr`, `InferencePropZeroOneInflatedBetaRegr`,
   `InferenceCountHurdlePoisson`, `InferenceCountHurdleNegBin`,

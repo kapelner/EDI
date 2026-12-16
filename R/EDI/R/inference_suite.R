@@ -683,6 +683,33 @@ run_all_inference_task_spec = function(inf_obj, method, type = NA_character_, re
 	run_all_inference_seed_spec(run_all_inference_fill_spec_counts(spec, resample_counts), seed)
 }
 
+#' The `compute_se()` spec of a task's `se` row (DECISION-v1.1.0-TODO-294x): for a request whose spec is
+#' an `edi_wald()`, the request's own SE (`edi_unified_se_spec_of()` of the task spec, which keeps `se`
+#' and drops the CI-only `df`); for any other request, or when the spec cannot be built, `edi_wald()`
+#' (the class's default SE, as before).
+#' @keywords internal
+#' @noRd
+run_all_inference_se_row_spec = function(inf_obj, method, type = NA_character_, resample_counts = NULL, procedure = NULL, seed = NULL) {
+	if (is.null(method) || is.na(method)) return(edi_wald())
+	spec = tryCatch(run_all_inference_task_spec(inf_obj, method, type, resample_counts, procedure, seed), error = function(e) NULL)
+	if (!inherits(spec, "edi_spec") || !identical(spec$family, "wald")) return(edi_wald())
+	tryCatch(edi_unified_se_spec_of(spec), error = function(e) edi_wald())
+}
+
+#' `TRUE` when at least one side (p-value or CI) of sentinel `method` runs on `inf_obj`
+#' (`run_all_inference_side_skip_reason()` gives no reason to skip it): the `se` row of a request the
+#' class does not offer keeps the class's default SE (DECISION-v1.1.0-TODO-294x).
+#' @keywords internal
+#' @noRd
+run_all_inference_request_offered = function(inf_obj, method, type = NA_character_) {
+	if (is.null(method) || is.na(method)) return(FALSE)
+	sides = list(pval = EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY, ci = EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY)
+	any(vapply(names(sides), function(sd) {
+		entry = Find(function(e) identical(e$label, method), sides[[sd]])
+		!is.null(entry) && is.null(tryCatch(run_all_inference_side_skip_reason(inf_obj, entry, method, type, sd), error = function(e) "error"))
+	}, logical(1L)))
+}
+
 #' The request name a planned procedure gets when the caller did not name it:
 #' the procedure kind (`"wald"`, `"rand"`,
 #' `"bootstrap"`, ..., the keys of `EDI_INFERENCE_SUITE_SENTINEL_SPECS`), with
@@ -2271,9 +2298,16 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 			})
 			if (is.na(request) && identical(rows$status[i], "ok")) rows$message[i] = "no requested procedure applies to this class; estimate only"
 		} else if (identical(v, "se")) {
-			# The Wald SE (compute_se(procedure = edi_wald())); a class without one, or an estimate type
-			# with no SE of its own (DECISION-v1.1.0-TODO-5a), records the verb's refusal.
-			call = run_all_inference_run_call(function() inf_obj$compute_se(procedure = edi_wald(), estimate_type = estimate_type, estimand = estimand))
+			# The Wald SE; a class without one, or an estimate type with no SE of its own
+			# (DECISION-v1.1.0-TODO-5a), records the verb's refusal. DECISION-v1.1.0-TODO-294x: a Wald request
+			# (its spec is an edi_wald()) uses its own `se` (edi_unified_se_spec_of(), as get_summary(procedure = )
+			# does), so the SE agrees with the request's p-value and interval; every other request keeps
+			# compute_se(procedure = edi_wald()), the class's default SE, and so does a request this class does
+			# not offer (its p-value and CI rows are refused, so there is nothing for the SE to disagree with).
+			se_proc = if (is.null(refusal) && run_all_inference_request_offered(inf_obj, method, type)) {
+				run_all_inference_se_row_spec(inf_obj, method, type, resample_counts, procedure, seed)
+			} else edi_wald()
+			call = run_all_inference_run_call(function() inf_obj$compute_se(procedure = se_proc, estimate_type = estimate_type, estimand = estimand))
 			record(i, call, function(res) {
 				val = suppressWarnings(as.numeric(res))
 				list(value = if (length(val) == 1L) val else NA_real_, .usable = length(val) == 1L && is.finite(val))
@@ -2971,6 +3005,23 @@ run_all_inference_print_live_cov_key = function(cov_key) {
 	for (f in names(cov_key)) {
 		cat(sprintf('  (%s)  "%s"\n', cov_key[[f]], f))
 	}
+}
+
+#' Prints the se / df key (DECISION-v1.1.0-TODO-294x) beneath the live table, after the cov mod key:
+#' the same lines `print()` appends (`run_all_inference_se_df_key_lines()`), from the finished tasks'
+#' rows (`task_rows`, a list of `run_all_inference_task_rows()` lists), in the final table's row order.
+#' No-op when no task has an SE-based procedure.
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_print_live_se_df_key = function(task_rows) {
+	wide = tryCatch(run_all_inference_wide(run_all_inference_bind_rows(unname(task_rows))), error = function(e) NULL)
+	if (!is.data.frame(wide) || !nrow(wide)) return(invisible(NULL))
+	built = run_all_inference_build_display_table(wide)
+	lines = run_all_inference_se_df_key_lines(built$se_df_key)
+	if (length(lines)) cat(lines, sep = "\n")
+	if (length(lines)) cat("\n")
+	invisible(NULL)
 }
 
 #' Renders one `run_all_inference()` progress-bar line: a bracketed
@@ -4489,7 +4540,12 @@ run_all_inference_sigfig = function(x, n = 2L, scientific = FALSE) {
 run_all_inference_build_display_table = function(results_table) {
 	tbl = results_table
 	if (nrow(tbl) == 0L) return(NULL)
-	tbl = tbl[order(tbl$estimand, tbl$inference_class, na.last = TRUE), , drop = FALSE]
+	ord = order(tbl$estimand, tbl$inference_class, na.last = TRUE)
+	tbl = tbl[ord, , drop = FALSE]
+	# DECISION-v1.1.0-TODO-294x: the resolved se / df of each row (the wide view's `se_df` attribute),
+	# in the sorted order, for the key printed under the table.
+	se_df = attr(results_table, "se_df", exact = TRUE)
+	se_df_key = run_all_inference_se_df_key(tbl, if (length(se_df) == nrow(results_table)) se_df[ord] else NULL)
 
 	# Defaults TRUE for any the wide view built before this attribute
 	# existed (e.g. a saved/reloaded JSON round-trip) -- see
@@ -4546,7 +4602,7 @@ run_all_inference_build_display_table = function(results_table) {
 	display[["weight"]] = run_all_inference_sigfig(tbl$weight, 2L)
 	display[["status"]] = tbl$status
 
-	list(tbl = tbl, display = display, cov_key = cov$key)
+	list(tbl = tbl, display = display, cov_key = cov$key, se_df_key = se_df_key)
 }
 
 #' Renders the wide view as an aligned, left-justified text table for
@@ -4603,7 +4659,7 @@ run_all_inference_format_pretty_table = function(results_table) {
 			lines = c(lines, sprintf('  (%s)  "%s"', cov_key[[f]], f))
 		}
 	}
-	lines
+	c(lines, run_all_inference_se_df_key_lines(built$se_df_key))
 }
 
 #' Renders the wide view as an HTML `<table>` for
@@ -4667,6 +4723,14 @@ run_all_inference_format_html_table = function(results_table) {
 		sprintf("<h2>Cov mod key</h2>\n<ul>\n%s\n</ul>", paste(items, collapse = "\n"))
 	} else {
 		""
+	}
+	# DECISION-v1.1.0-TODO-294x: the se / df key, after the cov mod key (same content as the text key).
+	se_df_key = built$se_df_key
+	if (length(se_df_key) > 0L) {
+		items = vapply(seq_along(se_df_key), function(i) {
+			sprintf("<li>%s&nbsp;&nbsp;<code>%s</code></li>", esc(names(se_df_key)[[i]]), esc(se_df_key[[i]]))
+		}, character(1L))
+		key_html = paste0(key_html, if (nzchar(key_html)) "\n", sprintf("<h2>SE / df key</h2>\n<ul>\n%s\n</ul>", paste(items, collapse = "\n")))
 	}
 	list(table_html = table_html, key_html = key_html)
 }
@@ -4787,7 +4851,84 @@ run_all_inference_wide = function(long) {
 	}), stringsAsFactors = FALSE)
 	rownames(out) = NULL
 	attr(out, "compute_conf_intervals") = if (is.null(ci_attr)) any(long$quantity == "ci") else isTRUE(ci_attr)
+	# DECISION-v1.1.0-TODO-294x: each task's resolved se / df (an attribute, not a column, so the wide
+	# view's columns are unchanged); the display tables print it as the key under the table.
+	attr(out, "se_df") = vapply(idx, function(rows) run_all_inference_task_se_df(long, rows), character(1L), USE.NAMES = FALSE)
 	out
+}
+
+#' The resolved `se` / `df` of one task's request, as the suite's se / df key prints it
+#' (DECISION-v1.1.0-TODO-294x): the `se` and `df` arguments of the resolved spec of its p-value
+#' (else CI) call, as `procedure_used()` prints them (`se = "HC2", df = "bell_mccaffrey"`), plus the
+#' reference distribution a df rule gave (`reference: t(30.16)`, from `edi_result_wald_reference()`).
+#' Arguments that resolved to `"not_applicable"` are left out; `NA` when neither remains (a procedure
+#' with no SE, such as a randomization p-value) or when no p-value / CI call returned a result. Rows
+#' without the `result` column (an exported table) fall back to the `procedure` text.
+#' @keywords internal
+#' @noRd
+run_all_inference_task_se_df = function(long, rows) {
+	side = rows[long$quantity[rows] %in% c("pval", "ci") & long$status[rows] %in% c("ok", "nonest")]
+	if (!length(side)) return(NA_character_)
+	side = side[order(match(long$quantity[side], c("pval", "ci")))]
+	res = if (is.list(long$result)) long$result[side] else vector("list", length(side))
+	fmt_arg = function(nm, v) {
+		txt = if (inherits(v, "edi_spec")) format(v) else if (is.character(v)) paste0("\"", v, "\"") else paste(format(v), collapse = ",")
+		paste0(nm, " = ", txt)
+	}
+	parts = NULL
+	ref = NULL
+	for (k in seq_along(side)) {
+		r = res[[k]]
+		sp = if (inherits(r, "edi_result")) tryCatch(procedure_used(r), error = function(e) NULL) else NULL
+		if (inherits(sp, "edi_spec")) {
+			if (is.null(parts)) {
+				a = sp$args[intersect(c("se", "df"), names(sp$args))]
+				a = a[!vapply(a, function(v) is.character(v) && length(v) == 1L && v %in% c("not_applicable", "auto"), logical(1L))]
+				parts = vapply(names(a), function(nm) fmt_arg(nm, a[[nm]]), character(1L), USE.NAMES = FALSE)
+			}
+			if (is.null(ref)) ref = edi_result_wald_reference(r, sp)
+		} else if (is.null(parts)) {
+			txt = if (is.null(long$procedure)) NA_character_ else long$procedure[[side[[k]]]]
+			if (is.character(txt) && length(txt) == 1L && !is.na(txt)) {
+				m = regmatches(txt, gregexpr("\\b(se|df) = (\"[^\"]*\"|[-+0-9.eE]+|Inf)", txt))[[1L]]
+				parts = m[!grepl("\"(not_applicable|auto)\"$", m)]
+			}
+		}
+	}
+	if (!length(parts)) return(NA_character_)
+	paste(c(parts, if (!is.null(ref)) paste0("reference: ", ref)), collapse = ", ")
+}
+
+#' The se / df key of a sorted wide view (DECISION-v1.1.0-TODO-294x): one entry per (class, request)
+#' with a resolved `se` / `df` (`run_all_inference_task_se_df()`, the wide view's `se_df` attribute),
+#' in table row order, named by the class's short label and the request's short label
+#' (`"OLS / hc1"`); identical entries are listed once. Tasks with no SE-based procedure are left out,
+#' and an empty key (no attribute, e.g. a hand-built table) is `character(0)`.
+#' @param tbl The wide view, already in display order.
+#' @param se_df Its per-row resolved se / df strings, in the same order.
+#' @keywords internal
+#' @noRd
+run_all_inference_se_df_key = function(tbl, se_df) {
+	if (is.null(se_df) || length(se_df) != nrow(tbl) || !nrow(tbl)) return(character(0))
+	keep = !is.na(se_df) & nzchar(se_df)
+	if (!any(keep)) return(character(0))
+	cls = mapply(inference_class_short_label, tbl$inference_class[keep], tbl$tau[keep], USE.NAMES = FALSE)
+	req = request_short_label(tbl$request[keep])
+	lab = paste(cls, ifelse(is.na(req), "NA", req), sep = " / ")
+	val = se_df[keep]
+	dup = duplicated(paste(lab, val, sep = "\r"))
+	stats::setNames(val[!dup], lab[!dup])
+}
+
+#' The text lines of the se / df key (DECISION-v1.1.0-TODO-294x), shared by `print()` and the live
+#' `screen = TRUE` table: a blank line, `"SE / df key:"` and one aligned `"  <class> / <request>  <se, df>"`
+#' line per entry. `character(0)` for an empty key.
+#' @keywords internal
+#' @noRd
+run_all_inference_se_df_key_lines = function(se_df_key) {
+	if (!length(se_df_key)) return(character(0))
+	lab = names(se_df_key)
+	c("", "SE / df key:", sprintf("  %s  %s", formatC(lab, width = -max(nchar(lab))), unname(se_df_key)))
 }
 
 #' The long results without the `result` list column, for CSV / JSON export.
@@ -5386,7 +5527,10 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   \code{pdf = TRUE} saves them to a PDF file (see \code{plots} and
 		#'   \code{pdf} below).
 		#' @param screen Print results to the console as each class finishes. At least
-		#'   one of \code{screen}/\code{html} must be \code{TRUE}.
+		#'   one of \code{screen}/\code{html} must be \code{TRUE}. The table (here,
+		#'   in \code{print()} of the result and in the HTML report) ends with a key
+		#'   of the resolved \code{se} / \code{df} of each class's SE-based requests
+		#'   (see \code{\link{print.EDIInferenceSuiteResults}}).
 		#' @param html Render, save (\code{output_dir}, timestamped filename),
 		#'   and auto-open a self-contained HTML report of the results.
 		#' @param alpha Significance level: confidence intervals are computed at
@@ -5603,7 +5747,10 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   \code{cov_model} (the class's covariate formula; blank for classes that
 		#'   do not adjust), \code{estimand}, \code{tau} (quantile-regression
 		#'   classes), \code{estimate_type}, \code{request}, \code{quantity}
-		#'   (\code{"estimate"}, \code{"se"} (the Wald SE), \code{"pval"},
+		#'   (\code{"estimate"}, \code{"se"} (the Wald SE: for a request whose
+		#'   spec is an \code{edi_wald()}, \code{compute_se()} with that request's
+		#'   own \code{se}, so it agrees with the request's p-value and interval;
+		#'   for every other request the class's default Wald SE), \code{"pval"},
 		#'   \code{"ci"}), \code{procedure} (the resolved spec,
 		#'   \code{format(procedure_used(result))}, every \code{"auto"} filled in,
 		#'   seed included), \code{family}, \code{alternative}, \code{delta},
@@ -5907,6 +6054,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					}
 					cat(strrep("-", live_header$total_width), "\n", sep = "")
 					run_all_inference_print_live_cov_key(live_header$cov_key)
+					run_all_inference_print_live_se_df_key(results)
 					cat(sprintf(
 						"Status: Completed in %s.\n",
 						run_all_inference_fmt_completed_secs(as.numeric(difftime(Sys.time(), t_start, units = "secs")))
@@ -5951,6 +6099,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					if (n_total > 0L) {
 						cat(strrep("-", live_header$total_width), "\n", sep = "")
 						run_all_inference_print_live_cov_key(live_header$cov_key)
+						run_all_inference_print_live_se_df_key(results)
 					}
 					cat(sprintf(
 						"Status: Completed in %s.\n",
@@ -6133,7 +6282,15 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 #' \code{estimand} values shortened for display (never the underlying
 #' results values), and a \code{cov_model} letter-key legend
 #' appended when applicable -- see that function's own documentation for
-#' the exact column-by-column rendering rules.
+#' the exact column-by-column rendering rules. Under the table, an
+#' \code{"SE / df key"} lists, one line per class and request, the resolved
+#' \code{se} and \code{df} of the request as \code{\link{procedure_used}()}
+#' reports them (e.g. \code{se = "HC2", df = "bell_mccaffrey", reference:
+#' t(30.16)}, the reference distribution a df rule gave); requests whose
+#' procedure has no standard error (e.g. a randomization test) are left out.
+#' The live \code{screen = TRUE} table and the HTML report print the same key.
+#' The \code{se} column of a Wald request is the standard error of that
+#' request's own \code{se}.
 #' @param x An \code{EDIInferenceSuiteResults} object, as returned by
 #'   \code{InferenceSuite$run_all_inference()}.
 #' @param ... Ignored; present for S3 consistency with the generic.

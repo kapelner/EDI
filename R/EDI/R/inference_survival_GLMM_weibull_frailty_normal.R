@@ -960,7 +960,7 @@ InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = define_inference_class(
 		# kernel's 30-node adaptive rule); params [beta (treatment first), log sigma, log sigma_u], log sigma_u held at its estimate at its
 		# boundary (DECISION-v1.1.0-TODO-294am pending).
 		wald_cluster_parts = function(){
-			private$shared(estimate_only = FALSE)
+			private$shared_combined_likelihood(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			fit = private$cached_mod
 			if (is.null(ctx) || is.null(fit) || is.null(fit$params)) return(edi_wald_cluster_parts(private, NULL))

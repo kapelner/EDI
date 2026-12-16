@@ -74,7 +74,8 @@ test_that("tier-4 registry: CR types only, sandwich_fit \"cluster\", CR2 / CR3 e
 		"InferenceSurvivalKKStratCoxPHOneLik",
 		# v1.1.0-TODO-294 plan TODO-12: the quantile-regression cluster sandwich (test-quantile-regr-cluster-robust-se-parente-santos-silva.R)
 		"InferenceContinQuantileRegr", "InferencePropQuantileRegr", "InferenceContinKKQuantileRegrOneLik", "InferencePropKKQuantileRegrOneLik")
-	expect_setequal(names(Filter(function(e) identical(e$sandwich_fit, "cluster"), props)), c(all_cr, cr01))
+	# v1.1.0-TODO-294 plan TODO-11: the random-effects classes (test-robust-se-df-parity-random-effects-tier.R)
+	expect_setequal(names(Filter(function(e) identical(e$sandwich_fit, "cluster"), props)), c(all_cr, cr01, EDI:::EDI_ROBUST_SE_RANDOM_EFFECT_CLASSES))
 	for (cl in c(all_cr, cr01)) {
 		e = props[[cl]]
 		expect_length(e$hc_types_supported, 0L)
