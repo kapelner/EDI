@@ -5001,6 +5001,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-16 (owner): (a) classify a diverging treatment coefficient as separation even when the fit did not converge; see [DECISION-v1.1.0-TODO-325c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325c).
   - Decided 2026-12-16 (owner): (b) move the robust likelihood-test adjustment and its singular-information fallback into C++; see [DECISION-v1.1.0-TODO-325f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325f).
   - Decided 2026-12-16 (owner): (a) the ZIP / hurdle-Poisson kernel certifies a separated zero-part boundary; see [DECISION-v1.1.0-TODO-325e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325e).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325h) (separated-zero-part ZIP / hurdle fits the driver already accepts: route them through the face fit too, or leave them?).
   - Decided 2026-12-16 (owner): (b) the Weibull polish must also pass lambda <= convergence_tol; NegBin and ZINB boundary rules kept; see [DECISION-v1.1.0-TODO-325b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325b).
   - Owner decision pending: [DECISION-v1.1.0-TODO-325g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325g) (truncated NB count part at the Poisson limit: the coefficient decrement cannot reach 1e-6 where L-BFGS leaves log(theta) near 20; certify with log(theta) held, or at the exact Poisson limit, or accept NA?).
   - Progress 2026-12-16 (Claude, DECISION-v1.1.0-TODO-325b (b); C++ only, needs the owner's rebuild; verified by
@@ -5470,3 +5471,29 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     passes, and the Python package reports the same codes.
   - Owner decisions to file from the inventory: the final code names and severities (Claude's proposal above), and
     whether `warning` outcomes (boundary optimum, limit model, plateau) raise an R warning or are recorded only.
+  - Status 2026-12-16 (Claude, v1.1.0-TODO-335 inventory agent): step 1 (inventory) done, read-only; nothing in
+    `R/EDI` changed. See [fit_failure_taxonomy_inventory.md](../audits/fit_failure_taxonomy_inventory.md).
+    - Classifier coverage:
+      - 75 concrete classes optimize. In 4 the main fit goes through the classifier (IncidKKCondLogitOneLik,
+        OrdinalStereotypeLogitRegr, OrdinalKKCondAdjCatLogitRegr, CountHurdleNegBin); in 2 only the weighted refit does.
+      - 68 are class-local, and 25 of those never read the main fit's `converged`. 1 is unchecked
+        (OrdinalGCompMeanDiff).
+      - `edi_classify_optim_result()` has no caller.
+    - Separation: more than 20 names and 9 ceilings (5 to 1e6), mostly on all coefficients.
+    - Boundary and limit signals are computed and dropped: the Weibull-frailty sigma = 0 certification is not returned;
+      CLMM `clmm_variance_boundary`, Clayton `log_theta_at_upper_bound` and `decrement_plateau` are never read. Beta
+      regression and ZINB compute `decrement_plateau` and do not return it. `variance_boundary_hit` covers both
+      sigma -> 0 and sigma -> infinity.
+    - Bugs found on the way (not fixed, part of step 3):
+      - IncidLogRegr, IncidProbitRegr, IncidModifiedPoisson and IncidLogBinomial cache a specific reason, then return
+        NULL; `standard_model_cache_shared()` overwrites the reason with `model_fit_unavailable`.
+      - SurvivalWeibullRegr and SurvivalKKWeibullMarginal use a fit whose `fit_accepted` is FALSE.
+    - Most randomization, weighted, parametric-bootstrap and null refits fail with no reason.
+    - Proposed additions: `association_unbounded`, `parameters_not_identified`, `data_separated`,
+      `standard_error_above_ceiling`, `fallback_model_used` (new category `fallback_model`), `root_not_bracketed`,
+      a `block` attribute, and a separate procedure-code table for resampling, CI-search and likelihood-test outcomes.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-335](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-335) (final taxonomy:
+    the TODO's codes plus the inventory's additions, a smaller set, or that set with a block attribute and a separate
+    procedure-code table?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-335b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-335b) (warning-severity
+    fit outcomes: raise an R warning, record only, or warn only for model-changing kinds?).

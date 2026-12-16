@@ -1665,6 +1665,7 @@ R/EDI/tests/testthat/test-design-component-registry.R,coverage,2.3,measured_with
 R/EDI/tests/testthat/test-design-optimal-annealing.R,coverage,3.8,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-design-optimal-milp-solvers.R,coverage,2.3,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-design-optimal-shared-golden.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-design-refuses-infinite-covariates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-design-replay-rebuilds-cleared-model-matrix.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-design-responses-reject-na.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-design-sequential-strata-bootstrap-golden.R,coverage,1,measured_with_30_percent_headroom

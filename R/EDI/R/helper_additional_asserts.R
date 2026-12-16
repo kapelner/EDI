@@ -76,6 +76,31 @@ assert_complete_enrollment_covariates = function(data, first_subject = 1L){
 		call. = FALSE)
 }
 
+# v1.0.7-TODO-83 (owner ruling 2026-12-16, DECISION-v1.0.6-TODO-317 option (a)): an Inf / -Inf
+# in a numeric covariate used to be stored, and inference later failed in qr.default ("NA/NaN/Inf
+# in foreign function call"). Refuse it at entry, before enrollment mutates the design, whatever
+# missingness_method is and whatever the assertion setting. NA / NaN are not infinite and still go
+# to missingness_method; factor, character and logical columns cannot hold Inf.
+assert_finite_enrollment_covariates = function(data, first_subject = 1L){
+	is_inf_col = vapply(data, function(col) is.numeric(col) && any(is.infinite(col)), logical(1L))
+	if (!any(is_inf_col)) return(invisible(NULL))
+	inf_cols = names(data)[is_inf_col]
+	inf_rows_by_col = lapply(inf_cols, function(col) which(is.infinite(data[[col]])))
+	rows = sort(unique(unlist(inf_rows_by_col, use.names = FALSE)))
+	details = vapply(utils::head(rows, 5L), function(row) {
+		cols_here = inf_cols[vapply(inf_rows_by_col, function(r) row %in% r, logical(1L))]
+		sprintf("subject %d (%s)", first_subject + row - 1L, paste(cols_here, collapse = ", "))
+	}, character(1L))
+	msg = paste0("Infinite values (Inf or -Inf) detected in covariates for ", paste(details, collapse = "; "),
+		if (length(rows) > length(details)) sprintf("; and %d more subjects", length(rows) - length(details)),
+		". Covariates must be finite: replace each infinite value with a finite one, or with NA to have it ",
+		"handled by missingness_method.")
+	stop(structure(
+		class = c("edi_infinite_covariate_error", "error", "condition"),
+		list(message = msg, call = NULL, columns = inf_cols, subjects = as.integer(first_subject + rows - 1L))
+	))
+}
+
 assertFormulaContext = function(model_formula, data, context = "model_formula"){
 	if (!should_run_asserts()) return(invisible(NULL))
 	assertFormula(model_formula, null.ok = TRUE)

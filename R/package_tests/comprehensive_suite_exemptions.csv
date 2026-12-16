@@ -1,2 +1,2 @@
 "target","api_kind","class_name","method_name","exemption_type","reason","expiry_date","owner","created_date"
-"EDI_KK_ROBUST_REGR_CR_BREAD","data","","","phase0_uncovered_public_api","Initial Phase 0 baseline exemption: no argument-combination, comprehensive-workflow, or focused testthat coverage detected in current artifacts.","","","2026-12-16"
+"EDI_ROBUST_REGR_HC_BREAD","data","","","phase0_uncovered_public_api","Initial Phase 0 baseline exemption: no argument-combination, comprehensive-workflow, or focused testthat coverage detected in current artifacts.","","","2026-12-16"

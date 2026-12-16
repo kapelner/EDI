@@ -5283,7 +5283,7 @@ EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
 	not_run = "the robust form exists (edi_asymp(variance = \"robust\")) but has not passed the small-n calibration gate yet"
 	grad = "the robust gradient test is planned for v1.2.0"
 	pending = c(score = not_run, lik_ratio = not_run, gradient = grad)
-	list(
+	props = list(
 		# DECISION-v1.1.0-TODO-174 (owner, 2026-11-26): robust by default for all three tests (1.0.x behaviour).
 		InferenceCountHurdlePoisson = edi_lik_variance_props(c("score", "lik_ratio", "gradient"), "robust", "robust", "robust",
 			reason = c(score = "DECISION-v1.1.0-TODO-174", lik_ratio = "DECISION-v1.1.0-TODO-174", gradient = "DECISION-v1.1.0-TODO-174")),
@@ -5302,6 +5302,18 @@ EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
 		InferenceSurvivalCoxPHRegr = edi_lik_variance_props(sl, reason = pending),
 		InferenceSurvivalStratCoxPHRegr = edi_lik_variance_props(sl, reason = pending)
 	)
+	# ---- Step B (v1.1.0-TODO-294 plan TODO-25, flip 3 of unified-API Phase 5, DECISION-v1.1.0-TODO-299ar): the
+	# calibration gate, run 2026-12-16 (R/package_tests/calibration/robust_likelihood_variance_calibration.R: null size
+	# at n = 50 and 200, ~ 1 and ~ ., the calibration study's DGPs, DesignFixedBernoulli, 784-1672 replicates per cell,
+	# MC SE <= 0.008; gate: one-sided 95% Clopper-Pearson lower bound <= the study's level, 0.10 at n = 50 and 0.0625
+	# at n = 200). Every robust score and LR cell of these classes passed (robust size 0.011-0.077), so
+	# variance = "auto" resolves to "robust" for both; the gradient stays "model" (robust gradient: v1.2.0).
+	passed = "robust score / LR passed the small-n calibration gate (plan TODO-25, 2026-12-16)"
+	for (cl in setdiff(names(props), "InferenceCountHurdlePoisson")) {
+		props[[cl]]$likelihood_variance_default[c("score", "lik_ratio")] = "robust"
+		props[[cl]]$variance_default_reason[c("score", "lik_ratio")] = passed
+	}
+	props
 })
 
 #' The likelihood-test variance entry of an object or class vector (the first class in `cls` that has one), else NULL.

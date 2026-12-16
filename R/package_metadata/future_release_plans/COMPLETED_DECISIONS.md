@@ -1555,8 +1555,48 @@ Last updated 2026-12-16.
   the treatment estimate is reported.
 - **Why:** No reason recorded.
 - **Rejected:** (b) accept NA and change the test data.
-- **How it is applied:** being implemented 2026-12-16 (the ZINB-style ridge-limit face fit, per the recommendation,
-  unless the eigen-subspace variant proves necessary).
+- **How it is applied:** 2026-12-16 (Claude; C++ kernel plus one R message, needs a rebuild), as the ZINB-style
+  ridge-limit face fit. The eigen-subspace variant was not needed. In `src/fast_zero_augmented_poisson.cpp`,
+  `fast_zap_weighted_internal()` calls `zap_certify_zero_part_ridge()` after the driver, so the R export, the
+  estimate-only path and the portable `fast_zap_with_var_internal()` all get it. The face fit runs only when the
+  driver did not converge, the parameters are finite, no zero-part coefficient is fixed and some positive-weight
+  |Xzi gamma| >= 10. The face is S+ = {eta >= 10, y = 0} (pi -> 1) and S- = {eta <= -10} (pi -> 0; for the hurdle only
+  y > 0); Q is a basis of the free rows' zero-part row space and d = (I - QQ') gamma. The face must be certified
+  (sign(Xzi_i d) matches on every separated row) and d must be nonzero, so a zero part identified from the free rows
+  (an interior optimum with extreme rows) is refused. The reduced likelihood holds the face rows at pi = 0 / 1 exactly
+  (a +-1000 offset on the zero-part predictor, clamped at +-700) and refits the count part and alpha = Q'gamma with
+  the shared driver (Newton). It must converge by the scale-free rule, with positive-definite information on its free
+  block, so a truly indefinite reduced Hessian certifies nothing. The dropped directions are null(Xzi_F), which only
+  move separated rows, and at the returned point the full score is at most 1e-13. Free rows pushed past |eta| = 10
+  join the face (at most 4 passes). The certified fit must also be no worse than where the driver stopped.
+  The returned zero part is Q alpha + t d, with t >= 1 putting every separated row at |eta| >= 30. The fit returns
+  `converged = TRUE` and `zero_part_ridge_certified = TRUE`, with the limit model's `newton_decrement`. The full
+  output adds `zero_part_separation_ridge`, `covariance_type = "count_block_zero_part_separated"` (or
+  `"zero_part_separated_count_unidentified"`), `zero_part_identified_basis`, `ridge_face`, `n_structural_zero` and
+  `n_no_inflation`. `vcov` is NaN in the zero-part rows and columns, its count block comes from the reduced model's
+  information (no pseudo-inverse), and `sandwich_parts` is unavailable ("the zero part is on a separation ridge").
+  The class code already warned (`edi_zero_part_separation_warning`), set the zero rows to NA and read the count
+  block through `safe_zero_augmented_vcov_se()`. `zero_augmented_separation_count_note()` now also gives the
+  limit-model SE sentence for certified ZIP / hurdle fits.
+  Evidence: on the blocking-design fixture the ZIP fit is certified (decrement 2.4e-15), with treatment estimate
+  0.24228178 (pre-rule kernel 0.2422789; driver stop point 0.24228178), nll 4.4317173 (driver stop 4.4318158) and
+  count SE 0.196. The iBCRD fixtures converge in the driver and are untouched (robust p-values
+  0.2235163 / 0.2202151 / 0.2183913). On no-inflation data the certified L-BFGS fit equals `glm(poisson)`
+  (coefficients to 1e-7, SEs to 1e-6) and the Newton fit. On separated hurdle data it equals the zero-truncated
+  Poisson MLE, and its count SEs are finite (the driver-converged Newton fit there has an all-NaN `vcov`).
+  Tests (via a `sourceCpp` swap of this one kernel; they pass in the package only after the owner rebuilds): the
+  blocking-design test, all of `test-unified-api-bootstrap-class-overrides-pass-alternative.R` and
+  `test-unified-api-family-wald-asymp-variance-and-registry.R`, and the new
+  `test-zero-augmented-poisson-separated-zero-part-ridge-certification.R`. Across the 137 ZIP / hurdle-Poisson /
+  boundary-rescue test files there are no new failures. Three files improve: the ZIP failures in
+  `test-randomization-score-statistic-count.R` and `test-randomization-score-statistic-ci-survival-proportion-count.R`,
+  and the saturated-zero-part worker test in `test-zero-augmented-ridge-warm-start-and-zero-part-separation.R`.
+  The remaining failures in those files are the same with and without the swap.
+  Left as is: (1) the certificate proves the limit is the supremum on the face where the driver stopped, not across
+  faces. On the blocking fixture, L-BFGS stops on the "every pi -> 0" face (nll 6.09) and Newton on a better one
+  (4.43); the class's guarded refits keep the better one, as for ZINB. (2) A ridge fit that the driver itself accepts
+  (lambda <= 1e-6, or the <= 1e-4 plateau) is not routed through the face fit. It keeps the plain inverse (often
+  all NaN or ~1e4 zero-part SEs), so such fits are not yet consistent with certified ones.
 
 <a id="DECISION-v1.1.0-TODO-325d"></a>
 ### DECISION-v1.1.0-TODO-325d: clogit+GLMM fits that stop on the sigma -> infinity flat region short of the log-sigma cap: certify them at the upper cap, or report them not converged?

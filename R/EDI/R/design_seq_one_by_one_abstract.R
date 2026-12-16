@@ -128,6 +128,8 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 					stop("You can only add one subject at a time.")
 				}
 			}
+			# v1.0.7-TODO-83: refuse Inf / -Inf covariates before the subject is stored. Always enforced.
+			assert_finite_enrollment_covariates(x_new, private$t + 1L)
 			if (identical(private$missingness_method, "error")) {
 				assert_complete_enrollment_covariates(x_new, private$t + 1L)
 			}

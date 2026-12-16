@@ -28,9 +28,12 @@ Last updated 2026-12-16.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.2.0-TODO-286](#DECISION-v1.2.0-TODO-286) | [v1.2.0-TODO-286](release_v1_2_0.md) | K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)? |
+| [DECISION-v1.1.0-TODO-335b](#DECISION-v1.1.0-TODO-335b) | [v1.1.0-TODO-335](release_v1_1_0.md) | Fit outcomes of severity `warning` (boundary optimum, limit model, rounding plateau, nuisance separation, fallback model): raise an R `warning()` or record them in the fit diagnostics only? |
+| [DECISION-v1.1.0-TODO-335](#DECISION-v1.1.0-TODO-335) | [v1.1.0-TODO-335](release_v1_1_0.md) | Final numerical fit-failure taxonomy: the TODO's proposed codes plus the inventory's additions, a smaller set, or the full set plus a block attribute and a separate procedure-code table? |
 | [DECISION-v1.1.0-TODO-334](#DECISION-v1.1.0-TODO-334) | [v1.1.0-TODO-334](release_v1_1_0.md) | `InferenceCountPoissonKKGEE` Wald: keep the refitted jackknife-Wald (plus a results-identical speed fix), replace it with a C++ one-step CR3-type sandwich, or go back to CR0; and does the calibration harness need a budget change? |
 | [DECISION-v1.1.0-TODO-327b](#DECISION-v1.1.0-TODO-327b) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: flag a cell when a model-changing kind occurs in more than 5% of its rows (built), or another share? |
 | [DECISION-v1.1.0-TODO-327a](#DECISION-v1.1.0-TODO-327a) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: which kinds count as model-changing (dropped covariates, boundary, non-convergence, as built)? |
+| [DECISION-v1.1.0-TODO-325h](#DECISION-v1.1.0-TODO-325h) | [v1.1.0-TODO-325](release_v1_1_0.md) | ZIP / hurdle-Poisson separated-zero-part fits that the driver already accepts (decrement <= 1e-6 or the 1e-4 plateau) keep the plain inverse (zero-part SEs NaN or ~1e4): route them through the new ridge-limit face fit too, or leave them? |
 | [DECISION-v1.1.0-TODO-325g](#DECISION-v1.1.0-TODO-325g) | [v1.1.0-TODO-325](release_v1_1_0.md) | Truncated NB count part (HurdleNegBin) at the Poisson limit: L-BFGS leaves log(theta) near 20, where the NB likelihood is too noisy for the coefficient decrement to reach 1e-6, so the fit (and the class estimate) is NA: certify with log(theta) held at a fixed value, certify at the exact Poisson limit, or accept NA? |
 | [DECISION-v1.1.0-TODO-323e](#DECISION-v1.1.0-TODO-323e) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise? |
 | [DECISION-v1.1.0-TODO-323d](#DECISION-v1.1.0-TODO-323d) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-up: replicate rule, core-hour budget and cell priority (significance-first, 2,000 core-hours, as built)? |
@@ -42,6 +45,8 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
+| [DECISION-v1.1.0-TODO-294ap](#DECISION-v1.1.0-TODO-294ap) | [v1.1.0-TODO-294](release_v1_1_0.md) | Cox / stratified Cox: the robust (Lin-Wei) score / LR passed the calibration gate but was not better than the model-based tests and slightly larger at n = 200 with covariates: make it the `variance = "auto"` default (built), or keep `"model"` for the Cox classes? |
+| [DECISION-v1.1.0-TODO-294ao](#DECISION-v1.1.0-TODO-294ao) | [v1.1.0-TODO-294](release_v1_1_0.md) | Hurdle Poisson / ZIP robust gradient test (1.0.x, DECISION-v1.1.0-TODO-174): keep it (built: hurdle Poisson's gradient stays robust by default, ZIP offers it per call), or make the gradient model-only on every class until the v1.2.0 robust gradient? |
 | [DECISION-v1.1.0-TODO-294an](#DECISION-v1.1.0-TODO-294an) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-3 classes whose own SE is already a sandwich (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE): default HC1 (built, the tier rule) or keep their own SE? |
 | [DECISION-v1.1.0-TODO-294am](#DECISION-v1.1.0-TODO-294am) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effect cluster sandwich: when is the variance-component row dropped (held at its estimate)? At \|log sigma\| >= 5 (Clayton: log theta <= -5 or at its clamp 6) plus a not-positive-definite fallback (built), only on a not-positive-definite information, or on each kernel's own boundary flag? |
 | [DECISION-v1.1.0-TODO-294ak](#DECISION-v1.1.0-TODO-294ak) | [v1.1.0-TODO-294](release_v1_1_0.md) | KK conditional-Poisson and KK hurdle-Poisson: the tier-4 default flip makes `edi_wald()` CR1 + t(G - 1) there, dropping their max(model SE, one-step pair-jackknife CR3) floor (DECISION-v1.2.0-TODO-269b): keep the flip (built, TODO-10's rule), or keep their own SE as the default? |
@@ -79,6 +84,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
 | [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Add a model-plus-jackknife floor to ordinal Wald, including missing-SE cases? |
 | [DECISION-v1.0.7-TODO-148c](#DECISION-v1.0.7-TODO-148c) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | Confirm the two test expectations changed with the ordinal L-BFGS tolerance (polr reference now `y ~ w + x`; pass-through test at the ordinal tolerance)? |
+| [DECISION-v1.0.7-TODO-83](#DECISION-v1.0.7-TODO-83) | [v1.0.7-TODO-83](release_v1_0_7.md#todo-83) | Infinite-covariate refusal: confirm the classed error, always-on enforcement, and that `Inf` is reported before `NA` under `"error"`? |
 | [DECISION-v1.0.7-TODO-55](#DECISION-v1.0.7-TODO-55) | [v1.0.7-TODO-55](release_v1_0_7.md#todo-55) | `betareg` calls: drop `start` (as built) or pass a complete start; and may the fallbacks' `b` drop `(phi)` (as built)? |
 | [DECISION-v1.0.7-TODO-41](#DECISION-v1.0.7-TODO-41) | [v1.0.7-TODO-41](release_v1_0_7.md#todo-41) | Option matrix: three strong-effect cells fail for fixture reasons (separation, 10 clusters): change the fixture, skip on separated fits, or accept? |
 | [DECISION-v1.0.7-TODO-40b](#DECISION-v1.0.7-TODO-40b) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | Which Python result keys should be standardized, and how should distinct matrices be named? |
@@ -235,6 +241,128 @@ Last updated 2026-12-16.
 - **Raised:** 2026-12-14 by Claude (owner question on replacing anticlust / blockTools / hclust).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-335b"></a>
+### DECISION-v1.1.0-TODO-335b: Fit outcomes of severity `warning` (boundary optimum, limit model, rounding plateau, nuisance separation, fallback model): raise an R `warning()` or record them in the fit diagnostics only?
+
+- **TODO:** [v1.1.0-TODO-335](release_v1_1_0.md): **One source of truth for numerical fit failures, applied by every
+  inference class that optimizes.**
+- **Raised:** 2026-12-16 by Claude (v1.1.0-TODO-335 inventory agent). The TODO lists this question as an owner decision to
+  file from the inventory.
+- **Context:**
+  - Under the proposed taxonomy a `warning` outcome leaves the estimate valid. The candidates are:
+    - `boundary_optimum` (sigma^2 = 0, KKT active bound)
+    - `limit_model` (NegBin -> Poisson, zero inflation vanishes, ZINB -> ZIP)
+    - `rounding_plateau`
+    - `nuisance_separation` (treatment estimate kept, affected SEs NA)
+    - `design_rank_deficient` (covariates dropped)
+    - the inventory's proposed `fallback_model_used`
+  - What warns today is not consistent:
+    - HurdleNegBin/ZA warn on zero-part separation (`edi_zero_part_separation_warning`).
+    - Logit and probit warn on separation below the ceiling (`edi_logistic_separation_warning`).
+    - Dropped covariates warn once per object (`warn_hardened_column_drop`).
+    - "No zero inflation" is a `message`.
+    - The classifier's `variance_boundary` category, every limit model, the plateau and every silent fallback raise
+      nothing.
+  - Warnings are already suppressed inside resampling workers, and most are once-per-object.
+  - In the calibration campaigns, kinds that change the model are counted as fit warnings
+    (DECISION-v1.1.0-TODO-327a/b). The choice here decides what they can count.
+- **Options:**
+  - (a) **Record only.** Every warning-severity outcome goes into `get_last_fit_diagnostics()`
+    (`diagnostic_category`, `diagnostic_severity`) and into the result's diagnostics. No condition is signalled.
+    Quietest. Users who never look at the diagnostics miss a sigma^2 = 0 fit or a Poisson-limit NegBin. Existing
+    warnings that become `warning`-severity codes would be removed, which changes behaviour.
+  - (b) **One classed R warning per object per code.** Class `edi_fit_diagnostic_warning` plus the code as a subclass
+    (e.g. `edi_fit_boundary_optimum`), raised once per object and never inside resampling workers, and also recorded.
+    Users can `suppressWarnings(classes = ...)` or filter by code. This makes the existing ad-hoc warnings uniform.
+    More warnings appear in ordinary use, e.g. every NegBin fit at the Poisson limit and every GLMM at sigma^2 = 0.
+  - (c) **Split by kind.** Warn (as in (b)) for outcomes that change the model the user asked for:
+    `limit_model`, `design_rank_deficient`, `fallback_model_used`, and `nuisance_separation` (its SEs are NA). Record
+    only the outcomes where the requested model's estimate is exact and nothing is substituted: `boundary_optimum`
+    (a certified sigma^2 = 0 or an active KKT bound) and `rounding_plateau` (a convergence detail, at most 1e-4).
+- **Evidence:** [fit_failure_taxonomy_inventory.md](../audits/fit_failure_taxonomy_inventory.md), sections 1
+  (inconsistency 3, signals dropped) and 4 (fallbacks).
+- **Recommendation (Claude):** (c). It matches the split the calibration fit-warning count already uses (model-changing
+  kinds, DECISION-v1.1.0-TODO-327a). It keeps the existing separation and column-drop warnings in classed form. It does
+  not add a warning to every certified boundary fit, which the owner has ruled a valid estimate
+  (DECISION-v1.1.0-TODO-321d, 324c).
+
+<a id="DECISION-v1.1.0-TODO-335"></a>
+### DECISION-v1.1.0-TODO-335: Final numerical fit-failure taxonomy: the TODO's proposed codes plus the inventory's additions, a smaller set, or the full set plus a block attribute and a separate procedure-code table?
+
+- **TODO:** [v1.1.0-TODO-335](release_v1_1_0.md): **One source of truth for numerical fit failures, applied by every
+  inference class that optimizes.**
+- **Raised:** 2026-12-16 by Claude (v1.1.0-TODO-335 inventory agent, step 1 of the TODO). The owner asked for one source of
+  truth ("We have separation, nonconvergence, what else?") and for all the new failure codes to be added.
+- **Context:**
+  - The inventory covers 75 concrete optimizing classes.
+    - The main fit goes through the shared classifier in only 4 of them: IncidKKCondLogitOneLik,
+      OrdinalStereotypeLogitRegr, OrdinalKKCondAdjCatLogitRegr and CountHurdleNegBin. In 2 more only the weighted
+      refit does.
+    - 68 use class-local guards; 25 of those never read the main fit's `converged` flag. 1 is unchecked
+      (OrdinalGCompMeanDiff).
+  - About 230 fit-outcome strings map onto the TODO's codes (inventory section 2a). About 120 more are
+    procedure-level aggregates: resampling summaries, CI searches, likelihood tests (section 2b).
+  - Main findings:
+    - Separation has more than 20 names and 9 ceilings (5 to 1e6), mostly applied to all coefficients.
+    - Boundary and limit signals are computed and then dropped: the Weibull-frailty sigma = 0 certification is not
+      returned, CLMM's boundary flag is never read, `decrement_plateau` is read by nothing.
+    - `variance_boundary_hit` covers both sigma -> 0 and sigma -> infinity.
+    - Four StandardModelCache classes overwrite their specific reason with `model_fit_unavailable`.
+    - Most resampling refits fail with no reason at all.
+    - `edi_classify_optim_result()` has no caller, so `simplex_degenerate` and `optimizer_warning` are unreachable.
+  - Codes the inventory found missing (section 4):
+    - `association_unbounded` (OrdinalKKGEE)
+    - `parameters_not_identified` (stereotype)
+    - `data_separated` (separation proven by the LP data checks, distinct from a coefficient ceiling)
+    - `standard_error_above_ceiling` (finite SEs rejected by caps from 1.25 to 1e6)
+    - `fallback_model_used` (a new `fallback_model` category, warning: treatment-only refits, IVWC substitutes, the
+      ordinal OLS surrogate)
+    - `nuisance_not_converged`, or a `block` attribute instead
+    - `root_not_bracketed`
+  - Changes to the TODO's list the inventory recommends:
+    - Split the variance-boundary signal by end.
+    - Move `loading_boundary_treatment_only` from separation to boundary_optimum.
+    - `kkt_at_boundary` is an information-provenance label, not an emitted reason: keep it as such.
+    - Every proposed code has at least one class that needs it.
+- **Options:**
+  - (a) **The TODO's proposed list plus every inventory addition**, all in `EDI_SOLVER_DIAGNOSTIC_CODES`, procedure
+    outcomes included as codes.
+    - Most complete: one table to look up.
+    - About 45 codes, and it mixes single-fit outcomes with procedure summaries ("37 of 1000 bootstrap replicates
+      failed" is not a property of a fit).
+  - (b) **A smaller set.** The TODO's categories only: drop `zinb_zip_limit` into `zero_inflation_vanishes`, fold
+    `association_unbounded` into `likelihood_unbounded` and `data_separated` into `extreme_treatment_coefficient`, and
+    leave procedures and fallbacks out.
+    - Fewer names.
+    - Loses distinctions with different user advice: merge categories vs drop a covariate; proven separation vs a
+      ceiling guess. Fallback estimators stay silent.
+  - (c) **The TODO's list plus the inventory's fit-level additions, with structure:**
+    - a `block` attribute (treatment / nuisance / zero_part / variance / dispersion / association) in the diagnostics,
+      instead of block-specific codes such as `nuisance_not_converged`;
+    - severity recorded per stage (estimate, SE), as `nonestimable_stage` already is;
+    - procedure outcomes in a separate `EDI_PROCEDURE_DIAGNOSTIC_CODES` table (`resampling_original_estimate_unavailable`,
+      `resampling_too_few_usable_replicates`, `resampling_replicates_extreme`, `resampling_interval_unstable`,
+      `resampling_unit_selection_failed`, `ci_search_failed`, `lik_test_unavailable`), where each procedure also counts
+      its failed replicates by fit code.
+    - Under every option `simplex_degenerate` / `optimizer_warning` are kept, with `MASS::polr`, `ordinal::clm` and
+      `VGAM::vglm` routed through `edi_classify_optim_result()` (or dropped, if the owner prefers).
+    - Consequence of (c): the fit table stays about fit outcomes (about 35 codes), and refits inside procedures report
+      the same codes as the main fit, which is what the TODO asks for. Step 3 grows: every procedure must collect
+      per-replicate classifications.
+  - Under all options:
+    - Separation by ceiling applies to the treatment coefficient only, and divergence elsewhere is
+      `nuisance_block_separation`. This changes verdicts in every class with a ceiling on all coefficients (logit 50,
+      probit 10, and the 25 / 100 / 1e4 classes); the owner may want a separate ruling.
+    - The class-specific ceilings need a ruling too: one package-wide value, or per family.
+- **Evidence:** [fit_failure_taxonomy_inventory.md](../audits/fit_failure_taxonomy_inventory.md): every class (section 3),
+  every reason string with file:line and its mapping (sections 2a/2b), the unmapped strings and proposed codes (section
+  4), and the kernel-side signals the classifier needs (section 5).
+- **Recommendation (Claude):** (c). A block attribute keeps the code list short while still saying which part of the
+  model failed. A separate procedure table is the only way resampling refits can "use the same codes" without inventing
+  a per-procedure name for every fit outcome. The recommendation also includes:
+  - fix the overwritten-reason bug (inventory section 1, item 1) in step 3 whatever the ruling;
+  - add the missing kernel flags (section 5) in step 2.
 
 <a id="DECISION-v1.1.0-TODO-334"></a>
 ### DECISION-v1.1.0-TODO-334: `InferenceCountPoissonKKGEE` Wald: keep the refitted jackknife-Wald, replace it with a one-step CR3-type sandwich, or go back to CR0? And does the calibration harness need a budget change?
@@ -393,6 +521,28 @@ Last updated 2026-12-16.
 - **Evidence:** EDI's classed warnings were grepped from `R/EDI/R` (2026-12-15); the kind rules are tested in
   `test-calibration-fit-warnings-recorded.R`.
 - **Recommendation (Claude):** (a), or (b) if the owner treats a substituted procedure as a calibration problem.
+
+<a id="DECISION-v1.1.0-TODO-325h"></a>
+### DECISION-v1.1.0-TODO-325h: ZIP / hurdle-Poisson separated-zero-part fits that the driver already accepts keep the plain inverse: route them through the new ridge-limit face fit too, or leave them?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-16, Claude (agent implementing [DECISION-v1.1.0-TODO-325e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325e)).
+  A scope limit left open while building.
+- **Context:** the 325e ridge-limit face fit (`zap_certify_zero_part_ridge()` in
+  `src/fast_zero_augmented_poisson.cpp`) runs only when the shared driver did *not* converge. A fit on a separated
+  zero-part ridge that the driver accepts itself (Newton decrement <= 1e-6, or the <= 1e-4 plateau) skips it and
+  keeps the plain inverse of the information: its `vcov` is often all NaN, or its zero-part SEs are around 1e4.
+  Certified fits instead report `covariance_type = "count_block_zero_part_separated"`, NaN zero-part rows/columns and
+  the count block from the limit model, plus `edi_zero_part_separation_warning`. So two fits of the same kind of
+  data can report differently depending on whether the driver happened to converge.
+- **Options:**
+  - (a) Route every fit with a separated zero part (some |Xzi gamma| >= 10 and a certifiable face) through the face
+    fit, converged or not. Consistent output; changes currently converged results (zero-part SEs become NA with a
+    reason, count SEs come from the limit model, estimates move by the small ridge-vs-limit difference).
+  - (b) Leave it: only non-converged fits are certified (as built).
+- **Recommendation (Claude):** (a), for consistency with DECISION-v1.1.0-TODO-326b (ZINB: zero-part SEs NA with a
+  reason, no pseudo-inverse), after a check of how many currently converged calibration / bulk-test fits it changes.
 
 <a id="DECISION-v1.1.0-TODO-325g"></a>
 ### DECISION-v1.1.0-TODO-325g: Truncated NB count part (HurdleNegBin) at the Poisson limit: the coefficient decrement cannot reach 1e-6 where L-BFGS leaves log(theta), so the fit is NA: certify with log(theta) held, certify at the exact Poisson limit, or accept NA?
@@ -632,6 +782,63 @@ Last updated 2026-12-16.
 - **Recommendation (Claude):** (a). The old path was fast only because it skipped the step that makes it MM, and the
   new one is still faster than `MASS::rlm`.
 - **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
+
+<a id="DECISION-v1.1.0-TODO-294ap"></a>
+### DECISION-v1.1.0-TODO-294ap: Cox / stratified Cox: make the robust score / LR the `variance = "auto"` default although it was not better than the model-based tests?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-25 (robust likelihood tests by default,
+  DECISION-v1.1.0-TODO-294d).
+- **Raised:** 2026-12-16 by Claude (plan TODO-25 agent).
+- **Context:** DECISION-v1.1.0-TODO-294d: `edi_asymp(variance = "auto")` resolves to `"robust"` per class and test
+  once the robust test passes the small-n calibration gate. The robust score / LR of `InferenceSurvivalCoxPHRegr` and
+  `InferenceSurvivalStratCoxPHRegr` use the Breslow (Lin-Wei 1989) score residuals at the null fit. Both passed the
+  gate (the calibration study's level: 0.10 at n = 50, 0.0625 at n = 200, one-sided Clopper-Pearson), so step B set
+  both to `"robust"` like every other tier-3 class.
+- **Evidence** (`R/package_tests/calibration/robust_likelihood_variance_calibration.R`, 2026-12-16; calibration-study
+  survival DGP: Weibull proportional hazards with exponential censoring, DesignFixedBernoulli, about 1670 replicates
+  per cell, MC SE about 0.005), null size model / robust:
+  | class, test | n = 50 `~1` | n = 50 `~.` | n = 200 `~1` | n = 200 `~.` |
+  |---|---|---|---|---|
+  | CoxPH score | 0.042 / 0.054 | 0.079 / 0.075 | 0.048 / 0.049 | 0.056 / 0.063 |
+  | CoxPH LR | 0.042 / 0.051 | 0.078 / 0.069 | 0.048 / 0.049 | 0.053 / 0.062 |
+  | StratCoxPH score | 0.042 / 0.054 | 0.064 / 0.076 | 0.048 / 0.049 | 0.051 / 0.059 |
+  | StratCoxPH LR | 0.042 / 0.051 | 0.065 / 0.077 | 0.048 / 0.049 | 0.050 / 0.060 |
+  Unlike the other classes (where the robust tests cut the model-based oversize, e.g. ZIP `~1` 0.15-0.18 to
+  0.04-0.05), the Cox model is correctly specified on these data even with `~1` (a PH model with omitted covariates is
+  not PH, but the misspecification is mild here), and the Lin-Wei sandwich is a bit anticonservative in small samples.
+  The harness gave the stratified class no strata, so it is the unstratified fit; stratified data were not checked.
+- **Options:**
+  - (a) As built: `"robust"` for both tests on both classes (the rule of DECISION-v1.1.0-TODO-294d applied
+    mechanically; model-based numbers with `edi_asymp(variance = "model")`).
+  - (b) Keep `"model"` as the Cox classes' default (registry `likelihood_variance_default`, reason "robust not better
+    than model in calibration"), robust per call.
+  - (c) (a) now, and add a stratified / heavier-misspecification Cox scenario to the next calibration campaign before
+    the release.
+- **Recommendation (Claude):** (c): the rule is met and omitted covariates make Cox misspecified in general (the
+  point of DECISION-v1.1.0-TODO-294d); the excess at n = 200 `~.` (about 0.01) is within the gate.
+
+<a id="DECISION-v1.1.0-TODO-294ao"></a>
+### DECISION-v1.1.0-TODO-294ao: Hurdle Poisson / ZIP robust gradient test: keep it, or make the gradient model-only everywhere until v1.2.0?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-25.
+- **Raised:** 2026-12-16 by Claude (plan TODO-25 agent).
+- **Context:** the plan says the gradient test stays `"model"` by default on every class in v1.1.0, because a robust
+  gradient test is v1.2.0's (v1.2.0-TODO-272, Lemonte 2013). But the 1.0.x robust tests of hurdle Poisson and ZIP
+  (v1.1.0-TODO-174) already include a robust gradient (the gradient statistic times V_model / V_robust, Kent's scaling),
+  and DECISION-v1.1.0-TODO-174 made robust hurdle Poisson's default for all three tests. As built, the new per-test
+  registry (`EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES`, `inference_class_registry.R`) keeps that: hurdle Poisson's
+  gradient resolves to `"robust"`, ZIP accepts `variance = "robust"` for the gradient per call (default `"model"`), and
+  every other class refuses it (reason `robust_gradient_not_available`, "planned for EDI v1.2.0").
+- **Options:**
+  - (a) As built (no 1.0.x result changes).
+  - (b) Hurdle Poisson's gradient default becomes `"model"` (its gradient p-values and CIs change), ZIP / hurdle
+    Poisson keep the robust gradient per call.
+  - (c) (b) and refuse the robust gradient on hurdle Poisson / ZIP too until v1.2.0 defines it, so the gradient is
+    model-only everywhere.
+- **Recommendation (Claude):** (a): the Kent-scaled gradient was calibrated with the 1.0.x robust tests
+  (DECISION-v1.1.0-TODO-174 evidence) and removing it changes ruled results; v1.2.0-TODO-272 can replace it.
 
 <a id="DECISION-v1.1.0-TODO-294an"></a>
 ### DECISION-v1.1.0-TODO-294an: Tier-3 classes whose own SE is already a sandwich (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE): default HC1 (built, the tier rule) or keep their own SE?
@@ -1573,6 +1780,30 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   by chance. (2) test mechanics, not results. Both pass with the changes.
 - **Recommendation (agent):** (a).
 - **Raised:** 2026-12-07, by the agent implementing v1.0.7-TODO-148.
+
+<a id="DECISION-v1.0.7-TODO-83"></a>
+### DECISION-v1.0.7-TODO-83: Infinite-covariate refusal: confirm the classed error, always-on enforcement, and that `Inf` is reported before `NA` under `"error"`?
+
+- **TODO:** [v1.0.7-TODO-83](release_v1_0_7.md#todo-83): **An `Inf` covariate is accepted at enrollment, and inference
+  later fails with `qr.default` "NA/NaN/Inf in foreign function call".**
+- **Context:** the refusal ruled in [DECISION-v1.0.6-TODO-317](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-317) is built
+  as `assert_finite_enrollment_covariates()` (`R/EDI/R/helper_additional_asserts.R`), called from
+  `add_all_subjects_to_experiment()` and `add_one_subject()` before any state changes. Three choices the ruling did
+  not settle were made by the implementing agent:
+  1. **Classed error.** It raises `edi_infinite_covariate_error` (fields `columns`, `subjects`), and NEWS names the
+     class. The neighbouring entry check `assert_complete_enrollment_covariates()` uses a plain `stop(call. = FALSE)`.
+  2. **Always enforced.** Not gated by `should_run_asserts()`, so it runs with asserts off. Cost: one `vapply` over
+     the columns per call.
+  3. **Order.** A row with both `Inf` and `NA` under `missingness_method = "error"` gets the infinite-value error.
+- **Options:**
+  - (a) Confirm all three as built. Consequence: no change.
+  - (b) Use a plain `stop()` like the neighbouring check (a two-line change; drop the class from NEWS and the test).
+  - (c) Gate the check by `should_run_asserts()`. Consequence: with asserts off an `Inf` reaches X again, as before
+    the fix, which goes against "refused from the getgo".
+  - Option 3 can be reversed independently by running the missing-value check first.
+- **Recommendation (agent, Claude agrees):** (a). The class lets callers catch this refusal on its own, and "from the
+  getgo" argues for running it always.
+- **Raised:** 2026-12-16, by the agent implementing v1.0.7-TODO-83, filed by Claude.
 
 <a id="DECISION-v1.0.7-TODO-55"></a>
 ### DECISION-v1.0.7-TODO-55: `betareg` calls: how to start, and what the fallbacks return

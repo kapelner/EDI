@@ -2713,7 +2713,7 @@ were found by reading, not by running a fix.
 <a id="todo-83"></a>
 <!-- pre-split-id: 1.0.6/317; 2026-11-25 -->
 
-- [ ] TODO-83 (added 2026-11-20, coordinator, owner request; ds-missing-data-44358267779-f4): **An `Inf` covariate is
+- [x] TODO-83 (added 2026-11-20, coordinator, owner request; ds-missing-data-44358267779-f4): **An `Inf` covariate is
   accepted at enrollment, and inference later fails with `qr.default` "NA/NaN/Inf in foreign function call".**
   `add_all_subjects_to_experiment()` with `X$x2[3] = Inf` is accepted silently and `get_X()[3, ]` shows `Inf`;
   `InferenceContinOLS$compute_estimate()` then errors in `qr.default(X_mat)`. Responses are checked for finiteness
@@ -2721,6 +2721,20 @@ were found by reading, not by running a fix.
   `add_all_subjects_to_experiment()` refuse `Inf`/`-Inf` in numeric covariates with a message naming column and rows.
   Test: Inf in a fixed and a sequential design errors at entry naming x2 and row 3. Repro: missing-data F4.
   - Decided 2026-12-16 (owner): refuse `Inf` / `-Inf` covariates at entry; see [DECISION-v1.0.6-TODO-317](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-317).
+  - Local implementation 2026-12-16: new `assert_finite_enrollment_covariates()` in
+    `R/EDI/R/helper_additional_asserts.R` (sibling of `assert_complete_enrollment_covariates()`), called first thing
+    in `DesignFixed$add_all_subjects_to_experiment()` and `DesignSeqOneByOne$add_one_subject()` (hence
+    `add_one_subject_to_experiment_and_assign()`), before any state changes; always enforced (any
+    `missingness_method`, asserts on or off). It raises `edi_infinite_covariate_error` (fields `columns`, `subjects`)
+    with "Infinite values (Inf or -Inf) detected in covariates for subject 3 (x2). Covariates must be finite: ...".
+    NA / NaN still go to `missingness_method`; factor / character / logical columns are skipped. These two methods
+    are the only public covariate entry points (no constructor takes X). Test
+    `R/EDI/tests/testthat/test-design-refuses-infinite-covariates.R` (41 expectations, all pass): fixed design x2 row
+    3 under all three missingness methods, multi-row/column message, sequential -Inf at `add_one_subject()` and at
+    subject 1, asserts off, design unchanged after refusal, NA/NaN handling, non-numeric columns. Existing
+    missingness / sequential-entry / rollback test files still pass (203 expectations in 7 files); no existing test fed `Inf`
+    covariates. NEWS bullet under Bug fixes.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-83](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-83) (confirm the classed error, always-on enforcement, and `Inf` reported before `NA`?).
 
 <a id="todo-84"></a>
 <!-- pre-split-id: 1.0.6/318; 2026-11-25 -->

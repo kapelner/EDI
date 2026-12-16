@@ -67,6 +67,8 @@ DesignFixed = R6::R6Class("DesignFixed",
 		#' @return Invisibly returns the design object.
 		add_all_subjects_to_experiment = function(X_all){
 			if (should_run_asserts()) assertClass(X_all, "data.frame")
+			# v1.0.7-TODO-83: refuse Inf / -Inf covariates before anything is stored. Always enforced.
+			assert_finite_enrollment_covariates(X_all)
 			if (identical(private$missingness_method, "error")) {
 				assert_complete_enrollment_covariates(X_all)
 			}

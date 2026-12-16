@@ -1317,6 +1317,69 @@ against the existing total `get_*_score_cpp`, to 1e-8.
   - **Unified-API Phase 5 flip 3 lands here** ([DECISION-v1.1.0-TODO-299ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)): the
     `variance = "auto"` switch is its own commit (unified plan R6), followed by a calibration subset run; path audits
     and benchmarks at the release run.
+  - 2026-12-16 (agent): tier-3 scope done; random-effects classes (their scores are TODO-22) and ZINB remain, so not
+    ticked. **Step A** (`variance = "robust"` per call, "auto" unchanged): the TODO-174 machinery
+    (`inference_ext_likelihood_test_memoization.R`) now takes the per-unit scores from `spec$score_contributions(fit)`
+    or, if absent, `spec$sandwich_parts(fit)$scores`, with the HC1 meat scale n / (n - k) by default (rows with a
+    nil score not counted). New `score_contributions` at the null fit: Weibull (`get_weibull_regression_[general_]score_contributions_cpp`),
+    Cox / stratified Cox (`get_coxph_score_residuals_cpp`, Lin-Wei), cloglog (the negated kernel scores, matching the
+    spec's negated score); the 6 other ordinal specs use their `sandwich_parts`. Beta, ZOIB and hurdle NegBin (count
+    part) have no C++ per-unit export at given parameters, so their contributions are the C++ total score on each unit
+    (`edi_score_contributions_by_unit()`, dispatch only; checked equal to the fit's `sandwich_parts$scores` for beta).
+    ZINB is left out: its per-unit scores exist only inside `fast_zinb_cpp()`'s `sandwich_parts` over the free
+    parameters, not for the fixed tested coefficient at a null fit; it needs a C++ export of the scores at given
+    parameters (follow-up). New per-class, per-test registry `EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES`
+    (`inference_class_registry.R`: `robust_tests`, `likelihood_variance_default`, `variance_default_reason`);
+    `edi_asymp(variance = "auto")` resolves per test from it (`edi_unified_lik_variance_default(inf, support, test)`),
+    `post_validate` refuses `"robust"` on a test not in `robust_tests` (the gradient on the new classes:
+    `robust_gradient_not_available`, "planned for EDI v1.2.0"); class-support declarations of the 13 new classes list
+    `likelihood_test_variances = c("model", "robust")` (frozen fixture refreshed for those entries only). NA fallback:
+    a robust p-value that is NA falls back to the model-based one on p-value calls only (never inside a CI inversion),
+    recorded in `cached_values$likelihood_test_variance_fallback` and reported as the result's
+    `diagnostics$variance_used = "model"` plus `variance_fallback_reason`; an available robust p-value reports
+    `variance_used = "robust"`. NEWS bullet "Robust score and likelihood-ratio tests on more likelihood classes".
+  - **Calibration gate** (`R/package_tests/calibration/robust_likelihood_variance_calibration.R`, one 2-core process,
+    9900 s time box, rep-outer so all cells share the count; output in the agent scratchpad): calibration-study data
+    (p = 5, the class's CAL_DGP_BY_CLASS model, effect 0), DesignFixedBernoulli, n = 50 / 200, `~1` / `~.`, 1672
+    replicates (784-839 finite for hurdle NegBin `~.`, whose model-based fits are NA in 51%; MC SE <= 0.008, about
+    0.005 at 1672). Gate: the calibration study's level (0.10 at n = 50, 0.0625 at n = 200), failed when the one-sided
+    95% Clopper-Pearson lower bound exceeds it. Null size, robust (model) for score / LR:
+    | class | n50 `~1` | n50 `~.` | n200 `~1` | n200 `~.` |
+    |---|---|---|---|---|
+    | ZIP | .042 (.146) / .047 (.151) | .048 (.108) / .046 (.097) | .047 (.175) / .048 (.178) | .054 (.061) / .054 (.060) |
+    | HurdleNegBin | .041 (.050) / .052 (.062) | .054 (.060) / .022 (.035) | .046 (.051) / .048 (.054) | .047 (.052) / .027 (.032) |
+    | Beta | .044 (.054) / .051 (.064) | .049 (.072) / .057 (.081) | .062 (.069) / .063 (.072) | .048 (.053) / .051 (.054) |
+    | ZOIB | .032 (.054) / .039 (.064) | .011 (.072) / .017 (.081) | .056 (.069) / .060 (.072) | .038 (.053) / .040 (.054) |
+    | PropOdds | .041 (.047) / .042 (.052) | .038 (.062) / .042 (.069) | .057 (.059) / .057 (.059) | .055 (.063) / .057 (.066) |
+    | OrderedProbit | .041 (.049) / .042 (.053) | .038 (.066) / .042 (.070) | .059 (.061) / .059 (.062) | .060 (.065) / .060 (.066) |
+    | Cauchit | .036 (.045) / .043 (.056) | .044 (.062) / .077 (.108) | .054 (.057) / .055 (.059) | .051 (.055) / .058 (.063) |
+    | Cloglog | .042 (.053) / .045 (.056) | .042 (.070) / .056 (.083) | .051 (.051) / .051 (.052) | .057 (.069) / .060 (.072) |
+    | AdjCat | .044 (.049) / .047 (.055) | .038 (.065) / .045 (.071) | .057 (.059) / .058 (.059) | .058 (.065) / .060 (.066) |
+    | ContRatio | .044 (.054) / .045 (.054) | .047 (.072) / .048 (.074) | .053 (.054) / .054 (.054) | .059 (.062) / .059 (.062) |
+    | Stereotype | not identified with `~1` | .032 (.102) / .037 (.098) | not identified | .053 (.077*) / .053 (.076*) |
+    | Weibull | .072 (.094) / .038 (.063) | .065 (.103) / .036 (.077) | .060 (.080*) / .054 (.071) | .059 (.059) / .052 (.053) |
+    | CoxPH | .054 (.042) / .051 (.042) | .075 (.079) / .069 (.078) | .049 (.048) / .049 (.048) | .063 (.056) / .062 (.053) |
+    | StratCoxPH (no strata) | .054 (.042) / .051 (.042) | .076 (.064) / .077 (.065) | .049 (.048) / .049 (.048) | .059 (.051) / .060 (.050) |
+    (* = model-based cell fails the gate.) Every robust cell passes. Robust NA -> model fallback share: hurdle NegBin
+    `~.` 7-17%, ZIP n = 50 `~.` 6% (DECISION-v1.1.0-TODO-174b's check: NA share small, fallback recorded), stereotype
+    n = 50 `~.` 2%, else < 0.2%. HurdlePoisson not rerun (DECISION-v1.1.0-TODO-174). Finding outside this TODO:
+    hurdle NegBin `~.` gives NA model-based score / LR p-values in about 51% of replicates at both n.
+  - **Step B** (its own hunks, so it can be committed alone): `EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES` sets
+    `"robust"` for the score and LR of all 14 classes above besides HurdlePoisson (which keeps robust for all three);
+    gradient stays `"model"`; Bartlett stays model-based. NEWS sentence added to the v1.1.0 robust-SE entry. Would move
+    (not regenerated): the unified-API golden verbs fixture (`unified_api_golden_verbs.rds`) and its CSV/golden
+    expectations for `edi_asymp()` score / LR (and their CIs) on these 13 classes and ZIP; the comprehensive_tests /
+    calibration-study rows of those procedures; path audits / benchmarks at the release run. Step A alone moves only
+    hurdle Poisson / ZIP robust results that were NA (now the model-based p-value) and adds `variance_used` to robust
+    results' diagnostics. Prune the accepted ZIP `~1` rows (DECISION-v1.1.0-TODO-216) and the Weibull `~1` rows
+    (DECISION-v1.0.7-TODO-159) once the next campaign confirms the robust defaults.
+  - Tests: `tests/testthat/test-robust-likelihood-tests-tier3-score-and-lr.R` (82 expectations, 0 failures: robust
+    score and LR equal a Boos / Kent reference from the per-unit scores to 1e-8 on proportional odds, cloglog, beta,
+    Weibull and Cox with `~1` / `~.`; beta per-unit scores = the fit's `sandwich_parts`; robust ~ model at n = 2000 on a
+    correct model; refusals; "auto" per the registry; the NA fallback and its diagnostics).
+  - Owner decisions pending: [DECISION-v1.1.0-TODO-294ap](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ap)
+    (Cox robust default although not better than model-based), [DECISION-v1.1.0-TODO-294ao](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ao)
+    (keep hurdle Poisson / ZIP robust gradient or make the gradient model-only until v1.2.0).
 
 ## References
 

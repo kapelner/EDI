@@ -733,6 +733,19 @@
   SEs, intervals and p-values there change; on a design without clusters they
   keep their own `"nid"` SE (`edi_wald(se = "class_default")` gives the old
   numbers everywhere).
+  The score and likelihood-ratio tests of the same rule's likelihood classes are
+  now robust by default (DECISION-v1.1.0-TODO-294d): `edi_asymp(variance = "auto")`
+  resolves to `"robust"` for the score and likelihood-ratio tests of
+  `InferenceCountZeroInflatedPoisson`, `InferenceCountHurdleNegBin`,
+  `InferencePropBetaRegr`, `InferencePropZeroOneInflatedBetaRegr`, the seven
+  ordinal regressions, `InferenceSurvivalWeibullRegr`, `InferenceSurvivalCoxPHRegr`
+  and `InferenceSurvivalStratCoxPHRegr`, each of which passed a null-size check at
+  n = 50 and 200 with and without covariates (robust size 0.011-0.077; the
+  model-based tests reached 0.15-0.18 for the zero-inflated Poisson and 0.08 for
+  the Weibull score test without covariates), so their p-values and intervals
+  change; `edi_asymp(variance = "model")` gives the old numbers. The gradient and
+  Bartlett-corrected tests stay model-based, and `InferenceCountHurdlePoisson`
+  keeps its robust default for all three tests.
 
 * **Robust score and likelihood-ratio tests on more likelihood classes**
   (v1.1.0-TODO-294). `edi_asymp(test = "score" | "lik_ratio", variance = "robust")`
@@ -1583,6 +1596,18 @@
   DECISION-v1.1.0-TODO-5a, DECISION-v1.1.0-TODO-5b).
 
 ## Bug fixes
+
+* An infinite covariate value (`Inf` or `-Inf` in a numeric column) is now
+  refused when subjects are added, by `add_all_subjects_to_experiment()` and
+  `add_one_subject()` (so also `add_one_subject_to_experiment_and_assign()`),
+  with an error of class `edi_infinite_covariate_error` naming the subjects and
+  columns (v1.0.7-TODO-83, DECISION-v1.0.6-TODO-317). It used to be stored
+  silently, and inference then failed in `qr.default()` ("NA/NaN/Inf in foreign
+  function call"). The refused call leaves the design unchanged. The check
+  applies whatever `missingness_method` is and with assertions off; `NA` and
+  `NaN` are still treated as missing values and handled by
+  `missingness_method`, and factor, character and logical columns are not
+  affected.
 
 * The randomization confidence interval
   (`compute_ci(procedure = edi_randomization())`) seeds its search with the
