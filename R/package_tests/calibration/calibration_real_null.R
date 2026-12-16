@@ -185,9 +185,13 @@ cal_real_roster <- function(config = cal_real_units_config(), min_n = CAL_REAL_N
 		tasks <- cal_real_task_list(des, classes, methods)
 		cls <- vapply(tasks, function(t) t$cls_name, character(1L))
 		has_ci <- vapply(tasks, function(t) !(t$method %in% pval_only), logical(1L))
+		# n_est (v1.1.0-TODO-323): the class's estimand cells, one per formula, as cal_roster_enumerate() counts them;
+		# without it rbind() onto the synthetic roster fails ("undefined columns selected", run 49667076120).
+		fml <- vapply(tasks, function(t) if (is.null(t$model_formula)) "" else deparse1(t$model_formula), character(1L))
 		parts[[length(parts) + 1L]] <- data.frame(response_type = u$response_type, design = lab, matched = FALSE, inf_class = classes,
 			n_size = as.integer(vapply(classes, function(k) sum(cls == k), numeric(1L))),
-			n_cov = as.integer(vapply(classes, function(k) sum(cls == k & has_ci), numeric(1L))), n_fixed = as.integer(u$n),
+			n_cov = as.integer(vapply(classes, function(k) sum(cls == k & has_ci), numeric(1L))),
+			n_est = as.integer(vapply(classes, function(k) length(unique(fml[cls == k])), numeric(1L))), n_fixed = as.integer(u$n),
 			stringsAsFactors = FALSE)
 	}
 	if (!length(parts)) return(NULL)
