@@ -173,6 +173,25 @@ InferenceSurvivalKKLWACoxPHOneLik = define_inference_class(
 		# pairs enter only its cluster-robust SE), so the null model is the Breslow partial likelihood without the
 		# treatment column on the w-free covariates, as InferenceSurvivalCoxPHRegr; r_i = martingale residuals.
 		rand_score_residuals = function() count_rand_score_cached(private, "kk_lwa_cox", function() cox_rand_score_residuals(private)),
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = "CR0" / "CR1"): the Breslow score residuals (Lin-Wei) of the
+		# marginal Cox fit (C++ get_coxph_score_residuals_cpp()) and its model-based inverse information
+		# (fast_coxph_regression_cpp()'s vcov_model, plan TODO-20), clustered by the class's own clusters (KK pairs,
+		# reservoir subjects as singletons). CR0 is the class's own SE (= survival::coxph(cluster = )); no hat
+		# matrix, so CR0 / CR1 only.
+		wald_cluster_parts = function(){
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			if (is.null(mod) || is.null(ctx) || is.null(mod$vcov_model)) return(edi_wald_cluster_parts(private, NULL))
+			X = as.matrix(ctx$X)
+			storage.mode(X) = "double"
+			beta = as.numeric(mod$coefficients)
+			U = tryCatch(get_coxph_score_residuals_cpp(X, as.numeric(ctx$y), as.numeric(ctx$dead), beta), error = function(e) NULL)
+			if (is.null(U)) return(edi_wald_cluster_parts(private, NULL))
+			j = as.integer(ctx$j_treat %||% 1L)
+			edi_wald_cluster_parts(private, list(scores = as.matrix(U), bread = as.matrix(mod$vcov_model), param_idx = seq_len(ncol(X))),
+				cluster_ids = ctx$group_id, j = j, estimate = beta[j])
+		},
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this stretch.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private

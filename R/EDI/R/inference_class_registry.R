@@ -2063,6 +2063,9 @@ EDI_ROBUST_SE_CURRENT_KINDS = c(
 #   private$wald_linear_parts() hands X, y and the treatment column to the C++ engine hc_meat_cpp());
 #   "glm" (tier 2, TODO-4: private$wald_glm_parts() hands the fit's C++ sandwich_parts and the contrast,
 #   the treatment coefficient or a G-computation delta-method gradient, to hc_meat_cpp());
+#   "cluster" (tier 4, v1.1.0-TODO-294 TODO-6: private$wald_cluster_parts() hands the fit's C++ sandwich_parts, one
+#   cluster id per score row where the rows are not the design's subjects, and the contrast to hc_meat_cpp(); CR
+#   types only, no "classical");
 #   NA while the class offers only its own SE ("class_default"). The class-support generator lists
 #   "classical", hc_types_supported and cr_types_supported in wald_se_types only when this is set,
 #   and derives wald_df_types from it (edi_unified_wald_registry_support()).
@@ -2207,30 +2210,49 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceSurvivalStratCoxPHRegr = robust_se_props("classical", character(), hc01, cr01,
 			paste(lik_note, "Stratified partial likelihood: HC0 is the Lin-Wei robust variance.")),
 		# ---- Tier 4: correlated units, cluster types only ----
+		# v1.1.0-TODO-294 TODO-6 (2026-12-16): the tier-4 classes below (and the three settled ones further down) take
+		# their CR types through edi_wald(se = , df = ) (sandwich_fit = "cluster", private$wald_cluster_parts(), the
+		# C++ engine hc_meat_cpp()); CR0-CR3 where the fit has a weighted hat matrix (the H_gg blocks), else CR0-CR1.
+		# No "classical" and no HC type on these classes.
 		InferenceIncidKKGEE = robust_se_props("CR0", character(), character(), all_cr,
-			paste(kk_note, "GEE robust (CR0) today; CR2/CR3 are the Kauermann-Carroll and Mancl-DeRouen small-sample versions.")),
+			paste(kk_note, "GEE robust (CR0) by default; CR2a / CR3 are the Kauermann-Carroll and Mancl-DeRouen small-sample versions (whitened by the exchangeable working covariance), CR2b clubSandwich's form with that working covariance as Theta (= clubSandwich::vcovCR on geepack::geeglm)."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferencePropKKGEE = robust_se_props("CR0", character(), character(), all_cr,
-			paste(kk_note, "GEE robust (CR0) today.")),
+			paste(kk_note, "GEE robust (CR0) by default; CR2a / CR2b / CR3 as for InferenceIncidKKGEE."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceCountPoissonKKGEE = robust_se_props("CR0", character(), character(), all_cr,
-			paste(kk_note, "GEE robust (CR0) today.")),
+			paste(kk_note, "Its own Wald uses a delete-one-pair jackknife SE (its GEE fit's CR0 is computed but not used there); every CR type of the GEE fit is offered per call (CR2a / CR2b / CR3 as for InferenceIncidKKGEE). Its default stays its own Wald while the owner decides it (DECISION-v1.1.0-TODO-334)."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceOrdinalKKGEE = robust_se_props("CR0", character(), character(), cr01,
-			paste(kk_note, "native C++ local-odds-ratio GEE robust variance (CR0) today; ordinal GEE has no hat matrix, so CR0-CR1 only.")),
+			paste(kk_note, "native C++ local-odds-ratio GEE robust variance (CR0) by default; ordinal GEE has no hat matrix, so CR0-CR1 only."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
 		InferenceIncidKKModifiedPoisson = robust_se_props("CR0", character(), character(), all_cr,
-			paste(kk_note, "Pair-cluster sandwich (CR0) today.")),
+			paste(kk_note, "Pair-cluster sandwich (CR0) of the Poisson working fit by default; its weighted hat matrix gives CR2 / CR3."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceIncidKKGCompRiskDiff = robust_se_props("delta_CR0", character(), character(), all_cr,
-			paste(kk_note, "Delta method on a pair-cluster sandwich today.")),
+			paste(kk_note, "Delta method on the logistic working fit's pair-cluster sandwich (CR0) by default; every CR type propagates through the same delta method."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceIncidKKGCompRiskRatio = robust_se_props("delta_CR0", character(), character(), all_cr,
-			paste(kk_note, "Delta method on a pair-cluster sandwich today.")),
-		InferenceIncidKKCondLogitOneLik = robust_se_props("classical", character(), character(), cr01,
-			paste(kk_note, "Conditional logit: the robust version is a stratum (pair) cluster sandwich; no hat matrix, so CR0-CR1.")),
+			paste(kk_note, "Delta method on the logistic working fit's pair-cluster sandwich (CR0) by default, on the log scale; every CR type propagates the same way."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
+		# Settled 2026-12-16 (v1.1.0-TODO-294 TODO-6, the TODO-1 open point): the combined fit is a logistic regression
+		# on independent rows (one difference row per discordant pair, one row per reservoir subject), so CR0-CR3.
+		InferenceIncidKKCondLogitOneLik = robust_se_props("classical", character(), character(), all_cr,
+			paste(kk_note, "Conditional logit combined with the reservoir logistic: the fit is a logistic regression on independent rows (one within-pair difference row per discordant pair, one row per reservoir subject), so each row is its own cluster and the weighted hat matrix gives 1 x 1 H_gg blocks: CR0-CR3 (CR2 / CR3 = HC2 / HC3 on the rows)."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceCountKKCondPoissonOneLik = robust_se_props("jackknife_max", character(), character(), cr01,
-			paste(kk_note, "Reports max(model SE, jackknife SE) today; no hat matrix, so CR0-CR1.")),
+			paste(kk_note, "Reports max(model SE, one-step pair-jackknife SE) by default; the CR types are the per-unit score sandwich of its conditional-Poisson + reservoir-Poisson likelihood (one cluster per pair or reservoir subject in the likelihood); no hat matrix, so CR0-CR1."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
 		InferenceCountKKHurdlePoissonOneLik = robust_se_props("jackknife_max", character(), character(), cr01,
-			paste(kk_note, "Reports max(model SE, jackknife SE) today; no hat matrix, so CR0-CR1.")),
+			paste(kk_note, "Reports max(model SE, one-step pair-jackknife SE) by default; the CR types are the per-unit score sandwich of its zero-truncated Poisson GLMM + reservoir Poisson likelihood (log sigma held at its estimate when the information is not positive definite); no hat matrix, so CR0-CR1."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
 		InferenceContinKKRobustRegrOneLik = robust_se_props("m_estimator", character(), character(), cr01,
-			paste(kk_note, "M-estimator sandwich today; the pair-cluster version is CR0-CR1.")),
-		InferenceSurvivalKKWeibullMarginal = robust_se_props("classical", character(), character(), cr01,
-			paste(kk_note, "Marginal Weibull over pairs: the robust version is a pair-cluster score sandwich (CR0-CR1).")),
+			paste(kk_note, "M-estimator sandwich by default; the CR types cluster the stacked rows (one per pair difference, one per reservoir subject), with the signed-psi' bread (DECISION-v1.1.0-TODO-294aa pending). No hat matrix, so CR0-CR1."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
+		# Corrected 2026-12-16 (TODO-6): its own SE has been the pair-cluster score sandwich (CR0a) all along.
+		InferenceSurvivalKKWeibullMarginal = robust_se_props("CR0", character(), character(), cr01,
+			paste(kk_note, "Marginal Weibull over pairs: its own SE is the pair-cluster score sandwich CR0 (the survreg(cluster = ) convention, no G/(G - 1)); CR1 adds the small-sample factor. No hat matrix, so CR0-CR1."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
 		# v1.2.0-TODO-281.
 		InferenceSurvivalKKRankRegrOneLik = robust_se_props("CR0", character(), character(), cr01,
 			paste(kk_note, "Induced-smoothed Gehan rank regression: the SE today is already the pair-cluster CR0 sandwich A^{-1} B A^{-1} (B sums the U-statistic influence contributions per pair, reservoir subjects as singleton clusters, no G/(G-1) factor). An estimating equation with no hat matrix, so CR0-CR1.")),
@@ -2239,12 +2261,16 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		# outcomes are adjacent) and reservoir singletons yield none. The fit is a no-intercept logistic
 		# regression on independent per-pair difference rows: verified live, its SE equals glm() on those rows.
 		InferenceOrdinalKKCondAdjCatLogitRegr = robust_se_props("classical", character(), character(), all_cr,
-			paste(kk_note, "Conditional adjacent-category logit: the pair x cut strata keep only discordant pairs, so each KK pair contributes at most one difference row (when its outcomes are adjacent) and the fit is a no-intercept logistic regression on independent pair rows. The model SE is the valid conditional-likelihood SE (not a stacked-row SE that ignores correlation). The robust version clusters by pair; with one row per pair the weighted hat matrix of the difference-row logistic gives 1 x 1 H_gg blocks, so CR0-CR3 apply (CR2/CR3 = HC2/HC3 on the pair rows). No subject-level HC type: a subject's contribution cannot be separated from its partner's.")),
+			paste(kk_note, "Conditional adjacent-category logit: the pair x cut strata keep only discordant pairs, so each KK pair contributes at most one difference row (when its outcomes are adjacent) and the fit is a no-intercept logistic regression on independent pair rows. The model SE is the valid conditional-likelihood SE (not a stacked-row SE that ignores correlation). The robust version clusters by pair; with one row per pair the weighted hat matrix of the difference-row logistic gives 1 x 1 H_gg blocks, so CR0-CR3 apply (CR2/CR3 = HC2/HC3 on the pair rows). No subject-level HC type: a subject's contribution cannot be separated from its partner's."),
+			cr_supported = all_cr, sandwich_fit = "cluster"),
 		# Settled 2026-12-03 (v1.1.0-TODO-294 TODO-1): the next three entries.
 		InferenceSurvivalKKLWACoxPHOneLik = robust_se_props("CR0", character(), character(), cr01,
-			paste(kk_note, "Lee-Wei-Amato marginal Cox: the SE today is already the pair-cluster CR0 sandwich (compute_robust_vcov() in fast_coxph_regression.cpp: Breslow score residuals summed per pair, reservoir subjects as singleton clusters, no G/(G-1) factor), equal to survival::coxph(cluster = pair, ties = 'breslow'). No hat matrix, so CR0-CR1.")),
+			paste(kk_note, "Lee-Wei-Amato marginal Cox: the SE today is already the pair-cluster CR0 sandwich (compute_robust_vcov() in fast_coxph_regression.cpp: Breslow score residuals summed per pair, reservoir subjects as singleton clusters, no G/(G-1) factor), equal to survival::coxph(cluster = pair, ties = 'breslow'). No hat matrix, so CR0-CR1."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
+		# Corrected 2026-12-16 (TODO-6): fast_stratified_coxph_regression_cpp() takes `cluster` since plan TODO-20.
 		InferenceSurvivalKKStratCoxPHOneLik = robust_se_props("classical", character(), character(), cr01,
-			paste(kk_note, "Pair-stratified Cox (pairs as strata, all reservoir subjects in one stratum): the SE today is the model-based inverse information (fast_stratified_coxph_regression_cpp() takes no cluster argument), equal to survival::coxph(strata(pair))'s naive SE. The robust version is the cluster score sandwich with cluster = pair and each reservoir subject its own cluster, as survival::coxph(strata(pair), cluster = pair); compute_robust_vcov() already accepts strata. No hat matrix, so CR0-CR1.")),
+			paste(kk_note, "Pair-stratified Cox (pairs as strata, all reservoir subjects in one stratum): its own SE is the model-based inverse information, equal to survival::coxph(strata(pair))'s naive SE. The CR types are the cluster score sandwich of the stratified Breslow score residuals with cluster = pair and each reservoir subject its own cluster, as survival::coxph(... + strata(pair), cluster = id) (fast_stratified_coxph_regression_cpp() / get_coxph_score_residuals_cpp() take strata and clusters). No hat matrix, so CR0-CR1."),
+			cr_supported = cr01, sandwich_fit = "cluster"),
 		InferenceSurvivalDepCensTransformRegr = robust_se_props("classical", character(), hc01, cr01,
 			"Fully parametric joint likelihood of log event and log censoring times (bivariate normal, dependence rho = tanh(atanh_rho)) with independent per-subject terms, all parameters estimated jointly: an M-estimator, so the HC0 score sandwich over all parameters (rho included) is valid and HC1 scales it by n/(n-p). The SE today is the model-based inverse observed information. No hat matrix, so HC2-HC5 are refused; CR0-CR1 on cluster designs. When atanh_rho sits at its +/-3 clamp the observed information can be singular (14 of 150 simulated fits at n = 150) and the sandwich must then return NA with a classed reason."),
 		# ---- Random-effects OneLik fits: cluster sandwich on marginal-likelihood scores (tier 4) ----
@@ -2326,11 +2352,23 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	# (DECISION-v1.1.0-TODO-295). Every other class keeps its own SE until its tier ships (robust_se_props()).
 	for (nm in names(props)) {
 		fit = props[[nm]]$sandwich_fit
-		if (is.na(fit)) next
+		# tiers 1-2 only; the tier-4 cluster classes (sandwich_fit "cluster") get their defaults below
+		if (is.na(fit) || !(fit %in% c("ols", "glm"))) next
 		props[[nm]]$se_type_default = "HC2"
 		props[[nm]]$df_type_default = if (identical(fit, "ols")) "bell_mccaffrey" else "normal"
 		props[[nm]]$cr_type_default = "CR2b"
 		props[[nm]]$cr_df_type_default = "bell_mccaffrey"
+	}
+	# v1.1.0-TODO-294 TODO-6 / TODO-10 (tier-4 flip, 2026-12-16): on KK pairs (and clusters) the tier-4 cluster classes
+	# default to CR2 (= CR2b) with the Bell-McCaffrey df where they can form the H_gg blocks, else CR1 with t(G - 1)
+	# (DECISION-v1.1.0-TODO-294); on a design without clusters they keep their own SE (se_type_default stays their
+	# robust_se_current, which edi_unified_wald_auto_se() resolves to "class_default"). InferenceCountPoissonKKGEE keeps
+	# its own Wald while DECISION-v1.1.0-TODO-334 is pending.
+	for (nm in names(props)) {
+		if (!identical(props[[nm]]$sandwich_fit, "cluster") || identical(nm, "InferenceCountPoissonKKGEE")) next
+		cr2 = "CR2b" %in% props[[nm]]$cr_types_supported
+		props[[nm]]$cr_type_default = if (cr2) "CR2b" else "CR1"
+		props[[nm]]$cr_df_type_default = if (cr2) "bell_mccaffrey" else "clusters"
 	}
 	# DECISION-v1.1.0-TODO-294t (c): InferenceAllSimpleAverageDiff keeps its own Welch interval on a design without
 	# clusters (its unpooled SE is HC2 already; "unpooled" is not a wald_se_types value, so "auto" resolves to

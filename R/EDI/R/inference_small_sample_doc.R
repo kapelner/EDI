@@ -385,14 +385,14 @@ RD_WALD_SE_CURRENT_LABEL = c(
 )
 
 #' The robust-SE tier (1-4, or "none") of a robust-SE registry entry, derived from its fields: the shipped
-#' sandwich implementation ("ols" = tier 1, "glm" = tier 2); otherwise the applicable types (all seven HC types:
+#' sandwich implementation ("ols" = tier 1, "glm" = tier 2, "cluster" = tier 4); otherwise the applicable types (all seven HC types:
 #' tier 1, the only unshipped all-HC class being least squares, a fact the registry test pins; HC0 / HC1 only:
 #' tier 3; cluster types only: tier 4; nothing: "none").
 #' @keywords internal
 #' @noRd
 rd_wald_se_tier = function(e) {
 	fit = e$sandwich_fit
-	if (is.character(fit) && length(fit) == 1L && !is.na(fit)) return(switch(fit, ols = "1", glm = "2", stop("unknown sandwich_fit ", fit)))
+	if (is.character(fit) && length(fit) == 1L && !is.na(fit)) return(switch(fit, ols = "1", glm = "2", cluster = "4", stop("unknown sandwich_fit ", fit)))
 	hc = e$hc_types_applicable[!is.na(e$hc_types_applicable)]
 	cr = e$cr_types_applicable[!is.na(e$cr_types_applicable)]
 	if (setequal(hc, EDI_HC_SE_TYPES)) return("1")

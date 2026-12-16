@@ -184,6 +184,9 @@ SandwichResult compute_robust_sandwich(const SandwichInput& in) {
 		if (in.resid->size() != n) throw std::invalid_argument("resid must have length n");
 		if (!in.resid->allFinite()) throw std::invalid_argument("non-finite residuals");
 	}
+	if (!std::isfinite(in.theta_rho) || !(in.theta_rho > -1.0) || !(in.theta_rho < 1.0)) {
+		throw std::invalid_argument("theta_rho must be in (-1, 1)");
+	}
 	if (in.theta != nullptr) {
 		if (in.theta->size() != n) throw std::invalid_argument("theta must have length n");
 		if (!in.theta->allFinite() || !(in.theta->minCoeff() > 0.0)) throw std::invalid_argument("theta must be finite and positive");
@@ -318,7 +321,20 @@ SandwichResult compute_robust_sandwich(const SandwichInput& in) {
 				}
 				Eigen::MatrixXd Mg = Eigen::MatrixXd::Identity(ng, ng) - Xg * bread * Xg.transpose();
 				Mg = 0.5 * (Mg + Mg.transpose());
-				if (type == SandwichType::CR2b) Mg = thg.asDiagonal() * Mg * thg.asDiagonal();
+				// CR2b's Theta_g: diag(theta_g), or with an exchangeable working correlation (theta_rho != 0,
+				// v1.1.0-TODO-294 TODO-6) the GEE working covariance diag(sqrt(theta)) R(rho) diag(sqrt(theta)).
+				const bool block_theta = (type == SandwichType::CR2b && in.theta_rho != 0.0 && ng > 1);
+				Eigen::MatrixXd Tg;
+				if (block_theta) {
+					const Eigen::VectorXd sq = thg.cwiseSqrt();
+					Tg = Eigen::MatrixXd::Constant(ng, ng, in.theta_rho);
+					Tg.diagonal().setOnes();
+					Tg = sq.asDiagonal() * Tg * sq.asDiagonal();
+					Mg = Tg * Mg * Tg;
+					Mg = 0.5 * (Mg + Mg.transpose());
+				} else if (type == SandwichType::CR2b) {
+					Mg = thg.asDiagonal() * Mg * thg.asDiagonal();
+				}
 				Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(Mg);
 				if (es.info() != Eigen::Success) throw std::runtime_error("eigendecomposition of I - H_gg failed");
 				const Eigen::VectorXd& lam = es.eigenvalues();
@@ -334,7 +350,8 @@ SandwichResult compute_robust_sandwich(const SandwichInput& in) {
 				}
 				if (n_keep == 0) out.zero_block_clusters.push_back(g);
 				Eigen::MatrixXd Ag = vec * f.asDiagonal() * vec.transpose();
-				if (type == SandwichType::CR2b) Ag = Ag * thg.asDiagonal();
+				if (block_theta) Ag = Ag * Tg;
+				else if (type == SandwichType::CR2b) Ag = Ag * thg.asDiagonal();
 				const Eigen::VectorXd sg = Xg.transpose() * (Ag * eg);
 				out.meat.noalias() += sg * sg.transpose();
 				if (want_df) {
@@ -473,6 +490,10 @@ Eigen::VectorXi robust_sandwich_one_based(const std::vector<int>& v) {
 //'   Bell-McCaffrey df of \eqn{c'\hat\beta} are returned.
 //' @param theta Length-n \eqn{V(\mu_i)}/prior weight (all 1 for OLS); required by
 //'   CR2b / CR2.
+//' @param theta_rho An exchangeable working correlation within each cluster (a GEE fit,
+//'   in (-1, 1)); CR2b's \eqn{\Theta_g} is then the working covariance
+//'   \eqn{\mathrm{diag}(\sqrt\theta_g) R(\rho) \mathrm{diag}(\sqrt\theta_g)}, as
+//'   \code{clubSandwich::vcovCR()} on a \code{geepack::geeglm} fit. 0 (default): \eqn{\mathrm{diag}(\theta_g)}.
 //' @param df_type Which df \code{df_bm} reports: \code{"bell_mccaffrey"} (working
 //'   independence, the default) or \code{"imbens_kolesar"} (Imbens-Kolesar, unweighted OLS only).
 //' @param unweighted_ols \code{TRUE} when the inputs come from an unweighted OLS
@@ -502,8 +523,10 @@ List hc_meat_cpp(Rcpp::Nullable<Rcpp::NumericMatrix> scores,
                  bool unweighted_ols = false,
                  bool return_omega = false,
                  bool return_adjustments = false,
-                 bool warn = true) {
+                 bool warn = true,
+                 double theta_rho = 0.0) {
 	edi_sandwich::SandwichInput in;
+	in.theta_rho = theta_rho;
 	if (!edi_sandwich::parse_sandwich_type(type, in.type)) {
 		Rcpp::stop("unknown sandwich type \"%s\"; use HC0, HC1, HC2, HC3, HC4, HC4m, HC5, CR0, CR0a, CR0b, CR1, CR2, CR2a, CR2b or CR3", type);
 	}

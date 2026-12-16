@@ -597,7 +597,8 @@ edi_unified_wald_registry_support = function(x, capabilities = character()) {
 		cr = e$cr_types_supported[!is.na(e$cr_types_supported)]
 		cr = ifelse(cr %in% names(EDI_UNIFIED_SE_ALIASES), EDI_UNIFIED_SE_ALIASES[cr], cr)
 		eng = intersect(EDI_UNIFIED_WALD_ENGINE_SE, c(e$hc_types_supported, cr))
-		se = EDI_UNIFIED_SE_VALUES[EDI_UNIFIED_SE_VALUES %in% c(se, "classical", eng)]
+		# v1.1.0-TODO-294 TODO-6: a tier-4 cluster fit ("cluster") offers its CR types only, no model-based "classical"
+		se = EDI_UNIFIED_SE_VALUES[EDI_UNIFIED_SE_VALUES %in% c(se, if (!identical(fit, "cluster")) "classical", eng)]
 		ols = identical(fit, "ols")
 		bm = any(eng %in% EDI_UNIFIED_WALD_BM_SE)
 		df = c(df, "bell_mccaffrey"[bm], "imbens_kolesar"[bm && ols], "clusters"[any(eng %in% EDI_UNIFIED_WALD_CR_SE)],
@@ -677,6 +678,10 @@ edi_unified_wald_auto_se = function(inf, support, estimate_type = NULL, estimand
 	se = if (clustered) e$cr_type_default else e$se_type_default
 	df = if (clustered) e$cr_df_type_default else e$df_type_default
 	if (!(is.character(se) && length(se) == 1L) || is.na(se)) return(own)
+	# v1.1.0-TODO-294 TODO-6: on a tier-4 cluster class a default equal to its robust_se_current names its own SE
+	# (e.g. the GEE's own "CR0" with its normal reference), so it stays "class_default" until the class's ruled
+	# cr_type_default ships, and on a design without clusters, where no CR type is offered
+	if (identical(e$sandwich_fit, "cluster") && identical(se, e$robust_se_current)) return(own)
 	if (se %in% names(EDI_UNIFIED_SE_ALIASES)) se = EDI_UNIFIED_SE_ALIASES[[se]]
 	if (!(se %in% EDI_UNIFIED_WALD_SANDWICH_SE) || !(se %in% (support$wald_se_types %||% character()))) return(own)
 	if (!(is.character(df) && length(df) == 1L && !is.na(df) && df %in% union(support$wald_df_types, "normal"))) df = NULL
@@ -988,8 +993,10 @@ edi_unified_wald_sandwich_fit = function(self, private, se, nuisance = "held_fix
 	if (!is.null(marginal)) key = paste0(key, "|estimand_", marginal)
 	if (!is.null(cache[[key]])) return(cache[[key]])
 	# v1.1.0-TODO-294 TODO-4: the tier-2 GLM classes (helper_robust_sandwich.R)
-	if (identical(edi_unified_wald_sandwich_kind(self), "glm")) {
-		cache[[key]] = edi_unified_wald_glm_sandwich_fit(self, private, se, nuisance, estimand = marginal)
+	# v1.1.0-TODO-294 TODO-6: the tier-4 cluster classes share it (private$wald_cluster_parts(), CR types only)
+	kind = edi_unified_wald_sandwich_kind(self)
+	if (kind %in% c("glm", "cluster")) {
+		cache[[key]] = edi_unified_wald_glm_sandwich_fit(self, private, se, nuisance, estimand = marginal, kind = kind)
 		private$cached_values$wald_sandwich = cache
 		return(cache[[key]])
 	}

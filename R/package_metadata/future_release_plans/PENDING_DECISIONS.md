@@ -33,8 +33,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-327b](#DECISION-v1.1.0-TODO-327b) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: flag a cell when a model-changing kind occurs in more than 5% of its rows (built), or another share? |
 | [DECISION-v1.1.0-TODO-327a](#DECISION-v1.1.0-TODO-327a) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: which kinds count as model-changing (dropped covariates, boundary, non-convergence, as built)? |
 | [DECISION-v1.1.0-TODO-326c](#DECISION-v1.1.0-TODO-326c) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB multistart with a continuous zero-part covariate: keep its full trigger (built), or drop the ZIP-limit trigger there too (cost x2.80 -> x2.12, 53 of 892 fits below the best likelihood found)? |
-| [DECISION-v1.1.0-TODO-325d](#DECISION-v1.1.0-TODO-325d) | [v1.1.0-TODO-325](release_v1_1_0.md) | clogit+GLMM fits that stop on the sigma -> infinity flat region short of the log-sigma cap: certify them at the upper cap, or report them not converged? |
-| [DECISION-v1.1.0-TODO-325c](#DECISION-v1.1.0-TODO-325c) | [v1.1.0-TODO-325](release_v1_1_0.md) | Separated / diverging fits (e.g. the KK conditional-logit treatment-only fit) are now reported not converged / fit_unavailable instead of separation: classify a non-converged fit with an extreme treatment coefficient as separation, or accept the new reason? |
 | [DECISION-v1.1.0-TODO-325b](#DECISION-v1.1.0-TODO-325b) | [v1.1.0-TODO-325](release_v1_1_0.md) | Kernel-level acceptances that bypass the scale-free rule (Weibull standardized polish `||g|| < tol`, NegBin Poisson-boundary coefficient gradient, ZINB near-stationary rules), and passing `convergence_tol` to kernels only when it differs from 1e-6: keep as built, or tighten? |
 | [DECISION-v1.1.0-TODO-323e](#DECISION-v1.1.0-TODO-323e) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise? |
 | [DECISION-v1.1.0-TODO-323d](#DECISION-v1.1.0-TODO-323d) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-up: replicate rule, core-hour budget and cell priority (significance-first, 2,000 core-hours, as built)? |
@@ -46,12 +44,14 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
-| [DECISION-v1.1.0-TODO-294ag](#DECISION-v1.1.0-TODO-294ag) | [v1.1.0-TODO-294](release_v1_1_0.md) | Native ordinal GEE: when the pairs' table is perfectly ordered (infinite local-odds-ratio MLE), fit with a bound of \|log LOR\| = 15 (built, as multgee went on with gnm's large value) or refuse? |
+| [DECISION-v1.1.0-TODO-294ak](#DECISION-v1.1.0-TODO-294ak) | [v1.1.0-TODO-294](release_v1_1_0.md) | KK conditional-Poisson and KK hurdle-Poisson: the tier-4 default flip makes `edi_wald()` CR1 + t(G - 1) there, dropping their max(model SE, one-step pair-jackknife CR3) floor (DECISION-v1.2.0-TODO-269b): keep the flip (built, TODO-10's rule), or keep their own SE as the default? |
+| [DECISION-v1.1.0-TODO-294aj](#DECISION-v1.1.0-TODO-294aj) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceContinKKRobustRegrOneLik`'s bootstrap-weighted refit computes its per-replicate SE as an OLS HC2 on the weighted rows while its own SE is the M-estimator variance: leave it (built; the resampling `se` is plan TODO-7's), or switch the replicate SE to the M-estimator variance? |
+| [DECISION-v1.1.0-TODO-294ai](#DECISION-v1.1.0-TODO-294ai) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 cluster classes: offer only the CR types (built), or also `se = "classical"` (the model-based SE from the fit's bread) where the bread is an inverse information? |
+| [DECISION-v1.1.0-TODO-294ah](#DECISION-v1.1.0-TODO-294ah) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 fits on differenced / per-unit rows (conditional logit, conditional adjacent-category logit, conditional Poisson, KK hurdle, KK robust regression): G = the units that enter the likelihood (built), or every KK unit including pairs with no information (the class's own jackknife / CR3 convention)? |
 | [DECISION-v1.1.0-TODO-294af](#DECISION-v1.1.0-TODO-294af) | [v1.1.0-TODO-294](release_v1_1_0.md) | ZINB HC0 / HC1 when the zero part is on a separation ridge or the information is singular: no sandwich (fall back to the model-based SE with a recorded reason, as built), or a ridge-limit / pseudo-inverse sandwich? |
 | [DECISION-v1.1.0-TODO-294ae](#DECISION-v1.1.0-TODO-294ae) | [v1.1.0-TODO-294](release_v1_1_0.md) | Studentized bootstrap-randomization with a named sandwich `se` whose observed SE is NA: return NA (built) or fall back to the percentile test as the class's own SE does? |
 | [DECISION-v1.1.0-TODO-294ad](#DECISION-v1.1.0-TODO-294ad) | [v1.1.0-TODO-294](release_v1_1_0.md) | `se = "jackknife"` on the studentized resampling specs (was accepted and silently ignored): refuse it (built) or compute a delete-one jackknife SE inside every replicate? |
 | [DECISION-v1.1.0-TODO-294ac](#DECISION-v1.1.0-TODO-294ac) | [v1.1.0-TODO-294](release_v1_1_0.md) | Studentized Bayesian bootstrap with a sandwich `se`: refuse it (built) or add a weighted-refit sandwich per class? |
-| [DECISION-v1.1.0-TODO-294ab](#DECISION-v1.1.0-TODO-294ab) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalKKGEE` native ordinal GEE: converge tightly (new numbers, up to ~2e-5 from multgee's defaults) or mimic multgee's loose stopping rule to keep the old numbers? |
 | [DECISION-v1.1.0-TODO-294aa](#DECISION-v1.1.0-TODO-294aa) | [v1.1.0-TODO-294](release_v1_1_0.md) | Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' (M-estimator theory) or with |psi'| (`sandwich::sandwich(rlm)` parity)? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
@@ -417,54 +417,6 @@ Last updated 2026-12-16.
 - **Recommendation (Claude):** (a); the owner's 326a ruling asked for cheaper at the same accuracy, and (b) loses
   likelihood.
 
-<a id="DECISION-v1.1.0-TODO-325d"></a>
-### DECISION-v1.1.0-TODO-325d: clogit+GLMM fits that stop on the sigma -> infinity flat region short of the log-sigma cap: certify them at the upper cap, or report them not converged?
-
-- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
-  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
-- **Raised:** 2026-12-16, Claude (agent fixing unified-API / clogit+GLMM test failures), from
-  `test-clogit-plus-glmm-cpp-equivalence.R:228` (left failing).
-- **Context:** in `fast_clogit_plus_glmm_cpp` (`src/fast_clogit_plus_glmm.cpp`), data with 7 concordant and 10
-  discordant pairs have their infimum at sigma -> infinity: the objective is already at its limit (7 log 2 plus the
-  discordant part, 10.96067) and L-BFGS stops on that flat region at log sigma 3.9-4.0, below the cap of 8, so the
-  boundary certification (which only runs near the cap) never runs. The intercept and any covariate that appears only
-  in the concordant part are not estimable there; beta_T (0.8473 = logit(7/10)) is. Resuming L-BFGS does not help
-  (gradient ~3e-5, log sigma never nears the cap). Before 352478dc the old rule called the fit converged at log sigma
-  3.55 (max |score| 8e-4, beta_T 0.8473); the new rule refuses it. Side finding: the 20-node Gauss-Hermite objective
-  has a spurious lower region near log sigma 3 with a large covariate coefficient (nll 10.815 < true infimum 10.961),
-  a quadrature artifact.
-- **Options:**
-  - (a) Certify at the upper cap: when the objective at log sigma = +cap is within 1e-6 (relative) of the stopping
-    point, move there and hold fixed any coefficient that appears only in the concordant part, leaving only the
-    conditional-logit coefficients free. In real KK data every covariate is also in the discordant part, so the free
-    block is unchanged there. Prototype (`$TMPDIR/cur/fcg_plateau.cpp`, not in the tree): converged, beta_T 0.847298,
-    SE 0.6901 (the discordant-only clogit values), max |score| 1e-10; the sigma -> 0 and interior-stop cases are
-    unchanged.
-  - (b) Leave it: report not converged and change the test to data with a finite optimum.
-- **Recommendation (Claude):** (a); it extends the sigma -> 0 boundary certification already committed (5ad3f275) to
-  the other end of the log-sigma range.
-
-<a id="DECISION-v1.1.0-TODO-325c"></a>
-### DECISION-v1.1.0-TODO-325c: Separated / diverging fits (e.g. the KK conditional-logit treatment-only fit) are now reported not converged / fit_unavailable instead of separation: classify a non-converged fit with an extreme treatment coefficient as separation, or accept the new reason?
-
-- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
-  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
-- **Raised:** 2026-12-15, Claude (TODO-325 implementation agent), from a bulk-test failure.
-- **Context:** under quasi-complete separation the L-BFGS logistic fit diverges; the information is numerically
-  singular there, so the scale-free rule gives no verdict and the fit is no longer `converged`. The old rule
-  called it converged (relative decrement / the 5%-of-|f| fallback) and `edi_classify_fit()` then named it
-  `extreme_treatment_coefficient` (category `separation`). Now the same fit is rejected earlier with
-  `fit_unavailable` / `not_converged`. The estimate is NA either way; only the reason and the diagnostic category
-  change. Seen in `test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R`
-  (`InferenceOrdinalKKCondAdjCatLogitRegr`, `~ 1` and `~ .`: 4 failures + 1 error, left failing).
-- **Options:**
-  - (a) Classify first by divergence: in `edi_classify_fit_core_cpp()`, a fit whose treatment coefficient is finite
-    and beyond the policy's `max_abs_treatment_coef` is `separation` whether or not it converged, and the callers
-    that drop non-converged fits before classifying (e.g. `fast_logistic_regression_with_var_fit()`'s walk) keep
-    the fit for classification. Keeps the old diagnoses.
-  - (b) Accept the new reason codes and re-pin the tests (separation is then visible only as non-convergence).
-- **Recommendation (Claude):** (a); separation is the more useful diagnosis, and it does not change any estimate.
-
 <a id="DECISION-v1.1.0-TODO-325b"></a>
 ### DECISION-v1.1.0-TODO-325b: Kernel-level acceptances that bypass the scale-free rule (Weibull standardized polish `||g|| < tol`, NegBin Poisson-boundary coefficient gradient, ZINB near-stationary rules), and passing `convergence_tol` to kernels only when it differs from 1e-6: keep as built, or tighten?
 
@@ -711,27 +663,78 @@ Last updated 2026-12-16.
   new one is still faster than `MASS::rlm`.
 - **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
 
-<a id="DECISION-v1.1.0-TODO-294ag"></a>
-### DECISION-v1.1.0-TODO-294ag: Native ordinal GEE: when the pairs' table is perfectly ordered (infinite local-odds-ratio MLE), fit with a bound of |log LOR| = 15 (built, as multgee went on with gnm's large value) or refuse?
+<a id="DECISION-v1.1.0-TODO-294ak"></a>
+### DECISION-v1.1.0-TODO-294ak: KK conditional-Poisson and KK hurdle-Poisson: does the tier-4 default flip (CR1 + t(G - 1)) replace their max(model SE, pair-jackknife CR3) floor?
 
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
-  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-24 (replace
-  `multgee::ordLORgee` with an EDI C++ ordinal GEE, [DECISION-v1.1.0-TODO-294y](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294y)).
-- **Context:** `InferenceOrdinalKKGEE`'s working association is one log local odds ratio φ, the linear-by-linear
-  Poisson MLE on the K x K table of the pairs' (first, second) responses. When that table is perfectly ordered (e.g.
-  an L shape: one member of every pair in the top category, which happens under separation by treatment), the MLE is
-  ±∞. multgee's `gnm` call then stopped at a large finite value (-18.9 on the separation test fixture of
-  `test-kk-gee-separation-ordinal-and-jackknife.R`, a local odds ratio of 6e-9) and the GEE went on with it.
-  `ordinal_lor_gee_cpp()` uses φ = ±15 there and returns `phi_at_bound = TRUE`; with it the class keeps its 1.0.x
-  separation behaviour (finite diverged estimate, one separation warning, NA Wald SE / p-value / CI).
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-6 (tier 4) and TODO-10 (the default rollout).
+- **Context:** `InferenceCountKKCondPoissonOneLik` and `InferenceCountKKHurdlePoissonOneLik` report max(model SE, the
+  one-step delete-one-pair jackknife SE) (`.inflate_kk_onelik_standard_error_with_jackknife()`, the CR3-type floor of
+  DECISION-v1.2.0-TODO-269b). Plan TODO-6 gives them CR0 / CR1 (no hat matrix). TODO-10's rollout rule (DECISION-v1.1.0-TODO-294,
+  tier 4 without H_gg blocks: CR1 with t(G - 1)) switches their `edi_wald()` default to CR1 in the change that ships the
+  type, which drops the floor: on the 60-unit smoke fixture CR1 was 0.251 vs the class's 0.250 (conditional Poisson) and
+  0.337 vs 0.333 (hurdle), i.e. about the same size, with the t(G - 1) reference instead of the normal.
 - **Options:**
-  - (a) As built: bound |φ| at 15, as multgee in effect did (with an arbitrary gnm stopping value).
-  - (b) Refuse: NA estimate with a reason such as `ordinal_kk_gee_association_infinite` (changes the separation tests'
-    expectations: the estimate becomes NA instead of a large finite number).
-  - (c) Fall back to the independence working association (φ = 0) for that fit.
-- **Recommendation (agent, 2026-12-16):** (a): it keeps the multgee-era behaviour; the working association only
-  affects efficiency, not consistency, and the separation check already withholds the Wald results.
-- **Raised:** 2026-12-16 by the agent implementing plan TODO-24.
+  - (a) As built (step B of TODO-6): the default is CR1 + t(G - 1) on KK designs; the floor stays reachable as
+    `edi_wald(se = "class_default")`.
+  - (b) Keep their own SE (the floor) as the default (cr_type_default NA); CR0 / CR1 per call only.
+- **Recommendation (Claude):** (a): it is the rule TODO-10 applies to every tier-4 class; the size evidence that led to
+  the floor (269b) was for the normal reference, and t(G - 1) is the small-G correction the ruling chose instead.
+- **Raised:** 2026-12-16 by Claude (plan TODO-6 agent).
+
+<a id="DECISION-v1.1.0-TODO-294aj"></a>
+### DECISION-v1.1.0-TODO-294aj: KK robust regression's bootstrap-weighted refit: keep its OLS HC2 replicate SE, or use the M-estimator variance?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md), plan TODO-6 (TODO-19's note left the weighted path to TODO-6).
+- **Context:** `InferenceContinKKRobustRegrOneLik$fit_weighted_combined()` (the Bayesian / nonparametric bootstrap
+  replicate refit) computes the replicate's SE with `ols_hc2_post_fit_cpp()` on the sqrt-weight-scaled stacked rows,
+  while the class's own (unweighted) SE is the M-estimator variance of the C++ robust fit (its `ssq_b_j`). Only the
+  studentized resampling types read the replicate SE. Plan TODO-6 is `edi_wald(se = )` only; the `se =` argument of the
+  resampling specs (which would pick the replicate's sandwich type) is plan TODO-7's, so TODO-6 left the path as it is.
+- **Options:**
+  - (a) As built: leave it; TODO-7 decides the per-replicate sandwich of the resampling specs.
+  - (b) Switch the replicate SE to the weighted fit's M-estimator variance (`fit_cpp$ssq_b_j`), so the class's own
+    studentized replicates use the same SE as its own Wald (changes the class-default studentized bootstrap numbers).
+- **Recommendation (Claude):** (b), in TODO-7's change: the replicate's SE should be the same estimator as the observed
+  one for a studentized pivot.
+- **Raised:** 2026-12-16 by Claude (plan TODO-6 agent).
+
+<a id="DECISION-v1.1.0-TODO-294ai"></a>
+### DECISION-v1.1.0-TODO-294ai: Tier-4 cluster classes: CR types only (built), or also `se = "classical"`?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md), plan TODO-6.
+- **Context:** tiers 1-2 offer `"classical"` (the model-based SE) next to the HC / CR types. The tier-4 classes
+  (registry `sandwich_fit = "cluster"`) are built with the CR types only: their `sandwich_parts` bread is an inverse
+  information for most fits (GEE naive, Poisson / logistic working fits, conditional likelihoods, Weibull, Cox), but not
+  for the M-estimator (robust regression's bread is not a variance), and for the G-computation classes the model-based
+  delta method would need its own rule (DECISION-v1.1.0-TODO-294k's analogue).
+- **Options:**
+  - (a) As built: CR types only; the model-based SE is reachable where the class reports it as its own SE
+    (`"class_default"`, e.g. the stratified Cox and the conditional logits).
+  - (b) Offer `"classical"` = gᵀ bread g on every tier-4 class whose bread is an inverse information (a parts flag), with
+    the normal reference.
+- **Recommendation (Claude):** (a) for v1.1.0: no consumer needs it and it adds per-class semantics to check.
+- **Raised:** 2026-12-16 by Claude (plan TODO-6 agent).
+
+<a id="DECISION-v1.1.0-TODO-294ah"></a>
+### DECISION-v1.1.0-TODO-294ah: Tier-4 fits on differenced or per-unit rows: count G over the units in the likelihood (built), or over every KK unit?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md), plan TODO-6.
+- **Context:** five tier-4 classes fit rows that are not the design's subjects: the KK conditional logit (one difference
+  row per discordant pair plus reservoir rows), the KK conditional adjacent-category logit (discordant pair x cut rows),
+  the KK conditional Poisson (one binomial row per pair with n_k > 0 plus reservoir rows), the KK hurdle Poisson (pairs with
+  positive matched counts plus reservoir rows) and the KK robust regression (pair differences plus reservoir rows). Pairs
+  that carry no information (concordant, n_k = 0, no positive count) have a zero score. As built, the clusters are the
+  units that enter the likelihood, so CR1's G / (G - 1) (n - 1) / (n - k), the t(G - 1) reference and the
+  Bell-McCaffrey df count only those (what `clubSandwich` / `sandwich::vcovCL` give on a `glm()` of the same rows); n
+  in CR1 is then the number of those units. The classes' own pair-jackknife / CR3 floor
+  (DECISION-v1.2.0-TODO-269b) counts every KK unit, zero-information pairs included. CR0a is the same either way.
+- **Options:**
+  - (a) As built: G = units in the likelihood.
+  - (b) G = every KK unit (pairs + reservoir subjects), zero rows for the others (larger G, smaller CR1 factor, more df).
+- **Recommendation (Claude):** (a): it matches the reference packages on the fitted rows and does not let
+  uninformative pairs shrink the small-sample corrections.
+- **Raised:** 2026-12-16 by Claude (plan TODO-6 agent).
 
 <a id="DECISION-v1.1.0-TODO-294af"></a>
 ### DECISION-v1.1.0-TODO-294af: ZINB HC0 / HC1 on a separated zero part or a singular information: no sandwich, or a ridge-limit / pseudo-inverse one?
@@ -826,36 +829,6 @@ Last updated 2026-12-16.
     Bayesian studentized types too.
 - **Recommendation (agent, 2026-12-16):** (a) for v1.1.0; (b) only if a user needs the robust studentized Bayesian bootstrap.
 - **Raised:** 2026-12-16 by the agent implementing plan TODO-7.
-
-<a id="DECISION-v1.1.0-TODO-294ab"></a>
-### DECISION-v1.1.0-TODO-294ab: `InferenceOrdinalKKGEE` native ordinal GEE: converge tightly (new numbers, up to ~2e-5 from multgee's defaults) or mimic multgee's loose stopping rule to keep the old numbers?
-
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
-  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-24 (replace
-  `multgee::ordLORgee` with an EDI C++ ordinal GEE, [DECISION-v1.1.0-TODO-294y](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294y)).
-- **Context:** `ordinal_lor_gee_cpp()` (`R/EDI/src/fast_ordinal_lor_gee.cpp`) fits the same model as
-  `multgee::ordLORgee(LORstr = "uniform", link = "logit")`. multgee stops its Fisher scoring when the largest relative
-  step is at most 1e-3 (at most 15 iterations) and stops each pair's IPF at an absolute margin error of 1e-6; it starts
-  from VGAM's proportional-odds fit. Its reported coefficients are therefore within roughly 1e-5 of the root of the
-  estimating equations, not at it, and they depend on the start (the class's warm start moved its jackknife bias by
-  1.6e-4 relative, per the comment in `unified_api_family_estimate.R`). The native fit iterates to a relative step of
-  1e-10 (IPF to 1e-13), so the estimating equations are solved and the per-pair scores sum to zero, which the CR0 /
-  CR1 sandwich of plan TODO-6 assumes.
-- **Evidence (agent, 2026-12-16, 6 simulated data sets, K = 3-5, 0 or 2 covariates):** native vs multgee run to
-  convergence (tol 1e-12, IPF 1e-14): coefficients within 6e-13 to 5e-10, robust SEs within 2e-13 to 3e-10 relative
-  (the residual is gnm's precision on the local odds ratio, ~4e-9). Native vs multgee at its defaults (the numbers the
-  class reported before): coefficients within 1e-6 to 2.2e-5, robust SEs within 3.5e-7 to 9e-6 relative. Given
-  multgee's start, tolerances and local odds ratio, the native fit reproduces multgee's iterations to 1e-15.
-- **Options:**
-  - (a) As built: converge tightly. The class's estimate and SE move by up to ~2e-5 (absolute / relative) from the
-    multgee-era goldens; results no longer depend on the warm start.
-  - (b) Mimic multgee: call the native fit with multgee's tolerances (1e-3, 15 iterations, IPF 1e-6 / 200) from a
-    proportional-odds start, keeping the old numbers to ~1e-7. The per-pair scores then do not sum to zero (off by the
-    last step), and results keep their warm-start dependence.
-- **Recommendation (agent, 2026-12-16):** (a): the multgee-era numbers carry multgee's own stopping error, and the
-  sandwich needs the root. Under the D2 rule, the golden comparison for this class may need a tolerance of 1e-4 or a
-  refreshed golden.
-- **Raised:** 2026-12-16 by the agent implementing plan TODO-24.
 
 <a id="DECISION-v1.1.0-TODO-294aa"></a>
 ### DECISION-v1.1.0-TODO-294aa: Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' or with |psi'|?

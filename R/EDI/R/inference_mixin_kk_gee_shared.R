@@ -271,6 +271,29 @@ InferenceMixinKKGEEShared = list(
 		},
 		# Dispatches to private$shared_gee_dispatch() which each daughter defines.
 		shared = function(estimate_only = FALSE) private$shared_gee_dispatch(estimate_only),
+		# v1.1.0-TODO-294 plan TODO-6: the parts behind edi_wald(se = <CR type>) (registry sandwich_fit "cluster",
+		# edi_unified_wald_glm_sandwich_fit(kind = "cluster")). The binomial / Poisson classes: the exchangeable GEE
+		# fit's sandwich_parts (whitened rows for CR2a / CR2b / CR3, the working correlation for CR2b's Theta); the
+		# clusters are the fit's own (pairs and reservoir singletons of the rows it used). InferenceOrdinalKKGEE: the
+		# native local-odds-ratio GEE's per-subject scores and bread (no hat matrix, CR0 / CR1), its estimate being
+		# minus the fit's treatment coefficient (EDI's ordinal sign), so the contrast is -e_j.
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			osp = private$cached_values$ordinal_gee_sandwich_parts
+			if (!is.null(osp) && identical(private$gee_response_type(), "ordinal")) {
+				if (is.null(osp$scores) || is.null(osp$bread)) return(list(na_reason = "sandwich_parts_unavailable"))
+				nm = colnames(osp$scores)
+				k = ncol(as.matrix(osp$bread))
+				j = if (is.null(nm)) NA_integer_ else private$gee_treatment_index(stats::setNames(numeric(length(nm)), nm))
+				if (!is.finite(j) || j < 1L || j > k) return(list(na_reason = "sandwich_design_unavailable"))
+				g = numeric(k)
+				g[j] = -1
+				osp$param_idx = osp$param_idx %||% seq_len(k)
+				return(edi_wald_cluster_parts(private, osp, cluster_ids = osp$cluster_ids, gradient = g))
+			}
+			sp = private$cached_values$gee_sandwich_parts
+			edi_wald_cluster_parts(private, sp, cluster_ids = sp$cluster_ids, j = private$cached_values$gee_sandwich_j)
+		},
 		# Default Rcpp implementation. Daughters that use this path define:
 		#   shared_gee_dispatch = function(e) private$shared_gee_default(e)
 		# Ordinal daughters define their own shared_gee_dispatch (local-odds-ratio GEE).
@@ -311,6 +334,10 @@ InferenceMixinKKGEEShared = list(
 				return(invisible(NULL))
 			}
 			vc = mod$vcov
+			# v1.1.0-TODO-294 plan TODO-6: the fit's sandwich_parts (C++, fast_gee.cpp: per-row scores, the fit rows'
+			# cluster ids, whitened rows and residuals, V(mu), the working correlation, the bread) for the CR types
+			private$cached_values$gee_sandwich_parts = mod$sandwich_parts
+			private$cached_values$gee_sandwich_j = j_treat
 			private$cached_values$s_beta_hat_T = if (j_treat <= nrow(vc)) sqrt(as.numeric(vc[j_treat, j_treat])) else NA_real_
 			private$cached_values$quasi_loglik = mod$quasi_loglik
 			private$cached_values$score        = mod$score

@@ -4964,8 +4964,8 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       cond-logit GLMM golden, KK hurdle-Poisson IVWC), `za_family()` "attempt to apply non-function" (ZAP abstract
       under edit), three hurdle-NB R-builder / glmmTMB-guard files (not investigated). Goldens that passed:
       contin-KK-GLMM, contin-KK-BAI, count-KK-cond-Poisson migration goldens. No golden or tolerance was loosened.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-325d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325d) (clogit+GLMM fits stopped on the sigma -> infinity flat region: certify at the upper cap, or report not converged?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-325c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325c) (separated fits now report not converged instead of separation: reclassify or accept?).
+  - Decided 2026-12-16 (owner): (b) clogit+GLMM sigma -> infinity flat-region fits stay not converged; the test data change; see [DECISION-v1.1.0-TODO-325d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325d).
+  - Decided 2026-12-16 (owner): (a) classify a diverging treatment coefficient as separation even when the fit did not converge; see [DECISION-v1.1.0-TODO-325c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325c).
   - Owner decision pending: [DECISION-v1.1.0-TODO-325b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325b) (kernel-level absolute-gradient acceptances and conditional passing of convergence_tol: keep or tighten?).
 - [ ] TODO-326 (added 2026-12-15, Claude, owner request; found by the ZINB agent for DECISION-v1.1.0-TODO-321f):
   **ZINB: a general multistart; 9% of stress fits end at a worse optimum.**

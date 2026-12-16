@@ -890,6 +890,31 @@ InferenceSurvivalKKStratCoxPHOneLik = define_inference_class(
 		# w-free covariates; r_i = the null fit's stratified martingale residual.
 		rand_score_residuals = function() count_rand_score_cached(private, "kk_strat_cox", function()
 			cox_rand_score_residuals(private, strata = kk_rand_score_pair_ids(private))),
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = "CR0" / "CR1"): the stratified Breslow score residuals of the
+		# class's pair-stratified fit (C++ get_coxph_score_residuals_cpp(strata = ), plan TODO-20) and its model-based
+		# inverse information (the fit's vcov, which is the class's own SE), clustered by pair with each reservoir
+		# subject its own cluster: survival::coxph(... + strata(pair), cluster = id). No hat matrix, so CR0 / CR1.
+		wald_cluster_parts = function(){
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			if (is.null(mod) || is.null(ctx) || is.null(mod$vcov)) return(edi_wald_cluster_parts(private, NULL))
+			X = as.matrix(ctx$X)
+			storage.mode(X) = "double"
+			beta = as.numeric(mod$coefficients)
+			U = tryCatch(get_coxph_score_residuals_cpp(X, as.numeric(ctx$y), as.numeric(ctx$dead), beta,
+				strata = as.integer(ctx$strata)), error = function(e) NULL)
+			if (is.null(U)) return(edi_wald_cluster_parts(private, NULL))
+			m_vec = private$m
+			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
+			m_vec = as.integer(m_vec)
+			m_vec[is.na(m_vec)] = 0L
+			res_idx = which(m_vec == 0L)
+			if (length(res_idx)) m_vec[res_idx] = (if (any(m_vec > 0L)) max(m_vec) else 0L) + seq_along(res_idx)
+			j = as.integer(ctx$j_treat %||% 1L)
+			edi_wald_cluster_parts(private, list(scores = as.matrix(U), bread = as.matrix(mod$vcov), param_idx = seq_len(ncol(X))),
+				cluster_ids = m_vec, j = j, estimate = beta[j])
+		},
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this stretch.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private

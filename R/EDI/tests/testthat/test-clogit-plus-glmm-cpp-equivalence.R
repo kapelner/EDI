@@ -184,7 +184,10 @@ test_that("fast_clogit_plus_glmm_cpp discordant-only matches survival::clogit (w
 # ===========================================================================
 
 test_that("fast_clogit_plus_glmm_cpp combined model converges and score is near zero at optimum", {
-	set.seed(17)
+	# DECISION-v1.1.0-TODO-325d (b): concordant pairs alone put the GLMM infimum at sigma -> infinity (a flat region
+	# the kernel rightly reports as not converged), so the concordant part also carries KK-reservoir-like singleton
+	# groups whose covariate signal gives a finite optimum (log sigma ~ 1.6 for this seed, well inside the cap).
+	set.seed(1)
 
 	# Concordant pairs (same outcome in both arms)
 	n_conc <- 20L
@@ -203,6 +206,14 @@ test_that("fast_clogit_plus_glmm_cpp combined model converges and score is near 
 	X_conc   <- cbind(1, w_conc[idx_c], x_conc[idx_c])
 	y_conc   <- as.numeric(y_conc_full[idx_c])
 	g_conc   <- as.integer(group_conc[idx_c])
+	# Singleton (reservoir) groups in the GLMM part
+	n_single <- 40L
+	w_s <- rbinom(n_single, 1L, 0.5)
+	x_s <- rnorm(n_single)
+	y_s <- rbinom(n_single, 1L, plogis(-0.1 + 0.5 * w_s + 1.0 * x_s))
+	X_conc <- rbind(X_conc, cbind(1, w_s, x_s))
+	y_conc <- c(y_conc, as.numeric(y_s))
+	g_conc <- c(g_conc, max(g_conc) + seq_len(n_single))
 
 	# Discordant pairs (different outcome in T vs C)
 	n_disc_gen <- 30L
@@ -227,6 +238,8 @@ test_that("fast_clogit_plus_glmm_cpp combined model converges and score is near 
 
 	expect_true(res$converged, label = "combined model converged")
 	expect_true(is.finite(res$beta_T), label = "combined model beta_T is finite")
+	expect_true(all(is.finite(res$params)) && max(abs(res$params)) < 50,
+	            label = "combined model optimum is interior (no diverging coefficient)")
 
 	# Score at the optimum must be near zero for all free parameters
 	score <- EDI:::get_clogit_plus_glmm_score_cpp(

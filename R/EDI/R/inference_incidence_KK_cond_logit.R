@@ -708,6 +708,22 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 		# GLMM classes (DECISION-v1.0.7-TODO-145). A class-level field, not a
 		# Source one: component private members are locked bindings.
 		max_abs_reasonable_treatment_coef = 10,
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = <CR type>). The combined fit is a logistic regression on
+		# independent rows: one within-pair difference row per discordant pair (no intercept) and one row per
+		# reservoir subject (collect_discordant_pairs_cpp() / build_matching_combined_clogit_design_cpp()), so each
+		# row is its own cluster and the weighted hat matrix of that logistic gives 1 x 1 H_gg blocks: CR0-CR3 apply
+		# (CR2 / CR3 = HC2 / HC3 on the rows, G = the rows in the likelihood; concordant pairs carry no information
+		# and are not clusters). The parts are the C++ sandwich_parts of the class's own
+		# fast_logistic_regression_with_var_cpp() fit (plan TODO-14).
+		wald_cluster_parts = function(){
+			private$shared_combined_likelihood(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			sp = mod$sandwich_parts
+			if (is.null(mod) || is.null(ctx) || is.null(sp)) return(edi_wald_cluster_parts(private, NULL))
+			edi_wald_cluster_parts(private, sp, cluster_ids = seq_len(nrow(as.matrix(sp$scores))),
+				j = as.integer(ctx$j_treat), estimate = as.numeric(mod$b)[as.integer(ctx$j_treat)])
+		},
 		# Pinned from InferenceRandCI (incidence class -- Lesson 3): the
 		# non-KK sibling InferenceIncidRiskDiff and every other incidence KK
 		# migration this stretch pin RandCI for the Zhang randomization

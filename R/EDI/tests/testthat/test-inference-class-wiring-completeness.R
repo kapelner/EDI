@@ -129,6 +129,17 @@ wiring_gaps_for_instance = function(inst, class_name) {
 			}
 			for (target in wiring_unguarded_private_calls(f)) {
 				checked = checked + 1L
+				# v1.1.0-TODO-294 TODO-6 finding (2026-12-16): weighted_refit_impl is set by
+				# install_weighted_refit_isolation(), which returns early while
+				# compute_estimate_with_bootstrap_weights() is still a lazy-component stub and is called again
+				# by install_lazy_inference_component() when that component is installed (v1.1.0-TODO-333:
+				# construction no longer installs components). On a fresh instance the slot is therefore NULL
+				# by design; after the first call that installs the component it is set (checked live on
+				# InferenceIncidKKGCompRiskDiff / RiskRatio, InferenceIncidGCompRiskDiff and
+				# InferenceContinKKRobustRegrOneLik). Not a gap.
+				if (identical(target, "weighted_refit_impl") &&
+					!is.null(attr(get0("compute_estimate_with_bootstrap_weights", envir = inst, inherits = FALSE),
+						"inference_lazy_component_stub", exact = TRUE))) next
 				if (!is.function(priv[[target]])) gaps = c(gaps, sprintf("call: %s::%s -> private$%s missing", env_info$kind, m, target))
 			}
 		}

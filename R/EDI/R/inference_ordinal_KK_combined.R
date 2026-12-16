@@ -30,14 +30,19 @@
 #' disabled until the weighted ordinal-GEE implementation planned for v1.1.0
 #' is complete.
 #'
-#' Under (quasi-)complete separation (for example every treated subject in the
-#' top category), the fit has no finite solution and the sandwich standard error
-#' collapses. The class then warns once (\code{edi_logistic_separation_warning})
-#' and returns \code{NA} for the asymptotic p-value and confidence interval, and
-#' the jackknife methods return \code{NA} with an \code{edi_procedure_na_warning}
-#' (reason \code{jackknife_full_data_separation}); the point estimate is
-#' unchanged. Use the randomization test, merge sparse categories, or fit fewer
-#' covariates.
+#' When the two responses within the matched pairs are perfectly ordered (for
+#' example every treated subject is in the top category, so one member of every
+#' pair is), the local odds ratio of the working association is infinite and the
+#' model cannot be fitted: the estimate is \code{NA} with reason
+#' \code{ordinal_kk_gee_association_infinite} and one
+#' \code{edi_nonestimable_estimate_warning}, and so are the inferences built on it.
+#' Under other (quasi-)complete separation (for example by a covariate), the fit
+#' has no finite solution and the sandwich standard error collapses. The class
+#' then warns once (\code{edi_logistic_separation_warning}) and returns \code{NA}
+#' for the asymptotic p-value and confidence interval, and the jackknife methods
+#' return \code{NA} with an \code{edi_procedure_na_warning} (reason
+#' \code{jackknife_full_data_separation}); the point estimate is unchanged. Merge
+#' sparse categories, fit fewer covariates, or use another ordinal class.
 #'
 #' @references Touloumis, A., Agresti, A., and Kateri, M. (2013). "GEE for
 #'   Multinomial Responses Using a Local Odds Ratios Parameterization."
@@ -182,6 +187,11 @@ InferenceOrdinalKKGEE = define_inference_class(
 		# positive definite), as multgee's errors did. A diverging (separated)
 		# fit is returned with converged = FALSE, as multgee returned its
 		# iteration-15 value; the separation check below then clears the SE.
+		# When the pairs' response table is perfectly ordered, the local odds
+		# ratio is infinite and the fit is refused: the result is then
+		# list(available = FALSE, unavailable_reason = "association_infinite")
+		# (DECISION-v1.1.0-TODO-294ag, owner 2026-12-16; multgee went on with
+		# gnm's arbitrary large value).
 		fit_ordinal_gee_mod = function(bstart = NULL, predictors_df = NULL){
 			group_id = kk_glmm_group_ids(private$m, private$n)
 			pred_df = predictors_df %||% private$gee_predictors_df()
@@ -196,6 +206,9 @@ InferenceOrdinalKKGEE = define_inference_class(
 				),
 				error = function(e) NULL
 			)
+			if (!is.null(fit) && isFALSE(fit$available)) {
+				return(list(available = FALSE, unavailable_reason = fit$unavailable_reason))
+			}
 			# A warm start from a fit that did not converge (a diverged, separated
 			# fit) must not move the result: retry from the default start.
 			if (!is.null(fit) && !isTRUE(fit$converged) && !is.null(bstart)) {
@@ -256,6 +269,9 @@ InferenceOrdinalKKGEE = define_inference_class(
 				bstart_try = if (!is.null(bstart) && ncol(predictors_df) == base_ncol) bstart else NULL
 				mod = private$fit_ordinal_gee_mod(bstart = bstart_try, predictors_df = predictors_df)
 				if (is.null(mod)) next
+				# The association depends on the responses and pairs only, not on the
+				# predictors: no other candidate can fit either.
+				if (isFALSE(mod$available)) return(mod)
 				beta = tryCatch(stats::coef(mod), error = function(e) NULL)
 				if (!is.null(beta) && private$gee_coefficients_are_usable(beta)) {
 					attr(mod, "edi_fit_predictors") = predictors_df
@@ -270,7 +286,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 		# write into cached_values, since permuted data is fit repeatedly.
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			mod = private$fit_ordinal_gee_mod_with_fallback()
-			if (is.null(mod)) return(NA_real_)
+			if (is.null(mod) || isFALSE(mod$available)) return(NA_real_)
 			beta = stats::coef(mod)
 			j_treat = private$gee_treatment_index(beta)
 			if (!is.finite(j_treat) || is.na(j_treat) || j_treat < 1L || j_treat > length(beta)) return(NA_real_)
@@ -291,6 +307,11 @@ InferenceOrdinalKKGEE = define_inference_class(
 			# compute_estimate(estimate_only = TRUE) followed by any SE-based call
 			# into a silent NA fit. Retry from a cold start before giving up.
 			if (is.null(mod) && !is.null(bstart)) mod = private$fit_ordinal_gee_mod_with_fallback(bstart = NULL)
+			if (!is.null(mod) && isFALSE(mod$available)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private,
+					paste0("ordinal_kk_gee_", mod$unavailable_reason %||% "fit_unavailable"))
+				return(invisible(NULL))
+			}
 			if (is.null(mod)){
 				edi_cache_nonestimable_estimate_and_warn(self, private, "ordinal_kk_gee_fit_unavailable")
 				return(invisible(NULL))

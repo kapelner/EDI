@@ -367,12 +367,35 @@ build fails to load it: "private method contract mismatch", matching the uncommi
 
 | Status | Classes |
 |---|---|
-| **Yes, ready now** (robust SE in place; default `"studentized"`) | `AllSimpleAverageDiff`, `ContinLin` (HC2), `IncidRiskDiff` (HC0), `IncidWald`, `IncidMiettinenNurminenRiskDiff`, `IncidCMH`, `IncidGCompRiskDiff`, `PropGCompMeanDiff`, `IncidModifiedPoisson`, `ContinQuantileRegr`, `PropQuantileRegr`, `OrdinalRidit` |
-| **Yes after an SE fix** (default switches when the fix lands; the fixes are `hc_sandwich_standard_errors_all_classes.md`, v1.1.0-TODO-294) | `AllSimpleMeanDiffPooledVar` (studentize with the unpooled SE, not its pooled one); `ContinOLS` (**reports the homoskedastic SE, not HC2**: add HC2); `IncidNewcombeRiskDiff` (**has no SE**: add the unpooled one); `IncidBinomialIdentityRiskDiff`, `OrdinalGCompMeanDiff` (model-based: add HC0/HC2 / sandwich delta); `CountRobustPoisson` (HC0 → HC2/HC3); group A `IncidLogRegr`, `IncidProbitRegr`, `PropBetaRegr`, `PropFractionalLogit`, `IncidLogBinomial`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (add a sandwich); group B non-KK (`CountHurdleNegBin`, `CountZeroInflatedNegBin` — its sandwich silently falls back to the model vcov —, `PropZeroOneInflatedBetaRegr`, the 9 non-KK ordinal regressions) |
+| **Yes, ready now** (robust SE in place; default `"studentized"`) | `AllSimpleAverageDiff`, `ContinLin` (HC2), `IncidRiskDiff` (HC0), `IncidWald`, `IncidMiettinenNurminenRiskDiff`, `IncidCMH`, `IncidGCompRiskDiff`, `PropGCompMeanDiff`, `IncidModifiedPoisson`, `ContinQuantileRegr`, `PropQuantileRegr`, `OrdinalRidit`; moved from "Yes after an SE fix" on 2026-12-16 (v1.1.0-TODO-294 TODO-7, the SE fix landed: the resampling worker hooks compute any of the class's `edi_wald()` sandwich types per replicate, `se = "HC2"` / `"HC3"` / CR types): `AllSimpleMeanDiffPooledVar` (HC2 = the unpooled SE), `ContinOLS` (HC2), `IncidBinomialIdentityRiskDiff`, `CountRobustPoisson` (HC2 / HC3), group A `IncidLogRegr`, `IncidProbitRegr`, `PropFractionalLogit`, `IncidLogBinomial`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (all seven HC types and the CR types). The statistic itself is TODO-2 (not built), so the default switch still waits on TODO-2 and TODO-8 |
+| **Yes after an SE fix** (default switches when the fix lands; the fixes are `hc_sandwich_standard_errors_all_classes.md`, v1.1.0-TODO-294; the tier 1-2 classes moved to "Yes" 2026-12-16) | `IncidNewcombeRiskDiff` (**has no SE**: add the unpooled one, TODO-7e); `OrdinalGCompMeanDiff` (model-based: sandwich delta, tier 3); group A `PropBetaRegr` (tier 3, HC0/HC1); group B non-KK (`CountHurdleNegBin`, `CountZeroInflatedNegBin` — its sandwich silently falls back to the model vcov —, `PropZeroOneInflatedBetaRegr`, the 9 non-KK ordinal regressions) |
 | **Yes with a different statistic** | `AllSimpleWilcox`, `OrdinalJonckheereTerpstraTest`: studentize with Brunner–Munzel, not the class's own SE |
 | **Yes for the sandwich part already present, null check pending** | `CountHurdlePoisson`, `CountZeroInflatedPoisson` (count-block sandwich exists; no *spread* null was constructible for them, *dist* passes); `IncidGCompRiskRatio` (delta-HC0 exists; rerun centred on log RR) |
 | **KK (§2b)** | every KK class, incl. those with a GEE / cluster sandwich already (`IncidKKGEE`, `PropKKGEE`, `CountPoissonKKGEE`, `IncidKKModifiedPoisson`, `IncidKKGCompRiskRatio`, `OrdinalKKGEE`, KK quantile); `IncidExtendedRobins` (its own docs say its SE is anti-conservative on pairs) |
 | **Blocked** | `OrdinalCloglogRegr` (rerun once the installed build loads it) |
+
+**Rerun 2026-12-16 with EDI's own sandwich types** (v1.1.0-TODO-294 TODO-7, HC plan test 5;
+`harness_hc_types.R`, results `res_hc/job_<job>_nT24.csv`): same cells, n = 96, n_T = 24, 200 replicates × 49
+permutations, the statistic estimate / SE with the SE from the resampling worker hook
+(`edi_studentized_replicate_se()`, the class's sandwich implementation) for HC0, HC2 and HC3. MC SE ≈ 0.015-0.02;
+no draw dropped (non-finite SE) in any cell.
+
+| Class (cell) | raw | own | HC0 | HC2 | HC3 |
+|---|---|---|---|---|---|
+| `CountPoisson` (cnt spread) | 0.190 | 0.195 | 0.075 | 0.070 | 0.065 |
+| `CountQuasiPoisson` (cnt spread) | 0.180 | 0.175 | 0.080 | 0.080 | 0.080 |
+| `CountRobustPoisson` (cnt spread) | 0.175 | 0.085 (= HC0) | 0.085 | 0.085 | 0.085 |
+| `CountNegBin` (cnt spread) | 0.170 | 0.170 | 0.040 | 0.040 | 0.040 |
+| `PropFractionalLogit` (prop spread) | 0.200 | 0.200 | 0.070 | 0.070 | 0.070 |
+
+Reading: every sandwich type brings the model-SE size (0.17-0.20) down to 0.04-0.085, at or within about 2 MC SE of
+0.05. HC2 and HC3 are no better than HC0 here: in a permutation test the observed statistic and every permuted one
+are studentized by the same type, and with n = 96 and three coefficients the leverage factors (1 - h_ii)^(-1/2) or
+^(-1) are nearly the same on every permutation (h_ii ≈ 3/96), so the ranks barely move (on four of the five cells
+the rejection rate did not move at all). Finding 3's 0.09-0.105 for HC0 came from the external glm
+HC0 on other seeds; this run puts HC0 at 0.075-0.085 on the same cells. So HC2 / HC3 remain the right default
+for the Wald interval (normal / t reference), but they do not by themselves fix a residual oversize of the
+randomization test at n_T = 24; `CountRobustPoisson` and `CountQuasiPoisson` (0.08-0.085) are the borderline cells.
 
 ### 2d. Re-audit against the robust-SE registry (2026-12-02)
 

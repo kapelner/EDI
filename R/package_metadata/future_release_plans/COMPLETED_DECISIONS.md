@@ -66,6 +66,8 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-328](#DECISION-v1.1.0-TODO-328) | [v1.1.0-TODO-328](release_v1_1_0.md#todo-328) | (b) `seed = "auto"` with no object or design seed: one session draw stored on the design, shared by every Inference object on it; users can still set their own | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-326b](#DECISION-v1.1.0-TODO-326b) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB separation-ridge fits: keep the best fit, warn about separation, zero-part SEs NA with a reason (no pseudo-inverse) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-326a](#DECISION-v1.1.0-TODO-326a) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB multistart: keep it, but make it cheaper (fewer starts / lower cap / tighter trigger) at the same accuracy | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-325d](#DECISION-v1.1.0-TODO-325d) | [v1.1.0-TODO-325](release_v1_1_0.md) | (b) clogit+GLMM fits stopped on the sigma -> infinity flat region stay not converged; the test uses data with a finite optimum | 2026-12-16 |
+| [DECISION-v1.1.0-TODO-325c](#DECISION-v1.1.0-TODO-325c) | [v1.1.0-TODO-325](release_v1_1_0.md) | (a) a diverging treatment coefficient is classified `separation` whether or not the fit converged | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-325](#DECISION-v1.1.0-TODO-325) | [v1.1.0-TODO-325](release_v1_1_0.md) | shared optimizers: converged iff gradient in SE units <= convergence_tol (default 1e-6), settable package-wide and per object | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-324b](#DECISION-v1.1.0-TODO-324b) | [v1.1.0-TODO-324](release_v1_1_0.md) | KK hurdle-Poisson randomization score statistic: null fit on the class's adaptive rule | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-324a](#DECISION-v1.1.0-TODO-324a) | [v1.1.0-TODO-324](release_v1_1_0.md) | adaptive quadrature for the Poisson GLMM and Weibull frailty kernels | 2026-12-15 |
@@ -174,6 +176,8 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-298b](#DECISION-v1.1.0-TODO-298b) | [v1.1.0-TODO-298](release_v1_1_0.md) | (c) each beta_j row of `get_summary()` uses its coefficient's own Bell-McCaffrey / Imbens-Kolesar df | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | the dedicated same-draws replay pass for beta_j percentile intervals (only get_summary() with a bootstrap pays it) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-294ag](#DECISION-v1.1.0-TODO-294ag) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) native ordinal GEE: refuse the fit (NA with a reason) when the pairs' table is perfectly ordered | 2026-12-16 |
+| [DECISION-v1.1.0-TODO-294ab](#DECISION-v1.1.0-TODO-294ab) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) native ordinal GEE converges tightly; multgee-era goldens refreshed / compared at 1e-4 | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294z](#DECISION-v1.1.0-TODO-294z) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) quantile cluster sandwich: Gaussian kernel (`quantreg` `se = "ker"`) by default, uniform (`qreg2`) as an option, both documented; Hall-Sheather; interpolated points scored tau | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294y](#DECISION-v1.1.0-TODO-294y) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalKKGEE`: replace `multgee` with an EDI C++ ordinal GEE (not scores computed from multgee's fit) | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294x](#DECISION-v1.1.0-TODO-294x) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) InferenceSuite: key of resolved se / df under the table, and the se row follows the request's se | 2026-12-12 |
@@ -1421,6 +1425,68 @@ Last updated 2026-12-16.
 - **Ruling:** 2026-12-15, owner: (c): make the triggered multistart cheaper (fewer starts, a lower per-start iteration cap, or a tighter trigger) while keeping the stress gap rate near zero.
 - **Why:** No reason recorded.
 - **Rejected:** (a) keep as built at about 4x; (b) always run it; (d) opt-in.
+
+<a id="DECISION-v1.1.0-TODO-325d"></a>
+### DECISION-v1.1.0-TODO-325d: clogit+GLMM fits that stop on the sigma -> infinity flat region short of the log-sigma cap: certify them at the upper cap, or report them not converged?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-16, Claude (agent fixing unified-API / clogit+GLMM test failures), from
+  `test-clogit-plus-glmm-cpp-equivalence.R:228` (left failing).
+- **Context:** in `fast_clogit_plus_glmm_cpp` (`src/fast_clogit_plus_glmm.cpp`), data with 7 concordant and 10
+  discordant pairs have their infimum at sigma -> infinity: the objective is already at its limit (7 log 2 plus the
+  discordant part, 10.96067) and L-BFGS stops on that flat region at log sigma 3.9-4.0, below the cap of 8, so the
+  boundary certification (which only runs near the cap) never runs. The intercept and any covariate that appears only
+  in the concordant part are not estimable there; beta_T (0.8473 = logit(7/10)) is. Resuming L-BFGS does not help
+  (gradient ~3e-5, log sigma never nears the cap). Before 352478dc the old rule called the fit converged at log sigma
+  3.55 (max |score| 8e-4, beta_T 0.8473); the new rule refuses it. Side finding: the 20-node Gauss-Hermite objective
+  has a spurious lower region near log sigma 3 with a large covariate coefficient (nll 10.815 < true infimum 10.961),
+  a quadrature artifact.
+- **Options:**
+  - (a) Certify at the upper cap: when the objective at log sigma = +cap is within 1e-6 (relative) of the stopping
+    point, move there and hold fixed any coefficient that appears only in the concordant part, leaving only the
+    conditional-logit coefficients free. In real KK data every covariate is also in the discordant part, so the free
+    block is unchanged there. Prototype (`$TMPDIR/cur/fcg_plateau.cpp`, not in the tree): converged, beta_T 0.847298,
+    SE 0.6901 (the discordant-only clogit values), max |score| 1e-10; the sigma -> 0 and interior-stop cases are
+    unchanged.
+  - (b) Leave it: report not converged and change the test to data with a finite optimum.
+- **Recommendation (Claude):** (a); it extends the sigma -> 0 boundary certification already committed (5ad3f275) to
+  the other end of the log-sigma range.
+- **Ruling:** (b), 2026-12-16, owner: report the fit as not converged and change the test to data with a finite
+  optimum.
+- **Why:** No reason recorded.
+- **Rejected:** (a) certify at the upper cap (the `$TMPDIR` prototype is not adopted).
+- **How it is applied:** `fast_clogit_plus_glmm_cpp` is unchanged for this case; the combined-model test in
+  `R/EDI/tests/testthat/test-clogit-plus-glmm-cpp-equivalence.R` now uses data whose optimum is at a finite sigma.
+
+<a id="DECISION-v1.1.0-TODO-325c"></a>
+### DECISION-v1.1.0-TODO-325c: Separated / diverging fits (e.g. the KK conditional-logit treatment-only fit) are now reported not converged / fit_unavailable instead of separation: classify a non-converged fit with an extreme treatment coefficient as separation, or accept the new reason?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-15, Claude (TODO-325 implementation agent), from a bulk-test failure.
+- **Context:** under quasi-complete separation the L-BFGS logistic fit diverges; the information is numerically
+  singular there, so the scale-free rule gives no verdict and the fit is no longer `converged`. The old rule
+  called it converged (relative decrement / the 5%-of-|f| fallback) and `edi_classify_fit()` then named it
+  `extreme_treatment_coefficient` (category `separation`). Now the same fit is rejected earlier with
+  `fit_unavailable` / `not_converged`. The estimate is NA either way; only the reason and the diagnostic category
+  change. Seen in `test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R`
+  (`InferenceOrdinalKKCondAdjCatLogitRegr`, `~ 1` and `~ .`: 4 failures + 1 error, left failing).
+- **Options:**
+  - (a) Classify first by divergence: in `edi_classify_fit_core_cpp()`, a fit whose treatment coefficient is finite
+    and beyond the policy's `max_abs_treatment_coef` is `separation` whether or not it converged, and the callers
+    that drop non-converged fits before classifying (e.g. `fast_logistic_regression_with_var_fit()`'s walk) keep
+    the fit for classification. Keeps the old diagnoses.
+  - (b) Accept the new reason codes and re-pin the tests (separation is then visible only as non-convergence).
+- **Recommendation (Claude):** (a); separation is the more useful diagnosis, and it does not change any estimate.
+- **Ruling:** (a), 2026-12-16, owner: classify by divergence first, so a fit with a finite treatment coefficient
+  beyond `max_abs_treatment_coef` is `separation` whether or not it converged.
+- **Why:** No reason recorded.
+- **Rejected:** (b) accept the new `not_converged` / `fit_unavailable` reason codes and re-pin the tests.
+- **Scope note:** this covers a diverging *treatment* coefficient only. Separation in a nuisance block with a valid
+  treatment estimate (e.g. the zero part of the zero-inflated Poisson fit on a blocking design) is not covered.
+- **How it is applied:** being implemented 2026-12-16 in `edi_classify_fit_core_cpp()` and the callers that drop
+  non-converged fits before classifying.
 
 <a id="DECISION-v1.1.0-TODO-325"></a>
 ### DECISION-v1.1.0-TODO-325: Shared optimizers' stopping rule: replace the relative Newton-decrement test `lambda^2 <= tol (2|f| + 0.1)` by a scale-free `lambda <= 1e-6` (SE units), lower per-kernel tolerances, or leave it?
@@ -4899,6 +4965,68 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   for a documented property); (d) switch the default SE to HC2 / Welch (the class would become
   `InferenceAllSimpleAverageDiff` under another name).
 - **Revisit if:** the class's purpose changes (e.g. it is merged with `InferenceAllSimpleAverageDiff`).
+
+<a id="DECISION-v1.1.0-TODO-294ag"></a>
+### DECISION-v1.1.0-TODO-294ag: Native ordinal GEE: when the pairs' table is perfectly ordered (infinite local-odds-ratio MLE), fit with a bound of |log LOR| = 15 (built, as multgee went on with gnm's large value) or refuse?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-24 (replace
+  `multgee::ordLORgee` with an EDI C++ ordinal GEE, [DECISION-v1.1.0-TODO-294y](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294y)).
+- **Context:** `InferenceOrdinalKKGEE`'s working association is one log local odds ratio φ, the linear-by-linear
+  Poisson MLE on the K x K table of the pairs' (first, second) responses. When that table is perfectly ordered (e.g.
+  an L shape: one member of every pair in the top category, which happens under separation by treatment), the MLE is
+  ±∞. multgee's `gnm` call then stopped at a large finite value (-18.9 on the separation test fixture of
+  `test-kk-gee-separation-ordinal-and-jackknife.R`, a local odds ratio of 6e-9) and the GEE went on with it.
+  `ordinal_lor_gee_cpp()` uses φ = ±15 there and returns `phi_at_bound = TRUE`; with it the class keeps its 1.0.x
+  separation behaviour (finite diverged estimate, one separation warning, NA Wald SE / p-value / CI).
+- **Options:**
+  - (a) As built: bound |φ| at 15, as multgee in effect did (with an arbitrary gnm stopping value).
+  - (b) Refuse: NA estimate with a reason such as `ordinal_kk_gee_association_infinite` (changes the separation tests'
+    expectations: the estimate becomes NA instead of a large finite number).
+  - (c) Fall back to the independence working association (φ = 0) for that fit.
+- **Recommendation (agent, 2026-12-16):** (a): it keeps the multgee-era behaviour; the working association only
+  affects efficiency, not consistency, and the separation check already withholds the Wald results.
+- **Raised:** 2026-12-16 by the agent implementing plan TODO-24.
+- **Ruling:** (b), 2026-12-16, owner (in chat): refuse the fit. NA estimate with a recorded reason (e.g.
+  `ordinal_kk_gee_association_infinite`); the separation tests' expectations change accordingly.
+- **Why:** No reason recorded.
+- **Rejected:** (a) bounding |log LOR| at 15; (c) falling back to the independence working association.
+
+
+<a id="DECISION-v1.1.0-TODO-294ab"></a>
+### DECISION-v1.1.0-TODO-294ab: `InferenceOrdinalKKGEE` native ordinal GEE: converge tightly (new numbers, up to ~2e-5 from multgee's defaults) or mimic multgee's loose stopping rule to keep the old numbers?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-24 (replace
+  `multgee::ordLORgee` with an EDI C++ ordinal GEE, [DECISION-v1.1.0-TODO-294y](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294y)).
+- **Context:** `ordinal_lor_gee_cpp()` (`R/EDI/src/fast_ordinal_lor_gee.cpp`) fits the same model as
+  `multgee::ordLORgee(LORstr = "uniform", link = "logit")`. multgee stops its Fisher scoring when the largest relative
+  step is at most 1e-3 (at most 15 iterations) and stops each pair's IPF at an absolute margin error of 1e-6; it starts
+  from VGAM's proportional-odds fit. Its reported coefficients are therefore within roughly 1e-5 of the root of the
+  estimating equations, not at it, and they depend on the start (the class's warm start moved its jackknife bias by
+  1.6e-4 relative, per the comment in `unified_api_family_estimate.R`). The native fit iterates to a relative step of
+  1e-10 (IPF to 1e-13), so the estimating equations are solved and the per-pair scores sum to zero, which the CR0 /
+  CR1 sandwich of plan TODO-6 assumes.
+- **Evidence (agent, 2026-12-16, 6 simulated data sets, K = 3-5, 0 or 2 covariates):** native vs multgee run to
+  convergence (tol 1e-12, IPF 1e-14): coefficients within 6e-13 to 5e-10, robust SEs within 2e-13 to 3e-10 relative
+  (the residual is gnm's precision on the local odds ratio, ~4e-9). Native vs multgee at its defaults (the numbers the
+  class reported before): coefficients within 1e-6 to 2.2e-5, robust SEs within 3.5e-7 to 9e-6 relative. Given
+  multgee's start, tolerances and local odds ratio, the native fit reproduces multgee's iterations to 1e-15.
+- **Options:**
+  - (a) As built: converge tightly. The class's estimate and SE move by up to ~2e-5 (absolute / relative) from the
+    multgee-era goldens; results no longer depend on the warm start.
+  - (b) Mimic multgee: call the native fit with multgee's tolerances (1e-3, 15 iterations, IPF 1e-6 / 200) from a
+    proportional-odds start, keeping the old numbers to ~1e-7. The per-pair scores then do not sum to zero (off by the
+    last step), and results keep their warm-start dependence.
+- **Recommendation (agent, 2026-12-16):** (a): the multgee-era numbers carry multgee's own stopping error, and the
+  sandwich needs the root. Under the D2 rule, the golden comparison for this class may need a tolerance of 1e-4 or a
+  refreshed golden.
+- **Raised:** 2026-12-16 by the agent implementing plan TODO-24.
+- **Ruling:** (a), 2026-12-16, owner (in chat): converge tightly. The class's estimate and SE move by up to ~2e-5 from
+  the multgee-era goldens; refresh those goldens (or compare at 1e-4) under the D2 rule.
+- **Why:** No reason recorded.
+- **Rejected:** (b) mimicking multgee's loose stopping rule to keep the old numbers.
+
 
 <a id="DECISION-v1.1.0-TODO-294z"></a>
 ### DECISION-v1.1.0-TODO-294z: Quantile-regression cluster sandwich: which kernel, which bandwidth, and how to score the interpolated points?

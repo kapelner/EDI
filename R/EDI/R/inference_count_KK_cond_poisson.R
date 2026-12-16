@@ -104,6 +104,66 @@
 	NULL
 }
 
+# v1.1.0-TODO-294 plan TODO-6: the CR0 / CR1 sandwich parts of InferenceCountKKCondPoissonOneLik and
+# InferenceCountKKHurdlePoissonOneLik, from the same likelihood context as .kk_count_cluster_cr3_standard_error()
+# (C++: kk_glm_cluster_sandwich_parts_cpp() / kk_glmm_cluster_sandwich_parts_cpp(), kk_cluster_sandwich.cpp): one
+# score row per unit that enters the likelihood (a KK pair or a reservoir subject; units with no rows, e.g. a
+# conditional-Poisson pair with n_k = 0, are not clusters), the observed information and its inverse (for the
+# hurdle's zero-truncated GLMM part with log_sigma held at its estimate when the full information is not positive
+# definite). Each score row is its own cluster (n in CR1's (n - 1) / (n - k) is then the number of units).
+# Returns edi_wald_cluster_parts()'s list.
+.kk_count_cluster_sandwich_parts = function(private_env, self_obj){
+	ctx = private_env$cached_values$likelihood_test_context
+	fit = private_env$cached_mod
+	if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private_env, NULL))
+	no_rows = function(p) matrix(0, nrow = 0L, ncol = p)
+	n_distinct = function(...) length(unique(c(...)))
+	sp = NULL
+	j = NA_integer_
+	if (inherits(self_obj, "InferenceCountKKHurdlePoissonOneLik")) {
+		if (is.null(ctx$X_fit) || is.null(fit$params)) return(edi_wald_cluster_parts(private_env, NULL))
+		p = ncol(ctx$X_fit)
+		pos = as.numeric(ctx$y_matched) > 0
+		use_matched = length(ctx$matched_idx) > 0L && sum(pos) > p
+		n_res = length(ctx$reservoir_idx)
+		X_m = if (use_matched) as.matrix(ctx$X_matched)[pos, , drop = FALSE] else no_rows(p)
+		y_m = if (use_matched) as.numeric(ctx$y_matched)[pos] else numeric(0)
+		g_m = if (use_matched) as.integer(ctx$group_id)[pos] else integer(0)
+		u_r = -seq_len(n_res)
+		sp = tryCatch(kk_glmm_cluster_sandwich_parts_cpp(X_m, y_m, g_m, g_m, as.numeric(fit$params), 40L, 1L,
+			n_distinct(g_m, u_r), as.matrix(ctx$X_reservoir), as.numeric(ctx$y_reservoir), u_r), error = function(e) NULL)
+		j = as.integer(ctx$j_treat)
+		theta = as.numeric(fit$params)
+	} else {
+		fallback = ctx$fallback %||% "combined"
+		if (identical(fallback, "pairs_only") || identical(fallback, "reservoir_only")) {
+			if (is.null(ctx$beta)) return(edi_wald_cluster_parts(private_env, NULL))
+			nr = length(ctx$y)
+			binom = identical(fallback, "pairs_only")
+			unit = if (binom) seq_len(nr) else -seq_len(nr)
+			sp = tryCatch(kk_glm_cluster_sandwich_parts_cpp(as.matrix(ctx$Z), as.numeric(ctx$y), as.numeric(ctx$size %||% rep(1, nr)),
+				rep(binom, nr), unit, as.numeric(ctx$beta), n_distinct(unit)), error = function(e) NULL)
+			theta = as.numeric(ctx$beta)
+		} else {
+			params = as.numeric(fit$params %||% fit$b)
+			X_d = as.matrix(ctx$X_diff_v)
+			X_r = as.matrix(ctx$X_r)
+			n_p = length(ctx$yT_v)
+			n_r = length(ctx$y_r)
+			Z = rbind(cbind(rep(0, n_p), rep(1, n_p), X_d), cbind(rep(1, n_r), as.numeric(ctx$w_r), X_r))
+			unit = c(seq_len(n_p), -seq_len(n_r))
+			sp = tryCatch(kk_glm_cluster_sandwich_parts_cpp(Z, c(as.numeric(ctx$yT_v), as.numeric(ctx$y_r)), c(as.numeric(ctx$n_k_v), rep(1, n_r)),
+				c(rep(TRUE, n_p), rep(FALSE, n_r)), unit, params, n_distinct(unit)), error = function(e) NULL)
+			theta = params
+		}
+		j = as.integer(ctx$j_treat %||% 2L)
+	}
+	if (is.null(sp)) return(edi_wald_cluster_parts(private_env, NULL))
+	# the treatment entry of the parameters the scores are evaluated at must be the class's estimate
+	est = if (is.finite(j) && j >= 1L && j <= length(theta)) theta[j] else NA_real_
+	edi_wald_cluster_parts(private_env, sp, cluster_ids = sp$cluster_ids, j = j, estimate = est)
+}
+
 # TODO-121: the conservative rule returns max(model, design). When the model
 # (score / LR / gradient) quantity is unavailable the design-based Wald value
 # used to be returned silently under the score / LR label. Warn (classed,
@@ -1766,7 +1826,13 @@ InferenceCountKKHurdlePoissonOneLik = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
 		# scores, the class's count likelihood (zero-truncated Poisson GLMM on the positive matched counts plus Poisson
 		# reservoir rows) with beta_T = 0 (kk_hurdle_onelik_rand_score_residuals()).
-		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_hurdle_onelik", function() kk_hurdle_onelik_rand_score_residuals(private), delta)
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_hurdle_onelik", function() kk_hurdle_onelik_rand_score_residuals(private), delta),
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = "CR0" / "CR1"): the pair-clustered score sandwich of the class's
+		# likelihood (.kk_count_cluster_sandwich_parts()); no hat matrix, so CR0 / CR1 only.
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			.kk_count_cluster_sandwich_parts(private, self)
+		}
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
@@ -2615,6 +2681,12 @@ InferenceCountKKCondPoissonOneLik = define_inference_class(
 		# the shared compute_score_rand_pval(): the combined conditional-Poisson + reservoir-Poisson model with
 		# beta_T = 0 on the observed pairs in a fixed orientation (kk_cpoisson_rand_score_residuals()).
 		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_cpoisson", function() kk_cpoisson_rand_score_residuals(private), delta),
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = "CR0" / "CR1"): the pair-clustered score sandwich of the class's
+		# conditional-Poisson + reservoir-Poisson likelihood (.kk_count_cluster_sandwich_parts()); CR0 / CR1 only.
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			.kk_count_cluster_sandwich_parts(private, self)
+		},
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count/continuous KK migration this stretch.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private

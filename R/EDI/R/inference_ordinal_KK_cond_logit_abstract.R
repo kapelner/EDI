@@ -126,6 +126,11 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 	# starts cold on the kept columns.
 	# The expanded design does not depend on the weights, so it is kept for the per-draw refits.
 	private_env$weighted_refit_anchor = list(keep = as.integer(attempt$keep), b = as.numeric(mod$b), design = design)
+	# v1.1.0-TODO-294 plan TODO-6: the fit (with its C++ logistic sandwich_parts over the discordant difference
+	# rows) and the KK pair of each of those rows, for edi_wald(se = <CR type>).
+	disc = kk_cond_clogit_discordant_pairs(expanded$y, expanded$strata)
+	pair_of_row = private_env$m[design$row_subject[disc$i1]]
+	private_env$cached_values$cond_clogit_wald = list(mod = mod, pair_ids = as.integer(pair_of_row))
 }
 
 OrdinalConditionalLogitPartialLikelihoodSource = list(

@@ -2,6 +2,7 @@
 #include "_helper_functions.h"
 #include "result_map_rcpp.h"
 #include "glm_sandwich_parts.h"
+#include <map>
 #include <unordered_map>
 #include <utility>
 
@@ -460,6 +461,23 @@ List gcomp_logistic_cluster_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fi
       return cluster_meat_gcomp(X_fit, score_resid, cluster_id);
     },
     "gcomp_logistic_cluster_post_fit_cpp");
+  // v1.1.0-TODO-294 plan TODO-21: the per-cluster score sums score_g = sum_{i in g} x_i (y_i - mu_i) (the
+  // vectors cluster_meat_gcomp() sums the outer products of; rows in ascending cluster-id order) and the
+  // per-row cluster ids, appended to sandwich_parts after its existing elements.
+  List sandwich_parts = gcomp_logistic_sandwich_parts(X_fit, y_vec_coerced, mu_hat, "binomial");
+  {
+    if (cluster_id.size() != X_fit.rows()) stop("dimension mismatch in cluster_meat");
+    std::map<int, int> code;
+    for (int i = 0; i < cluster_id.size(); ++i) code.emplace(cluster_id[i], 0);
+    int G = 0;
+    for (auto& kv : code) kv.second = G++;
+    Eigen::MatrixXd score_g = Eigen::MatrixXd::Zero(G, X_fit.cols());
+    for (int i = 0; i < X_fit.rows(); ++i) {
+      score_g.row(code[cluster_id[i]]) += X_fit.row(i) * (y_vec_coerced[i] - mu_hat[i]);
+    }
+    sandwich_parts.push_back(score_g, "score_g");
+    sandwich_parts.push_back(IntegerVector(cluster_id), "cluster_ids");
+  }
   return List::create(
     _["vcov"] = result.vcov,
     _["std_err"] = result.std_err,
@@ -473,7 +491,7 @@ List gcomp_logistic_cluster_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fi
     _["se_log_rr"] = result.se_log_rr,
     _["grad_rd"] = result.grad_rd,
     _["grad_log_rr"] = result.grad_log_rr,
-    _["sandwich_parts"] = gcomp_logistic_sandwich_parts(X_fit, y_vec_coerced, mu_hat, "binomial")
+    _["sandwich_parts"] = sandwich_parts
   );
 }
 

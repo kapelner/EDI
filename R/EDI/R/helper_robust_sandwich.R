@@ -1465,12 +1465,19 @@ edi_wald_log_link_marginal_parts = function(private, mod, estimand, point, class
 #' edi_unified_wald_sandwich_fit(), which memoizes it per `se`.
 #' @keywords internal
 #' @noRd
-edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held_fixed", estimand = NULL) {
+edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held_fixed", estimand = NULL, kind = "glm") {
 	na_fit = function(reason) list(estimate = NA_real_, se = NA_real_, na_reason = reason)
+	# v1.1.0-TODO-294 TODO-6: the tier-4 cluster classes (sandwich_fit = "cluster") hand their parts through
+	# private$wald_cluster_parts() (edi_wald_cluster_parts() below); the parts may carry their own cluster ids
+	# (one per score row, for fits whose rows are not the design's subjects) and a GEE working correlation.
+	cluster_kind = identical(kind, "cluster")
+	parts = if (cluster_kind) {
+		if (!is.null(estimand)) list(na_reason = "sandwich_marginal_parts_unavailable") else
+			if (!is.function(private$wald_cluster_parts)) NULL else private$wald_cluster_parts()
+	} else if (!is.null(estimand)) {
 	# v1.1.0-TODO-314: a marginal estimand with a delta-method sandwich (EDI_UNIFIED_WALD_SANDWICH_ESTIMANDS "delta"):
 	# the class's private$wald_glm_marginal_parts(estimand) gives the same fit's sandwich_parts with the estimand's
 	# C++ gradient as the contrast and the marginal point as the estimate
-	parts = if (!is.null(estimand)) {
 		if (is.function(private$wald_glm_marginal_parts)) private$wald_glm_marginal_parts(estimand) else list(na_reason = "sandwich_marginal_parts_unavailable")
 	} else if (!is.function(private$wald_glm_parts)) NULL else if (identical(nuisance, "held_fixed")) private$wald_glm_parts() else
 		private$wald_glm_parts(nuisance = nuisance)
@@ -1481,7 +1488,10 @@ edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held
 		bread = as.matrix(sp$bread); storage.mode(bread) = "double"
 		idx = as.integer(sp$param_idx)
 		k = ncol(bread); n = nrow(as.matrix(sp$scores))
-		if (length(idx) != k || n <= k || n != length(private$y)) stop("sandwich_design_unusable")
+		own_ids = if (cluster_kind) parts$cluster_ids else NULL
+		if (length(idx) != k || n <= k) stop("sandwich_design_unusable")
+		if (is.null(own_ids) && n != length(private$y)) stop("sandwich_design_unusable")
+		if (!is.null(own_ids) && length(own_ids) != n) stop("sandwich_design_unusable")
 		g = if (!is.null(parts$gradient)) {
 			gg = as.numeric(parts$gradient)
 			if (length(gg) == k) gg else gg[idx]
@@ -1493,6 +1503,8 @@ edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held
 		est_class = suppressWarnings(as.numeric(private$cached_values$beta_hat_T)[1L])
 		if (length(est_class) == 1L && is.finite(est_class) && abs(est - est_class) > 1e-8 * max(1, abs(est_class))) stop("sandwich_fit_differs_from_class_fit")
 		res = list(estimate = est, n = n, k = k, df_residual = n - k, na_reason = NA_character_)
+		# tier 4 offers the CR types only (the registry lists no "classical" / HC value for sandwich_fit "cluster")
+		if (cluster_kind && !(se %in% EDI_UNIFIED_WALD_CR_SE)) stop("sandwich_type_not_offered_on_cluster_fit")
 		if (identical(se, "classical")) {
 			# DECISION-v1.1.0-TODO-294k: a quasi-likelihood working fit's model covariance carries its dispersion
 			v = parts$classical_variance %||% ((parts$classical_dispersion %||% 1) * as.numeric(crossprod(g, bread %*% g)))
@@ -1502,22 +1514,31 @@ edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held
 			} else if (!(is.finite(v) && v > 0)) res$na_reason = "classical_variance_unavailable"
 		} else {
 			cluster = se %in% EDI_UNIFIED_WALD_CR_SE
-			ids = if (cluster) edi_unified_wald_cluster_ids(self) else NULL
+			ids = if (cluster) own_ids %||% edi_unified_wald_cluster_ids(self) else NULL
 			if (cluster && is.null(ids)) stop("cluster_ids_unavailable")
+			# a GEE fit's exchangeable working correlation, for CR2b's Theta (v1.1.0-TODO-294 TODO-6)
+			rho = suppressWarnings(as.numeric(sp$theta_rho %||% 0)[1L])
+			if (!(length(rho) == 1L && is.finite(rho))) rho = 0
 			# the full M-estimator form (DECISION-v1.1.0-TODO-294f, nuisance = "estimated") has scores only: no leverage
 			h = hc_meat_cpp(as.matrix(sp$scores), if (!is.null(sp$resid_whitened)) as.numeric(sp$resid_whitened), if (!is.null(sp$Xw)) as.matrix(sp$Xw), bread, se, cluster_ids = ids,
 				contrast = if (se %in% EDI_UNIFIED_WALD_BM_SE) g else NULL,
 				theta = if (identical(se, "CR2b")) as.numeric(sp$variance) else NULL,
-				unweighted_ols = FALSE, warn = FALSE)
+				unweighted_ols = FALSE, warn = FALSE, theta_rho = rho)
 			v = as.numeric(crossprod(g, h$vcov %*% g))
 			# the full covariance over the fitted parameters, for the beta_j rows of get_summary() (v1.1.0-TODO-298 part 3)
 			res$vcov = h$vcov
 			res$vcov_param_idx = idx
 			res$vcov_names = tryCatch(colnames(as.matrix(sp$X)), error = function(e) NULL)
+			# tier 4: a cluster fit's parameters need not be the summary table's coefficients (stacked / differenced
+			# rows, sign conventions), so only names the hook states align the full matrix; else the treatment row only
+			if (cluster_kind) {
+				res$vcov_param_idx = NULL
+				res$vcov_names = parts$coef_names
+			}
 			# DECISION-v1.1.0-TODO-298b (c): each coefficient's own df, computed on demand by get_summary()
 			if (se %in% EDI_UNIFIED_WALD_BM_SE) res$df_for_contrast = function(cv) {
 				h2 = hc_meat_cpp(as.matrix(sp$scores), if (!is.null(sp$resid_whitened)) as.numeric(sp$resid_whitened), if (!is.null(sp$Xw)) as.matrix(sp$Xw), bread, se, cluster_ids = ids,
-					contrast = as.numeric(cv), theta = if (identical(se, "CR2b")) as.numeric(sp$variance) else NULL, unweighted_ols = FALSE, warn = FALSE)
+					contrast = as.numeric(cv), theta = if (identical(se, "CR2b")) as.numeric(sp$variance) else NULL, unweighted_ols = FALSE, warn = FALSE, theta_rho = rho)
 				list(df_bell_mccaffrey = h2$df_bell_mccaffrey, df_imbens_kolesar = NA_real_, df_clusters = h2$df_clusters)
 			}
 			res$na_reason = if (!is.na(h$na_reason)) h$na_reason else if (!(is.finite(v) && v > 0)) "sandwich_variance_unavailable" else NA_character_
@@ -1591,4 +1612,33 @@ edi_wald_negbin_parts = function(private, mod, nuisance = c("held_fixed", "estim
 		list(param_idx = sp$param_idx, scores = sp$scores, bread = sp$bread)
 	}
 	list(sandwich_parts = parts, j = j, estimate = b[j], classical_variance = classical_variance)
+}
+
+# ---- edi_wald(se = <CR type>) on the tier-4 cluster classes (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md TODO-6) ----
+
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-6 / TODO-21
+#' The Wald parts of a tier-4 cluster class (registry sandwich_fit "cluster"), for its private$wald_cluster_parts()
+#' hook: `sp` is a C++ sandwich_parts list over the fit's free parameters (per-row `scores`, the `bread` = inverse
+#' information, `param_idx`; where a hat matrix exists also `Xw`, `resid_whitened`, `variance` and, for a GEE fit,
+#' `theta_rho`), `cluster_ids` one id per score row (NULL: the rows are the design's subjects and the design's
+#' clusters are used), `j` the treatment's position in the fit's parameter vector (or `gradient`, a contrast over
+#' it), `estimate` the class's estimate (`scale = "log"` for a ratio, as edi_wald_gcomp_parts()). The class's own fit decides availability: when it recorded its SE (or its
+#' estimate) as not estimable (separation, a refused fit, an unusable variance), every CR type is NA with that
+#' reason, as for the tier-2 classes' se_na_reason. edi_unified_wald_glm_sandwich_fit(kind = "cluster") does the
+#' rest through hc_meat_cpp().
+#' @keywords internal
+#' @noRd
+edi_wald_cluster_parts = function(private, sp, cluster_ids = NULL, j = NULL, gradient = NULL, estimate = NULL,
+		coef_names = NULL, scale = "identity") {
+	cv = private$cached_values
+	if (length(cv$nonestimable_reason) && !is.null(cv$nonestimable_stage)) return(list(na_reason = as.character(cv$nonestimable_reason)[1L]))
+	if (is.null(sp)) return(list(na_reason = "sandwich_parts_unavailable"))
+	if (isFALSE(sp$available)) return(list(na_reason = as.character(sp$reason %||% "sandwich_parts_unavailable")[1L]))
+	if (is.null(sp$scores) || is.null(sp$bread)) return(list(na_reason = "sandwich_parts_unavailable"))
+	if (is.null(sp$param_idx)) sp$param_idx = seq_len(ncol(as.matrix(sp$bread)))
+	est = suppressWarnings(as.numeric(estimate %||% cv$beta_hat_T)[1L])
+	if (!(length(est) == 1L && is.finite(est))) return(list(na_reason = "sandwich_fit_unavailable"))
+	out = list(sandwich_parts = sp, estimate = est, cluster_ids = cluster_ids, coef_names = coef_names, scale = scale)
+	if (!is.null(gradient)) out$gradient = as.numeric(gradient) else out$j = as.integer(j %||% 2L)[1L]
+	out
 }

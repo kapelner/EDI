@@ -839,8 +839,8 @@ edi_declare_class_support("InferenceContinKKRobustRegrOneLik",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceContinLin",
@@ -1217,8 +1217,8 @@ edi_declare_class_support("InferenceCountKKCondPoissonOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx_design_conservative", "lik_ratio_bartlett_approx"
 		),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountKKGLMM",
@@ -1373,8 +1373,8 @@ edi_declare_class_support("InferenceCountKKHurdlePoissonOneLik",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx_design_conservative", "lik_ratio_bartlett_approx"
 		),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountNegBin",
@@ -1540,8 +1540,8 @@ edi_declare_class_support("InferenceCountPoissonKKGEE",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountQuasiPoisson",
@@ -2355,8 +2355,8 @@ edi_declare_class_support("InferenceIncidKKCondLogitOneLik",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKGCompRiskDiff",
@@ -2423,8 +2423,8 @@ edi_declare_class_support("InferenceIncidKKGCompRiskDiff",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKGCompRiskRatio",
@@ -2491,8 +2491,8 @@ edi_declare_class_support("InferenceIncidKKGCompRiskRatio",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKGEE",
@@ -2541,8 +2541,8 @@ edi_declare_class_support("InferenceIncidKKGEE",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKModifiedPoisson",
@@ -2591,8 +2591,8 @@ edi_declare_class_support("InferenceIncidKKModifiedPoisson",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceIncidKKNewcombeRiskDiff",
@@ -3632,8 +3632,8 @@ edi_declare_class_support("InferenceOrdinalKKCondAdjCatLogitRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKGEE",
@@ -3682,8 +3682,8 @@ edi_declare_class_support("InferenceOrdinalKKGEE",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalKKGLMM",
@@ -4255,8 +4255,8 @@ edi_declare_class_support("InferencePropKKGEE",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "bell_mccaffrey", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3", "jackknife")
 )
 
 edi_declare_class_support("InferencePropKKGLMM",
@@ -4992,8 +4992,8 @@ edi_declare_class_support("InferenceSurvivalKKLWACoxPHOneLik",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKRankRegrIVWC",
@@ -5187,8 +5187,8 @@ edi_declare_class_support("InferenceSurvivalKKStratCoxPHOneLik",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKKWeibullMarginal",
@@ -5234,8 +5234,8 @@ edi_declare_class_support("InferenceSurvivalKKWeibullMarginal",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalKMDiff",

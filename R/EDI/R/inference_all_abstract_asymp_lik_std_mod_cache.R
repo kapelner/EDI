@@ -243,6 +243,12 @@ edi_nonestimable_estimate_detail = function(reason) {
 			"events; its maximum likelihood estimate is not finite. Use an exact test (InferenceIncidExactZhang or ",
 			"InferenceIncidExactFisher) or a risk difference (InferenceIncidKKNewcombeRiskDiff) instead."))
 	}
+	if (identical(reason, "ordinal_kk_gee_association_infinite")) {
+		return(paste0("Within the matched pairs the two responses are perfectly ordered (for example, one member of ",
+			"every pair is in the top category), so the local odds ratio of the GEE's working association is ",
+			"infinite and the model cannot be fitted. Merge sparse categories, or use another ordinal class ",
+			"(e.g. InferenceOrdinalKKGLMM)."))
+	}
 	if (identical(reason, "ordinal_single_category")) {
 		return("Every subject is in the same response category, so there is no treatment contrast to estimate.")
 	}

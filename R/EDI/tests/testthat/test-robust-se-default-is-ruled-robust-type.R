@@ -68,6 +68,21 @@ test_that("the registry records the ruled default: HC2 for tiers 1-2, CR2 on clu
 			expect_true(is.na(e$cr_type_default), info = nm)
 			next
 		}
+		if (identical(e$sandwich_fit, "cluster")) {
+			# v1.1.0-TODO-294 TODO-6 / TODO-10 (tier-4 flip): tier 4 keeps its own SE on a design without clusters
+			# (edi_unified_wald_auto_se() resolves its robust_se_current to "class_default"); on KK pairs / clusters CR2b
+			# with the Bell-McCaffrey df where it has the H_gg blocks, else CR1 with t(G - 1); InferenceCountPoissonKKGEE
+			# keeps its own Wald while DECISION-v1.1.0-TODO-334 is pending
+			expect_identical(e$se_type_default, e$robust_se_current, info = nm)
+			if (identical(nm, "InferenceCountPoissonKKGEE")) {
+				expect_true(is.na(e$cr_type_default), info = nm)
+			} else if ("CR2b" %in% e$cr_types_supported) {
+				expect_identical(c(e$cr_type_default, e$cr_df_type_default), c("CR2b", "bell_mccaffrey"), info = nm)
+			} else {
+				expect_identical(c(e$cr_type_default, e$cr_df_type_default), c("CR1", "clusters"), info = nm)
+			}
+			next
+		}
 		if (identical(nm, "InferenceAllSimpleMeanDiffPooledVar")) {
 			# DECISION-v1.1.0-TODO-295: the one tier-1 class whose default is not HC2
 			expect_identical(unlist(e[c("se_type_default", "df_type_default", "cr_type_default", "cr_df_type_default")], use.names = FALSE),
@@ -84,9 +99,9 @@ test_that("the registry records the ruled default: HC2 for tiers 1-2, CR2 on clu
 		expect_identical(e$cr_type_default, "CR2b", info = nm)
 		expect_identical(e$cr_df_type_default, "bell_mccaffrey", info = nm)
 	}
-	shipped = names(Filter(function(e) !is.na(e$sandwich_fit), props))
+	shipped = names(Filter(function(e) !is.na(e$sandwich_fit) && !identical(e$sandwich_fit, "cluster"), props))
 	expect_length(shipped, 18L)
-	expect_setequal(names(Filter(function(e) !is.na(e$sandwich_fit) && !identical(e$se_type_default, "HC2"), props)),
+	expect_setequal(names(Filter(function(e) e$sandwich_fit %in% c("ols", "glm") && !identical(e$se_type_default, "HC2"), props)),
 		c("InferenceAllSimpleMeanDiffPooledVar", "InferenceAllSimpleAverageDiff"))
 })
 

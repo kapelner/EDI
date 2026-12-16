@@ -454,6 +454,12 @@ ContinKKRobustRegrOneLikSource = list(
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Quasi And Robust
 # Estimators" / "KK And IVWC Estimators"): see
 # ContinKKRobustRegrOneLikSource above.
+# v1.1.0-TODO-294 plan TODO-6: which M-estimator bread the CR types use. "bread" is the signed-psi' bread
+# s (X' diag(psi'(r / s)) X)^-1 (the M-estimator's Jacobian, as built and recommended); "bread_abs_psi_prime" is
+# sandwich::bread.rlm()'s |psi'| form. The two differ only for the bisquare ("MM") when a residual falls in its
+# descending zone. Owner decision pending: DECISION-v1.1.0-TODO-294aa; the ruling changes this one value.
+EDI_KK_ROBUST_REGR_CR_BREAD = "bread"
+
 InferenceContinKKRobustRegrOneLik = define_inference_class(
 	classname = "InferenceContinKKRobustRegrOneLik",
 	inherit = Inference,
@@ -468,6 +474,22 @@ InferenceContinKKRobustRegrOneLik = define_inference_class(
 	public = list(
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = "CR0" / "CR1"). The stacked M / "MM" fit's C++ sandwich_parts
+		# (plan TODO-19, cached by fit_combined() as robust_regr_mod): per-row scores x_k psi(r_k / s) and the
+		# bread EDI_KK_ROBUST_REGR_CR_BREAD, scale held at its estimate. The rows (one per matched pair difference,
+		# one per reservoir subject) are independent, so each is its own cluster; no hat matrix, so CR0 / CR1 only.
+		# The bootstrap-weighted refit (fit_weighted_combined()) keeps its own SE: the resampling specs' `se` is
+		# plan TODO-7's.
+		wald_cluster_parts = function(){
+			private$fit_combined(estimate_only = FALSE)
+			mod = private$cached_values$robust_regr_mod
+			sp = mod$sandwich_parts
+			if (is.null(mod) || is.null(sp)) return(edi_wald_cluster_parts(private, NULL))
+			sp$bread = sp[[EDI_KK_ROBUST_REGR_CR_BREAD]]
+			j = as.integer(mod$j_treat)
+			edi_wald_cluster_parts(private, sp, cluster_ids = seq_len(nrow(as.matrix(sp$scores))), j = j,
+				estimate = as.numeric(mod$coefficients)[j])
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
 		# the shared compute_score_rand_pval(). The class's stacked M / "MM" regression with the treatment column
 		# removed, on the observed pairs (C++ kk_stacked_null_design_cpp(), fixed pair orientation; psi is odd and

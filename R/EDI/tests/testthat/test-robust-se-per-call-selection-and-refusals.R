@@ -30,7 +30,9 @@ test_that("the class support lists the sandwich values from the registry, and on
 	}
 	# every other class still lists only its own SE (and the jackknife)
 	# (tier 2, v1.1.0-TODO-294 TODO-4: RSE_GLM_CLASSES, checked in test-robust-se-glm-per-call-selection-and-refusals.R)
-	for (cl in setdiff(names(EDI:::EDI_UNIFIED_CLASS_SUPPORT), c(names(RSE_LIN_CLASSES), names(RSE_GLM_CLASSES), "InferenceCountNegBin"))) {
+	# (tier 4, v1.1.0-TODO-294 TODO-6: the sandwich_fit "cluster" classes, checked in test-robust-se-df-parity-cluster-tier.R)
+	tier4 = names(Filter(function(e) identical(e$sandwich_fit, "cluster"), EDI:::EDI_INFERENCE_ROBUST_SE_PROPERTIES))
+	for (cl in setdiff(names(EDI:::EDI_UNIFIED_CLASS_SUPPORT), c(names(RSE_LIN_CLASSES), names(RSE_GLM_CLASSES), "InferenceCountNegBin", tier4))) {
 		sup = EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]
 		expect_true(all(sup$wald_se_types %in% c("class_default", "jackknife")), info = cl)
 		expect_identical(sup$wald_df_types, "class_default", info = cl)

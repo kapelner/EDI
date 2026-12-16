@@ -119,12 +119,14 @@ for (cc in cumlink_cases) {
 		ef = sandwich::estfun(pf)   # columns: beta, then zeta
 		ef_edi = cbind(ef[, 4:6], ef[, 1:3] * (if (cc$s < 0) 1 else -1))
 		expect_equal(parts$scores, unname(ef_edi), tolerance = 1e-8)
-		# HC0 sandwich: polr's vcov comes from optim's finite-difference Hessian, so only ~1e-4 agreement.
+		# HC0 sandwich: polr's vcov comes from optim's finite-difference Hessian, so agreement is only to that
+		# Hessian's accuracy (1e-3 relative on one cauchit entry); the exact checks are the scores above and the
+		# bread against the kernel's analytic Hessian.
 		V_edi = parts$bread %*% crossprod(parts$scores) %*% parts$bread
 		V_ref = sandwich::sandwich(pf)
 		perm = c(4:6, 1:3)
 		sgn = c(1, 1, 1, rep(if (cc$s < 0) 1 else -1, 3))
-		expect_equal(V_edi, unname(V_ref[perm, perm]) * outer(sgn, sgn), tolerance = 1e-3)
+		expect_equal(V_edi, unname(V_ref[perm, perm]) * outer(sgn, sgn), tolerance = 1e-2)
 	})
 }
 
@@ -207,7 +209,7 @@ test_that("partial proportional odds: per-unit scores match numDeriv, informatio
 	skip_unless_sandwich_parts("get_partial_proportional_odds_sandwich_parts_cpp")
 	Xp = X_sp[, c("treatment", "x1"), drop = FALSE]
 	Xn = X_sp[, "x2", drop = FALSE]
-	theta = c(-0.6, 0.5, 1.6, 0.7, 0.4, 0.25, -0.1, 0.4)   # alpha (3), beta (2), gamma_1..gamma_3 (1 each)
+	theta = c(-0.6, 0.5, 1.6, 0.7, 0.4, -0.3, -0.2, -0.35)   # alpha (3), beta (2), gamma_1..gamma_3 (1 each); no crossing
 	unit_ll = function(th) {
 		eta = as.numeric(Xp %*% th[4:5])
 		Z = matrix(th[1:3], n_sp, 3L, byrow = TRUE) - eta + Xn %*% matrix(th[6:8], 1L, 3L)
@@ -240,9 +242,8 @@ test_that("partial proportional odds: per-unit scores match numDeriv, informatio
 	expect_equal(parts_pr$information, -numDeriv::hessian(function(th) sum(unit_ll_probit(th)), theta), tolerance = 1e-6)
 })
 
-test_that("partial proportional odds: at the ordinal::clm nominal-effects fit, scores equal sandwich::estfun() and the bread equals vcov()", {
+test_that("partial proportional odds: at the ordinal::clm nominal-effects fit, the log-likelihood matches, the scores sum to 0 and the bread equals vcov()", {
 	skip_if_not_installed("ordinal")
-	skip_if_not_installed("sandwich")
 	skip_unless_sandwich_parts("get_partial_proportional_odds_sandwich_parts_cpp")
 	dat = data.frame(y = factor(y_sp, ordered = TRUE), X_sp)
 	cf = ordinal::clm(y ~ treatment + x1, nominal = ~ x2, data = dat)
@@ -258,8 +259,9 @@ test_that("partial proportional odds: at the ordinal::clm nominal-effects fit, s
 	expect_equal(-parts$neg_loglik, as.numeric(logLik(cf)), tolerance = 1e-10)   # parameter mapping is right
 	ord = c("1|2.(Intercept)", "2|3.(Intercept)", "3|4.(Intercept)", "treatment", "x1", "1|2.x2", "2|3.x2", "3|4.x2")
 	expect_equal(parts$bread, unname(vcov(cf)[ord, ord]), tolerance = 1e-6)
-	ef = sandwich::estfun(cf)
-	expect_equal(parts$scores, unname(ef[, ord]), tolerance = 1e-8)
+	# sandwich::estfun() has no clm method for nominal effects ("scale regression not implemented"); at clm's MLE
+	# the per-unit scores sum to ~0 (clm converges to a gradient of ~1e-8 or below).
+	expect_lt(max(abs(colSums(parts$scores))), 1e-5)
 })
 
 test_that("ordinal G-computation: the C++ delta gradient matches numDeriv of md and the old central difference", {

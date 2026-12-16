@@ -8,6 +8,12 @@
 #     jackknife driver now returns NA (reason "jackknife_full_data_separation")
 #     with a warning when the full-data fit is separated.
 # Point estimates (compute_estimate()) are unchanged throughout.
+# v1.1.0-TODO-294 TODO-24 (DECISION-v1.1.0-TODO-294ag, owner 2026-12-16): with the
+# native ordinal GEE, the separated ordinal fixture below (every treated subject in
+# the top category) makes the pairs' response table perfectly ordered, so the local
+# odds ratio is infinite and the fit is refused: the estimate itself is NA with
+# reason ordinal_kk_gee_association_infinite (one edi_nonestimable_estimate_warning),
+# instead of a diverged finite estimate with a separation warning.
 
 make_kk14_design_122 = function(response_type, y_fun, n = 40, seed = 1) {
 	set.seed(seed)
@@ -59,7 +65,7 @@ test_that("ordinal GEE retains Wald inference with an extreme fitted cumulative 
 	expect_true(is.finite(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")()))
 })
 
-test_that("InferenceOrdinalKKGEE warns once and returns NA Wald results under separation", {
+test_that("InferenceOrdinalKKGEE refuses the fit with a recorded reason when the pairs' responses are perfectly ordered", {
 	des = make_kk14_design_122("ordinal", separated_ordinal_y)
 	expect_true(all(des$get_y()[des$get_w() == 1] == 4))
 	inf = InferenceOrdinalKKGEE$new(des)
@@ -69,13 +75,18 @@ test_that("InferenceOrdinalKKGEE warns once and returns NA Wald results under se
 		ci = edi_test_removed_method(inf, "compute_asymp_confidence_interval")(),
 		est2 = inf$compute_estimate()
 	))
-	expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
+	expect_identical(sum(res$classes == "edi_nonestimable_estimate_warning"), 1L)
+	expect_true(any(grepl("ordinal_kk_gee_association_infinite", res$messages, fixed = TRUE)))
+	expect_false("edi_logistic_separation_warning" %in% res$classes)
+	expect_true(is.na(res$value$est))
+	expect_true(is.na(res$value$est2))
 	expect_true(is.na(res$value$p))
 	expect_true(all(is.na(res$value$ci)))
-	expect_true(is.finite(res$value$est))
-	expect_gt(abs(res$value$est), 10)
-	expect_identical(res$value$est, res$value$est2)
-	expect_true(inf$is_nonestimable("se"))
+	expect_true(inf$is_nonestimable("estimate"))
+	expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason, "ordinal_kk_gee_association_infinite")
+	# randomization: every draw has the same pairs' responses, so the observed statistic is NA too
+	p_rand = suppressWarnings(inf$compute_pval(procedure = edi_randomization(r = 19L)))
+	expect_true(is.na(as.numeric(p_rand)))
 })
 
 test_that("InferenceOrdinalKKGEE gives no separation warning and finite Wald results on ordinary data", {
@@ -117,25 +128,46 @@ test_that("KK GEE jackknife returns NA with a reason when the full-data fit is s
 	expect_true(any(grepl("jackknife_full_data_separation", res2$messages, fixed = TRUE)))
 })
 
-test_that("InferenceOrdinalKKGEE SE path still fits after an estimate-only fit on separated data", {
-	# The estimate-only fit leaves a warm start at the diverged solution, from
-	# which multgee::ordLORgee could fail; the SE path used to return a silent NA fit.
+test_that("InferenceOrdinalKKGEE estimate-only and SE paths agree on the refusal", {
 	des = make_kk14_design_122("ordinal", separated_ordinal_y)
 	inf = InferenceOrdinalKKGEE$new(des)
-	est = inf$compute_estimate(estimate_only = TRUE)
+	est = suppressWarnings(inf$compute_estimate(estimate_only = TRUE))
+	expect_true(is.na(est))
 	res = collect_warnings_122(edi_test_removed_method(inf, "compute_asymp_two_sided_pval")())
 	expect_true(is.na(res$value))
-	expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
-	expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason, "ordinal_kk_gee_separation")
-	expect_equal(inf$compute_estimate(), est, tolerance = 1e-6)
+	expect_false("edi_logistic_separation_warning" %in% res$classes)
+	expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason, "ordinal_kk_gee_association_infinite")
 })
 
-test_that("InferenceOrdinalKKGEE jackknife returns NA with the separation reason", {
+test_that("InferenceOrdinalKKGEE jackknife returns NA with a reason when the full fit is refused", {
 	des = make_kk14_design_122("ordinal", separated_ordinal_y)
 	inf = InferenceOrdinalKKGEE$new(des)
 	res = collect_warnings_122(edi_test_removed_method(inf, "compute_jackknife_wald_two_sided_pval")())
 	expect_true(is.na(res$value))
-	expect_true(any(grepl("jackknife_full_data_separation", res$messages, fixed = TRUE)))
+	expect_true(any(grepl("jackknife_original_estimate_unavailable|ordinal_kk_gee_association_infinite", res$messages)))
+})
+
+test_that("InferenceOrdinalKKGEE bootstrap and jackknife treat refused replicates as NA fits", {
+	# Pairs' responses perfectly ordered (L shape) except one pair: the full fit is
+	# available, but leave-one-pair-out / resampled data without that pair are refused.
+	set.seed(5)
+	n = 40L
+	des = DesignFixedBinaryMatch$new(n = n, response_type = "ordinal", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n)))
+	des$assign_w_to_all_subjects()
+	w = des$get_w()
+	gid = EDI:::kk_glmm_group_ids(des$.__enclos_env__$private$m, n)
+	y = ifelse(w == 1, 4L, sample(1:3, n, replace = TRUE))
+	first_pair = which(gid == min(gid[duplicated(gid)]))
+	y[first_pair] = c(1L, 2L)
+	des$add_all_subject_responses(y)
+	inf = InferenceOrdinalKKGEE$new(des, verbose = FALSE)
+	expect_true(is.finite(suppressWarnings(inf$compute_estimate())))
+	reps = suppressWarnings(inf$.__enclos_env__$private$jackknife_replicates_private())
+	expect_true(anyNA(reps))
+	expect_true(any(is.finite(reps)))
+	ci = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 39L)))
+	expect_length(as.numeric(ci), 2L)
 })
 
 test_that("KK GEE jackknife is unaffected on ordinary data, and the Poisson KK GEE never reports separation", {

@@ -1,6 +1,7 @@
 # v1.1.0-TODO-3 (optimizer_diagnostics_report.md TODO-3): edi_classify_fit() runs its checks and
 # matrix work in the C++ core edi_classify_fit_core_cpp(). This file keeps the R classifier the core
-# replaced, verbatim apart from the namespace prefixes, as the reference, and checks the two agree
+# replaced, verbatim apart from the namespace prefixes and the divergence-first check of
+# DECISION-v1.1.0-TODO-325c, as the reference, and checks the two agree
 # verdict for verdict on thousands of synthetic fits: every reason code, fixed parameters and the
 # zero-row cascade, correlation conditioning, the reduce_information hook, condition numbers either
 # side of the rcond <= sqrt(eps) threshold, NA / Inf / missing fields, and fields that need base R's
@@ -46,6 +47,13 @@ library(EDI)
 	}
 
 	if (is.null(mod)) return(result("fit_unavailable"))
+	# DECISION-v1.1.0-TODO-325c (a), the one change since f0bc7378: a finite treatment coefficient beyond the
+	# ceiling is separation before (and whether or not) the fit converged.
+	if (check_treatment) {
+		j_div = suppressWarnings(as.integer(j_treat)[1L])
+		beta_div = if (is.finite(j_div) && j_div >= 1L && j_div <= length(b)) b[j_div] else NA_real_
+		if (is.finite(beta_div) && abs(beta_div) > policy$max_abs_treatment_coef) return(result("extreme_treatment_coefficient"))
+	}
 	if (!isTRUE(mod$converged)) return(result("not_converged"))
 	if (policy$require_iteration_cap_clear && !identical(mod$hit_iteration_cap, FALSE)) return(result("iteration_cap_reached"))
 	if (policy$require_finite_gradient) {

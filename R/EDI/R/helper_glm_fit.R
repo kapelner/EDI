@@ -902,9 +902,14 @@ fast_logistic_regression_with_var = function(X, y, j = 2, optimization_alg = "lb
 # variances, so callers can classify the fit with edi_assess_fit_usability()
 # (optimizer_diagnostics_report.md TODO-2). b is the kept columns' coefficients: separated
 # covariates (columns >= 3) may have been dropped, so length(b) can be less than ncol(X).
+# keep_unusable_final = TRUE (DECISION-v1.1.0-TODO-325c (a)): when no covariates are left to drop and the
+# last fit is still not converged or separated, return that fit (the kernel's own converged flag intact)
+# instead of stopping, so the caller's edi_classify_fit() can name a diverging treatment coefficient
+# separation. A kernel error still stops. The exported fast_logistic_regression_with_var() keeps stopping.
 #' @keywords internal
 #' @noRd
-fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL){
+fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg = "lbfgs", warm_start_beta = NULL, warm_start_fisher_info = NULL,
+		keep_unusable_final = FALSE){
 	optimization_alg = .normalize_optimizer_algorithm(optimization_alg, allow_irls = TRUE, default = "lbfgs")
 	# Coefficients beyond EDI_SEPARATION_THRESHOLD indicate complete/quasi-complete
 	# separation: the MLE does not exist and the IWLS optimizer has diverged to a large
@@ -918,9 +923,10 @@ fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg =
 			b = as.vector(mod$b)
 			usable = (is.null(mod$converged) || isTRUE(mod$converged)) && !is_separated_coefficient_magnitude(b)
 			mod$b = b
-			list(fit = mod, converged = usable)
+			list(fit = mod, converged = usable, kernel_returned = TRUE)
 		}, error = function(e) {
-			list(fit = list(b = rep(NA_real_, ncol(X)), ssq_b_j = NA_real_, ssq_b_2 = NA_real_), converged = FALSE)
+			list(fit = list(b = rep(NA_real_, ncol(X)), ssq_b_j = NA_real_, ssq_b_2 = NA_real_), converged = FALSE,
+				kernel_returned = FALSE)
 		})
 	}
 
@@ -931,6 +937,7 @@ fast_logistic_regression_with_var_fit = function(X, y, j = 2, optimization_alg =
 	fit = try_fit(X_curr)
 	if (fit$converged) return(fit$fit)
 	if (ncol(X_curr) <= 2){
+		if (keep_unusable_final && isTRUE(fit$kernel_returned)) return(fit$fit)
 		stop("complete separation detected: logistic regression coefficients diverged (MLE does not exist)")
 	}
 	covariate_cols = 3:ncol(X_curr)
@@ -1806,7 +1813,8 @@ clogit_helper = function(y_m, X_m, w_m, strata_m){
 	X_full = if (p > 0L) cbind(res$t_diffs, res$X_diffs) else matrix(res$t_diffs, ncol = 1L)
 
 	tryCatch(
-		fast_logistic_regression_with_var_fit(X_full, res$y_01, j = 1L),
+		# DECISION-v1.1.0-TODO-325c (a): keep the last unconverged / separated fit for the caller's classifier.
+		fast_logistic_regression_with_var_fit(X_full, res$y_01, j = 1L, keep_unusable_final = TRUE),
 		error = function(e) NULL
 	)
 }

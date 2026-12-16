@@ -3,7 +3,7 @@ library(EDI)
 skip_if_not_installed("MASS"); skip_if_not_installed("numDeriv")
 
 # InferenceOrdinalGCompMeanDiff private helpers: compute_md_from_theta (g-computed mean difference of the expected ordinal category
-# under treatment 1 vs 0 for a proportional-odds fit; theta = [thresholds, coefficients]), compute_md_gradient (central-difference
+# under treatment 1 vs 0 for a proportional-odds fit; theta = [thresholds, coefficients]), compute_md_gradient (the analytic C++
 # gradient of it), weighted_gcomp_md_from_row_weights (weighted proportional-odds refit) and has_finite_md_se. References: hand
 # g-computation from cumulative logits, numDeriv::grad, MASS::polr.
 
@@ -33,7 +33,7 @@ test_that("md from theta equals hand g-computation of the expected-category diff
 	expect_equal(p$compute_md_from_theta(Xr, replace(th, n_alpha + jt, 0), n_alpha, jt), 0, tolerance = 1e-12)     # zero treatment coefficient: no difference
 })
 
-test_that("central-difference gradient matches numDeriv and the analytic sign pattern (md rises with the treatment coefficient)", {
+test_that("delta gradient matches numDeriv and the analytic sign pattern (md rises with the treatment coefficient)", {
 	g <- p$compute_md_gradient(Xr, th, n_alpha, jt)
 	expect_length(g, length(th))
 	expect_equal(g, numDeriv::grad(manual_md, th), tolerance = 1e-5)

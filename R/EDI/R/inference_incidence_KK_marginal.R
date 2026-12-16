@@ -168,6 +168,26 @@ InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 		# SE): null fit of y on [1 | X] (no treatment column), r_i = y_i - mu_i (C++ incidence_null_unit_scores_cpp()).
 		rand_score_residuals = function() count_rand_score_cached(private, "incid_modified_poisson", function() incidence_rand_score_glm(private, "poisson")),
 		is_a_kk_modified_poisson = function() TRUE,
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = <CR type>). The class fits with fast_poisson_regression_cpp(),
+		# which returns no sandwich_parts, so the Poisson _with_var fitter is rerun on the same design from the converged
+		# coefficients (it stops at once) for them (as InferenceCountRobustPoisson): X as fitted, W^1/2 X, the
+		# whitened working residuals, V(mu) and the bread (X'WX)^-1, with the class's own clusters (KK pairs,
+		# reservoir subjects as singletons). Its class-default SE is the CR0 of the same fit; every CR type applies.
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$fit_context
+			mod = private$cached_mod
+			if (is.null(ctx) || is.null(mod)) return(edi_wald_cluster_parts(private, NULL))
+			X_fit = as.matrix(ctx$X)
+			b = as.numeric(mod$b)
+			j = as.integer(ctx$j_treat)
+			if (length(b) != ncol(X_fit) || !all(is.finite(b))) return(list(na_reason = "sandwich_fit_unavailable"))
+			refit = tryCatch(fast_poisson_regression_with_var_cpp(X = X_fit, y = as.numeric(private$y), j = j,
+				warm_start_beta = b), error = function(e) NULL)
+			if (is.null(refit) || is.null(refit$sandwich_parts)) return(edi_wald_cluster_parts(private, NULL))
+			edi_wald_cluster_parts(private, refit$sandwich_parts, cluster_ids = private$get_cluster_ids(), j = j,
+				estimate = as.numeric(refit$b)[j], coef_names = colnames(X_fit))
+		},
 		max_abs_reasonable_coef = 25,
 		best_X_colnames = NULL,
 		cached_mod = NULL,
@@ -486,7 +506,18 @@ InferenceIncidKKGCompRiskDiff = define_inference_class(
 		build_design_matrix = function(){
 			private$create_design_matrix()
 		},
-		get_estimand_type = function() "RD"
+		get_estimand_type = function() "RD",
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = <CR type>): the logistic working fit's post-fit sandwich_parts
+		# (C++ gcomp_logistic_cluster_post_fit_cpp(): X as fitted, W^1/2 X, whitened residuals, V(mu), bread; the
+		# design's KK pairs with reservoir singletons as clusters) and the delta-method gradient of the effect,
+		# as the tier-2 InferenceIncidGCompRiskDiff; every CR type (registry sandwich_fit "cluster").
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			p = edi_wald_gcomp_parts(private, "rd")
+			if (is.null(p) || !is.null(p$na_reason)) return(p)
+			edi_wald_cluster_parts(private, p$sandwich_parts, cluster_ids = p$sandwich_parts$cluster_ids %||% private$get_cluster_ids(),
+				gradient = p$gradient, estimate = p$estimate, scale = p$scale)
+		}
 	),
 	overrides = list(
 		public = c(
@@ -703,6 +734,17 @@ InferenceIncidKKGCompRiskRatio = define_inference_class(
 			private$create_design_matrix()
 		},
 		get_estimand_type = function() "RR",
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = <CR type>): the logistic working fit's post-fit sandwich_parts
+		# (C++ gcomp_logistic_cluster_post_fit_cpp(): X as fitted, W^1/2 X, whitened residuals, V(mu), bread; the
+		# design's KK pairs with reservoir singletons as clusters) and the delta-method gradient of the effect (on the log scale for the ratio),
+		# as the tier-2 InferenceIncidGCompRiskRatio; every CR type (registry sandwich_fit "cluster").
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			p = edi_wald_gcomp_parts(private, "rr")
+			if (is.null(p) || !is.null(p$na_reason)) return(p)
+			edi_wald_cluster_parts(private, p$sandwich_parts, cluster_ids = p$sandwich_parts$cluster_ids %||% private$get_cluster_ids(),
+				gradient = p$gradient, estimate = p$estimate, scale = p$scale)
+		},
 		# v1.0.6-TODO-116 (a): adds the log(RR) symmetric studentized interval.
 		bayesian_bootstrap_ci_types = gcomp_rr_bayesian_bootstrap_ci_types
 	),

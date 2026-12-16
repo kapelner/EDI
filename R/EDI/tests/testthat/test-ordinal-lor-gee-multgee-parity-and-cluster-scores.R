@@ -163,6 +163,27 @@ test_that("the local odds ratio is the linear-by-linear Poisson log-linear MLE o
 		# the pair table counts each pair once
 		expect_equal(sum(fit$pair_table), sum(table(fx$gid) == 2L))
 	}
+	# an empty category in one position (a zero margin of the pair table): the
+	# category-1 responses of second members moved to first members
+	fx = lor_gee_fixture(1L, K = 4L, q = 2L)
+	pairs = split(seq_along(fx$gid), fx$gid)
+	for (pr in pairs[lengths(pairs) == 2L]) {
+		yy = fx$y[pr]
+		if (yy[2L] == 1L) fx$y[pr] = if (yy[1L] == 1L) c(1L, 2L) else rev(yy)
+	}
+	fit = EDI:::ordinal_lor_gee_cpp(fx$P, fx$y, fx$gid)
+	expect_identical(sum(fit$pair_table[, 1L]), 0)
+	K = length(fit$levels)
+	tab = data.frame(counts = as.vector(fit$pair_table), x = rep(seq_len(K), K), y = rep(seq_len(K), each = K))
+	ref = stats::glm(counts ~ factor(x) + factor(y) + x:y, family = stats::poisson(), data = tab[tab$y != 1L, ],
+		control = stats::glm.control(epsilon = 1e-14, maxit = 200))
+	expect_equal(fit$phi, unname(stats::coef(ref)[["x:y"]]), tolerance = 1e-8)
+	expect_true(fit$converged)
+	if (requireNamespace("multgee", quietly = TRUE)) {
+		m = fit_multgee_ordlorgee(fx, control = multgee::LORgee_control(tolerance = 1e-12, maxiter = 200),
+			ipfp.ctrl = multgee::ipfp.control(tol = 1e-14, maxit = 100000))
+		expect_equal(unname(fit$coefficients), unname(stats::coef(m)), tolerance = 1e-6)
+	}
 })
 
 test_that("per-subject and per-pair scores match a coded R reference, sum to zero at the solution, and give the robust covariance", {
@@ -223,18 +244,22 @@ test_that("the native ordinal GEE refuses what multgee refused", {
 	expect_equal(fit_codes$coefficients, fit$coefficients, tolerance = 1e-12)
 	expect_equal(fit_codes$levels, sort(unique(10 * fx$y + 3)))
 	# a perfectly ordered pair table (here an L shape: one member of every pair in the
-	# top category, as under separation by treatment) has an infinite MLE of phi;
-	# the fit uses the bound, as multgee used gnm's large finite value
+	# top category, as under separation by treatment) has an infinite MLE of phi: the
+	# fit is refused without an error (DECISION-v1.1.0-TODO-294ag)
 	gid_l = fx$gid
 	y_l = fx$y
 	pairs = split(seq_along(gid_l), gid_l)
 	pairs = pairs[lengths(pairs) == 2L]
 	for (j in seq_along(pairs)) y_l[pairs[[j]][1L + j %% 2L]] = 4L
 	fit_l = EDI:::ordinal_lor_gee_cpp(fx$P, y_l, gid_l)
-	expect_true(fit_l$phi_at_bound)
-	expect_identical(abs(fit_l$phi), 15)
-	expect_true(all(is.finite(fit_l$coefficients)))
-	expect_false(fit$phi_at_bound)
+	expect_false(fit_l$available)
+	expect_identical(fit_l$unavailable_reason, "association_infinite")
+	expect_true(is.na(fit_l$phi))
+	expect_null(fit_l$coefficients)
+	expect_true(fit$available)
+	expect_true(is.na(fit$unavailable_reason))
+	# a fixed phi bypasses the estimate, so the same data still fit
+	expect_true(EDI:::ordinal_lor_gee_cpp(fx$P, y_l, gid_l, phi = -2)$available)
 	# a warm start does not move a converged fit
 	fit_ws = EDI:::ordinal_lor_gee_cpp(fx$P, fx$y, fx$gid, start = fit$coefficients + 0.05)
 	expect_equal(fit_ws$coefficients, fit$coefficients, tolerance = 1e-9)

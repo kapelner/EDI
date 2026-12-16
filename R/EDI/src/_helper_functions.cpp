@@ -395,6 +395,18 @@ SEXP edi_classify_fit_core_cpp(SEXP mod, SEXP fields, SEXP j_treat, SEXP policy,
 		}
 	}
 
+	const int j = int1(j_treat);
+	const bool j_valid = j != NA_INTEGER && j >= 1 && j <= n_b;
+	// DECISION-v1.1.0-TODO-325c (a): divergence is checked before convergence. Under (quasi-)separation the
+	// treatment coefficient runs off and the information goes numerically singular, so the decrement stopping
+	// rule (DECISION-v1.1.0-TODO-325) reports the fit not converged; a finite treatment coefficient beyond the
+	// policy's ceiling is still named separation, converged or not. Treatment coefficient only: divergence in a
+	// nuisance block is left to the checks below.
+	if (check_treatment && j_valid && R_FINITE(bv[j - 1]) &&
+			std::fabs(bv[j - 1]) > real1(policy_field(policy, "max_abs_treatment_coef"))) {
+		return result(code("extreme_treatment_coefficient"), NA_REAL);
+	}
+
 	// isTRUE(mod$converged)
 	const bool converged_true = TYPEOF(converged) == LGLSXP && XLENGTH(converged) == 1 &&
 		LOGICAL(converged)[0] != NA_LOGICAL && LOGICAL(converged)[0] != 0;
@@ -407,8 +419,6 @@ SEXP edi_classify_fit_core_cpp(SEXP mod, SEXP fields, SEXP j_treat, SEXP policy,
 		return result(code("gradient_norm_nonfinite"), NA_REAL);
 	}
 
-	const int j = int1(j_treat);
-	const bool j_valid = j != NA_INTEGER && j >= 1 && j <= n_b;
 	if (policy_flag(policy, "check_all_coefficients") && (!j_valid || !all_b_finite)) {
 		return result(code("coefficients_nonfinite"), NA_REAL);
 	}

@@ -175,6 +175,7 @@ SurvivalKKWeibullMarginalSource = list(
 				is.null(vc) || !all(is.finite(vc))) return(NULL)
 			beta_T = params[j_treat]
 			se_T = NA_real_
+			sandwich = NULL
 			if (!is.null(cluster_ids)) {
 				# v1.1.0-TODO-294 plan TODO-20: the per-unit Weibull AFT scores at the MLE,
 				# params = [beta, log_sigma] (w_i = (log y_i - x_i'beta)/sigma, s_beta_i =
@@ -189,6 +190,9 @@ SurvivalKKWeibullMarginalSource = list(
 					error = function(e) NULL
 				)
 				if (!is.null(U) && all(is.finite(U))) {
+					# v1.1.0-TODO-294 plan TODO-6: the same pieces, for edi_wald(se = "CR0" / "CR1")
+					sandwich = list(sandwich_parts = list(scores = U, bread = vc, param_idx = seq_len(n_params)),
+						cluster_ids = cluster_ids[ok], j = j_treat, estimate = beta_T)
 					v_T = tryCatch(
 						hc_meat_cpp(U, NULL, NULL, vc, "CR0a", cluster_ids = as.integer(cluster_ids[ok]), warn = FALSE)$vcov[j_treat, j_treat],
 						error = function(e) NA_real_
@@ -197,7 +201,7 @@ SurvivalKKWeibullMarginalSource = list(
 				}
 			}
 			private$set_fit_warm_start(params, "params", fisher = res$information)
-			list(beta_T = beta_T, se_T = se_T, fit_obj = res)
+			list(beta_T = beta_T, se_T = se_T, fit_obj = res, sandwich = sandwich)
 		},
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
@@ -253,6 +257,7 @@ SurvivalKKWeibullMarginalSource = list(
 			if (!estimate_only) {
 				private$cached_values$s_beta_hat_T = fit$se_T
 				private$cached_values$df = Inf
+				private$cached_values$weibull_sandwich = fit$sandwich
 			}
 			invisible(NULL)
 		},
@@ -458,6 +463,16 @@ InferenceSurvivalKKWeibullMarginal = define_inference_class(
 		# RandCI's only other behavior is an incidence-only Zhang dispatch that
 		# never applies to survival data.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = "CR0" / "CR1"): the per-unit Weibull AFT scores in
+		# [beta, log sigma] (C++ get_weibull_regression_score_contributions_cpp()) and the inverse observed information
+		# of the class's own fit, with its clusters (KK pairs, reservoir subjects as singletons); the class's own SE is
+		# the CR0 of the same pieces. No hat matrix, so CR0 / CR1 only.
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			w = private$cached_values$weibull_sandwich
+			if (is.null(w)) return(edi_wald_cluster_parts(private, NULL))
+			edi_wald_cluster_parts(private, w$sandwich_parts, cluster_ids = w$cluster_ids, j = w$j, estimate = w$estimate)
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
 		# shared compute_score_rand_pval(). The class's point estimate is the pooled Weibull AFT fit over every unit (the
 		# pairs enter only its cluster-robust SE), so the null model is the Weibull AFT without the treatment column on

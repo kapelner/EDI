@@ -158,6 +158,19 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 	),
 	private = list(
 		compute_basic_match_data = function() private$compute_basic_kk_match_data_impl(),
+		# v1.1.0-TODO-294 plan TODO-6: edi_wald(se = <CR type>). The fit is a no-intercept logistic regression on the
+		# discordant (pair, cut) difference rows (clogit_helper(); at most one row per KK pair, TODO-1), so the C++
+		# sandwich_parts of that logistic fit (W^1/2 X, whitened residuals, V(mu), bread) give CR0-CR3, clustered by
+		# the KK pair of each row (H_gg is 1 x 1 when a pair has one row; reservoir subjects carry no information).
+		wald_cluster_parts = function(){
+			private$shared(estimate_only = FALSE)
+			cw = private$cached_values$cond_clogit_wald
+			sp = cw$mod$sandwich_parts
+			if (is.null(sp)) return(edi_wald_cluster_parts(private, NULL))
+			ids = cw$pair_ids
+			if (length(ids) != nrow(as.matrix(sp$scores)) || anyNA(ids)) ids = seq_len(nrow(as.matrix(sp$scores)))
+			edi_wald_cluster_parts(private, sp, cluster_ids = ids, j = 1L, estimate = as.numeric(cw$mod$b)[1L])
+		},
 		# v1.1.0-TODO-320 (DECISION-v1.1.0-TODO-320 (a)): the weighted hook refits this
 		# class's own expanded, pair-stratified conditional adjacent-category likelihood
 		# under the weights (DECISION-v1.1.0-TODO-320b: with the weighted logistic kernel on

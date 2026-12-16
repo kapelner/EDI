@@ -650,6 +650,32 @@
   equals `compute_se()`, `compute_pval()` and `compute_ci()`. It replaces the
   printed `summary(lm())` / `summary(glm())` output there. Classes whose default
   is their own SE print their table as before.
+  The KK classes whose units are correlated within pairs (tier 4) take the
+  cluster-robust types per call on KK designs, with the pairs (reservoir
+  subjects as singletons) as clusters (v1.1.0-TODO-294): `edi_wald(se = "CR0")`
+  (no small-sample factor), `"CR0b"` (times G / (G - 1)), `"CR1"` (times
+  G / (G - 1) (n - 1) / (n - k)), and where the fit has a weighted hat matrix
+  `"CR2a"`, `"CR2"` / `"CR2b"` (clubSandwich's form; for the GEE classes with the
+  exchangeable working covariance, as `clubSandwich::vcovCR()` on a
+  `geepack::geeglm()` fit) and `"CR3"` (Mancl-DeRouen for GEE), with
+  `df = "clusters"` (t(G - 1)) or, for CR2, `"bell_mccaffrey"`. CR0 to CR3:
+  `InferenceIncidKKGEE`, `InferencePropKKGEE`, `InferenceCountPoissonKKGEE`,
+  `InferenceIncidKKModifiedPoisson`, `InferenceIncidKKGCompRiskDiff`,
+  `InferenceIncidKKGCompRiskRatio` (delta method, log scale),
+  `InferenceIncidKKCondLogitOneLik` and `InferenceOrdinalKKCondAdjCatLogitRegr`
+  (each difference row, hence each pair, its own cluster); CR0 and CR1 only (no
+  hat matrix): `InferenceOrdinalKKGEE`, `InferenceCountKKCondPoissonOneLik`,
+  `InferenceCountKKHurdlePoissonOneLik`, `InferenceContinKKRobustRegrOneLik`,
+  `InferenceSurvivalKKWeibullMarginal`, `InferenceSurvivalKKLWACoxPHOneLik` and
+  `InferenceSurvivalKKStratCoxPHOneLik`. On these classes `CR0` equals the class's
+  own SE where that SE is already the pair-cluster sandwich (the binomial KK
+  GEEs, the ordinal KK GEE, the KK modified Poisson and G-computation classes,
+  the KK Weibull marginal and LWA Cox classes). HC types and `"classical"` are
+  not offered there. Their default `edi_wald()` on KK designs is now CR2 with
+  the Bell-McCaffrey df where CR2 is offered, else CR1 with t(G - 1)
+  (DECISION-v1.1.0-TODO-294), so their Wald SEs, intervals and p-values change;
+  on a design without pairs they keep their own SE. `InferenceCountPoissonKKGEE`
+  keeps its own Wald by default while its standard error is being decided.
 
 * A randomization interval (`compute_ci()` with `edi_randomization()`) now
   needs `2 / (r + 1) < alpha`, that is `r > 2 / alpha - 1` (40 at

@@ -183,7 +183,7 @@ test_that("incidence, count, and proportion KK GEE wrappers match backend fits",
 	compare_kk_gee_wrapper_paths("InferencePropKKGEE", des_prop, tolerance_est = 2e-2, tolerance_se = 2e-2)
 })
 
-test_that("ordinal KK GEE wrapper sign-adjusts the direct multgee backend fit", {
+test_that("ordinal KK GEE wrapper sign-adjusts and matches a direct multgee fit", {
 	skip_if_not_installed("multgee")
 	set.seed(20260423)
 
@@ -216,12 +216,14 @@ test_that("ordinal KK GEE wrapper sign-adjusts the direct multgee backend fit", 
 
 	# multgee uses logit Pr(Y <= j) = alpha_j + x'beta, while EDI reports
 	# ordinal effects with positive values pointing toward higher categories.
-	expect_equal(est, -as.numeric(beta_ref[j_treat]), tolerance = 1e-8)
-	expect_equal(se, se_ref, tolerance = 1e-8)
+	# The class now fits with its native C++ GEE, converged tightly; multgee at its
+	# defaults stops at a 1e-3 relative step, so they agree to ~1e-5
+	# (DECISION-v1.1.0-TODO-294ab, owner 2026-12-16: compare at 1e-4).
+	expect_equal(est, -as.numeric(beta_ref[j_treat]), tolerance = 1e-4)
+	expect_equal(se, se_ref, tolerance = 1e-4)
 })
 
 test_that("ordinal KK GEE randomization p-value is estimable for >2-level responses", {
-	skip_if_not_installed("multgee")
 	set.seed(20260423)
 
 	des <- make_kk_design_for_gee_test("ordinal", n_pairs = 20L, n_single = 10L)

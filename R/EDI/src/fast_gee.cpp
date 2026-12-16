@@ -11,6 +11,7 @@
 #include <vector>
 #include <string>
 #include <stdexcept>
+#include <map>
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -331,6 +332,82 @@ GEEResult fit_gee_pairs_singletons_grouped(
 }
 
 #ifndef EDI_CORE_ONLY
+// v1.1.0-TODO-294 plan TODO-21: the GEE fit's sandwich_parts at the returned beta and alpha, rows in the
+// caller's (input) order. Per cluster g (a pair or a singleton) with working covariance
+// V_g = diag(sqrt v) R(alpha) diag(sqrt v) (v = V(mu)) and D_g = diag(sqrt w) diag(dmu/deta) X_g, the whitened
+// rows Xw_g = V_g^(-1/2) D_g and residuals e_g = V_g^(-1/2) diag(sqrt w) (y_g - mu_g) (symmetric inverse square
+// root) give Xw' Xw = sum_g D_g' V_g^-1 D_g (the fit's information) and Xw_g' e_g = the cluster score sum
+// D_g' V_g^-1 (y_g - mu_g) (the `sir` of the fit's meat). `scores` are the per-row pieces Xw_i e_i (they sum
+// within a cluster to its score `score_g`); `bread` is the inverse information, so the engine's CR0 on scores /
+// cluster_ids is the fit's vcov, and its CR2a / CR3 on Xw / resid_whitened are the Kauermann-Carroll /
+// Mancl-DeRouen forms. `variance` (V(mu) / weight) with `theta_rho` = alpha is CR2b's Theta (clubSandwich's
+// geeglm form).
+static List gee_sandwich_parts_list(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                    const Eigen::Ref<const Eigen::VectorXd>& y,
+                                    const Eigen::Ref<const Eigen::VectorXi>& group_id,
+                                    const std::string& family_str, const double* weights,
+                                    const Eigen::VectorXd& beta, double alpha,
+                                    const Eigen::MatrixXd& information) {
+    const GEEFamily family = parse_gee_family(family_str);
+    const int n = static_cast<int>(X.rows()), p = static_cast<int>(X.cols());
+    std::map<int, std::vector<int>> clusters;
+    for (int i = 0; i < n; ++i) clusters[group_id[i]].push_back(i);
+    const int G = static_cast<int>(clusters.size());
+    MatrixXd Xw = MatrixXd::Zero(n, p), scores = MatrixXd::Zero(n, p), score_g = MatrixXd::Zero(G, p);
+    VectorXd e = VectorXd::Zero(n), theta = VectorXd::Zero(n), cluster_ids(n);
+    IntegerVector cluster_index(n);
+    int g = 0;
+    for (const auto& kv : clusters) {
+        const std::vector<int>& idx = kv.second;
+        const int ng = static_cast<int>(idx.size());
+        VectorXd sd(ng), r(ng);
+        MatrixXd D(ng, p);
+        for (int a = 0; a < ng; ++a) {
+            const int i = idx[a];
+            const double mu = gee_link_inv(X.row(i).dot(beta), family);
+            const double v = gee_variance(mu, family);
+            const double w = weights ? std::max(weights[i], 0.0) : 1.0;
+            const double sw = std::sqrt(w);
+            sd[a] = std::sqrt(v);
+            D.row(a) = sw * gee_dmu_deta(mu, family) * X.row(i);
+            r[a] = sw * (y[i] - mu);
+            theta[i] = (w > 0.0) ? v / w : v;
+            cluster_ids[i] = static_cast<double>(kv.first);
+            cluster_index[i] = g + 1;
+        }
+        MatrixXd V = sd * sd.transpose() * alpha;
+        V.diagonal() = sd.cwiseAbs2();
+        Eigen::SelfAdjointEigenSolver<MatrixXd> es(V);
+        const VectorXd lam = es.eigenvalues().cwiseMax(1e-300);
+        const MatrixXd Vih = es.eigenvectors() * lam.cwiseSqrt().cwiseInverse().asDiagonal() * es.eigenvectors().transpose();
+        const MatrixXd Xg = Vih * D;
+        const VectorXd eg = Vih * r;
+        for (int a = 0; a < ng; ++a) {
+            const int i = idx[a];
+            Xw.row(i) = Xg.row(a);
+            e[i] = eg[a];
+            scores.row(i) = Xg.row(a) * eg[a];
+            score_g.row(g) += scores.row(i);
+        }
+        ++g;
+    }
+    const MatrixXd bread = gee_inverse_system(information);
+    IntegerVector param_idx(p);
+    for (int j = 0; j < p; ++j) param_idx[j] = j + 1;
+    return List::create(
+        _["scores"] = scores,
+        _["score_g"] = score_g,
+        _["cluster_ids"] = cluster_ids,
+        _["cluster_index"] = cluster_index,
+        _["Xw"] = Xw,
+        _["resid_whitened"] = e,
+        _["variance"] = theta,
+        _["theta_rho"] = alpha,
+        _["information"] = information,
+        _["bread"] = bread,
+        _["param_idx"] = param_idx);
+}
+
 static List run_gee_pairs_singletons_r(const Eigen::Map<Eigen::MatrixXd>& X,
                                       const Eigen::Map<const Eigen::VectorXd>& y,
                                       const Eigen::Map<const Eigen::VectorXi>& group_id,
@@ -342,7 +419,7 @@ static List run_gee_pairs_singletons_r(const Eigen::Map<Eigen::MatrixXd>& X,
         X, y, group_id, family_str, weights,
         nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
         nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info), maxit, tol);
-    return edi::to_rcpp_list(edi::ResultMap()
+    List out = edi::to_rcpp_list(edi::ResultMap()
         .set("beta", res.beta)
         .set("alpha", res.alpha)
         .set("vcov", res.vcov)
@@ -353,6 +430,12 @@ static List run_gee_pairs_singletons_r(const Eigen::Map<Eigen::MatrixXd>& X,
         .set("niter", res.niter)
         .set("hit_iteration_cap", res.hit_iteration_cap)
         .set("gradient_norm", res.gradient_norm));
+    // v1.1.0-TODO-294 plan TODO-21: appended after the existing elements (not opt-in, as
+    // DECISION-v1.1.0-TODO-294e); NULL when the coefficients are not finite.
+    if (res.beta.size() == X.cols() && res.beta.allFinite() && res.bread.allFinite()) {
+        out.push_back(gee_sandwich_parts_list(X, y, group_id, family_str, weights, res.beta, res.alpha, res.bread), "sandwich_parts");
+    }
+    return out;
 }
 
 // [[Rcpp::export]]

@@ -64,6 +64,11 @@ struct SandwichInput {
 	// fit cannot silently get the unweighted adjustment. resid stays the
 	// whitened working residual (y - mu) / sqrt(Theta) as for every other type.
 	const Eigen::VectorXd* theta = nullptr;
+	// v1.1.0-TODO-294 TODO-6: an exchangeable working correlation rho within each
+	// cluster (a GEE fit). CR2b's Theta_g is then the GEE working covariance
+	// diag(sqrt(theta_g)) [(1 - rho) I + rho J] diag(sqrt(theta_g)), as
+	// clubSandwich::vcovCR(geeglm) forms it; rho = 0 (default) is diag(theta_g).
+	double theta_rho = 0.0;
 	// Optional length-k contrast for the Bell-McCaffrey df (HC2, CR2a, CR2b).
 	const Eigen::VectorXd* contrast = nullptr;
 	// The fit is an unweighted OLS fit (Xw = X, resid = y - X b): df_imbens_kolesar, which

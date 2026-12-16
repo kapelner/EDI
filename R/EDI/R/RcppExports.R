@@ -3187,7 +3187,8 @@ fast_ordinal_glmm_cpp <- function(X, y, group_id, K, j_T, smart_cold_start = TRU
 #'   cap for the pair covariance (multgee: 1e-6, 200).
 #' @param phi Optional fixed log local odds ratio (skips its estimation).
 #' @return A list: \code{coefficients} (cutpoints then \eqn{\beta}),
-#'   \code{robust_vcov}, \code{naive_vcov}, \code{phi}, \code{converged},
+#'   \code{robust_vcov}, \code{naive_vcov}, \code{phi}, \code{available}
+#'   (\code{TRUE}), \code{unavailable_reason} (\code{NA}), \code{converged},
 #'   \code{iterations}, \code{criterion}, \code{step_halvings}, \code{levels},
 #'   \code{linear_predictors} (n x (K-1)), \code{fitted_probabilities} (n x K),
 #'   \code{estimating_equation} (\eqn{\sum_g U_g}), \code{robust_min_eigen},
@@ -3200,6 +3201,12 @@ fast_ordinal_glmm_cpp <- function(X, y, group_id, K, j_T, smart_cold_start = TRU
 #'   (the sorted original ids), \code{bread} (\eqn{I_0^{-1}}, the naive covariance),
 #'   \code{information} (\eqn{I_0}). The CR0 sandwich \code{bread \%*\% crossprod(score_g) \%*\% bread}
 #'   is \code{robust_vcov}. There is no hat matrix, so only CR0 / CR1 apply.
+#'   When the pairs' K x K table is perfectly ordered, the MLE of \eqn{\phi} is
+#'   infinite and the fit is refused without an error: the list is then only
+#'   \code{available = FALSE}, \code{unavailable_reason = "association_infinite"},
+#'   \code{phi = NA}, \code{levels} and \code{pair_table}. Other refusals
+#'   (rank-deficient design, fewer than three categories, no pair, a cluster of
+#'   more than two) are errors.
 #' @keywords internal
 #' @noRd
 ordinal_lor_gee_cpp <- function(X, y, cluster_id, start = NULL, tol = 1e-10, maxit = 100L, ipfp_tol = 1e-13, ipfp_maxit = 10000L, phi = NULL) {
@@ -5646,6 +5653,41 @@ kk_glm_cluster_cr3_se_cpp <- function(Z, y, size, binomial, unit, beta, j, n_uni
     .Call(`_EDI_kk_glm_cluster_cr3_se_cpp`, Z, y, size, binomial, unit, beta, j, n_units, min_units)
 }
 
+#' Per-Unit Score Sandwich Pieces of a KK Count GLMM Likelihood (C++)
+#'
+#' The pieces of the pair-clustered CR0 / CR1 sandwich of the likelihood
+#' \code{kk_glmm_cluster_scores_cpp()} describes (a random-intercept count GLMM by adaptive Gauss-Hermite
+#' quadrature plus optional fixed-effect Poisson rows): one score row per deletion unit (a KK pair or a
+#' reservoir subject), the observed information and its inverse. When the full information is not positive
+#' definite (log_sigma at its soft barrier), log_sigma is held at its estimate (dropped from
+#' \code{param_idx}, \code{sigma_fixed = TRUE}).
+#'
+#' @inheritParams kk_glmm_cluster_scores_cpp
+#' @return A list: \code{available}, \code{reason}, \code{scores} (units x free parameters),
+#'   \code{information}, \code{bread}, \code{param_idx} (1-based into \code{par}), \code{sigma_fixed},
+#'   \code{cluster_ids} (1..units, units in first-seen order of the ids).
+#' @keywords internal
+#' @noRd
+kk_glmm_cluster_sandwich_parts_cpp <- function(X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe) {
+    .Call(`_EDI_kk_glmm_cluster_sandwich_parts_cpp`, X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe)
+}
+
+#' Per-Unit Score Sandwich Pieces of a KK Count GLM Likelihood (C++)
+#'
+#' The pieces of the pair-clustered CR0 / CR1 sandwich of a likelihood of independent binomial-logit and
+#' Poisson rows with linear predictor \code{Z beta} (the KK conditional-Poisson combined likelihood and its
+#' pairs-only / reservoir-only fallbacks, as \code{kk_glm_cluster_cr3_se_cpp()}): the per-unit scores
+#' (row g = the sum of unit g's row scores z_i (y_i - n_i p_i) / z_i (y_i - mu_i)), the observed information
+#' and its inverse.
+#'
+#' @inheritParams kk_glm_cluster_cr3_se_cpp
+#' @return As \code{kk_glmm_cluster_sandwich_parts_cpp()} (\code{sigma_fixed} always FALSE).
+#' @keywords internal
+#' @noRd
+kk_glm_cluster_sandwich_parts_cpp <- function(Z, y, size, binomial, unit, beta, n_units) {
+    .Call(`_EDI_kk_glm_cluster_sandwich_parts_cpp`, Z, y, size, binomial, unit, beta, n_units)
+}
+
 compute_matching_compound_distr_parallel_cpp <- function(y, w_mat, m_mat, num_cores) {
     .Call(`_EDI_compute_matching_compound_distr_parallel_cpp`, y, w_mat, m_mat, num_cores)
 }
@@ -6447,6 +6489,10 @@ glm_cluster_sandwich_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, workin
 #'   Bell-McCaffrey df of \eqn{c'\hat\beta} are returned.
 #' @param theta Length-n \eqn{V(\mu_i)}/prior weight (all 1 for OLS); required by
 #'   CR2b / CR2.
+#' @param theta_rho An exchangeable working correlation within each cluster (a GEE fit,
+#'   in (-1, 1)); CR2b's \eqn{\Theta_g} is then the working covariance
+#'   \eqn{\mathrm{diag}(\sqrt\theta_g) R(\rho) \mathrm{diag}(\sqrt\theta_g)}, as
+#'   \code{clubSandwich::vcovCR()} on a \code{geepack::geeglm} fit. 0 (default): \eqn{\mathrm{diag}(\theta_g)}.
 #' @param df_type Which df \code{df_bm} reports: \code{"bell_mccaffrey"} (working
 #'   independence, the default) or \code{"imbens_kolesar"} (Imbens-Kolesar, unweighted OLS only).
 #' @param unweighted_ols \code{TRUE} when the inputs come from an unweighted OLS
@@ -6463,8 +6509,8 @@ glm_cluster_sandwich_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, workin
 #'   (1-based), and on request \code{omega}, \code{hat}, \code{adjustments}.
 #' @keywords internal
 #' @noRd
-hc_meat_cpp <- function(scores, resid, Xw, bread, type, cluster_ids = NULL, contrast = NULL, theta = NULL, df_type = "bell_mccaffrey", unweighted_ols = FALSE, return_omega = FALSE, return_adjustments = FALSE, warn = TRUE) {
-    .Call(`_EDI_hc_meat_cpp`, scores, resid, Xw, bread, type, cluster_ids, contrast, theta, df_type, unweighted_ols, return_omega, return_adjustments, warn)
+hc_meat_cpp <- function(scores, resid, Xw, bread, type, cluster_ids = NULL, contrast = NULL, theta = NULL, df_type = "bell_mccaffrey", unweighted_ols = FALSE, return_omega = FALSE, return_adjustments = FALSE, warn = TRUE, theta_rho = 0.0) {
+    .Call(`_EDI_hc_meat_cpp`, scores, resid, Xw, bread, type, cluster_ids, contrast, theta, df_type, unweighted_ols, return_omega, return_adjustments, warn, theta_rho)
 }
 
 #' HC0 meat from residuals (C++ port of robust_sandwich_meat_from_residuals)

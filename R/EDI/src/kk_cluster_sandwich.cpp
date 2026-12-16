@@ -40,6 +40,7 @@
 #include <limits>
 #include <algorithm>
 #include <stdexcept>
+#include <string>
 
 namespace kk_cluster_sandwich {
 
@@ -424,6 +425,59 @@ inline ClusterScores glm_cluster_scores(
 	return cs;
 }
 
+// v1.1.0-TODO-294 plan TODO-6: the CR0 / CR1 sandwich pieces of a per-unit likelihood: the unit scores
+// (rows of S) over the free parameters, the observed information -sum_g H_g over them and its inverse (the
+// bread). For a GLMM (has_log_sigma, last parameter) log_sigma is held at its estimate (its row and column
+// dropped) when the full information is not positive definite, as cr3_with_fallback() does; `available`
+// is false (with `reason`) when no positive-definite information is left.
+struct SandwichParts {
+	Eigen::MatrixXd scores;
+	Eigen::MatrixXd information;
+	Eigen::MatrixXd bread;
+	std::vector<int> free_idx;  // 0-based
+	bool sigma_fixed = false;
+	bool available = false;
+	std::string reason;
+};
+
+inline bool information_on(const ClusterScores& cs, const std::vector<int>& free_idx, Eigen::MatrixXd& I) {
+	const int f = (int)free_idx.size();
+	I = Eigen::MatrixXd::Zero(f, f);
+	for (size_t g = 0; g < cs.H.size(); ++g)
+		for (int a = 0; a < f; ++a) for (int b = 0; b < f; ++b)
+			I(a, b) -= 0.5 * (cs.H[g](free_idx[a], free_idx[b]) + cs.H[g](free_idx[b], free_idx[a]));
+	Eigen::LDLT<Eigen::MatrixXd> ldlt(I);
+	return I.allFinite() && ldlt.info() == Eigen::Success && ldlt.isPositive() && ldlt.vectorD().minCoeff() > 0.0;
+}
+
+inline SandwichParts sandwich_parts_from_scores(const ClusterScores& cs, bool has_log_sigma) {
+	SandwichParts out;
+	const int q = (int)cs.S.cols();
+	std::vector<int> free_idx(q);
+	for (int a = 0; a < q; ++a) free_idx[a] = a;
+	Eigen::MatrixXd I;
+	bool ok = information_on(cs, free_idx, I);
+	if (!ok && has_log_sigma && q > 1) {
+		free_idx.pop_back();
+		ok = information_on(cs, free_idx, I);
+		out.sigma_fixed = ok;
+	}
+	if (!ok) {
+		out.reason = "information_not_positive_definite";
+		return out;
+	}
+	const int f = (int)free_idx.size();
+	out.free_idx = free_idx;
+	out.information = I;
+	out.bread = I.ldlt().solve(Eigen::MatrixXd::Identity(f, f));
+	out.bread = 0.5 * (out.bread + out.bread.transpose());
+	out.scores.resize(cs.S.rows(), f);
+	for (int a = 0; a < f; ++a) out.scores.col(a) = cs.S.col(free_idx[a]);
+	out.available = out.bread.allFinite() && out.scores.allFinite();
+	if (!out.available) out.reason = "sandwich_parts_not_finite";
+	return out;
+}
+
 }  // namespace kk_cluster_sandwich
 
 #ifndef EDI_CORE_ONLY
@@ -432,6 +486,22 @@ using namespace Rcpp;
 namespace {
 
 std::vector<int> kkcs_ivec(const IntegerVector& v) { return std::vector<int>(v.begin(), v.end()); }
+
+List kkcs_parts_list(const kk_cluster_sandwich::SandwichParts& sp, int n_units) {
+	IntegerVector param_idx((int)sp.free_idx.size());
+	for (size_t a = 0; a < sp.free_idx.size(); ++a) param_idx[(int)a] = sp.free_idx[a] + 1;
+	IntegerVector unit_index(n_units);
+	for (int g = 0; g < n_units; ++g) unit_index[g] = g + 1;
+	return List::create(
+		_["available"] = sp.available,
+		_["reason"] = sp.reason.empty() ? CharacterVector::create(NA_STRING) : CharacterVector::create(sp.reason),
+		_["scores"] = wrap(sp.scores),
+		_["information"] = wrap(sp.information),
+		_["bread"] = wrap(sp.bread),
+		_["param_idx"] = param_idx,
+		_["sigma_fixed"] = sp.sigma_fixed,
+		_["cluster_ids"] = unit_index);
+}
 
 List kkcs_floor_list(const kk_cluster_sandwich::FloorResult& r) {
 	return List::create(
@@ -542,5 +612,70 @@ List kk_glm_cluster_cr3_se_cpp(const Eigen::Map<Eigen::MatrixXd> Z, const Eigen:
 		Rcpp::stop(e.what());
 	}
 	return kkcs_floor_list(r);
+}
+// Refs: v1.1.0-TODO-294 plan TODO-6 / TODO-21
+//' Per-Unit Score Sandwich Pieces of a KK Count GLMM Likelihood (C++)
+//'
+//' The pieces of the pair-clustered CR0 / CR1 sandwich of the likelihood
+//' \code{kk_glmm_cluster_scores_cpp()} describes (a random-intercept count GLMM by adaptive Gauss-Hermite
+//' quadrature plus optional fixed-effect Poisson rows): one score row per deletion unit (a KK pair or a
+//' reservoir subject), the observed information and its inverse. When the full information is not positive
+//' definite (log_sigma at its soft barrier), log_sigma is held at its estimate (dropped from
+//' \code{param_idx}, \code{sigma_fixed = TRUE}).
+//'
+//' @inheritParams kk_glmm_cluster_scores_cpp
+//' @return A list: \code{available}, \code{reason}, \code{scores} (units x free parameters),
+//'   \code{information}, \code{bread}, \code{param_idx} (1-based into \code{par}), \code{sigma_fixed},
+//'   \code{cluster_ids} (1..units, units in first-seen order of the ids).
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List kk_glmm_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y,
+	const IntegerVector re_group, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> par,
+	int n_gh, int family, int n_units,
+	const Eigen::Map<Eigen::MatrixXd> X_fe, const Eigen::Map<Eigen::VectorXd> y_fe, const IntegerVector unit_fe) {
+	kk_cluster_sandwich::SandwichParts sp;
+	int G = 0;
+	try {
+		const kk_cluster_sandwich::ClusterScores cs = kk_cluster_sandwich::glmm_cluster_scores(X, y, kkcs_ivec(re_group),
+			kkcs_ivec(unit), par, n_gh, family, n_units, X_fe, y_fe, kkcs_ivec(unit_fe));
+		G = (int)cs.S.rows();
+		sp = kk_cluster_sandwich::sandwich_parts_from_scores(cs, true);
+	} catch (const std::exception& e) {
+		Rcpp::stop(e.what());
+	}
+	return kkcs_parts_list(sp, G);
+}
+
+// Refs: v1.1.0-TODO-294 plan TODO-6 / TODO-21
+//' Per-Unit Score Sandwich Pieces of a KK Count GLM Likelihood (C++)
+//'
+//' The pieces of the pair-clustered CR0 / CR1 sandwich of a likelihood of independent binomial-logit and
+//' Poisson rows with linear predictor \code{Z beta} (the KK conditional-Poisson combined likelihood and its
+//' pairs-only / reservoir-only fallbacks, as \code{kk_glm_cluster_cr3_se_cpp()}): the per-unit scores
+//' (row g = the sum of unit g's row scores z_i (y_i - n_i p_i) / z_i (y_i - mu_i)), the observed information
+//' and its inverse.
+//'
+//' @inheritParams kk_glm_cluster_cr3_se_cpp
+//' @return As \code{kk_glmm_cluster_sandwich_parts_cpp()} (\code{sigma_fixed} always FALSE).
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List kk_glm_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd> Z, const Eigen::Map<Eigen::VectorXd> y,
+	const Eigen::Map<Eigen::VectorXd> size, const LogicalVector binomial, const IntegerVector unit,
+	const Eigen::Map<Eigen::VectorXd> beta, int n_units) {
+	kk_cluster_sandwich::SandwichParts sp;
+	int G = 0;
+	try {
+		std::vector<int> bin(binomial.size());
+		for (int i = 0; i < binomial.size(); ++i) bin[i] = (binomial[i] == TRUE) ? 1 : 0;
+		const kk_cluster_sandwich::ClusterScores cs = kk_cluster_sandwich::glm_cluster_scores(Z, y, size, bin,
+			kkcs_ivec(unit), beta, n_units);
+		G = (int)cs.S.rows();
+		sp = kk_cluster_sandwich::sandwich_parts_from_scores(cs, false);
+	} catch (const std::exception& e) {
+		Rcpp::stop(e.what());
+	}
+	return kkcs_parts_list(sp, G);
 }
 #endif  // EDI_CORE_ONLY

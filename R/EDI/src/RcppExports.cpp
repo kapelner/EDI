@@ -5079,6 +5079,44 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// kk_glmm_cluster_sandwich_parts_cpp
+List kk_glmm_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const IntegerVector re_group, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> par, int n_gh, int family, int n_units, const Eigen::Map<Eigen::MatrixXd> X_fe, const Eigen::Map<Eigen::VectorXd> y_fe, const IntegerVector unit_fe);
+RcppExport SEXP _EDI_kk_glmm_cluster_sandwich_parts_cpp(SEXP XSEXP, SEXP ySEXP, SEXP re_groupSEXP, SEXP unitSEXP, SEXP parSEXP, SEXP n_ghSEXP, SEXP familySEXP, SEXP n_unitsSEXP, SEXP X_feSEXP, SEXP y_feSEXP, SEXP unit_feSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type re_group(re_groupSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type par(parSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X_fe(X_feSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y_fe(y_feSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit_fe(unit_feSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glmm_cluster_sandwich_parts_cpp(X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_glm_cluster_sandwich_parts_cpp
+List kk_glm_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd> Z, const Eigen::Map<Eigen::VectorXd> y, const Eigen::Map<Eigen::VectorXd> size, const LogicalVector binomial, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> beta, int n_units);
+RcppExport SEXP _EDI_kk_glm_cluster_sandwich_parts_cpp(SEXP ZSEXP, SEXP ySEXP, SEXP sizeSEXP, SEXP binomialSEXP, SEXP unitSEXP, SEXP betaSEXP, SEXP n_unitsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type Z(ZSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< const LogicalVector >::type binomial(binomialSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glm_cluster_sandwich_parts_cpp(Z, y, size, binomial, unit, beta, n_units));
+    return rcpp_result_gen;
+END_RCPP
+}
 // compute_matching_compound_distr_parallel_cpp
 NumericVector compute_matching_compound_distr_parallel_cpp(SEXP y, const Eigen::Map<Eigen::MatrixXi>& w_mat, const Eigen::Map<Eigen::MatrixXi>& m_mat, int num_cores);
 RcppExport SEXP _EDI_compute_matching_compound_distr_parallel_cpp(SEXP ySEXP, SEXP w_matSEXP, SEXP m_matSEXP, SEXP num_coresSEXP) {
@@ -6277,8 +6315,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // hc_meat_cpp
-List hc_meat_cpp(Rcpp::Nullable<Rcpp::NumericMatrix> scores, Rcpp::Nullable<Rcpp::NumericVector> resid, Rcpp::Nullable<Rcpp::NumericMatrix> Xw, const Eigen::Map<Eigen::MatrixXd> bread, std::string type, Rcpp::Nullable<Rcpp::RObject> cluster_ids, Rcpp::Nullable<Rcpp::NumericVector> contrast, Rcpp::Nullable<Rcpp::NumericVector> theta, std::string df_type, bool unweighted_ols, bool return_omega, bool return_adjustments, bool warn);
-RcppExport SEXP _EDI_hc_meat_cpp(SEXP scoresSEXP, SEXP residSEXP, SEXP XwSEXP, SEXP breadSEXP, SEXP typeSEXP, SEXP cluster_idsSEXP, SEXP contrastSEXP, SEXP thetaSEXP, SEXP df_typeSEXP, SEXP unweighted_olsSEXP, SEXP return_omegaSEXP, SEXP return_adjustmentsSEXP, SEXP warnSEXP) {
+List hc_meat_cpp(Rcpp::Nullable<Rcpp::NumericMatrix> scores, Rcpp::Nullable<Rcpp::NumericVector> resid, Rcpp::Nullable<Rcpp::NumericMatrix> Xw, const Eigen::Map<Eigen::MatrixXd> bread, std::string type, Rcpp::Nullable<Rcpp::RObject> cluster_ids, Rcpp::Nullable<Rcpp::NumericVector> contrast, Rcpp::Nullable<Rcpp::NumericVector> theta, std::string df_type, bool unweighted_ols, bool return_omega, bool return_adjustments, bool warn, double theta_rho);
+RcppExport SEXP _EDI_hc_meat_cpp(SEXP scoresSEXP, SEXP residSEXP, SEXP XwSEXP, SEXP breadSEXP, SEXP typeSEXP, SEXP cluster_idsSEXP, SEXP contrastSEXP, SEXP thetaSEXP, SEXP df_typeSEXP, SEXP unweighted_olsSEXP, SEXP return_omegaSEXP, SEXP return_adjustmentsSEXP, SEXP warnSEXP, SEXP theta_rhoSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -6295,7 +6333,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type return_omega(return_omegaSEXP);
     Rcpp::traits::input_parameter< bool >::type return_adjustments(return_adjustmentsSEXP);
     Rcpp::traits::input_parameter< bool >::type warn(warnSEXP);
-    rcpp_result_gen = Rcpp::wrap(hc_meat_cpp(scores, resid, Xw, bread, type, cluster_ids, contrast, theta, df_type, unweighted_ols, return_omega, return_adjustments, warn));
+    Rcpp::traits::input_parameter< double >::type theta_rho(theta_rhoSEXP);
+    rcpp_result_gen = Rcpp::wrap(hc_meat_cpp(scores, resid, Xw, bread, type, cluster_ids, contrast, theta, df_type, unweighted_ols, return_omega, return_adjustments, warn, theta_rho));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -7061,6 +7100,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_kk_glmm_cluster_scores_cpp", (DL_FUNC) &_EDI_kk_glmm_cluster_scores_cpp, 11},
     {"_EDI_kk_glmm_cluster_cr3_se_cpp", (DL_FUNC) &_EDI_kk_glmm_cluster_cr3_se_cpp, 13},
     {"_EDI_kk_glm_cluster_cr3_se_cpp", (DL_FUNC) &_EDI_kk_glm_cluster_cr3_se_cpp, 9},
+    {"_EDI_kk_glmm_cluster_sandwich_parts_cpp", (DL_FUNC) &_EDI_kk_glmm_cluster_sandwich_parts_cpp, 11},
+    {"_EDI_kk_glm_cluster_sandwich_parts_cpp", (DL_FUNC) &_EDI_kk_glm_cluster_sandwich_parts_cpp, 7},
     {"_EDI_compute_matching_compound_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_compound_distr_parallel_cpp, 4},
     {"_EDI_compute_matching_compound_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_compound_bootstrap_parallel_cpp, 4},
     {"_EDI_compute_matching_lin_match_data_cpp", (DL_FUNC) &_EDI_compute_matching_lin_match_data_cpp, 4},
@@ -7141,7 +7182,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_ols_hc2_post_fit_cpp", (DL_FUNC) &_EDI_ols_hc2_post_fit_cpp, 4},
     {"_EDI_glm_sandwich_post_fit_cpp", (DL_FUNC) &_EDI_glm_sandwich_post_fit_cpp, 6},
     {"_EDI_glm_cluster_sandwich_post_fit_cpp", (DL_FUNC) &_EDI_glm_cluster_sandwich_post_fit_cpp, 7},
-    {"_EDI_hc_meat_cpp", (DL_FUNC) &_EDI_hc_meat_cpp, 13},
+    {"_EDI_hc_meat_cpp", (DL_FUNC) &_EDI_hc_meat_cpp, 14},
     {"_EDI_robust_sandwich_meat_cpp", (DL_FUNC) &_EDI_robust_sandwich_meat_cpp, 2},
     {"_EDI_robust_sandwich_variance_from_xtwx_cpp", (DL_FUNC) &_EDI_robust_sandwich_variance_from_xtwx_cpp, 4},
     {"_EDI_cluster_robust_cr2_variance_cpp", (DL_FUNC) &_EDI_cluster_robust_cr2_variance_cpp, 5},
