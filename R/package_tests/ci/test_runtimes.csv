@@ -1928,6 +1928,7 @@ R/EDI/tests/testthat/test-rmst-rand-bootstrap-ci-disabled.R,coverage,30,bootstra
 R/EDI/tests/testthat/test-rmst-tau-fast-kernel.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rmst-user-settable-tau.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rmst-user-tau-validation-and-class-aware-advice.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-likelihood-adjustment-native-solve-and-decoupled-parameters.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-likelihood-tests-tier3-score-and-lr.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-poisson-nonconverged-fit-drops-covariates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-post-fit-sandwich-golden.R,coverage,30,bootstrap
@@ -2058,6 +2059,7 @@ R/EDI/tests/testthat/test-zero-augmented-kernel-input-checks.R,coverage,30,boots
 R/EDI/tests/testthat/test-zero-augmented-poisson-hessian-workspace.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-zero-augmented-poisson-log1m.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-zero-augmented-poisson-score-contributions-native-port.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-zero-augmented-poisson-separated-zero-part-ridge-certification.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-zero-augmented-ridge-warm-start-and-zero-part-separation.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-zero-one-inflated-beta-fast-math.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-zhang-ci-inside-point-native-search.R,coverage,30,bootstrap
