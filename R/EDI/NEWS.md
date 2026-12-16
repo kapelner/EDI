@@ -1742,6 +1742,14 @@
   response, or a bootstrap draw's resampled rows all make the design redo the
   work. This matters where many objects are built on one design, such as
   simulation studies (v1.1.0-TODO-330).
+* Building an Inference object is about 1 ms faster again (median CPU time
+  per `$new()` from about 5.8 ms to 4.5 ms on the classes measured). The
+  class registries look up whether a class is exported once per session
+  instead of on every read, the cold-start policy remembers its answer for
+  each class until the policy changes, and the design-class method
+  restrictions are looked up once per design class. A policy changed with
+  `set_cold_start_dispatch_policy()` or by `tune_EDI_for_this_machine()`
+  takes effect at once (v1.1.0-TODO-332).
 * None of these changes alter any result: estimates, standard errors and
   p-values are identical to the last bit.
 

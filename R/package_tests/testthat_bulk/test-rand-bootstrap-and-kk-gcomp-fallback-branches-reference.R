@@ -147,6 +147,9 @@ test_that("KK g-computation drops a covariate and refits when the coefficients a
 	inf = InferenceIncidKKGCompRiskDiff$new(kk_incidence_design(), verbose = FALSE)
 	inf$num_cores = 1L
 	priv = inf$.__enclos_env__$private
+	# Construction no longer installs the lazy component (v1.1.0-TODO-333); install it so the captured methods are
+	# the real ones, not stubs that would call the replacements below.
+	EDI:::edi_unified_install_lazy_components(inf)
 	usable = priv$coefficients_are_usable
 	reduce = priv$reduce_design_matrix_preserving_treatment
 	n_checks = 0L

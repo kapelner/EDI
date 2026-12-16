@@ -28,6 +28,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.2.0-TODO-286](#DECISION-v1.2.0-TODO-286) | [v1.2.0-TODO-286](release_v1_2_0.md) | K-way hold-out in `DesignFixedOptimalBlocks`: exact native Ward (identical blocks), or drop the Ward step for the centroid heuristic (blocks change when n mod B != 0)? |
+| [DECISION-v1.1.0-TODO-334](#DECISION-v1.1.0-TODO-334) | [v1.1.0-TODO-334](release_v1_1_0.md) | `InferenceCountPoissonKKGEE` Wald: keep the refitted jackknife-Wald (plus a results-identical speed fix), replace it with a C++ one-step CR3-type sandwich, or go back to CR0; and does the calibration harness need a budget change? |
 | [DECISION-v1.1.0-TODO-324c](#DECISION-v1.1.0-TODO-324c) | [v1.1.0-TODO-324](release_v1_1_0.md) | Weibull normal frailty at sigma_u = 0: add a fixed sigma_u = 0 boundary refit (as DECISION-v1.1.0-TODO-321d for hurdle-Poisson), or a boundary case in the shared stopping rule? |
 | [DECISION-v1.1.0-TODO-327b](#DECISION-v1.1.0-TODO-327b) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: flag a cell when a model-changing kind occurs in more than 5% of its rows (built), or another share? |
 | [DECISION-v1.1.0-TODO-327a](#DECISION-v1.1.0-TODO-327a) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: which kinds count as model-changing (dropped covariates, boundary, non-convergence, as built)? |
@@ -228,6 +229,114 @@ Last updated 2026-12-16.
 - **Raised:** 2026-12-14 by Claude (owner question on replacing anticlust / blockTools / hclust).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-334"></a>
+### DECISION-v1.1.0-TODO-334: `InferenceCountPoissonKKGEE` Wald: keep the refitted jackknife-Wald, replace it with a one-step CR3-type sandwich, or go back to CR0? And does the calibration harness need a budget change?
+
+- **TODO:** [v1.1.0-TODO-334](release_v1_1_0.md): **`InferenceCountPoissonKKGEE`'s Wald p-value costs about 24 s per
+  call at n = 1000 with `~ .`, because its standard error comes from a jackknife.**
+- **Raised:** 2026-12-16 by Claude (v1.1.0-TODO-334 agent), at the owner's request to investigate.
+- **Context (cause):**
+  - Only the count class does this. `use_kk_gee_jackknife_wald_calibration()` (`inference_mixin_kk_gee_shared.R` ~L82)
+    is TRUE only for `gee_response_type() == "count"`. For that class `compute_wald_*_impl` and
+    `compute_asymp_*_private` return the delete-one jackknife-Wald (`compute_jackknife_wald_*_private`, unit "auto" =
+    `"matched_set"`: one unit per KK pair, one per reservoir subject, the same units as the GEE clusters). It is
+    centred at the bias-corrected jackknife estimate, with a normal reference. The incidence and proportion KK GEE
+    classes use the kernel's sandwich (5-7 ms per Wald call at n = 1000). The ordinal one uses `multgee`.
+  - The analytic sandwich exists. `gee_pairs_singletons_cpp_impl` (`fast_gee.cpp` ~L255-312) returns
+    `vcov = B^-1 M B^-1`, a CR0 cluster sandwich with exchangeable working correlation and no G/(G-1). The count class
+    computes it and then ignores it for the Wald test and CI.
+  - Origin: commit a5f3964f (2026-07-10, "fixed bugs via running from comprehensive tests"). No decision, NEWS entry,
+    learning or comment records why. The evidence below fits a small-sample fix: CR0 is too liberal for this class at
+    n = 50. The class roxygen still says "standard errors are GEE sandwich (robust) standard errors".
+  - Valid here? Yes. The estimand is the marginal log rate ratio. The working model is a Poisson log-link GEE with
+    pairs and singletons as clusters. The KK matching makes within-pair dependence, which the cluster sandwich covers,
+    and the design draws treatment independently of the residuals. The working correlation affects only efficiency.
+    The variants below are standard cluster-robust estimators. CR3-type is Mancl and DeRouen (2001); the KK count
+    GLMM classes already use it (DECISION-v1.2.0-TODO-269b).
+- **Cost breakdown (Rprof, n = 1000, `DesignFixedBinaryMatch`, calibration fixture `cal_study_seed("count", 1000, 1)`,
+  2 capped cores, CPU time):**
+  - One Wald call takes 13.9 s at `~ .` and 1.7 s at `~ 1` (the audit measured 24 s and 3 s on a busier machine). It
+    makes 500 leave-one-unit-out refits.
+  - At `~ .`, 82% of that time is `gee_predictors_df_candidates()`. Under `harden = TRUE` every refit first builds the
+    whole fallback list of design matrices (QR rank reduction plus `drop_highly_correlated_cols()` at 12 thresholds,
+    each turned into a data.frame). That list is only used if the full-design fit fails, which it almost never does.
+    The C++ GEE fits themselves are about 4% (`.Call`). At `~ 1` the list is skipped (one column), so the cost is the
+    refits' R overhead.
+  - The same eager list is built for every GEE fit in the count, incidence and proportion KK GEE classes, including
+    each bootstrap and randomization redraw.
+- **Results-identical speed fix (prototype, not applied):** in `fit_gee_with_fallback()`, try `gee_predictors_df()`
+  first and build `gee_predictors_df_candidates()` only if that fit fails. The first candidate is the full design, so
+  the sequence of fits, and every result, is unchanged.
+  - Measured: Wald p-values identical (`identical()` TRUE) and jackknife replicates identical (max diff 0) on 8 cells.
+  - Time: n = 1000 `~ .` 12.2 -> 2.3 s and 14.6 -> 3.4 s per Wald call; n = 50 `~ .` 0.77 -> 0.08 s and
+    0.20 -> 0.09 s; `~ 1` unchanged.
+  - This is a refactor, not a results change, so it may not need a ruling. It is listed here because it changes what
+    the options below cost.
+- **Evidence: SE ratio and null size (prototype in R, same algebra the C++ would run; calibration count DGP
+  `"default"` (Poisson) plus `"count_zinb"` (overdispersed, misspecified for the Poisson working model);
+  `DesignFixedBinaryMatch`, effect 0, G = n/2 clusters):**
+
+  | n | DGP | formula | reps | CR0 / jk SE | CR3-type / jk SE (1st-99th pct) | size: jk-Wald (today) | CR0 | CR1 | CR3-type, normal | CR3-type, t(G-1) |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 50 | Poisson | `~ 1` | 500 | 0.957 | 0.977 (0.90-1.00) | 0.054 | 0.070 | 0.068 | 0.068 | 0.052 |
+  | 50 | Poisson | `~ .` | 500 | 0.912 | 0.986 (0.82-1.05) | 0.048 | 0.062 | 0.058 | 0.044 | 0.034 |
+  | 50 | NB (zinb DGP) | `~ 1` | 300 | 0.919 | 0.938 (0.75-0.99) | 0.043 | 0.067 | 0.057 | 0.057 | 0.043 |
+  | 50 | NB (zinb DGP) | `~ .` | 299 | 0.871 | 0.955 (0.72-1.04) | 0.033 | 0.064 | 0.057 | 0.040 | 0.033 |
+  | 200 | Poisson | `~ 1` | 200 | 0.989 | 0.993 (0.98-1.00) | 0.035 | 0.040 | 0.035 | 0.035 | 0.030 |
+  | 200 | Poisson | `~ .` | 200 | 0.984 | 0.998 (0.99-1.01) | 0.040 | 0.040 | 0.040 | 0.040 | 0.035 |
+  | 1000 | Poisson | `~ 1` | 10 | 0.998 | 0.999 (0.998-0.999) | n/a | n/a | n/a | n/a | n/a |
+  | 1000 | Poisson | `~ .` | 10 | 0.997 | 0.999 (0.999-1.000) | n/a | n/a | n/a | n/a | n/a |
+
+  At n = 1000 there are only 10 replicates, so only the SE ratios are given; the jackknife there took 1.1 s (`~ 1`)
+  and 10.2 s (`~ .`) per call, the prototype 23-47 ms.
+
+  Size is the rejection rate at alpha = 0.05. The MCSE is 0.010 at 500 reps, 0.013 at 300 and 0.015 at 200.
+  - The prototype's CR0 equals the package's `vcov` exactly.
+  - At `~ 1` the one-step CR3 equals CR1 exactly. With only an intercept and the treatment, every pair has the same
+    bread block, so (B - B_g)^-1 = G/(G-1) B^-1. The refitted jackknife is 2-6% larger than CR3 there because of the
+    log link's curvature. That is why CR3 with a normal reference is liberal at n = 50 `~ 1` (0.068 against 0.054).
+    A t(G-1) reference brings it back to 0.052.
+  - Prototype cost is 3-13 ms per object (in R), against 80-900 ms for today's jackknife at n = 50-200.
+- **Options:**
+  - (a) Keep the refitted jackknife-Wald as the count class's Wald, and apply the lazy-candidate speed fix.
+    - Results: unchanged (no NEWS "changes that alter results" entry, no calibration rows shift).
+    - Cost: about 2-3.5 s per Wald call at n = 1000, still about 500 refits.
+    - Docs: the class roxygen should say the Wald uses the jackknife (it says sandwich today).
+  - (b) Replace it with a C++ CR3-type one-step sandwich, centred at the estimate, normal reference.
+    - The one-step is theta_(-g) = theta_hat - (B - B_g)^-1 U_g. The C++ change would make
+      `gee_pairs_singletons_cpp_impl` keep the per-cluster U_g and B_g it already forms and pass them to
+      `kk_cluster_sandwich::cr3_variance` (`kk_cluster_sandwich.cpp`). The working correlation alpha is held at its
+      estimate, as CR0 does.
+    - Cost: milliseconds.
+    - Results change. Size at n = 50 `~ 1` goes from 0.054 to 0.068, so it is slightly liberal there. Elsewhere it is
+      within MCSE of the jackknife-Wald. The Wald CI changes the same way. NEWS entry; the class's Wald calibration
+      rows shift.
+  - (c) Like (b), with a t(G-1) reference. Size is 0.052 / 0.034 (Poisson) and 0.043 / 0.033 (NB) at n = 50, so it is
+    conservative at `~ .`. A new df rule for this class needs `wald_df_types` and doc changes.
+  - (d) Go back to the kernel's CR0 sandwich (what the incidence and proportion classes use). This is the cheapest
+    option and needs no new C++, but it is liberal at n = 50 (0.062-0.070).
+  - (e) CR3-type with the one-step bias-corrected centre, mirroring the jackknife-Wald's centre
+    (DECISION-v1.1.0-TODO-294i). Size 0.057-0.068 at n = 50, so the centre does not help; listed for completeness.
+- **Calibration harness (how the cell is budgeted now):**
+  - The class is not on `CAL_PLAN_SLOW_CLASSES` (`calibration_study_plan_common.R`; count lists only
+    `InferenceCountKKGLMM`), so it gets the full replicates: 1,000 null and 500 power. The slow-unit cap
+    (DECISION-v1.1.0-TODO-269, 300 s per replicate, slow-list classes only) does not apply to it.
+  - Shard sizing already accounts for its cost. The planner reads each class's measured `fit_secs` per replicate from
+    the campaign's `stats/tests.csv.gz` (`resolve_cost_raw()`, `plan_calibration_study.R`) and sizes shards to the
+    25-minute target. No shard times out because of it; the cost is core-hours only.
+  - Cost at today's speed: about 27 s per n = 1000 replicate (`~ .` + `~ 1`). That is about 7.5 core-hours per
+    matched design at 1,000 null replicates, against about 1,986 s per replicate for `InferenceCountKKGLMM` before
+    its CR3 change.
+  - (h1) Harness option: no change. Costs are measured and the shards are sized to them. Under (a) the cost falls to
+    about 4-6 s per replicate.
+  - (h2) Harness option: add the class to `CAL_PLAN_SLOW_CLASSES$count`: 500 null replicates at n = 1000 and power at
+    n = 50 only. That halves its n = 1000 core-hours and widens the size MCSE from 0.007 to 0.010.
+  - (h3) Harness option: skip the cell. Rejected in advance: it would leave the class's default Wald uncalibrated.
+- **Recommendation (Claude):** (a) now, plus (h1). It is the only option that keeps today's size at n = 50 `~ 1`, it
+  costs about 2-3.5 s per call, and the same fix speeds up every KK GEE redraw. Take (b) or (c) only when the robust-SE
+  plan (`new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`, tier 4, which already lists this class
+  for CR0-CR3) offers CR3 for the KK GEE classes. (c) is the closest analytic match if you want the refits gone.
 
 <a id="DECISION-v1.1.0-TODO-327b"></a>
 ### DECISION-v1.1.0-TODO-327b: Calibration fit warnings: flag a cell when a model-changing kind occurs in more than 5% of its rows (built), or another share?

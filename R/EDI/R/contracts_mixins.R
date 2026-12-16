@@ -3196,16 +3196,24 @@ install_lazy_inference_component = function(self, private, class_name, component
 	for (name in names(dispatch$private) %||% character()) {
 		assign_method(private, name, dispatch$private[[name]])
 	}
+	# v1.1.0-TODO-333: the wrappers below go only on a method this install put in place. Since construction no
+	# longer installs the component, a method replaced on the object before first use (a test's stand-in) is kept
+	# by assign_method() and is not wrapped, as it was not when the install ran at construction.
+	is_stub_now = function(name) {
+		!is.null(attr(get0(name, envir = self, inherits = FALSE), "inference_lazy_component_stub", exact = TRUE))
+	}
+	wrap_refit = is_stub_now("compute_estimate_with_bootstrap_weights")
+	wrap_estimate = is_stub_now("compute_estimate")
 	for (name in names(dispatch$public) %||% character()) {
 		assign_method(self, name, dispatch$public[[name]])
 	}
-	if ("compute_estimate_with_bootstrap_weights" %in% names(dispatch$public) &&
+	if (wrap_refit && "compute_estimate_with_bootstrap_weights" %in% names(dispatch$public) &&
 			is.function(private$install_weighted_refit_isolation)) {
 		private$install_weighted_refit_isolation()
 	}
 	# v1.1.0-TODO-299 Phase 1: wrap a lazily installed compute_estimate() in the unified verb, as
 	# edi_unified_install_estimate_verb() does at construction for eagerly defined ones.
-	if ("compute_estimate" %in% names(dispatch$public)) edi_unified_install_estimate_verb(self, private)
+	if (wrap_estimate && "compute_estimate" %in% names(dispatch$public)) edi_unified_install_estimate_verb(self, private)
 	loaded = unique(c(loaded, component_name))
 	if (exists(loaded_marker_name, envir = private, inherits = FALSE)) {
 		# Direct write, bypassing assign_method()'s NULL-protection: that
@@ -3246,15 +3254,19 @@ EDI_INFERENCE_LAZY_INITIALIZE_CACHE = new.env(parent = emptyenv())
 # install_lazy_inference_component() would give it (the stub's own R6
 # enclosing environment, so `self`, `private` and `super` are unchanged), and
 # leaves the rest to the first other stub that is called. The component's
-# owned-state defaults are set first, as the full install did before
-# `initialize` ran, so an `initialize` that reads one sees the same value.
+# owned-state slots (the NULL placeholders lazy_component_entries() leaves,
+# some of which hold functions) are filled first, as the full install did, so
+# code that reads one directly sees the same value.
 # Returns the method to call.
 lazy_component_initialize_method = function(self, private, class_name, component_name, method_env) {
 	key = paste0(class_name, "\r", component_name)
 	entry = get0(key, envir = EDI_INFERENCE_LAZY_INITIALIZE_CACHE, inherits = FALSE)
 	if (is.null(entry)) {
 		dispatch = get_lazy_component_dispatch(component_name, class_name)
-		state = Filter(function(value) !is.function(value) && !is.null(value), dispatch$private)
+		# The slots lazy_component_entries() leaves as NULL placeholders (owned state); some hold functions.
+		component = get_inference_component(component_name)
+		state_names = intersect(intersect(component$provides_private_methods, component$owns_state), names(dispatch$private))
+		state = Filter(Negate(is.null), dispatch$private[state_names])
 		entry = list(initialize = dispatch$public$initialize, state = state)
 		assign(key, entry, envir = EDI_INFERENCE_LAZY_INITIALIZE_CACHE)
 	}
@@ -3262,14 +3274,16 @@ lazy_component_initialize_method = function(self, private, class_name, component
 		method_env = self$.__enclos_env__
 	}
 	for (name in names(entry$state)) {
+		value = entry$state[[name]]
+		if (is.function(value)) environment(value) = method_env
 		if (exists(name, envir = private, inherits = FALSE)) {
 			if (!is.null(get(name, envir = private, inherits = FALSE))) next
 			was_locked = bindingIsLocked(name, private)
 			if (isTRUE(was_locked)) edi_unlock_binding_cpp(name, private)
-			private[[name]] = entry$state[[name]]
+			private[[name]] = value
 			if (isTRUE(was_locked)) lockBinding(name, private)
 		} else if (!environmentIsLocked(private)) {
-			private[[name]] = entry$state[[name]]
+			private[[name]] = value
 		}
 	}
 	init = entry$initialize

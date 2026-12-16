@@ -5246,7 +5246,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Closed 2026-12-16 (owner): measured; lazy loading does not lower the per-object R6 cost, so the done-when as
     worded cannot be met. No package code changed. The remaining lever (pure, never-overridden, no-`super` helpers
     to namespace functions, about 1 ms per object at most) was not taken up.
-- [ ] TODO-332 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
+- [x] TODO-332 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
   finding 6): **Registry and policy lookups are recomputed on every Inference `$new()`, about 0.3-0.4 ms.**
   - Where: `edi_cold_start_dispatch_policy()` (`globals.R` ~1400) loops `grepl()` over the override patterns per
     construction; `get_inference_class_metadata()` / `get_design_class_metadata()`
@@ -5257,7 +5257,33 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     the registries or the override options).
   - Done when: identical behaviour (registry, gate and dispatch tests pass), a test shows a policy/option change
     clears the memo, and `$new()` CPU time is remeasured.
-- [ ] TODO-333 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
+  - Done 2026-12-16 (Claude):
+    - `exported = NA` is resolved once and stored back in the record (`edi_registry_resolve_exported()`,
+      `design_class_registry.R`), in both `get_*_class_metadata()` and both `*_registry_as_list()`. It is stored
+      only when `getNamespaceExports("EDI")` is non-empty, so a read during sourcing, `.onLoad()` or `load_all()`
+      does not freeze the answer at FALSE. Explicitly registered values are never overwritten.
+    - `edi_cold_start_dispatch_policy()` memoizes its answer per class name, keyed on the config it was computed
+      from (`identical()`, so the setter, a reset, the tuner's temporary swap and direct assignments to
+      `edi_env$cold_start_dispatch_policy_config` all start a new memo). `clear_inference_effective_metadata_cache()`
+      drops it. The policy reads no `options()`.
+    - `get_design_class_excluded_inference_capabilities()` is memoized per design class vector (constant table);
+      cleared by `clear_inference_effective_metadata_cache()`.
+    - The per-object `tryCatch()` registry reads (`edi_assert_inference_design_registry_compatible()`,
+      `Design$randomization_family()`, `supports_resampling_by_registry_abstract_check()`) became `exists()` checks
+      (`design_class_metadata_field()`). The gate itself is not memoized: it reads the design instance's response
+      type and KK capability, and with the lookups cheap it costs about 10 us.
+    - Measured (CPU time, A/B in one process, old and new functions swapped in alternately, 6 rounds, 8 classes x
+      n = 50/1000, `~ .`): `$new()` median 5.8 -> 4.5 ms, paired saving median 1.1 ms (IQR 0.6-1.6), larger than
+      the audit's 0.3-0.4 ms because `getNamespaceExports()` ran several times per object. Pieces: policy 130 -> 2.5
+      us, `get_inference_class_metadata()` 42 -> 3 us, `get_design_class_metadata()` 36 -> 3 us.
+    - Test: `R/package_tests/testthat_bulk/test-registry-and-cold-start-policy-memoization.R` (memo equals the
+      uncached rule for every class; setter, reset and direct assignment are seen at once by new objects; the
+      clear drops both memos; NA is stored back only when exports are known; a user class registered mid-session
+      is gated straight away and gets its own policy answer). 33 registry, gate, dispatch and tuning test files
+      pass; the 4 failures in `test-inference-class-registry.R` (method-owner baseline, v1.1.0-TODO-314) and
+      `test-inference-required-packages-registry.R` (`interval` not in Suggests; guard scan) fail the same with
+      this change swapped out.
+- [x] TODO-333 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`
   finding 7): **The KK g-computation classes install lazy components during `initialize()`, 11-14% of their
   `$new()` (about 1.4 ms).**
   - Seen on `InferenceIncidKKGCompRiskDiff` / `RiskRatio` (`install_lazy_inference_component()` called from
@@ -5267,6 +5293,40 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     it to first use, or make that component eager if it is always needed.
   - Done when: those classes no longer install components at construction (or the reason is documented), results
     are identical, and their `$new()` CPU time is remeasured.
+  - Status 2026-12-16 (Claude): done for the six named classes. Cause: in all six, `initialize` itself is
+    provided by a lazy component, so the class's constructor was that component's stub, and the stub installed the
+    whole component (every method onto the new object, plus the verb and weighted-refit wrappers). This is true of 40
+    classes. On the two KK g-computation classes there was a second trigger: the constructor's
+    `init_kk_passthrough()` calls `private$compute_basic_match_data()`, and `IncidenceKKGComputation` carried a lazy
+    copy of it, identical to the eager one `KKPassThrough` provides.
+    - Fix (`R/EDI/R/contracts_mixins.R`): the `initialize` stub now runs only the component's real
+      `initialize()` (new `lazy_component_initialize_method()`, cached per class and component). It is closed over the
+      same environment the full install uses, so `self`, `private` and `super` are unchanged, and the component's
+      owned-state slots are filled first, as before (some hold functions that code calls directly). The rest of the
+      component installs on the first call to any other stub. Clone, duplicate and worker paths are unchanged,
+      because the full install is unchanged. One knock-on change in `install_lazy_inference_component()`: the
+      unified-verb and weighted-refit wrappers now go only on a method that install puts in place. A method replaced
+      on the object before first use (a test's stand-in) is kept and not wrapped, as it was when the install ran at
+      construction.
+      `compute_basic_match_data` was dropped from `IncidenceKKGComputation` (source in
+      `inference_incidence_KK_gcomp_abstract.R` and the spec), so the eager `KKPassThrough` method is used.
+    - Results identical (`identical()`) to before for estimate, Wald p and CI, bootstrap CI, clone and duplicate
+      estimates on the six classes plus `InferenceSurvivalWeibullRegr` and `InferenceIncidGCompRiskDiff`.
+    - `$new()` CPU (median, n = 50 and 1000, `~ 1` and `~ .`, interleaved A/B, before = the same object with the
+      component installed): KK g-comp RD/RR 4.4-5.4 ms → 2.8-3.9 ms (-28 to -40%, about 1.5 ms); IncidLogRegr -10 to
+      -18%; OrdinalPropOddsRegr -8 to -18%; ContinKKRobustRegrOneLik -14 to -21%; IncidKKCondLogitOneLik -5 to -17%
+      (one cell within noise). For an object that is then fitted, the install cost moves to the first
+      `compute_estimate()`, so new + fit together cost the same as before. The saving is for objects that are built
+      but not fitted, and for the construction share of a call.
+    - Test: `R/package_tests/testthat_bulk/test-lazy-component-initialize-defers-install.R`. One white-box test
+      (`test-rand-bootstrap-and-kk-gcomp-fallback-branches-reference.R`) captured a private method of a fresh object
+      to wrap it, and now got the stub, so it installs the component first.
+    - Open (not in this TODO): 11 other KK classes still install at construction by the same second route (the
+      constructor calls a component's lazy `compute_basic_match_data` or, for the KK GLMM classes,
+      `init_kk_glmm_shared`): ContinKKGLMM, CountKKGLMM, OrdinalKKGLMM, Contin/PropKKQuantileRegrOneLik,
+      CountKKCondPoissonOneLik, CountKKHurdlePoissonOneLik, SurvivalKKLWACoxPHOneLik, SurvivalKKRankRegrOneLik,
+      SurvivalKKStratCoxPHOneLik, SurvivalKKWeibullMarginal. LWA Cox, rank regression and Weibull marginal carry the
+      same duplicate `compute_basic_match_data` the KK g-computation component had; the others have their own.
 - [ ] TODO-334 (added 2026-12-16, Claude, owner request; from `R/package_metadata/audits/constructor_cost_audit.md`):
   **`InferenceCountPoissonKKGEE`'s Wald p-value costs about 24 s per call at n = 1000 with `~ .` (3 s with `~ 1`),
   because its standard error comes from a jackknife.** Probably the largest single per-call cost left in the
@@ -5276,3 +5336,19 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     harness should budget the cell as a jackknife (tier, replicate count, shard sizing) or skip it.
   - Done when: the cause is explained, and either the SE is computed without the jackknife (results change: NEWS,
     calibration rows) or the harness budgets it, with the per-call time remeasured.
+  - Status 2026-12-16 (Claude, v1.1.0-TODO-334 agent): cause explained; nothing changed in the package.
+    - Only the count KK GEE class routes its Wald test and CI to the delete-one jackknife-Wald
+      (`use_kk_gee_jackknife_wald_calibration()`, added in a5f3964f, 2026-07-10, with no recorded reason). The kernel's
+      CR0 sandwich is computed and then ignored. CR0 is too liberal at n = 50 (size 0.062-0.070 against 0.048-0.054
+      for the jackknife).
+    - Rprof at n = 1000 `~ .`: 82% of the call is the hardened fallback design list
+      (`gee_predictors_df_candidates()`), built eagerly on every one of the 500 refits; the C++ fits are about 4%.
+    - Building that list only when the full-design fit fails gives identical p-values (prototype, 8 cells) and cuts
+      the call from 12-15 s to 2.3-3.4 s. The same eager list is built in every KK GEE redraw.
+    - A one-step CR3-type sandwich (prototype) matches the jackknife SE to within 1-2% at `~ .` and is 2-6% smaller at
+      `~ 1` (n = 50 size 0.068 with a normal reference, 0.052 with t(G-1)).
+    - Harness: the class is not on the planner's slow list; shards are sized by measured cost, so the cost is
+      core-hours only (about 7.5 per matched design at n = 1000).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-334](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-334) (keep the
+    jackknife-Wald with the results-identical speed fix, switch to a C++ CR3-type sandwich (normal or t(G-1)), or
+    CR0; and whether the harness budget changes).

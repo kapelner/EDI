@@ -1,16 +1,117 @@
 "source","tier","target","status","reason","duration_time_sec"
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","known slow path below allowed tier: resampling_count, higher_tier_values",0
-"public_argument_coverage","","InferenceAllSimpleAverageDiff::compute_bootstrap_confidence_interval","skipped_slow","skipped_slow_cases=10",NA
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","known slow path below allowed tier: higher_tier_values, resampling_count",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","unsupported","m = 1 is outside the documented size rule 6 <= m <= 4 for this fixture",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_ci","unsupported","m = 1 is outside the documented size rule 6 <= m <= 4 for this fixture",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","unsupported","validator refuses: InferenceAllSimpleAverageDiff$compute_pval(): invalid `procedure` = EDI::edi_randomization(r=5L,max_N_W_exact_enumeration=1L,seed=1L). Legal values: auto, an edi_*() spec, asymp, bayesian_bootstrap, bootstrap, exact, gradient, jackknife, lik_ratio, lik_ratio_bartlett, lik_ratio_bartlett_approx, lik_ratio_bartlett_exact, log_rank, m_out_of_n_bootstrap, native, param_bootstrap, rand_bootstrap, randomization, score, subsampling, wald.",0
+"public_argument_combinations","smoke","InferenceAllSimpleAverageDiff::compute_pval","unsupported","validator refuses: InferenceAllSimpleAverageDiff$compute_pval(): invalid `procedure` = EDI::edi_randomization(r=5L,max_N_W_exact_enumeration=1L,seed=1L). Legal values: auto, an edi_*() spec, asymp, bayesian_bootstrap, bootstrap, exact, gradient, jackknife, lik_ratio, lik_ratio_bartlett, lik_ratio_bartlett_approx, lik_ratio_bartlett_exact, log_rank, m_out_of_n_bootstrap, native, param_bootstrap, rand_bootstrap, randomization, score, subsampling, wald.",0
+"public_argument_coverage","","InferenceAllSimpleAverageDiff::compute_ci","skipped_slow","skipped_slow_cases=44",NA
+"public_argument_coverage","","InferenceAllSimpleAverageDiff::compute_pval","skipped_slow","skipped_slow_cases=44",NA
+"public_argument_coverage","","InferenceAllSimpleAverageDiff::compute_ci","unsupported","unsupported_cases=2",NA
+"public_argument_coverage","","InferenceAllSimpleAverageDiff::compute_pval","unsupported","unsupported_cases=2",NA
 "public_workflow_coverage","smoke","create_model_matrix_from_features","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_asymp","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_bootstrap","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_control","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_estimand","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_exact","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_jackknife","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_missranger","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_missranger_predict","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_ml","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_numerics","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_param_bootstrap","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_rand_bootstrap","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_randomization","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_subsampling","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","edi_wald","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","estimated_bias","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","generate_covariate_dataset","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","get_bootstrap_dispatch_policy","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","get_cold_start_dispatch_policy","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
@@ -19,8 +120,8 @@
 "public_workflow_coverage","smoke","get_warm_start_dispatch_policy","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","InferenceAllKKMeanDiffIVWC","exempted","InferenceAllKKMeanDiffIVWC requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceAllKKWilcoxIVWC","exempted","InferenceAllKKWilcoxIVWC requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
-"public_workflow_coverage","nightly","InferenceAllSimpleAverageDiff::compute_m_out_of_n_bootstrap_two_sided_pval::compute_m_out_of_n_bootstrap_two_sided_pval","exempted","m must satisfy 5 <= m <= 4.",NA
-"public_workflow_coverage","nightly","InferenceAllSimpleAverageDiff::compute_subsampling_confidence_interval::compute_subsampling_confidence_interval","exempted","b must satisfy 5 <= b <= 4.",NA
+"public_workflow_coverage","nightly","InferenceAllSimpleAverageDiff::compute_ci:subsampling::compute_ci:subsampling","exempted","b must satisfy 5 <= b <= 4.",NA
+"public_workflow_coverage","nightly","InferenceAllSimpleAverageDiff::compute_pval:bootstrap:m_out_of_n::compute_pval:bootstrap:m_out_of_n","exempted","m must satisfy 5 <= m <= 4.",NA
 "public_workflow_coverage","smoke","InferenceBaiAdjustedTKK14","exempted","InferenceBaiAdjustedTKK14 requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceBaiAdjustedTKK21","exempted","InferenceBaiAdjustedTKK21 requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceContinKKGLMM","exempted","InferenceContinKKGLMM requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
@@ -67,6 +168,7 @@
 "public_workflow_coverage","smoke","InferenceSurvivalKKLWACoxPHIVWC","exempted","InferenceSurvivalKKLWACoxPHIVWC requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceSurvivalKKLWACoxPHOneLik","exempted","InferenceSurvivalKKLWACoxPHOneLik requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceSurvivalKKRankRegrIVWC","exempted","InferenceSurvivalKKRankRegrIVWC requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
+"public_workflow_coverage","smoke","InferenceSurvivalKKRankRegrOneLik","exempted","InferenceSurvivalKKRankRegrOneLik requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceSurvivalKKStratCoxPHIVWC","exempted","InferenceSurvivalKKStratCoxPHIVWC requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceSurvivalKKStratCoxPHOneLik","exempted","InferenceSurvivalKKStratCoxPHOneLik requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","InferenceSurvivalKKWeibullMarginal","exempted","InferenceSurvivalKKWeibullMarginal requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
@@ -75,12 +177,15 @@
 "public_workflow_coverage","smoke","ObservationalDesign","exempted","This operation is not supported. Observational designs are not controlled designs based on randomized allocations.",NA
 "public_workflow_coverage","smoke","ObservationalDesignBlocks","exempted","unused argument (n = 8)",NA
 "public_workflow_coverage","smoke","ObservationalDesignMatching","exempted","This operation is not supported. Observational designs are not controlled designs based on randomized allocations.",NA
+"public_workflow_coverage","smoke","procedure_used","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","resampled_draws","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","sample_mode","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","set_cold_start_dispatch_policy","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","set_num_cores","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","set_parallel_dispatch_policy","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","set_warm_start_dispatch_policy","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","summary_glm_lean","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
+"public_workflow_coverage","smoke","test_statistic","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","transform_cont_y_based_on_response_type","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","tune_EDI_for_this_machine","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","unset_num_cores","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA

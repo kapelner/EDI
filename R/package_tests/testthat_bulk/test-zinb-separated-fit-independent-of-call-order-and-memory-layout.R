@@ -15,7 +15,7 @@ zinb_order_design = local({
 	function() {
 		if (!is.null(cache)) return(cache)
 		skip_if_not_installed("ggplot2")
-		diamonds = get("diamonds", envir = asNamespace("ggplot2"))
+		diamonds = ggplot2::diamonds
 		set.seed(7)
 		sub = as.data.frame(diamonds[sample(nrow(diamonds), 148, replace = TRUE), ])
 		for (k in names(sub)) if (is.factor(sub[[k]])) sub[[k]] = as.character(sub[[k]])

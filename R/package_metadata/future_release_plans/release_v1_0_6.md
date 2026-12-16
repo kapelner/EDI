@@ -6493,3 +6493,38 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
   - Done when: the estimate (and its SE) is the same whatever is called first on a fresh object, the fit returned is
     the best one found (or the rule is documented), a regression test pins call-order independence, and NEWS records
     any change that alters results.
+  - Status 2026-12-16 (agent; fixed, uncommitted, open for the owner decision below): **Root cause.** Not a cache or
+    a shared warm start: instrumented, `fast_zinb_cpp_guarded()` received identical `X` / `Xzi` (same digests) and no
+    warm start in every call order, yet returned different fits, and the same script gave different results in fresh
+    processes. `fast_zinb_cpp()` itself returned different fits for bit-identical copies of the data (`X + 0` with
+    varying allocations between: replicate 7 nll 202.26 / 174.90 / 174.40, estimate -0.249 / -0.231 / -0.236). Eigen's
+    vectorized sums and products over a `Map` of R memory peel to the first packet-aligned element, so the rounding
+    follows the data's address (R aligns to 8/16 bytes, `-march=native` packets are 32/64), and on a separated zero
+    part the fit's path along the ridge amplifies those last bits. Earlier calls only moved R's allocations, which is
+    why it looked like call order. **Fix** (`R/EDI/src/fast_zinb.cpp`): `fit_zinb()`, `zinb_information()` and
+    `fast_zinb_ridge_limit_impl()` run on owned, aligned copies (`zinb_aligned_copy()`), so the fit depends on the
+    values alone (also the Python binding, which shares `fit_zinb()`). **Results** (kernel swap, `sourceCpp` under
+    `load_all(compile = FALSE)`; diamonds-type DGP, replicates 1-20, 14 usable; a fresh object per first call: none,
+    `get_likelihood_test_spec()`, LR `compute_pval()`, junk allocations, then `compute_estimate()` and the SE): before,
+    the estimate differed across first calls in 6 of 14 replicates (up to 0.149) and the SE in more; after, 0 of 14,
+    estimate and SE `identical()`. Replicate 7 also with score and Wald `compute_ci()` first: identical. Siblings:
+    `InferenceCountZeroInflatedPoisson` (diamonds 3 usable of 12, mild DGP 12 of 12) and `InferenceCountHurdlePoisson`
+    (10 of 12) give identical estimates and SEs in every call order already; the ZIP kernel on 10 fresh copies of the
+    replicate-7 data was also bit-stable, so `fast_zero_augmented_poisson.cpp` is left unchanged. **Best fit:**
+    determinism is not optimality: ten fits with `X` perturbed by 1 +/- 2e-16 found a fit more than 1 nll unit better
+    than the class fit in 15 of 24 replicates (median gap 3.4, max 32.7); the estimate's SD over those perturbations
+    has median 0.022 (SE about 0.15). Rule documented in the class roxygen ("the best of the fits the optimizer
+    reaches from its fixed set of starting points; on a ridge it need not have the highest likelihood"); whether to
+    change it is the owner decision below. NEWS entry under "Changes that alter results". The v1.0.6-TODO-240 status
+    numbers above were measured with the address-dependent kernel; rerunning that study would shift them slightly.
+    The installed `EDI.so` needs the owner's rebuild; the Rd of `InferenceCountZeroInflatedNegBin` needs regenerating.
+  - Owner decision pending: [DECISION-v1.0.6-TODO-243](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-243) (ZINB on a separated zero part: keep the fitter's deterministic stopping point as the estimate (documented), report the ridge-limit fit, or add a deterministic multistart?).
+  - Tests (2026-12-16): new `R/package_tests/testthat_bulk/test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R`
+    (registered in `test_runtimes.csv`): 43 of 43 pass with the fixed kernel, 39 fail with the old one. With
+    `NOT_CRAN=true` and the kernel swap, 37 ZINB / ZIP / zero-augmented files (2,375 expectations): 2,328 pass, 13
+    fail, 12 errors, 3 skipped; the failures and errors are in 9 files and are identical with the old kernel (the 4
+    files the v1.0.6-TODO-240 status lists, plus `test-zero-augmented-poisson-hurdle-likelihood-frames-and-safe-se-reference.R`,
+    `test-zero-augmented-poisson-weighted-refit-design-and-fit-unavailable-guards-reference.R`,
+    `test-zero-inflated-poisson-asymp-se-fallback-branches-reference.R`,
+    `test-zero-inflated-poisson-glmmtmb-fallback-fit-matches-pscl-weights-and-failure-null-reference.R` and
+    `test-zero-inflated-poisson-negbin-glmmtmb-weighted-bootstrap.R`), so not caused by this change.
