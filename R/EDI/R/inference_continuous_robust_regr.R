@@ -1,3 +1,10 @@
+# v1.1.0-TODO-294 plan TODO-5: the bread behind edi_wald(se = "HC0" / "HC1" / CR0 / CR1) on InferenceContinRobustRegr:
+# "bread" = the signed-psi' M-estimator bread s (X' diag(psi') X)^-1 (Huber 1967), "bread_abs_psi_prime" = the |psi'|
+# bread sandwich::bread.rlm uses. They differ only for the bisquare ("MM") with residuals in the descending zone.
+# One-line switch while DECISION-v1.1.0-TODO-294aa is pending (as EDI_KK_ROBUST_REGR_CR_BREAD for the KK class).
+# (Kept above the class's roxygen block: between the block and the class it would take the class's docs.)
+EDI_ROBUST_REGR_HC_BREAD = "bread"
+
 #' Robust (M/MM-Estimator) Regression Inference for Continuous Responses
 #'
 #' Fits a robust linear regression — via this package's
@@ -62,12 +69,6 @@
 #' rejected end of the final bracket.
 #' @eval rd_small_sample_section("InferenceContinRobustRegr")
 #' @export
-# v1.1.0-TODO-294 plan TODO-5: the bread behind edi_wald(se = "HC0" / "HC1" / CR0 / CR1) on InferenceContinRobustRegr:
-# "bread" = the signed-psi' M-estimator bread s (X' diag(psi') X)^-1 (Huber 1967), "bread_abs_psi_prime" = the |psi'|
-# bread sandwich::bread.rlm uses. They differ only for the bisquare ("MM") with residuals in the descending zone.
-# One-line switch while DECISION-v1.1.0-TODO-294aa is pending (as EDI_KK_ROBUST_REGR_CR_BREAD for the KK class).
-EDI_ROBUST_REGR_HC_BREAD = "bread"
-
 InferenceContinRobustRegr = define_inference_class(
 	classname = "InferenceContinRobustRegr",
 	inherit = Inference,
