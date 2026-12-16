@@ -440,6 +440,21 @@
       "required_packages": ""
     },
     {
+      "inference_class": "InferenceContinKKRobustRegrOneLik",
+      "response_types": "continuous",
+      "design_families": "all",
+      "estimand": "mean_difference",
+      "likelihood_tier": "quasi",
+      "adjusts_for_covariates": "TRUE",
+      "requires_kk_matching_design": "TRUE",
+      "requires_blocking_design": "FALSE",
+      "supports_general_censoring": "FALSE",
+      "capabilities": "asymptotic_inference|bayesian_bootstrap|jackknife|kk_compound|kk_passthrough|nonparametric_bootstrap|randomization_bootstrap|randomization_bootstrap_ci|randomization_ci|randomization_test|wald",
+      "public_methods": "approximate_bayesian_bootstrap_distribution_beta_hat_T_private|approximate_bootstrap_distribution_beta_hat_T_private|approximate_rand_bootstrap_distribution_beta_hat_T_private|approximate_randomization_distribution_beta_hat_T_private|compute_asymp_confidence_interval_private|compute_asymp_two_sided_pval_private|compute_bayesian_bootstrap_confidence_interval_private|compute_bayesian_bootstrap_two_sided_pval_private|compute_bootstrap_confidence_interval_private|compute_bootstrap_two_sided_pval_private|compute_jackknife_std_error_private|compute_jackknife_wald_confidence_interval_private|compute_jackknife_wald_two_sided_pval_private|compute_m_out_of_n_bootstrap_confidence_interval_private|compute_m_out_of_n_bootstrap_two_sided_pval_private|compute_rand_bootstrap_confidence_interval_private|compute_rand_bootstrap_two_sided_pval_private|compute_rand_confidence_interval_private|compute_rand_two_sided_pval_private|compute_subsampling_confidence_interval_private|compute_subsampling_two_sided_pval_private|compute_wald_confidence_interval_private|compute_wald_two_sided_pval_private|estimate_type_jackknife_bc|estimate_type_jackknife_bias|get_supported_bayesian_bootstrap_ci_types_private|get_supported_bayesian_bootstrap_pval_types_private|get_supported_bootstrap_ci_types_private|get_supported_bootstrap_pval_types_private|get_supported_rand_bootstrap_ci_types_private|get_supported_rand_bootstrap_pval_types_private|jackknife_replicates_private",
+      "capabilities_refused_by_response_type": "",
+      "required_packages": ""
+    },
+    {
       "inference_class": "InferenceContinLin",
       "response_types": "continuous",
       "design_families": "all",
@@ -483,21 +498,6 @@
       "public_methods": "approximate_bayesian_bootstrap_distribution_beta_hat_T_private|approximate_bootstrap_distribution_beta_hat_T_private|approximate_rand_bootstrap_distribution_beta_hat_T_private|approximate_randomization_distribution_beta_hat_T_private|compute_asymp_confidence_interval_private|compute_asymp_two_sided_pval_private|compute_bayesian_bootstrap_confidence_interval_private|compute_bayesian_bootstrap_two_sided_pval_private|compute_bootstrap_confidence_interval_private|compute_bootstrap_two_sided_pval_private|compute_m_out_of_n_bootstrap_confidence_interval_private|compute_m_out_of_n_bootstrap_two_sided_pval_private|compute_rand_bootstrap_confidence_interval_private|compute_rand_bootstrap_two_sided_pval_private|compute_rand_confidence_interval_private|compute_rand_two_sided_pval_private|compute_subsampling_confidence_interval_private|compute_subsampling_two_sided_pval_private|compute_wald_confidence_interval_private|compute_wald_two_sided_pval_private|get_supported_bayesian_bootstrap_ci_types_private|get_supported_bayesian_bootstrap_pval_types_private|get_supported_bootstrap_ci_types_private|get_supported_bootstrap_pval_types_private|get_supported_rand_bootstrap_ci_types_private|get_supported_rand_bootstrap_pval_types_private",
       "capabilities_refused_by_response_type": "",
       "required_packages": "quantreg"
-    },
-    {
-      "inference_class": "InferenceContinRobustRegr",
-      "response_types": "continuous",
-      "design_families": "all",
-      "estimand": "mean_difference",
-      "likelihood_tier": "quasi",
-      "adjusts_for_covariates": "TRUE",
-      "requires_kk_matching_design": "FALSE",
-      "requires_blocking_design": "FALSE",
-      "supports_general_censoring": "FALSE",
-      "capabilities": "asymptotic_inference|bayesian_bootstrap|jackknife|nonparametric_bootstrap|randomization_bootstrap|randomization_bootstrap_ci|randomization_ci|randomization_test|wald",
-      "public_methods": "approximate_bayesian_bootstrap_distribution_beta_hat_T_private|approximate_bootstrap_distribution_beta_hat_T_private|approximate_rand_bootstrap_distribution_beta_hat_T_private|approximate_randomization_distribution_beta_hat_T_private|compute_asymp_confidence_interval_private|compute_asymp_two_sided_pval_private|compute_bayesian_bootstrap_confidence_interval_private|compute_bayesian_bootstrap_two_sided_pval_private|compute_bootstrap_confidence_interval_private|compute_bootstrap_two_sided_pval_private|compute_jackknife_std_error_private|compute_jackknife_wald_confidence_interval_private|compute_jackknife_wald_two_sided_pval_private|compute_m_out_of_n_bootstrap_confidence_interval_private|compute_m_out_of_n_bootstrap_two_sided_pval_private|compute_rand_bootstrap_confidence_interval_private|compute_rand_bootstrap_two_sided_pval_private|compute_rand_confidence_interval_private|compute_rand_two_sided_pval_private|compute_subsampling_confidence_interval_private|compute_subsampling_two_sided_pval_private|compute_wald_confidence_interval_private|compute_wald_two_sided_pval_private|estimate_type_jackknife_bc|estimate_type_jackknife_bias|get_supported_bayesian_bootstrap_ci_types_private|get_supported_bayesian_bootstrap_pval_types_private|get_supported_bootstrap_ci_types_private|get_supported_bootstrap_pval_types_private|get_supported_rand_bootstrap_ci_types_private|get_supported_rand_bootstrap_pval_types_private|jackknife_replicates_private",
-      "capabilities_refused_by_response_type": "",
-      "required_packages": ""
     },
     {
       "inference_class": "InferenceCountHurdleNegBin",
