@@ -1,11 +1,11 @@
 {
- "unt-40ce61af4cd5": {
-  "evidence": "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:223-229 `if (!isTRUE(private$use_reusable_bootstrap_worker())) actual_cores = 1L`; :230 `if (actual_cores > 1L)` is therefore entered only when use_reusable_bootstrap_worker() is TRUE; :231 tests the same predicate again, and the else at :238-249 needs it FALSE. Nothing between :223 and :231 changes state: use_reusable_bootstrap_worker (R/EDI/R/inference_all_abstract.R:1022-1026) reads only reusable_bootstrap_worker_enabled and supports_reusable_bootstrap_worker(), and neither changes in between.",
-  "file": "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R",
-  "first_line": 239,
-  "fn": "approximate_bayesian_bootstrap_distribution_beta_hat_T",
-  "found_at": "2026-12-02T07:23:15+00:00",
-  "last_line": 248,
-  "text": "This is the warm-up closure for the non-reusable (per-draw duplicate()) worker inside the actual_cores > 1 block. Just above it, actual_cores is forced to 1 whenever use_reusable_bootstrap_worker() is FALSE. So the block is entered only when that same predicate is TRUE, and its else branch (the non-reusable warm-up) can never run."
+ "unt-510c983ac86d": {
+  "evidence": "Private defaults are assignment_rule_reads_model_matrix = TRUE and preallocate_Xraw = FALSE (R/EDI/R/design_abstract.R:1088-1089). Xraw_preallocated becomes TRUE only when preallocate_Xraw is TRUE (R/EDI/R/design_seq_one_by_one_abstract.R:257-264). The only place preallocate_Xraw is set TRUE is R/EDI/R/design_seq_one_by_one_pocock_simon.R:121, and line 120 of the same constructor sets assignment_rule_reads_model_matrix = FALSE. Grep over R/EDI/R finds no other assignment to either field. So the condition at R/EDI/R/design_seq_one_by_one_abstract.R:150 is always FALSE when the fast path at :137-153 is taken.",
+  "file": "R/EDI/R/design_seq_one_by_one_abstract.R",
+  "first_line": 151,
+  "fn": "add_one_subject",
+  "found_at": "2026-12-16T04:55:23+00:00",
+  "last_line": 151,
+  "text": "Line 151 rebuilds the model matrix on the preallocated-Xraw fast path, but only when the design's assignment rule reads the model matrix. The only design that turns preallocation on, DesignSeqOneByOnePocockSimon, also sets assignment_rule_reads_model_matrix = FALSE in the same constructor. Every other design leaves preallocate_Xraw at its FALSE default, so no exported design has Xraw_preallocated TRUE and assignment_rule_reads_model_matrix TRUE at once."
  }
 }
