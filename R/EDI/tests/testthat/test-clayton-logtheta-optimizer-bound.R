@@ -98,7 +98,11 @@ test_that("rebuilt Clayton optimizer terminates an unsafe upper-bound start", {
 		fixed_idx = seq_len(length(unsafe) - 1L),
 		fixed_values = unsafe[-length(unsafe)]
 	)
-	expect_true(fit$converged)
+	# The start lies on the flat region above the bound (the objective does not depend on log theta there), so
+	# the fit stops at once, at the bound, without running to maxit. It is not converged: on this data the
+	# bound is far from the optimum (-log-likelihood 2210.8 there, 65.1 at the interior MLE log theta = 1.82),
+	# and under DECISION-v1.1.0-TODO-325 a point with no positive-definite curvature gets no converged verdict.
+	expect_false(fit$converged)
 	expect_false(fit$hit_iteration_cap)
 	expect_lt(fit$niter, 20L)
 	expect_true(fit$log_theta_at_upper_bound)
@@ -127,14 +131,16 @@ test_that("ordinary censored-fit point estimate and standard error retain their 
 		d$y, d$dead, d$X, d$pair_id, optimization_alg = "lbfgs"
 	)
 
+	# Re-pinned 2026-12-16 after DECISION-v1.1.0-TODO-325 (fits now stop at the MLE; equal to the Newton fit and
+	# a lower objective than the old 81.073240282907307).
 	expect_equal(
 		fit$best_par,
-		c(0.38234247297251417, 0.72927564468285977,
-			-0.25784283213636905, 2.47503512811411941),
+		c(0.38234269048032027, 0.72927555997930915,
+			-0.25784316065113244, 2.4750356587144591),
 		tolerance = 1e-7
 	)
-	expect_equal(fit$beta, 0.72927564468285977, tolerance = 1e-7)
-	expect_equal(fit$ssq, 0.0006922550201495241, tolerance = 1e-7)
-	expect_equal(fit$best_fit$value, 81.073240282907307, tolerance = 1e-7)
+	expect_equal(fit$beta, 0.72927555997930915, tolerance = 1e-7)
+	expect_equal(fit$ssq, 0.00069225374117276323, tolerance = 1e-7)
+	expect_equal(fit$best_fit$value, 81.073240282895682, tolerance = 1e-7)
 	expect_lt(tail(fit$best_par, 1L), 6)
 })

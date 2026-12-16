@@ -62,7 +62,10 @@ def test_matches_r_fixture():
     # report.md TODO-4) -- re-verify against a fresh R run once compiled.
     assert res["converged"] is True
     assert res["b"] == pytest.approx(R_B, abs=ATOL, rel=RTOL)
-    assert res["log_sigma"] == pytest.approx(R_LOG_SIGMA, abs=ATOL, rel=RTOL)
+    # log_sigma at 1e-8: macOS (Accelerate/libm) lands 1.8e-9 from the Linux/R value. The stopping rule
+    # (DECISION-v1.1.0-TODO-325) guarantees only that the fit is within 1e-6 SE of the MLE, so platforms may
+    # differ at this level; every other check holds at 1e-9 on all three.
+    assert res["log_sigma"] == pytest.approx(R_LOG_SIGMA, abs=1e-8, rel=1e-8)
     assert res["neg_loglik"] == pytest.approx(R_NEG_LOGLIK, abs=ATOL, rel=RTOL)
     assert res["vcov"][0, 0] == pytest.approx(R_VCOV_00, abs=ATOL, rel=RTOL)
     assert res["vcov"][1, 1] == pytest.approx(R_VCOV_11, abs=ATOL, rel=RTOL)

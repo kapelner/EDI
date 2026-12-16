@@ -116,7 +116,10 @@ def test_log_theta_upper_bound_stops_a_flat_objective_start():
         fixed_idx=fixed_idx, fixed_values=unsafe_start[:-1],
     )
 
-    assert res["converged"] is True
+    # The start lies on the flat region above the bound, so the fit stops there at once without running to
+    # maxit. It is not converged: the bound is far from the optimum on this data, and under
+    # DECISION-v1.1.0-TODO-325 a point with no positive-definite curvature gets no converged verdict.
+    assert res["converged"] is False
     assert res["hit_iteration_cap"] is False
     assert res["niter"] < 20
     assert res["log_theta_at_upper_bound"] is True
