@@ -1743,6 +1743,7 @@ R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R,coverage,30,
 R/EDI/tests/testthat/test-inference-suite-discovery.R,coverage,3.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-inference-suite-param-boot-ci-minimum-B-errors-before-fitting.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-inference-suite-r-and-B-reach-resampling-procedures.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-inference-suite-se-df-key-and-request-se-row.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-information-inverse-edge-cases.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-information-inverse-guard.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-information-inverse-inference-typed-guards.R,coverage,30,bootstrap
@@ -1938,10 +1939,15 @@ R/EDI/tests/testthat/test-robust-regression-sandwich-parts.R,coverage,30,bootstr
 R/EDI/tests/testthat/test-robust-regression-xtx-cache.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-sandwich-engine-parity.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-default-is-ruled-robust-type.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-goldens-cluster-tier.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-goldens-likelihood-tier.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-goldens-quantile.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-goldens-random-effects-tier.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-cluster-tier.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-glm.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-likelihood-tier.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-linear.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-parity-random-effects-tier.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-sandwich-marginal-estimand-consistency.R,coverage,30,bootstrap
