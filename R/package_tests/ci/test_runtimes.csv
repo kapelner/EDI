@@ -1840,6 +1840,7 @@ R/EDI/tests/testthat/test-ordinal-kk-gee-bayesian-bootstrap-disabled.R,coverage,
 R/EDI/tests/testthat/test-ordinal-kk-gee-rank-deficient-fallback.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-kk-glmm-migration-golden.R,coverage,1.2,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-kk-weighted-failure-is-nonestimable-without-ordinal.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-ordinal-lor-gee-multgee-parity-and-cluster-scores.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ordinal-model-coefficient-randomization-ci-disabled.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-native-likelihood-bayesian-bootstrap-disabled.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-paired-sign-test-na-diffs.R,coverage,1,measured_with_30_percent_headroom

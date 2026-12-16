@@ -35,8 +35,9 @@ test_that("the class support lists the sandwich values from the registry, and on
 		expect_true(all(sup$wald_se_types %in% c("class_default", "jackknife")), info = cl)
 		expect_identical(sup$wald_df_types, "class_default", info = cl)
 	}
-	# the studentized resampling specs keep only the class SE until v1.1.0-TODO-294 TODO-7
-	expect_false(any(EDI:::edi_unified_studentized_se_types(EDI:::EDI_UNIFIED_CLASS_SUPPORT$InferenceContinOLS) %in% EDI:::EDI_UNIFIED_WALD_SANDWICH_SE))
+	# the studentized resampling specs take the same values (v1.1.0-TODO-294 TODO-7;
+	# test-studentized-resampling-se-per-replicate-sandwich.R)
+	expect_identical(EDI:::edi_unified_studentized_se_types(EDI:::EDI_UNIFIED_CLASS_SUPPORT$InferenceContinOLS), EDI:::EDI_UNIFIED_CLASS_SUPPORT$InferenceContinOLS$wald_se_types)
 })
 
 test_that("every accepted (se, df) pair runs and records its resolved se and df; df = \"auto\" follows se", {
@@ -177,7 +178,8 @@ test_that("refusals: unsupported se, CR off a cluster design, HC4/HC4m/HC5 on on
 	err = tryCatch(nonapp$compute_se(procedure = edi_wald(se = "HC0")), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
 	expect_match(conditionMessage(err), "Not applicable", fixed = TRUE)
-	# the studentized resampling specs do not take the sandwich types yet (v1.1.0-TODO-294 TODO-7)
+	# a design without a bootstrap refuses the studentized bootstrap whatever its se (the se values themselves:
+	# test-studentized-resampling-se-per-replicate-sandwich.R, v1.1.0-TODO-294 TODO-7)
 	expect_error(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", se = "HC2", B = 19)), class = "edi_unsupported_procedure")
 })
 

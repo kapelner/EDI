@@ -630,7 +630,9 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		# One null draw returning c(t0, se0): same setup as run_rand_bootstrap_iteration but
 		# calls compute_treatment_estimate_during_randomization_inference(estimate_only = FALSE)
 		# so that s_beta_hat_T is populated and returned alongside the point estimate.
-		run_rand_bootstrap_iteration_with_se = function(draw, delta, transform_responses, y0_full, zero_one_logit_clamp = .Machine$double.eps){
+		# se_type (v1.1.0-TODO-294 TODO-7): the studentized call's resolved `se`; a sandwich type is computed on
+		# the null draw's fit (edi_studentized_replicate_se()), with the draw's own clusters for a CR type.
+		run_rand_bootstrap_iteration_with_se = function(draw, delta, transform_responses, y0_full, zero_one_logit_clamp = .Machine$double.eps, se_type = "class_default"){
 			sub_inf = edi_prepare_rand_bootstrap_subset(private, draw, delta, transform_responses, y0_full, zero_one_logit_clamp)
 			if (is.null(sub_inf)) return(c(t0 = NA_real_, se0 = NA_real_))
 			sub_priv = sub_inf$.__enclos_env__$private
@@ -643,7 +645,8 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			}
 			if (is.list(estimate) && "b" %in% names(estimate)) estimate = estimate$b[1]
 			t0 = as.numeric(estimate)[1L]
-			se0 = as.numeric(sub_priv$cached_values$s_beta_hat_T)[1L]
+			se0 = edi_studentized_replicate_se(sub_inf, se_type,
+				cluster_ids = if (se_type %in% EDI_UNIFIED_WALD_CR_SE) edi_resampling_draw_cluster_ids(self, draw))
 			c(t0 = t0, se0 = se0)
 		},
 		# Fast path: reused-worker variant of compute_brt_null_statistics_with_se.
@@ -1257,10 +1260,16 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 					}
 					private$generate_rand_bootstrap_draws(B, bootstrap_type = bootstrap_type, materialize_w = TRUE)
 				}
-				brt_stats = private$compute_brt_null_statistics_with_se(
-					draws_stud, delta, transform_responses, y0_full_stud, zero_one_logit_clamp
-				)
+				brt_stats = edi_brt_null_statistics(private, draws_stud, delta, transform_responses, y0_full_stud, zero_one_logit_clamp)
 				se_obs_stud = tryCatch(private$infer_original_se(), error = function(e) NA_real_)
+				if ((!is.finite(se_obs_stud) || se_obs_stud <= 0) && !identical(edi_studentized_se_type(private), "class_default")) {
+					# v1.1.0-TODO-294 TODO-7: a named sandwich type is never replaced by another statistic
+					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "rand_bootstrap_studentized_se_unavailable", "se")
+					edi_warn_procedure_na(self, private, procedure = "randomization-bootstrap p-value",
+						reason = "rand_bootstrap_studentized_se_unavailable",
+						detail = sprintf("The %s standard error of the observed estimate is unavailable, so the null draws cannot be studentized.", edi_studentized_se_type(private)))
+					return(NA_real_)
+				}
 				if (!is.finite(se_obs_stud) || se_obs_stud <= 0) {
 					# SE unavailable: fall through to percentile
 				} else {
@@ -1515,4 +1524,25 @@ edi_rand_bootstrap_attach_reimputed = function(private, draws) {
 # The row part of a BRT draw, as the row loaders take it.
 edi_rand_bootstrap_row_draw = function(draw) {
 	list(i_b = draw[["i_b"]], m_vec_b = draw[["m_vec_b"]], reimputed_Ximp = draw[["reimputed_Ximp"]])
+}
+
+# Refs: v1.1.0-TODO-294 TODO-7
+#' The (t0, se0) pairs of the studentized bootstrap-randomization null draws under the call's resolved `se`:
+#' the class's own computation (private$compute_brt_null_statistics_with_se(), with its C++ fast paths and reused
+#' workers, unchanged) under "class_default"; else one fresh subset per draw (randomization replicates never chain
+#' warm starts) whose SE is the named sandwich type on that draw's fit.
+#' @keywords internal
+#' @noRd
+edi_brt_null_statistics = function(private, draws, delta, transform_arg, y0_full, zero_one_logit_clamp) {
+	se_type = edi_studentized_se_type(private)
+	if (identical(se_type, "class_default")) return(private$compute_brt_null_statistics_with_se(draws, delta, transform_arg, y0_full, zero_one_logit_clamp))
+	B = length(draws)
+	if (B == 0L) return(list(t0 = numeric(0), se0 = numeric(0)))
+	results_mat = matrix(NA_real_, nrow = B, ncol = 2L)
+	for (b in seq_len(B)) {
+		results_mat[b, ] = tryCatch(
+			suppressWarnings(private$run_rand_bootstrap_iteration_with_se(draws[[b]], delta, transform_arg, y0_full, zero_one_logit_clamp, se_type = se_type)),
+			error = function(e) c(NA_real_, NA_real_))
+	}
+	list(t0 = results_mat[, 1L], se0 = results_mat[, 2L])
 }

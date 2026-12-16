@@ -71,7 +71,7 @@ test_that("the Gaussian-kernel sandwich equals summary.rq(se = 'ker') for both b
 test_that("Hall-Sheather and Bofinger bandwidths differ and match quantreg::bandwidth.rq", {
 	skip_if_not_installed("quantreg")
 	d = qs_data(n = 200L, seed = 3L)
-	fit = quantreg::rq(d$y ~ d$X - 1, tau = 0.5)
+	fit = suppressWarnings(quantreg::rq(d$y ~ d$X - 1, tau = 0.5))  # "Solution may be nonunique"
 	p_hs = quantile_regr_sandwich_parts_cpp(d$X, d$y, as.numeric(coef(fit)), 0.5, hs = TRUE)
 	p_bo = quantile_regr_sandwich_parts_cpp(d$X, d$y, as.numeric(coef(fit)), 0.5, hs = FALSE)
 	expect_equal(p_hs$bandwidth_tau, quantreg::bandwidth.rq(0.5, 200, hs = TRUE), tolerance = 1e-12)
@@ -79,7 +79,7 @@ test_that("Hall-Sheather and Bofinger bandwidths differ and match quantreg::band
 	expect_gt(abs(p_hs$bandwidth - p_bo$bandwidth), 1e-3)
 	# An extreme tau with a small n halves the bandwidth until (tau - h, tau + h) is inside (0, 1).
 	d2 = qs_data(n = 30L, seed = 5L)
-	fit2 = quantreg::rq(d2$y ~ d2$X - 1, tau = 0.05)
+	fit2 = suppressWarnings(quantreg::rq(d2$y ~ d2$X - 1, tau = 0.05))  # "Solution may be nonunique"
 	p2 = quantile_regr_sandwich_parts_cpp(d2$X, d2$y, as.numeric(coef(fit2)), 0.05, hs = TRUE)
 	expect_equal(p2$vcov_ker, unname(summary(fit2, se = "ker", hs = TRUE, covariance = TRUE)$cov), tolerance = 1e-8)
 	expect_lt(p2$bandwidth_tau, quantreg::bandwidth.rq(0.05, 30, hs = TRUE))
@@ -187,14 +187,14 @@ test_that("the quantile classes reach the pieces from their own fit, matching su
 			info = sprintf("%s, hs = %s", nm, hs)
 			expect_true(isTRUE(parts$available), info = info)
 			expect_equal(unname(parts$coefficients[parts$j_treat]), beta_hat, tolerance = 1e-12, info = info)
-			# Refit the same rows with quantreg and compare the kernel covariance.
+			# quantreg's kernel covariance on the same rows, evaluated at EDI's coefficients (summary.rq(se =
+			# "ker") recomputes the residuals from coef(object), so a nonunique simplex solution cannot differ).
 			X = parts$X
 			y = parts$residuals + c(X %*% parts$coefficients)
-			fit = quantreg::rq(y ~ X - 1, tau = 0.4)
-			if (isTRUE(all.equal(unname(coef(fit)), unname(parts$coefficients), tolerance = 1e-10))) {
-				ref = summary(fit, se = "ker", hs = hs, covariance = TRUE)$cov
-				expect_equal(unname(parts$vcov_ker), unname(ref), tolerance = 1e-8, info = info)
-			}
+			fit = suppressWarnings(quantreg::rq(y ~ X - 1, tau = 0.4))
+			fit$coefficients[] = unname(parts$coefficients)
+			ref = summary(fit, se = "ker", hs = hs, covariance = TRUE)$cov
+			expect_equal(unname(parts$vcov_ker), unname(ref), tolerance = 1e-8, info = info)
 			expect_equal(unname(parts$scores), unname(qs_ref_scores(X, parts$residuals, 0.4)), tolerance = 1e-14, info = info)
 			expect_identical(colnames(parts$bread), colnames(X), info = info)
 		}

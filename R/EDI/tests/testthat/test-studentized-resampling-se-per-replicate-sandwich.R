@@ -1,0 +1,318 @@
+# v1.1.0-TODO-294 TODO-7 (hc_sandwich_standard_errors_all_classes.md): the `se =` argument of the studentized
+# resampling specs. edi_bootstrap() (studentized, bootstrap-t, symmetric-percentile-t) and edi_rand_bootstrap()
+# (studentized, symmetric-percentile-t) take edi_wald()'s values from the same class-support entries; the worker
+# hooks get the resolved `se` as an argument and compute each replicate's SE with the class's sandwich
+# implementation (C++ engine) on that replicate's fit; each `se` keys its own draws; "class_default" reproduces
+# the 1.0.x numbers. edi_randomization(statistic = "studentized") takes the same values once its statistic ships.
+
+stud_ctx = function(class_name) list(support = EDI:::EDI_UNIFIED_CLASS_SUPPORT[[class_name]])
+
+# rows / design of one resampled sample, for the external references
+stud_frame = function(des, i_b, w = NULL) {
+	X = as.data.frame(des$get_X())
+	X = X[i_b, setdiff(names(X), "cl"), drop = FALSE]
+	data.frame(y = des$get_y()[i_b], w = if (is.null(w)) des$get_w()[i_b] else w, X)
+}
+
+# Cluster ids of a cluster bootstrap draw, built independently of EDI's rule: walk i_b, each segment is one whole
+# cluster (all of its rows), so a cluster drawn twice is two clusters.
+stud_draw_clusters = function(labels, i_b) {
+	sizes = table(labels)
+	ids = integer(length(i_b)); p = 1L; g = 0L
+	while (p <= length(i_b)) {
+		lab = labels[i_b[p]]; s = sizes[[as.character(lab)]]; g = g + 1L
+		seg = p:(p + s - 1L)
+		stopifnot(all(labels[i_b[seg]] == lab), length(unique(i_b[seg])) == s)
+		ids[seg] = g; p = p + s
+	}
+	ids
+}
+
+stud_ols_new = function(des) { i = rse_lin_new("InferenceContinOLS", des); i$num_cores = 1L; i }
+stud_logit_new = function(des) { i = rse_glm_new("InferenceIncidLogRegr", des); i$num_cores = 1L; i }
+
+test_that("class support: the studentized specs take edi_wald()'s values on their studentized types, from the registry", {
+	for (cl in c(names(RSE_LIN_CLASSES), names(RSE_GLM_CLASSES))) {
+		ctx = stud_ctx(cl)
+		wald = ctx$support$wald_se_types
+		expect_setequal(EDI:::edi_unified_studentized_se_values(ctx, TRUE), setdiff(wald, "jackknife"))
+		expect_true(all(c("classical", "HC2", "CR2b") %in% EDI:::edi_unified_studentized_se_values(ctx, TRUE)), info = cl)
+		# a non-studentized type and the Bayesian bootstrap read no sandwich SE
+		expect_false(any(EDI:::edi_unified_studentized_se_values(ctx, FALSE) %in% EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), info = cl)
+		expect_false(any(EDI:::edi_unified_studentized_se_values(ctx, TRUE, "bayesian") %in% EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), info = cl)
+	}
+	# a class whose tier has not shipped lists no sandwich type here either (it gets them with edi_wald())
+	for (cl in setdiff(names(EDI:::EDI_UNIFIED_CLASS_SUPPORT), c(names(RSE_LIN_CLASSES), names(RSE_GLM_CLASSES), "InferenceCountNegBin"))) {
+		sv = EDI:::edi_unified_studentized_se_values(stud_ctx(cl), TRUE)
+		expect_identical(setdiff(sv, EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), setdiff(sv, character()), info = cl)
+		expect_setequal(intersect(sv, EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), intersect(EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]$wald_se_types, EDI:::EDI_UNIFIED_WALD_SANDWICH_SE))
+	}
+})
+
+test_that("OLS, unit design: each bootstrap / bootstrap-randomization replicate's SE is the named type on that replicate (sandwich::vcovHC)", {
+	skip_on_cran()
+	skip_if_not_installed("sandwich")
+	des = unified_api_fixture_design("continuous", "bernoulli")
+	inf = stud_ols_new(des)
+	priv = inf$.__enclos_env__$private
+	set.seed(29471L)
+	for (b in 1:3) {
+		dr = priv$bootstrap_sample_indices(priv$n)
+		d = stud_frame(des, dr$i_b)
+		m = stats::lm(y ~ ., data = d)
+		for (se in c("HC0", "HC1", "HC2", "HC3")) {
+			st = priv$bootstrap_replication_stats(dr, require_se = TRUE, se_type = se)
+			expect_equal(unname(st[["theta"]]), unname(stats::coef(m)[["w"]]), tolerance = 1e-10)
+			expect_equal(unname(st[["se"]]), sqrt(sandwich::vcovHC(m, type = se)["w", "w"]), tolerance = 1e-8, info = paste(b, se))
+		}
+		st = priv$bootstrap_replication_stats(dr, require_se = TRUE, se_type = "classical")
+		expect_equal(unname(st[["se"]]), summary(m)$coefficients["w", 2], tolerance = 1e-8)
+		# the class's own SE path is the 1.0.x one
+		expect_identical(priv$bootstrap_replication_stats(dr, require_se = TRUE), priv$bootstrap_replication_stats(dr, require_se = TRUE, se_type = "class_default"))
+	}
+	draws = priv$generate_rand_bootstrap_draws(3L, materialize_w = TRUE)
+	for (dr in draws) {
+		d = stud_frame(des, dr$i_b, w = dr$w_b)
+		m = stats::lm(y ~ ., data = d)
+		for (se in c("HC0", "HC2", "HC3")) {
+			st = priv$run_rand_bootstrap_iteration_with_se(dr, 0, "none", priv$y, se_type = se)
+			expect_equal(unname(st[["t0"]]), unname(stats::coef(m)[["w"]]), tolerance = 1e-10)
+			expect_equal(unname(st[["se0"]]), sqrt(sandwich::vcovHC(m, type = se)["w", "w"]), tolerance = 1e-8, info = se)
+		}
+	}
+})
+
+test_that("logit, unit design: each replicate's SE is the named type on that replicate (sandwich::vcovHC on glm)", {
+	skip_on_cran()
+	skip_if_not_installed("sandwich")
+	des = rse_glm_unit_design("InferenceIncidLogRegr")
+	des_b = DesignFixedBernoulli$new(n = des$get_n(), response_type = "incidence", verbose = FALSE)
+	d0 = rse_glm_unit_data()
+	rse_glm_fill(des_b, data.frame(x = d0$x), d0$w, d0$yb)
+	inf = stud_logit_new(des_b)
+	priv = inf$.__enclos_env__$private
+	set.seed(29472L)
+	n_ok = 0L
+	for (b in 1:6) {
+		dr = priv$bootstrap_sample_indices(priv$n)
+		d = stud_frame(des_b, dr$i_b)
+		m = suppressWarnings(stats::glm(y ~ ., data = d, family = stats::binomial(), control = stats::glm.control(epsilon = 1e-14, maxit = 100)))
+		if (!m$converged) next
+		n_ok = n_ok + 1L
+		for (se in c("HC0", "HC1", "HC2", "HC3", "classical")) {
+			st = priv$bootstrap_replication_stats(dr, require_se = TRUE, se_type = se)
+			ref = if (identical(se, "classical")) sqrt(stats::vcov(m)["w", "w"]) else sqrt(sandwich::vcovHC(m, type = se)["w", "w"])
+			expect_equal(unname(st[["theta"]]), unname(stats::coef(m)[["w"]]), tolerance = 1e-6)
+			expect_equal(unname(st[["se"]]), ref, tolerance = 1e-6, info = paste(b, se))
+		}
+	}
+	expect_gte(n_ok, 3L)
+})
+
+test_that("cluster designs: a replicate's CR SE uses the replicate's own clusters (a cluster drawn twice is two clusters)", {
+	skip_on_cran()
+	skip_if_not_installed("sandwich")
+	skip_if_not_installed("clubSandwich")
+	# OLS on a cluster-randomized design
+	des = rse_lin_cluster_design("continuous")
+	inf = stud_ols_new(des)
+	priv = inf$.__enclos_env__$private
+	labels = rse_lin_cluster_data()$cl
+	set.seed(29473L)
+	saw_duplicate = FALSE
+	for (b in 1:3) {
+		dr = priv$bootstrap_sample_indices(priv$n)
+		ids = stud_draw_clusters(labels, dr$i_b)
+		saw_duplicate = saw_duplicate || length(unique(ids)) > length(unique(labels[dr$i_b]))
+		expect_identical(as.integer(EDI:::edi_resampling_draw_cluster_ids(inf, dr)), ids)
+		d = stud_frame(des, dr$i_b)
+		m = stats::lm(y ~ ., data = d)
+		st = function(se) priv$bootstrap_replication_stats(dr, require_se = TRUE, se_type = se)[["se"]]
+		expect_equal(unname(st("CR2b")), sqrt(as.matrix(clubSandwich::vcovCR(m, cluster = ids, type = "CR2"))["w", "w"]), tolerance = 1e-8)
+		expect_equal(unname(st("CR1")), sqrt(sandwich::vcovCL(m, cluster = ids, type = "HC1")["w", "w"]), tolerance = 1e-8)
+		expect_equal(unname(st("CR0a")), sqrt(sandwich::vcovCL(m, cluster = ids, type = "HC0", cadjust = FALSE)["w", "w"]), tolerance = 1e-8)
+		expect_equal(unname(st("HC2")), sqrt(sandwich::vcovHC(m, type = "HC2")["w", "w"]), tolerance = 1e-8)
+	}
+	expect_true(saw_duplicate)
+	# logit on a pair-clustered design (20 pairs)
+	desp = rse_glm_pair_design("InferenceIncidLogRegr")
+	infp = stud_logit_new(desp)
+	privp = infp$.__enclos_env__$private
+	labp = rse_glm_pair_data()$cl
+	set.seed(29474L)
+	n_ok = 0L
+	for (b in 1:5) {
+		dr = privp$bootstrap_sample_indices(privp$n)
+		ids = stud_draw_clusters(labp, dr$i_b)
+		d = stud_frame(desp, dr$i_b)
+		m = suppressWarnings(stats::glm(y ~ ., data = d, family = stats::binomial(), control = stats::glm.control(epsilon = 1e-14, maxit = 100)))
+		if (!m$converged) next
+		n_ok = n_ok + 1L
+		st = function(se) privp$bootstrap_replication_stats(dr, require_se = TRUE, se_type = se)[["se"]]
+		expect_equal(unname(st("CR1")), sqrt(sandwich::vcovCL(m, cluster = ids, type = "HC1")["w", "w"]), tolerance = 1e-6)
+		expect_equal(unname(st("CR3")), sqrt(as.matrix(clubSandwich::vcovCR(m, cluster = ids, type = "CR3"))["w", "w"]), tolerance = 1e-6)
+	}
+	expect_gte(n_ok, 3L)
+	# a bootstrap-randomization draw on the cluster design: its clusters, its fresh assignment
+	drr = priv$generate_rand_bootstrap_draws(2L, materialize_w = TRUE)
+	for (dr in drr) {
+		ids = stud_draw_clusters(labels, dr$i_b)
+		m = stats::lm(y ~ ., data = stud_frame(des, dr$i_b, w = dr$w_b))
+		st = priv$run_rand_bootstrap_iteration_with_se(dr, 0, "none", priv$y, se_type = "CR2b")
+		expect_equal(unname(st[["se0"]]), sqrt(as.matrix(clubSandwich::vcovCR(m, cluster = ids, type = "CR2"))["w", "w"]), tolerance = 1e-8)
+	}
+})
+
+test_that("a pair-matching design: a replicate's pairs are its clusters (m_vec_b)", {
+	skip_on_cran()
+	skip_if_not_installed("clubSandwich")
+	set.seed(29407L); n = 40L
+	X = data.frame(x1 = round(stats::rnorm(n), 6), x2 = round(stats::rnorm(n), 6))
+	des = DesignFixedBinaryMatch$new(n = n, response_type = "continuous", verbose = FALSE, seed = 29407L)
+	des$add_all_subjects_to_experiment(X); des$assign_w_to_all_subjects()
+	w = des$get_w(); des$add_all_subject_responses(round(1 + 0.5 * w + 0.4 * X$x1 + stats::rnorm(n, sd = 0.7 + 0.8 * w), 6))
+	inf = stud_ols_new(des)
+	priv = inf$.__enclos_env__$private
+	set.seed(29475L)
+	dr = priv$bootstrap_sample_indices(priv$n)
+	skip_if(is.null(dr$m_vec_b), "the design's bootstrap does not resample pairs")
+	ids = EDI:::compute_cluster_ids_cpp(as.integer(dr$m_vec_b))
+	m = stats::lm(y ~ ., data = stud_frame(des, dr$i_b))
+	st = priv$bootstrap_replication_stats(dr, require_se = TRUE, se_type = "CR2b")
+	expect_equal(unname(st[["se"]]), sqrt(as.matrix(clubSandwich::vcovCR(m, cluster = ids, type = "CR2"))["w", "w"]), tolerance = 1e-8)
+})
+
+test_that("end to end: the studentized interval pivots each replicate by its named-type SE and the observed estimate by the same type", {
+	skip_on_cran()
+	des = unified_api_fixture_design("continuous", "bernoulli")
+	inf = stud_ols_new(des)
+	est = as.numeric(inf$compute_estimate())
+	for (se in c("HC2", "HC3")) {
+		r = inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39, se = se))
+		expect_identical(procedure_used(r)$args$se, se)
+		d = resampled_draws(r)
+		se_hat = as.numeric(inf$compute_se(procedure = edi_wald(se = se)))
+		piv = (as.numeric(d) - est) / attr(d, "se")
+		ok = is.finite(piv)
+		q = stats::quantile(piv[ok], c(0.975, 0.025), type = 8, names = FALSE)
+		expect_equal(as.numeric(r), c(est - q[1L] * se_hat, est - q[2L] * se_hat), tolerance = 1e-10, info = se)
+		r0 = inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39))
+		# the same resamples (same seed), different SEs
+		expect_identical(as.numeric(resampled_draws(r0)), as.numeric(d))
+		expect_false(isTRUE(all.equal(attr(resampled_draws(r0), "se"), attr(d, "se"))))
+	}
+	p = inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 39, se = "HC2"))
+	expect_identical(procedure_used(p)$args$se, "HC2")
+	expect_true(is.finite(as.numeric(p)))
+	expect_true(is.finite(as.numeric(inf$compute_pval(procedure = edi_bootstrap(type = "bootstrap-t", B = 39, se = "HC1")))))
+	expect_true(all(is.finite(as.numeric(inf$compute_ci(procedure = edi_rand_bootstrap(type = "symmetric-percentile-t", B = 59, se = "HC3"))))))
+})
+
+test_that("memoization: each se has its own entry and its own draws; returning to an se recomputes nothing", {
+	skip_on_cran()
+	des = unified_api_fixture_design("continuous", "bernoulli")
+	inf = stud_ols_new(des)
+	priv = inf$.__enclos_env__$private
+	memo_n = function() length(priv$unified_memo$order)
+	spec = function(se) edi_bootstrap(type = "studentized", B = 39, se = se)
+	n0 = memo_n()
+	calls_hc2 = rse_engine_counter(v_hc2 <- as.numeric(inf$compute_ci(procedure = spec("HC2"))))
+	expect_gt(calls_hc2, 39L)
+	n1 = memo_n()
+	expect_gt(n1, n0)
+	calls_hc3 = rse_engine_counter(v_hc3 <- as.numeric(inf$compute_ci(procedure = spec("HC3"))))
+	expect_gt(calls_hc3, 39L)
+	expect_gt(memo_n(), n1)
+	expect_false(isTRUE(all.equal(v_hc2, v_hc3)))
+	n2 = memo_n()
+	# back to HC2 and HC3: memo hits, no engine call, bit-identical
+	expect_identical(rse_engine_counter(expect_identical(as.numeric(inf$compute_ci(procedure = spec("HC2"))), v_hc2)), 0L)
+	expect_identical(rse_engine_counter(expect_identical(as.numeric(inf$compute_ci(procedure = spec("HC3"))), v_hc3)), 0L)
+	expect_identical(memo_n(), n2)
+	# the class's own SE never calls the engine
+	expect_identical(rse_engine_counter(inf$compute_ci(procedure = spec("class_default"))), 0L)
+	# the internal draws cache keys the type: one entry per se (the class's own keeps its 1.0.x key)
+	work = stud_ols_new(des)
+	wp = work$.__enclos_env__$private
+	for (se in c("class_default", "HC2", "HC3")) EDI:::edi_with_studentized_se(wp, se, function() wp$approximate_bootstrap_statistics_beta_hat_T(B = 19, show_progress = FALSE, require_se = TRUE))
+	keys = names(wp$cached_values$boot_stats_cache)
+	expect_setequal(keys, c("stats::19::plain::se", "stats::19::plain::se_type=HC2::se", "stats::19::plain::se_type=HC3::se"))
+	# outside a verb call nothing is handed over
+	expect_null(wp$unified_studentized_se)
+	expect_identical(EDI:::edi_studentized_se_type(wp), "class_default")
+})
+
+test_that("se = \"class_default\" (and \"auto\") reproduce the 1.0.x numbers exactly", {
+	skip_on_cran()
+	for (k in names(STUD_SE_CLASS_DEFAULT_GOLDEN)) {
+		inf = stud_golden_new(k)
+		g = STUD_SE_CLASS_DEFAULT_GOLDEN[[k]]
+		for (se in c("auto", "class_default")) {
+			expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39, se = se)))), g$boot_stud_ci, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(type = "bootstrap-t", B = 39, se = se)))), g$boot_t_pval, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "symmetric-percentile-t", B = 39, se = se)))), g$boot_spt_ci, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 39, se = se)))), g$rboot_stud_pval, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_rand_bootstrap(type = "symmetric-percentile-t", B = 59, se = se)))), g$rboot_spt_ci, tolerance = 1e-12, info = paste(k, se))
+		}
+		expect_identical(procedure_used(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39))))$args$se, "class_default")
+	}
+})
+
+test_that("se = \"auto\" keeps the class's own SE until the resampling flip; with the flip it is edi_wald()'s default", {
+	skip_on_cran()
+	expect_false(EDI:::EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD)
+	unit = stud_ols_new(unified_api_fixture_design("continuous", "bernoulli"))
+	clus = stud_ols_new(rse_lin_cluster_design("continuous"))
+	ns = asNamespace("EDI")
+	unlockBinding("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", ns)
+	assign("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", TRUE, envir = ns)
+	on.exit({ assign("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", FALSE, envir = ns); lockBinding("EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD", ns) })
+	for (o in list(list(inf = unit, se = "HC2"), list(inf = clus, se = "CR2b"))) {
+		expect_identical(procedure_used(o$inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))$args$se, o$se)
+		expect_identical(procedure_used(o$inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19)))$args$se, o$se)
+		# the same SE edi_wald() resolves "auto" to
+		expect_identical(procedure_used(o$inf$compute_se())$args$se, o$se)
+		# the Bayesian bootstrap and the non-studentized types are unchanged
+		expect_identical(procedure_used(o$inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, weights = "bayesian")))$args$se, "class_default")
+		expect_identical(procedure_used(o$inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 19)))$args$se, "not_applicable")
+	}
+})
+
+test_that("refusals carry the reason and leave the object as it was", {
+	skip_on_cran()
+	unit = stud_ols_new(unified_api_fixture_design("continuous", "bernoulli"))
+	clus = stud_ols_new(rse_lin_cluster_design("continuous"))
+	before = unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19))
+	memo = length(unit$.__enclos_env__$private$unified_memo$order)
+	refused = function(expr, reason, pattern) {
+		err = tryCatch(expr, edi_unsupported_procedure = function(e) e)
+		expect_s3_class(err, "edi_unsupported_procedure")
+		expect_identical(err$registry_reason %||% err$reason, reason)
+		expect_match(conditionMessage(err), pattern, fixed = TRUE)
+	}
+	`%||%` = function(a, b) if (is.null(a)) b else a
+	# a CR type on a unit design / a unit-only HC type on a cluster design (the edi_wald() predicates)
+	refused(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "CR2")), "cluster_design_not_met", "CR2b")
+	refused(unit$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19, se = "CR1")), "cluster_design_not_met", "CR1")
+	refused(clus$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "HC4")), "no_cluster_design_not_met", "HC4")
+	# a type that divides by no SE
+	refused(unit$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 19, se = "HC2")), "bootstrap_se_not_applicable_to_type", "divides by none")
+	refused(unit$compute_pval(procedure = edi_rand_bootstrap(type = "percentile", B = 19, se = "HC2")), "rand_bootstrap_se_not_applicable_to_type", "divides by none")
+	refused(unit$compute_pval(procedure = edi_randomization(statistic = "estimate", r = 19, se = "HC2")), "randomization_se_not_applicable_to_type", "divides by none")
+	# the Bayesian bootstrap's weighted refits
+	refused(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, weights = "bayesian", se = "HC2")),
+		"bayesian_bootstrap_sandwich_se_not_supported", "weighted refit")
+	# the jackknife (was accepted and silently ignored)
+	refused(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "jackknife")), "bootstrap_jackknife_se_not_supported", "delete-one jackknife")
+	refused(unit$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19, se = "jackknife")), "rand_bootstrap_jackknife_se_not_supported", "delete-one jackknife")
+	# a type the class's tier has not shipped: the registry's note
+	beta = rse_glm_new("InferencePropBetaRegr", rse_glm_unit_design("InferencePropFractionalLogit"))
+	refused(beta$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "HC1")), "bootstrap_se_not_supported", "not shipped it yet")
+	# nothing changed on the object
+	expect_identical(length(unit$.__enclos_env__$private$unified_memo$order), memo)
+	expect_identical(as.numeric(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19))), as.numeric(before))
+	expect_null(unit$.__enclos_env__$private$unified_studentized_se)
+	# the studentized randomization statistic itself is still refused as not yet available
+	refused(unit$compute_pval(procedure = edi_randomization(statistic = "studentized", se = "HC2")),
+		"randomization_studentized_statistic_not_yet_available", "planned for EDI v1.1.0")
+})

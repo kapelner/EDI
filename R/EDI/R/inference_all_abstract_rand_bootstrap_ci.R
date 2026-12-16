@@ -403,9 +403,8 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 					return(missing_ci("rand_bootstrap_ci_studentized_se_unavailable"))
 				}
 				y0_full_0 = private$y  # sharp null at delta = 0: y0 = y_obs
-				brt_stats_0 = private$compute_brt_null_statistics_with_se(
-					draws, 0, transform_arg, y0_full_0, zero_one_logit_clamp
-				)
+				# v1.1.0-TODO-294 TODO-7: under the call's resolved `se`
+				brt_stats_0 = edi_brt_null_statistics(private, draws, 0, transform_arg, y0_full_0, zero_one_logit_clamp)
 				t0s = brt_stats_0$t0
 				se0_b = brt_stats_0$se0
 				# Pre-populate the BRT distribution cache at delta = 0 from the SE pass so the

@@ -94,7 +94,17 @@ test_that("ContinKKGLMM honors score / lik_ratio / gradient; LR matches glmmTMB 
 	inf = InferenceContinKKGLMM$new(s$des, verbose = FALSE)
 	inf$compute_estimate()
 	p = pvals_by_type(inf)
-	expect_lik_tests_not_wald(p)
+	# This fixture's estimate is -0.005 (z = -0.017), where the exact Wald, score, LR and gradient p-values all
+	# agree to < 1e-6 (0.9862866 / 0.9862874 / 0.9862869 / 0.9862870; LR equals glmmTMB's to 1e-8). The 1e-3
+	# gaps seen before DECISION-v1.1.0-TODO-325 were L-BFGS stopping short (gradient 0.006). So check the
+	# dispatch at delta = 0.6 (z ~ 2), where the tests differ by 0.01-0.02, and pin the LR to glmmTMB's there.
+	p6 = pvals_by_type(inf, delta = 0.6)
+	expect_lik_tests_not_wald(p6)
+	y6 = s$d$y - 0.6 * s$d$w
+	m1_6 = glmmTMB::glmmTMB(y6 ~ w + x1 + (1 | m), data = s$d, REML = FALSE)
+	m0_6 = glmmTMB::glmmTMB(y6 ~ x1 + (1 | m), data = s$d, REML = FALSE)
+	expect_equal(p6[["lik_ratio"]], pchisq(as.numeric(2 * (logLik(m1_6) - logLik(m0_6))), 1, lower.tail = FALSE),
+		tolerance = 1e-5)
 	m1 = glmmTMB::glmmTMB(y ~ w + x1 + (1 | m), data = s$d, REML = FALSE)
 	m0 = glmmTMB::glmmTMB(y ~ x1 + (1 | m), data = s$d, REML = FALSE)
 	lr = as.numeric(2 * (logLik(m1) - logLik(m0)))

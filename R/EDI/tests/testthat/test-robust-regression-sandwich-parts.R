@@ -111,8 +111,8 @@ test_that("bisquare MM fit: sandwich_parts match the formulas and sandwich at ED
 	ref = MASS::rlm(y ~ x1 + x2, data = d$df, method = "MM", maxit = 500L, acc = 1e-13)
 	# Loose: MASS::lqs's random S search and EDI's fast-S search agree on the S scale only to the search's
 	# precision, not 1e-8 (the MM coefficients follow the scale).
-	expect_equal(as.numeric(fit$coefficients), unname(coef(ref)), tolerance = 1e-2)
-	expect_equal(fit$scale, ref$s, tolerance = 1e-2)
+	expect_equal(as.numeric(fit$coefficients), unname(coef(ref)), tolerance = 1e-3)
+	expect_equal(fit$scale, ref$s, tolerance = 1e-3)
 
 	# sandwich's own estfun / bread / sandwich at EDI's solution: the rlm object with EDI's coefficients,
 	# residuals and scale put in (the bisquare psi and the model matrix stay rlm's).
@@ -163,9 +163,10 @@ test_that("the robust-regression classes cache their fit's sandwich_parts and ke
 	set.seed(20261216)
 	n = 60L
 	des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
-	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+	x1 = rnorm(n)
+	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = x1[i]))
 	priv_d = des$.__enclos_env__$private
-	y = 1 + 0.7 * priv_d$w + 0.4 * as.numeric(priv_d$X[, 1]) + rt(n, df = 3)
+	y = 1 + 0.7 * priv_d$w + 0.4 * x1 + rt(n, df = 3)
 	y[c(2L, 9L)] = y[c(2L, 9L)] + c(10, -8)
 	des$add_all_subject_responses(y)
 	for (method in c("M", "MM")) {
@@ -187,11 +188,12 @@ test_that("the robust-regression classes cache their fit's sandwich_parts and ke
 	n_single = 12L
 	n = 2L * n_pairs + n_single
 	des = DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
-	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+	x1 = rnorm(n)
+	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = x1[i]))
 	priv_d = des$.__enclos_env__$private
 	priv_d$m = c(rep(seq_len(n_pairs), each = 2L), rep(0L, n_single))
 	priv_d$w[seq(2L, 2L * n_pairs, 2L)] = 1 - priv_d$w[seq(1L, 2L * n_pairs, 2L)]
-	y = 0.4 - 0.5 * priv_d$w + 0.3 * as.numeric(priv_d$X[, 1]) + 0.5 * rt(n, df = 4)
+	y = 0.4 - 0.5 * priv_d$w + 0.3 * x1 + 0.5 * rt(n, df = 4)
 	y[1:2] = y[1:2] + 12
 	des$add_all_subject_responses(y)
 	inf = InferenceContinKKRobustRegrOneLik$new(des, method = "M")

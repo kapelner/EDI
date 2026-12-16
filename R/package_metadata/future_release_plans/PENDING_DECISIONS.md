@@ -32,6 +32,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-324c](#DECISION-v1.1.0-TODO-324c) | [v1.1.0-TODO-324](release_v1_1_0.md) | Weibull normal frailty at sigma_u = 0: add a fixed sigma_u = 0 boundary refit (as DECISION-v1.1.0-TODO-321d for hurdle-Poisson), or a boundary case in the shared stopping rule? |
 | [DECISION-v1.1.0-TODO-327b](#DECISION-v1.1.0-TODO-327b) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: flag a cell when a model-changing kind occurs in more than 5% of its rows (built), or another share? |
 | [DECISION-v1.1.0-TODO-327a](#DECISION-v1.1.0-TODO-327a) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: which kinds count as model-changing (dropped covariates, boundary, non-convergence, as built)? |
+| [DECISION-v1.1.0-TODO-326c](#DECISION-v1.1.0-TODO-326c) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB multistart with a continuous zero-part covariate: keep its full trigger (built), or drop the ZIP-limit trigger there too (cost x2.80 -> x2.12, 53 of 892 fits below the best likelihood found)? |
 | [DECISION-v1.1.0-TODO-325c](#DECISION-v1.1.0-TODO-325c) | [v1.1.0-TODO-325](release_v1_1_0.md) | Separated / diverging fits (e.g. the KK conditional-logit treatment-only fit) are now reported not converged / fit_unavailable instead of separation: classify a non-converged fit with an extreme treatment coefficient as separation, or accept the new reason? |
 | [DECISION-v1.1.0-TODO-325b](#DECISION-v1.1.0-TODO-325b) | [v1.1.0-TODO-325](release_v1_1_0.md) | Kernel-level acceptances that bypass the scale-free rule (Weibull standardized polish `||g|| < tol`, NegBin Poisson-boundary coefficient gradient, ZINB near-stationary rules), and passing `convergence_tol` to kernels only when it differs from 1e-6: keep as built, or tighten? |
 | [DECISION-v1.1.0-TODO-323e](#DECISION-v1.1.0-TODO-323e) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise? |
@@ -44,6 +45,8 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
+| [DECISION-v1.1.0-TODO-294aa](#DECISION-v1.1.0-TODO-294aa) | [v1.1.0-TODO-294](release_v1_1_0.md) | Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' (M-estimator theory) or with |psi'| (`sandwich::sandwich(rlm)` parity)? |
+| [DECISION-v1.1.0-TODO-294z](#DECISION-v1.1.0-TODO-294z) | [v1.1.0-TODO-294](release_v1_1_0.md) | Quantile CR0/CR1 (plan TODO-12): Gaussian kernel as `quantreg` `se = "ker"` or the uniform kernel of Parente & Santos Silva's `qreg2`; Hall-Sheather or Bofinger; interpolated (zero-residual) points scored tau? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
@@ -386,6 +389,28 @@ Last updated 2026-12-16.
   `test-calibration-fit-warnings-recorded.R`.
 - **Recommendation (Claude):** (a), or (b) if the owner treats a substituted procedure as a calibration problem.
 
+<a id="DECISION-v1.1.0-TODO-326c"></a>
+### DECISION-v1.1.0-TODO-326c: ZINB multistart with a continuous zero-part covariate: keep its full trigger (built), or drop the ZIP-limit trigger there too?
+
+- **TODO:** [v1.1.0-TODO-326](release_v1_1_0.md): **ZINB: a general multistart** (implementation of
+  [DECISION-v1.1.0-TODO-326a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-326a): keep the multistart, make it cheaper
+  at the same accuracy).
+- **Raised:** 2026-12-15, Claude (TODO-326a agent); section written 2026-12-16 by Claude (the agent left only the
+  TODO pointer).
+- **Context:** the multistart (EM start + two split starts) runs when the first fit looks like a ZIP limit or a ridge.
+  Measured on two stress sets (cost = objective+gradient evaluations relative to no multistart): with a binary
+  zero part (1,016 fits), ZIP-limit fits with every |eta_z| <= 5 never improved (0 of 373) yet were 56% of the work;
+  with a continuous zero-part covariate (892 fits) the same trigger improved 47 fits (gains up to 3.9 log-lik).
+  Built: the ZIP-limit trigger fires only when the zero part has a column with more than two distinct values
+  (`zinb_zero_part_has_nonbinary_column()`): binary stress x2.49 -> x1.66, 1 gap (worst 0.0019, unchanged);
+  continuous stress unchanged (x2.80, 4 gaps vs pscl / glmmTMB, worst 0.52).
+- **Options:**
+  - (a) As built: keep the full trigger when a zero-part column is non-binary.
+  - (b) Drop the ZIP-limit trigger there too: continuous stress x2.80 -> x2.12, but 53 of 892 fits end below the
+    best likelihood found.
+- **Recommendation (Claude):** (a); the owner's 326a ruling asked for cheaper at the same accuracy, and (b) loses
+  likelihood.
+
 <a id="DECISION-v1.1.0-TODO-325c"></a>
 ### DECISION-v1.1.0-TODO-325c: Separated / diverging fits (e.g. the KK conditional-logit treatment-only fit) are now reported not converged / fit_unavailable instead of separation: classify a non-converged fit with an extreme treatment coefficient as separation, or accept the new reason?
 
@@ -652,6 +677,71 @@ Last updated 2026-12-16.
 - **Recommendation (Claude):** (a). The old path was fast only because it skipped the step that makes it MM, and the
   new one is still faster than `MASS::rlm`.
 - **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
+
+<a id="DECISION-v1.1.0-TODO-294aa"></a>
+### DECISION-v1.1.0-TODO-294aa: Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' or with |psi'|?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`, TODO-19 (C++ pieces, done 2026-12-16) feeding
+  TODO-5 / TODO-6 (HC0 / HC1, CR0 / CR1 for `InferenceContinRobustRegr` and `InferenceContinKKRobustRegrOneLik`).
+- **Context:** `fast_robust_regression_cpp()$sandwich_parts` returns the scores x_i psi(r_i / s) (= `sandwich::estfun`
+  on the matching `MASS::rlm` fit) and two breads, both with the scale s held at its estimate:
+  - `bread` = s (X' diag(psi'(r_i / s)) X)^-1, the inverse of minus the Jacobian of the estimating equation, i.e. the
+    textbook Huber (1967) M-estimator sandwich, and the plan's formula (X' diag(psi') X / s)^-1;
+  - `bread_abs_psi_prime` = s (X' diag(|psi'|) X)^-1, what `sandwich::bread.rlm` (sandwich 3.1.1) computes: it builds
+    the bread from rows sqrt(|psi'|) x_i, so it takes |psi'|.
+  For Huber (`method = "M"`) psi' is 0 or 1 and the two are identical. For the bisquare (`"MM"`, the default method of
+  both classes) psi' < 0 for c / sqrt(5) < |r / s| < c (2.10 < |u| < 4.685), so they differ whenever a residual falls
+  there: about 6% on the bread entries in the 60-unit smoke test, and visibly in the 80-unit test data (heavy tails
+  plus outliers). The plan's Tests section says tier-3 HC0 "matches `sandwich::sandwich()`", which for "MM" holds only
+  with `bread_abs_psi_prime`.
+- **Options:**
+  - (a) Signed psi' (`bread`). Correct M-estimator asymptotics; consistent with `summary.rlm`'s use of signed psi' in
+    its mean psi'; parity test against the analytic formula, and against `sandwich` only for Huber.
+  - (b) |psi'| (`bread_abs_psi_prime`). Exact `sandwich::sandwich(rlm)` parity for both methods, but not the
+    M-estimator's Jacobian when residuals sit in the descending zone (it understates the curvature loss there, so
+    gives a smaller bread).
+  - (c) Offer both, (a) by default, (b) by an option.
+- **Evidence:** `tests/testthat/test-robust-regression-sandwich-parts.R` pins both: the engine's HC0 on `bread` equals
+  s^2 (X'DX)^-1 (sum psi^2 x x') (X'DX)^-1 to 1e-10, and on `bread_abs_psi_prime` equals `sandwich::sandwich()` on the
+  rlm object evaluated at EDI's MM solution to 1e-10.
+- **Recommendation (Claude):** (a), with the docs saying it differs from `sandwich::sandwich(rlm)` for the bisquare and
+  why. Both breads are already returned, so either ruling needs no C++ change.
+- **Raised:** 2026-12-16 by Claude (v1.1.0-TODO-294 plan TODO-19 agent).
+
+<a id="DECISION-v1.1.0-TODO-294z"></a>
+### DECISION-v1.1.0-TODO-294z: Quantile-regression cluster sandwich: which kernel, which bandwidth, and how to score the interpolated points?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`, TODO-23 (C++ pieces, done 2026-12-16) feeding
+  TODO-12 (CR0 / CR1 for the quantile classes on cluster and KK designs).
+- **Context:** `quantile_regr_sandwich_parts_cpp()` (`src/quantile_sandwich_parts.h`) returns the bread
+  (sum_i f_i x_i x_i')^-1, the subgradient scores x_i (tau - 1{r_i < 0}) and the bandwidth. The cluster sandwich is the
+  engine's CR0a on those scores and that bread, i.e. Parente & Santos Silva (2016). Three choices change the CR0 / CR1
+  numbers TODO-12 will report, so they need a ruling before TODO-12 wires a default:
+  1. Kernel. `kernel = "gaussian"` is `quantreg::summary.rq(se = "ker")` (Koenker's choice). `kernel = "uniform"`,
+     f_i = 1{|u_i| <= c} / (2c), is Powell (1991) and what Parente & Santos Silva use (Stata `qreg2`). Both are
+     built and tested; the bandwidth c is the same.
+  2. Bandwidth. Hall-Sheather (`hs = TRUE`, quantreg's default and `qreg2`'s) or Bofinger (`hs = FALSE`). Both built.
+  3. Interpolated points. A simplex fit makes p residuals zero up to rounding (~1e-15, either sign). As built, a
+     residual with |w_i r_i| <= sqrt(.Machine$double.eps) counts as not negative, so its score is tau x_i (summary.rq
+     uses the same threshold to count zero residuals in `se = "iid"`). Taking 1{r_i < 0} literally would let rounding
+     decide those p signs.
+- **Options:**
+  - (a) As built: Gaussian kernel and Hall-Sheather by default (so the unit-level case is exactly
+    `summary.rq(se = "ker")`), uniform kernel and Bofinger available by argument, interpolated points scored tau.
+  - (b) Uniform kernel by default, to match Parente & Santos Silva / `qreg2` numbers; Gaussian by argument.
+  - (c) Interpolated points: score them by the literal sign of the computed residual (rounding decides), or drop
+    them from the meat.
+- **Evidence:** `tests/testthat/test-quantile-regr-kernel-sandwich-parts.R`: the Gaussian sandwich equals
+  `summary.rq(se = "ker")` to 1e-8 for both bandwidths (unweighted, weighted, tau = 0.05 with halving); the engine's
+  CR0 on the pieces equals an R coding of Parente & Santos Silva's A^-1 B A^-1 / n to 1e-8 for both kernels and both
+  bandwidths. Asymptotically the two kernels agree; in small samples the uniform one gives a rougher, more
+  data-dependent bread (and can fail to be positive definite when few |u_i| <= c, which returns
+  `available = FALSE`).
+- **Recommendation (Claude):** (a). It keeps the HC axis and the cluster axis on one bread, which the unit-level
+  parity test pins against quantreg, and the 1e-8 threshold only removes rounding noise.
+- **Raised:** 2026-12-16 by Claude (plan TODO-23 agent).
 
 <a id="DECISION-v1.1.0-TODO-290j"></a>
 ### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?

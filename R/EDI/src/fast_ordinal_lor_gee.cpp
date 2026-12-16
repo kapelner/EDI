@@ -1,8 +1,12 @@
-#ifdef EDI_CORE_ONLY
-#include "_helper_functions_core.h"
-#else
+// Self-contained: needs only Eigen (and RcppEigen for the R wrapper), not the
+// package-wide helper headers. NDEBUG before the first Eigen include, as
+// _helper_functions.h does (R's CXXFLAGS carry -UNDEBUG).
+#ifndef NDEBUG
+#define NDEBUG
+#endif
+#ifndef EDI_CORE_ONLY
 // [[Rcpp::depends(RcppEigen)]]
-#include "_helper_functions.h"
+#include <RcppEigen.h>
 #endif
 #include <Eigen/Dense>
 #include <algorithm>
@@ -95,10 +99,21 @@ MatrixXd ipfp(const MatrixXd& init, const VectorXd& rowm, const VectorXd& colm, 
 	return ans;
 }
 
-// exp(phi * a * b), a, b = 1..K, rescaled to sum 1 (multgee's prop.table(LORterm)).
-// Formed on the log scale with centred scores (same local odds ratios) so a
-// large |phi| cannot overflow.
+// exp(phi * a * b), a, b = 1..K, rescaled to sum 1 (multgee's prop.table(LORterm),
+// so IPF from it stops where multgee's does). Formed on the log scale, less its
+// maximum, so a large |phi| cannot overflow.
 MatrixXd uniform_lor_seed(int K, double phi) {
+	MatrixXd lg(K, K);
+	for (int a = 0; a < K; ++a) for (int b = 0; b < K; ++b) lg(a, b) = phi * (a + 1.0) * (b + 1.0);
+	const double mx = lg.maxCoeff();
+	MatrixXd seed(K, K);
+	for (int a = 0; a < K; ++a) for (int b = 0; b < K; ++b) seed(a, b) = std::max(std::exp(lg(a, b) - mx), 1e-300);
+	return seed / seed.sum();
+}
+
+// The same local odds ratios with centred scores (a smaller dynamic range), for
+// the estimation of phi.
+MatrixXd uniform_lor_seed_centred(int K, double phi) {
 	MatrixXd lg(K, K);
 	const double c = 0.5 * (K + 1);
 	for (int a = 0; a < K; ++a) for (int b = 0; b < K; ++b) lg(a, b) = phi * ((a + 1) - c) * ((b + 1) - c);
@@ -124,7 +139,7 @@ double estimate_uniform_phi(const MatrixXd& N, int ipfp_maxit, double ipfp_tol) 
 	double target = 0.0;
 	for (int a = 0; a < K; ++a) for (int b = 0; b < K; ++b) target += (a + 1.0) * (b + 1.0) * P(a, b);
 	auto g = [&](double phi) {
-		const MatrixXd mu = ipfp(uniform_lor_seed(K, phi), rowm, colm, ipfp_maxit, ipfp_tol);
+		const MatrixXd mu = ipfp(uniform_lor_seed_centred(K, phi), rowm, colm, ipfp_maxit, ipfp_tol);
 		double s = 0.0;
 		for (int a = 0; a < K; ++a) for (int b = 0; b < K; ++b) s += (a + 1.0) * (b + 1.0) * mu(a, b);
 		return s - target;
@@ -476,23 +491,26 @@ OrdinalLorGeeFit fit(const OrdinalLorGeeData& dat, const VectorXd* start, const 
 //' @keywords internal
 //' @noRd
 // [[Rcpp::export]]
-Rcpp::List ordinal_lor_gee_cpp(const Eigen::Map<Eigen::MatrixXd> X,
-                               const Eigen::Map<Eigen::VectorXd> y,
-                               const Eigen::Map<Eigen::VectorXd> cluster_id,
+Rcpp::List ordinal_lor_gee_cpp(Rcpp::NumericMatrix X,
+                               Rcpp::NumericVector y,
+                               Rcpp::NumericVector cluster_id,
                                Rcpp::Nullable<Rcpp::NumericVector> start = R_NilValue,
                                double tol = 1e-10,
                                int maxit = 100,
                                double ipfp_tol = 1e-13,
                                int ipfp_maxit = 10000,
                                Rcpp::Nullable<Rcpp::NumericVector> phi = R_NilValue) {
-	using namespace edi_ordinal_lor_gee;
+	namespace olg = edi_ordinal_lor_gee;
 	if (!(tol > 0.0) || maxit < 0 || !(ipfp_tol > 0.0) || ipfp_maxit < 1) {
 		Rcpp::stop("ordinal_lor_gee_cpp: tol and ipfp_tol must be positive, maxit >= 0, ipfp_maxit >= 1.");
 	}
 	try {
-		const OrdinalLorGeeData dat = build_data(MatrixXd(X), VectorXd(y), VectorXd(cluster_id));
-		VectorXd start_v;
-		const VectorXd* start_p = nullptr;
+		const Eigen::MatrixXd Xe = Eigen::Map<Eigen::MatrixXd>(X.begin(), X.nrow(), X.ncol());
+		const Eigen::VectorXd ye = Eigen::Map<Eigen::VectorXd>(y.begin(), y.size());
+		const Eigen::VectorXd ide = Eigen::Map<Eigen::VectorXd>(cluster_id.begin(), cluster_id.size());
+		const olg::OrdinalLorGeeData dat = olg::build_data(Xe, ye, ide);
+		Eigen::VectorXd start_v;
+		const Eigen::VectorXd* start_p = nullptr;
 		if (start.isNotNull()) {
 			Rcpp::NumericVector s(start);
 			start_v = Eigen::Map<Eigen::VectorXd>(s.begin(), s.size());
@@ -506,7 +524,7 @@ Rcpp::List ordinal_lor_gee_cpp(const Eigen::Map<Eigen::MatrixXd> X,
 			phi_v = ph[0];
 			phi_p = &phi_v;
 		}
-		const OrdinalLorGeeFit f = fit(dat, start_p, phi_p, tol, maxit, ipfp_tol, ipfp_maxit);
+		const olg::OrdinalLorGeeFit f = olg::fit(dat, start_p, phi_p, tol, maxit, ipfp_tol, ipfp_maxit);
 		Rcpp::IntegerVector codes(dat.n);
 		for (int i = 0; i < dat.n; ++i) codes[i] = dat.cluster_code[i] + 1;
 		Rcpp::NumericVector cluster_values(dat.cluster_value.begin(), dat.cluster_value.end());
@@ -535,7 +553,7 @@ Rcpp::List ordinal_lor_gee_cpp(const Eigen::Map<Eigen::MatrixXd> X,
 			Rcpp::Named("robust_min_eigen") = f.robust_min_eigen,
 			Rcpp::Named("robust_max_eigen") = f.robust_max_eigen,
 			Rcpp::Named("naive_min_eigen") = f.naive_min_eigen,
-			Rcpp::Named("pair_table") = pair_table(dat),
+			Rcpp::Named("pair_table") = olg::pair_table(dat),
 			Rcpp::Named("sandwich_parts") = parts
 		);
 	} catch (const std::exception& e) {

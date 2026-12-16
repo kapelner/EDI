@@ -645,6 +645,28 @@ edi::ResultMap fast_clogit_plus_glmm_internal(
 		hit_iteration_cap = std::isfinite(neg_ll) && fit.hit_iteration_cap;
 		niter = fit.niter;
 		gradient_norm = fit.gradient_norm;
+		// L-BFGS's relative-decrease stop (delta = eps_g) can fire on the way to a log sigma boundary, where the
+		// profile in log sigma is nearly flat, short of the cap and at a point where the information is not
+		// positive definite, so the shared rule gives no verdict and the Newton finish cannot run (concordant-only
+		// singleton groups: L-BFGS stopped at log sigma 0.03 with gradient norm 0.011, beta_T 0.22 from the
+		// sigma -> 0 fit it was heading to; the pre-DECISION-v1.1.0-TODO-325 rule called
+		// that point converged). Resume L-BFGS from there with a tight relative-decrease tolerance and
+		// keep the result if it does not raise the objective: an interior optimum is then judged by the shared rule,
+		// and a run that reaches the cap is certified by the boundary block below.
+		if (!converged && std::isfinite(neg_ll) && has_concordant && n_par >= 2 && par.allFinite() &&
+			std::abs(par[n_par - 1]) < max_abs_log_sigma - 1.0 &&
+			normalize_optimizer_algorithm(optimization_alg, "lbfgs", false) == "lbfgs") {
+			LikelihoodFitResult rf = optimize_fixed_likelihood(obj, par, fixed_spec, maxit, std::min(eps_g, 1e-9),
+				"lbfgs", "lbfgs");
+			if (std::isfinite(rf.value) && rf.params.allFinite() && rf.value <= neg_ll) {
+				par = rf.params;
+				neg_ll = rf.value;
+				converged = rf.converged;
+				hit_iteration_cap = rf.hit_iteration_cap;
+				niter += rf.niter;
+				gradient_norm = rf.gradient_norm;
+			}
+		}
 		// DECISION-v1.1.0-TODO-325: the shared optimizers judge a fit by the Newton decrement over all free
 		// parameters and give no verdict where the information is not positive definite. In KK matched data the
 		// GLMM part's log sigma runs to the max_abs_log_sigma cap (concordant pairs), where the intercept and log
