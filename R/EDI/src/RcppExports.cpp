@@ -6388,6 +6388,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// edi_robust_likelihood_adjustment_cpp
+SEXP edi_robust_likelihood_adjustment_cpp(const Rcpp::NumericVector& score, const Rcpp::NumericMatrix& information, const Rcpp::NumericMatrix& contributions, int j, double meat_scale);
+RcppExport SEXP _EDI_edi_robust_likelihood_adjustment_cpp(SEXP scoreSEXP, SEXP informationSEXP, SEXP contributionsSEXP, SEXP jSEXP, SEXP meat_scaleSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type score(scoreSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type information(informationSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type contributions(contributionsSEXP);
+    Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    Rcpp::traits::input_parameter< double >::type meat_scale(meat_scaleSEXP);
+    rcpp_result_gen = Rcpp::wrap(edi_robust_likelihood_adjustment_cpp(score, information, contributions, j, meat_scale));
+    return rcpp_result_gen;
+END_RCPP
+}
 // ols_hc2_setup_cpp
 List ols_hc2_setup_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit);
 RcppExport SEXP _EDI_ols_hc2_setup_cpp(SEXP X_fitSEXP) {
@@ -7334,6 +7348,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_ridit_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_ridit_distr_parallel_cpp, 4},
     {"_EDI_compute_ridit_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_ridit_bootstrap_parallel_cpp, 5},
     {"_EDI_compute_ridit_rand_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_ridit_rand_bootstrap_parallel_cpp, 5},
+    {"_EDI_edi_robust_likelihood_adjustment_cpp", (DL_FUNC) &_EDI_edi_robust_likelihood_adjustment_cpp, 5},
     {"_EDI_ols_hc2_setup_cpp", (DL_FUNC) &_EDI_ols_hc2_setup_cpp, 1},
     {"_EDI_ols_hc2_post_fit_precomputed_cpp", (DL_FUNC) &_EDI_ols_hc2_post_fit_precomputed_cpp, 6},
     {"_EDI_ols_hc2_post_fit_cpp", (DL_FUNC) &_EDI_ols_hc2_post_fit_cpp, 4},

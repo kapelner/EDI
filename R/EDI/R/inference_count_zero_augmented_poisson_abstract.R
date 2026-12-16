@@ -2714,11 +2714,13 @@ edi_zero_augmented_flag_zero_part_separation = function(self, private, fit, X_fi
 # with variance on the ridge carries the kernel's ridge-limit count-block covariance (the separated zero
 # probabilities held at their limits, no pseudo-inverse), so its standard error is stated as such, or as
 # NA when the count part is not identified on the ridge either.
+# DECISION-v1.1.0-TODO-325e: a ZIP / hurdle-Poisson fit certified in the separation limit
+# (zero_part_ridge_certified, see fast_zero_augmented_poisson.cpp) carries the same covariance types.
 zero_augmented_separation_count_note = function(fit, is_zinb = FALSE) {
-	ct = if (isTRUE(is_zinb) && is.list(fit)) fit$covariance_type else NULL
+	ct = if (is.list(fit) && (isTRUE(is_zinb) || isTRUE(fit$zero_part_ridge_certified))) fit$covariance_type else NULL
 	if (identical(ct, "count_block_zero_part_separated")) {
 		return(paste0("The count-part treatment estimate is still reported, with a standard error from the ",
-			"count-part information in the separation limit (the separated zero-inflation probabilities held at 0 or 1). "))
+			"count-part information in the separation limit (the separated zero probabilities held at 0 or 1). "))
 	}
 	if (identical(ct, "zero_part_separated_count_unidentified")) {
 		return(paste0("The count-part treatment estimate is still reported, but its standard error is NA: the ",

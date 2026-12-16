@@ -903,7 +903,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
   CR0/CR1 (CR0–CR3 for the LMM via its GLS hat matrix). Handle the boundary variance component as above. Parity:
   `merDeriv` + `sandwich` on the `lme4` equivalent, and `clubSandwich::vcovCR` for the LMM: test 8's tier-4 LMM and
   GLMM / CLMM / frailty rows.
-- [ ] TODO-12 (added 2026-12-02): Cluster-robust quantile-regression SE (Parente & Santos Silva 2016: cluster-summed
+- [x] TODO-12 (added 2026-12-02): Cluster-robust quantile-regression SE (Parente & Santos Silva 2016: cluster-summed
   subgradient scores, kernel-density bread) as CR0/CR1 for `InferenceContinKKQuantileRegrOneLik`,
   `InferencePropKKQuantileRegrOneLik`, and the non-KK quantile classes on cluster designs. Parity: `quantreg`'s
   cluster bootstrap (`boot.rq` with `cluster =`) within MC error. Hagemann's (2017) wild gradient bootstrap is the
@@ -945,9 +945,13 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     and comprehensive-suite CSV Wald columns / calibration baselines of these four classes on cluster and KK designs
     (default Wald SE / CI / p-value and the no-argument `get_summary()` table, now CR1 + t(G - 1)); the Rd files
     (`edi_wald.Rd`, the four class pages) at the next roxygenize.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-294al](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294al)
-    (how the user picks the kernel / bandwidth: two `edi_wald()` arguments as built, other names, one argument, or also
-    on the studentized resampling specs).
+  - Decided 2026-12-16 (owner): rename the options to `quantile_kernel` / `quantile_bandwidth`; see [DECISION-v1.1.0-TODO-294al](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294al).
+  - 2026-12-16 (agent): renamed per DECISION-v1.1.0-TODO-294al (b): `edi_wald(quantile_kernel = , quantile_bandwidth = )`
+    (same values and behaviour); registry field `wald_quantile_options_supported` (`robust_se_props(quantile_options_supported
+    = )`); refusal reasons `wald_quantile_option_not_supported` / `wald_quantile_option_se_not_supported`; memo key
+    `se|quantile_<kernel>_<bandwidth>`; diagnostics `quantile_kernel` / `quantile_bandwidth`; roxygen, NEWS and tests
+    follow (the notes above keep the old names as history). Also removed a `match.arg()` from the family file (the
+    static check in `test-unified-api-family-wald-asymp-variance-and-registry.R`). Done.
 
 C++ machinery TODOs (added 2026-12-02 from the code audit; owner: all in C++, no R computation). Each lands
 before, or together with, the tier TODO that uses it; each ships a golden test of its `scores` against

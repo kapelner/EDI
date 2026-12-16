@@ -2074,11 +2074,11 @@ EDI_ROBUST_SE_CURRENT_KINDS = c(
 #   (per-unit scores and bread over the coefficients and the nuisance), so edi_wald(nuisance = "estimated")
 #   (HC0 / HC1 only) is offered; read live by the Wald family (edi_unified_wald_nuisance_values()).
 #   InferenceCountNegBin (log theta) only, today.
-# wald_density_supported (v1.1.0-TODO-294 plan TODO-12, DECISION-v1.1.0-TODO-294z): TRUE when the class's CR types
+# wald_quantile_options_supported (v1.1.0-TODO-294 plan TODO-12, DECISION-v1.1.0-TODO-294z): TRUE when the class's CR types
 #   are the quantile-regression cluster sandwich of Parente & Santos Silva (2016), whose bread is a kernel density
-#   estimate, so edi_wald(density_kernel = , density_bandwidth = ) are offered (Gaussian / Hall-Sheather by default,
+#   estimate, so edi_wald(quantile_kernel = , quantile_bandwidth = ) are offered (Gaussian / Hall-Sheather by default,
 #   "uniform" / "bofinger" by choice; CR types only); read live by the Wald family
-#   (edi_unified_wald_density_values()). The four quantile-regression classes only.
+#   (edi_unified_wald_quantile_option_values()). The four quantile-regression classes only.
 # se_type_default / df_type_default (v1.1.0-TODO-294 TODO-10, DECISION-v1.1.0-TODO-294): what
 #   edi_wald(se = "auto", df = "auto") resolves to on a design without clusters; cr_type_default /
 #   cr_df_type_default: the same on a cluster design (clusters or KK pairs; NA = as on a unit design).
@@ -2086,7 +2086,7 @@ EDI_ROBUST_SE_CURRENT_KINDS = c(
 #   own robust_se_current before its tier ships) resolves to "class_default"; NA means no SE.
 robust_se_props = function(current, supported = character(), applicable = character(),
 		cr = character(), note, cr_supported = character(), sandwich_fit = NA_character_, nuisance_supported = FALSE,
-		density_supported = FALSE) {
+		quantile_options_supported = FALSE) {
 	list(
 		robust_se_current = current,
 		hc_types_supported = supported,
@@ -2096,7 +2096,7 @@ robust_se_props = function(current, supported = character(), applicable = charac
 		cr_types_supported = cr_supported,
 		sandwich_fit = sandwich_fit,
 		wald_nuisance_supported = nuisance_supported,
-		wald_density_supported = density_supported,
+		wald_quantile_options_supported = quantile_options_supported,
 		# v1.1.0-TODO-294 TODO-10 rollout: until a class's tier ships, its default is its own SE (NA: no SE)
 		se_type_default = if (identical(current, "none")) NA_character_ else current,
 		df_type_default = if (identical(current, "none")) NA_character_ else "class_default",
@@ -2311,20 +2311,20 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		# ---- Quantile regression: own SE axis; cluster version exists (Parente & Santos Silva 2016) ----
 		# v1.1.0-TODO-294 plan TODO-12 (2026-12-16): the CR types are the Parente & Santos Silva cluster sandwich
 		# (subgradient scores summed per cluster, Powell kernel-density bread; quantile_regr_sandwich_parts_cpp() and
-		# hc_meat_cpp()) through edi_wald(se = , df = , density_kernel = , density_bandwidth = ); the HC axis stays the
+		# hc_meat_cpp()) through edi_wald(se = , df = , quantile_kernel = , quantile_bandwidth = ); the HC axis stays the
 		# class's own (nid, falling back to iid), so no HC type and no "classical".
 		InferenceContinQuantileRegr = robust_se_props("nid", character(), character(), cr01,
 			paste(quant_why, "On cluster designs (clusters or KK pairs) the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: subgradient scores summed per cluster with the kernel-density bread (Gaussian kernel and Hall-Sheather bandwidth by default, as quantreg's se = 'ker'; the uniform kernel of Stata's qreg2 and the Bofinger bandwidth by choice), CR0 without and CR1 with the small-sample factor."),
-			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
+			cr_supported = cr01, sandwich_fit = "cluster", quantile_options_supported = TRUE),
 		InferencePropQuantileRegr = robust_se_props("nid", character(), character(), cr01,
 			paste(quant_why, "On cluster designs (clusters or KK pairs) the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies to the logit-scale fit: subgradient scores summed per cluster with the kernel-density bread (Gaussian kernel and Hall-Sheather bandwidth by default, as quantreg's se = 'ker'; the uniform kernel of Stata's qreg2 and the Bofinger bandwidth by choice), CR0 without and CR1 with the small-sample factor."),
-			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
+			cr_supported = cr01, sandwich_fit = "cluster", quantile_options_supported = TRUE),
 		InferenceContinKKQuantileRegrOneLik = robust_se_props("nid", character(), character(), cr01,
 			paste(quant_why, "The 'nid' SE ignores the KK pairing; the CR types are the Parente & Santos Silva (2016) cluster sandwich of the stacked fit (each pair-difference row and each reservoir row its own cluster; Gaussian kernel and Hall-Sheather bandwidth by default, the uniform kernel and the Bofinger bandwidth by choice). Hagemann's (2017) wild gradient bootstrap is the small-G alternative, not offered yet."),
-			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
+			cr_supported = cr01, sandwich_fit = "cluster", quantile_options_supported = TRUE),
 		InferencePropKKQuantileRegrOneLik = robust_se_props("nid", character(), character(), cr01,
 			paste(quant_why, "The 'nid' SE ignores the KK pairing; the CR types are the Parente & Santos Silva (2016) cluster sandwich of the stacked logit-scale fit (each pair-difference row and each reservoir row its own cluster; Gaussian kernel and Hall-Sheather bandwidth by default, the uniform kernel and the Bofinger bandwidth by choice). Hagemann's (2017) wild gradient bootstrap is the small-G alternative, not offered yet."),
-			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
+			cr_supported = cr01, sandwich_fit = "cluster", quantile_options_supported = TRUE),
 		# ---- Not applicable ----
 		InferenceAllSimpleWilcox = robust_se_props("rank_based", character(), character(), character(), none_note(rank_why)),
 		InferenceOrdinalRidit = robust_se_props("rank_based", character(), character(), character(),
@@ -2438,7 +2438,7 @@ infer_inference_robust_se_properties = function(name) {
 		cr_types_supported = NA_character_,
 		sandwich_fit = NA_character_,
 		wald_nuisance_supported = FALSE,
-		wald_density_supported = FALSE,
+		wald_quantile_options_supported = FALSE,
 		se_type_default = NA_character_,
 		df_type_default = NA_character_,
 		cr_type_default = NA_character_,
@@ -3745,11 +3745,11 @@ validate_inference_class_metadata = function(metadata) {
 		stop(sprintf("Inference metadata for %s has invalid `wald_nuisance_supported`.", metadata$name), call. = FALSE)
 	}
 	# v1.1.0-TODO-294 plan TODO-12: the density kernel / bandwidth belong to a cluster (CR) sandwich implementation
-	if (!is.null(metadata$wald_density_supported) && (!is.logical(metadata$wald_density_supported) ||
-			length(metadata$wald_density_supported) != 1L || is.na(metadata$wald_density_supported) ||
-			(isTRUE(metadata$wald_density_supported) && (!identical(metadata$sandwich_fit, "cluster") ||
+	if (!is.null(metadata$wald_quantile_options_supported) && (!is.logical(metadata$wald_quantile_options_supported) ||
+			length(metadata$wald_quantile_options_supported) != 1L || is.na(metadata$wald_quantile_options_supported) ||
+			(isTRUE(metadata$wald_quantile_options_supported) && (!identical(metadata$sandwich_fit, "cluster") ||
 				!length(metadata$cr_types_supported))))) {
-		stop(sprintf("Inference metadata for %s has invalid `wald_density_supported`.", metadata$name), call. = FALSE)
+		stop(sprintf("Inference metadata for %s has invalid `wald_quantile_options_supported`.", metadata$name), call. = FALSE)
 	}
 	if (is.character(metadata$cr_types_supported) && is.character(metadata$cr_types_applicable) &&
 			!identical(metadata$cr_types_applicable, NA_character_) &&

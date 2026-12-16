@@ -321,6 +321,11 @@ InferenceExtLikelihoodTestMemoization = list(
 # row j of A^{-1} and V = meat_scale * a' S' S a; NULL when A is singular, the
 # dimensions disagree or V is not positive. See
 # compute_robust_likelihood_test_pval().
+# DECISION-v1.1.0-TODO-325f: the numerical work (the solve, which refuses A exactly where base
+# solve() would, a, V, and the singular-information fallback that drops decoupled parameters,
+# with the comment on why that drop is the exact limit, DECISION-v1.1.0-TODO-325) is in
+# edi_robust_likelihood_adjustment_cpp() (src/robust_likelihood_adjustment.cpp); this wrapper
+# only validates the inputs.
 edi_robust_likelihood_adjustment = function(score, information, contributions, j, meat_scale = 1) {
 	A = as.matrix(information)
 	S = as.matrix(contributions)
@@ -330,31 +335,9 @@ edi_robust_likelihood_adjustment = function(score, information, contributions, j
 	if (ncol(A) != k || ncol(S) != k || length(U) != k || length(j) != 1L || !is.finite(j) || j < 1L || j > k) return(NULL)
 	if (any(!is.finite(A)) || any(!is.finite(S)) || any(!is.finite(U))) return(NULL)
 	if (length(meat_scale) != 1L || !is.finite(meat_scale) || meat_scale <= 0) return(NULL)
-	A_inv = tryCatch(solve((A + t(A)) / 2), error = function(e) NULL)
-	if (is.null(A_inv) || any(!is.finite(A_inv))) {
-		# A nuisance parameter that has run off towards +-Inf (e.g. the zero-part coefficient of
-		# an arm with no zeros, a separated zero part) has numerically nil information and nil
-		# score contributions. A is PSD, so its row and column are nil too (|A_kl| <=
-		# sqrt(A_kk A_ll)): the parameter decouples, and the limit of a and V as it diverges is
-		# the same computation without it. Since DECISION-v1.1.0-TODO-325 the shared optimizer
-		# walks such a coefficient far enough out (about -30 instead of -22 on the ZIP unified-API
-		# fixture) that solve() refuses A; drop exactly those parameters and retry once. Only on
-		# that failure, so a nonsingular A is never changed.
-		d = abs(diag(A))
-		s2 = colSums(S^2)
-		nil = d <= 1e-10 * max(d) & s2 <= 1e-10 * max(s2)
-		nil[j] = FALSE
-		if (!any(nil) || all(nil[-j])) return(NULL)
-		keep = which(!nil)
-		return(edi_robust_likelihood_adjustment(U[keep], A[keep, keep, drop = FALSE], S[, keep, drop = FALSE],
-			match(j, keep), meat_scale))
-	}
-	a = A_inv[j, ]
-	model_var = as.numeric(A_inv[j, j])
-	robust_var = meat_scale * sum(as.numeric(S %*% a)^2)
-	if (!is.finite(model_var) || model_var <= 0 || !is.finite(robust_var) || robust_var <= .Machine$double.eps * model_var) return(NULL)
-	list(score_statistic = sum(a * U)^2 / robust_var, variance_ratio = model_var / robust_var,
-		signed_score = sum(a * U) / sqrt(robust_var))
+	storage.mode(A) = "double"
+	storage.mode(S) = "double"
+	edi_robust_likelihood_adjustment_cpp(U, A, S, j, as.numeric(meat_scale))
 }
 
 # v1.1.0-TODO-299 (plan §4b): the signed root sign(direction) * sqrt(statistic) of a chi-square(1)

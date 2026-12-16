@@ -67,6 +67,8 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-326c](#DECISION-v1.1.0-TODO-326c) | [v1.1.0-TODO-326](release_v1_1_0.md) | (a) keep the full ZIP-limit trigger when a zero-part column is non-binary (as built) | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-326b](#DECISION-v1.1.0-TODO-326b) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB separation-ridge fits: keep the best fit, warn about separation, zero-part SEs NA with a reason (no pseudo-inverse) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-326a](#DECISION-v1.1.0-TODO-326a) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB multistart: keep it, but make it cheaper (fewer starts / lower cap / tighter trigger) at the same accuracy | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-325f](#DECISION-v1.1.0-TODO-325f) | [v1.1.0-TODO-325](release_v1_1_0.md) | (b) the robust likelihood-test adjustment, with its singular-information fallback, moves into C++ | 2026-12-16 |
+| [DECISION-v1.1.0-TODO-325e](#DECISION-v1.1.0-TODO-325e) | [v1.1.0-TODO-325](release_v1_1_0.md) | (a) ZIP / hurdle-Poisson kernel certifies a separated zero-part boundary so the treatment estimate is reported | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-325d](#DECISION-v1.1.0-TODO-325d) | [v1.1.0-TODO-325](release_v1_1_0.md) | (b) clogit+GLMM fits stopped on the sigma -> infinity flat region stay not converged; the test uses data with a finite optimum | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-325c](#DECISION-v1.1.0-TODO-325c) | [v1.1.0-TODO-325](release_v1_1_0.md) | (a) a diverging treatment coefficient is classified `separation` whether or not the fit converged | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-325b](#DECISION-v1.1.0-TODO-325b) | [v1.1.0-TODO-325](release_v1_1_0.md) | (b) the Weibull polish must also pass lambda <= convergence_tol; NegBin and ZINB boundary rules kept | 2026-12-16 |
@@ -179,6 +181,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-298b](#DECISION-v1.1.0-TODO-298b) | [v1.1.0-TODO-298](release_v1_1_0.md) | (c) each beta_j row of `get_summary()` uses its coefficient's own Bell-McCaffrey / Imbens-Kolesar df | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | the dedicated same-draws replay pass for beta_j percentile intervals (only get_summary() with a bootstrap pays it) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-294al](#DECISION-v1.1.0-TODO-294al) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) quantile cluster sandwich options are `edi_wald(quantile_kernel = , quantile_bandwidth = )` | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294ag](#DECISION-v1.1.0-TODO-294ag) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) native ordinal GEE: refuse the fit (NA with a reason) when the pairs' table is perfectly ordered | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294ab](#DECISION-v1.1.0-TODO-294ab) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) native ordinal GEE converges tightly; multgee-era goldens refreshed / compared at 1e-4 | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294z](#DECISION-v1.1.0-TODO-294z) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) quantile cluster sandwich: Gaussian kernel (`quantreg` `se = "ker"`) by default, uniform (`qreg2`) as an option, both documented; Hall-Sheather; interpolated points scored tau | 2026-12-16 |
@@ -1455,6 +1458,105 @@ Last updated 2026-12-16.
 - **Ruling:** 2026-12-15, owner: (c): make the triggered multistart cheaper (fewer starts, a lower per-start iteration cap, or a tighter trigger) while keeping the stress gap rate near zero.
 - **Why:** No reason recorded.
 - **Rejected:** (a) keep as built at about 4x; (b) always run it; (d) opt-in.
+
+<a id="DECISION-v1.1.0-TODO-325f"></a>
+### DECISION-v1.1.0-TODO-325f: Robust likelihood-test adjustment: when the information matrix is singular because a nuisance coefficient diverged, drop the decoupled parameters in R and retry (built), or move the fallback into C++?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-16, Claude (agent diagnosing unified-API test failures). A judgment call made while fixing
+  `R/EDI/tests/testthat/test-unified-api-family-wald-asymp-variance-and-registry.R:25`.
+- **Context:** on the iBCRD `InferenceCountZeroInflatedPoisson` fixture the treated arm has no zeros, so one zero-part
+  coefficient diverges. Since the new stopping rule the Newton finish pushes it from about -22 to -30 / -34; at the
+  null fit A[6,6] = 1.2e-14 against diagonals up to 143 (rcond 4e-17), so `solve()` in
+  `edi_robust_likelihood_adjustment()` (`R/EDI/R/inference_ext_likelihood_test_memoization.R`) failed, the adjustment
+  returned NULL and the robust score / LR / gradient p-values were all NA (the model-variance tests were finite).
+  Built fix (in the tree since 3f160a15): only when `solve()` fails, drop the nuisance parameters whose information
+  diagonal and score-contribution column are both at most 1e-10 x their maxima, then retry once. That is the exact
+  limit as the coefficient diverges (A is PSD, so the parameter's row and column vanish and it decouples); a
+  nonsingular A is never changed. Result: robust p-values 0.2235163 / 0.2202151 / 0.2183913, equal to 7 digits to
+  the old kernel's; one-sided p-values sum to 1; `test-zero-augmented-poisson-robust-likelihood-tests.R` passes.
+  The owner's rule is that variance / score / sandwich numerics belong in C++ and R only validates and dispatches,
+  and this is new numerical code in R.
+- **Options:**
+  - (a) Keep it in R as built: small (a few lines), runs only on the failure path, no rebuild needed.
+  - (b) Move it into C++: put the robust adjustment (inverse, sandwich and the decoupled-parameter drop) in a native
+    helper and have the R function only validate and call it, per the numerics-in-C++ rule.
+  - (c) Remove it and accept NA robust p-values when a nuisance coefficient diverges (re-pin the test).
+- **Recommendation (Claude):** (b) if the whole robust adjustment is to move to C++ anyway; otherwise (a), since the
+  drop only applies when `solve()` has already failed and changes no nonsingular case.
+- **Ruling:** (b), 2026-12-16, owner: move the robust likelihood-test adjustment, including the decoupled-parameter
+  drop, into C++; the R function only validates and calls it.
+- **Why:** No reason recorded (consistent with the owner's rule that variance / score / sandwich numerics live in C++).
+- **Rejected:** (a) keep the fallback in R; (c) remove it and accept NA robust p-values.
+- **How it is applied:** done 2026-12-16 (Claude, uncommitted). The numerical work is in the new native helper
+  `edi_robust_likelihood_adjustment_cpp()` (`R/EDI/src/robust_likelihood_adjustment.cpp`): symmetrize A, invert it
+  with the same LAPACK steps as base `solve()` (dgesv against the identity; refuse an exactly singular factor or a
+  dgecon 1-norm reciprocal condition number below `.Machine$double.eps`), a = row j of the inverse, V = meat_scale x
+  sum((S a)^2) via BLAS dgemv with long-double sums as in R, the same V-positivity check, and the decoupled-parameter
+  drop with a single retry (the comment on why the drop is the exact limit moved with it).
+  `edi_robust_likelihood_adjustment()` now only validates its inputs and calls the helper; the return contract is
+  unchanged (NULL, else score_statistic / variance_ratio / signed_score). Checked under a sourceCpp swap: the
+  helper's fields are bit-identical (max abs difference 0) to the R version's on the 203 adjustment inputs logged
+  from the ZIP iBCRD unified-API fixture (robust score / LR / gradient, two- and one-sided, incl. the 5 fallback
+  calls), the hurdle Poisson / negbin, ordinal cloglog, beta, Cox and Weibull robust fixtures and
+  `test-zero-augmented-poisson-robust-likelihood-tests.R`; the end-to-end p-values are identical; on 3,000 random
+  nonsingular, near-singular, collinear and decoupled cases NULL / non-NULL agrees every time and the values are
+  identical. New test `test-robust-likelihood-adjustment-native-solve-and-decoupled-parameters.R`. RcppExports
+  were not regenerated (the working tree's `R/EDI/R/RcppExports.R` was deleted by another session at the time), so
+  until the owner regenerates them and rebuilds, the robust likelihood tests error into NA in a build of this tree.
+
+<a id="DECISION-v1.1.0-TODO-325e"></a>
+### DECISION-v1.1.0-TODO-325e: Zero-inflated / hurdle Poisson fits with a separated zero part are now reported not converged and the estimate is NA, although the treatment estimate is well defined: certify the zero-part ridge in the kernel, or accept NA?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-16, Claude (agent diagnosing unified-API test failures), from
+  `R/EDI/tests/testthat/test-unified-api-bootstrap-class-overrides-pass-alternative.R:128` ("a non-default resample
+  now runs for the overriding classes on a blocking design": the `InferenceCountZeroInflatedPoisson` pval and ci
+  checks, left failing).
+- **Context:** the blocking-design fixture's treated arm has no zeros (0 of 24), so the zero part of the model is
+  separated: several zero-part coefficients diverge (about -104, 65, ...). ZIP fits go through
+  `fast_zero_augmented_poisson_cpp` (`src/fast_zero_augmented_poisson.cpp`, `fast_zap_weighted_internal()`).
+  Under the new rule (DECISION-v1.1.0-TODO-325) the Newton decrement stalls at about 0.0099, above the 1e-4 plateau
+  limit, so the fit ends `converged = FALSE` (196 iterations, |g| = 8.4e-5). `compute_estimate()` then returns NA
+  (`zero_augmented_poisson_fit_unavailable`) and both bootstrap results are NA
+  (`bootstrap_original_estimate_unavailable`). The kernel from before the rule (b7b23eaf) gave a converged
+  treatment estimate of 0.24228 and bootstrap p (greater) 0.02. Not covered by
+  [DECISION-v1.1.0-TODO-325c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325c) (a): the divergence is in a
+  nuisance block, not the treatment coefficient, and the treatment estimate is well defined. The negative binomial
+  kernel (`accept_negbin_poisson_boundary_convergence()`) and ZINB (ridge-limit fit,
+  [DECISION-v1.1.0-TODO-326b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-326b)) already certify their own boundary
+  optima; the ZIP / hurdle-Poisson kernel does not. (A related single-direction case, the robust score / LR /
+  gradient tests going NA on the iBCRD fixture, was fixed on the R side in `edi_robust_likelihood_adjustment()`;
+  see the separate note on that fallback.)
+- **Options:**
+  - (a) Certify the zero-part ridge in the kernel: in `fast_zap_weighted_internal()`, right after
+    `optimize_fixed_likelihood(...)`, when the fit did not converge, the parameters are finite and
+    `max|Xzi * gamma| >= 10`: eigen-decompose the symmetrized free Hessian, refuse if it is truly indefinite
+    (an eigenvalue below -1e-8 x max), take damped Newton steps restricted to the eigen-directions with eigenvalue
+    above 1e-8 x max (step halving, the driver's flat-but-better rule), and certify when that subspace decrement is
+    at most `convergence_tol`; set `converged = TRUE`, record `newton_decrement` and a flag such as
+    `zero_part_ridge_certified`, and warn about zero-part separation as ZINB does. An R prototype on the failing fit
+    reached decrement 7.1e-7 in 11 steps with treatment estimate 0.2422819 (old kernel 0.2422789). Caveat: one
+    dropped direction (eigenvalue 1.6e-6) still had a gradient of about 7.6 in SE units, so a real implementation
+    must check that the dropped directions are zero-part recession directions, or instead do a ZINB-style
+    ridge-limit face fit (fix the separated zero-part coefficients at their limit and refit the rest).
+  - (b) Accept NA: report such fits as not converged, and change the test to a blocking fixture whose zero part is
+    not separated.
+- **Also seen (2026-12-16, Claude, DECISION-v1.1.0-TODO-324c agent):** the `InferenceCountZeroInflatedPoisson`
+  score randomization null fits in `test-randomization-score-statistic-count.R` (2 failures) and
+  `test-randomization-score-statistic-ci-survival-proportion-count.R` (3) fail the same way: on low-mean Poisson data
+  with no excess zeros the null fit's zero-part coefficients run to -715 / -337 (decrement NaN), not converged.
+- **Recommendation (Claude):** (a), preferably as the ZINB-style ridge-limit face fit, for consistency with
+  DECISION-v1.1.0-TODO-326b; zero-inflated count data with no zeros in one arm is common in small trials, and the
+  treatment effect is estimable there.
+- **Ruling:** (a), 2026-12-16, owner: certify the separated zero-part boundary in the ZIP / hurdle-Poisson kernel so
+  the treatment estimate is reported.
+- **Why:** No reason recorded.
+- **Rejected:** (b) accept NA and change the test data.
+- **How it is applied:** being implemented 2026-12-16 (the ZINB-style ridge-limit face fit, per the recommendation,
+  unless the eigen-subspace variant proves necessary).
 
 <a id="DECISION-v1.1.0-TODO-325d"></a>
 ### DECISION-v1.1.0-TODO-325d: clogit+GLMM fits that stop on the sigma -> infinity flat region short of the log-sigma cap: certify them at the upper cap, or report them not converged?
@@ -5093,6 +5195,46 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   for a documented property); (d) switch the default SE to HC2 / Welch (the class would become
   `InferenceAllSimpleAverageDiff` under another name).
 - **Revisit if:** the class's purpose changes (e.g. it is merged with `InferenceAllSimpleAverageDiff`).
+
+<a id="DECISION-v1.1.0-TODO-294al"></a>
+### DECISION-v1.1.0-TODO-294al: Quantile-regression cluster sandwich: how does the user choose the kernel and bandwidth?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-12 (CR0 / CR1 for the quantile classes,
+  Parente & Santos Silva 2016).
+- **Raised:** 2026-12-16 by Claude (plan TODO-12 agent).
+- **Context:** DECISION-v1.1.0-TODO-294z ruled the Gaussian kernel and Hall-Sheather bandwidth by default, with the
+  uniform kernel selectable by the user (Bofinger available). The unified API forbids stored settings that change
+  what a call computes (unified_procedure_api.md §10, DECISION-v1.1.0-TODO-299b), so the choice has to be per call.
+  The precedent is `edi_wald(nuisance = )` (DECISION-v1.1.0-TODO-294f): an argument whose default is accepted on
+  every class, a non-default value only where the robust-SE registry offers it, read live from the registry.
+- **Built (option (a)):** two new `edi_wald()` arguments, `density_kernel = c("gaussian", "uniform")` and
+  `density_bandwidth = c("hall_sheather", "bofinger")`, defaults first, left out of the printed spec at their defaults.
+  A new registry field `wald_density_supported` (TRUE on `InferenceContinQuantileRegr`, `InferencePropQuantileRegr`,
+  `InferenceContinKKQuantileRegrOneLik`, `InferencePropKKQuantileRegrOneLik`) decides where a non-default value is
+  accepted; elsewhere it is refused (`wald_density_not_supported`). A non-default value with any `se` other than a CR
+  type is refused (`wald_density_se_not_supported`). The sandwich is memoized per (se, kernel, bandwidth). The
+  studentized resampling specs (`edi_bootstrap()` / `edi_rand_bootstrap()` `se =`) use the defaults; they have no such
+  arguments.
+- **Options:**
+  - (a) As built: two `edi_wald()` arguments named `density_kernel` / `density_bandwidth`.
+  - (b) The same, under other names (e.g. `kernel` / `bandwidth`, shorter but likely to collide with a future HAC
+    kernel or a smoothing bandwidth elsewhere; or `quantile_kernel` / `quantile_bandwidth`).
+  - (c) One argument, e.g. `edi_wald(density = edi_density(kernel = "uniform", bandwidth = "bofinger"))`, a small spec
+    object (one schema entry instead of two; another constructor to document).
+  - (d) Also give the studentized resampling specs the two arguments, so a studentized bootstrap can use the
+    uniform kernel per replicate (more plumbing; nothing asks for it yet).
+- **Evidence:** `tests/testthat/test-quantile-regr-cluster-robust-se-parente-santos-silva.R` (plumbing, refusals,
+  memoization, `get_vcov()` and every kernel x bandwidth x CR type against an R coding of Parente & Santos Silva, 506
+  expectations pass).
+- **Recommendation (Claude):** (a). It follows the `nuisance` precedent exactly, keeps each choice visible in
+  `procedure_used()`, and the `density_` prefix says what is being estimated.
+- **Ruling:** (b), 2026-12-16, owner (in chat): the same two per-call `edi_wald()` arguments, renamed
+  `quantile_kernel` (`"gaussian"` / `"uniform"`) and `quantile_bandwidth` (`"hall_sheather"` / `"bofinger"`).
+- **Why:** No reason recorded.
+- **Rejected:** (a) `density_kernel` / `density_bandwidth`; `kernel` / `bandwidth`; (c) one spec argument; (d) also
+  adding them to the studentized resampling specs.
+
 
 <a id="DECISION-v1.1.0-TODO-294ag"></a>
 ### DECISION-v1.1.0-TODO-294ag: Native ordinal GEE: when the pairs' table is perfectly ordered (infinite local-odds-ratio MLE), fit with a bound of |log LOR| = 15 (built, as multgee went on with gnm's large value) or refuse?

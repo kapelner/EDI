@@ -3,7 +3,7 @@
 # classes is the cluster sandwich of Parente & Santos Silva (2016): subgradient scores x_i (tau - 1{r_i < 0}) summed
 # per cluster (interpolated points scored tau), with Powell's kernel-density bread (sum_i f_i x_i x_i')^-1; Gaussian
 # kernel (quantreg::summary.rq(se = "ker")) and Hall-Sheather bandwidth by default, the uniform kernel (Stata qreg2)
-# and the Bofinger bandwidth through edi_wald(density_kernel = , density_bandwidth = ). Checked here:
+# and the Bofinger bandwidth through edi_wald(quantile_kernel = , quantile_bandwidth = ). Checked here:
 #   * every class x kernel x bandwidth x CR type against an R coding of Parente & Santos Silva's A^-1 B A^-1 / n
 #     (times G/(G - 1) for CR0b, G/(G - 1) (n - 1)/(n - k) for CR1) at the class's fit, to 1e-8; df "clusters" = G - 1;
 #   * InferenceContinQuantileRegr's CR1 within MC error of quantreg::boot.rq(cluster = ) (Hagemann's wild gradient
@@ -103,23 +103,23 @@ qcr_check_class = function(inf, cl_of, info) {
 	cl = cl_of(X)
 	for (kern in qcr_kernels) for (bw in qcr_bandwidths) for (type in c("CR0", "CR0b", "CR1")) {
 		ref = qcr_ref_vcov(X, y, inp$coefficients, tau, cl, kern, bw, type)
-		spec = edi_wald(se = type, density_kernel = kern, density_bandwidth = bw)
+		spec = edi_wald(se = type, quantile_kernel = kern, quantile_bandwidth = bw)
 		lab = paste(info, kern, bw, type)
 		expect_equal(as.numeric(inf$compute_se(procedure = spec)), sqrt(ref$V[j, j]), tolerance = 1e-8, info = lab)
 		ci = inf$compute_ci(procedure = spec)
 		d = attr(ci, "diagnostics")
 		expect_equal(d$df, ref$G - 1, info = lab)
-		expect_identical(c(d$density_kernel, d$density_bandwidth), c(kern, bw), info = lab)
+		expect_identical(c(d$quantile_kernel, d$quantile_bandwidth), c(kern, bw), info = lab)
 		q = stats::qt(0.975, ref$G - 1)
 		expect_equal(as.numeric(ci), est + c(-1, 1) * q * sqrt(ref$V[j, j]), tolerance = 1e-8, info = lab)
 	}
 }
 
-test_that("registry and class support: the four quantile classes offer CR0a / CR0b / CR1 and the density options, nothing else", {
+test_that("registry and class support: the four quantile classes offer CR0a / CR0b / CR1 and the quantile kernel / bandwidth options, nothing else", {
 	props = EDI:::EDI_INFERENCE_ROBUST_SE_PROPERTIES
 	qcl = c("InferenceContinQuantileRegr", "InferencePropQuantileRegr", "InferenceContinKKQuantileRegrOneLik", "InferencePropKKQuantileRegrOneLik")
-	expect_setequal(names(Filter(function(e) isTRUE(e$wald_density_supported), props)), qcl)
-	for (cl in names(props)) expect_true(is.logical(props[[cl]]$wald_density_supported) && length(props[[cl]]$wald_density_supported) == 1L, info = cl)
+	expect_setequal(names(Filter(function(e) isTRUE(e$wald_quantile_options_supported), props)), qcl)
+	for (cl in names(props)) expect_true(is.logical(props[[cl]]$wald_quantile_options_supported) && length(props[[cl]]$wald_quantile_options_supported) == 1L, info = cl)
 	for (cl in qcl) {
 		e = props[[cl]]
 		expect_identical(e$robust_se_current, "nid", info = cl)
@@ -129,11 +129,11 @@ test_that("registry and class support: the four quantile classes offer CR0a / CR
 		expect_identical(sup$wald_se_types, c("class_default", "CR0a", "CR0b", "CR1"), info = cl)
 		expect_identical(sup$wald_df_types, c("class_default", "clusters", "normal"), info = cl)
 		expect_identical(sup$wald_se_types, EDI:::edi_unified_wald_registry_support(cl, sup$capabilities)$wald_se_types, info = cl)
-		expect_identical(EDI:::edi_unified_wald_density_values(cl, "kernel"), c("gaussian", "uniform"))
-		expect_identical(EDI:::edi_unified_wald_density_values(cl, "bandwidth"), c("hall_sheather", "bofinger"))
+		expect_identical(EDI:::edi_unified_wald_quantile_option_values(cl, "kernel"), c("gaussian", "uniform"))
+		expect_identical(EDI:::edi_unified_wald_quantile_option_values(cl, "bandwidth"), c("hall_sheather", "bofinger"))
 	}
-	expect_identical(EDI:::edi_unified_wald_density_values("InferenceContinOLS", "kernel"), "gaussian")
-	expect_identical(EDI:::edi_unified_wald_density_values("InferenceContinOLS", "bandwidth"), "hall_sheather")
+	expect_identical(EDI:::edi_unified_wald_quantile_option_values("InferenceContinOLS", "kernel"), "gaussian")
+	expect_identical(EDI:::edi_unified_wald_quantile_option_values("InferenceContinOLS", "bandwidth"), "hall_sheather")
 })
 
 test_that("non-KK quantile classes on a cluster-randomized design: CR types = Parente & Santos Silva at the class's fit (both kernels, both bandwidths)", {
@@ -204,11 +204,11 @@ test_that("InferenceContinQuantileRegr's CR1 is within MC error of quantreg::boo
 	# gradient bootstrap uses no density estimate, and at these cluster sizes (2 to 5) the Gaussian kernel bread runs
 	# 5-30% above it (4 seeds checked 2026-12-16 with R = 2000; the uniform kernel 0-15%), so allow 40%.
 	expect_lt(abs(se_cr1 / se_boot - 1), 0.4)
-	se_unif = as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1", density_kernel = "uniform")))
+	se_unif = as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1", quantile_kernel = "uniform")))
 	expect_lt(abs(se_unif / se_boot - 1), 0.4)
 })
 
-test_that("refusals: HC types, classical, CR2 / CR3, CR on a design without clusters, density options off the CR types or on other classes", {
+test_that("refusals: HC types, classical, CR2 / CR3, CR on a design without clusters, kernel / bandwidth options off the CR types or on other classes", {
 	skip_if_not_installed("quantreg")
 	d = qcr_cluster_design("continuous")
 	for (inf in list(InferenceContinQuantileRegr$new(d$des), InferenceContinKKQuantileRegrOneLik$new(qcr_kk_design("continuous")))) {
@@ -218,24 +218,24 @@ test_that("refusals: HC types, classical, CR2 / CR3, CR on a design without clus
 		expect_error(inf$compute_ci(procedure = edi_wald(se = "CR1", df = "bell_mccaffrey")), class = "edi_unsupported_procedure")
 		expect_error(inf$compute_ci(procedure = edi_wald(se = "CR1", df = "residual")), class = "edi_unsupported_procedure")
 		# a non-default kernel / bandwidth goes with the CR types only
-		expect_error(inf$compute_se(procedure = edi_wald(se = "class_default", density_kernel = "uniform")),
+		expect_error(inf$compute_se(procedure = edi_wald(se = "class_default", quantile_kernel = "uniform")),
 			class = "edi_unsupported_procedure", regexp = "go with se")
-		expect_error(inf$compute_ci(procedure = edi_wald(se = "class_default", density_bandwidth = "bofinger")),
+		expect_error(inf$compute_ci(procedure = edi_wald(se = "class_default", quantile_bandwidth = "bofinger")),
 			class = "edi_unsupported_procedure")
 	}
 	# CR types need a cluster design; on a design without clusters "auto" is the class's own SE and a kernel choice is refused
 	inf = InferenceContinQuantileRegr$new(qcr_unit_design())
 	expect_error(inf$compute_se(procedure = edi_wald(se = "CR1")), class = "edi_unsupported_procedure")
-	expect_error(inf$compute_se(procedure = edi_wald(density_kernel = "uniform")), class = "edi_unsupported_procedure")
+	expect_error(inf$compute_se(procedure = edi_wald(quantile_kernel = "uniform")), class = "edi_unsupported_procedure")
 	# another class: only the defaults
 	ols = InferenceContinOLS$new(d$des)
-	expect_error(ols$compute_se(procedure = edi_wald(se = "CR1", density_kernel = "uniform")),
+	expect_error(ols$compute_se(procedure = edi_wald(se = "CR1", quantile_kernel = "uniform")),
 		class = "edi_unsupported_procedure", regexp = "no kernel-density estimate")
-	expect_error(ols$compute_se(procedure = edi_wald(se = "CR1", density_bandwidth = "bofinger")), class = "edi_unsupported_procedure")
-	expect_true(is.finite(as.numeric(ols$compute_se(procedure = edi_wald(se = "CR1", density_kernel = "gaussian")))))
+	expect_error(ols$compute_se(procedure = edi_wald(se = "CR1", quantile_bandwidth = "bofinger")), class = "edi_unsupported_procedure")
+	expect_true(is.finite(as.numeric(ols$compute_se(procedure = edi_wald(se = "CR1", quantile_kernel = "gaussian")))))
 	# the vocabulary is checked at spec construction
-	expect_error(edi_wald(density_kernel = "epanechnikov"), class = "edi_invalid_argument")
-	expect_error(edi_wald(density_bandwidth = "silverman"), class = "edi_invalid_argument")
+	expect_error(edi_wald(quantile_kernel = "epanechnikov"), class = "edi_invalid_argument")
+	expect_error(edi_wald(quantile_bandwidth = "silverman"), class = "edi_invalid_argument")
 })
 
 test_that("defaults: the class's own nid SE on a design without clusters; CR1 + t(G - 1) on cluster and KK designs", {
@@ -259,8 +259,8 @@ test_that("defaults: the class's own nid SE on a design without clusters; CR1 + 
 		expect_equal(as.numeric(inf$compute_se()), as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1"))), tolerance = 1e-12, info = lab)
 		expect_equal(as.numeric(inf$compute_ci()), as.numeric(inf$compute_ci(procedure = edi_wald(se = "CR1"))), tolerance = 1e-12, info = lab)
 		# a kernel choice with "auto" on a cluster design: auto resolves to CR1, so the choice applies
-		expect_equal(as.numeric(inf$compute_se(procedure = edi_wald(density_kernel = "uniform"))),
-			as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1", density_kernel = "uniform"))), tolerance = 1e-12, info = lab)
+		expect_equal(as.numeric(inf$compute_se(procedure = edi_wald(quantile_kernel = "uniform"))),
+			as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1", quantile_kernel = "uniform"))), tolerance = 1e-12, info = lab)
 	}
 })
 
@@ -269,25 +269,25 @@ test_that("option plumbing: printed spec, memoization by kernel / bandwidth, get
 	d = qcr_cluster_design("continuous")
 	inf = InferenceContinQuantileRegr$new(d$des)
 	s_g = inf$compute_se(procedure = edi_wald(se = "CR1"))
-	s_u = inf$compute_se(procedure = edi_wald(se = "CR1", density_kernel = "uniform"))
-	s_b = inf$compute_se(procedure = edi_wald(se = "CR1", density_bandwidth = "bofinger"))
-	s_ub = inf$compute_se(procedure = edi_wald(se = "CR1", density_kernel = "uniform", density_bandwidth = "bofinger"))
+	s_u = inf$compute_se(procedure = edi_wald(se = "CR1", quantile_kernel = "uniform"))
+	s_b = inf$compute_se(procedure = edi_wald(se = "CR1", quantile_bandwidth = "bofinger"))
+	s_ub = inf$compute_se(procedure = edi_wald(se = "CR1", quantile_kernel = "uniform", quantile_bandwidth = "bofinger"))
 	v = as.numeric(c(s_g, s_u, s_b, s_ub))
 	expect_true(all(is.finite(v)))
 	expect_identical(length(unique(round(v, 12))), 4L)
 	# the defaults are left out of the printed spec; a choice is printed
-	expect_false(grepl("density", format(procedure_used(s_g))))
-	expect_match(format(procedure_used(s_ub)), "density_kernel = \"uniform\", density_bandwidth = \"bofinger\"", fixed = TRUE)
+	expect_false(grepl("quantile_", format(procedure_used(s_g))))
+	expect_match(format(procedure_used(s_ub)), "quantile_kernel = \"uniform\", quantile_bandwidth = \"bofinger\"", fixed = TRUE)
 	# naming the defaults is the same spec and number as leaving them out
-	expect_identical(as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1", density_kernel = "gaussian", density_bandwidth = "hall_sheather"))), as.numeric(s_g))
+	expect_identical(as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1", quantile_kernel = "gaussian", quantile_bandwidth = "hall_sheather"))), as.numeric(s_g))
 	# each choice is memoized separately on the object's fit
 	keys = names(inf$.__enclos_env__$private$cached_values$wald_sandwich)
-	expect_true(all(c("CR1", "CR1|density_uniform_hall_sheather", "CR1|density_gaussian_bofinger", "CR1|density_uniform_bofinger") %in% keys))
+	expect_true(all(c("CR1", "CR1|quantile_uniform_hall_sheather", "CR1|quantile_gaussian_bofinger", "CR1|quantile_uniform_bofinger") %in% keys))
 	expect_identical(as.numeric(inf$compute_se(procedure = edi_wald(se = "CR1"))), as.numeric(s_g))
 	# get_vcov() carries the choice: the full Parente & Santos Silva matrix over the fit's coefficients
 	inp = inf$.__enclos_env__$private$cached_values$quantile_sandwich_inputs
 	ref = qcr_ref_vcov(as.matrix(inp$X), inp$y, inp$coefficients, 0.5, d$cl, "uniform", "bofinger", "CR1")$V
-	V = inf$get_vcov(edi_wald(se = "CR1", density_kernel = "uniform", density_bandwidth = "bofinger"))
+	V = inf$get_vcov(edi_wald(se = "CR1", quantile_kernel = "uniform", quantile_bandwidth = "bofinger"))
 	expect_equal(unname(V), ref, tolerance = 1e-8)
 	expect_identical(rownames(V), names(inf$get_coefficients()))
 })

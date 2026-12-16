@@ -35,6 +35,11 @@ private:
     // log-likelihood, score and Hessian contribution is multiplied by its weight
     // (glmmTMB's `weights =` convention); zero-weight rows are skipped.
     const Eigen::VectorXd* m_wt;
+    // DECISION-v1.1.0-TODO-325e: optional per-row offset added to the zero-part linear
+    // predictor (nullptr = none). The ridge-limit fit below gives the rows of a separated
+    // face an offset of +-kZapRidgeFaceOffset; the +-700 clamp then holds their zero
+    // probability at exactly 1 / 0 in double precision.
+    const Eigen::VectorXd* m_off_zi;
     // Preallocated scratch vectors — avoid heap allocation on every operator() call.
     // operator() is non-const so no mutable needed; optimizer holds functor by non-const ref.
     Eigen::VectorXd m_eta_cond, m_eta_zi, m_w_cond, m_w_zi;
@@ -44,15 +49,18 @@ public:
                          const Eigen::Ref<const Eigen::MatrixXd>& X,
                          const Eigen::Ref<const Eigen::MatrixXd>& Xzi,
                          bool is_hurdle,
-                         const Eigen::VectorXd* weights = nullptr) :
+                         const Eigen::VectorXd* weights = nullptr,
+                         const Eigen::VectorXd* zero_offset = nullptr) :
         m_y(y), m_X(X), m_Xzi(Xzi), m_n(X.rows()),
         m_p_cond(X.cols()), m_p_zi(Xzi.cols()), m_is_hurdle(is_hurdle),
         m_wt((weights != nullptr && weights->size() == X.rows()) ? weights : nullptr),
+        m_off_zi((zero_offset != nullptr && zero_offset->size() == X.rows()) ? zero_offset : nullptr),
         m_eta_cond(m_n), m_eta_zi(m_n), m_w_cond(m_n), m_w_zi(m_n) {}
 
     double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
         m_eta_cond.noalias() = m_X   * params.head(m_p_cond);
         m_eta_zi.noalias()   = m_Xzi * params.tail(m_p_zi);
+        if (m_off_zi != nullptr) m_eta_zi += *m_off_zi;
 
         double neg_ll = 0.0;
         m_w_cond.setZero();
@@ -121,6 +129,7 @@ public:
         Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
         m_eta_cond.noalias() = m_X   * params.head(m_p_cond);
         m_eta_zi.noalias()   = m_Xzi * params.tail(m_p_zi);
+        if (m_off_zi != nullptr) m_eta_zi += *m_off_zi;
         const double* eta_cond = m_eta_cond.data();
         const double* eta_zi = m_eta_zi.data();
 
@@ -208,6 +217,7 @@ public:
         Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
         m_eta_cond.noalias() = m_X   * params.head(m_p_cond);
         m_eta_zi.noalias()   = m_Xzi * params.tail(m_p_zi);
+        if (m_off_zi != nullptr) m_eta_zi += *m_off_zi;
         const double* eta_cond = m_eta_cond.data();
         const double* eta_zi = m_eta_zi.data();
 
@@ -282,6 +292,267 @@ public:
 
 } // namespace
 
+// ---------------------------------------------------------------------------
+// DECISION-v1.1.0-TODO-325e (owner, 2026-12-16): certify a ZIP / hurdle-Poisson fit whose
+// zero part is separated, so the count-part (treatment) estimate is reported.
+//
+// When the zero part is separated (e.g. one arm has no zeros) its likelihood has no finite
+// maximum: zero-part coefficients run off along a ridge, the information is singular there,
+// and the shared optimizer's scale-free rule (DECISION-v1.1.0-TODO-325) gives no verdict, so
+// the fit ended converged = FALSE and the estimate was NA. As for ZINB
+// (DECISION-v1.1.0-TODO-326b, fast_zinb_ridge_limit_cpp()), the fit is completed in the
+// ridge limit. Let gamma_r be the zero-part coefficients where the optimizer stopped and
+// eta_i = Xzi_i gamma_r. The rows with positive weight split into
+//   S+ = {eta_i >= 10, y_i = 0}                 pi_i -> 1 (structural / hurdle zeros),
+//   S- = {eta_i <= -10} (hurdle: and y_i > 0)   pi_i -> 0,
+//   F  = the rest                               pi_i = expit(eta_i) stays interior.
+// Q (q x r) is an orthonormal basis of the row space of Xzi_F and d = (I - Q Q') gamma_r,
+// so Xzi_F d = 0. When sign(Xzi_i d) is +1 on S+ and -1 on S- (the face certificate), the
+// ray gamma = Q alpha + t d, t -> infinity, drives exactly S+ to pi = 1 and S- to pi = 0
+// and leaves eta_F = Xzi_F Q alpha unchanged; along it the log-likelihood converges to that
+// of a reduced model in which the count part and alpha are ordinarily estimable (S+ rows
+// contribute log 1 = 0, S- rows their Poisson / zero-truncated Poisson count density). That
+// reduced model is fitted by the shared driver and must converge by its scale-free rule
+// (gradient in SE units <= convergence_tol on its free block, positive definite
+// information): the separated directions are exactly the zero-part directions in the null
+// space of Xzi_F, which affect only the separated rows, so no direction with a nonzero
+// gradient is dropped. If the reduced fit drives a free row past |eta| = 10 (a further
+// separation inside F), that row joins the face and the reduced model is refit (at most 4
+// passes). The certified fit must also be no worse than where the optimizer stopped.
+// Nothing happens for a converged fit, a fit with a fixed zero-part coefficient, a fit with
+// no |eta| >= 10, or a fit whose zero part is identified from F (d = 0, an interior
+// optimum with extreme rows); a reduced model that is not positive definite at its optimum
+// (truly indefinite) is not converged and certifies nothing.
+//
+// The returned zero-part coefficients are Q alpha + t d with t >= 1 the smallest value
+// putting every separated row at |eta| >= kZapRidgeReportMargin (fitted zero probability
+// within 1e-13 of 0 / 1), so the full likelihood at the returned point equals the limit to
+// that accuracy. The count-part covariance is that of the reduced model (zap_ridge_count_
+// covariance()); the zero-part standard errors are NA (DECISION-v1.1.0-TODO-326b: no
+// pseudo-inverse).
+constexpr double kZapRidgeEtaEdge = 10.0;
+constexpr double kZapRidgeFaceOffset = 1000.0;
+constexpr double kZapRidgeReportMargin = 30.0;
+constexpr int kZapRidgeMaxPasses = 4;
+
+struct ZapRidgeCertificate {
+    bool certified = false;
+    std::vector<int> face;   // +1 (pi = 1), -1 (pi = 0), 0 (free), per row
+    Eigen::MatrixXd Q;       // p_zi x r orthonormal basis of the identified zero-part directions
+    int n_structural_zero = 0;
+    int n_no_inflation = 0;
+};
+
+namespace {
+
+std::vector<int> zap_ridge_face_of(const Eigen::VectorXd& eta_z, const Eigen::Ref<const Eigen::VectorXd>& y,
+                                   const Eigen::VectorXd* weights, bool is_hurdle) {
+    std::vector<int> face(eta_z.size(), 0);
+    for (int i = 0; i < eta_z.size(); ++i) {
+        if (weights != nullptr && !((*weights)[i] > 0.0)) continue;
+        if (eta_z[i] >= kZapRidgeEtaEdge && y[i] <= 0.0) face[i] = 1;
+        // A hurdle zero driven to P(y = 0) -> 0 has likelihood -> 0, never a supremum.
+        else if (eta_z[i] <= -kZapRidgeEtaEdge && (!is_hurdle || y[i] > 0.0)) face[i] = -1;
+    }
+    return face;
+}
+
+// Orthonormal basis (q x r) of the row space of Xzi over the free rows with positive weight
+// (SVD, rank tolerance 1e-9 relative to the largest singular value, as for ZINB).
+Eigen::MatrixXd zap_ridge_basis(const Eigen::Ref<const Eigen::MatrixXd>& Xzi, const std::vector<int>& face,
+                                const Eigen::VectorXd* weights) {
+    std::vector<int> rows;
+    for (int i = 0; i < Xzi.rows(); ++i) {
+        if (weights != nullptr && !((*weights)[i] > 0.0)) continue;
+        if (face[i] == 0) rows.push_back(i);
+    }
+    const int q = static_cast<int>(Xzi.cols());
+    if (rows.empty() || q == 0) return Eigen::MatrixXd(q, 0);
+    Eigen::MatrixXd Xn(rows.size(), q);
+    for (size_t a = 0; a < rows.size(); ++a) Xn.row(a) = Xzi.row(rows[a]);
+    Eigen::JacobiSVD<Eigen::MatrixXd> svd(Xn, Eigen::ComputeFullV);
+    const Eigen::VectorXd sv = svd.singularValues();
+    int rank = 0;
+    if (sv.size() > 0 && sv[0] > 0.0)
+        for (int k = 0; k < sv.size(); ++k) rank += sv[k] > 1e-9 * sv[0];
+    return svd.matrixV().leftCols(rank);
+}
+
+// The face certificate: Xzi_i d has the face's sign, with a margin, on every separated row.
+bool zap_ridge_certified(const Eigen::Ref<const Eigen::MatrixXd>& Xzi, const std::vector<int>& face,
+                         const Eigen::VectorXd& d, const Eigen::VectorXd* weights) {
+    const double dn = d.norm();
+    if (!(dn > 0.0) || !d.allFinite()) return false;
+    for (int i = 0; i < Xzi.rows(); ++i) {
+        if (face[i] == 0 || (weights != nullptr && !((*weights)[i] > 0.0))) continue;
+        const double v = Xzi.row(i).dot(d);
+        if (!(face[i] * v > 1e-8 * Xzi.row(i).norm() * dn)) return false;
+    }
+    return true;
+}
+
+Eigen::VectorXd zap_ridge_offset(const std::vector<int>& face) {
+    Eigen::VectorXd off(face.size());
+    for (size_t i = 0; i < face.size(); ++i) off[i] = face[i] * kZapRidgeFaceOffset;
+    return off;
+}
+
+// The reduced model's fixed-parameter spec: the count-part coefficients fixed in the full
+// model stay fixed (same positions; the zero part is never fixed here).
+FixedParamSpec zap_ridge_reduced_spec(const FixedParamSpec& fixed_spec, int n_red) {
+    if (!fixed_spec.has_fixed || fixed_spec.fixed_idx.size() == 0) return make_fixed_param_spec(n_red);
+    Eigen::VectorXi idx1 = fixed_spec.fixed_idx.array() + 1;
+    return make_fixed_param_spec(n_red, idx1, fixed_spec.fixed_values);
+}
+
+bool zap_certify_zero_part_ridge(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                 const Eigen::Ref<const Eigen::VectorXd>& y,
+                                 const Eigen::Ref<const Eigen::MatrixXd>& Xzi,
+                                 bool is_hurdle, const Eigen::VectorXd* weights,
+                                 const FixedParamSpec& fixed_spec, int maxit, double tol,
+                                 double convergence_tol, LikelihoodFitResult& fit, ZapRidgeCertificate& cert) {
+    const int pc = static_cast<int>(X.cols()), pz = static_cast<int>(Xzi.cols());
+    const int n = static_cast<int>(X.rows());
+    if (fit.converged || pz == 0 || fit.params.size() != pc + pz || !fit.params.allFinite() ||
+        !std::isfinite(fit.value))
+        return false;
+    for (int i = 0; i < fixed_spec.fixed_idx.size(); ++i)
+        if (fixed_spec.fixed_idx[i] >= pc) return false;
+    const Eigen::VectorXd* wp = (weights != nullptr && weights->size() == n) ? weights : nullptr;
+
+    Eigen::VectorXd gamma_r = fit.params.tail(pz);
+    const Eigen::VectorXd eta0 = Xzi * gamma_r;
+    double max_abs = 0.0;
+    for (int i = 0; i < n; ++i) {
+        if (wp != nullptr && !((*wp)[i] > 0.0)) continue;
+        max_abs = std::max(max_abs, std::abs(eta0[i]));
+    }
+    if (max_abs < kZapRidgeEtaEdge) return false;
+
+    std::vector<int> face = zap_ridge_face_of(eta0, y, wp, is_hurdle);
+    Eigen::VectorXd beta = fit.params.head(pc);
+    Eigen::VectorXd gamma_cur = gamma_r;
+    Eigen::MatrixXd Q, Z;
+    Eigen::VectorXd d, off, alpha;
+    LikelihoodFitResult red;
+    bool settled = false;
+    for (int pass = 0; pass < kZapRidgeMaxPasses; ++pass) {
+        bool any_face = false;
+        for (int f : face) any_face = any_face || f != 0;
+        if (!any_face) return false;
+        Q = zap_ridge_basis(Xzi, face, wp);
+        d = gamma_r - Q * (Q.transpose() * gamma_r);
+        if (!zap_ridge_certified(Xzi, face, d, wp)) return false;
+        const int r = static_cast<int>(Q.cols());
+        Z = Xzi * Q;
+        off = zap_ridge_offset(face);
+        ZeroAugmentedPoisson lim(y, X, Z, is_hurdle, wp, &off);
+        Eigen::VectorXd u(pc + r);
+        u.head(pc) = beta;
+        u.tail(r) = Q.transpose() * gamma_cur;
+        const FixedParamSpec red_spec = zap_ridge_reduced_spec(fixed_spec, pc + r);
+        red = optimize_fixed_likelihood(lim, u, red_spec, maxit, tol, "newton_raphson", "lbfgs", 0, nullptr,
+                                        convergence_tol);
+        if (red.params.size() != pc + r || !red.params.allFinite()) return false;
+        beta = red.params.head(pc);
+        alpha = red.params.tail(r);
+        // A free row driven past the edge: a further separation inside F.
+        const Eigen::VectorXd eta_f = Z * alpha;
+        std::vector<int> grown = face;
+        bool grew = false;
+        for (int i = 0; i < n; ++i) {
+            if (face[i] != 0 || (wp != nullptr && !((*wp)[i] > 0.0))) continue;
+            if (eta_f[i] >= kZapRidgeEtaEdge && y[i] <= 0.0) { grown[i] = 1; grew = true; }
+            else if (eta_f[i] <= -kZapRidgeEtaEdge && (!is_hurdle || y[i] > 0.0)) { grown[i] = -1; grew = true; }
+        }
+        if (!grew) { settled = true; break; }
+        // The refined face's ray: far along the old separating direction d (orthogonal to the
+        // smaller free row space as well), plus the reduced fit's own run-off inside the old F.
+        face = grown;
+        gamma_cur = Q * alpha;
+        gamma_r = (1e6 * (1.0 + gamma_cur.norm()) / d.norm()) * d + gamma_cur;
+    }
+    if (!settled || !red.converged) return false;
+
+    // The returned point: far enough along d that every separated row is at the limit.
+    const Eigen::VectorXd base = Z * alpha;
+    const Eigen::VectorXd slope = Xzi * d;
+    double t = 1.0;
+    for (int i = 0; i < n; ++i) {
+        if (face[i] == 0 || (wp != nullptr && !((*wp)[i] > 0.0))) continue;
+        t = std::max(t, (kZapRidgeReportMargin - face[i] * base[i]) / (face[i] * slope[i]));
+    }
+    Eigen::VectorXd params(pc + pz);
+    params.head(pc) = beta;
+    params.tail(pz) = Q * alpha + t * d;
+    ZeroAugmentedPoisson full(y, X, Xzi, is_hurdle, wp);
+    Eigen::VectorXd g(pc + pz);
+    const double value = full(params, g);
+    if (!params.allFinite() || !std::isfinite(value) ||
+        value > fit.value + 1e-8 * (1.0 + std::abs(fit.value)))
+        return false;
+
+    fit.params = params;
+    fit.value = value;
+    fit.converged = true;
+    fit.hit_iteration_cap = false;
+    fit.niter += red.niter;
+    fit.gradient_norm = red.gradient_norm;
+    fit.newton_decrement = red.newton_decrement;
+    fit.decrement_plateau = red.decrement_plateau;
+    cert.certified = true;
+    cert.face = face;
+    cert.Q = Q;
+    cert.n_structural_zero = 0;
+    cert.n_no_inflation = 0;
+    for (int f : face) { cert.n_structural_zero += f == 1; cert.n_no_inflation += f == -1; }
+    return true;
+}
+
+} // namespace
+
+// DECISION-v1.1.0-TODO-325e / 326b: covariance of the count part at a certified ridge fit,
+// from the observed information of the reduced (ridge-limit) model over its free
+// coordinates (free count coefficients, then alpha = Q' gamma), never a pseudo-inverse.
+// vcov (total_p x total_p) is NaN outside the free count block; returns false (vcov all
+// NaN) when that information is singular, i.e. the count part is not identified either.
+bool zap_ridge_count_covariance(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                const Eigen::Ref<const Eigen::VectorXd>& y,
+                                const Eigen::Ref<const Eigen::MatrixXd>& Xzi,
+                                bool is_hurdle, const Eigen::VectorXd* weights,
+                                const FixedParamSpec& fixed_spec, const ZapRidgeCertificate& cert,
+                                const Eigen::VectorXd& params, Eigen::MatrixXd& vcov) {
+    const int pc = static_cast<int>(X.cols()), pz = static_cast<int>(Xzi.cols());
+    const int r = static_cast<int>(cert.Q.cols());
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    vcov = Eigen::MatrixXd::Constant(pc + pz, pc + pz, nan);
+    const Eigen::MatrixXd Z = Xzi * cert.Q;
+    const Eigen::VectorXd off = zap_ridge_offset(cert.face);
+    ZeroAugmentedPoisson lim(y, X, Z, is_hurdle, weights, &off);
+    Eigen::VectorXd u(pc + r);
+    u.head(pc) = params.head(pc);
+    u.tail(r) = cert.Q.transpose() * params.tail(pz);
+    const Eigen::MatrixXd H = lim.hessian(u);
+    std::vector<int> count_free;
+    for (int i = 0; i < fixed_spec.free_idx.size(); ++i)
+        if (fixed_spec.free_idx[i] < pc) count_free.push_back(fixed_spec.free_idx[i]);
+    const int m = static_cast<int>(count_free.size());
+    if (m == 0) return false;
+    Eigen::VectorXi red_free(m + r);
+    for (int a = 0; a < m; ++a) red_free[a] = count_free[a];
+    for (int j = 0; j < r; ++j) red_free[m + j] = pc + j;
+    const Eigen::MatrixXd J = subset_matrix(H, red_free, red_free);
+    if (!J.allFinite()) return false;
+    bool invertible = false;
+    const Eigen::MatrixXd J_inv = invert_free_information(0.5 * (J + J.transpose()), invertible);
+    if (!invertible || !J_inv.allFinite()) return false;
+    for (int a = 0; a < m; ++a) {
+        if (!(J_inv(a, a) > 0.0)) return false;
+        for (int b = 0; b < m; ++b) vcov(count_free[a], count_free[b]) = 0.5 * (J_inv(a, b) + J_inv(b, a));
+    }
+    return true;
+}
+
 // v1.1.0-TODO-321: case-weighted fit (weights == nullptr is the unweighted fit). The
 // unweighted fast_zap_internal below keeps its signature (the Python binding declares it).
 LikelihoodFitResult fast_zap_weighted_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
@@ -297,7 +568,8 @@ LikelihoodFitResult fast_zap_weighted_internal(const Eigen::Ref<const Eigen::Mat
                                       std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
                                       std::string optimization_alg = "lbfgs",
                                       std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
-                                      double convergence_tol = kEdiDefaultConvergenceTol) {
+                                      double convergence_tol = kEdiDefaultConvergenceTol,
+                                      ZapRidgeCertificate* ridge = nullptr) {
     int total_p = X.cols() + Xzi.cols();
     Eigen::VectorXd params(total_p);
     if (warm_start_params.has_value()) {
@@ -328,8 +600,14 @@ LikelihoodFitResult fast_zap_weighted_internal(const Eigen::Ref<const Eigen::Mat
     }
 
     // DECISION-v1.1.0-TODO-325: converged iff the gradient in SE units is <= convergence_tol.
-    return optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs", 0, h_ptr,
-                                     convergence_tol);
+    LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, maxit, tol, optimization_alg, "lbfgs",
+                                                        0, h_ptr, convergence_tol);
+    // DECISION-v1.1.0-TODO-325e: a fit stopped on a zero-part separation ridge is completed in
+    // the ridge limit (see zap_certify_zero_part_ridge()).
+    ZapRidgeCertificate local_cert;
+    zap_certify_zero_part_ridge(X, y, Xzi, is_hurdle, weights, fixed_spec, maxit, tol, convergence_tol, fit,
+                                ridge != nullptr ? *ridge : local_cert);
+    return fit;
 }
 
 LikelihoodFitResult fast_zap_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
@@ -374,20 +652,29 @@ edi::ResultMap fast_zap_with_var_internal(const Eigen::Ref<const Eigen::MatrixXd
     const int total_p = (int)X.cols() + (int)Xzi.cols();
     FixedParamSpec fixed_spec = make_fixed_param_spec(total_p, fixed_idx, fixed_values);
 
-    LikelihoodFitResult fit = fast_zap_internal(
-        X, y, Xzi, is_hurdle, warm_start_params, smart_cold_start, maxit, tol,
-        fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info);
+    ZapRidgeCertificate ridge;
+    LikelihoodFitResult fit = fast_zap_weighted_internal(
+        X, y, Xzi, is_hurdle, nullptr, warm_start_params, smart_cold_start, maxit, tol,
+        fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, kEdiDefaultConvergenceTol, &ridge);
 
     Eigen::VectorXd params = fit.params;
     ZeroAugmentedPoisson fun(y, X, Xzi, is_hurdle);
 
     Eigen::MatrixXd observed_information = fun.hessian(params);
-    Eigen::MatrixXd H_free = subset_matrix(observed_information, fixed_spec.free_idx, fixed_spec.free_idx);
     bool information_invertible = false;
-    Eigen::MatrixXd cov_free = invert_free_information(H_free, information_invertible);
-    Eigen::MatrixXd vcov = expand_free_covariance(total_p, fixed_spec, cov_free, true);
+    Eigen::MatrixXd vcov;
+    if (ridge.certified) {
+        // DECISION-v1.1.0-TODO-325e: count block from the ridge-limit model, zero part NaN.
+        information_invertible = zap_ridge_count_covariance(X, y, Xzi, is_hurdle, nullptr, fixed_spec, ridge,
+                                                            params, vcov);
+    } else {
+        Eigen::MatrixXd H_free = subset_matrix(observed_information, fixed_spec.free_idx, fixed_spec.free_idx);
+        Eigen::MatrixXd cov_free = invert_free_information(H_free, information_invertible);
+        vcov = expand_free_covariance(total_p, fixed_spec, cov_free, true);
+    }
 
     return edi::ResultMap()
+        .set("zero_part_ridge_certified", ridge.certified)
         .set("params", params)
         .set("vcov", vcov)
         .set("information_invertible", information_invertible)
@@ -654,6 +941,22 @@ Eigen::MatrixXd get_zero_augmented_poisson_hessian_cpp(const Eigen::Map<Eigen::M
 //'   observation), \code{information} (the observed information over
 //'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
 //'   \code{FALSE} only \code{reason} is given.
+//'   Both forms include \code{zero_part_ridge_certified}: \code{TRUE} when the
+//'   zero part is separated (some fitted zero probabilities run off to 0 or 1
+//'   and the information is singular there) and the fit was completed in the
+//'   separation limit, with those probabilities held at 0 or 1 and the count
+//'   part and the zero-part directions still identified by the other subjects
+//'   refitted to the convergence rule above. The returned zero-part
+//'   coefficients then put every separated subject's zero logit at 30 or more
+//'   in absolute value, and the full form adds
+//'   \code{zero_part_separation_ridge = TRUE}, \code{covariance_type}
+//'   (\code{"count_block_zero_part_separated"}, or
+//'   \code{"zero_part_separated_count_unidentified"} when the count part is not
+//'   identified in that limit), \code{zero_part_identified_basis},
+//'   \code{ridge_face} (per subject: 1 = zero probability 1, -1 = 0, 0 = free),
+//'   \code{n_structural_zero} and \code{n_no_inflation}; \code{vcov} has
+//'   \code{NaN} zero-part rows and columns and its count block is the
+//'   covariance of the separation-limit model, and no sandwich parts are given.
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
@@ -743,6 +1046,7 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
     require_square_matrix(nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info), total_p, "warm_start_fisher_info");
 
     LikelihoodFitResult fit;
+    ZapRidgeCertificate ridge;
     try {
         fit = fast_zap_weighted_internal(
             X, y_vec, Xzi, is_hurdle, weights_ptr,
@@ -752,7 +1056,7 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
             nullable_to_optional<Eigen::VectorXd>(fixed_values),
             optimization_alg,
             nullable_to_optional<Eigen::MatrixXd>(warm_start_fisher_info),
-            convergence_tol);
+            convergence_tol, &ridge);
     } catch (Rcpp::internal::InterruptedException&) {
         throw;
     } catch (const std::exception& e) {
@@ -774,15 +1078,24 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
             .set("gradient_norm", fit.gradient_norm)
             .set("newton_decrement", fit.newton_decrement)
             .set("decrement_plateau", fit.decrement_plateau)
-            .set("min_eigenvalue_information", fit.min_eigenvalue_information));
+            .set("min_eigenvalue_information", fit.min_eigenvalue_information)
+            .set("zero_part_ridge_certified", ridge.certified));
     }
 
     Eigen::MatrixXd observed_information = fun.hessian(params);
 
     Eigen::MatrixXd H_free = subset_matrix(observed_information, fixed_spec.free_idx, fixed_spec.free_idx);
     bool information_invertible = false;
-    Eigen::MatrixXd cov_free = invert_free_information(H_free, information_invertible);
-    Eigen::MatrixXd vcov = expand_free_covariance(total_p, fixed_spec, cov_free, true);
+    Eigen::MatrixXd cov_free, vcov;
+    if (ridge.certified) {
+        // DECISION-v1.1.0-TODO-325e / 326b: the count block of the ridge-limit covariance;
+        // the zero-part rows and columns are NaN (no pseudo-inverse).
+        information_invertible = zap_ridge_count_covariance(X, y_vec, Xzi, is_hurdle, weights_ptr, fixed_spec, ridge,
+                                                            params, vcov);
+    } else {
+        cov_free = invert_free_information(H_free, information_invertible);
+        vcov = expand_free_covariance(total_p, fixed_spec, cov_free, true);
+    }
     Eigen::MatrixXd neg_observed_information = -observed_information;
 
     List out = edi::to_rcpp_list(edi::ResultMap()
@@ -807,11 +1120,25 @@ List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
         Named("cond") = params.head(p_cond),
         Named("zi") = params.tail(p_zi)
     );
+    // DECISION-v1.1.0-TODO-325e: a fit certified in the zero-part separation limit.
+    out["zero_part_ridge_certified"] = ridge.certified;
+    if (ridge.certified) {
+        out["zero_part_separation_ridge"] = true;
+        out["covariance_type"] = information_invertible
+            ? "count_block_zero_part_separated" : "zero_part_separated_count_unidentified";
+        out["zero_part_identified_basis"] = ridge.Q;
+        out["ridge_face"] = Rcpp::IntegerVector(ridge.face.begin(), ridge.face.end());
+        out["n_structural_zero"] = ridge.n_structural_zero;
+        out["n_no_inflation"] = ridge.n_no_inflation;
+    }
     // v1.1.0-TODO-294, plan TODO-17: per-unit scores over the free parameters and the
     // bread (the free block of vcov, the inverse observed information) for the HC0 / HC1
     // sandwich (likelihood_sandwich_parts.h).
     const std::string zap_model = is_hurdle ? "hurdle_poisson" : "zip";
-    if (information_invertible && params.allFinite()) {
+    if (ridge.certified) {
+        out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts_unavailable(zap_model,
+            "the zero part is on a separation ridge")), "sandwich_parts");
+    } else if (information_invertible && params.allFinite()) {
         out.push_back(edi::to_rcpp_list(edi_lik_sandwich::likelihood_sandwich_parts(zap_model,
             zap_score_contributions(params, X, Xzi, y_vec, is_hurdle, weights_ptr),
             fixed_spec.free_idx, H_free, cov_free)), "sandwich_parts");

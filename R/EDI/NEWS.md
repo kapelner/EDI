@@ -519,6 +519,22 @@
   gives no verdict, counts as converged when it is stationary in that limit
   model (DECISION-v1.1.0-TODO-326b).
 
+* A zero-inflated or hurdle Poisson fit whose zero part is separated (for
+  example a treatment arm with no zeros) no longer ends not converged with an
+  `NA` estimate under the new convergence rule. `fast_zero_augmented_poisson_cpp()`
+  completes such a fit in the separation limit: the zero probabilities that the
+  fit drove past a logit of 10 in absolute value are held at 0 or 1, and the
+  count part and the zero-part directions the other subjects still identify are
+  refitted and must meet the usual convergence rule. The fit is then
+  converged with `zero_part_ridge_certified = TRUE`, covariance type
+  `"count_block_zero_part_separated"` (`NaN` zero-part rows and columns of
+  `vcov`, the count block from the separation-limit model, no pseudo-inverse)
+  and no sandwich parts. `InferenceCountZeroInflatedPoisson` and
+  `InferenceCountHurdlePoisson` report the count-part treatment estimate (the
+  zero-inflated class with that model-based standard error), warn once about the separated zero part and report the
+  zero-part coefficients as `NA`, as for the zero-inflated negative binomial.
+  Fits that converge in the interior are unchanged (DECISION-v1.1.0-TODO-325e).
+
 * The native fitters' variance of a coefficient (an entry of the inverse
   information matrix, used by the logistic, probit, Poisson, quasi-Poisson,
   log-binomial, robust, hurdle negative-binomial, conditional Poisson,
@@ -711,8 +727,8 @@
   Silva (2016), subgradient scores summed per cluster with a kernel-density
   bread, by default with the Gaussian kernel and Hall-Sheather bandwidth of
   `quantreg::summary.rq(se = "ker")`; the new `edi_wald()` arguments
-  `density_kernel = "uniform"` (the kernel of Stata's `qreg2`) and
-  `density_bandwidth = "bofinger"` choose the alternatives. Their default
+  `quantile_kernel = "uniform"` (the kernel of Stata's `qreg2`) and
+  `quantile_bandwidth = "bofinger"` choose the alternatives. Their default
   `edi_wald()` on cluster and KK designs is now CR1 with t(G - 1), so their Wald
   SEs, intervals and p-values there change; on a design without clusters they
   keep their own `"nid"` SE (`edi_wald(se = "class_default")` gives the old

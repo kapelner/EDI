@@ -214,12 +214,12 @@ edi_quantile_regr_sandwich_parts = function(private, hs = TRUE, kernel = c("gaus
 }
 
 # v1.1.0-TODO-294 plan TODO-12: the quantile classes' private$wald_cluster_parts() hook (registry sandwich_fit
-# "cluster", wald_density_supported): edi_wald(se = "CR0" / "CR0b" / "CR1") is the cluster sandwich of Parente &
+# "cluster", wald_quantile_options_supported): edi_wald(se = "CR0" / "CR0b" / "CR1") is the cluster sandwich of Parente &
 # Santos Silva (2016) -- the subgradient scores w_i x_i (tau - 1{r_i < 0}) summed per cluster, with the Powell (1991)
 # kernel-density bread (sum_i f_i x_i x_i')^-1 -- computed by the C++ engine hc_meat_cpp() on the C++ pieces of
 # quantile_regr_sandwich_parts_cpp() (edi_unified_wald_glm_sandwich_fit(kind = "cluster")). `fit` refits the class's
 # own (full) quantile fit first, so the pieces are taken at the fit behind compute_estimate(). `density` is the call's
-# list(kernel, bandwidth) from edi_wald(density_kernel = , density_bandwidth = ) (NULL: the defaults, Gaussian kernel
+# list(kernel, bandwidth) from edi_wald(quantile_kernel = , quantile_bandwidth = ) (NULL: the defaults, Gaussian kernel
 # and Hall-Sheather, DECISION-v1.1.0-TODO-294z). `stacked = TRUE` for the KK stacked fits: their rows (one per
 # matched-pair difference, one per reservoir subject) are independent, so each row is its own cluster
 # (DECISION-v1.1.0-TODO-294ah pending); otherwise the rows are the design's subjects and the design's clusters (or KK

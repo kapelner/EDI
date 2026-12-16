@@ -4999,8 +4999,8 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       contin-KK-GLMM, contin-KK-BAI, count-KK-cond-Poisson migration goldens. No golden or tolerance was loosened.
   - Decided 2026-12-16 (owner): (b) clogit+GLMM sigma -> infinity flat-region fits stay not converged; the test data change; see [DECISION-v1.1.0-TODO-325d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325d).
   - Decided 2026-12-16 (owner): (a) classify a diverging treatment coefficient as separation even when the fit did not converge; see [DECISION-v1.1.0-TODO-325c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325c).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-325f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325f) (robust likelihood-test fallback for a singular information matrix: keep in R, move to C++, or drop?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-325e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325e) (ZIP / hurdle-Poisson fits with a separated zero part now give NA: certify the zero-part ridge in the kernel, or accept NA?).
+  - Decided 2026-12-16 (owner): (b) move the robust likelihood-test adjustment and its singular-information fallback into C++; see [DECISION-v1.1.0-TODO-325f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325f).
+  - Decided 2026-12-16 (owner): (a) the ZIP / hurdle-Poisson kernel certifies a separated zero-part boundary; see [DECISION-v1.1.0-TODO-325e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325e).
   - Decided 2026-12-16 (owner): (b) the Weibull polish must also pass lambda <= convergence_tol; NegBin and ZINB boundary rules kept; see [DECISION-v1.1.0-TODO-325b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325b).
   - Owner decision pending: [DECISION-v1.1.0-TODO-325g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325g) (truncated NB count part at the Poisson limit: the coefficient decrement cannot reach 1e-6 where L-BFGS leaves log(theta) near 20; certify with log(theta) held, or at the exact Poisson limit, or accept NA?).
   - Progress 2026-12-16 (Claude, DECISION-v1.1.0-TODO-325b (b); C++ only, needs the owner's rebuild; verified by

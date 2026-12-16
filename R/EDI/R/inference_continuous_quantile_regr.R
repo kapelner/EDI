@@ -157,8 +157,8 @@ QuantileRegrSharedPrivate = list(
 	},
 	# v1.1.0-TODO-294 plan TODO-12: edi_wald(se = "CR0" / "CR1") on a cluster design (clusters or KK pairs): the
 	# Parente & Santos Silva (2016) cluster sandwich at the class's own quantile fit, its rows the design's subjects
-	# (edi_quantile_wald_cluster_parts(), helper_matching.R). `density`: edi_wald(density_kernel = ,
-	# density_bandwidth = ) of the call.
+	# (edi_quantile_wald_cluster_parts(), helper_matching.R). `density`: edi_wald(quantile_kernel = ,
+	# quantile_bandwidth = ) of the call.
 	wald_cluster_parts = function(density = NULL){
 		edi_quantile_wald_cluster_parts(private, function() private$shared(estimate_only = FALSE), density = density)
 	},
@@ -270,10 +270,10 @@ QuantileRegrSharedPrivate = list(
 #' its own cluster, CR0 then has \code{summary.rq(se = "ker")}'s bread. To use the
 #' \strong{uniform kernel} \eqn{\hat f_i = 1\{|r_i| \le c\} / (2c)}{f_i = 1{|r_i| <= c} / (2c)}
 #' of Powell (1991), Parente and Santos Silva (2016) and Stata's \code{qreg2} (Machado,
-#' Parente and Santos Silva), pass \code{edi_wald(se = "CR1", density_kernel = "uniform")};
-#' for the \strong{Bofinger bandwidth} pass \code{density_bandwidth = "bofinger"}, e.g.
-#' \code{inf$compute_ci(procedure = edi_wald(se = "CR1", density_kernel = "uniform",
-#' density_bandwidth = "bofinger"))}. The choice applies to that call only. The bandwidth
+#' Parente and Santos Silva), pass \code{edi_wald(se = "CR1", quantile_kernel = "uniform")};
+#' for the \strong{Bofinger bandwidth} pass \code{quantile_bandwidth = "bofinger"}, e.g.
+#' \code{inf$compute_ci(procedure = edi_wald(se = "CR1", quantile_kernel = "uniform",
+#' quantile_bandwidth = "bofinger"))}. The choice applies to that call only. The bandwidth
 #' is \code{quantreg::bandwidth.rq()} at \code{alpha = 0.05} on the \eqn{\tau}{tau} scale,
 #' converted to the residual scale with \eqn{\min(sd, IQR/1.34)}{min(sd, IQR/1.34)} of the
 #' residuals. The two kernels agree asymptotically; in small samples the uniform one gives a

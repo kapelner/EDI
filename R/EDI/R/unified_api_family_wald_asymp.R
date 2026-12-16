@@ -1010,7 +1010,7 @@ edi_unified_wald_check_nuisance_pair = function(inf, spec, verb) {
 		label = "this Wald procedure")
 }
 
-# ---- edi_wald(density_kernel = , density_bandwidth = ) (v1.1.0-TODO-294 plan TODO-12) ----------------------
+# ---- edi_wald(quantile_kernel = , quantile_bandwidth = ) (v1.1.0-TODO-294 plan TODO-12) ----------------------
 
 # Refs: DECISION-v1.1.0-TODO-294z
 #' The kernel and bandwidth values of the density estimate in the bread of the quantile-regression cluster
@@ -1018,40 +1018,42 @@ edi_unified_wald_check_nuisance_pair = function(inf, spec, verb) {
 #' quantreg::summary.rq(se = "ker"), Hall-Sheather bandwidth).
 #' @keywords internal
 #' @noRd
-EDI_UNIFIED_WALD_DENSITY_KERNELS = c("gaussian", "uniform")
-EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS = c("hall_sheather", "bofinger")
+EDI_UNIFIED_WALD_QUANTILE_KERNELS = c("gaussian", "uniform")
+EDI_UNIFIED_WALD_QUANTILE_BANDWIDTHS = c("hall_sheather", "bofinger")
 
-#' The density_kernel / density_bandwidth values a class offers (`which` = "kernel" / "bandwidth"): the default
+#' The quantile_kernel / quantile_bandwidth values a class offers (`which` = "kernel" / "bandwidth"): the default
 #' everywhere (it changes nothing on a class without a kernel-density bread), every value where the robust-SE
-#' registry sets wald_density_supported (the quantile-regression classes). Read live from the registry.
+#' registry sets wald_quantile_options_supported (the quantile-regression classes). Read live from the registry.
 #' @keywords internal
 #' @noRd
-edi_unified_wald_density_values = function(inf, which = c("kernel", "bandwidth")) {
-	vals = switch(match.arg(which), kernel = EDI_UNIFIED_WALD_DENSITY_KERNELS, bandwidth = EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS)
-	if (isTRUE(edi_unified_robust_se_entry(inf)$wald_density_supported)) vals else vals[1L]
+edi_unified_wald_quantile_option_values = function(inf, which) {
+	# no match.arg() here: the family file carries no literal choice list (test-unified-api-family-wald-asymp-variance-and-registry.R)
+	vals = if (identical(which, "kernel")) EDI_UNIFIED_WALD_QUANTILE_KERNELS else if (identical(which, "bandwidth")) EDI_UNIFIED_WALD_QUANTILE_BANDWIDTHS else
+		stop("edi_unified_wald_quantile_option_values(): `which` must be \"kernel\" or \"bandwidth\"")
+	if (isTRUE(edi_unified_robust_se_entry(inf)$wald_quantile_options_supported)) vals else vals[1L]
 }
 
 #' The call's density choice as list(kernel, bandwidth), or NULL at the defaults (the memo key and the class hooks
 #' are then those of a call that names neither).
 #' @keywords internal
 #' @noRd
-edi_unified_wald_density = function(a) {
-	k = a$density_kernel %||% EDI_UNIFIED_WALD_DENSITY_KERNELS[1L]
-	b = a$density_bandwidth %||% EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS[1L]
-	if (identical(k, EDI_UNIFIED_WALD_DENSITY_KERNELS[1L]) && identical(b, EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS[1L])) return(NULL)
+edi_unified_wald_quantile_options = function(a) {
+	k = a$quantile_kernel %||% EDI_UNIFIED_WALD_QUANTILE_KERNELS[1L]
+	b = a$quantile_bandwidth %||% EDI_UNIFIED_WALD_QUANTILE_BANDWIDTHS[1L]
+	if (identical(k, EDI_UNIFIED_WALD_QUANTILE_KERNELS[1L]) && identical(b, EDI_UNIFIED_WALD_QUANTILE_BANDWIDTHS[1L])) return(NULL)
 	list(kernel = k, bandwidth = b)
 }
 
-#' Refuse a non-default density_kernel / density_bandwidth on a class without a kernel-density bread (before
+#' Refuse a non-default quantile_kernel / quantile_bandwidth on a class without a kernel-density bread (before
 #' resolution).
 #' @keywords internal
 #' @noRd
-edi_unified_wald_refuse_density_unsupported = function(inf, spec, verb) {
+edi_unified_wald_refuse_quantile_option_unsupported = function(inf, spec, verb) {
 	for (w in c("kernel", "bandwidth")) {
-		arg = paste0("density_", w)
+		arg = paste0("quantile_", w)
 		v = spec$args[[arg]]
-		if (is.null(v) || v %in% edi_unified_wald_density_values(inf, w)) next
-		edi_unified_raise(inf, "wald", "wald_density_not_supported",
+		if (is.null(v) || v %in% edi_unified_wald_quantile_option_values(inf, w)) next
+		edi_unified_raise(inf, "wald", "wald_quantile_option_not_supported",
 			why = sprintf("edi_wald(%s = \"%s\") for compute_%s(): %s has no kernel-density estimate in its standard error (the density kernel and bandwidth belong to the cluster-robust quantile-regression sandwich of InferenceContinQuantileRegr, InferencePropQuantileRegr, InferenceContinKKQuantileRegrOneLik and InferencePropKKQuantileRegrOneLik)",
 				arg, v, verb, class(inf)[1L]),
 			label = "this Wald procedure")
@@ -1063,14 +1065,14 @@ edi_unified_wald_refuse_density_unsupported = function(inf, spec, verb) {
 #' only (the class's own quantile SE, "nid", keeps quantreg's own bandwidth rule).
 #' @keywords internal
 #' @noRd
-edi_unified_wald_check_density_pair = function(inf, spec, verb) {
-	d = edi_unified_wald_density(spec$args)
+edi_unified_wald_check_quantile_option_pair = function(inf, spec, verb) {
+	d = edi_unified_wald_quantile_options(spec$args)
 	if (is.null(d)) return(invisible(NULL))
 	se = spec$args$se
 	se_name = if (inherits(se, "edi_spec")) "jackknife" else se
 	if (se_name %in% EDI_UNIFIED_WALD_CR_SE) return(invisible(NULL))
-	edi_unified_raise(inf, "wald", "wald_density_se_not_supported",
-		why = sprintf("edi_wald(se = \"%s\", density_kernel = \"%s\", density_bandwidth = \"%s\") for compute_%s(): the density kernel and bandwidth choose the bread of the cluster-robust quantile sandwich, so they go with se = %s on a cluster design only; se = \"%s\"%s does not use them",
+	edi_unified_raise(inf, "wald", "wald_quantile_option_se_not_supported",
+		why = sprintf("edi_wald(se = \"%s\", quantile_kernel = \"%s\", quantile_bandwidth = \"%s\") for compute_%s(): the density kernel and bandwidth choose the bread of the cluster-robust quantile sandwich, so they go with se = %s on a cluster design only; se = \"%s\"%s does not use them",
 			se_name, d$kernel, d$bandwidth, verb, paste0("\"", c("CR0", "CR0b", "CR1"), "\"", collapse = ", "), se_name,
 			if (identical(se_name, "class_default")) " (the class's own quantreg 'nid' SE; \"auto\" resolves to it on a design without clusters)" else ""),
 		label = "this Wald procedure")
@@ -1090,7 +1092,7 @@ edi_unified_wald_sandwich_fit = function(self, private, se, nuisance = "held_fix
 	cache = private$cached_values$wald_sandwich %||% list()
 	key = if (identical(nuisance, "estimated")) paste0(se, "|nuisance_estimated") else se
 	# v1.1.0-TODO-294 plan TODO-12: a non-default kernel / bandwidth of the quantile cluster sandwich
-	if (!is.null(density)) key = paste0(key, "|density_", density$kernel, "_", density$bandwidth)
+	if (!is.null(density)) key = paste0(key, "|quantile_", density$kernel, "_", density$bandwidth)
 	# v1.1.0-TODO-314: the call's estimand. A "delta" estimand has its own sandwich (the gradient contrast), memoized
 	# apart from the coefficient's; any other non-"conditional" estimand was refused by the validator
 	# (edi_unified_wald_refuse_sandwich_estimand()), and a "coefficient" one is the coefficient's sandwich.
@@ -1112,7 +1114,7 @@ edi_unified_wald_sandwich_fit = function(self, private, se, nuisance = "held_fix
 	}
 	if (!is.null(marginal)) stop("a delta-method marginal sandwich reached the least-squares sandwich implementation")
 	if (identical(nuisance, "estimated")) stop("edi_wald(nuisance = \"estimated\") reached a sandwich implementation without nuisance parameters")
-	if (!is.null(density)) stop("edi_wald(density_kernel = , density_bandwidth = ) reached a sandwich implementation without a kernel-density bread")
+	if (!is.null(density)) stop("edi_wald(quantile_kernel = , quantile_bandwidth = ) reached a sandwich implementation without a kernel-density bread")
 	na_fit = function(reason) list(estimate = NA_real_, se = NA_real_, na_reason = reason)
 	parts = if (is.function(private$wald_linear_parts)) private$wald_linear_parts() else NULL
 	out = if (is.null(parts)) na_fit("sandwich_design_unavailable") else tryCatch({
@@ -1188,7 +1190,7 @@ edi_unified_wald_sandwich_dispatch = function(self, private, a, verb, call, old_
 	# like its own Wald's, whether or not the sandwich below comes from the object's cache
 	if (is.function(private$wald_sandwich_call_notices)) private$wald_sandwich_call_notices()
 	# v1.1.0-TODO-294 plan TODO-12: the quantile classes' density kernel / bandwidth (NULL at the defaults)
-	density = edi_unified_wald_density(a)
+	density = edi_unified_wald_quantile_options(a)
 	fit = edi_unified_wald_sandwich_fit(self, private, a$se, nuisance, density = density)
 	# A response constant within each arm has every residual zero, so any HC / CR variance is zero in exact
 	# arithmetic and a computed positive one is round-off (~1e-16): it would give a zero-width interval with a
@@ -1204,9 +1206,9 @@ edi_unified_wald_sandwich_dispatch = function(self, private, a, verb, call, old_
 	# DECISION-v1.1.0-TODO-294f: recorded only off the default, so existing diagnostics are unchanged
 	if (identical(nuisance, "estimated")) diag$nuisance = nuisance
 	# v1.1.0-TODO-294 plan TODO-12: the kernel and bandwidth of a quantile class's cluster sandwich, always recorded there
-	if (isTRUE(edi_unified_robust_se_entry(self)$wald_density_supported)) {
-		diag$density_kernel = a$density_kernel %||% EDI_UNIFIED_WALD_DENSITY_KERNELS[1L]
-		diag$density_bandwidth = a$density_bandwidth %||% EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS[1L]
+	if (isTRUE(edi_unified_robust_se_entry(self)$wald_quantile_options_supported)) {
+		diag$quantile_kernel = a$quantile_kernel %||% EDI_UNIFIED_WALD_QUANTILE_KERNELS[1L]
+		diag$quantile_bandwidth = a$quantile_bandwidth %||% EDI_UNIFIED_WALD_QUANTILE_BANDWIDTHS[1L]
 	}
 	if (!is.null(fit$n_clusters) && !is.na(fit$n_clusters)) diag$n_clusters = fit$n_clusters
 	if (isTRUE(fit$zero_block_clusters > 0)) diag$zero_block_clusters = fit$zero_block_clusters
@@ -1366,9 +1368,9 @@ edi_register_unified_family("wald",
 			# v1.1.0-TODO-294 plan TODO-12 (DECISION-v1.1.0-TODO-294z): the kernel and bandwidth of the density estimate in
 			# the bread of the quantile-regression cluster sandwich (CR types on the quantile classes only). Left out of the
 			# printed spec at their defaults.
-			density_kernel = edi_schema_arg("choice", EDI_UNIFIED_WALD_DENSITY_KERNELS, default = "gaussian", print_omit = "gaussian",
+			quantile_kernel = edi_schema_arg("choice", EDI_UNIFIED_WALD_QUANTILE_KERNELS, default = "gaussian", print_omit = "gaussian",
 				doc = "kernel of the density estimate in the quantile-regression cluster sandwich: Gaussian (quantreg se = \"ker\") or uniform (Stata qreg2)"),
-			density_bandwidth = edi_schema_arg("choice", EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS, default = "hall_sheather", print_omit = "hall_sheather",
+			quantile_bandwidth = edi_schema_arg("choice", EDI_UNIFIED_WALD_QUANTILE_BANDWIDTHS, default = "hall_sheather", print_omit = "hall_sheather",
 				doc = "bandwidth rule of that density estimate: Hall-Sheather or Bofinger")
 		),
 		check = function(out, where) {
@@ -1388,8 +1390,8 @@ edi_register_unified_family("wald",
 			# DECISION-v1.1.0-TODO-294f: read live from the robust-SE registry
 			nuisance = edi_unified_wald_nuisance_values(ctx$inf),
 			# v1.1.0-TODO-294 plan TODO-12: read live from the robust-SE registry
-			density_kernel = edi_unified_wald_density_values(ctx$inf, "kernel"),
-			density_bandwidth = edi_unified_wald_density_values(ctx$inf, "bandwidth"), NULL),
+			quantile_kernel = edi_unified_wald_quantile_option_values(ctx$inf, "kernel"),
+			quantile_bandwidth = edi_unified_wald_quantile_option_values(ctx$inf, "bandwidth"), NULL),
 		# v1.1.0-TODO-294 TODO-2: an explicit se / df the class does not support is refused with the
 		# registry's tier note (the generic refusal would list the values only).
 		pre_validate = function(inf, spec, verb, support) {
@@ -1399,7 +1401,7 @@ edi_register_unified_family("wald",
 			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" only where the registry offers it
 			edi_unified_wald_refuse_nuisance_unsupported(inf, spec, verb)
 			# v1.1.0-TODO-294 plan TODO-12: a non-default density kernel / bandwidth only on the quantile classes
-			edi_unified_wald_refuse_density_unsupported(inf, spec, verb)
+			edi_unified_wald_refuse_quantile_option_unsupported(inf, spec, verb)
 		},
 		# v1.1.0-TODO-294 TODO-2: the CR types need a cluster design, HC4 / HC4m / HC5 a design without clusters.
 		value_predicates = list(
@@ -1438,7 +1440,7 @@ edi_register_unified_family("wald",
 			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" with HC0 / HC1 only
 			edi_unified_wald_check_nuisance_pair(inf, spec, verb)
 			# v1.1.0-TODO-294 plan TODO-12: a non-default density kernel / bandwidth with a CR type only
-			edi_unified_wald_check_density_pair(inf, spec, verb)
+			edi_unified_wald_check_quantile_option_pair(inf, spec, verb)
 			if (is.character(spec$args$se) && spec$args$se %in% EDI_UNIFIED_WALD_SANDWICH_SE &&
 					isTRUE(spec$args$information %in% c("fisher", "observed"))) {
 				edi_unified_raise(inf, "wald", "wald_information_not_applicable",
@@ -1630,8 +1632,8 @@ edi_register_unified_family("wald",
 #'       \eqn{W^{1/2}}{W^(1/2)}-weighted rows), \code{"CR2b"} (alias \code{"CR2"}, clubSandwich's \code{"CR2"}; equal
 #'       to CR2a on a least-squares fit) and \code{"CR3"}. A cluster whose whole \eqn{I - H_{gg}}{I - H_gg} block is zero
 #'       contributes zero to CR2 / CR3. On the quantile-regression classes the CR types are Parente and Santos
-#'       Silva's (2016) cluster sandwich with a kernel-density bread (\code{density_kernel},
-#'       \code{density_bandwidth} below).
+#'       Silva's (2016) cluster sandwich with a kernel-density bread (\code{quantile_kernel},
+#'       \code{quantile_bandwidth} below).
 #'     \item \code{"jackknife"} or an \code{edi_jackknife()} spec: the class's jackknife SE, where the class has
 #'       a jackknife.
 #'     \item \code{"bootstrap"}: in the vocabulary, not accepted by any class's Wald procedure yet.
@@ -1731,7 +1733,7 @@ edi_register_unified_family("wald",
 #'       resolves to one of these), and on classes without such a parameter.
 #'   }
 #'   Left out of the printed spec (\code{procedure_used()}) at its default.
-#' @param density_kernel,density_bandwidth The density estimate in the bread of the cluster-robust
+#' @param quantile_kernel,quantile_bandwidth The density estimate in the bread of the cluster-robust
 #'   quantile-regression sandwich, on \code{InferenceContinQuantileRegr}, \code{InferencePropQuantileRegr},
 #'   \code{InferenceContinKKQuantileRegrOneLik} and \code{InferencePropKKQuantileRegrOneLik} with
 #'   \code{se = "CR0"} (\code{"CR0a"}), \code{"CR0b"} or \code{"CR1"} on a cluster design. That sandwich is
@@ -1740,13 +1742,13 @@ edi_register_unified_family("wald",
 #'   interpolates, counts as not negative and is scored \eqn{\tau}{tau}), with Powell's (1991) kernel estimate
 #'   \eqn{(\sum_i \hat f_i x_i x_i')^{-1}}{(sum_i f_i x_i x_i')^(-1)} of the inverse density-weighted information as bread.
 #'   \itemize{
-#'     \item \code{density_kernel = "gaussian"} (default): the Gaussian kernel of
+#'     \item \code{quantile_kernel = "gaussian"} (default): the Gaussian kernel of
 #'       \code{quantreg::summary.rq(se = "ker")} (Koenker 2005, \emph{Quantile Regression}, Cambridge University
 #'       Press, section 3.4), so on a design where every subject is its own cluster CR0 is \code{summary.rq(se = "ker")}'s
-#'       covariance. \code{density_kernel = "uniform"}: the uniform kernel
+#'       covariance. \code{quantile_kernel = "uniform"}: the uniform kernel
 #'       \eqn{\hat f_i = 1\{|r_i| \le c\} / (2c)}{f_i = 1{|r_i| <= c} / (2c)} of Powell (1991), Parente and Santos
 #'       Silva (2016) and Stata's \code{qreg2} (Machado, Parente and Santos Silva).
-#'     \item \code{density_bandwidth = "hall_sheather"} (default): the Hall-Sheather (1988) bandwidth, quantreg's
+#'     \item \code{quantile_bandwidth = "hall_sheather"} (default): the Hall-Sheather (1988) bandwidth, quantreg's
 #'       and \code{qreg2}'s default; \code{"bofinger"}: the Bofinger (1975) bandwidth. Either is
 #'       \code{quantreg::bandwidth.rq()} at \code{alpha = 0.05} (halved until \eqn{\tau \pm h}{tau +/- h} lies in
 #'       (0, 1)), times \eqn{\min(sd, IQR / 1.34)}{min(sd, IQR / 1.34)} of the residuals.
@@ -1763,7 +1765,7 @@ edi_register_unified_family("wald",
 #' @return An object of class \code{edi_spec}.
 #' @export
 edi_wald = function(se = "auto", df = "auto", information = "auto", nuisance = "held_fixed",
-		density_kernel = "gaussian", density_bandwidth = "hall_sheather") {
+		quantile_kernel = "gaussian", quantile_bandwidth = "hall_sheather") {
 	edi_new_spec("wald", edi_spec_args_from_frame(formals(sys.function()), environment()))
 }
 

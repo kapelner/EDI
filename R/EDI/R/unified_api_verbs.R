@@ -1127,7 +1127,7 @@ edi_summary_beta_rows = function(self, private, alpha, sp, et, cn, corrected = N
 		wa = wsp$args
 		se_type = wa$se
 		if (is.character(se_type) && se_type %in% EDI_UNIFIED_WALD_ENGINE_SE) {
-			f = tryCatch(edi_unified_wald_sandwich_fit(self, private, se_type, wa$nuisance %||% "held_fixed", density = edi_unified_wald_density(wa)), error = function(e) NULL)
+			f = tryCatch(edi_unified_wald_sandwich_fit(self, private, se_type, wa$nuisance %||% "held_fixed", density = edi_unified_wald_quantile_options(wa)), error = function(e) NULL)
 			Vh = if (is.null(f)) NULL else edi_summary_align_vcov(f, cf)
 			if (is.null(Vh)) {
 				notes <<- c(notes, sprintf("covariate rows: the %s covariance matrix is not available for this class; the model-based Wald SEs are shown", se_type))
@@ -1251,7 +1251,7 @@ edi_unified_get_vcov = function(self, private, procedure = "auto") {
 		label = sprintf("the covariance matrix of edi_wald(se = \"%s\")", se_type))
 	cf = p$coef
 	V = if (is.character(se_type) && se_type %in% EDI_UNIFIED_WALD_ENGINE_SE) {
-		f = tryCatch(suppressWarnings(edi_unified_wald_sandwich_fit(self, private, se_type, sp$args$nuisance %||% "held_fixed", density = edi_unified_wald_density(sp$args))), error = function(e) NULL)
+		f = tryCatch(suppressWarnings(edi_unified_wald_sandwich_fit(self, private, se_type, sp$args$nuisance %||% "held_fixed", density = edi_unified_wald_quantile_options(sp$args))), error = function(e) NULL)
 		if (is.null(f)) NULL else edi_summary_align_vcov(f, cf)
 	} else p$vcov
 	if (!is.matrix(V)) refuse(sprintf("this class computes the %s standard error of the treatment effect only, not the full coefficient covariance matrix", se_type))

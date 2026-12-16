@@ -32,8 +32,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-327b](#DECISION-v1.1.0-TODO-327b) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: flag a cell when a model-changing kind occurs in more than 5% of its rows (built), or another share? |
 | [DECISION-v1.1.0-TODO-327a](#DECISION-v1.1.0-TODO-327a) | [v1.1.0-TODO-327](release_v1_1_0.md) | Calibration fit warnings: which kinds count as model-changing (dropped covariates, boundary, non-convergence, as built)? |
 | [DECISION-v1.1.0-TODO-325g](#DECISION-v1.1.0-TODO-325g) | [v1.1.0-TODO-325](release_v1_1_0.md) | Truncated NB count part (HurdleNegBin) at the Poisson limit: L-BFGS leaves log(theta) near 20, where the NB likelihood is too noisy for the coefficient decrement to reach 1e-6, so the fit (and the class estimate) is NA: certify with log(theta) held at a fixed value, certify at the exact Poisson limit, or accept NA? |
-| [DECISION-v1.1.0-TODO-325f](#DECISION-v1.1.0-TODO-325f) | [v1.1.0-TODO-325](release_v1_1_0.md) | Robust likelihood-test adjustment: when the information matrix is singular because a nuisance coefficient diverged, drop the decoupled parameters in R and retry (built), or move the fallback into C++? |
-| [DECISION-v1.1.0-TODO-325e](#DECISION-v1.1.0-TODO-325e) | [v1.1.0-TODO-325](release_v1_1_0.md) | Zero-inflated / hurdle Poisson fits with a separated zero part (several diverging zero-part directions) are now reported not converged and the estimate is NA, although the treatment estimate is well defined: certify the zero-part ridge in the kernel, or accept NA? |
 | [DECISION-v1.1.0-TODO-323e](#DECISION-v1.1.0-TODO-323e) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise? |
 | [DECISION-v1.1.0-TODO-323d](#DECISION-v1.1.0-TODO-323d) | [v1.1.0-TODO-323](release_v1_1_0.md) | Calibration follow-up: replicate rule, core-hour budget and cell priority (significance-first, 2,000 core-hours, as built)? |
 | [DECISION-v1.1.0-TODO-323c](#DECISION-v1.1.0-TODO-323c) | [v1.1.0-TODO-323](release_v1_1_0.md) | Gate bias at the power effects too, or keep it reported only (built)? |
@@ -46,7 +44,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
 | [DECISION-v1.1.0-TODO-294an](#DECISION-v1.1.0-TODO-294an) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-3 classes whose own SE is already a sandwich (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE): default HC1 (built, the tier rule) or keep their own SE? |
 | [DECISION-v1.1.0-TODO-294am](#DECISION-v1.1.0-TODO-294am) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effect cluster sandwich: when is the variance-component row dropped (held at its estimate)? At \|log sigma\| >= 5 (Clayton: log theta <= -5 or at its clamp 6) plus a not-positive-definite fallback (built), only on a not-positive-definite information, or on each kernel's own boundary flag? |
-| [DECISION-v1.1.0-TODO-294al](#DECISION-v1.1.0-TODO-294al) | [v1.1.0-TODO-294](release_v1_1_0.md) | Quantile-regression cluster sandwich: how does the user pick the uniform kernel / Bofinger bandwidth? Two `edi_wald()` arguments `density_kernel` / `density_bandwidth` offered only on the quantile classes (built), or one argument, or a class argument? |
 | [DECISION-v1.1.0-TODO-294ak](#DECISION-v1.1.0-TODO-294ak) | [v1.1.0-TODO-294](release_v1_1_0.md) | KK conditional-Poisson and KK hurdle-Poisson: the tier-4 default flip makes `edi_wald()` CR1 + t(G - 1) there, dropping their max(model SE, one-step pair-jackknife CR3) floor (DECISION-v1.2.0-TODO-269b): keep the flip (built, TODO-10's rule), or keep their own SE as the default? |
 | [DECISION-v1.1.0-TODO-294aj](#DECISION-v1.1.0-TODO-294aj) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceContinKKRobustRegrOneLik`'s bootstrap-weighted refit computes its per-replicate SE as an OLS HC2 on the weighted rows while its own SE is the M-estimator variance: leave it (built; the resampling `se` is plan TODO-7's), or switch the replicate SE to the M-estimator variance? |
 | [DECISION-v1.1.0-TODO-294ai](#DECISION-v1.1.0-TODO-294ai) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 cluster classes: offer only the CR types (built), or also `se = "classical"` (the model-based SE from the fit's bread) where the bread is an inverse information? |
@@ -436,79 +433,6 @@ Last updated 2026-12-16.
 - **Recommendation (Claude):** (b), for consistency with the sigma -> 0 rule and with ZINB's exact-limit refit;
   (a) is a smaller change with an error of about 1e-4 SE.
 
-<a id="DECISION-v1.1.0-TODO-325f"></a>
-### DECISION-v1.1.0-TODO-325f: Robust likelihood-test adjustment: when the information matrix is singular because a nuisance coefficient diverged, drop the decoupled parameters in R and retry (built), or move the fallback into C++?
-
-- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
-  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
-- **Raised:** 2026-12-16, Claude (agent diagnosing unified-API test failures). A judgment call made while fixing
-  `R/EDI/tests/testthat/test-unified-api-family-wald-asymp-variance-and-registry.R:25`.
-- **Context:** on the iBCRD `InferenceCountZeroInflatedPoisson` fixture the treated arm has no zeros, so one zero-part
-  coefficient diverges. Since the new stopping rule the Newton finish pushes it from about -22 to -30 / -34; at the
-  null fit A[6,6] = 1.2e-14 against diagonals up to 143 (rcond 4e-17), so `solve()` in
-  `edi_robust_likelihood_adjustment()` (`R/EDI/R/inference_ext_likelihood_test_memoization.R`) failed, the adjustment
-  returned NULL and the robust score / LR / gradient p-values were all NA (the model-variance tests were finite).
-  Built fix (in the tree since 3f160a15): only when `solve()` fails, drop the nuisance parameters whose information
-  diagonal and score-contribution column are both at most 1e-10 x their maxima, then retry once. That is the exact
-  limit as the coefficient diverges (A is PSD, so the parameter's row and column vanish and it decouples); a
-  nonsingular A is never changed. Result: robust p-values 0.2235163 / 0.2202151 / 0.2183913, equal to 7 digits to
-  the old kernel's; one-sided p-values sum to 1; `test-zero-augmented-poisson-robust-likelihood-tests.R` passes.
-  The owner's rule is that variance / score / sandwich numerics belong in C++ and R only validates and dispatches,
-  and this is new numerical code in R.
-- **Options:**
-  - (a) Keep it in R as built: small (a few lines), runs only on the failure path, no rebuild needed.
-  - (b) Move it into C++: put the robust adjustment (inverse, sandwich and the decoupled-parameter drop) in a native
-    helper and have the R function only validate and call it, per the numerics-in-C++ rule.
-  - (c) Remove it and accept NA robust p-values when a nuisance coefficient diverges (re-pin the test).
-- **Recommendation (Claude):** (b) if the whole robust adjustment is to move to C++ anyway; otherwise (a), since the
-  drop only applies when `solve()` has already failed and changes no nonsingular case.
-
-<a id="DECISION-v1.1.0-TODO-325e"></a>
-### DECISION-v1.1.0-TODO-325e: Zero-inflated / hurdle Poisson fits with a separated zero part are now reported not converged and the estimate is NA, although the treatment estimate is well defined: certify the zero-part ridge in the kernel, or accept NA?
-
-- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
-  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325)).
-- **Raised:** 2026-12-16, Claude (agent diagnosing unified-API test failures), from
-  `R/EDI/tests/testthat/test-unified-api-bootstrap-class-overrides-pass-alternative.R:128` ("a non-default resample
-  now runs for the overriding classes on a blocking design": the `InferenceCountZeroInflatedPoisson` pval and ci
-  checks, left failing).
-- **Context:** the blocking-design fixture's treated arm has no zeros (0 of 24), so the zero part of the model is
-  separated: several zero-part coefficients diverge (about -104, 65, ...). ZIP fits go through
-  `fast_zero_augmented_poisson_cpp` (`src/fast_zero_augmented_poisson.cpp`, `fast_zap_weighted_internal()`).
-  Under the new rule (DECISION-v1.1.0-TODO-325) the Newton decrement stalls at about 0.0099, above the 1e-4 plateau
-  limit, so the fit ends `converged = FALSE` (196 iterations, |g| = 8.4e-5). `compute_estimate()` then returns NA
-  (`zero_augmented_poisson_fit_unavailable`) and both bootstrap results are NA
-  (`bootstrap_original_estimate_unavailable`). The kernel from before the rule (b7b23eaf) gave a converged
-  treatment estimate of 0.24228 and bootstrap p (greater) 0.02. Not covered by
-  [DECISION-v1.1.0-TODO-325c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325c) (a): the divergence is in a
-  nuisance block, not the treatment coefficient, and the treatment estimate is well defined. The negative binomial
-  kernel (`accept_negbin_poisson_boundary_convergence()`) and ZINB (ridge-limit fit,
-  [DECISION-v1.1.0-TODO-326b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-326b)) already certify their own boundary
-  optima; the ZIP / hurdle-Poisson kernel does not. (A related single-direction case, the robust score / LR /
-  gradient tests going NA on the iBCRD fixture, was fixed on the R side in `edi_robust_likelihood_adjustment()`;
-  see the separate note on that fallback.)
-- **Options:**
-  - (a) Certify the zero-part ridge in the kernel: in `fast_zap_weighted_internal()`, right after
-    `optimize_fixed_likelihood(...)`, when the fit did not converge, the parameters are finite and
-    `max|Xzi * gamma| >= 10`: eigen-decompose the symmetrized free Hessian, refuse if it is truly indefinite
-    (an eigenvalue below -1e-8 x max), take damped Newton steps restricted to the eigen-directions with eigenvalue
-    above 1e-8 x max (step halving, the driver's flat-but-better rule), and certify when that subspace decrement is
-    at most `convergence_tol`; set `converged = TRUE`, record `newton_decrement` and a flag such as
-    `zero_part_ridge_certified`, and warn about zero-part separation as ZINB does. An R prototype on the failing fit
-    reached decrement 7.1e-7 in 11 steps with treatment estimate 0.2422819 (old kernel 0.2422789). Caveat: one
-    dropped direction (eigenvalue 1.6e-6) still had a gradient of about 7.6 in SE units, so a real implementation
-    must check that the dropped directions are zero-part recession directions, or instead do a ZINB-style
-    ridge-limit face fit (fix the separated zero-part coefficients at their limit and refit the rest).
-  - (b) Accept NA: report such fits as not converged, and change the test to a blocking fixture whose zero part is
-    not separated.
-- **Also seen (2026-12-16, Claude, DECISION-v1.1.0-TODO-324c agent):** the `InferenceCountZeroInflatedPoisson`
-  score randomization null fits in `test-randomization-score-statistic-count.R` (2 failures) and
-  `test-randomization-score-statistic-ci-survival-proportion-count.R` (3) fail the same way: on low-mean Poisson data
-  with no excess zeros the null fit's zero-part coefficients run to -715 / -337 (decrement NaN), not converged.
-- **Recommendation (Claude):** (a), preferably as the ZINB-style ridge-limit face fit, for consistency with
-  DECISION-v1.1.0-TODO-326b; zero-inflated count data with no zeros in one arm is common in small trials, and the
-  treatment effect is estimable there.
-
 <a id="DECISION-v1.1.0-TODO-323e"></a>
 ### DECISION-v1.1.0-TODO-323e: Calibration follow-ups: block the monthly campaign while one runs and keep their gate report-only (built), or otherwise?
 
@@ -765,40 +689,6 @@ Last updated 2026-12-16.
     boundary certification's `at_bound`). Follows the fit exactly, but the kernels' rules differ, so the same data
     could keep the row under one family and drop it under another.
 - **Recommendation (Claude):** (a).
-
-<a id="DECISION-v1.1.0-TODO-294al"></a>
-### DECISION-v1.1.0-TODO-294al: Quantile-regression cluster sandwich: how does the user choose the kernel and bandwidth?
-
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
-  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-12 (CR0 / CR1 for the quantile classes,
-  Parente & Santos Silva 2016).
-- **Raised:** 2026-12-16 by Claude (plan TODO-12 agent).
-- **Context:** DECISION-v1.1.0-TODO-294z ruled the Gaussian kernel and Hall-Sheather bandwidth by default, with the
-  uniform kernel selectable by the user (Bofinger available). The unified API forbids stored settings that change
-  what a call computes (unified_procedure_api.md §10, DECISION-v1.1.0-TODO-299b), so the choice has to be per call.
-  The precedent is `edi_wald(nuisance = )` (DECISION-v1.1.0-TODO-294f): an argument whose default is accepted on
-  every class, a non-default value only where the robust-SE registry offers it, read live from the registry.
-- **Built (option (a)):** two new `edi_wald()` arguments, `density_kernel = c("gaussian", "uniform")` and
-  `density_bandwidth = c("hall_sheather", "bofinger")`, defaults first, left out of the printed spec at their defaults.
-  A new registry field `wald_density_supported` (TRUE on `InferenceContinQuantileRegr`, `InferencePropQuantileRegr`,
-  `InferenceContinKKQuantileRegrOneLik`, `InferencePropKKQuantileRegrOneLik`) decides where a non-default value is
-  accepted; elsewhere it is refused (`wald_density_not_supported`). A non-default value with any `se` other than a CR
-  type is refused (`wald_density_se_not_supported`). The sandwich is memoized per (se, kernel, bandwidth). The
-  studentized resampling specs (`edi_bootstrap()` / `edi_rand_bootstrap()` `se =`) use the defaults; they have no such
-  arguments.
-- **Options:**
-  - (a) As built: two `edi_wald()` arguments named `density_kernel` / `density_bandwidth`.
-  - (b) The same, under other names (e.g. `kernel` / `bandwidth`, shorter but likely to collide with a future HAC
-    kernel or a smoothing bandwidth elsewhere; or `quantile_kernel` / `quantile_bandwidth`).
-  - (c) One argument, e.g. `edi_wald(density = edi_density(kernel = "uniform", bandwidth = "bofinger"))`, a small spec
-    object (one schema entry instead of two; another constructor to document).
-  - (d) Also give the studentized resampling specs the two arguments, so a studentized bootstrap can use the
-    uniform kernel per replicate (more plumbing; nothing asks for it yet).
-- **Evidence:** `tests/testthat/test-quantile-regr-cluster-robust-se-parente-santos-silva.R` (plumbing, refusals,
-  memoization, `get_vcov()` and every kernel x bandwidth x CR type against an R coding of Parente & Santos Silva, 506
-  expectations pass).
-- **Recommendation (Claude):** (a). It follows the `nuisance` precedent exactly, keeps each choice visible in
-  `procedure_used()`, and the `density_` prefix says what is being estimated.
 
 <a id="DECISION-v1.1.0-TODO-294ak"></a>
 ### DECISION-v1.1.0-TODO-294ak: KK conditional-Poisson and KK hurdle-Poisson: does the tier-4 default flip (CR1 + t(G - 1)) replace their max(model SE, pair-jackknife CR3) floor?
