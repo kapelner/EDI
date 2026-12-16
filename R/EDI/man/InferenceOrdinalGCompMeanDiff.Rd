@@ -10,8 +10,8 @@ treatment and, optionally, all recorded covariates
 marginal difference in \strong{expected ordinal category score} by
 G-computation — see \code{\link{gcomp_ordinal_proportional_odds_post_fit_cpp}}
 for the exact standardization formula (\code{mean1 - mean0}). Standard
-errors are obtained by the \strong{delta method}: a central finite-difference
-gradient of the mean-difference functional with respect to the fitted
+errors are obtained by the \strong{delta method}: the analytic gradient of
+the mean-difference functional with respect to the fitted
 \eqn{[\alpha, \beta]} parameters, propagated through the model's fitted
 variance-covariance matrix, \eqn{\widehat{\mathrm{Var}}(\widehat{\mathrm{md}}) =
 \nabla^\top \widehat{\mathrm{Var}}(\hat\theta) \nabla}. If that delta-method

@@ -86,7 +86,13 @@ On optimizer failure (an internal exception, never an R error), and
   sub-vectors splitting \code{params} back into its two components). The free
   information block is checked with \code{FullPivLU}; if it is singular or
   non-finite, \code{information_invertible} is \code{FALSE} and \code{vcov}
-  contains \code{NaN} in its free-parameter block.
+  contains \code{NaN} in its free-parameter block. The list ends with
+  \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+  \code{available}, \code{param_idx} (1-based positions of the parameters
+  covered), \code{scores} (per-unit log-likelihood scores, one row per
+  observation), \code{information} (the observed information over
+  \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+  \code{FALSE} only \code{reason} is given.
 }
 \description{
 Fits, by direct maximum likelihood, a two-component count model with a

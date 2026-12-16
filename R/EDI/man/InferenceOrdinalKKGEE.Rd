@@ -5,7 +5,7 @@
 \title{GEE Inference for KK Designs with Ordinal Response}
 \description{
 Fits a \strong{proportional-odds local-odds-ratio} Generalized Estimating
-Equations model, via \code{multgee::ordLORgee}, for ordinal responses under a
+Equations model for ordinal responses under a
 KK matching-on-the-fly design, using the treatment indicator and,
 optionally, all recorded covariates as predictors. Each GEE cluster is
 either a matched pair (2 members) or a reservoir singleton (1 member) — GEE
@@ -15,15 +15,22 @@ within-pair correlation the matching induces, not as a
 longitudinal/repeated-measures tool. Unlike the other \verb{Inference*KKGEE}
 classes in this family (continuous/count/incidence/proportion, which use an
 internal Rcpp solver with an exchangeable working correlation), this ordinal
-class always requires the \pkg{multgee} package. The raw \pkg{multgee} treatment coefficient
-is negated when reported so that, consistently with EDI's other ordinal
-estimators, a positive estimate means movement toward higher response
-categories. Inference is quasi-likelihood/
+class models the category indicators of each subject with a cumulative-logit
+marginal model and a working association of one common ("uniform") log local
+odds ratio within a pair, estimated from the pairs' cross-classified responses
+by a linear-by-linear log-linear model; the pair's joint category
+probabilities follow by iterative proportional fitting. This is the
+local-odds-ratio GEE of Touloumis, Agresti and Kateri (2013), the model of
+\code{multgee::ordLORgee(LORstr = "uniform")}, fitted by EDI's own C++ solver
+(\pkg{multgee} is not needed). The fitted treatment coefficient (on
+\eqn{\mathrm{logit}\,P(Y \le j) = \alpha_j + x'\beta}) is negated when
+reported so that, consistently with EDI's other ordinal estimators, a positive
+estimate means movement toward higher response categories. Inference is quasi-likelihood/
 estimating-equation based (\code{likelihood_tier = "quasi"}): standard
 errors are GEE sandwich (robust) standard errors, not model-likelihood-based.
-Bayesian-bootstrap inference is temporarily unavailable because
-\code{multgee::ordLORgee} does not accept the non-uniform observation
-weights needed to refit the same clustered estimator. It will remain
+Bayesian-bootstrap inference is temporarily unavailable because the ordinal
+GEE solver does not yet accept the non-uniform observation weights needed to
+refit the same clustered estimator. It will remain
 disabled until the weighted ordinal-GEE implementation planned for v1.1.0
 is complete.
 
@@ -40,8 +47,7 @@ covariates.
 
 Not offered: \code{compute_pval(procedure = edi_randomization(statistic = "score"))}
 is refused (\code{edi_unsupported_procedure}), because the local-odds-ratio GEE
-is fit by \pkg{multgee} and the package has no C++ core for its null fit and
-estimating function. The default randomization statistic is available.
+has no null-fit score hook for that statistic yet. The default randomization statistic is available.
 }
 
 \section{Small-sample behaviour}{
@@ -94,7 +100,7 @@ What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use unde
 se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
 
 \itemize{
-\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do. multgee robust variance (CR0) today; ordinal GEE has no hat matrix, so CR0-CR1 only.
+\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do. native C++ local-odds-ratio GEE robust variance (CR0) today; ordinal GEE has no hat matrix, so CR0-CR1 only.
 \item \strong{The class's own SE} (\code{se = "class_default"}): the CR0 cluster sandwich.
 \item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"jackknife"}.
 \item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}. Also refused for now, although they apply to this class: \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, until robust-SE tier 4 ships them (until then this class offers its own SE only).
@@ -104,7 +110,6 @@ se / df pairing rules. Generated from EDI's robust-SE registry and class-support
 }
 
 \examples{
-if (requireNamespace("multgee", quietly = TRUE)) {
 \donttest{
 seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
 for (i in 1:10) {
@@ -115,12 +120,14 @@ inf = InferenceOrdinalKKGEE$new(seq_des)
 inf$compute_estimate()
 }
 }
-}
 \references{
-Touloumis, A. (2015). "R Package multgee: A Generalized
-  Estimating Equations Solver for Multinomial Responses." \emph{Journal of
-  Statistical Software}, 64(8), 1-14, \doi{10.18637/jss.v064.i08}, for the
-  local-odds-ratio GEE solver used here; Liang, K.-Y., and Zeger, S. L.
+Touloumis, A., Agresti, A., and Kateri, M. (2013). "GEE for
+  Multinomial Responses Using a Local Odds Ratios Parameterization."
+  \emph{Biometrics}, 69(3), 633-640, \doi{10.1111/biom.12054}, for the
+  local-odds-ratio GEE fitted here; Touloumis, A. (2015). "R Package multgee: A
+  Generalized Estimating Equations Solver for Multinomial Responses."
+  \emph{Journal of Statistical Software}, 64(8), 1-14,
+  \doi{10.18637/jss.v064.i08}, for the reference implementation it reproduces; Liang, K.-Y., and Zeger, S. L.
   (1986). "Longitudinal Data Analysis Using Generalized Linear Models."
   \emph{Biometrika}, 73(1), 13-22, \doi{10.1093/biomet/73.1.13}, for the
   underlying GEE estimating-equation framework.
@@ -206,10 +213,9 @@ Touloumis, A. (2015). "R Package multgee: A Generalized
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalKKGEE-initialize}{}}}
 \subsection{\code{InferenceOrdinalKKGEE$new()}}{
   Initialize KK ordinal GEE inference, validate the ordinal
-  matched/reservoir design, and prepare the \code{multgee::ordLORgee}
-  proportional-odds local-odds-ratio GEE fitting machinery used by
-  \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}}. Requires
-  the \pkg{multgee} package; errors at construction if it is not installed.
+  matched/reservoir design, and prepare the proportional-odds
+  local-odds-ratio GEE fitting machinery used by
+  \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceOrdinalKKGEE$new(
@@ -248,9 +254,9 @@ design's imputed covariates.}
   description), so no built-in inference method reaches it; it runs only
   when called directly. If the supplied weights are all
   (numerically) equal, this short-circuits to the unweighted
-  \code{$compute_estimate(estimate_only = TRUE)} (the \code{multgee}
+  \code{$compute_estimate(estimate_only = TRUE)} (the
   proportional-odds GEE fit) rather than refitting. Otherwise, since
-  \code{multgee::ordLORgee} does not support observation weights, this
+  the ordinal GEE solver does not yet take observation weights, this
   falls back to a \strong{different, approximating} model: a plain
   (non-GEE, no matched-pair clustering) weighted proportional-odds
   ordinal logistic regression via

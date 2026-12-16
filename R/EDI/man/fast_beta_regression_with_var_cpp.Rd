@@ -55,8 +55,14 @@ A list with components \code{coefficients} (\eqn{\hat\beta}),
   \code{information_invertible} (whether the free information block passed
   the invertibility check), and
   \code{fisher_information} (the observed-information matrix \code{vcov} was
-  inverted from) and \code{expected_information} (the expected information,
-  used by the score test).
+  inverted from), \code{expected_information} (the expected information,
+  used by the score test) and
+  \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+  \code{available}, \code{param_idx} (1-based positions of the parameters
+  covered), \code{scores} (per-unit log-likelihood scores, one row per
+  observation), \code{information} (the observed information over
+  \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+  \code{FALSE} only \code{reason} is given.
 }
 \description{
 Fits the same beta regression model as \code{\link{fast_beta_regression_cpp}}

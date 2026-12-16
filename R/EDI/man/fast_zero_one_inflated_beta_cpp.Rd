@@ -53,7 +53,13 @@ A list with components \code{b} (\eqn{\hat\beta}), \code{log_phi},
   is non-finite or its free-parameter submatrix is not invertible, rather than an
   error), \code{observed_information}/\code{fisher_information}/\code{information}
   (three aliases for the same observed-information matrix; \code{information_type}
-  is always \code{"observed"}), and \code{hessian} (the negative of that same matrix).
+  is always \code{"observed"}), \code{hessian} (the negative of that same matrix) and
+  \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+  \code{available}, \code{param_idx} (1-based positions of the parameters
+  covered), \code{scores} (per-unit log-likelihood scores, one row per
+  observation), \code{information} (the observed information over
+  \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+  \code{FALSE} only \code{reason} is given.
 }
 \description{
 Fits, by direct maximum likelihood, a three-component mixture model for a

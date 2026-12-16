@@ -2830,6 +2830,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// ordinal_lor_gee_cpp
+Rcpp::List ordinal_lor_gee_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const Eigen::Map<Eigen::VectorXd> cluster_id, Rcpp::Nullable<Rcpp::NumericVector> start, double tol, int maxit, double ipfp_tol, int ipfp_maxit, Rcpp::Nullable<Rcpp::NumericVector> phi);
+RcppExport SEXP _EDI_ordinal_lor_gee_cpp(SEXP XSEXP, SEXP ySEXP, SEXP cluster_idSEXP, SEXP startSEXP, SEXP tolSEXP, SEXP maxitSEXP, SEXP ipfp_tolSEXP, SEXP ipfp_maxitSEXP, SEXP phiSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type cluster_id(cluster_idSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type ipfp_tol(ipfp_tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ipfp_maxit(ipfp_maxitSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type phi(phiSEXP);
+    rcpp_result_gen = Rcpp::wrap(ordinal_lor_gee_cpp(X, y, cluster_id, start, tol, maxit, ipfp_tol, ipfp_maxit, phi));
+    return rcpp_result_gen;
+END_RCPP
+}
 // get_ordinal_probit_regression_score_cpp
 Eigen::VectorXd get_ordinal_probit_regression_score_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, const Rcpp::NumericVector& params, Nullable<IntegerVector> fixed_idx, Nullable<NumericVector> fixed_values);
 RcppExport SEXP _EDI_get_ordinal_probit_regression_score_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP) {
@@ -6900,6 +6919,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_ordinal_glmm_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_hessian_cpp, 7},
     {"_EDI_get_ordinal_glmm_neg_loglik_cpp", (DL_FUNC) &_EDI_get_ordinal_glmm_neg_loglik_cpp, 7},
     {"_EDI_fast_ordinal_glmm_cpp", (DL_FUNC) &_EDI_fast_ordinal_glmm_cpp, 18},
+    {"_EDI_ordinal_lor_gee_cpp", (DL_FUNC) &_EDI_ordinal_lor_gee_cpp, 9},
     {"_EDI_get_ordinal_probit_regression_score_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_score_cpp, 5},
     {"_EDI_get_ordinal_probit_regression_hessian_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_hessian_cpp, 5},
     {"_EDI_get_ordinal_probit_regression_sandwich_parts_cpp", (DL_FUNC) &_EDI_get_ordinal_probit_regression_sandwich_parts_cpp, 4},

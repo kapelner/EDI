@@ -53,7 +53,15 @@ multiplied by its weight, so integer weights equal row replication.}
 A list containing coefficients, convergence status, and, when
   \code{estimate_only = FALSE}, \code{information_invertible}. A singular or
   non-finite free information block sets that field to \code{FALSE} and
-  returns a \code{NaN} free-parameter covariance block.
+  returns a \code{NaN} free-parameter covariance block. Unless
+  \code{estimate_only}, the list ends with
+  \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+  \code{available}, \code{param_idx} (1-based positions of the parameters
+  covered), \code{scores} (per-unit log-likelihood scores, one row per
+  observation), \code{information} (the observed information over
+  \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+  \code{FALSE} only \code{reason} is given. Not available on a zero-part
+  separation ridge or when the information is singular.
 }
 \description{
 High-performance zero-inflated negative binomial model fitting via L-BFGS.

@@ -28,7 +28,11 @@ thresholds \eqn{\hat\alpha_1, \ldots, \hat\alpha_{K-1}}.}
 \value{
 A list with elements \code{mean1} (standardized expected category score
   under \eqn{T=1} for everyone), \code{mean0} (standardized expected category score
-  under \eqn{T=0} for everyone), and \code{md} (\code{mean1 - mean0}).
+  under \eqn{T=0} for everyone), \code{md} (\code{mean1 - mean0}) and
+  \code{grad_md}, the analytic gradient of \code{md} with respect to
+  \eqn{[\alpha, \beta]} (thresholds first, the order of the fit's parameters),
+  so \eqn{\nabla^\top V \nabla} is the delta-method variance of \code{md} for
+  any covariance \eqn{V} of the fitted parameters.
 }
 \description{
 Computes the standardized (G-computation) marginal difference in
@@ -50,7 +54,8 @@ and their difference (\code{md}) are returned — the ordinal analogue of
 \code{\link{gcomp_logistic_point_estimate_cpp}}'s risk difference. Unlike
 \code{\link{gcomp_logistic_post_fit_cpp}}, this function computes
 \strong{point estimates only}; no sandwich covariance, standard errors, or
-inferential quantities are returned despite the \verb{_post_fit} name.
+inferential quantities are returned despite the \verb{_post_fit} name, only the
+gradient \code{grad_md} that a delta-method variance needs.
 }
 \seealso{
 \code{\link{gcomp_logistic_point_estimate_cpp}} for the binary-outcome

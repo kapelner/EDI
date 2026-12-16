@@ -76,7 +76,16 @@ A list with components \code{b} (count-model coefficients
   \code{hessian} (the negative of the observed information),
   \code{hurdle_fisher_information} (the hurdle model's own information
   matrix), and \code{failure_message} (empty on success, otherwise an
-  explanatory string for a degenerate count-part fit).
+  explanatory string for a degenerate count-part fit). Unless
+  \code{estimate_only}, the list ends with
+  \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+  \code{available}, \code{param_idx} (1-based positions of the parameters
+  covered), \code{scores} (per-unit log-likelihood scores, one row per
+  observation), \code{information} (the observed information over
+  \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+  \code{FALSE} only \code{reason} is given. The parameters are \code{c(beta,
+  log(theta), hurdle_b)}; the bread is block-diagonal (the likelihood
+  factorizes).
 }
 \description{
 Fits a two-part hurdle negative-binomial model for count data with excess

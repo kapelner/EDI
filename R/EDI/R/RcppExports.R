@@ -669,8 +669,14 @@ fast_beta_regression_weighted_cpp <- function(X, y, weights, warm_start_beta = N
 #'   \code{information_invertible} (whether the free information block passed
 #'   the invertibility check), and
 #'   \code{fisher_information} (the observed-information matrix \code{vcov} was
-#'   inverted from) and \code{expected_information} (the expected information,
-#'   used by the score test).
+#'   inverted from), \code{expected_information} (the expected information,
+#'   used by the score test) and
+#'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+#'   \code{available}, \code{param_idx} (1-based positions of the parameters
+#'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+#'   observation), \code{information} (the observed information over
+#'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+#'   \code{FALSE} only \code{reason} is given.
 #' @seealso \code{\link{fast_beta_regression_cpp}} for the estimate-only variant and
 #'   the full model/parameterization documentation;
 #'   \code{\link{fast_beta_regression_weighted_cpp}} for the row-weighted
@@ -1384,7 +1390,16 @@ fast_hurdle_negbin_cpp <- function(X_r, y_r, X_hurdle_r, warm_start_params = NUL
 #'   \code{hessian} (the negative of the observed information),
 #'   \code{hurdle_fisher_information} (the hurdle model's own information
 #'   matrix), and \code{failure_message} (empty on success, otherwise an
-#'   explanatory string for a degenerate count-part fit).
+#'   explanatory string for a degenerate count-part fit). Unless
+#'   \code{estimate_only}, the list ends with
+#'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+#'   \code{available}, \code{param_idx} (1-based positions of the parameters
+#'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+#'   observation), \code{information} (the observed information over
+#'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+#'   \code{FALSE} only \code{reason} is given. The parameters are \code{c(beta,
+#'   log(theta), hurdle_b)}; the bread is block-diagonal (the likelihood
+#'   factorizes).
 #' @seealso \code{\link{fast_logistic_regression_cpp}} for the hurdle
 #'   component's fitting engine.
 #'   \href{https://en.wikipedia.org/wiki/Negative_binomial_distribution}{Negative
@@ -3145,6 +3160,50 @@ get_ordinal_glmm_neg_loglik_cpp <- function(X, y, group_id, params, K, n_gh = 20
 #' @keywords internal
 fast_ordinal_glmm_cpp <- function(X, y, group_id, K, j_T, smart_cold_start = TRUE, estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, warm_start_beta = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, weights = NULL) {
     .Call(`_EDI_fast_ordinal_glmm_cpp`, X, y, group_id, K, j_T, smart_cold_start, estimate_only, n_gh, max_abs_log_sigma, maxit, eps_g, warm_start_params, warm_start_beta, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, weights)
+}
+
+#' Proportional-odds local-odds-ratio GEE for ordinal responses in pairs
+#'
+#' The fit behind \code{InferenceOrdinalKKGEE}: a cumulative-logit marginal model
+#' \eqn{\mathrm{logit}\,P(Y_i \le j) = \alpha_j + x_i'\beta} (\eqn{j = 1, \dots, K-1},
+#' the \eqn{K} observed levels in sorted order) fitted by GEE on the category
+#' indicators, with clusters of one or two subjects and a working association of one
+#' common ("uniform") log local odds ratio \eqn{\phi}, estimated from the pairs' K x K
+#' table by the linear-by-linear Poisson log-linear model; the pair's joint category
+#' probabilities come from iterative proportional fitting. This is
+#' \code{multgee::ordLORgee(LORstr = "uniform", link = "logit")} for clusters of size
+#' at most two (Touloumis, Agresti and Kateri 2013), with tighter default tolerances.
+#'
+#' @param X n x q predictor matrix without an intercept column.
+#' @param y Length-n ordinal response (numeric codes; at least three distinct values).
+#' @param cluster_id Length-n cluster ids (each cluster has one or two subjects).
+#' @param start Optional length \eqn{K-1+q} start \eqn{(\alpha, \beta)}; ignored if
+#'   invalid. \code{NULL}: marginal cutpoints, \eqn{\beta = 0}.
+#' @param tol Stopping tolerance on \eqn{\max_j |\Delta b_j| / \max(|b_j|, 10^{-6})}
+#'   (multgee's criterion; its default is 1e-3).
+#' @param maxit Maximum Fisher-scoring iterations (multgee: 15). 0 evaluates at
+#'   \code{start} without iterating.
+#' @param ipfp_tol,ipfp_maxit IPF tolerance (absolute, on the margins) and iteration
+#'   cap for the pair covariance (multgee: 1e-6, 200).
+#' @param phi Optional fixed log local odds ratio (skips its estimation).
+#' @return A list: \code{coefficients} (cutpoints then \eqn{\beta}),
+#'   \code{robust_vcov}, \code{naive_vcov}, \code{phi}, \code{converged},
+#'   \code{iterations}, \code{criterion}, \code{step_halvings}, \code{levels},
+#'   \code{linear_predictors} (n x (K-1)), \code{fitted_probabilities} (n x K),
+#'   \code{estimating_equation} (\eqn{\sum_g U_g}), \code{robust_min_eigen},
+#'   \code{robust_max_eigen}, \code{naive_min_eigen}, \code{pair_table}, and
+#'   \code{sandwich_parts}: \code{scores} (n x p per-subject parts of the cluster
+#'   score, \eqn{s_i = D_i' [V_g^{-1}(y_g - \pi_g)]_i}, summing to
+#'   \eqn{U_g = D_g' V_g^{-1}(y_g - \pi_g)} within a cluster), \code{score_g}
+#'   (G x p cluster scores, clusters in sorted id order), \code{cluster_ids}
+#'   (length n, 1-based codes into the rows of \code{score_g}), \code{cluster_values}
+#'   (the sorted original ids), \code{bread} (\eqn{I_0^{-1}}, the naive covariance),
+#'   \code{information} (\eqn{I_0}). The CR0 sandwich \code{bread \%*\% crossprod(score_g) \%*\% bread}
+#'   is \code{robust_vcov}. There is no hat matrix, so only CR0 / CR1 apply.
+#' @keywords internal
+#' @noRd
+ordinal_lor_gee_cpp <- function(X, y, cluster_id, start = NULL, tol = 1e-10, maxit = 100L, ipfp_tol = 1e-13, ipfp_maxit = 10000L, phi = NULL) {
+    .Call(`_EDI_ordinal_lor_gee_cpp`, X, y, cluster_id, start, tol, maxit, ipfp_tol, ipfp_maxit, phi)
 }
 
 get_ordinal_probit_regression_score_cpp <- function(X, y, params, fixed_idx = NULL, fixed_values = NULL) {
@@ -4914,7 +4973,13 @@ get_zero_augmented_poisson_hessian_cpp <- function(X, y, Xzi, params, is_hurdle)
 #'   sub-vectors splitting \code{params} back into its two components). The free
 #'   information block is checked with \code{FullPivLU}; if it is singular or
 #'   non-finite, \code{information_invertible} is \code{FALSE} and \code{vcov}
-#'   contains \code{NaN} in its free-parameter block.
+#'   contains \code{NaN} in its free-parameter block. The list ends with
+#'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+#'   \code{available}, \code{param_idx} (1-based positions of the parameters
+#'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+#'   observation), \code{information} (the observed information over
+#'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+#'   \code{FALSE} only \code{reason} is given.
 #' @export
 #' @keywords internal
 fast_zero_augmented_poisson_cpp <- function(X, y, Xzi, is_hurdle, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, weights = NULL, convergence_tol = 1e-6) {
@@ -4994,7 +5059,13 @@ get_zero_one_inflated_beta_hessian_cpp <- function(X, X_zero_one, y, params) {
 #'   is non-finite or its free-parameter submatrix is not invertible, rather than an
 #'   error), \code{observed_information}/\code{fisher_information}/\code{information}
 #'   (three aliases for the same observed-information matrix; \code{information_type}
-#'   is always \code{"observed"}), and \code{hessian} (the negative of that same matrix).
+#'   is always \code{"observed"}), \code{hessian} (the negative of that same matrix) and
+#'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+#'   \code{available}, \code{param_idx} (1-based positions of the parameters
+#'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+#'   observation), \code{information} (the observed information over
+#'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+#'   \code{FALSE} only \code{reason} is given.
 #' @export
 #' @keywords internal
 fast_zero_one_inflated_beta_cpp <- function(X, X_zero_one, y, warm_start_params = NULL, smart_cold_start = TRUE, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL, estimate_only = FALSE) {
@@ -5021,7 +5092,15 @@ fast_zero_one_inflated_beta_cpp <- function(X, X_zero_one, y, warm_start_params 
 #' @return A list containing coefficients, convergence status, and, when
 #'   \code{estimate_only = FALSE}, \code{information_invertible}. A singular or
 #'   non-finite free information block sets that field to \code{FALSE} and
-#'   returns a \code{NaN} free-parameter covariance block.
+#'   returns a \code{NaN} free-parameter covariance block. Unless
+#'   \code{estimate_only}, the list ends with
+#'   \code{sandwich_parts}, the pieces of the HC0 / HC1 sandwich: \code{model},
+#'   \code{available}, \code{param_idx} (1-based positions of the parameters
+#'   covered), \code{scores} (per-unit log-likelihood scores, one row per
+#'   observation), \code{information} (the observed information over
+#'   \code{param_idx}) and \code{bread} (its inverse); when \code{available} is
+#'   \code{FALSE} only \code{reason} is given. Not available on a zero-part
+#'   separation ridge or when the information is singular.
 #' @export
 #' @keywords internal
 fast_zinb_cpp <- function(X, Xzi, y, warm_start_params = NULL, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", smart_cold_start = TRUE, warm_start_fisher_info = NULL, estimate_only = FALSE, weights = NULL) {

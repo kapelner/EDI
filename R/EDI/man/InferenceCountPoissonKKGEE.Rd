@@ -232,8 +232,7 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
   \strong{Ordinal responses are the exception}:
   \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}} overrides
   this shared dispatch entirely and instead fits a proportional-odds
-  local-odds-ratio GEE via \code{multgee::ordLORgee} (there is no
-  internal Rcpp solver for that class). Under
+  local-odds-ratio GEE with its own C++ solver. Under
   \code{harden = TRUE} (non-ordinal path only), multivariate fits
   preserve the treatment column and retry on reduced covariate sets
   (QR-based rank reduction and correlation-based pruning) if the full
