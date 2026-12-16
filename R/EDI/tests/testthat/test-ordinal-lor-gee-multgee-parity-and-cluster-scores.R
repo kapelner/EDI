@@ -222,6 +222,19 @@ test_that("the native ordinal GEE refuses what multgee refused", {
 	fit_codes = EDI:::ordinal_lor_gee_cpp(fx$P, 10 * fx$y + 3, fx$gid)
 	expect_equal(fit_codes$coefficients, fit$coefficients, tolerance = 1e-12)
 	expect_equal(fit_codes$levels, sort(unique(10 * fx$y + 3)))
+	# a perfectly ordered pair table (here an L shape: one member of every pair in the
+	# top category, as under separation by treatment) has an infinite MLE of phi;
+	# the fit uses the bound, as multgee used gnm's large finite value
+	gid_l = fx$gid
+	y_l = fx$y
+	pairs = split(seq_along(gid_l), gid_l)
+	pairs = pairs[lengths(pairs) == 2L]
+	for (j in seq_along(pairs)) y_l[pairs[[j]][1L + j %% 2L]] = 4L
+	fit_l = EDI:::ordinal_lor_gee_cpp(fx$P, y_l, gid_l)
+	expect_true(fit_l$phi_at_bound)
+	expect_identical(abs(fit_l$phi), 15)
+	expect_true(all(is.finite(fit_l$coefficients)))
+	expect_false(fit$phi_at_bound)
 	# a warm start does not move a converged fit
 	fit_ws = EDI:::ordinal_lor_gee_cpp(fx$P, fx$y, fx$gid, start = fit$coefficients + 0.05)
 	expect_equal(fit_ws$coefficients, fit$coefficients, tolerance = 1e-9)

@@ -190,6 +190,10 @@ split_kk_matched_reservoir_idx = function(m_vec, n){
 # `vcov_ker` is quantreg::summary.rq(se = "ker", hs = hs)$cov, and the engine's
 # HC0 / CR0a on `scores` and `bread` give the unit-level and cluster
 # (Parente & Santos Silva 2016) score sandwiches.
+# Defaults (DECISION-v1.1.0-TODO-294z, owner 2026-12-16): Gaussian kernel as
+# quantreg::summary.rq(se = "ker"); kernel = "uniform" gives the Powell kernel of
+# Stata's qreg2 (Machado, Parente & Santos Silva; Parente & Santos Silva 2016);
+# Hall-Sheather bandwidth (hs = TRUE); interpolated points scored tau.
 edi_quantile_regr_sandwich_parts = function(private, hs = TRUE, kernel = c("gaussian", "uniform")){
 	kernel = match.arg(kernel)
 	inp = private$cached_values$quantile_sandwich_inputs

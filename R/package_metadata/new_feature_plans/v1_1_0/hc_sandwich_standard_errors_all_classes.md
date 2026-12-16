@@ -747,6 +747,12 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
   `InferencePropKKQuantileRegrOneLik`, and the non-KK quantile classes on cluster designs. Parity: `quantreg`'s
   cluster bootstrap (`boot.rq` with `cluster =`) within MC error. Hagemann's (2017) wild gradient bootstrap is the
   small-G alternative, kept for later. Test 8's tier-4 quantile row.
+  - Defaults per [DECISION-v1.1.0-TODO-294z](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294z)
+    (owner 2026-12-16): Gaussian kernel, Hall-Sheather bandwidth, interpolated points scored τ; the uniform kernel
+    must be selectable by the user. Documentation required in this TODO: the quantile classes' help pages and the
+    `edi_wald()` page state the default kernel and how to pick the uniform one, and cite both references:
+    `quantreg::summary.rq(se = "ker")` (Koenker 2005) for the Gaussian kernel, Stata's `qreg2` (Machado, Parente &
+    Santos Silva) / Parente & Santos Silva (2016) for the uniform one.
 
 C++ machinery TODOs (added 2026-12-02 from the code audit; owner: all in C++, no R computation). Each lands
 before, or together with, the tier TODO that uses it; each ships a golden test of its `scores` against
@@ -841,13 +847,65 @@ against the existing total `get_*_score_cpp`, to 1e-8.
 - [ ] TODO-18: The 8 ordinal models (PO, PPO, AdjCat, ContRatio, Cloglog, Cauchit, OrderedProbit, Stereotype):
   per-unit scores in (β, cutpoints[, γ]) next to each `get_*_score_cpp`; Ordinal G-computation reuses the PO scores,
   and its delta gradient moves from the R finite difference (`inference_ordinal_gcomp.R:9`) to C++. Blocks TODO-5.
-- [ ] TODO-19: Robust regression (`fast_robust_regression.cpp`): return ψ(r), ψ′ and the M-estimator bread
+- [x] TODO-19: Robust regression (`fast_robust_regression.cpp`): return ψ(r), ψ′ and the M-estimator bread
   (X′ diag(ψ′) X / σ)⁻¹, and per-unit scores x_i ψ(r_i); used by `ContinRobustRegr` and `ContinKKRobustRegrOneLik`
   (which today falls back to the OLS HC2). Blocks TODO-5, TODO-6.
-- [ ] TODO-20: Survival: the Weibull AFT per-unit score in C++ (shared by `SurvivalWeibullRegr` and
+  - 2026-12-16 (agent): Done. New `robust_regression_sandwich_parts()` (core-safe, outside the Rcpp block) and
+    `fast_robust_regression_cpp()` (when not `estimate_only`) appends `sandwich_parts` after its old elements:
+    `method`, `psi_function` (huber / bisquare), `tuning_constant`, `scale` (σ held fixed: the MAD of the last IRLS
+    iteration for "M", the S scale for "MM", i.e. rlm's `s`), `X`, `param_idx` (free columns), `residuals`, `u` = r/σ,
+    `psi`, `psi_prime`, `scores` (x_i ψ(r_i/σ) = `sandwich::estfun(rlm)`), `information` (X′ diag(ψ′) X / σ), `bread`
+    (its inverse) and `bread_abs_psi_prime` (the same with |ψ′|, which is what `sandwich::bread.rlm` uses). No
+    signature change, no `RcppExports` change, `RobustModelResult` untouched (the Python binding mirrors its layout).
+    No `Xw`: tier 3, so the engine refuses HC2-HC5 on these parts. The classes cache the fit with its parts as
+    `private$cached_values$robust_regr_mod` (with `j_treat`), `InferenceContinRobustRegr` in `shared()` and
+    `InferenceContinKKRobustRegrOneLik` in `fit_combined()` (the stacked rows: one per pair difference and per
+    reservoir unit); their own SEs are unchanged. The KK class's bootstrap-weighted path (`fit_weighted_combined()`)
+    still computes its SE with `ols_hc2_post_fit_cpp`; switching it is TODO-6's. Test
+    `tests/testthat/test-robust-regression-sandwich-parts.R` (73 expectations, run under the `sourceCpp` swap): Huber
+    scores / bread / HC0 / HC1 equal `sandwich::estfun` / `bread` / `sandwich` on `MASS::rlm(method = "M")` to 1e-8 (the
+    fits agree to 1e-10 at tol 1e-13); MM checked against the formulas at EDI's own (b, σ) and against `sandwich`
+    evaluated on the rlm object with EDI's solution put in (1e-10), and loosely (1e-3) against rlm's own MM fit; column
+    sums of the scores ≈ 0. Existing robust-regression tests pass under the swap. For the bisquare the signed and |ψ′|
+    breads differ (ψ′ < 0 for 2.10 < |u| < 4.685), so tier-3 "HC0 matches `sandwich::sandwich()`" holds only for the
+    |ψ′| bread: owner decision pending:
+    [DECISION-v1.1.0-TODO-294aa](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294aa) (robust
+    regression HC0 bread: signed ψ′ or sandwich's |ψ′|?).
+- [x] TODO-20: Survival: the Weibull AFT per-unit score in C++ (shared by `SurvivalWeibullRegr` and
   `SurvivalKKWeibullMarginal`, replacing the R `U`); Cox returns the Lin–Wei score residuals `U` from
   `compute_robust_vcov`, and the stratified Cox export gains `cluster` / score-residual support (the strata loop
   already exists). Blocks TODO-5, TODO-6.
+  - 2026-12-16 (agent): machinery done, verified under `sourceCpp` + namespace swap (`load_all(compile = FALSE)`);
+    compiled for real by the owner's next build. No class wiring, registry or default changes (those are TODO-5 /
+    TODO-6). Weibull (`fast_weibull_regression.cpp`): new internal exports
+    `get_weibull_regression_score_contributions_cpp(X, y, dead, params)` (exact / right-censored; the case-weighted
+    likelihood's `weighted_score_rows` at unit weights) and
+    `get_weibull_regression_general_score_contributions_cpp(X, y, y_L, y_R, params)` (exact, right-, left- and
+    interval-censored; new `WeibullAFTLikelihoodGeneral::score_contributions`), each the n × (p + 1) matrix of
+    d log L_i / d [β, log σ]. `SurvivalKKWeibullMarginal` now takes its scores from the first and its CR0a sandwich from
+    `hc_meat_cpp()`; the R `U` / `rowsum` / `crossprod` are gone; its SE equals the old R formula to 1e-10 (tested).
+    `SurvivalWeibullRegr` has no robust SE path yet, so nothing in it changed; TODO-5 uses the general export (it
+    supports `y_L` / `y_R`). Cox (`fast_coxph_regression.cpp`): the residual loop of `compute_robust_vcov` is now
+    `compute_cox_score_residuals()` (same arithmetic; an optional per-stratum row map returns rows in input order
+    across strata); `fast_coxph_regression_cpp(cluster = )` additionally returns `vcov_model` (inverse information)
+    and `score_residuals` (n × p); `fast_stratified_coxph_regression_cpp()` gained a trailing `cluster` argument with
+    the same behaviour (`vcov` = the Lin–Wei sandwich summed over strata, plus `vcov_model`, `score_residuals`);
+    without `cluster` both return exactly what they did. New internal export
+    `get_coxph_score_residuals_cpp(X, y, dead, beta, strata = NULL, weights = NULL)`. Both fitters now refuse a
+    `cluster` of the wrong length (before, the unstratified one read out of bounds). `RcppExports` regenerated.
+    Tests: `tests/testthat/test-weibull-per-unit-scores.R` (numDeriv jacobian of the per-unit log-likelihood at and
+    off the MLE, colSums vs the total score functions to 1e-8, `sandwich::estfun` / `sandwich()` / `survreg(cluster =)`
+    parity, general vs fast path, KK marginal golden) and
+    `tests/testthat/test-cox-score-residuals-and-stratified-cluster-vcov.R` (`residuals(coxph(ties = "breslow"),
+    type = "score")` with tied times, weighted rows, colSums vs `get_coxph_score_cpp()` /
+    `get_stratified_coxph_score_cpp()`, `coxph(robust = TRUE)`, `coxph(cluster = )`, `coxph(... + strata(s), cluster =
+    id)` incl. weights and the KK pair / reservoir layout); 29 and 28 expectations pass, as do the existing Cox /
+    KK strat Cox / KK LWA / Weibull-marginal / Weibull general-censoring tests. Finding for TODO-5's parity test: `sandwich::estfun()` on an
+    `interval2` `survreg` (sandwich 3.1.1, survival 3.8.12) has the wrong sign in the log(scale) column on
+    interval-censored rows (that column sums to −2.0, not 0, at survreg's own MLE; numDeriv agrees with EDI), so the
+    interval-censored Weibull HC0 cannot be checked against `sandwich::sandwich(survreg)`; use a numDeriv reference.
+    The registry note for `SurvivalKKStratCoxPHOneLik` (`inference_class_registry.R`, "takes no cluster argument") is
+    now stale; left for TODO-6.
 - [ ] TODO-21: Cluster fits: GEE returns the per-cluster score sums `sir` and `Xw` (`fast_gee.cpp`);
   `cluster_meat_robust` and `cluster_meat_gcomp` return `score_g`; conditional logit and conditional Poisson combined
   fits return per-unit scores (`fast_cpoisson_combined.cpp`). Blocks TODO-6.
@@ -882,7 +940,7 @@ against the existing total `get_*_score_cpp`, to 1e-8.
     Â⁻¹B̂Â⁻¹/n to 1e-8 (G = 8 unequal clusters, both kernels, both bandwidths); the four classes' cached pieces match
     `summary.rq(se = "ker")` at their own coefficients. Compiled for real by the owner's next build (new `.cpp`: the
     next `configure` puts it in a unity group). Kernel / bandwidth / zero-residual defaults for TODO-12: see below.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-294z](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294z) (quantile CR0/CR1: Gaussian or uniform kernel, which bandwidth, interpolated points scored τ?).
+  - Decided 2026-12-16 (owner): Gaussian kernel (`quantreg` `se = "ker"`) by default, uniform (`qreg2`) as a documented option, Hall-Sheather, interpolated points scored τ; see [DECISION-v1.1.0-TODO-294z](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294z).
 - [ ] TODO-24: `OrdinalKKGEE`: its fit comes from `multgee::ordLORgee`. Compute the per-cluster GEE scores and bread
   in C++ from the returned coefficients and association structure, or replace the fit with an EDI C++ ordinal GEE;
   decide in this TODO (raise a DECISION if it means replacing `multgee`). Blocks TODO-6 for this class.

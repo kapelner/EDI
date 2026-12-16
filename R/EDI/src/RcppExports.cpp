@@ -2831,14 +2831,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // ordinal_lor_gee_cpp
-Rcpp::List ordinal_lor_gee_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const Eigen::Map<Eigen::VectorXd> cluster_id, Rcpp::Nullable<Rcpp::NumericVector> start, double tol, int maxit, double ipfp_tol, int ipfp_maxit, Rcpp::Nullable<Rcpp::NumericVector> phi);
+Rcpp::List ordinal_lor_gee_cpp(Rcpp::NumericMatrix X, Rcpp::NumericVector y, Rcpp::NumericVector cluster_id, Rcpp::Nullable<Rcpp::NumericVector> start, double tol, int maxit, double ipfp_tol, int ipfp_maxit, Rcpp::Nullable<Rcpp::NumericVector> phi);
 RcppExport SEXP _EDI_ordinal_lor_gee_cpp(SEXP XSEXP, SEXP ySEXP, SEXP cluster_idSEXP, SEXP startSEXP, SEXP tolSEXP, SEXP maxitSEXP, SEXP ipfp_tolSEXP, SEXP ipfp_maxitSEXP, SEXP phiSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type cluster_id(cluster_idSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cluster_id(cluster_idSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);

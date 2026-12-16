@@ -104,7 +104,16 @@ test_that("general-censoring Weibull per-unit scores (left, right, interval, exa
 			dist = "weibull")
 		params_r = as.numeric(c(stats::coef(fit_r), log(fit_r$scale)))
 		U = K("get_weibull_regression_general_score_contributions_cpp")(d$X, y, y_L, y_R, params_r)
-		expect_equal(unname(U), unname(sandwich::estfun(fit_r)), tolerance = 1e-7)
+		ef = unname(sandwich::estfun(fit_r))
+		# sandwich::estfun() on an interval2 survreg (sandwich 3.1.1, survival 3.8) has the wrong sign in the
+		# log(scale) column on the interval-censored rows (both bounds finite): that column does not sum to zero at
+		# survreg's own MLE, while EDI's does and matches numDeriv above. Everything else agrees.
+		interval_rows = kind == "interval"
+		expect_equal(U[, -ncol(U)], ef[, -ncol(ef)], tolerance = 1e-7)
+		expect_equal(U[!interval_rows, ncol(U)], ef[!interval_rows, ncol(ef)], tolerance = 1e-7)
+		expect_equal(U[interval_rows, ncol(U)], -ef[interval_rows, ncol(ef)], tolerance = 1e-7)
+		expect_lt(max(abs(colSums(U))), 1e-4)
+		expect_gt(abs(sum(ef[, ncol(ef)])), 0.1)
 	}
 	# On exact / right-censored data the general scores equal the fast-path scores.
 	y2 = ifelse(d$dead == 1, d$y, NA_real_)
@@ -153,7 +162,7 @@ test_that("KK marginal Weibull cluster-robust SE is unchanged by the move of its
 	se_old = sqrt(crossprod(D_c)[2L, 2L])
 	expect_equal(mod$se_T, se_old, tolerance = 1e-10)
 	# And the C++ scores themselves equal the old R ones.
-	expect_equal(unname(K("get_weibull_regression_score_contributions_cpp")(X_full, ipriv$y, ipriv$dead, params)),
+	expect_equal(unname(K("get_weibull_regression_score_contributions_cpp")(X_full, as.numeric(ipriv$y), as.numeric(ipriv$dead), params)),
 		unname(U_old), tolerance = 1e-12)
 	# The public CI's SE is that SE.
 	est = inf$compute_estimate()

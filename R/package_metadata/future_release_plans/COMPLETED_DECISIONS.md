@@ -174,6 +174,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-298b](#DECISION-v1.1.0-TODO-298b) | [v1.1.0-TODO-298](release_v1_1_0.md) | (c) each beta_j row of `get_summary()` uses its coefficient's own Bell-McCaffrey / Imbens-Kolesar df | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | the dedicated same-draws replay pass for beta_j percentile intervals (only get_summary() with a bootstrap pays it) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-294z](#DECISION-v1.1.0-TODO-294z) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) quantile cluster sandwich: Gaussian kernel (`quantreg` `se = "ker"`) by default, uniform (`qreg2`) as an option, both documented; Hall-Sheather; interpolated points scored tau | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294y](#DECISION-v1.1.0-TODO-294y) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalKKGEE`: replace `multgee` with an EDI C++ ordinal GEE (not scores computed from multgee's fit) | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294x](#DECISION-v1.1.0-TODO-294x) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) InferenceSuite: key of resolved se / df under the table, and the se row follows the request's se | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-294w](#DECISION-v1.1.0-TODO-294w) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) the class's own Wald records its reference df so its CI prints it | 2026-12-12 |
@@ -4898,6 +4899,48 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   for a documented property); (d) switch the default SE to HC2 / Welch (the class would become
   `InferenceAllSimpleAverageDiff` under another name).
 - **Revisit if:** the class's purpose changes (e.g. it is merged with `InferenceAllSimpleAverageDiff`).
+
+<a id="DECISION-v1.1.0-TODO-294z"></a>
+### DECISION-v1.1.0-TODO-294z: Quantile-regression cluster sandwich: which kernel, which bandwidth, and how to score the interpolated points?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`, TODO-23 (C++ pieces, done 2026-12-16) feeding
+  TODO-12 (CR0 / CR1 for the quantile classes on cluster and KK designs).
+- **Context:** `quantile_regr_sandwich_parts_cpp()` (`src/quantile_sandwich_parts.h`) returns the bread
+  (sum_i f_i x_i x_i')^-1, the subgradient scores x_i (tau - 1{r_i < 0}) and the bandwidth. The cluster sandwich is the
+  engine's CR0a on those scores and that bread, i.e. Parente & Santos Silva (2016). Three choices change the CR0 / CR1
+  numbers TODO-12 will report, so they need a ruling before TODO-12 wires a default:
+  1. Kernel. `kernel = "gaussian"` is `quantreg::summary.rq(se = "ker")` (Koenker's choice). `kernel = "uniform"`,
+     f_i = 1{|u_i| <= c} / (2c), is Powell (1991) and what Parente & Santos Silva use (Stata `qreg2`). Both are
+     built and tested; the bandwidth c is the same.
+  2. Bandwidth. Hall-Sheather (`hs = TRUE`, quantreg's default and `qreg2`'s) or Bofinger (`hs = FALSE`). Both built.
+  3. Interpolated points. A simplex fit makes p residuals zero up to rounding (~1e-15, either sign). As built, a
+     residual with |w_i r_i| <= sqrt(.Machine$double.eps) counts as not negative, so its score is tau x_i (summary.rq
+     uses the same threshold to count zero residuals in `se = "iid"`). Taking 1{r_i < 0} literally would let rounding
+     decide those p signs.
+- **Options:**
+  - (a) As built: Gaussian kernel and Hall-Sheather by default (so the unit-level case is exactly
+    `summary.rq(se = "ker")`), uniform kernel and Bofinger available by argument, interpolated points scored tau.
+  - (b) Uniform kernel by default, to match Parente & Santos Silva / `qreg2` numbers; Gaussian by argument.
+  - (c) Interpolated points: score them by the literal sign of the computed residual (rounding decides), or drop
+    them from the meat.
+- **Evidence:** `tests/testthat/test-quantile-regr-kernel-sandwich-parts.R`: the Gaussian sandwich equals
+  `summary.rq(se = "ker")` to 1e-8 for both bandwidths (unweighted, weighted, tau = 0.05 with halving); the engine's
+  CR0 on the pieces equals an R coding of Parente & Santos Silva's A^-1 B A^-1 / n to 1e-8 for both kernels and both
+  bandwidths. Asymptotically the two kernels agree; in small samples the uniform one gives a rougher, more
+  data-dependent bread (and can fail to be positive definite when few |u_i| <= c, which returns
+  `available = FALSE`).
+- **Recommendation (Claude):** (a). It keeps the HC axis and the cluster axis on one bread, which the unit-level
+  parity test pins against quantreg, and the 1e-8 threshold only removes rounding noise.
+- **Raised:** 2026-12-16 by Claude (plan TODO-23 agent).
+- **Ruling:** (a), 2026-12-16, owner (in chat): Gaussian kernel by default, the same as `quantreg`'s `se = "ker"`;
+  the uniform kernel stays available as an option; Hall-Sheather bandwidth and interpolated points scored tau by
+  default. The documentation must state the default kernel and the uniform option, and point to both references:
+  `quantreg::summary.rq(se = "ker")` (Koenker) for the Gaussian kernel and Stata's `qreg2` (Machado, Parente & Santos
+  Silva; Parente & Santos Silva 2016) for the uniform one.
+- **Why:** No reason recorded.
+- **Rejected:** (b) uniform kernel by default; (c) scoring interpolated points by the literal residual sign, or
+  dropping them from the meat. Bofinger stays available by argument, not as the default.
 
 <a id="DECISION-v1.1.0-TODO-294y"></a>
 ### DECISION-v1.1.0-TODO-294y: OrdinalKKGEE scores: compute them from multgee's fit, or replace multgee with an EDI C++ ordinal GEE?

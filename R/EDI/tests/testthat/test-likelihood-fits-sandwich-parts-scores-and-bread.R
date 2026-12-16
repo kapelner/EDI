@@ -68,8 +68,8 @@ test_that("beta regression sandwich_parts agree with sandwich::estfun(betareg) a
 	y = beta_data$y
 	fit = K("fast_beta_regression_with_var_cpp")(X, y)
 	ref = betareg::betareg(y ~ X - 1, link.phi = "log", control = betareg::betareg.control(fstol = 1e-12))
-	expect_equal(unname(coef(ref)), c(as.numeric(fit$coefficients), log(fit$phi)), tolerance = 1e-5)
-	expect_equal(unname(sandwich::estfun(ref)), fit$sandwich_parts$scores, tolerance = 1e-4)
+	expect_equal(unname(suppressWarnings(coef(ref))), c(as.numeric(fit$coefficients), log(fit$phi)), tolerance = 1e-5)
+	expect_equal(unname(suppressWarnings(sandwich::estfun(ref))), fit$sandwich_parts$scores, tolerance = 1e-4)
 
 	fixed = K("fast_beta_regression_with_var_cpp")(X, y, fixed_idx = 3L, fixed_values = 0)
 	sp = fixed$sandwich_parts
@@ -222,10 +222,11 @@ test_that("hurdle NegBin sandwich_parts agree with sandwich::estfun(pscl::hurdle
 	Xh = hnb_data$Xh
 	y = hnb_data$y
 	fit = K("fast_hurdle_negbin_with_var_cpp")(X, y, Xh)
-	ref = pscl::hurdle(y ~ X - 1 | Xh - 1, dist = "negbin", control = pscl::hurdle.control(reltol = 1e-14))
-	expect_equal(unname(coef(ref)), c(as.numeric(fit$b), as.numeric(fit$hurdle_b)), tolerance = 1e-4)
+	# pscl warns "Replacing special names '.Names' is deprecated" under recent R; not about these fits.
+	ref = suppressWarnings(pscl::hurdle(y ~ X - 1 | Xh - 1, dist = "negbin", control = pscl::hurdle.control(reltol = 1e-14)))
+	expect_equal(unname(suppressWarnings(coef(ref))), c(as.numeric(fit$b), as.numeric(fit$hurdle_b)), tolerance = 1e-4)
 	# pscl's estfun covers the count and zero coefficients (not log theta).
-	expect_equal(unname(sandwich::estfun(ref)), fit$sandwich_parts$scores[, -4], tolerance = 1e-4)
+	expect_equal(unname(suppressWarnings(sandwich::estfun(ref))), fit$sandwich_parts$scores[, -4], tolerance = 1e-4)
 })
 
 # ---- zero-inflated negative binomial ---------------------------------------------------------------------------------
@@ -296,9 +297,9 @@ test_that("ZINB sandwich_parts agree with sandwich::estfun(pscl::zeroinfl)", {
 	Xzi = zinb_data$Xzi
 	y = zinb_data$y
 	fit = K("fast_zinb_cpp")(X, Xzi, y)
-	ref = pscl::zeroinfl(y ~ X - 1 | Xzi - 1, dist = "negbin", control = pscl::zeroinfl.control(reltol = 1e-14))
-	expect_equal(unname(coef(ref)), as.numeric(fit$params)[1:5], tolerance = 1e-4)
-	expect_equal(unname(sandwich::estfun(ref)), fit$sandwich_parts$scores[, 1:5], tolerance = 1e-4)
+	ref = suppressWarnings(pscl::zeroinfl(y ~ X - 1 | Xzi - 1, dist = "negbin", control = pscl::zeroinfl.control(reltol = 1e-14)))
+	expect_equal(unname(suppressWarnings(coef(ref))), as.numeric(fit$params)[1:5], tolerance = 1e-4)
+	expect_equal(unname(suppressWarnings(sandwich::estfun(ref))), fit$sandwich_parts$scores[, 1:5], tolerance = 1e-4)
 })
 
 # ---- zero-inflated and hurdle Poisson --------------------------------------------------------------------------------
@@ -369,7 +370,7 @@ test_that("zero-inflated Poisson sandwich_parts: weights scale rows, fixed param
 	skip_if_not_installed("pscl")
 	skip_if_not_installed("sandwich")
 	fit = K("fast_zero_augmented_poisson_cpp")(X, y, Xzi, is_hurdle = FALSE)
-	ref = pscl::zeroinfl(y ~ X - 1 | Xzi - 1, dist = "poisson", control = pscl::zeroinfl.control(reltol = 1e-14))
-	expect_equal(unname(coef(ref)), as.numeric(fit$params), tolerance = 1e-4)
-	expect_equal(unname(sandwich::estfun(ref)), fit$sandwich_parts$scores, tolerance = 1e-4)
+	ref = suppressWarnings(pscl::zeroinfl(y ~ X - 1 | Xzi - 1, dist = "poisson", control = pscl::zeroinfl.control(reltol = 1e-14)))
+	expect_equal(unname(suppressWarnings(coef(ref))), as.numeric(fit$params), tolerance = 1e-4)
+	expect_equal(unname(suppressWarnings(sandwich::estfun(ref))), fit$sandwich_parts$scores, tolerance = 1e-4)
 })

@@ -178,8 +178,10 @@ InferenceOrdinalKKGEE = define_inference_class(
 		# naive.variance, linear.predictors) and adds sandwich_parts (per-subject
 		# and per-pair scores, pair ids, bread) for the CR0 / CR1 types.
 		# NULL when the fit fails (rank-deficient design, fewer than three
-		# observed categories, no pair, an infinite local odds ratio, or a
-		# robust covariance that is not positive definite), as multgee's errors did.
+		# observed categories, no pair, or a robust covariance that is not
+		# positive definite), as multgee's errors did. A diverging (separated)
+		# fit is returned with converged = FALSE, as multgee returned its
+		# iteration-15 value; the separation check below then clears the SE.
 		fit_ordinal_gee_mod = function(bstart = NULL, predictors_df = NULL){
 			group_id = kk_glmm_group_ids(private$m, private$n)
 			pred_df = predictors_df %||% private$gee_predictors_df()

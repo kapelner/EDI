@@ -123,8 +123,15 @@ MatrixXd uniform_lor_seed_centred(int K, double phi) {
 	return seed / seed.sum();
 }
 
+// Bound on |phi| (a local odds ratio of exp(15) ~ 3.3e6). When the pair table is
+// perfectly ordered the MLE is infinite; multgee then used whatever large finite
+// value gnm stopped at (e.g. -18.9, a local odds ratio of 6e-9), and so does this
+// fit, with the bound in its place (at_bound = true).
+constexpr double kPhiBound = 15.0;
+
 // MLE of the common log local odds ratio from the pair table N (K x K).
-double estimate_uniform_phi(const MatrixXd& N, int ipfp_maxit, double ipfp_tol) {
+double estimate_uniform_phi(const MatrixXd& N, int ipfp_maxit, double ipfp_tol, bool& at_bound) {
+	at_bound = false;
 	const int K = static_cast<int>(N.rows());
 	const double total = N.sum();
 	if (!(total > 0.0)) throw std::invalid_argument("ordinal_lor_gee: no matched pairs to estimate the local odds ratio from.");
@@ -145,16 +152,15 @@ double estimate_uniform_phi(const MatrixXd& N, int ipfp_maxit, double ipfp_tol) 
 		return s - target;
 	};
 	// g is nondecreasing in phi; bracket the root, then Brent (zeroin).
-	const double phi_max = 15.0;
+	const double phi_max = kPhiBound;
 	double lo = -1.0, hi = 1.0;
 	double glo = g(lo), ghi = g(hi);
 	while (glo > 0.0 && lo > -phi_max) { hi = lo; ghi = glo; lo = std::max(2.0 * lo, -phi_max); glo = g(lo); }
 	while (ghi < 0.0 && hi < phi_max) { lo = hi; glo = ghi; hi = std::min(2.0 * hi, phi_max); ghi = g(hi); }
 	if (glo == 0.0) return lo;
 	if (ghi == 0.0) return hi;
-	if (glo > 0.0 || ghi < 0.0) {
-		throw std::invalid_argument("ordinal_lor_gee: the local odds ratio estimate is infinite (the pair table is perfectly ordered).");
-	}
+	if (glo > 0.0) { at_bound = true; return -phi_max; }
+	if (ghi < 0.0) { at_bound = true; return phi_max; }
 	double a = lo, b = hi, fa = glo, fb = ghi, c = a, fc = fa, d = b - a, e = d;
 	for (int it = 0; it < 200; ++it) {
 		if (std::fabs(fc) < std::fabs(fb)) { a = b; b = c; c = a; fa = fb; fb = fc; fc = fa; }
@@ -308,6 +314,7 @@ struct OrdinalLorGeeFit {
 	VectorXd estimating_equation;
 	OrdinalLorGeeEval ev;
 	double phi = 0.0;
+	bool phi_at_bound = false;
 	bool converged = false;
 	int iterations = 0;
 	double criterion = 0.0;
@@ -373,9 +380,11 @@ OrdinalLorGeeFit fit(const OrdinalLorGeeData& dat, const VectorXd* start, const 
                      double tol, int maxit, double ipfp_tol, int ipfp_maxit) {
 	OrdinalLorGeeFit out;
 	const int K = dat.K, Km1 = K - 1, p = dat.p;
-	out.phi = (phi_fixed != nullptr) ? *phi_fixed : estimate_uniform_phi(pair_table(dat), 100000, 1e-14);
+	out.phi = (phi_fixed != nullptr) ? *phi_fixed : estimate_uniform_phi(pair_table(dat), 100000, 1e-14, out.phi_at_bound);
 	if (!std::isfinite(out.phi)) throw std::invalid_argument("ordinal_lor_gee: the local odds ratio must be finite.");
-	const MatrixXd seed = uniform_lor_seed(K, out.phi);
+	// multgee's seed (so a loose IPF tolerance stops where multgee's does), or the
+	// centred one when its dynamic range would underflow.
+	const MatrixXd seed = (std::fabs(out.phi) * (K * K - 1.0) < 600.0) ? uniform_lor_seed(K, out.phi) : uniform_lor_seed_centred(K, out.phi);
 
 	VectorXd b = VectorXd::Zero(p);
 	bool have_start = false;
@@ -402,8 +411,22 @@ OrdinalLorGeeFit fit(const OrdinalLorGeeData& dat, const VectorXd* start, const 
 
 	double crit = std::numeric_limits<double>::infinity();
 	int iter = 0;
+	VectorXd b_prev = b;
+	OrdinalLorGeeEval ev_prev = ev;
 	for (; iter < maxit; ++iter) {
-		const OrdinalLorGeeAccum acc = accumulate(dat, ev, seed, ipfp_maxit, ipfp_tol, false);
+		OrdinalLorGeeAccum acc;
+		try {
+			acc = accumulate(dat, ev, seed, ipfp_maxit, ipfp_tol, false);
+		} catch (const std::exception&) {
+			// A diverging (separated) fit can reach fitted probabilities whose working
+			// covariance is numerically singular: stop at the last iterate where it was
+			// not, and report non-convergence. At the start there is nothing to fall back to.
+			if (iter == 0) throw;
+			b = b_prev;
+			ev = ev_prev;
+			crit = std::numeric_limits<double>::infinity();
+			break;
+		}
 		const MatrixXd naive = inverse_pd(acc.I0, "the GEE information matrix");
 		VectorXd step = naive * acc.H;
 		if (!step.allFinite()) throw std::runtime_error("ordinal_lor_gee: non-finite Fisher-scoring step.");
@@ -420,6 +443,8 @@ OrdinalLorGeeFit fit(const OrdinalLorGeeData& dat, const VectorXd* start, const 
 		out.step_halvings += halvings;
 		crit = 0.0;
 		for (int j = 0; j < p; ++j) crit = std::max(crit, std::fabs(b[j] - b_new[j]) / std::max(std::fabs(b[j]), 1e-6));
+		b_prev = b;
+		ev_prev = ev;
 		b = b_new;
 		ev = ev_new;
 		if (crit <= tol) { ++iter; break; }
@@ -428,7 +453,16 @@ OrdinalLorGeeFit fit(const OrdinalLorGeeData& dat, const VectorXd* start, const 
 	out.criterion = crit;
 	out.converged = (crit <= tol);
 
-	const OrdinalLorGeeAccum acc = accumulate(dat, ev, seed, ipfp_maxit, ipfp_tol, true);
+	OrdinalLorGeeAccum acc;
+	try {
+		acc = accumulate(dat, ev, seed, ipfp_maxit, ipfp_tol, true);
+	} catch (const std::exception&) {
+		if (iter == 0 || b == b_prev) throw;
+		b = b_prev;
+		ev = ev_prev;
+		out.converged = false;
+		acc = accumulate(dat, ev, seed, ipfp_maxit, ipfp_tol, true);
+	}
 	out.coefficients = b;
 	out.I0 = acc.I0;
 	out.I1 = acc.I1;
@@ -475,7 +509,9 @@ OrdinalLorGeeFit fit(const OrdinalLorGeeData& dat, const VectorXd* start, const 
 //'   cap for the pair covariance (multgee: 1e-6, 200).
 //' @param phi Optional fixed log local odds ratio (skips its estimation).
 //' @return A list: \code{coefficients} (cutpoints then \eqn{\beta}),
-//'   \code{robust_vcov}, \code{naive_vcov}, \code{phi}, \code{converged},
+//'   \code{robust_vcov}, \code{naive_vcov}, \code{phi}, \code{phi_at_bound} (the
+//'   pair table is perfectly ordered, so the MLE of \eqn{\phi} is infinite and
+//'   \eqn{\pm 15} is used, as multgee used gnm's large finite value), \code{converged},
 //'   \code{iterations}, \code{criterion}, \code{step_halvings}, \code{levels},
 //'   \code{linear_predictors} (n x (K-1)), \code{fitted_probabilities} (n x K),
 //'   \code{estimating_equation} (\eqn{\sum_g U_g}), \code{robust_min_eigen},
@@ -542,6 +578,7 @@ Rcpp::List ordinal_lor_gee_cpp(Rcpp::NumericMatrix X,
 			Rcpp::Named("robust_vcov") = f.robust,
 			Rcpp::Named("naive_vcov") = f.naive,
 			Rcpp::Named("phi") = f.phi,
+			Rcpp::Named("phi_at_bound") = f.phi_at_bound,
 			Rcpp::Named("converged") = f.converged,
 			Rcpp::Named("iterations") = f.iterations,
 			Rcpp::Named("criterion") = f.criterion,

@@ -4964,6 +4964,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       cond-logit GLMM golden, KK hurdle-Poisson IVWC), `za_family()` "attempt to apply non-function" (ZAP abstract
       under edit), three hurdle-NB R-builder / glmmTMB-guard files (not investigated). Goldens that passed:
       contin-KK-GLMM, contin-KK-BAI, count-KK-cond-Poisson migration goldens. No golden or tolerance was loosened.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325d) (clogit+GLMM fits stopped on the sigma -> infinity flat region: certify at the upper cap, or report not converged?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-325c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325c) (separated fits now report not converged instead of separation: reclassify or accept?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-325b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325b) (kernel-level absolute-gradient acceptances and conditional passing of convergence_tol: keep or tighten?).
 - [ ] TODO-326 (added 2026-12-15, Claude, owner request; found by the ZINB agent for DECISION-v1.1.0-TODO-321f):

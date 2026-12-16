@@ -21,7 +21,12 @@
 //' @param beta Coefficients (length p).
 //' @param tau Quantile level in (0, 1).
 //' @param hs \code{TRUE}: Hall-Sheather bandwidth; \code{FALSE}: Bofinger.
-//' @param kernel \code{"gaussian"} (quantreg's \code{"ker"}) or \code{"uniform"} (Powell).
+//' @param kernel \code{"gaussian"} (the default; the kernel of
+//'   \code{quantreg::summary.rq(se = "ker")}, Koenker 2005) or \code{"uniform"}
+//'   (Powell 1991; the kernel of Stata's \code{qreg2}, Machado, Parente and
+//'   Santos Silva, and of Parente and Santos Silva 2016). Default chosen by the
+//'   owner on 2026-12-16 (DECISION-v1.1.0-TODO-294z), with Hall-Sheather and
+//'   interpolated points scored tau.
 //' @param weights Optional non-negative case weights (as \code{rq(weights = )}).
 //' @param alpha Level in the Hall-Sheather bandwidth (quantreg default 0.05).
 //' @param zero_tol Weighted residuals at or below this in absolute value count as zero.

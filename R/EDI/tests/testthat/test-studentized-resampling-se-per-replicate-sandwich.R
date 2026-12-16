@@ -5,6 +5,42 @@
 # implementation (C++ engine) on that replicate's fit; each `se` keys its own draws; "class_default" reproduces
 # the 1.0.x numbers. edi_randomization(statistic = "studentized") takes the same values once its statistic ships.
 
+# The 1.0.x numbers (B = 39; 59 for the randomization-bootstrap interval), captured 2026-12-16 by loading the
+# checkout with the seven resampling / unified-API files changed here restored to their state before this change
+# (pkgload::load_all(compile = FALSE)); NA = refused (no randomization-bootstrap interval on a 0/1 response).
+STUD_SE_CLASS_DEFAULT_GOLDEN = list(ols_unit = list(boot_stud_ci = c(0.0659863197522197, 0.890952404249167
+), boot_t_pval = 0.0512820512820513, boot_spt_ci = c(0.153223583543229, 
+0.936437281467484), rboot_stud_pval = 0.05, rboot_spt_ci = c(0.065659440038105, 
+1.05897740982423)), logit_unit = list(boot_stud_ci = c(-1.14627046590881, 
+0.97420518407088), boot_t_pval = 0.769230769230769, boot_spt_ci = c(-1.17455620906495, 
+0.914887399850883), rboot_stud_pval = 0.8, rboot_spt_ci = NA_real_), 
+    ols_cluster = list(boot_stud_ci = c(-0.13737964839129, 3.55214260334678
+    ), boot_t_pval = 0.102564102564103, boot_spt_ci = c(-1.16720901416845, 
+    3.26116828616241), rboot_stud_pval = 0.15, rboot_spt_ci = c(-73.0664934400265, 
+    75.1604527120205)), ols_binmatch = list(boot_stud_ci = c(-0.941889968465074, 
+    1.1113249805711), boot_t_pval = 0.692307692307692, boot_spt_ci = c(-0.804546379994804, 
+    1.20991399981122), rboot_stud_pval = 0.45, rboot_spt_ci = c(-0.973183925802828, 
+    1.39814934121443)))
+
+stud_binmatch_design = function() {
+	set.seed(29407L); n = 40L
+	X = data.frame(x1 = round(stats::rnorm(n), 6), x2 = round(stats::rnorm(n), 6))
+	des = DesignFixedBinaryMatch$new(n = n, response_type = "continuous", verbose = FALSE, seed = 29407L)
+	des$add_all_subjects_to_experiment(X); des$assign_w_to_all_subjects()
+	w = des$get_w(); des$add_all_subject_responses(round(1 + 0.5 * w + 0.4 * X$x1 + stats::rnorm(n, sd = 0.7 + 0.8 * w), 6))
+	des
+}
+
+stud_golden_new = function(k) {
+	inf = switch(k,
+		ols_unit = InferenceContinOLS$new(unified_api_fixture_design("continuous", "bernoulli"), verbose = FALSE),
+		logit_unit = InferenceIncidLogRegr$new(unified_api_fixture_design("incidence", "bernoulli"), verbose = FALSE),
+		ols_cluster = InferenceContinOLS$new(rse_lin_cluster_design("continuous"), verbose = FALSE),
+		ols_binmatch = InferenceContinOLS$new(stud_binmatch_design(), verbose = FALSE))
+	inf$num_cores = 1L
+	inf
+}
+
 stud_ctx = function(class_name) list(support = EDI:::EDI_UNIFIED_CLASS_SUPPORT[[class_name]])
 
 # rows / design of one resampled sample, for the external references
@@ -28,6 +64,18 @@ stud_draw_clusters = function(labels, i_b) {
 	ids
 }
 
+# calls of the C++ sandwich engine while `code` runs
+stud_engine_counter = function(code) {
+	ns = asNamespace("EDI")
+	orig = get("hc_meat_cpp", envir = ns)
+	calls = 0L
+	counting = function(...) { calls <<- calls + 1L; orig(...) }
+	unlockBinding("hc_meat_cpp", ns); assign("hc_meat_cpp", counting, envir = ns); lockBinding("hc_meat_cpp", ns)
+	on.exit({ unlockBinding("hc_meat_cpp", ns); assign("hc_meat_cpp", orig, envir = ns); lockBinding("hc_meat_cpp", ns) })
+	force(code)
+	calls
+}
+
 stud_ols_new = function(des) { i = rse_lin_new("InferenceContinOLS", des); i$num_cores = 1L; i }
 stud_logit_new = function(des) { i = rse_glm_new("InferenceIncidLogRegr", des); i$num_cores = 1L; i }
 
@@ -41,11 +89,11 @@ test_that("class support: the studentized specs take edi_wald()'s values on thei
 		expect_false(any(EDI:::edi_unified_studentized_se_values(ctx, FALSE) %in% EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), info = cl)
 		expect_false(any(EDI:::edi_unified_studentized_se_values(ctx, TRUE, "bayesian") %in% EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), info = cl)
 	}
-	# a class whose tier has not shipped lists no sandwich type here either (it gets them with edi_wald())
-	for (cl in setdiff(names(EDI:::EDI_UNIFIED_CLASS_SUPPORT), c(names(RSE_LIN_CLASSES), names(RSE_GLM_CLASSES), "InferenceCountNegBin"))) {
+	# every class: exactly edi_wald()'s list (so a tier's types arrive here in the change that ships them for
+	# edi_wald(), and a class whose tier has not shipped lists none)
+	for (cl in names(EDI:::EDI_UNIFIED_CLASS_SUPPORT)) {
 		sv = EDI:::edi_unified_studentized_se_values(stud_ctx(cl), TRUE)
-		expect_identical(setdiff(sv, EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), setdiff(sv, character()), info = cl)
-		expect_setequal(intersect(sv, EDI:::EDI_UNIFIED_WALD_SANDWICH_SE), intersect(EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]$wald_se_types, EDI:::EDI_UNIFIED_WALD_SANDWICH_SE))
+		expect_setequal(sv, setdiff(EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]$wald_se_types, "jackknife"))
 	}
 })
 
@@ -166,11 +214,7 @@ test_that("cluster designs: a replicate's CR SE uses the replicate's own cluster
 test_that("a pair-matching design: a replicate's pairs are its clusters (m_vec_b)", {
 	skip_on_cran()
 	skip_if_not_installed("clubSandwich")
-	set.seed(29407L); n = 40L
-	X = data.frame(x1 = round(stats::rnorm(n), 6), x2 = round(stats::rnorm(n), 6))
-	des = DesignFixedBinaryMatch$new(n = n, response_type = "continuous", verbose = FALSE, seed = 29407L)
-	des$add_all_subjects_to_experiment(X); des$assign_w_to_all_subjects()
-	w = des$get_w(); des$add_all_subject_responses(round(1 + 0.5 * w + 0.4 * X$x1 + stats::rnorm(n, sd = 0.7 + 0.8 * w), 6))
+	des = stud_binmatch_design()
 	inf = stud_ols_new(des)
 	priv = inf$.__enclos_env__$private
 	set.seed(29475L)
@@ -216,21 +260,21 @@ test_that("memoization: each se has its own entry and its own draws; returning t
 	memo_n = function() length(priv$unified_memo$order)
 	spec = function(se) edi_bootstrap(type = "studentized", B = 39, se = se)
 	n0 = memo_n()
-	calls_hc2 = rse_engine_counter(v_hc2 <- as.numeric(inf$compute_ci(procedure = spec("HC2"))))
+	calls_hc2 = stud_engine_counter(v_hc2 <- as.numeric(inf$compute_ci(procedure = spec("HC2"))))
 	expect_gt(calls_hc2, 39L)
 	n1 = memo_n()
 	expect_gt(n1, n0)
-	calls_hc3 = rse_engine_counter(v_hc3 <- as.numeric(inf$compute_ci(procedure = spec("HC3"))))
+	calls_hc3 = stud_engine_counter(v_hc3 <- as.numeric(inf$compute_ci(procedure = spec("HC3"))))
 	expect_gt(calls_hc3, 39L)
 	expect_gt(memo_n(), n1)
 	expect_false(isTRUE(all.equal(v_hc2, v_hc3)))
 	n2 = memo_n()
 	# back to HC2 and HC3: memo hits, no engine call, bit-identical
-	expect_identical(rse_engine_counter(expect_identical(as.numeric(inf$compute_ci(procedure = spec("HC2"))), v_hc2)), 0L)
-	expect_identical(rse_engine_counter(expect_identical(as.numeric(inf$compute_ci(procedure = spec("HC3"))), v_hc3)), 0L)
+	expect_identical(stud_engine_counter(expect_identical(as.numeric(inf$compute_ci(procedure = spec("HC2"))), v_hc2)), 0L)
+	expect_identical(stud_engine_counter(expect_identical(as.numeric(inf$compute_ci(procedure = spec("HC3"))), v_hc3)), 0L)
 	expect_identical(memo_n(), n2)
 	# the class's own SE never calls the engine
-	expect_identical(rse_engine_counter(inf$compute_ci(procedure = spec("class_default"))), 0L)
+	expect_identical(stud_engine_counter(inf$compute_ci(procedure = spec("class_default"))), 0L)
 	# the internal draws cache keys the type: one entry per se (the class's own keeps its 1.0.x key)
 	work = stud_ols_new(des)
 	wp = work$.__enclos_env__$private
@@ -247,12 +291,13 @@ test_that("se = \"class_default\" (and \"auto\") reproduce the 1.0.x numbers exa
 	for (k in names(STUD_SE_CLASS_DEFAULT_GOLDEN)) {
 		inf = stud_golden_new(k)
 		g = STUD_SE_CLASS_DEFAULT_GOLDEN[[k]]
+		q = function(e) suppressMessages(suppressWarnings(as.numeric(e)))
 		for (se in c("auto", "class_default")) {
-			expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39, se = se)))), g$boot_stud_ci, tolerance = 1e-12, info = paste(k, se))
-			expect_equal(as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(type = "bootstrap-t", B = 39, se = se)))), g$boot_t_pval, tolerance = 1e-12, info = paste(k, se))
-			expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "symmetric-percentile-t", B = 39, se = se)))), g$boot_spt_ci, tolerance = 1e-12, info = paste(k, se))
-			expect_equal(as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 39, se = se)))), g$rboot_stud_pval, tolerance = 1e-12, info = paste(k, se))
-			expect_equal(as.numeric(suppressWarnings(inf$compute_ci(procedure = edi_rand_bootstrap(type = "symmetric-percentile-t", B = 59, se = se)))), g$rboot_spt_ci, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(q(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39, se = se))), g$boot_stud_ci, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(q(inf$compute_pval(procedure = edi_bootstrap(type = "bootstrap-t", B = 39, se = se))), g$boot_t_pval, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(q(inf$compute_ci(procedure = edi_bootstrap(type = "symmetric-percentile-t", B = 39, se = se))), g$boot_spt_ci, tolerance = 1e-12, info = paste(k, se))
+			expect_equal(q(inf$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 39, se = se))), g$rboot_stud_pval, tolerance = 1e-12, info = paste(k, se))
+			if (!anyNA(g$rboot_spt_ci)) expect_equal(q(inf$compute_ci(procedure = edi_rand_bootstrap(type = "symmetric-percentile-t", B = 59, se = se))), g$rboot_spt_ci, tolerance = 1e-12, info = paste(k, se))
 		}
 		expect_identical(procedure_used(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 39))))$args$se, "class_default")
 	}
@@ -287,10 +332,9 @@ test_that("refusals carry the reason and leave the object as it was", {
 	refused = function(expr, reason, pattern) {
 		err = tryCatch(expr, edi_unsupported_procedure = function(e) e)
 		expect_s3_class(err, "edi_unsupported_procedure")
-		expect_identical(err$registry_reason %||% err$reason, reason)
+		expect_identical(err$reason, reason)
 		expect_match(conditionMessage(err), pattern, fixed = TRUE)
 	}
-	`%||%` = function(a, b) if (is.null(a)) b else a
 	# a CR type on a unit design / a unit-only HC type on a cluster design (the edi_wald() predicates)
 	refused(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "CR2")), "cluster_design_not_met", "CR2b")
 	refused(unit$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19, se = "CR1")), "cluster_design_not_met", "CR1")
@@ -306,8 +350,10 @@ test_that("refusals carry the reason and leave the object as it was", {
 	refused(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "jackknife")), "bootstrap_jackknife_se_not_supported", "delete-one jackknife")
 	refused(unit$compute_pval(procedure = edi_rand_bootstrap(type = "studentized", B = 19, se = "jackknife")), "rand_bootstrap_jackknife_se_not_supported", "delete-one jackknife")
 	# a type the class's tier has not shipped: the registry's note
-	beta = rse_glm_new("InferencePropBetaRegr", rse_glm_unit_design("InferencePropFractionalLogit"))
-	refused(beta$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "HC1")), "bootstrap_se_not_supported", "not shipped it yet")
+	if (!("HC1" %in% EDI:::EDI_UNIFIED_CLASS_SUPPORT$InferencePropBetaRegr$wald_se_types)) {
+		beta = rse_glm_new("InferencePropBetaRegr", rse_glm_unit_design("InferencePropFractionalLogit"))
+		refused(beta$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19, se = "HC1")), "bootstrap_se_not_supported", "not shipped it yet")
+	}
 	# nothing changed on the object
 	expect_identical(length(unit$.__enclos_env__$private$unified_memo$order), memo)
 	expect_identical(as.numeric(unit$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19))), as.numeric(before))
