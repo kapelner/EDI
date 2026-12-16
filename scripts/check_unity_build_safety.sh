@@ -40,6 +40,12 @@ mkdir -p "$work_dir/EDI"
 cp "$edi_src/configure" "$edi_src/configure.win" "$work_dir/EDI/"
 mkdir -p "$work_dir/EDI/src"
 cp "$edi_src"/src/*.cpp "$edi_src"/src/*.h "$work_dir/EDI/src/"
+# Header-only subdirectories (the vendored ranger/ forest) are #included by
+# member .cpp files ("ranger/ranger_impl.h"), so they come along; dot
+# directories (editor/agent state) do not.
+for sub in "$edi_src"/src/*/; do
+	[ -d "$sub" ] && cp -r "${sub%/}" "$work_dir/EDI/src/"
+done
 rm -f "$work_dir"/EDI/src/unity_*.cpp
 
 echo "check_unity_build_safety: running configure (EDI_UNITY=1, EDI_PORTABLE=1) in the scratch copy ..."
