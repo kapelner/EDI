@@ -55,10 +55,10 @@ test_that("the verbs refuse what the class registry does not list", {
 	expect_error(ols$compute_se(procedure = edi_randomization()), class = "edi_unsupported_procedure")
 	# v1.1.0-TODO-294 TODO-2 (2026-12-06): OLS takes the HC types now; a CR type on its non-cluster
 	# fixture is still refused (cluster_design predicate), and so is an HC type on a class whose tier has
-	# not shipped (tier 3 likelihood since tier 2 GLM shipped, v1.1.0-TODO-294 TODO-4).
+	# not shipped or does not offer (tier 3 likelihood: HC0 / HC1 only since v1.1.0-TODO-294 TODO-5, so HC2 is refused).
 	expect_error(ols$compute_ci(procedure = edi_wald(se = "CR1")), class = "edi_unsupported_procedure")
 	lik_fit = unified_api_fixture_object("InferencePropBetaRegr")
-	expect_error(lik_fit$compute_ci(procedure = edi_wald(se = "HC0")), class = "edi_unsupported_procedure")
+	expect_error(lik_fit$compute_ci(procedure = edi_wald(se = "HC2")), class = "edi_unsupported_procedure")
 	expect_error(ols$compute_ci(procedure = edi_bootstrap(type = "centered")), class = "edi_unsupported_procedure")
 	expect_error(ols$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "smoothed")), class = "edi_unsupported_procedure")
 	expect_error(ols$compute_ci(alpha = 1.5), class = "edi_invalid_argument")

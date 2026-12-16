@@ -345,7 +345,7 @@ InferencePropBetaRegr = define_inference_class(
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			sp = if (is.list(private$cached_mod)) private$cached_mod$sandwich_parts else NULL
-			edi_wald_likelihood_parts(private, sp, j = as.integer(ctx$j_treat %||% 2L)[1L])
+			edi_wald_likelihood_parts(private, sp, j = as.integer(ctx$j_treat %||% 2L)[1L], coef_names = c(colnames(ctx$X), ".log_phi"))
 		},
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): see inference_incid_log_regr_private's

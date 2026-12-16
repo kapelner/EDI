@@ -64,10 +64,11 @@ test_that("InferenceCountHurdleNegBin: the score test defaults to the expected i
 	expect_identical(spec$fisher_information(nf), as.matrix(nf$expected_information))
 	expect_equal(stats::pchisq(score_stat_from_spec(spec, nf, spec$fisher_information(nf)), 1, lower.tail = FALSE), p_fisher, tolerance = 1e-6)
 	expect_equal(stats::pchisq(score_stat_from_spec(spec, nf, spec$observed_information(nf)), 1, lower.tail = FALSE), p_obs, tolerance = 1e-6)
-	# the Wald SE stays on the observed information of the full fit
+	# the class's own Wald SE stays on the observed information of the full fit (its default edi_wald() is HC1 since tier 3
+	# shipped, v1.1.0-TODO-294 TODO-5)
 	full = spec$full_fit
 	vc = solve(as.matrix(spec$observed_information(full)))
-	expect_equal(as.numeric(edi_result_strip(suppressWarnings(fresh()$compute_se(procedure = edi_wald())))), sqrt(vc[spec$j, spec$j]), tolerance = 1e-5)
+	expect_equal(as.numeric(edi_result_strip(suppressWarnings(fresh()$compute_se(procedure = edi_wald(se = "class_default"))))), sqrt(vc[spec$j, spec$j]), tolerance = 1e-5)
 })
 
 test_that("the binomial expected-information kernels are the closed form X'WX", {

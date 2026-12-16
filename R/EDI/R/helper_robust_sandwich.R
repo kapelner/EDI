@@ -1674,9 +1674,12 @@ edi_wald_cluster_parts = function(private, sp, cluster_ids = NULL, j = NULL, gra
 #' edi_wald_cluster_parts().
 #' @keywords internal
 #' @noRd
-edi_wald_likelihood_parts = function(private, sp, j = NULL, gradient = NULL, estimate = NULL, cluster_ids = NULL) {
+edi_wald_likelihood_parts = function(private, sp, j = NULL, gradient = NULL, estimate = NULL, cluster_ids = NULL, coef_names = NULL) {
 	if (!is.null(sp) && is.null(sp$param_idx) && !is.null(sp$bread)) sp$param_idx = seq_len(ncol(as.matrix(sp$bread)))
-	edi_wald_cluster_parts(private, sp, cluster_ids = cluster_ids, j = j, gradient = gradient, estimate = estimate)
+	# `coef_names`: names of the fit's full parameter vector (the coefficient table's names for the coefficients, unique
+	# placeholders for the nuisance parameters), so the full sandwich lines up with get_summary() / get_vcov() rows
+	nm = if (!is.null(sp) && !is.null(coef_names) && max(as.integer(sp$param_idx)) <= length(coef_names)) coef_names[as.integer(sp$param_idx)] else NULL
+	edi_wald_cluster_parts(private, sp, cluster_ids = cluster_ids, j = j, gradient = gradient, estimate = estimate, coef_names = nm)
 }
 
 # Refs: hc_sandwich_standard_errors_all_classes.md TODO-5 / TODO-18

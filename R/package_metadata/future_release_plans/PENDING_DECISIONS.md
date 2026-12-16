@@ -95,7 +95,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-367](#DECISION-v1.0.6-TODO-367) | [v1.0.7-TODO-151](release_v1_0_7.md#todo-151) | `InferencePropQuantileRegr` on exact 0/1: Smithson-Verkuilen squeeze, or warn / error (results change)? |
 | [DECISION-v1.0.6-TODO-342](#DECISION-v1.0.6-TODO-342) | [v1.0.7-TODO-134](release_v1_0_7.md#todo-134) | `InferenceSuite`: down-weight or exclude rows that raised a separation / boundary warning? |
 | [DECISION-v1.0.6-TODO-340](#DECISION-v1.0.6-TODO-340) | [v1.0.7-TODO-132](release_v1_0_7.md#todo-132) | Retag the GLM / count-part coefficients `log_rate_ratio_conditional`? |
-| [DECISION-v1.0.6-TODO-317](#DECISION-v1.0.6-TODO-317) | [v1.0.7-TODO-83](release_v1_0_7.md#todo-83) | `Inf` in a numeric covariate: refuse at entry, or treat as missing under `"impute"`? |
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
 | [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
@@ -1469,7 +1468,7 @@ Last updated 2026-12-16.
   `Map`s or contiguous `Ref`s, which showed no difference. At both block callers the weights are formed in C++ as
   mu(1 - mu) from a plogis of eta, so they lie in [0, 0.25]. They are NaN only if eta is, and eta cannot carry R's `NA`:
   every `missingness_method` (`"impute"`, `"drop_column"`, `"error"`) keeps `NA` out of X. An `Inf` covariate can still
-  reach X (open, [DECISION-v1.0.6-TODO-317](#DECISION-v1.0.6-TODO-317)). It makes freshly computed NaNs, which carry no
+  reach X until v1.0.7-TODO-83 lands (ruled 2026-12-16: refuse at entry, [DECISION-v1.0.6-TODO-317](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-317)). It makes freshly computed NaNs, which carry no
   `NA` payload, so only the sign bit could differ. R cannot see the sign bit (`is.na()`, `is.nan()` and `identical()`
   ignore it), and that Hessian is NaN in both versions anyway. So no reachable path turns `NA` into `NaN`. That matters
   because `unified_api_family_wald_asymp.R` ~L244 does tell an `NA` SE from a NaN one.
@@ -1881,17 +1880,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   marginal estimands (e.g. PoissonKKGEE); (b) keep the current tags. The rest of the fix (treat Quasi / Robust as
   model-scale, drop the internal path from the message) needs no decision.
 - **Raised:** 2026-11-21, docs-scenarios run 44883784401 (ds-inference-suite-44883784401-f2, -f8).
-
-<a id="DECISION-v1.0.6-TODO-317"></a>
-### DECISION-v1.0.6-TODO-317: `Inf` in a numeric covariate: refuse at entry, or treat as missing under `"impute"`?
-
-- **TODO:** [v1.0.7-TODO-83](release_v1_0_7.md#todo-83): **An `Inf` covariate is accepted at enrollment, and inference later
-  fails with `qr.default` "NA/NaN/Inf in foreign function call".**
-- **Options:** (a) refuse `Inf` / `-Inf` in numeric covariates in `add_one_subject()` and
-  `add_all_subjects_to_experiment()` with a message naming column and rows (the entry's fix); (b) treat them as
-  missing under `"impute"` (as NaN already is). Either way, say so in a message.
-- **Recommendation (entry):** (a), noting the owner may prefer (b).
-- **Raised:** 2026-11-20, docs-scenario audit (ds-missing-data-44358267779-f4), filed by the coordinator.
 
 <a id="DECISION-v1.0.6-TODO-305"></a>
 ### DECISION-v1.0.6-TODO-305: Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors

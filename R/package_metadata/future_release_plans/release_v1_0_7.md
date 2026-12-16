@@ -2720,7 +2720,7 @@ were found by reading, not by running a fix.
   (`assert_y()`), covariates are not; NaN is treated as missing and imputed. Fix: in `add_one_subject()` and
   `add_all_subjects_to_experiment()` refuse `Inf`/`-Inf` in numeric covariates with a message naming column and rows.
   Test: Inf in a fixed and a sequential design errors at entry naming x2 and row 3. Repro: missing-data F4.
-  - Owner decision pending: [DECISION-v1.0.6-TODO-317](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-317) (refuse `Inf` covariates at entry, or treat them as missing under `"impute"`?).
+  - Decided 2026-12-16 (owner): refuse `Inf` / `-Inf` covariates at entry; see [DECISION-v1.0.6-TODO-317](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-317).
 
 <a id="todo-84"></a>
 <!-- pre-split-id: 1.0.6/318; 2026-11-25 -->

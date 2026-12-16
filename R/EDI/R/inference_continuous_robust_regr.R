@@ -194,7 +194,7 @@ InferenceContinRobustRegr = define_inference_class(
 			if (is.null(sp)) return(edi_wald_likelihood_parts(private, NULL))
 			sp$bread = sp[[EDI_ROBUST_REGR_HC_BREAD]]
 			j = as.integer(mod$j_treat)[1L]
-			edi_wald_likelihood_parts(private, sp, j = j, estimate = as.numeric(mod$coefficients)[j])
+			edi_wald_likelihood_parts(private, sp, j = j, estimate = as.numeric(mod$coefficients)[j], coef_names = colnames(sp$X) %||% names(private$cached_values$full_coefficients))
 		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: the class's M / "MM" regression of y on 1 + X (treatment

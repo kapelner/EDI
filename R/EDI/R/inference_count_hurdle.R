@@ -572,7 +572,8 @@ InferenceCountHurdleNegBin = define_inference_class(
 			mod = private$cached_mod
 			ctx = private$cached_values$count_likelihood_context
 			sp = if (is.list(mod) && is.list(mod$mod)) mod$mod$sandwich_parts else NULL
-			edi_wald_likelihood_parts(private, sp, j = as.integer(ctx$j_treat %||% 2L)[1L])
+			edi_wald_likelihood_parts(private, sp, j = as.integer(ctx$j_treat %||% 2L)[1L],
+				coef_names = c(colnames(ctx$X), ".log_theta", paste0(".zero_", colnames(ctx$X_hurdle))))
 		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(): the zero-truncated NB2 count part's beta_T score at its null fit

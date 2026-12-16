@@ -327,6 +327,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-352](#DECISION-v1.0.6-TODO-352) | [v1.0.6-TODO-220](release_v1_0_6.md#todo-220) | set the version to 1.0.5 (next release to ship) | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-327](#DECISION-v1.0.6-TODO-327) | [v1.0.6-TODO-208](release_v1_0_6.md#todo-208) | Bartlett LR stays model-only; design-conservative variant becomes its own option (v1.0.6-TODO-225) | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-326](#DECISION-v1.0.6-TODO-326) | [v1.0.6-TODO-176](release_v1_0_6.md#todo-176) | DepCens Bayesian bootstrap unsupported (warn, NA) | 2026-11-21 |
+| [DECISION-v1.0.6-TODO-317](#DECISION-v1.0.6-TODO-317) | [v1.0.7-TODO-83](release_v1_0_7.md#todo-83) | refuse `Inf` / `-Inf` numeric covariates at entry (`add_one_subject()`, `add_all_subjects_to_experiment()`) | 2026-12-16 |
 | [DECISION-v1.0.6-TODO-308](#DECISION-v1.0.6-TODO-308) | [v1.0.7-TODO-78](release_v1_0_7.md#todo-78) | (a) reject exact survival event time zero at Design response entry | 2026-12-11 |
 | [DECISION-v1.0.6-TODO-304](#DECISION-v1.0.6-TODO-304) | [v1.0.7-TODO-77](release_v1_0_7.md#todo-77) | refuse two-block BCa and offer the separately requested percentile bootstrap | 2026-12-11 |
 | [DECISION-v1.0.6-TODO-303](#DECISION-v1.0.6-TODO-303) | [v1.0.7-TODO-76](release_v1_0_7.md#todo-76) | (a) allow the plain incidence randomization test at delta = 0 on every design; nonzero delta refused | 2026-12-03 |
@@ -9179,6 +9180,22 @@ existing cost while qualifying the adaptive path.
 - **Ruling:** (b) the Bayesian-bootstrap methods warn `edi_unsupported_procedure` and return NA, 2026-11-21, owner (recorded by the coordinator)
 - **Why:** No reason recorded; the owner chose (b) on the code reading, without a numerical reproduction first.
 - **Rejected:** (a) a weighted dependent-censoring refit.
+
+<a id="DECISION-v1.0.6-TODO-317"></a>
+### DECISION-v1.0.6-TODO-317: `Inf` in a numeric covariate: refuse at entry, or treat as missing under `"impute"`?
+
+- **TODO:** [v1.0.7-TODO-83](release_v1_0_7.md#todo-83): **An `Inf` covariate is accepted at enrollment, and inference later
+  fails with `qr.default` "NA/NaN/Inf in foreign function call".**
+- **Options:** (a) refuse `Inf` / `-Inf` in numeric covariates in `add_one_subject()` and
+  `add_all_subjects_to_experiment()` with a message naming column and rows (the entry's fix); (b) treat them as
+  missing under `"impute"` (as NaN already is). Either way, say so in a message.
+- **Recommendation (entry):** (a), noting the owner may prefer (b).
+- **Raised:** 2026-11-20, docs-scenario audit (ds-missing-data-44358267779-f4), filed by the coordinator.
+- **Ruling:** (a) refuse `Inf` / `-Inf` in numeric covariates at entry, 2026-12-16, owner.
+- **Why:** "such values must be refused from the getgo".
+- **Rejected:** (b) treat `Inf` as missing under `"impute"`.
+- **Revisit if:** none recorded.
+
 
 <a id="DECISION-v1.0.6-TODO-308"></a>
 ### DECISION-v1.0.6-TODO-308: Where should exact survival event time zero be rejected?

@@ -373,7 +373,8 @@ SurvivalDepCensTransformSource = list(
 						          else as.numeric(res$vcov[2L, 2L]),
 						# v1.1.0-TODO-294 plan TODO-5: the inverse observed information over every parameter, the bread
 						# of edi_wald()'s sandwich types
-						vcov = if (estimate_only) NULL else res$vcov
+						# (not named `vcov`: edi_full_fit_pieces() reads a `vcov` as the coefficients' covariance)
+						sandwich_vcov = if (estimate_only) NULL else res$vcov
 					)
 				},
 				fit_ok = function(mod, X_fit, keep){
@@ -1018,7 +1019,7 @@ InferenceSurvivalDepCensTransformRegr = define_inference_class(
 			private$shared(estimate_only = FALSE)
 			mod = private$cached_mod
 			ctx = private$cached_values$likelihood_test_context
-			if (!is.list(mod) || is.null(ctx) || is.null(mod$vcov)) return(edi_wald_likelihood_parts(private, NULL))
+			if (!is.list(mod) || is.null(ctx) || is.null(mod$sandwich_vcov)) return(edi_wald_likelihood_parts(private, NULL))
 			params = as.numeric(mod$b)
 			if (!all(is.finite(params))) return(edi_wald_likelihood_parts(private, NULL))
 			if (abs(params[length(params)]) >= 3 - 1e-6) return(list(na_reason = "dep_cens_rho_at_clamp"))
@@ -1027,7 +1028,7 @@ InferenceSurvivalDepCensTransformRegr = define_inference_class(
 			U = tryCatch(t(vapply(seq_len(nrow(X)), function(i) as.numeric(get_dep_cens_transform_score_cpp(X[i, , drop = FALSE], y[i], dead[i], params)),
 				numeric(length(params)))), error = function(e) NULL)
 			if (is.null(U)) return(edi_wald_likelihood_parts(private, NULL))
-			edi_wald_likelihood_parts(private, list(scores = U, bread = as.matrix(mod$vcov)), j = 2L)
+			edi_wald_likelihood_parts(private, list(scores = U, bread = as.matrix(mod$sandwich_vcov)), j = 2L)
 		},
 		# Jackknife is not supported for this model, so every jackknife method
 		# of SurvivalDepCensTransform reports unsupported for every dataset: a per-class constant (see

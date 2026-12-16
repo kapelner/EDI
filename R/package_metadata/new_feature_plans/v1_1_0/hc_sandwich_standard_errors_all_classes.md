@@ -606,8 +606,14 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     Class-support declarations (`unified_api_class_support.R`) and the frozen fixture refreshed for the 20 classes;
     `rd_wald_se_tier()` maps the new kinds to tier 3. The studentized resampling specs (TODO-7) accept the tier-3 types
     automatically (checked: `edi_bootstrap(type = "studentized", se = "HC1")` runs on beta, Cox, robust regression and PO;
-    `test-studentized-resampling-se-per-replicate-sandwich.R` 423 pass). Get-summary: the no-argument table's header now
-    says "on the treatment row" when the sandwich cannot be aligned with the other rows (tiers 3-4; it said "every row").
+    `test-studentized-resampling-se-per-replicate-sandwich.R` 423 pass). `get_summary()` / `get_vcov()`: the hooks name
+    the fit's parameters (coefficients by the table's names, nuisance parameters by placeholders), so beta, ZOIB, hurdle
+    NegBin, robust regression, Weibull and Cox give the full coefficient sandwich (`get_vcov()` with the HC1 default
+    would otherwise have refused); the no-argument table's header now says "on the treatment row" when the sandwich
+    cannot be aligned with the other rows (tiers 3-4; it said "every row" regardless). Weibull / DepCens keep their full
+    inverse information as `sandwich_vcov` (a `vcov` field would be read by `edi_full_fit_pieces()` as the coefficient
+    covariance). Cox's `"auto"` keeps its own Wald also at a diverged nuisance coefficient or when its own SE is not
+    estimable (its own reason then reaches the user).
   - 2026-12-16 (agent), step B (TODO-10's tier-3 flip, its own change): `se_type_default` / `df_type_default` = HC1 /
     `"normal"`, `cr_type_default` / `cr_df_type_default` = CR1 / `"clusters"` on all 20 classes (including those whose own SE
     is a sandwich: DECISION-v1.1.0-TODO-294an pending). NEWS sentence added to the v1.1.0 robust-SE entry. Would move (not
@@ -1175,12 +1181,46 @@ against the existing total `get_*_score_cpp`, to 1e-8.
     of the per-unit log-likelihood (1e-8), colSums = `get_cpoisson_combined_score_cpp()`, information =
     -`get_cpoisson_combined_hessian_cpp()`; the GLMM parts = `kk_glmm_cluster_scores_cpp()`. Compiled for real by the
     owner's next build.
-- [ ] TODO-22: GH-engine per-cluster scores: store the per-group gradient in `GLMMObjective::operator()`
+- [x] TODO-22: GH-engine per-cluster scores: store the per-group gradient in `GLMMObjective::operator()`
   (`_glmm_engine.h:228–265`), which covers Poisson, logistic, ordinal, clogit+GLMM, hurdle-Poisson GLMM and CLMM in
   one change; mirror it in the Weibull-frailty and Gaussian-LMM loops; add Clayton (log-gamma) per-pair scores
   (`fast_survival_models_optim.cpp:524`). Exclude the σ-penalty gradient, and drop the σ row when σ̂ is at the
   boundary. Return the CLMM Hessian (`fast_ordinal_clmm.cpp:353`) as its bread, and the Gaussian LMM's GLS `Xw`
   for its CR2 / CR3. Blocks TODO-11.
+  - 2026-12-16 (agent): done (C++ only; no class, registry or `edi_wald()` change, that is TODO-11). Finding:
+    `glmm::GLMMObjective` is used only by the CLMM; Poisson, logistic, ordinal GLMM, clogit + GLMM, hurdle-Poisson,
+    Weibull frailty, Clayton and the LMM each have their own objective, so the capture went into each. Every
+    objective now has `set_score_capture(&S)`: when set, its own `operator()` writes each cluster's log-likelihood
+    score as a row of S (the shared `glmm_sandwich::ClusterScoreCapture` parks the running gradient per cluster, so
+    the penalty terms never enter a row; logistic / clogit / LMM / Clayton record their per-cluster terms directly).
+    The optimizer never sets it: the hot path gains a pointer test per cluster and its arithmetic is unchanged.
+    Every fit's output is bit-identical to the installed `EDI.so` (all 9 kernels, `identical()` on every common
+    field); Poisson GLMM fit n = 450, 41 interleaved reps: median 0.845 s old source vs 0.807 s new (machine load
+    ~19, so noise; no slowdown). New post-fit exports (all at given `params`, unweighted), each returning
+    `glmm_cluster_sandwich_parts.h`'s list (`model`, `available` / `reason`, `score_g` over `param_idx`,
+    `cluster_ids`, `information`, `bread`, `param_idx`, `sigma_fixed`, `sigma_fixed_reason`, `score_g_full`,
+    `total_score`): `poisson_glmm_`, `logistic_glmm_`, `ordinal_glmm_`, `clogit_plus_glmm_` (rows: discordant pairs,
+    then concordant groups; `cluster_source`), `hurdle_poisson_glmm_` (positive-count part), `weibull_frailty_`,
+    `clayton_weibull_aft_` (pairs then singletons; `cluster_source`), `gaussian_lmm_cluster_sandwich_parts_cpp()`
+    and `fast_ordinal_clmm_sandwich_parts_cpp(information = )`. The CLMM fit now also returns `information` (the
+    Hessian behind `ssq_b_T`) and `information_param_idx`, which the parts export takes as its bread (no second
+    numerical Hessian). The LMM export adds the GLS pieces `Xw` = V_g^(-1/2) X_g, `resid_working`, `bread_gls` =
+    (X'V^-1 X)^-1, `row_cluster_ids`, `row_order`, and `theta` (v_e + v_b) / `theta_rho` (v_b / (v_e + v_b)):
+    `hc_meat_cpp("CR2b", theta = , theta_rho = )` on them equals `clubSandwich::vcovCR(lmer, "CR2")` to 2e-15 and
+    `"CR3"` its CR3 (CR2a, the symmetric-whitening form, differs from clubSandwich's by ~5e-4 relative when V_g is
+    not proportional to I). The variance-component row (always the last parameter) is dropped at |log sigma| >= 5
+    (Clayton: log theta <= -5 or at its clamp 6) or when the full information is not positive definite: owner
+    decision pending: [DECISION-v1.1.0-TODO-294am](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294am)
+    (when is the variance-component row dropped?). `RcppExports` regenerated. Test
+    `tests/testthat/test-random-effect-cluster-sandwich-parts.R` (248 expectations, all pass under the `sourceCpp`
+    swap with `load_all(compile = FALSE)`): per family, scores vs `numDeriv::jacobian` of each cluster's marginal
+    log-likelihood with the same quadrature (R-coded adaptive / plain GH, or the kernel's own neg-loglik on the
+    cluster's rows) at and off the MLE to 1e-6, colSums vs the kernel's total score to 1e-8 and ~0 at the fit,
+    information vs the kernel's Hessian / the fit's information, bread vs the fit's vcov / `ssq_b_T`; Poisson scores
+    vs `merDeriv::estfun.glmerMod` (nAGQ = 25, both adaptive) to 1e-4, LMM scores vs `merDeriv::estfun.lmerMod` to
+    1e-5; the hurdle scores equal `kk_glmm_cluster_scores_cpp()` (family 1) to 1e-8; boundary drops. Existing kernel
+    tests still pass under the swap (`test-gaussian-lmm-hessian-prealloc.R:87` fails with and without this change:
+    a warm/cold log sigma_b gap at the boundary, pre-existing). Compiled for real by the owner's next build.
 - [x] TODO-23: Quantile regression in C++: the Powell kernel-density bread with the Hall–Sheather / Bofinger bandwidth
   and the subgradient scores x_i (τ − 1{r_i < 0}), for the cluster sandwich (Parente & Santos Silva 2016); parity with
   `quantreg::summary.rq(se = "ker")` for the unit-level case. Blocks TODO-12.

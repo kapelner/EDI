@@ -53,6 +53,7 @@ test_that("the beta-regression score statistic uses the expected information; LR
 		expect_gt(as.numeric(ci)[2L], as.numeric(inf$compute_estimate()))
 	}
 	beta = suppressWarnings(InferencePropBetaRegr$new(des))
-	expect_equal(as.numeric(beta$compute_se(procedure = edi_wald())), 0.1042008956, tolerance = 1e-8)
-	expect_equal(as.numeric(beta$compute_pval(procedure = edi_wald())), 3.861e-08, tolerance = 1e-3)
+	# the class's own (model-based) Wald SE; the default edi_wald() is HC1 since tier 3 shipped (v1.1.0-TODO-294 TODO-5)
+	expect_equal(as.numeric(beta$compute_se(procedure = edi_wald(se = "class_default"))), 0.1042008956, tolerance = 1e-8)
+	expect_equal(as.numeric(beta$compute_pval(procedure = edi_wald(se = "class_default"))), 3.861e-08, tolerance = 1e-3)
 })

@@ -696,6 +696,28 @@ get_clogit_plus_glmm_score_cpp <- function(X_disc_r, y_disc_r, X_conc_r, y_conc_
     .Call(`_EDI_get_clogit_plus_glmm_score_cpp`, X_disc_r, y_disc_r, X_conc_r, y_conc_r, group_conc_r, params_r, has_discordant, has_concordant, max_abs_log_sigma)
 }
 
+#' Cluster Sandwich Parts of the Conditional-Logit + GLMM Likelihood (C++)
+#'
+#' The pieces of the cluster (CR0 / CR1) sandwich of the likelihood of \code{fast_clogit_plus_glmm_cpp()}
+#' at \code{params}: one score row per cluster, written by the kernel's own gradient code. A discordant
+#' pair contributes its conditional-logit row x_i (y_i - p_i); a concordant group (pair or reservoir
+#' subject) its integrated random-intercept logistic log-likelihood score. The observed information is
+#' the kernel's (as the fit uses) and the bread its inverse. log sigma is held at its estimate when
+#' |log sigma| >= 5 or when the full information is not positive definite.
+#'
+#' @param X_disc_r,y_disc_r,X_conc_r,y_conc_r,group_conc_r,params_r,has_discordant,has_concordant,max_abs_log_sigma
+#'   As in \code{get_clogit_plus_glmm_score_cpp()}.
+#' @param n_gh Gauss-Hermite nodes (the fit's default 20).
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "clogit_plus_glmm"}),
+#'   plus \code{cluster_source} (1 = discordant pair, 2 = concordant group, per row of \code{score_g});
+#'   \code{cluster_ids} is the 1-based X_disc row for a discordant pair and the group_conc id for a
+#'   concordant group. When there is no concordant part there is no log sigma row to drop.
+#' @keywords internal
+#' @noRd
+clogit_plus_glmm_cluster_sandwich_parts_cpp <- function(X_disc_r, y_disc_r, X_conc_r, y_conc_r, group_conc_r, params_r, has_discordant, has_concordant, max_abs_log_sigma = 8.0, n_gh = 20L) {
+    .Call(`_EDI_clogit_plus_glmm_cluster_sandwich_parts_cpp`, X_disc_r, y_disc_r, X_conc_r, y_conc_r, group_conc_r, params_r, has_discordant, has_concordant, max_abs_log_sigma, n_gh)
+}
+
 get_clogit_plus_glmm_hessian_cpp <- function(X_disc_r, y_disc_r, X_conc_r, y_conc_r, group_conc_r, params_r, has_discordant, has_concordant, max_abs_log_sigma = 8.0) {
     .Call(`_EDI_get_clogit_plus_glmm_hessian_cpp`, X_disc_r, y_disc_r, X_conc_r, y_conc_r, group_conc_r, params_r, has_discordant, has_concordant, max_abs_log_sigma)
 }
@@ -1239,6 +1261,32 @@ fast_gaussian_lmm_cpp <- function(X_r, y_r, group_id_r, warm_start_params = NULL
     .Call(`_EDI_fast_gaussian_lmm_cpp`, X_r, y_r, group_id_r, warm_start_params, warm_start_beta, estimate_only, maxit, eps_g, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, weights)
 }
 
+#' Cluster Sandwich Parts of the Random-Intercept Gaussian LMM (C++)
+#'
+#' The pieces of the cluster sandwich of the marginal (ML) likelihood of \code{fast_gaussian_lmm_cpp()} at
+#' \code{par}: one score row per group over (beta, log sigma_e, log sigma_b) (written by the kernel's own
+#' gradient loop), the observed information (the kernel's analytic Hessian, as the fit's
+#' \code{fisher_information}) and its inverse; log sigma_b is held at its estimate when
+#' |log sigma_b| >= 5 or when the full information is not positive definite. For CR2 / CR3 on the fixed
+#' effects it also returns the GLS pieces: \code{Xw} = V_g^(-1/2) X_g and \code{resid_working} =
+#' V_g^(-1/2) (y_g - X_g beta) per row (symmetric inverse square root of the group's marginal covariance
+#' v_e I + v_b J), \code{bread_gls} = (Xw'Xw)^(-1) = (X'V^(-1)X)^(-1), \code{row_cluster_ids} and
+#' \code{row_order} (1-based input row of each Xw row; rows are grouped by cluster), and \code{theta}
+#' (v_e + v_b per row) and \code{theta_rho} (v_b / (v_e + v_b)), the exchangeable marginal covariance that
+#' \code{hc_meat_cpp(type = "CR2b", theta = , theta_rho = )} takes (= \code{clubSandwich::vcovCR()}'s CR2
+#' on the equivalent \code{lme4::lmer} fit; \code{"CR2a"} is the symmetric-whitening form).
+#'
+#' @param X_r,y_r,group_id_r As in \code{fast_gaussian_lmm_cpp()} (unweighted).
+#' @param par \code{c(beta, log_sigma_e, log_sigma_b)}.
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "gaussian_lmm"}) plus
+#'   \code{Xw}, \code{resid_working}, \code{bread_gls}, \code{theta}, \code{theta_rho},
+#'   \code{row_cluster_ids}, \code{row_order}.
+#' @keywords internal
+#' @noRd
+gaussian_lmm_cluster_sandwich_parts_cpp <- function(X_r, y_r, group_id_r, par) {
+    .Call(`_EDI_gaussian_lmm_cluster_sandwich_parts_cpp`, X_r, y_r, group_id_r, par)
+}
+
 fast_gaussian_lmm_gls_cpp <- function(X_r, y_r, group_id_r, log_sigma_e, log_sigma_b, weights = NULL) {
     .Call(`_EDI_fast_gaussian_lmm_gls_cpp`, X_r, y_r, group_id_r, log_sigma_e, log_sigma_b, weights)
 }
@@ -1415,6 +1463,26 @@ fast_hurdle_negbin_with_var_cpp <- function(X_r, y_r, X_hurdle_r, j = 2L, warm_s
 
 fast_truncated_negbin_count_cpp <- function(X_r, y_r, warm_start_params = NULL, smart_cold_start = TRUE, estimate_only = FALSE, maxit = 1000L, tol = 1e-8, fixed_idx = NULL, fixed_values = NULL, optimization_alg = "lbfgs", warm_start_fisher_info = NULL) {
     .Call(`_EDI_fast_truncated_negbin_count_cpp`, X_r, y_r, warm_start_params, smart_cold_start, estimate_only, maxit, tol, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info)
+}
+
+#' Cluster Sandwich Parts of the Hurdle-Poisson GLMM Positive Part (C++)
+#'
+#' The pieces of the cluster (CR0 / CR1) sandwich of the zero-truncated Poisson random-intercept
+#' likelihood of \code{fast_hurdle_poisson_glmm_cpp()} (its positive-count rows, adaptive
+#' Gauss-Hermite) at \code{params}: one score row per group that has a positive count (written by the
+#' kernel's own gradient loop; the soft log-sigma barrier left out), the observed information and its
+#' inverse. log sigma is held at its estimate when |log sigma| >= 5 or when the full information is not
+#' positive definite.
+#'
+#' @param X_r,y_r,group_id_r,n_gh As in \code{fast_hurdle_poisson_glmm_cpp()} (all rows; the zero counts
+#'   are dropped here as there).
+#' @param params \code{c(beta, log_sigma)}.
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model =
+#'   "hurdle_poisson_glmm"}); \code{cluster_ids} are the sorted ids of the groups with a positive count.
+#' @keywords internal
+#' @noRd
+hurdle_poisson_glmm_cluster_sandwich_parts_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 40L) {
+    .Call(`_EDI_hurdle_poisson_glmm_cluster_sandwich_parts_cpp`, X_r, y_r, group_id_r, params, n_gh)
 }
 
 get_hurdle_poisson_glmm_score_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 40L) {
@@ -2060,6 +2128,22 @@ get_logistic_glmm_score_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 20L
 
 get_logistic_glmm_hessian_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 20L) {
     .Call(`_EDI_get_logistic_glmm_hessian_cpp`, X_r, y_r, group_id_r, params, n_gh)
+}
+
+#' Cluster Sandwich Parts of a Random-Intercept Logistic GLMM (C++)
+#'
+#' The pieces of the cluster (CR0 / CR1) sandwich of the Gauss-Hermite marginal likelihood of
+#' \code{fast_logistic_glmm_cpp()} at \code{params}: one score row per group (written by the kernel's
+#' own gradient loop; the soft log-sigma penalty left out), the observed information (the kernel's
+#' analytic Hessian, penalty-free) and its inverse. log sigma is held at its estimate when
+#' |log sigma| >= 5 or when the full information is not positive definite.
+#'
+#' @param X_r,y_r,group_id_r,params,n_gh As in \code{get_logistic_glmm_score_cpp()}.
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "logistic_glmm"}).
+#' @keywords internal
+#' @noRd
+logistic_glmm_cluster_sandwich_parts_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 20L) {
+    .Call(`_EDI_logistic_glmm_cluster_sandwich_parts_cpp`, X_r, y_r, group_id_r, params, n_gh)
 }
 
 get_logistic_glmm_neg_loglik_cpp <- function(X_r, y_r, group_id_r, params, n_gh = 20L) {
@@ -2879,6 +2963,29 @@ fast_ordinal_clmm_unit_scores_cpp <- function(X, y, group_id, K, j_T, params, li
     .Call(`_EDI_fast_ordinal_clmm_unit_scores_cpp`, X, y, group_id, K, j_T, params, link, n_gh, max_abs_log_sigma)
 }
 
+#' Cluster Sandwich Parts of a Random-Intercept Cumulative-Link Mixed Model (C++)
+#'
+#' The pieces of the cluster (CR0 / CR1) sandwich of the CLMM marginal likelihood of
+#' \code{fast_ordinal_clmm_cpp()} at \code{params}: one score row per random-intercept group (the
+#' group's integrated log-likelihood differentiated by the kernel's own gradient code; the soft
+#' log-sigma penalty left out), the observed information and its inverse. log sigma is held at its
+#' estimate (dropped from \code{param_idx}) when |log sigma| >= 5 or when the full information is
+#' not positive definite.
+#'
+#' @param X,y,group_id,K,link,n_gh,max_abs_log_sigma As in \code{fast_ordinal_clmm_cpp()} (unweighted).
+#' @param params The fit's \code{params} (raw thresholds, b, log sigma).
+#' @param information Optional (K - 1 + p + 1)-square Hessian of the negative log-likelihood, e.g. the
+#'   fit's \code{information}; when NULL the kernel's numerical Hessian at \code{params} is used.
+#' @return A list: \code{model}, \code{available}, \code{reason} (when unavailable), \code{score_g}
+#'   (groups x free parameters), \code{cluster_ids} (sorted distinct group ids), \code{param_idx}
+#'   (1-based), \code{sigma_fixed}, \code{sigma_fixed_reason}, \code{information}, \code{bread},
+#'   \code{score_g_full}, \code{total_score}.
+#' @keywords internal
+#' @noRd
+fast_ordinal_clmm_sandwich_parts_cpp <- function(X, y, group_id, K, params, link = "logit", n_gh = 20L, max_abs_log_sigma = 8.0, information = NULL) {
+    .Call(`_EDI_fast_ordinal_clmm_sandwich_parts_cpp`, X, y, group_id, K, params, link, n_gh, max_abs_log_sigma, information)
+}
+
 fast_ordinal_clmm_cpp <- function(X, y, group_id, K, j_T, link = "logit", estimate_only = FALSE, n_gh = 20L, max_abs_log_sigma = 8.0, maxit = 300L, eps_g = 1e-6, warm_start_params = NULL, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, variance_multistart = TRUE, weights = NULL) {
     .Call(`_EDI_fast_ordinal_clmm_cpp`, X, y, group_id, K, j_T, link, estimate_only, n_gh, max_abs_log_sigma, maxit, eps_g, warm_start_params, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, variance_multistart, weights)
 }
@@ -3041,6 +3148,22 @@ fast_ordinal_cloglog_regression_cpp <- function(X, y, warm_start_params = NULL, 
 #' @keywords internal
 fast_ordinal_cloglog_regression_with_var_cpp <- function(X, y, warm_start_params = NULL, smart_cold_start = TRUE, optimization_alg = "lbfgs", fixed_idx = NULL, fixed_values = NULL, warm_start_fisher_info = NULL, maxit = 100L, tol = 1e-6, convergence_tol = 1e-6) {
     .Call(`_EDI_fast_ordinal_cloglog_regression_with_var_cpp`, X, y, warm_start_params, smart_cold_start, optimization_alg, fixed_idx, fixed_values, warm_start_fisher_info, maxit, tol, convergence_tol)
+}
+
+#' Cluster Sandwich Parts of the Random-Intercept Ordinal (Logit) GLMM (C++)
+#'
+#' The pieces of the cluster (CR0 / CR1) sandwich of the Gauss-Hermite marginal likelihood of
+#' \code{fast_ordinal_glmm_cpp()} at \code{params}: one score row per group (written by the kernel's own
+#' gradient loop; the clamp penalty beyond \code{max_abs_log_sigma} left out), the observed information
+#' (the kernel's numerical Hessian) and its inverse. log sigma is held at its estimate when
+#' |log sigma| >= 5 or when the full information is not positive definite.
+#'
+#' @param X,y,group_id,params,K,n_gh,max_abs_log_sigma As in \code{get_ordinal_glmm_score_cpp()}.
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "ordinal_glmm"}).
+#' @keywords internal
+#' @noRd
+ordinal_glmm_cluster_sandwich_parts_cpp <- function(X, y, group_id, params, K, n_gh = 20L, max_abs_log_sigma = 8.0) {
+    .Call(`_EDI_ordinal_glmm_cluster_sandwich_parts_cpp`, X, y, group_id, params, K, n_gh, max_abs_log_sigma)
 }
 
 get_ordinal_glmm_score_cpp <- function(X, y, group_id, params, K, n_gh = 20L, max_abs_log_sigma = 8.0) {
@@ -3869,6 +3992,23 @@ get_poisson_glmm_hessian_cpp <- function(X_r, y_r, group_id_r, par_r, n_gh = 40L
     .Call(`_EDI_get_poisson_glmm_hessian_cpp`, X_r, y_r, group_id_r, par_r, n_gh)
 }
 
+#' Cluster Sandwich Parts of a Random-Intercept Poisson GLMM (C++)
+#'
+#' The pieces of the cluster (CR0 / CR1) sandwich of the adaptive Gauss-Hermite marginal likelihood of
+#' \code{fast_poisson_glmm_cpp()} at \code{par}: one score row per group (written by the kernel's own
+#' gradient loop; the soft log-sigma barrier left out), the observed information (the kernel's Hessian,
+#' barrier-free away from the boundary) and its inverse. log sigma is held at its estimate (dropped from
+#' \code{param_idx}) when |log sigma| >= 5 or when the full information is not positive definite.
+#'
+#' @param X_r,y_r,group_id_r,n_gh As in \code{fast_poisson_glmm_cpp()} (unweighted).
+#' @param par_r \code{c(beta, log_sigma)} on the scale of \code{X_r}.
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "poisson_glmm"}).
+#' @keywords internal
+#' @noRd
+poisson_glmm_cluster_sandwich_parts_cpp <- function(X_r, y_r, group_id_r, par_r, n_gh = 40L) {
+    .Call(`_EDI_poisson_glmm_cluster_sandwich_parts_cpp`, X_r, y_r, group_id_r, par_r, n_gh)
+}
+
 get_poisson_regression_score_cpp <- function(X, y, beta) {
     .Call(`_EDI_get_poisson_regression_score_cpp`, X, y, beta)
 }
@@ -4492,6 +4632,27 @@ get_clayton_weibull_aft_hessian_cpp <- function(X, y, dead, pair_idx, singleton_
     .Call(`_EDI_get_clayton_weibull_aft_hessian_cpp`, X, y, dead, pair_idx, singleton_rows, params)
 }
 
+#' Per-Pair Sandwich Parts of the Clayton-Copula (Log-Gamma Frailty) Weibull AFT (C++)
+#'
+#' The pieces of the pair-clustered (CR0 / CR1) sandwich of the likelihood of
+#' \code{fast_clayton_weibull_aft_optim_cpp()} at \code{params}: one score row per matched pair (the
+#' pair's bivariate Clayton-copula log-likelihood) and per singleton (its Weibull log-likelihood),
+#' written by the kernel's own gradient code; the observed information (the kernel's Hessian, as the fit
+#' reports it) and its inverse. log theta (the last parameter) is held at its estimate when it is at the
+#' upper clamp (6, where the objective is flat), at or below -5 (the independence boundary), or when the
+#' full information is not positive definite.
+#'
+#' @param X,y,dead,pair_idx,singleton_rows As in \code{fast_clayton_weibull_aft_optim_cpp()}.
+#' @param params \code{c(beta, log_sigma, log_theta)}.
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "clayton_weibull_aft"}),
+#'   with \code{cluster_ids} 1..(pairs + singletons) and \code{cluster_source} (1 = pair, row k of
+#'   \code{pair_idx}; 2 = singleton, entry k of \code{singleton_rows}).
+#' @keywords internal
+#' @noRd
+clayton_weibull_aft_cluster_sandwich_parts_cpp <- function(X, y, dead, pair_idx, singleton_rows, params) {
+    .Call(`_EDI_clayton_weibull_aft_cluster_sandwich_parts_cpp`, X, y, dead, pair_idx, singleton_rows, params)
+}
+
 get_dep_cens_transform_score_cpp <- function(X, y, dead, params) {
     .Call(`_EDI_get_dep_cens_transform_score_cpp`, X, y, dead, params)
 }
@@ -4667,6 +4828,23 @@ survival_null_martingale_mean_difference_cpp <- function(y, dead, w, row_weights
 
 get_weibull_frailty_neg_loglik_cpp <- function(X, y, dead, group_id, params, n_gh = 30L, max_abs_log_sigma = 8.0) {
     .Call(`_EDI_get_weibull_frailty_neg_loglik_cpp`, X, y, dead, group_id, params, n_gh, max_abs_log_sigma)
+}
+
+#' Cluster Sandwich Parts of the Log-Normal-Frailty Weibull AFT (C++)
+#'
+#' The pieces of the cluster (CR0 / CR1) sandwich of the adaptive Gauss-Hermite marginal likelihood of
+#' \code{fast_weibull_frailty_cpp()} at \code{params}: one score row per cluster (written by the kernel's
+#' own gradient loop), the observed information (the kernel's numerical Hessian) and its inverse.
+#' log sigma_u (the last parameter) is held at its estimate when |log sigma_u| >= 5 or when the full
+#' information is not positive definite.
+#'
+#' @param X,y,dead,group_id,n_gh,max_abs_log_sigma As in \code{fast_weibull_frailty_cpp()}.
+#' @param params \code{c(beta, log_sigma_eps, log_sigma_u)}.
+#' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "weibull_frailty"}).
+#' @keywords internal
+#' @noRd
+weibull_frailty_cluster_sandwich_parts_cpp <- function(X, y, dead, group_id, params, n_gh = 30L, max_abs_log_sigma = 8.0) {
+    .Call(`_EDI_weibull_frailty_cluster_sandwich_parts_cpp`, X, y, dead, group_id, params, n_gh, max_abs_log_sigma)
 }
 
 get_weibull_frailty_score_cpp <- function(X, y, dead, group_id, params, n_gh = 30L, max_abs_log_sigma = 8.0) {

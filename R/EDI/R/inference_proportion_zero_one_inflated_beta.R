@@ -346,8 +346,8 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 	private = list(
 		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the fit's C++ sandwich_parts
 		# (plan TODO-17: per-unit scores in (beta, log phi, gamma0, gamma1), inverse observed information; an empty zero /
-		# one submodel's fixed block dropped), in the standardized coordinates the class fits in; the treatment's
-		# contrast there is t(M) e_j (raw = M std), so g' V g is the raw treatment coefficient's sandwich variance.
+		# one submodel's fixed block dropped), computed in the standardized coordinates the class fits in and mapped back
+		# to the raw ones with the fit's map M.
 		wald_likelihood_parts = function(){
 			private$shared(estimate_only = FALSE)
 			mod = private$cached_mod
@@ -355,8 +355,16 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			M = if (is.list(mod)) mod$sandwich_map else NULL
 			j = as.integer(mod$j_treat %||% 2L)[1L]
 			if (is.null(sp) || is.null(M) || j > nrow(M)) return(edi_wald_likelihood_parts(private, NULL))
-			edi_wald_likelihood_parts(private, sp, gradient = as.numeric(crossprod(M, as.numeric(seq_len(nrow(M)) == j))),
-				estimate = as.numeric(mod$b)[j])
+			if (isFALSE(sp$available)) return(edi_wald_likelihood_parts(private, sp))
+			# the parts in the raw coordinates (raw = M std; M is block diagonal and a fixed (empty) submodel drops a whole
+			# block, so the free block of M maps the free parameters): scores S M^-1, bread M B M'. A linear
+			# reparameterization of the C++ pieces; the sandwich itself is the engine's.
+			idx = as.integer(sp$param_idx)
+			Mf = M[idx, idx, drop = FALSE]
+			sp$scores = as.matrix(sp$scores) %*% solve(Mf)
+			sp$bread = Mf %*% as.matrix(sp$bread) %*% t(Mf)
+			edi_wald_likelihood_parts(private, sp, j = j, estimate = as.numeric(mod$b)[j], coef_names = c(colnames(mod$X), ".log_phi",
+				paste0(".zero_", colnames(mod$X_zero_one)), paste0(".one_", colnames(mod$X_zero_one))))
 		},
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): see inference_incid_log_regr_private's
@@ -614,8 +622,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			)
 			params = as.numeric(M %*% res$params)
 			# v1.1.0-TODO-294 plan TODO-5: res$sandwich_parts stays in the standardized coordinates of this fit; the map M
-			# (raw = M std) lets edi_wald() take the treatment's contrast there (the sandwich variance of a linear
-			# function is invariant to the reparameterization)
+			# (raw = M std) lets wald_likelihood_parts() map it back
 			res$sandwich_map = M
 			res$params = params
 			res$b = params[seq_len(p)]

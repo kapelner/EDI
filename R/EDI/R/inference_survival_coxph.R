@@ -448,9 +448,16 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			if (length(beta) != p || nrow(V) != p) return(edi_wald_likelihood_parts(private, NULL))
 			U = tryCatch(get_coxph_score_residuals_cpp(X, as.numeric(private$y), as.numeric(private$dead), beta), error = function(e) NULL)
 			if (is.null(U)) return(edi_wald_likelihood_parts(private, NULL))
-			edi_wald_likelihood_parts(private, list(scores = as.matrix(U), bread = V), j = 1L, estimate = beta[1L])
+			edi_wald_likelihood_parts(private, list(scores = as.matrix(U), bread = V), j = 1L, estimate = beta[1L], coef_names = colnames(X))
 		},
-		wald_sandwich_default_unavailable = function() isTRUE(private$has_general_censoring),
+		# "auto" keeps the class's own Wald where there is no Lin-Wei sandwich (interval-censored fit, a diverged nuisance
+		# coefficient with its generalized-inverse variance and warning) or where the class's own SE is not estimable
+		# (its own reason, e.g. coxph_treatment_variance_unstable, then reaches the user)
+		wald_sandwich_default_unavailable = function(){
+			if (isTRUE(private$has_general_censoring)) return(TRUE)
+			private$shared(estimate_only = FALSE)
+			length(private$cached_values$coxph_diverged_nuisance) > 0L || !isTRUE(is.finite(private$cached_values$s_beta_hat_T))
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
 		# shared compute_score_rand_pval(). The Breslow partial likelihood without the treatment column on the w-free
 		# null covariates (every unit); r_i = the null fit's Breslow martingale residual, so with no covariates T(w) is

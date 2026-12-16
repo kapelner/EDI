@@ -62,12 +62,14 @@ test_that("classes whose default is their own SE print their table as before", {
 		expect_false(any(grepl("Standard errors:", s$out, fixed = TRUE)), info = cl)
 		expect_null(attr(s$tab, "se_header"), info = cl)
 	}
-	# a tier-3 class (v1.1.0-TODO-294 TODO-5): its default is HC1; the sandwich covers (beta, log phi), so only the
-	# treatment row is the sandwich's and the header says so
+	# a tier-3 class (v1.1.0-TODO-294 TODO-5): its default is HC1, over (beta, log phi); the coefficient rows are the
+	# beta block of that sandwich (the full matrix is get_vcov()'s)
 	inf = suppressWarnings(suppressMessages(InferencePropBetaRegr$new(unified_api_fixture_design("proportion"), verbose = FALSE)))
 	s = gsr_summary(inf)
-	expect_true(any(grepl("Standard errors: HC1 sandwich on the treatment row", s$out, fixed = TRUE)))
+	expect_true(any(grepl("Standard errors: HC1 sandwich on every row", s$out, fixed = TRUE)))
 	expect_equal(unname(s$tab["treatment", 2L]), as.numeric(suppressWarnings(inf$compute_se())), tolerance = 1e-12)
+	V = inf$get_vcov()
+	expect_equal(unname(s$tab[rownames(V), 2L]), unname(sqrt(diag(V))), tolerance = 1e-10)
 	# InferenceAllSimpleAverageDiff on a cluster design: CR2 (DECISION-v1.1.0-TODO-294t (c))
 	inf = rse_lin_new("InferenceAllSimpleAverageDiff", rse_lin_cluster_design("continuous"))
 	s = gsr_summary(inf)
