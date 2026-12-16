@@ -138,6 +138,7 @@ R/package_tests/testthat_bulk/test-calibration-skip-listed-units.R,correctness,1
 R/package_tests/testthat_bulk/test-calibration-slow-unit-replicate-cap.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-candidate-validation-reference.R,correctness,30,bootstrap
 R/package_tests/testthat_bulk/test-ci-rand.R,correctness,9.2,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-classifier-separation-checked-before-convergence.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-clayton-ivwc-se-after-estimate-only-call.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-clayton-weibull-aft-dependent-censoring-reference.R,correctness,2.1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-clogit-plus-glmm-joint-kernel-glmer-and-conditional-logit-references.R,correctness,1.4,measured_with_30_percent_headroom
@@ -1605,6 +1606,7 @@ R/EDI/tests/testthat/test-clogit-plus-glmm-cpp-equivalence.R,coverage,1,measured
 R/EDI/tests/testthat/test-clogit-plus-glmm-sigma-zero-boundary-converges.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cloglog-parametric-bootstrap-native-sign.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cluster-batched-draws.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-cluster-fit-sandwich-parts-scores.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cluster-permutation-flat-indices.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-cmh-flat-vector.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R,coverage,1,measured_with_30_percent_headroom
@@ -1922,6 +1924,7 @@ R/EDI/tests/testthat/test-robust-regression-sandwich-parts.R,coverage,30,bootstr
 R/EDI/tests/testthat/test-robust-regression-xtx-cache.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-sandwich-engine-parity.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-default-is-ruled-robust-type.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-parity-cluster-tier.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-glm.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-df-parity-linear.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R,coverage,30,bootstrap
@@ -1957,6 +1960,7 @@ R/EDI/tests/testthat/test-stereotype-logit-loading-boundary.R,coverage,30,bootst
 R/EDI/tests/testthat/test-stereotype-logit-null-refit-pd-gate.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-strat-cox-matched-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-stratified-bootstrap-integer-ids.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-studentized-resampling-se-per-replicate-sandwich.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-suite-unsupported-procedure-message.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-supports-agrees-with-design-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-bayesian-bootstrap-general-censoring-refused.R,coverage,30,bootstrap
@@ -2198,6 +2202,7 @@ R/package_tests/testthat_bulk/test-calibration-skip-listed-units.R,coverage,240,
 R/package_tests/testthat_bulk/test-calibration-slow-unit-replicate-cap.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-candidate-validation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ci-rand.R,coverage,9.8,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-classifier-separation-checked-before-convergence.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-clayton-ivwc-se-after-estimate-only-call.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-clayton-weibull-aft-dependent-censoring-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-clogit-plus-glmm-joint-kernel-glmer-and-conditional-logit-references.R,coverage,240,bootstrap
