@@ -300,6 +300,11 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 				sandwich_parts = function(fit){
 					get_ordinal_cloglog_regression_sandwich_parts_cpp(X_fit, y, as.numeric(fit$params))
 				},
+				# v1.1.0-TODO-294 plan TODO-25: per-unit contributions of `score` above for the robust score / LR, which
+				# is the negated kernel score, so the sandwich_parts scores negated (their colSums equal score(fit)).
+				score_contributions = function(fit){
+					-get_ordinal_cloglog_regression_sandwich_parts_cpp(X_fit, y, as.numeric(fit$params))$scores
+				},
 				# Expected information in the solver's native orientation
 				# (eta_sign = +1, as the Hessian above; v1.0.6-TODO-142). The
 				# C++ fit returns only the observed information (v1.0.6-TODO-156).
@@ -417,6 +422,9 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 	public = list(
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the per-unit scores and inverse
+		# observed information of the full fit (get_likelihood_test_spec()$sandwich_parts, plan TODO-18); the cloglog kernel's treatment parameter is minus the reported coefficient.
+		wald_likelihood_parts = function() edi_wald_likelihood_parts_from_spec(private, sign = -1),
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	),
 	metadata = list(

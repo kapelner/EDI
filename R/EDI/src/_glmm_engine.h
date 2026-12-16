@@ -21,6 +21,7 @@
 #else
 #include "_helper_functions.h"
 #endif
+#include "glmm_cluster_sandwich_parts.h"
 
 namespace glmm {
 
@@ -301,10 +302,17 @@ class GLMMObjective {
     // Preallocated once at construction — written by fill_alpha before each loop,
     // only read inside the GH quadrature loop (no LICM concern; inner loop never writes it).
     mutable std::vector<double> m_alpha_buf;
+    // v1.1.0-TODO-294 plan TODO-22: per-cluster scores, written by operator() only when a capture
+    // matrix is set (set_score_capture(); post-fit only, never during optimization).
+    glmm_sandwich::ClusterScoreCapture m_capture;
 
 public:
     GLMMObjective(const GLMMData& d, const Model& m)
         : dat(d), model(m), m_alpha_buf(m.n_model_params()) {}
+
+    // G x P matrix that the next operator() calls fill with each cluster's log-likelihood score (the
+    // weighted cluster score when the fit is weighted; the sigma penalty excluded); nullptr turns it off.
+    void set_score_capture(Eigen::MatrixXd* score_g) { m_capture.rows = score_g; }
 
     double value(const Eigen::VectorXd& par) const {
         const int nm = model.n_model_params();
@@ -355,8 +363,10 @@ public:
         double total_nll = pen;
         grad.setZero();
         grad[nm + dat.p] += sigma_penalty_grad(log_sigma);
+        m_capture.start(dat.G, (int)grad.size());
 
         for (int gi = 0; gi < dat.G; ++gi) {
+            m_capture.begin(grad);
             const int start = dat.grp_start[gi];
             const int sz = dat.grp_size[gi];
             const auto Xg = dat.X_s.middleRows(start, sz);
@@ -394,6 +404,7 @@ public:
                 grad.segment(nm, dat.p) -= pk * dLi_db;
                 grad[nm + dat.p] -= pk * dL_de_nodes.col(k).sum() * std::sqrt(2.0) * dat.gh.nodes[k] * sigma;
             }
+            m_capture.end(gi, grad);
         }
         return total_nll;
     }

@@ -144,6 +144,8 @@ class HurdlePoissonGLMMObjective {
 	Eigen::VectorXd m_post_weights;
 	Eigen::VectorXd m_eta0;
 	Eigen::VectorXd m_hut, m_huut, m_dmu, m_ds; // centre / scale parameter-derivatives of the current pair
+	// v1.1.0-TODO-294 plan TODO-22: per-pair scores, filled by operator() only when set (post-fit).
+	glmm_sandwich::ClusterScoreCapture m_capture;
 
 	// Score and second derivative of log f(y | eta) for the zero-truncated Poisson (same guards as before).
 	static inline void ztp_derivs(double y, double lam, double eneg, double& res, double& d2e) {
@@ -260,6 +262,10 @@ public:
 		}
 	}
 
+	// G x (p + 1) matrix that operator() fills with each pair's weighted log-likelihood score (barrier
+	// excluded; zero for a pair of weight 0); nullptr (every optimizer call) turns it off.
+	void set_score_capture(Eigen::MatrixXd* score_g) { m_capture.rows = score_g; }
+
 	double operator()(const Eigen::Ref<const Eigen::VectorXd>& par, Eigen::Ref<Eigen::VectorXd> grad) {
 		recentre(par);
 		const double log_sigma = par[dat.p];
@@ -272,10 +278,12 @@ public:
 		grad.setZero();
 		const double d = std::abs(log_sigma) - 5.0;
 		if (d > 0.0) grad[p] += 20.0 * d * (log_sigma > 0 ? 1.0 : -1.0);
+		m_capture.start(dat.G, p + 1);
 
 		for (int gi = 0; gi < dat.G; ++gi) {
 			const double group_weight = dat.grp_weight[gi];
 			if (group_weight <= 0.0) continue;
+			m_capture.begin(grad);
 			const int gs = dat.grp_start[gi];
 			const int sz = dat.grp_size[gi];
 			m_eta0.head(sz).noalias() = dat.X_s.middleRows(gs, sz) * par.head(p);
@@ -348,6 +356,7 @@ public:
 				glmm::adaptive_gh_centre_derivatives(m_hut, m_huut, sum_d3, Hc, m_scale[gi], m_dmu, m_ds);
 				grad.noalias() -= group_weight * (S1 * m_dmu + (S2 + 1.0 / m_scale[gi]) * m_ds);
 			}
+			m_capture.end(gi, grad);
 		}
 		return total_nll;
 	}
@@ -1039,6 +1048,43 @@ static HurdlePoissonGLMMData make_hurdle_poisson_glmm_test_data(
 	const auto positive = subset_hurdle_poisson_rows(X_r, y, group_id_r, pos_idx, row_weights);
 	return HurdlePoissonGLMMData(positive.X, positive.y, positive.group_id, n_gh,
 		weights ? &positive.weights : nullptr);
+}
+
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of the Hurdle-Poisson GLMM Positive Part (C++)
+//'
+//' The pieces of the cluster (CR0 / CR1) sandwich of the zero-truncated Poisson random-intercept
+//' likelihood of \code{fast_hurdle_poisson_glmm_cpp()} (its positive-count rows, adaptive
+//' Gauss-Hermite) at \code{params}: one score row per group that has a positive count (written by the
+//' kernel's own gradient loop; the soft log-sigma barrier left out), the observed information and its
+//' inverse. log sigma is held at its estimate when |log sigma| >= 5 or when the full information is not
+//' positive definite.
+//'
+//' @param X_r,y_r,group_id_r,n_gh As in \code{fast_hurdle_poisson_glmm_cpp()} (all rows; the zero counts
+//'   are dropped here as there).
+//' @param params \code{c(beta, log_sigma)}.
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model =
+//'   "hurdle_poisson_glmm"}); \code{cluster_ids} are the sorted ids of the groups with a positive count.
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List hurdle_poisson_glmm_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40) {
+	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
+	const auto dat = make_hurdle_poisson_glmm_test_data(X_r, y_r_vec_coerced, group_id_r,
+	                                                    nullptr, params.size(), n_gh);
+	std::vector<int> pos_gid;
+	for (int i = 0; i < X_r.rows(); ++i) if (y_r_vec_coerced[i] > 0.0) pos_gid.push_back(group_id_r[i]);
+	HurdlePoissonGLMMObjective obj(dat);
+	const Eigen::VectorXd par = params;
+	Eigen::MatrixXd score_g;
+	Eigen::VectorXd grad(params.size());
+	obj.set_score_capture(&score_g);
+	obj(par, grad);
+	obj.set_score_capture(nullptr);
+	const Eigen::MatrixXd H = obj.hessian(par);
+	return edi::to_rcpp_list(glmm_sandwich::cluster_sandwich_parts("hurdle_poisson_glmm", score_g, H,
+		glmm_sandwich::log_variance_at_boundary(par[X_r.cols()]),
+		glmm_sandwich::sorted_unique_ids(pos_gid, (int)pos_gid.size())));
 }
 
 // [[Rcpp::export]]

@@ -12,6 +12,7 @@
 #include <limits>
 #include <stdexcept>
 #include <vector>
+#include "glmm_cluster_sandwich_parts.h"
 
 // [[Rcpp::depends(RcppEigen)]]
 
@@ -70,8 +71,15 @@ private:
     const int m_n;
     const int m_p;
     const Eigen::VectorXd m_log_y;
+    // v1.1.0-TODO-294 plan TODO-22: per-unit scores (one row per pair, then per singleton), filled by
+    // operator() only when set (post-fit; never during optimization).
+    Eigen::MatrixXd* m_score_g = nullptr;
 
 public:
+    // (n_pairs + n_singletons) x (p + 2) matrix that operator() fills with each unit's log-likelihood
+    // score; nullptr turns it off.
+    void set_score_capture(Eigen::MatrixXd* score_g) { m_score_g = score_g; }
+
     ClaytonWeibullLikelihood(const Eigen::Ref<const Eigen::VectorXd>& y, 
                              const Eigen::Ref<const Eigen::VectorXd>& dead, 
                              const Eigen::Ref<const Eigen::MatrixXd>& X,
@@ -117,8 +125,11 @@ public:
         double d_loglik_d_log_sigma = 0.0;
         double d_loglik_d_log_theta = 0.0;
 
+        const int n_pairs_cap = m_has_pairs ? (int)m_pair_idx.rows() : 0;
+        if (m_score_g) m_score_g->setZero(n_pairs_cap + (m_has_singletons ? (int)m_singleton_rows.size() : 0), m_p + 2);
         if (m_has_pairs) {
             for (int k = 0; k < m_pair_idx.rows(); ++k) {
+                const double ls_before = d_loglik_d_log_sigma, lt_before = d_loglik_d_log_theta;
                 int i1 = m_pair_idx(k, 0);
                 int i2 = m_pair_idx(k, 1);
                 double h1 = H[i1];
@@ -203,11 +214,16 @@ public:
                                             d_ll_d_h1 * (-H[i1] * log_H[i1]) +
                                             d_ll_d_h2 * (-H[i2] * log_H[i2]);
                 }
+                if (m_score_g) {
+                    (*m_score_g)(k, m_p) = d_loglik_d_log_sigma - ls_before;
+                    (*m_score_g)(k, m_p + 1) = d_loglik_d_log_theta - lt_before;
+                }
             }
         }
 
         if (m_has_singletons) {
             for (int k = 0; k < m_singleton_rows.size(); ++k) {
+                const double ls_before = d_loglik_d_log_sigma;
                 int i = m_singleton_rows[k];
                 if (m_dead[i] > 0.5) {
                     loglik += log_f[i];
@@ -218,7 +234,18 @@ public:
                     d_loglik_d_eta[i] += H[i] / sigma;
                     d_loglik_d_log_sigma += H[i] * log_H[i];
                 }
+                if (m_score_g) (*m_score_g)(n_pairs_cap + k, m_p) = d_loglik_d_log_sigma - ls_before;
             }
+        }
+        if (m_score_g) {
+            // A row's eta-derivative comes only from its own unit, so the unit's beta score is the sum
+            // of its rows' x_i d loglik / d eta_i.
+            for (int k = 0; k < n_pairs_cap; ++k)
+                m_score_g->row(k).head(m_p) = d_loglik_d_eta[m_pair_idx(k, 0)] * m_X.row(m_pair_idx(k, 0)) +
+                                              d_loglik_d_eta[m_pair_idx(k, 1)] * m_X.row(m_pair_idx(k, 1));
+            if (m_has_singletons)
+                for (int k = 0; k < m_singleton_rows.size(); ++k)
+                    m_score_g->row(n_pairs_cap + k).head(m_p) = d_loglik_d_eta[m_singleton_rows[k]] * m_X.row(m_singleton_rows[k]);
         }
 
         grad.head(m_p) = - m_X.transpose() * d_loglik_d_eta;
@@ -565,6 +592,54 @@ Eigen::MatrixXd get_clayton_weibull_aft_hessian_cpp(const Eigen::Map<Eigen::Matr
 
     ClaytonWeibullLikelihood fun(y_vec_coerced, dead_vec_coerced, X, pair_idx, singleton_rows);
     return -fun.hessian(params);
+}
+
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Per-Pair Sandwich Parts of the Clayton-Copula (Log-Gamma Frailty) Weibull AFT (C++)
+//'
+//' The pieces of the pair-clustered (CR0 / CR1) sandwich of the likelihood of
+//' \code{fast_clayton_weibull_aft_optim_cpp()} at \code{params}: one score row per matched pair (the
+//' pair's bivariate Clayton-copula log-likelihood) and per singleton (its Weibull log-likelihood),
+//' written by the kernel's own gradient code; the observed information (the kernel's Hessian, as the fit
+//' reports it) and its inverse. log theta (the last parameter) is held at its estimate when it is at the
+//' upper clamp (6, where the objective is flat), at or below -5 (the independence boundary), or when the
+//' full information is not positive definite.
+//'
+//' @param X,y,dead,pair_idx,singleton_rows As in \code{fast_clayton_weibull_aft_optim_cpp()}.
+//' @param params \code{c(beta, log_sigma, log_theta)}.
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "clayton_weibull_aft"}),
+//'   with \code{cluster_ids} 1..(pairs + singletons) and \code{cluster_source} (1 = pair, row k of
+//'   \code{pair_idx}; 2 = singleton, entry k of \code{singleton_rows}).
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List clayton_weibull_aft_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::MatrixXi>& pair_idx, const Eigen::Map<Eigen::VectorXi>& singleton_rows, const Eigen::Map<Eigen::VectorXd>& params) {
+	NumericVector dead_r_coerced(dead); Eigen::Map<const Eigen::VectorXd> dead_vec_coerced(dead_r_coerced.begin(), dead_r_coerced.size());
+	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+	if (params.size() != X.cols() + 2) Rcpp::stop("params must have length ncol(X) + 2");
+	if (y_vec_coerced.size() != X.rows() || dead_vec_coerced.size() != X.rows()) Rcpp::stop("X, y and dead must have one entry per row");
+	if (pair_idx.rows() > 0 && pair_idx.cols() != 2) Rcpp::stop("pair_idx must have two columns");
+	for (int k = 0; k < pair_idx.size(); ++k)
+		if (pair_idx.data()[k] < 0 || pair_idx.data()[k] >= X.rows()) Rcpp::stop("pair_idx holds a row index out of range (0-based)");
+	for (int k = 0; k < singleton_rows.size(); ++k)
+		if (singleton_rows[k] < 0 || singleton_rows[k] >= X.rows()) Rcpp::stop("singleton_rows holds a row index out of range (0-based)");
+	ClaytonWeibullLikelihood fun(y_vec_coerced, dead_vec_coerced, X, pair_idx, singleton_rows);
+	const Eigen::VectorXd par = params;
+	Eigen::MatrixXd score_g;
+	Eigen::VectorXd grad(par.size());
+	fun.set_score_capture(&score_g);
+	fun(par, grad);
+	fun.set_score_capture(nullptr);
+	const Eigen::MatrixXd H = fun.hessian(par);
+	const int n_units = (int)score_g.rows();
+	Eigen::VectorXd ids(n_units), source(n_units);
+	for (int k = 0; k < n_units; ++k) { ids[k] = k + 1.0; source[k] = k < pair_idx.rows() ? 1.0 : 2.0; }
+	const double log_theta = par[par.size() - 1];
+	const bool at_boundary = !std::isfinite(log_theta) || log_theta >= CLAYTON_MAX_LOG_THETA ||
+		log_theta <= -glmm_sandwich::kVarianceComponentBoundary;
+	edi::ResultMap res = glmm_sandwich::cluster_sandwich_parts("clayton_weibull_aft", score_g, H, at_boundary, ids);
+	res.set("cluster_source", source);
+	return edi::to_rcpp_list(res);
 }
 
 // [[Rcpp::export]]

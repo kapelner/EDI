@@ -4748,7 +4748,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       test; its test now checks it against the plain-rule likelihood): DECISION-v1.1.0-TODO-324b.
     - Other kernels: see [DECISION-v1.1.0-TODO-324a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324a).
   - Decided 2026-12-15 (owner): adaptive quadrature for the Poisson GLMM and Weibull frailty kernels; see [DECISION-v1.1.0-TODO-324a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-324a).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-324c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-324c) (Weibull frailty at sigma_u = 0: boundary refit, or a boundary case in the shared stopping rule?).
+  - Decided 2026-12-16 (owner): (b) a generic sigma -> 0 boundary case in the shared stopping rule (KKT on the free block), for every random-effect kernel; see [DECISION-v1.1.0-TODO-324c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-324c).
   - Decided 2026-12-15 (owner): the KK hurdle-Poisson randomization score statistic's null fit moves to the class's adaptive rule; see [DECISION-v1.1.0-TODO-324b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-324b).
   - Progress 2026-12-15 (Claude, DECISION-v1.1.0-TODO-324b implemented; C++ changed, needs the owner's rebuild;
     verified by kernel swap, no export signature change):
@@ -4870,6 +4870,39 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       and the `InferenceCountNegBin` / `InferenceCountHurdleNegBin` / `InferenceCountZeroInflatedPoisson` score null
       fits returning NA in `test-randomization-score-statistic-ci-survival-proportion-count.R` (7) and
       `test-randomization-score-statistic-count.R` (6), which fail the same way without the swap.
+  - Progress 2026-12-16 (Claude, DECISION-v1.1.0-TODO-324c (b); C++ only, no export signature change, needs the
+    owner's rebuild; verified by kernel swap on the 11:04 EDI.so):
+    - `src/_helper_functions_core.h`: new `certify_variance_lower_bound()` (with `EdiVarianceLowerBound` /
+      `EdiVarianceBoundaryCertification`), the shared rule's sigma -> 0 case. A log sigma within `near` (default 3)
+      of its clamp is moved to the clamp (may not raise the objective by more than 1e-6 relative) and held; the
+      other free parameters are refitted with `optimize_fixed_likelihood()` (Newton, then L-BFGS) and must pass
+      lambda <= convergence_tol and not raise the objective beyond rounding; then the KKT sign in v = sigma^2:
+      d f / d v = (d f / d log sigma) / (2 v) >= 0, a negative value tolerated only when
+      |d f / d v| / sqrt(d2 f / d v2) <= convergence_tol (curvature from the same derivative one log-sigma unit
+      above the clamp). On success the kernel gets the boundary fit and a spec with the clamped parameter added,
+      for the free-block covariance.
+    - `src/fast_weibull_frailty.cpp` (`fast_weibull_frailty_internal()`): calls it for log sigma_u at
+      -max_abs_log_sigma; the covariance is then the free block's (log sigma_u row / column NaN), and `ssq_b_T`
+      is filled from it. `src/fast_clogit_plus_glmm.cpp`: the sigma -> 0 end now goes through the same rule
+      (near = 1); its own clamp-and-block certification stays for the upper cap and as fallback (sigma -> infinity
+      flat region still not converged, DECISION-v1.1.0-TODO-325d). Poisson GLMM, hurdle-Poisson GLMM, logistic
+      GLMM (`_glmm_engine.h`) need no call: their soft log-sigma barrier (|log sigma| > 5) makes the penalized
+      optimum interior with a PD Hessian (probe: converged at log sigma -5.00); the Gaussian LMM reaches
+      log sigma_b -11.7 with a usable analytic Hessian and stays converged (anti-correlated pairs, 4 seeds).
+    - Check (n = 200 pairs, no frailty, 6 seeds): the 3 fits that ended at the clamp (old: not converged, log sigma_u
+      -8.02 / -8.12 / -8.35) are now converged at -8 with beta_T equal to `survival::survreg()` (the sigma_u = 0
+      model) to 3e-8 and the same SE to 6 digits; interior fits (3 seeds without and 3 with frailty) are unchanged.
+      clogit+GLMM concordant-only fixture: identical to before (beta 2e-10 from `glm.fit()`, SE unchanged).
+    - Tests (kernel swap): `R/EDI/tests/testthat/test-weibull-frailty-normal.R` 5 failed -> 0 (25 pass);
+      `test-kk-weibull-frailty-onelik-randomization-estimate-refit-reference.R` (1 failed before) and
+      `test-glmm-weibull-frailty-normal-onelik-randomization-estimate-effective-time-dead-reference.R` (4 before)
+      -> 0. All 49 Weibull test files and 9 clogit+GLMM / prop KK GLMM files: no new failures (failures in
+      `test-clayton-weibull-aft-dependent-censoring-reference.R`, `test-weibull-marginal.R`,
+      `test-weibull-per-unit-scores.R`, `test-weibull-aft-unscaled-covariates-converges.R:138` and
+      `test-weibull-unscaled-covariates-fit-converges.R` are identical without the swap). No test re-pinned.
+    - Python: `test_fast_weibull_frailty.py` already uses an interior fixture (frailty scale 0.8) and reproduces to
+      all digits; nothing to re-pin. The old scale-0.3 fixture would now give converged, log_sigma_u -8 (the clamp),
+      b = [-0.314659260719017, 0.24074119847154], log_sigma_eps 0.0239682175164279, neg_loglik 200.384724897207.
 - [ ] TODO-325 (added 2026-12-15, Claude, owner request; found by the beta-kernel agent for DECISION-v1.1.0-TODO-321g):
   **Audit the shared optimizers' stopping rule: fits are reported converged short of the maximum.**
   - The shared optimizers in `src/_helper_functions_core.h` accept a point when the squared Newton decrement is at most
@@ -4966,7 +4999,31 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       contin-KK-GLMM, contin-KK-BAI, count-KK-cond-Poisson migration goldens. No golden or tolerance was loosened.
   - Decided 2026-12-16 (owner): (b) clogit+GLMM sigma -> infinity flat-region fits stay not converged; the test data change; see [DECISION-v1.1.0-TODO-325d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325d).
   - Decided 2026-12-16 (owner): (a) classify a diverging treatment coefficient as separation even when the fit did not converge; see [DECISION-v1.1.0-TODO-325c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325c).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-325b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325b) (kernel-level absolute-gradient acceptances and conditional passing of convergence_tol: keep or tighten?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325f) (robust likelihood-test fallback for a singular information matrix: keep in R, move to C++, or drop?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325e) (ZIP / hurdle-Poisson fits with a separated zero part now give NA: certify the zero-part ridge in the kernel, or accept NA?).
+  - Decided 2026-12-16 (owner): (b) the Weibull polish must also pass lambda <= convergence_tol; NegBin and ZINB boundary rules kept; see [DECISION-v1.1.0-TODO-325b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325b).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-325g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325g) (truncated NB count part at the Poisson limit: the coefficient decrement cannot reach 1e-6 where L-BFGS leaves log(theta) near 20; certify with log(theta) held, or at the exact Poisson limit, or accept NA?).
+  - Progress 2026-12-16 (Claude, DECISION-v1.1.0-TODO-325b (b); C++ only, needs the owner's rebuild; verified by
+    kernel swap): `fit_weibull_aft_with_column_scaling()` (`src/fast_weibull_regression.cpp`) now computes lambda on
+    the free block (standardized scale) at each polish step and sets `converged = TRUE` (with `newton_decrement`)
+    only when lambda <= convergence_tol; it still polishes while ||g|| >= tol as before (a first version that stopped
+    at lambda <= 1e-6 left a raw-scale gradient of 3.3e-4 on the colon design and broke
+    `test-weibull-aft-unscaled-covariates-converges.R:50`). Otherwise the driver's verdict stands. NegBin / ZINB
+    boundary rules and `edi_call_kernel_ct()` unchanged. All 49 Weibull test files: no new failures (see the
+    v1.1.0-TODO-324 note of the same date). The sigma -> 0 boundary rule (DECISION-v1.1.0-TODO-324c) is in that note.
+    - Count score files (13 failures reported earlier, 9 now on the 11:04 build, identical with and without the
+      swap; the NegBin ones pass): `test-randomization-score-statistic-count.R` 4 and
+      `test-randomization-score-statistic-ci-survival-proportion-count.R` 5, all `InferenceCountHurdleNegBin` and
+      `InferenceCountZeroInflatedPoisson` null fits. Neither is a sigma -> 0 variance boundary, so neither ruling
+      covers it. HurdleNegBin: the truncated NB count part runs to log(theta) about 20 (Poisson limit), where the
+      NB likelihood is too noisy for `accept_negbin_poisson_boundary_convergence()` (coefficient decrement 7.6e-6,
+      gradient 1e-5); the class's own estimate is NA on the same data (`hurdle_negbin_not_converged`); filed as
+      DECISION-v1.1.0-TODO-325g. ZIP: the zero part is separated (null fit zero-part coefficients -715 / -337,
+      decrement NaN), the case of the pending DECISION-v1.1.0-TODO-325e.
+    - `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R` (4 failures, unchanged): the kernel returns glmmTMB's
+      interior optimum (neg_ll 30.6102743, converged); the multistart's better ridge candidate (30.34353, zero
+      part separated) is not certified by `accept_zinb_ridge_limit_convergence()`, so it is dropped. That is a ZINB
+      ridge rule kept as built by DECISION-v1.1.0-TODO-325b, not a variance boundary; not changed, not re-pinned.
 - [ ] TODO-326 (added 2026-12-15, Claude, owner request; found by the ZINB agent for DECISION-v1.1.0-TODO-321f):
   **ZINB: a general multistart; 9% of stress fits end at a worse optimum.**
   - In a 1,016-fit stress run (n 20/40/100; ZIP, ZINB and NB truths; unweighted and Dirichlet-weighted), 92 fits ended
@@ -5027,9 +5084,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
         892 stress: identical to the current multistart (4 gaps vs pscl / glmmTMB, worst 0.52; cost x2.80). No
         variant was cheaper on the 892 stress without losing likelihood; the trade-off is filed as
         DECISION-v1.1.0-TODO-326c.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-326c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-326c) (ZINB
-    multistart with a continuous zero-part covariate: keep its full trigger (built), or drop the ZIP-limit trigger
-    there too, x2.80 -> x2.12, at the cost of 53 of 892 fits below the best likelihood found?).
+  - Decided 2026-12-16 (owner): (a) keep the full ZIP-limit trigger when a zero-part column is non-binary (as built); see [DECISION-v1.1.0-TODO-326c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-326c).
   - Decided 2026-12-15 (owner): ZINB separation-ridge fits: keep the best fit, warn about separation, zero-part SEs NA with a reason (no pseudo-inverse); see [DECISION-v1.1.0-TODO-326b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-326b).
     - Progress 2026-12-15 (Claude; C++ + R, in the owner's 17:04 build): ridge rule in `zinb_zero_part_on_ridge()`
       (`fast_zinb.cpp`), the rule the R classes already used (`zero_augmented_zero_part_separation()`): some
@@ -5353,3 +5408,65 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Owner decision pending: [DECISION-v1.1.0-TODO-334](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-334) (keep the
     jackknife-Wald with the results-identical speed fix, switch to a C++ CR3-type sandwich (normal or t(G-1)), or
     CR0; and whether the harness budget changes).
+- [ ] TODO-335 (added 2026-12-16, Claude, owner request): **One source of truth for numerical fit failures,
+  applied by every inference class that optimizes.** The taxonomy exists (`EDI_SOLVER_DIAGNOSTIC_CODES` in
+  `R/EDI/R/inference_solver_diagnostics.R`, applied by `edi_classify_fit()` -> `edi_classify_fit_core_cpp()` in
+  `src/_helper_functions.cpp`, and `edi_classify_optim_result()`), but only 9 R files call it. About 54 of the 143
+  `inference_*.R` files fit a native kernel and never classify the fit; they test convergence themselves and set
+  their own NA reason strings (`robust_regression_fit_unavailable`, `jackknife_full_data_separation`,
+  `ordinal_cumulative_separation`, `modified_poisson_separation`, `ppor_standard_error_unavailable`, `kkt_at_boundary`,
+  `wald_mle_on_parameter_space_boundary`, ...). The same failure reaches the user under different names by class, and
+  some outcomes (certified boundary optima, limit models, nuisance-block separation) have no code at all.
+  - Severity means what the user should do: `failure` (estimate NA, with the reason), `warning` (estimate valid,
+    read the note), `ok`.
+  - Existing categories (kept; reason codes in brackets): `fit_unavailable` [`fit_unavailable`]; `not_converged`
+    [`not_converged`, `gradient_norm_nonfinite`]; `iteration_cap` [`iteration_cap_reached`]; `nonfinite_estimate`
+    [`coefficients_nonfinite`]; `separation` [`extreme_treatment_coefficient`, `loading_boundary_treatment_only`];
+    `information_unavailable` [`information_unavailable`]; `near_singular_information`
+    [`information_not_positive_definite`, `information_ill_conditioned`]; `standard_error_unavailable`
+    [`treatment_variance_unavailable`]; `simplex_degenerate`; `optimizer_error`; `optimizer_warning`;
+    `variance_boundary` (set in C++ only, not in the table: fold into `boundary_optimum` below).
+  - New categories and reason codes to add (proposed names; severity after the arrow):
+    - `boundary_optimum` -> warning: a certified optimum with a constraint active (KKT on the free block).
+      `variance_component_at_zero` (sigma^2 = 0, DECISION-v1.1.0-TODO-321d / 324c); `parameter_at_bound_kkt`
+      (any other active bound: log-binomial / binomial-identity fitted probability at 1, a mixing or inflation
+      probability at 0 or 1); replaces `kkt_at_boundary`, `wald_mle_on_parameter_space_boundary` and
+      `variance_boundary`.
+    - `limit_model` -> warning: the fit is the limit of a simpler model, which is the estimate.
+      `negbin_poisson_limit` (theta -> infinity, `accept_negbin_poisson_boundary_convergence()`, NegBin / hurdle NB /
+      ZINB); `zero_inflation_vanishes` (ZIP / ZINB inflation probability -> 0); `zinb_zip_limit` (ZINB -> ZIP,
+      DECISION-v1.1.0-TODO-321f).
+    - `unbounded_likelihood` -> failure: the likelihood keeps rising along a direction, so no finite MLE.
+      `variance_component_unbounded` (sigma -> infinity flat region, DECISION-v1.1.0-TODO-325d);
+      `likelihood_unbounded` (any other).
+    - `nuisance_separation` -> warning: separation in a non-treatment block; the treatment estimate is valid, the
+      affected standard errors are NA. `nuisance_block_separation` (ZINB zero part on a ridge,
+      DECISION-v1.1.0-TODO-326b; ordinal cumulative / modified-Poisson separation in nuisance coefficients); replaces
+      `ordinal_cumulative_separation` and `modified_poisson_separation` where the treatment is unaffected.
+    - `rank_deficient` -> warning when only covariates are aliased and dropped [`design_rank_deficient`], failure
+      when the treatment is aliased [`treatment_aliased`].
+    - `data_degenerate` -> failure, checked before fitting (a property of the data, not of the optimizer):
+      `response_constant`, `arm_empty`, `no_events_in_arm` (survival / incidence), `insufficient_observations`
+      (fewer rows or clusters than parameters).
+    - `rounding_plateau` -> warning: accepted on the 1e-4 rounding plateau rather than at `convergence_tol`
+      (`decrement_plateau = TRUE` today, a field with no category). [`decrement_plateau`]
+    - `not_converged` gains `boundary_not_certified` (a fit stopped at a clamp whose KKT check failed), so it is no
+      longer a bare `not_converged`.
+  - Work:
+    1. Inventory (read-only): every optimizing class (R6 class, kernel, file), what it checks after the fit, every NA
+       reason string it can emit, and where each maps in the list above. Strings that fit no code come back to the
+       owner as new codes, not silently folded in.
+    2. Add the new codes to `EDI_SOLVER_DIAGNOSTIC_CODES` and to `edi_classify_fit_core_cpp()` (the C++ core is
+       shared with the Python package: expose the same codes there). The kernels report boundary / limit / plateau
+       outcomes in their fit lists so the classifier can tell them apart.
+    3. Route every optimizing class's main fit through `edi_classify_fit()` (or `edi_classify_optim_result()`), and
+       use the same codes for the NA reasons of resampling refits (randomization, bootstrap, jackknife, CI searches).
+       Class-local guards (e.g. `InferenceAbstractKKCondLogitGLMM`) go through the classifier.
+    4. A drift test: every NA reason / diagnostic category the package can emit is a code in the table (grep of the
+       R sources plus a runtime check on the reason fields).
+    5. Docs: `get_last_fit_diagnostics()` roxygen lists every category with its severity; NEWS.
+  - Done when: every class that optimizes classifies through the shared classifier, every reason string it emits is in
+    the table with a category and a severity, the new codes above are present (or ruled otherwise), the drift test
+    passes, and the Python package reports the same codes.
+  - Owner decisions to file from the inventory: the final code names and severities (Claude's proposal above), and
+    whether `warning` outcomes (boundary optimum, limit model, plateau) raise an R warning or are recorded only.

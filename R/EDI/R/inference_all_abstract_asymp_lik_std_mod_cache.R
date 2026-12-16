@@ -344,7 +344,8 @@ standard_model_likelihood_test_pval = function(self, private, delta, testing_typ
 		testing_type = testing_type,
 		spec = spec,
 		warm_cache_key = paste0("likelihood_test:", testing_type),
-		bartlett_B = bartlett_B
+		bartlett_B = bartlett_B,
+		robust_na_fallback = TRUE # v1.1.0-TODO-294 plan TODO-25
 	)
 	if (!is.finite(p_value)) edi_warn_lik_test_unavailable_once(self, private, testing_type, delta)
 	if (!is.finite(p_value) && !isTRUE(self$is_nonestimable("estimate"))) {

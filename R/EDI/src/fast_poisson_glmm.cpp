@@ -144,6 +144,8 @@ class PoissonGLMMObjective {
 	Eigen::VectorXd m_post;         // K
 	Eigen::VectorXd m_res_w;        // max_grp: posterior mean of y_i - mu_ik
 	Eigen::VectorXd m_hut, m_huut, m_dmu, m_ds;
+	// v1.1.0-TODO-294 plan TODO-22: per-group scores, filled by operator() only when set (post-fit).
+	glmm_sandwich::ClusterScoreCapture m_capture;
 
 	// h_g(u) up to a constant, with its first two derivatives.
 	inline void group_log_posterior(int s, int sz, double u, double inv_s2, double& h, double& d1, double& d2) const {
@@ -180,6 +182,10 @@ public:
 		m_ds.resize(m_total);
 	}
 
+	// G x (p + 1) matrix that operator() fills with each group's weighted log-likelihood score (barrier
+	// excluded); nullptr (the default, and every optimizer call) turns it off.
+	void set_score_capture(Eigen::MatrixXd* score_g) { m_capture.rows = score_g; }
+
 	double operator()(const Eigen::Ref<const Eigen::VectorXd>& par, Eigen::VectorXd& grad) {
 		const int p = dat.p;
 		const int K = m_n_nodes;
@@ -191,8 +197,10 @@ public:
 		grad.setZero(m_total);
 		double total_nll = glmm::soft_barrier(log_sigma);
 		grad[p] += glmm::soft_barrier_grad(log_sigma);
+		m_capture.start(dat.G, m_total);
 
 		for (int gi = 0; gi < dat.G; ++gi) {
+			m_capture.begin(grad);
 			const double wg = dat.grp_w[gi];
 			const int s  = dat.grp_start[gi];
 			const int sz = dat.grp_size[gi];
@@ -262,6 +270,7 @@ public:
 				glmm::adaptive_gh_centre_derivatives(m_hut, m_huut, sum_d2, Hc, scale_g, m_dmu, m_ds);
 				grad.noalias() -= wg * (S1 * m_dmu + (S2 + 1.0 / scale_g) * m_ds);
 			}
+			m_capture.end(gi, grad);
 		}
 		return total_nll;
 	}
@@ -665,5 +674,47 @@ Eigen::MatrixXd get_poisson_glmm_hessian_cpp(
 	PoissonGLMMData dat(X, y, gid_v, n_gh);
 	PoissonGLMMObjective obj(dat);
 	return -obj.hessian(par);
+}
+
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of a Random-Intercept Poisson GLMM (C++)
+//'
+//' The pieces of the cluster (CR0 / CR1) sandwich of the adaptive Gauss-Hermite marginal likelihood of
+//' \code{fast_poisson_glmm_cpp()} at \code{par}: one score row per group (written by the kernel's own
+//' gradient loop; the soft log-sigma barrier left out), the observed information (the kernel's Hessian,
+//' barrier-free away from the boundary) and its inverse. log sigma is held at its estimate (dropped from
+//' \code{param_idx}) when |log sigma| >= 5 or when the full information is not positive definite.
+//'
+//' @param X_r,y_r,group_id_r,n_gh As in \code{fast_poisson_glmm_cpp()} (unweighted).
+//' @param par_r \code{c(beta, log_sigma)} on the scale of \code{X_r}.
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "poisson_glmm"}).
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List poisson_glmm_cluster_sandwich_parts_cpp(
+	const NumericMatrix& X_r,
+	const NumericVector& y_r,
+	const IntegerVector& group_id_r,
+	const NumericVector& par_r,
+	int n_gh = 40
+) {
+	if (X_r.rows() != y_r.size() || X_r.rows() != group_id_r.size())
+		Rcpp::stop("Dimension mismatch between X_r, y_r and group_id_r");
+	if (par_r.size() != X_r.cols() + 1) Rcpp::stop("par must have length ncol(X_r) + 1");
+	Eigen::Map<const Eigen::MatrixXd> X(X_r.begin(), X_r.rows(), X_r.cols());
+	Eigen::Map<const Eigen::VectorXd> y(y_r.begin(), y_r.size());
+	const Eigen::VectorXd par = Eigen::Map<const Eigen::VectorXd>(par_r.begin(), par_r.size());
+	std::vector<int> gid_v(group_id_r.begin(), group_id_r.end());
+	PoissonGLMMData dat(X, y, gid_v, n_gh);
+	PoissonGLMMObjective obj(dat);
+	Eigen::MatrixXd score_g;
+	Eigen::VectorXd grad;
+	obj.set_score_capture(&score_g);
+	obj(par, grad);
+	obj.set_score_capture(nullptr);
+	const Eigen::MatrixXd H = obj.hessian(par);
+	return edi::to_rcpp_list(glmm_sandwich::cluster_sandwich_parts("poisson_glmm", score_g, H,
+		glmm_sandwich::log_variance_at_boundary(par[X_r.cols()]),
+		glmm_sandwich::sorted_unique_ids(gid_v, (int)gid_v.size())));
 }
 #endif // EDI_CORE_ONLY

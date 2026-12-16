@@ -426,6 +426,31 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the Breslow score residuals
+		# (Lin and Wei 1989; C++ get_coxph_score_residuals_cpp(), plan TODO-20) at the fit and its inverse information, so
+		# HC0 = survival::coxph(robust = TRUE) and CR0a = coxph(cluster = ). The interval-censored (icenReg-type) fit has
+		# no partial-likelihood score: NA there, and edi_wald()'s "auto" keeps its own SE; a diverged nuisance coefficient
+		# (DECISION-v1.0.7-TODO-240, generalized-inverse variance) is NA with that reason.
+		wald_likelihood_parts = function(){
+			if (isTRUE(private$has_general_censoring)) return(list(na_reason = "sandwich_not_available_for_interval_censored_cox"))
+			private$shared(estimate_only = FALSE)
+			if (length(private$cached_values$coxph_diverged_nuisance)) return(list(na_reason = "coxph_diverged_nuisance_coefficient"))
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			if (!is.list(mod) || is.null(ctx) || is.null(mod$vcov)) return(edi_wald_likelihood_parts(private, NULL))
+			X = as.matrix(ctx$X); storage.mode(X) = "double"
+			p = ncol(X)
+			# the model cache keeps generate_mod()'s output: params = the coefficients, vcov padded with a leading
+			# zero row / column for the (absent) intercept; or the raw C++ fit (coefficients, vcov p x p)
+			beta = as.numeric(mod$params %||% mod$coefficients)
+			V = as.matrix(mod$vcov)
+			if (nrow(V) == p + 1L) V = V[-1L, -1L, drop = FALSE]
+			if (length(beta) != p || nrow(V) != p) return(edi_wald_likelihood_parts(private, NULL))
+			U = tryCatch(get_coxph_score_residuals_cpp(X, as.numeric(private$y), as.numeric(private$dead), beta), error = function(e) NULL)
+			if (is.null(U)) return(edi_wald_likelihood_parts(private, NULL))
+			edi_wald_likelihood_parts(private, list(scores = as.matrix(U), bread = V), j = 1L, estimate = beta[1L])
+		},
+		wald_sandwich_default_unavailable = function() isTRUE(private$has_general_censoring),
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
 		# shared compute_score_rand_pval(). The Breslow partial likelihood without the treatment column on the w-free
 		# null covariates (every unit); r_i = the null fit's Breslow martingale residual, so with no covariates T(w) is
@@ -672,6 +697,11 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				},
 				score = function(fit){
 					get_coxph_score_cpp(X, y, dead, as.numeric(fit$b))
+				},
+				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")): the
+				# Breslow score residuals (Lin and Wei 1989), whose colSums are the score.
+				score_contributions = function(fit){
+					get_coxph_score_residuals_cpp(X, y, dead, as.numeric(fit$b))
 				},
 				observed_information = function(fit){
 					-get_coxph_hessian_cpp(X, y, dead, as.numeric(fit$b))

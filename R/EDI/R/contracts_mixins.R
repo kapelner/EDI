@@ -753,7 +753,9 @@ EDI_COMPONENT_SPECS = list(
 			"compute_treatment_estimate_during_randomization_inference",
 			"compute_fast_randomization_distr", "compute_basic_match_data",
  "get_standard_error", "shared_combined_likelihood",
-			"extract_se_from_rq", "compute_weighted_combined_estimate"
+			"extract_se_from_rq", "compute_weighted_combined_estimate",
+			# v1.1.0-TODO-294 plan TODO-12: edi_wald(se = "CR0" / "CR1") hook
+			"wald_cluster_parts"
 		),
 		provides_capabilities = character(),
 		allowed_likelihood_tiers = "none",
@@ -3948,7 +3950,10 @@ define_ordinal_cumulative_likelihood_class = function(classname, likelihood_comp
 		public = list(
 		),
 		private = list(
-			compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
+			compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+			# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1) on the cumulative-link classes
+			# (proportional odds, cauchit): the full fit's per-unit scores and inverse observed information
+			wald_likelihood_parts = function() edi_wald_likelihood_parts_from_spec(private)
 		),
 		metadata = list(
 			response_types = "ordinal",

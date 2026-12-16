@@ -573,6 +573,56 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     `test-binomial-identity-wald-sandwich-na-at-boundary-mle.R`.
 - [ ] TODO-5: Tier 3: per-unit scores and HC0/HC1 for beta, ZOIB, hurdle, ZI (including the ZINB fix), the 8 ordinal
   models, ordinal G-computation, robust regression, Weibull and Cox. Tests 1, 3, 4 and test 8's tier-3 rows.
+  - 2026-12-16 (agent), step A (types per call, defaults unchanged): new registry `sandwich_fit` values `"likelihood"`
+    (19 classes) and `"m_estimator"` (`InferenceContinRobustRegr`: no `"classical"`, its bread is not a variance), list
+    `EDI_ROBUST_SE_TIER3_CLASSES` (the 20 tier-3 classes incl. `InferenceSurvivalDepCensTransformRegr`);
+    `hc_types_supported` HC0 / HC1, `cr_types_supported` CR0 / CR0a / CR0b / CR1. Each class has a private
+    `wald_likelihood_parts()` hook (`edi_wald_likelihood_parts()`, `helper_robust_sandwich.R`) handing the fit's C++
+    per-unit scores over every estimated parameter and its inverse observed information to
+    `edi_unified_wald_glm_sandwich_fit(kind = "likelihood" / "m_estimator")` -> `hc_meat_cpp()` (no new C++, no R variance
+    code); HC1 = n / (n - k) and CR1 = G / (G - 1) (n - 1) / (n - k) with k every estimated parameter (cutpoints, log phi,
+    log theta, zero part: `sandwich(adjust = TRUE)`'s k, DECISION-v1.1.0-TODO-294n's rule since the nuisance estimation is
+    in the sandwich; robust regression's scale is held fixed, k = p). Sources: beta (`fast_beta_regression_with_var_cpp()`
+    parts, now kept on the cached model), ZOIB (the class fits standardized coordinates; its parts plus the map M are kept
+    and the contrast is t(M) e_j), hurdle Poisson / ZIP / ZINB / hurdle NegBin (fit `sandwich_parts`, plan TODO-17), the six
+    spec-based ordinals (`get_likelihood_test_spec()$sandwich_parts`, plan TODO-18; cloglog contrast -e_j; PO and cauchit
+    through `define_ordinal_cumulative_likelihood_class()`), PPO (every fit backend now records its parameters in the C++
+    parameterization: fast PO solver and polr -> `get_ordinal_regression_sandwich_parts_cpp()`, VGAM
+    (`ordinal_partial_po_vgam_params()`) and clm nominal effects (`ordinal_partial_po_clm_params()`) ->
+    `get_partial_proportional_odds_sandwich_parts_cpp()`), ordinal G-computation (PO parts with the C++ `grad_md`), robust
+    regression (plan TODO-19 parts, bread behind the one-line switch `EDI_ROBUST_REGR_HC_BREAD = "bread"`, signed psi',
+    DECISION-v1.1.0-TODO-294aa pending), Weibull (`get_weibull_regression_general_score_contributions_cpp()` under
+    left / interval censoring, else the exact / right-censored export; the fit's vcov now kept), Cox / stratified Cox
+    (`get_coxph_score_residuals_cpp()`, strata for the stratified fit on its fitted rows; HC0 = Lin-Wei; a diverged
+    nuisance coefficient and the interval-censored Cox fit give NA with the reason), DepCens (unit i's score = the C++ total
+    score on that row alone, the likelihood being a sum over subjects; NA when atanh rho is at its clamp). A fit with no
+    sandwich (ZINB ridge / singular information, DECISION-v1.1.0-TODO-294af pending; icen Cox; a PPO backend without
+    parameters) answers `wald_sandwich_default_unavailable()`: explicit types NA with the reason, `"auto"` keeps
+    `"class_default"`, and such a call is kept out of the package-wide resolution cache (`unified_api_verbs.R`).
+    `edi_unified_wald_auto_se()`: a tier-3 default equal to `robust_se_current` means the class's own SE (hurdle Poisson /
+    ZIP own "HC0" is a count-block sandwich). **The ZINB fix:** its own SE used to try the Poisson-only score sandwich,
+    whose parameter count never matches a ZINB fit, and fell back to the model covariance without saying so; the class
+    now reports the model SE directly (numbers unchanged) and `se = "HC0" / "HC1"` use the ZINB scores (test 4).
+    Class-support declarations (`unified_api_class_support.R`) and the frozen fixture refreshed for the 20 classes;
+    `rd_wald_se_tier()` maps the new kinds to tier 3. The studentized resampling specs (TODO-7) accept the tier-3 types
+    automatically (checked: `edi_bootstrap(type = "studentized", se = "HC1")` runs on beta, Cox, robust regression and PO;
+    `test-studentized-resampling-se-per-replicate-sandwich.R` 423 pass). Get-summary: the no-argument table's header now
+    says "on the treatment row" when the sandwich cannot be aligned with the other rows (tiers 3-4; it said "every row").
+  - 2026-12-16 (agent), step B (TODO-10's tier-3 flip, its own change): `se_type_default` / `df_type_default` = HC1 /
+    `"normal"`, `cr_type_default` / `cr_df_type_default` = CR1 / `"clusters"` on all 20 classes (including those whose own SE
+    is a sandwich: DECISION-v1.1.0-TODO-294an pending). NEWS sentence added to the v1.1.0 robust-SE entry. Would move (not
+    regenerated): the unified-API verbs golden (`R/package_tests/unified_api_golden/unified_api_golden_verbs.rds`) default
+    Wald SE / CI / p-value rows of the 20 classes (unit and KK designs) and their no-argument `get_summary()` treatment row;
+    the comprehensive-suite CSV Wald columns and calibration baselines of the same classes; no Python fixture.
+  - Tests: `test-robust-se-df-parity-likelihood-tier.R` (tests 1, 3, 4, test 8's tier-3 rows and the defaults; live
+    references, no stored goldens fixture yet: estfun + vcov on `pscl::hurdle` / `zeroinfl`, `MASS::polr`, `survreg`;
+    `coxph(robust = TRUE)` / `coxph(cluster = )`; `sandwich::sandwich(rlm(method = "M"))`; numDeriv references where the
+    package convention differs: betareg (its vcov is the expected information), cauchit (polr stops short), interval-censored
+    Weibull (estfun sign bug), PPO nominal effects (clm vcov), DepCens; the bisquare signed bread coded in R; the
+    adjacent-category / continuation-ratio / stereotype C++ scores with a numDeriv bread). Updated: registry, rd-section,
+    default-is-ruled, per-call, print and get-summary tests. Not done: a stored goldens fixture + generator for tier 3
+    (test 8's "goldens and live parity"), and the studentized plan's TODO-7d tier-3 HC1 size runs.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294an](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294an) (tier-3 classes whose own SE is already a sandwich: default HC1, as built, or keep their own SE?).
 - [ ] TODO-6: Tier 4: CR0–CR3 / CR0–CR1 for the KK GEE, marginal, G-computation, conditional and robust-regression
   classes. CR2/CR3 only where the class can supply the weighted design W^½X and its bread to form the H_gg blocks;
   the rest get CR0/CR1. Test 8's tier-4 GEE / marginal / G-computation rows.
@@ -858,6 +908,40 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     `edi_wald()` page state the default kernel and how to pick the uniform one, and cite both references:
     `quantreg::summary.rq(se = "ker")` (Koenker 2005) for the Gaussian kernel, Stata's `qreg2` (Machado, Parente &
     Santos Silva) / Parente & Santos Silva (2016) for the uniform one.
+  - 2026-12-16 (agent), step A (types per call, defaults unchanged): registry `sandwich_fit = "cluster"`,
+    `cr_types_supported` CR0 / CR0a / CR0b / CR1 and a new field `wald_density_supported` (TRUE on the four classes;
+    `robust_se_props(density_supported = )`, validated: needs `sandwich_fit` "cluster") for
+    `InferenceContinQuantileRegr`, `InferencePropQuantileRegr`, `InferenceContinKKQuantileRegrOneLik`,
+    `InferencePropKKQuantileRegrOneLik`; HC axis unchanged (own `nid`, no HC type, no `"classical"`, no CR2 / CR3).
+    Hook `private$wald_cluster_parts(density = NULL)` (shared `QuantileRegrSharedPrivate` and the
+    `KKQuantileRegrOneLik` component, its contract in `contracts_mixins.R`) calls `edi_quantile_wald_cluster_parts()`
+    (`helper_matching.R`): refits the class's own full fit, takes TODO-23's C++ pieces at it and hands scores + bread to
+    `edi_unified_wald_glm_sandwich_fit(kind = "cluster")` -> `hc_meat_cpp()`; non-KK rows are the design's subjects
+    (design clusters or KK pairs), the KK stacked rows each their own cluster (DECISION-v1.1.0-TODO-294ah pending).
+    **User option (per call, unified API §10):** `edi_wald(density_kernel = "gaussian" | "uniform", density_bandwidth =
+    "hall_sheather" | "bofinger")`, the `nuisance` pattern: defaults accepted everywhere and left out of the printed
+    spec, a non-default value refused on other classes (`wald_density_not_supported`) and with a non-CR `se`
+    (`wald_density_se_not_supported`); memo key `se|density_<kernel>_<bandwidth>`; diagnostics record the kernel /
+    bandwidth on these classes; `get_vcov()` / `get_summary()` pass it through. Class support and the frozen
+    fixture updated for the four classes; `test-robust-se-df-parity-cluster-tier.R`'s tier-4 class list extended.
+    Docs: new `@section Cluster-robust standard errors` on `InferenceContinQuantileRegr` (inherited by the other
+    three): default Gaussian / Hall-Sheather as `quantreg::summary.rq(se = "ker")` (Koenker 2005), how to pick
+    `density_kernel = "uniform"` (Stata `qreg2`, Machado, Parente & Santos Silva; Parente & Santos Silva 2016) and
+    `density_bandwidth = "bofinger"`, Powell (1991) for the bread; `edi_wald()` `@param density_kernel,density_bandwidth`
+    with the same content and references (not roxygenized).
+  - 2026-12-16 (agent), step B (TODO-10's flip for these classes): `cr_type_default` / `cr_df_type_default` = CR1 /
+    `"clusters"` (the generic tier-4 loop), `se_type_default` stays `nid` (own SE on designs without clusters). NEWS
+    sentence added to the v1.1.0 robust-SE entry. Test `test-quantile-regr-cluster-robust-se-parente-santos-silva.R`
+    (506 expectations, 0 failures): every class x kernel x bandwidth x CR type = an R coding of Parente & Santos
+    Silva at the class's fit to 1e-8 (cluster-randomized, KK-pair and stacked rows), df G - 1; CR1 within 40% of
+    `quantreg::boot.rq(cluster = )` (R = 400; the Gaussian bread runs 5-30% above the wild gradient bootstrap at
+    cluster sizes 2-5); refusals; defaults; plumbing. Would move (not regenerated): the unified-API verbs golden rows
+    and comprehensive-suite CSV Wald columns / calibration baselines of these four classes on cluster and KK designs
+    (default Wald SE / CI / p-value and the no-argument `get_summary()` table, now CR1 + t(G - 1)); the Rd files
+    (`edi_wald.Rd`, the four class pages) at the next roxygenize.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294al](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294al)
+    (how the user picks the kernel / bandwidth: two `edi_wald()` arguments as built, other names, one argument, or also
+    on the studentized resampling specs).
 
 C++ machinery TODOs (added 2026-12-02 from the code audit; owner: all in C++, no R computation). Each lands
 before, or together with, the tier TODO that uses it; each ships a golden test of its `scores` against

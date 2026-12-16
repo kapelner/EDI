@@ -76,6 +76,8 @@ private:
 	Eigen::MatrixXd m_r_k;        // max_group x K: exp(z_ik)
 	Eigen::MatrixXd m_z_k;        // max_group x K: z_ik
 	Eigen::VectorXd m_hut, m_huut, m_dmu, m_ds;
+	// v1.1.0-TODO-294 plan TODO-22: per-cluster scores, filled by operator() only when set (post-fit).
+	glmm_sandwich::ClusterScoreCapture m_capture;
 
 	void build_group_structure(const Eigen::Ref<const Eigen::VectorXi>& group_id) {
 		std::vector<int> order(m_n);
@@ -170,6 +172,10 @@ public:
 		m_ds.resize(q);
 	}
 
+	// G x (p + 2) matrix that operator() fills with each cluster's log-likelihood score; nullptr (every
+	// optimizer call) turns it off.
+	void set_score_capture(Eigen::MatrixXd* score_g) { m_capture.rows = score_g; }
+
 	double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
 		const Eigen::VectorXd beta = params.head(m_p);
 		const double log_sigma_eps  = std::max(-m_max_abs_log_sigma, std::min(m_max_abs_log_sigma, params[m_p]));
@@ -189,7 +195,9 @@ public:
 		// fast_weibull_regression.cpp: return -loglik, grad = d(-loglik)/d params).
 		double total_neg_ll = 0.0;
 		grad.setZero(m_p + 2);
+		m_capture.start(m_n_groups, m_p + 2);
 		for (int g = 0; g < m_n_groups; ++g) {
+			m_capture.begin(grad);
 			const int start = m_group_start[g];
 			const int sz    = m_group_end[g] - start;
 
@@ -266,6 +274,7 @@ public:
 				glmm::adaptive_gh_centre_derivatives(m_hut, m_huut, sum_d3, Hc, scale_g, m_dmu, m_ds);
 				grad.noalias() -= S1 * m_dmu + (S2 + 1.0 / scale_g) * m_ds;
 			}
+			m_capture.end(g, grad);
 		}
 
 		return total_neg_ll;
@@ -298,6 +307,40 @@ double get_weibull_frailty_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X, 
 	WeibullFrailtyNormalLikelihood obj(y_vec_coerced, dead_vec_coerced, X, group_id, n_gh, max_abs_log_sigma);
 	Eigen::VectorXd grad(params.size());
 	return obj(params, grad);
+}
+
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of the Log-Normal-Frailty Weibull AFT (C++)
+//'
+//' The pieces of the cluster (CR0 / CR1) sandwich of the adaptive Gauss-Hermite marginal likelihood of
+//' \code{fast_weibull_frailty_cpp()} at \code{params}: one score row per cluster (written by the kernel's
+//' own gradient loop), the observed information (the kernel's numerical Hessian) and its inverse.
+//' log sigma_u (the last parameter) is held at its estimate when |log sigma_u| >= 5 or when the full
+//' information is not positive definite.
+//'
+//' @param X,y,dead,group_id,n_gh,max_abs_log_sigma As in \code{fast_weibull_frailty_cpp()}.
+//' @param params \code{c(beta, log_sigma_eps, log_sigma_u)}.
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "weibull_frailty"}).
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List weibull_frailty_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 30, double max_abs_log_sigma = 8.0) {
+	NumericVector dead_r_coerced(dead); Eigen::Map<const Eigen::VectorXd> dead_vec_coerced(dead_r_coerced.begin(), dead_r_coerced.size());
+	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+	if (y_vec_coerced.size() != X.rows() || dead_vec_coerced.size() != X.rows() || group_id.size() != X.rows())
+		Rcpp::stop("X, y, dead and group_id must have one entry per row");
+	if (params.size() != X.cols() + 2) Rcpp::stop("params must have length ncol(X) + 2");
+	WeibullFrailtyNormalLikelihood obj(y_vec_coerced, dead_vec_coerced, X, group_id, n_gh, max_abs_log_sigma);
+	const Eigen::VectorXd par = params;
+	Eigen::MatrixXd score_g;
+	Eigen::VectorXd grad(par.size());
+	obj.set_score_capture(&score_g);
+	obj(par, grad);
+	obj.set_score_capture(nullptr);
+	const Eigen::MatrixXd H = obj.hessian(par);
+	return edi::to_rcpp_list(glmm_sandwich::cluster_sandwich_parts("weibull_frailty", score_g, H,
+		glmm_sandwich::log_variance_at_boundary(par[X.cols() + 1]),
+		glmm_sandwich::sorted_unique_ids(group_id, (int)group_id.size())));
 }
 
 // [[Rcpp::export]]
@@ -413,6 +456,8 @@ edi::ResultMap fast_weibull_frailty_internal(
 	int niter = maxit;
 	bool hit_iteration_cap = false;
 	double gradient_norm = std::numeric_limits<double>::quiet_NaN();
+	FixedParamSpec vcov_spec = fixed_spec;  // + log sigma_u when certified at its clamp
+	bool at_variance_boundary = false;
 	try {
 		LikelihoodFitResult fit = optimize_fixed_likelihood(obj, par, fixed_spec, maxit, eps_g, optimization_alg, "lbfgs", 0, info_start_ptr);
 		par       = fit.params;
@@ -421,6 +466,23 @@ edi::ResultMap fast_weibull_frailty_internal(
 		hit_iteration_cap = std::isfinite(neg_ll) && fit.hit_iteration_cap;
 		niter = fit.niter;
 		gradient_norm = fit.gradient_norm;
+		// DECISION-v1.1.0-TODO-324c: when the MLE is sigma_u = 0, log sigma_u runs to the -max_abs_log_sigma clamp,
+		// where the information is singular and the shared rule gives no verdict; certify that boundary on the
+		// remaining block (KKT in sigma_u^2 >= 0, certify_variance_lower_bound()).
+		if (!converged && std::isfinite(neg_ll)) {
+			const std::vector<EdiVarianceLowerBound> bounds{{p + 1, -max_abs_log_sigma}};
+			EdiVarianceBoundaryCertification bc = certify_variance_lower_bound(obj, fit, fixed_spec, bounds, maxit, eps_g);
+			if (bc.certified) {
+				par = bc.fit.params;
+				neg_ll = bc.fit.value;
+				converged = true;
+				hit_iteration_cap = false;
+				niter = bc.fit.niter;
+				gradient_norm = bc.fit.gradient_norm;
+				vcov_spec = bc.spec;
+				at_variance_boundary = true;
+			}
+		}
 	} catch (...) {}
 	// If neg_ll is still NA (optimizer threw or returned non-finite value), evaluate at last iterate
 	if (!std::isfinite(neg_ll) && par.allFinite()) {
@@ -438,12 +500,15 @@ edi::ResultMap fast_weibull_frailty_internal(
 		obj(par, grad);
 		score = -grad;
 		information = obj.hessian(par);
-		Eigen::MatrixXd info_free = subset_matrix(information, fixed_spec.free_idx, fixed_spec.free_idx);
+		// At a certified sigma_u = 0 boundary the covariance is the free block's (log sigma_u held at its clamp;
+		// its own row and column stay NaN).
+		Eigen::MatrixXd info_free = subset_matrix(information, vcov_spec.free_idx, vcov_spec.free_idx);
 		Eigen::LDLT<Eigen::MatrixXd> ldlt(info_free);
 		if (ldlt.info() == Eigen::Success) {
 			Eigen::MatrixXd inv_free = ldlt.solve(Eigen::MatrixXd::Identity(info_free.rows(), info_free.cols()));
-			vcov = expand_free_covariance(n_par, fixed_spec, inv_free, true);
-			if (vcov.allFinite()) ssq_b_T = vcov(0, 0);  // j_T = 0 usually
+			vcov = expand_free_covariance(n_par, vcov_spec, inv_free, true);
+			if (vcov.allFinite() || (at_variance_boundary && !fixed_spec.has_fixed && inv_free.allFinite()))
+				ssq_b_T = vcov(0, 0);  // j_T = 0 usually
 		}
 	}
 

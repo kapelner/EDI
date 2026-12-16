@@ -64,11 +64,14 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-330](#DECISION-v1.1.0-TODO-330) | [v1.1.0-TODO-330](release_v1_1_0.md) | (a) accept that an in-place `:=` on `get_X_imp()`'s table persists; the table is the design's own, read-only | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-328a](#DECISION-v1.1.0-TODO-328a) | [v1.1.0-TODO-328](release_v1_1_0.md#todo-328) | `Design$duplicate()` keeps the design's stored session seed (as built), consistent with keeping its cached draws | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-328](#DECISION-v1.1.0-TODO-328) | [v1.1.0-TODO-328](release_v1_1_0.md#todo-328) | (b) `seed = "auto"` with no object or design seed: one session draw stored on the design, shared by every Inference object on it; users can still set their own | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-326c](#DECISION-v1.1.0-TODO-326c) | [v1.1.0-TODO-326](release_v1_1_0.md) | (a) keep the full ZIP-limit trigger when a zero-part column is non-binary (as built) | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-326b](#DECISION-v1.1.0-TODO-326b) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB separation-ridge fits: keep the best fit, warn about separation, zero-part SEs NA with a reason (no pseudo-inverse) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-326a](#DECISION-v1.1.0-TODO-326a) | [v1.1.0-TODO-326](release_v1_1_0.md) | ZINB multistart: keep it, but make it cheaper (fewer starts / lower cap / tighter trigger) at the same accuracy | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-325d](#DECISION-v1.1.0-TODO-325d) | [v1.1.0-TODO-325](release_v1_1_0.md) | (b) clogit+GLMM fits stopped on the sigma -> infinity flat region stay not converged; the test uses data with a finite optimum | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-325c](#DECISION-v1.1.0-TODO-325c) | [v1.1.0-TODO-325](release_v1_1_0.md) | (a) a diverging treatment coefficient is classified `separation` whether or not the fit converged | 2026-12-16 |
+| [DECISION-v1.1.0-TODO-325b](#DECISION-v1.1.0-TODO-325b) | [v1.1.0-TODO-325](release_v1_1_0.md) | (b) the Weibull polish must also pass lambda <= convergence_tol; NegBin and ZINB boundary rules kept | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-325](#DECISION-v1.1.0-TODO-325) | [v1.1.0-TODO-325](release_v1_1_0.md) | shared optimizers: converged iff gradient in SE units <= convergence_tol (default 1e-6), settable package-wide and per object | 2026-12-15 |
+| [DECISION-v1.1.0-TODO-324c](#DECISION-v1.1.0-TODO-324c) | [v1.1.0-TODO-324](release_v1_1_0.md) | (b) a generic sigma -> 0 boundary case in the shared stopping rule (KKT on the free block), for every random-effect kernel | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-324b](#DECISION-v1.1.0-TODO-324b) | [v1.1.0-TODO-324](release_v1_1_0.md) | KK hurdle-Poisson randomization score statistic: null fit on the class's adaptive rule | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-324a](#DECISION-v1.1.0-TODO-324a) | [v1.1.0-TODO-324](release_v1_1_0.md) | adaptive quadrature for the Poisson GLMM and Weibull frailty kernels | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-321o](#DECISION-v1.1.0-TODO-321o) | [v1.1.0-TODO-321](release_v1_1_0.md) | inverse-information entry: LDLT when D >= 0 (incl. structurally singular PSD), LU only for indefinite | 2026-12-15 |
@@ -1355,6 +1358,32 @@ Last updated 2026-12-16.
 - **Rejected:** (a) and (c). This amends the third step of DECISION-v1.1.0-TODO-299ag (a); its first two steps stand.
 - **Revisit if:** sharing correlated Monte Carlo error across classes turns out to matter for a documented workflow.
 
+<a id="DECISION-v1.1.0-TODO-326c"></a>
+### DECISION-v1.1.0-TODO-326c: ZINB multistart with a continuous zero-part covariate: keep its full trigger (built), or drop the ZIP-limit trigger there too?
+
+- **TODO:** [v1.1.0-TODO-326](release_v1_1_0.md): **ZINB: a general multistart** (implementation of
+  [DECISION-v1.1.0-TODO-326a](#DECISION-v1.1.0-TODO-326a): keep the multistart, make it cheaper
+  at the same accuracy).
+- **Raised:** 2026-12-15, Claude (TODO-326a agent); section written 2026-12-16 by Claude (the agent left only the
+  TODO pointer).
+- **Context:** the multistart (EM start + two split starts) runs when the first fit looks like a ZIP limit or a ridge.
+  Measured on two stress sets (cost = objective+gradient evaluations relative to no multistart): with a binary
+  zero part (1,016 fits), ZIP-limit fits with every |eta_z| <= 5 never improved (0 of 373) yet were 56% of the work;
+  with a continuous zero-part covariate (892 fits) the same trigger improved 47 fits (gains up to 3.9 log-lik).
+  Built: the ZIP-limit trigger fires only when the zero part has a column with more than two distinct values
+  (`zinb_zero_part_has_nonbinary_column()`): binary stress x2.49 -> x1.66, 1 gap (worst 0.0019, unchanged);
+  continuous stress unchanged (x2.80, 4 gaps vs pscl / glmmTMB, worst 0.52).
+- **Options:**
+  - (a) As built: keep the full trigger when a zero-part column is non-binary.
+  - (b) Drop the ZIP-limit trigger there too: continuous stress x2.80 -> x2.12, but 53 of 892 fits end below the
+    best likelihood found.
+- **Recommendation (Claude):** (a); the owner's 326a ruling asked for cheaper at the same accuracy, and (b) loses
+  likelihood.
+- **Ruling:** (a), 2026-12-16, owner: keep the full ZIP-limit trigger when the zero part has a non-binary column (as
+  built).
+- **Why:** No reason recorded (the 326a ruling asked for a cheaper multistart at the same accuracy).
+- **Rejected:** (b) drop the ZIP-limit trigger there too (x2.80 -> x2.12, 53 of 892 fits below the best likelihood).
+
 <a id="DECISION-v1.1.0-TODO-326b"></a>
 ### DECISION-v1.1.0-TODO-326b: ZINB multistart: keep a higher-likelihood fit whose zero part sits on a separation ridge (pi -> 0 in one arm or a step in a covariate), which pscl / glmmTMB miss, or prefer the best non-ridge fit?
 
@@ -1485,8 +1514,59 @@ Last updated 2026-12-16.
 - **Rejected:** (b) accept the new `not_converged` / `fit_unavailable` reason codes and re-pin the tests.
 - **Scope note:** this covers a diverging *treatment* coefficient only. Separation in a nuisance block with a valid
   treatment estimate (e.g. the zero part of the zero-inflated Poisson fit on a blocking design) is not covered.
-- **How it is applied:** being implemented 2026-12-16 in `edi_classify_fit_core_cpp()` and the callers that drop
-  non-converged fits before classifying.
+- **How it is applied:** 2026-12-16. `edi_classify_fit_core_cpp()` (src/_helper_functions.cpp) checks the treatment
+  coefficient first, right after a missing fit: when the treatment is checked and `b[j_treat]` is finite and beyond
+  the policy's `max_abs_treatment_coef`, the reason is `extreme_treatment_coefficient` (category `separation`) before
+  the convergence, iteration-cap and gradient checks. A non-converged fit within the ceiling, or with a non-finite
+  treatment coefficient, is still `not_converged`. A default policy (ceiling `Inf`) and `check_treatment = FALSE` are
+  unaffected, as is a fit whose divergence is only in a nuisance coefficient. Callers that dropped non-converged
+  fits before classifying: `fast_logistic_regression_with_var_fit()` gained `keep_unusable_final` (default `FALSE`,
+  so the exported `fast_logistic_regression_with_var()` still stops); `clogit_helper()` passes `TRUE`, so the
+  ordinal KK conditional-logit driver now classifies the last fit instead of getting `NULL`
+  (`fit_unavailable`). `InferenceAbstractKKCondLogitGLMM` does its own guards, not through the classifier; both
+  of its fit paths now report `joint_likelihood_extreme_treatment_coefficient` for a non-converged fit whose
+  treatment coefficient is beyond the ceiling, before `joint_likelihood_failed_to_converge` (a converged fit's
+  checks are unchanged, and a log-sigma runaway stays not converged per DECISION-v1.1.0-TODO-325d). This extension to `InferenceAbstractKKCondLogitGLMM` goes past the classifier named in option (a); confirmed by the owner 2026-12-16. The other
+  classifier callers (KK conditional logit OneLik, the stereotype logit, the weighted adjacent-category and
+  hurdle refits, the IVWC halves) already passed non-converged fits to the classifier. Estimates stay NA. Tests:
+  `test-classifier-separation-checked-before-convergence.R` (new) and the R reference in
+  `test-solver-diagnostics-classifier-cpp-core-matches-r-reference.R`. The classifier change is C++, so these tests pass on the
+  installed package only after the next rebuild.
+
+<a id="DECISION-v1.1.0-TODO-325b"></a>
+### DECISION-v1.1.0-TODO-325b: Kernel-level acceptances that bypass the scale-free rule (Weibull standardized polish `||g|| < tol`, NegBin Poisson-boundary coefficient gradient, ZINB near-stationary rules), and passing `convergence_tol` to kernels only when it differs from 1e-6: keep as built, or tighten?
+
+- **TODO:** [v1.1.0-TODO-325](release_v1_1_0.md): **Audit the shared optimizers' stopping rule: fits are reported
+  converged short of the maximum.** (implementation of [DECISION-v1.1.0-TODO-325](#DECISION-v1.1.0-TODO-325)).
+- **Raised:** 2026-12-15, Claude (TODO-325 implementation agent). Judgment calls made while building.
+- **Context:** the shared driver (`_helper_functions_core.h`) now declares a fit converged only when
+  lambda = sqrt(g' H^-1 g) <= convergence_tol (or a flagged rounding plateau <= 1e-4). Three kernel-level rules still
+  set `converged = TRUE` on an absolute gradient after the driver: (1) `fit_weibull_aft_with_column_scaling()`
+  (`fast_weibull_regression.cpp`) sets it when its standardized-scale Newton polish reaches `||g|| < tol`; (2)
+  `accept_negbin_poisson_boundary_convergence()` (`_negbin_boundary_convergence.h`, used by negbin, hurdle NB and
+  ZINB) accepts theta -> infinity when the non-dispersion gradient is below max(10 tol, 1e-6) (a real boundary
+  optimum, where H is singular in log theta, so lambda cannot judge it); (3) the ZINB near-stationary / boundary
+  rules (`fast_zinb.cpp`, phase 2, under another agent's edit). Separately, the R callers pass `convergence_tol` to a
+  kernel only when it differs from 1e-6 (`edi_call_kernel_ct()` in `globals.R`), so the default path does not depend
+  on the kernel's argument list.
+- **Options:**
+  - (a) As built: keep (1)-(3) (boundary certification is the kernel's job per the ruling; (1) only fires after the
+    driver already reached lambda <= convergence_tol in the measured cases) and the conditional passing.
+  - (b) Make (1) also require lambda <= convergence_tol on the free block; keep (2)/(3) as boundary certifications.
+  - (c) (b), and always pass `convergence_tol` to the kernels (drop `edi_call_kernel_ct()`'s default shortcut).
+- **Recommendation (Claude):** (b) for the Weibull polish (small change, same rule everywhere), keep (2) and (3);
+  the conditional passing is harmless either way (the C++ default equals the R default).
+- **Ruling:** (b), 2026-12-16, owner: the Weibull standardized polish also requires lambda <= convergence_tol on
+  the free block before it sets `converged = TRUE`; the NegBin Poisson-boundary rule and the ZINB near-stationary /
+  boundary rules stay as boundary certifications; the conditional passing of `convergence_tol` stays.
+- **Why:** No reason recorded.
+- **Rejected:** (a) keep all three as built; (c) (b) plus always passing `convergence_tol` to the kernels.
+- **How it is applied:** 2026-12-16 (Claude; C++ only, needs a rebuild). In `fit_weibull_aft_with_column_scaling()`
+  (`src/fast_weibull_regression.cpp`) each polish step computes lambda on the free block (standardized scale; lambda
+  is invariant to the standardization); the polish still runs while ||g|| >= tol, and sets `converged = TRUE` (and
+  `newton_decrement`) only when lambda <= convergence_tol at its final point, otherwise the driver's verdict stands.
+  `accept_negbin_poisson_boundary_convergence()`, the ZINB rules and `edi_call_kernel_ct()` are unchanged. The 49
+  Weibull test files show no new failures under a kernel swap.
 
 <a id="DECISION-v1.1.0-TODO-325"></a>
 ### DECISION-v1.1.0-TODO-325: Shared optimizers' stopping rule: replace the relative Newton-decrement test `lambda^2 <= tol (2|f| + 0.1)` by a scale-free `lambda <= 1e-6` (SE units), lower per-kernel tolerances, or leave it?
@@ -1551,6 +1631,53 @@ Last updated 2026-12-16.
 - **Ruling:** 2026-12-15, owner: (a): scale-free rule in the shared driver, converged iff sqrt(g' I^-1 g) <= convergence_tol (default 1e-6), with `convergence_tol` settable package-wide (`set_optimization_dispatch_policy()`) and per object (constructor argument and `set_convergence_tol()`), entering the result state key and invalidating cached fits; no `convergence_rule = "relative"` switch.
 - **Why:** No reason recorded.
 - **Rejected:** (b) Newton polish after L-BFGS only; (c) lower per-kernel tolerances; (d) leave and document.
+
+<a id="DECISION-v1.1.0-TODO-324c"></a>
+### DECISION-v1.1.0-TODO-324c: Weibull normal frailty at sigma_u = 0: add a fixed sigma_u = 0 boundary refit (as DECISION-v1.1.0-TODO-321d for hurdle-Poisson), or a boundary case in the shared stopping rule?
+
+- **TODO:** [v1.1.0-TODO-324](release_v1_1_0.md): **Hurdle-Poisson GLMM: the default Gauss-Hermite rule is too coarse** (the Weibull frailty kernel moved to adaptive quadrature under DECISION-v1.1.0-TODO-324a)
+- **Context:** Under the new stopping rule (DECISION-v1.1.0-TODO-325), a Weibull normal-frailty fit whose MLE is at
+  sigma_u = 0 runs log sigma_u down to the -8 clamp, is not certified (no PD Hessian at the boundary) and reports
+  `converged = FALSE`; the classes then return NA. The old plain kernel compiled against the new driver behaves the
+  same, so the cause is the stopping rule, not the quadrature. Failing: `test-weibull-frailty-normal.R`,
+  `test-kk-weibull-frailty-onelik-randomization-estimate-refit-reference.R`,
+  `test-glmm-weibull-frailty-normal-onelik-randomization-estimate-effective-time-dead-reference.R`, and the Python
+  pin `test_fast_weibull_frailty.py` (log_sigma_u -5.21 -> -8.09).
+- **Options:**
+  - (a) A fixed sigma_u = 0 boundary refit in the Weibull frailty kernel (the plain Weibull AFT model), certified
+    by the stopping rule on the remaining parameters, as the owner ruled for hurdle-Poisson in
+    DECISION-v1.1.0-TODO-321d ("sigma^2 = 0 is a valid estimate").
+  - (b) A generic boundary case in the shared stopping rule: certify a fit whose variance parameter sits at its clamp
+    on the remaining block (projected gradient / KKT), for every GLMM kernel.
+  - (c) Leave it: such datasets report NA.
+- **Recommendation (Claude):** (b) if it can be done in one place for all random-effect kernels, else (a) for the
+  Weibull frailty now; (c) contradicts DECISION-v1.1.0-TODO-321d.
+- **Raised:** 2026-12-15 by Claude (TODO-324a agent).
+- **Ruling:** (b), 2026-12-16, owner: one generic boundary case in the shared stopping rule: a fit whose variance
+  parameter sits at its lower clamp (sigma -> 0) is certified on the remaining block (projected gradient / KKT: the
+  free block passes lambda <= convergence_tol and the gradient at the bound points out of the feasible region), for
+  every random-effect kernel.
+- **Why:** No reason recorded.
+- **Rejected:** (a) a per-kernel fixed sigma_u = 0 refit in the Weibull frailty kernel; (c) leave such datasets NA.
+- **Scope note:** does not cover the clogit+GLMM sigma -> infinity flat region, which stays not converged per
+  [DECISION-v1.1.0-TODO-325d](#DECISION-v1.1.0-TODO-325d). The NegBin / hurdle NB / ZINB theta -> infinity (Poisson
+  limit) certification stays in `accept_negbin_poisson_boundary_convergence()` per
+  [DECISION-v1.1.0-TODO-325b](#DECISION-v1.1.0-TODO-325b).
+- **How it is applied:** 2026-12-16 (Claude; C++ only, no export signature change, needs a rebuild).
+  `certify_variance_lower_bound()` in `src/_helper_functions_core.h`, called by a kernel after its fit when the shared
+  rule gave no verdict: every log sigma within 3 (kernel-settable) of its lower clamp is moved to the clamp (allowed
+  only if that raises the objective by at most 1e-6 relative) and held; the other free parameters are refitted with
+  the shared optimizer and must pass lambda <= convergence_tol without raising the objective; then
+  d f / d sigma^2 = (d f / d log sigma) / (2 sigma^2) >= 0 at the clamp (f the negative log-likelihood), a negative
+  value tolerated only within convergence_tol in SE units (curvature from the same derivative one log-sigma unit
+  above the clamp). The covariance is then the free block's (the variance component's own row NaN). Callers:
+  `fast_weibull_frailty_internal()` (log sigma_u at -max_abs_log_sigma) and `fast_clogit_plus_glmm_internal()`
+  (sigma -> 0 end; its own block certification is kept for the upper cap and as fallback). The `_glmm_engine.h`
+  kernels (Poisson, hurdle-Poisson, logistic GLMM) need no call: their soft barrier on |log sigma| > 5 keeps the
+  penalized optimum interior with a positive definite Hessian; the Gaussian LMM stays converged at the boundary.
+  At sigma_u = 0 the Weibull frailty fit now equals `survival::survreg()` (beta to 3e-8, same SE). Tests passing
+  again: `test-weibull-frailty-normal.R`, `test-kk-weibull-frailty-onelik-randomization-estimate-refit-reference.R`,
+  `test-glmm-weibull-frailty-normal-onelik-randomization-estimate-effective-time-dead-reference.R`; nothing re-pinned.
 
 <a id="DECISION-v1.1.0-TODO-324b"></a>
 ### DECISION-v1.1.0-TODO-324b: KK hurdle-Poisson randomization score statistic: keep its plain 7-node null fit (built), or port it to the class's adaptive rule?

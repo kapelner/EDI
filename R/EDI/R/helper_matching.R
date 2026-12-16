@@ -213,6 +213,33 @@ edi_quantile_regr_sandwich_parts = function(private, hs = TRUE, kernel = c("gaus
 	parts
 }
 
+# v1.1.0-TODO-294 plan TODO-12: the quantile classes' private$wald_cluster_parts() hook (registry sandwich_fit
+# "cluster", wald_density_supported): edi_wald(se = "CR0" / "CR0b" / "CR1") is the cluster sandwich of Parente &
+# Santos Silva (2016) -- the subgradient scores w_i x_i (tau - 1{r_i < 0}) summed per cluster, with the Powell (1991)
+# kernel-density bread (sum_i f_i x_i x_i')^-1 -- computed by the C++ engine hc_meat_cpp() on the C++ pieces of
+# quantile_regr_sandwich_parts_cpp() (edi_unified_wald_glm_sandwich_fit(kind = "cluster")). `fit` refits the class's
+# own (full) quantile fit first, so the pieces are taken at the fit behind compute_estimate(). `density` is the call's
+# list(kernel, bandwidth) from edi_wald(density_kernel = , density_bandwidth = ) (NULL: the defaults, Gaussian kernel
+# and Hall-Sheather, DECISION-v1.1.0-TODO-294z). `stacked = TRUE` for the KK stacked fits: their rows (one per
+# matched-pair difference, one per reservoir subject) are independent, so each row is its own cluster
+# (DECISION-v1.1.0-TODO-294ah pending); otherwise the rows are the design's subjects and the design's clusters (or KK
+# pairs) are used. Interpolated points (|residual| <= sqrt(eps)) are scored tau.
+edi_quantile_wald_cluster_parts = function(private, fit, density = NULL, stacked = FALSE){
+	fit()
+	kernel = density$kernel %||% "gaussian"
+	bandwidth = density$bandwidth %||% "hall_sheather"
+	parts = tryCatch(edi_quantile_regr_sandwich_parts(private, hs = identical(bandwidth, "hall_sheather"), kernel = kernel),
+		error = function(e) list(available = FALSE, reason = "quantile_sandwich_parts_unavailable"))
+	if (is.null(parts)) return(edi_wald_cluster_parts(private, NULL))
+	if (isFALSE(parts$available)) return(edi_wald_cluster_parts(private, parts))
+	j = as.integer(parts$j_treat)
+	sp = list(scores = parts$scores, bread = parts$bread, param_idx = seq_len(ncol(as.matrix(parts$bread))), X = parts$X)
+	edi_wald_cluster_parts(private, sp, cluster_ids = if (stacked) seq_len(nrow(as.matrix(parts$scores))) else NULL, j = j,
+		estimate = as.numeric(parts$coefficients)[j],
+		# the non-KK fit's columns are the summary table's coefficients; the stacked fit's are not
+		coef_names = if (stacked) NULL else colnames(parts$X))
+}
+
 .complete_pair_index_matrix = function(pair_id){
 	pair_id = as.integer(pair_id)
 	valid = !is.na(pair_id) & pair_id > 0L

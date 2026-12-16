@@ -216,6 +216,27 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		}
 	),
 		private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the stratified Breslow score
+		# residuals (C++ get_coxph_score_residuals_cpp(strata = ), plan TODO-20) of the rows the fit used (with strata,
+		# the informative strata only) and the fit's inverse information: HC0 = coxph(... + strata(s), robust = TRUE).
+		# On a cluster design the rows carry the design's cluster ids (NA for CR when the fitted rows are not known).
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			if (!is.list(mod) || is.null(ctx) || is.null(mod$vcov)) return(edi_wald_likelihood_parts(private, NULL))
+			X = as.matrix(ctx$X); storage.mode(X) = "double"
+			beta = as.numeric(mod$coefficients %||% mod$b)
+			strata = if (isTRUE(ctx$stratified)) as.integer(ctx$strata) else NULL
+			U = tryCatch(get_coxph_score_residuals_cpp(X, as.numeric(ctx$y), as.numeric(ctx$dead), beta, strata = strata), error = function(e) NULL)
+			if (is.null(U)) return(edi_wald_likelihood_parts(private, NULL))
+			n = length(private$y)
+			rows = if (nrow(X) == n) seq_len(n) else if (length(private$strat_cox_informative_rows_cache) == nrow(X)) private$strat_cox_informative_rows_cache else NULL
+			ids = edi_unified_wald_cluster_ids(self)
+			j = as.integer(ctx$j_treat %||% 1L)[1L]
+			edi_wald_likelihood_parts(private, list(scores = as.matrix(U), bread = as.matrix(mod$vcov)), j = j, estimate = beta[j],
+				cluster_ids = if (!is.null(ids) && !is.null(rows) && nrow(X) != n) ids[rows] else NULL)
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
 		# shared compute_score_rand_pval(). The stratified Breslow partial likelihood without the treatment column: the
 		# class's covariate strata (compute_survival_strata_ids_cpp(), w-free), the other covariates linear, every unit
@@ -345,6 +366,12 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					} else {
 						get_coxph_score_cpp(X_fit, y, dead, beta)
 					}
+				},
+				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")): the
+				# Breslow score residuals (Lin and Wei 1989; within strata when stratified), whose colSums are the score.
+				score_contributions = function(fit){
+					beta = as.numeric(fit$coefficients %||% fit$b)
+					get_coxph_score_residuals_cpp(X_fit, y, dead, beta, strata = if (stratified) as.integer(strata) else NULL)
 				},
 				# The three closures below must NEGATE the raw Cox partial-
 				# likelihood Hessian, which is negative semi-definite (it's a

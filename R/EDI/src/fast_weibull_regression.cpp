@@ -410,13 +410,26 @@ LikelihoodFitResult fit_weibull_aft_with_column_scaling(
     // optimum, a few full Newton steps reach gradient ~tol. A step is taken
     // only when the free information block is positive definite and the step
     // lowers the gradient norm without raising the objective beyond rounding.
+    // DECISION-v1.1.0-TODO-325b (owner ruling 2026-12-16): the polish sets converged only when the free block passes
+    // the shared rule, lambda = sqrt(g' H^-1 g) <= convergence_tol (lambda is invariant to the standardization, so
+    // it is judged on the standardized scale); ||g|| < tol alone no longer certifies. Otherwise the driver's verdict
+    // stands.
     if (fit.params.allFinite()) {
         const Eigen::VectorXi& free = fixed_spec.free_idx;
+        const double ctol = edi_sanitize_convergence_tol(convergence_tol);
         Eigen::VectorXd grad(p + 1);
         double value = fun_s(fit.params, grad);
         double gnorm = subset_vector(grad, free).norm();
-        for (int it = 0; it < 5 && std::isfinite(value) && std::isfinite(gnorm) && gnorm >= tol; ++it) {
-            Eigen::LLT<Eigen::MatrixXd> llt(subset_matrix(fun_s.hessian(fit.params), free, free));
+        bool certified = false;
+        double lambda = std::numeric_limits<double>::quiet_NaN();
+        for (int it = 0; it <= 5 && std::isfinite(value) && std::isfinite(gnorm); ++it) {
+            const Eigen::MatrixXd H_free = subset_matrix(fun_s.hessian(fit.params), free, free);
+            const NewtonDecrementResult nd = newton_decrement(subset_vector(grad, free), H_free);
+            lambda = nd.ok ? newton_decrement_lambda(nd.lambda2) : std::numeric_limits<double>::quiet_NaN();
+            certified = nd.ok && lambda <= ctol;
+            // Keep polishing while ||g|| >= tol (as before the ruling) or lambda is above convergence_tol.
+            if ((certified && gnorm < tol) || it == 5) break;
+            Eigen::LLT<Eigen::MatrixXd> llt(H_free);
             if (llt.info() != Eigen::Success) break;
             const Eigen::VectorXd step = llt.solve(subset_vector(grad, free));
             if (!step.allFinite()) break;
@@ -433,9 +446,11 @@ LikelihoodFitResult fit_weibull_aft_with_column_scaling(
             gnorm = cand_gnorm;
         }
         if (std::isfinite(value)) fit.value = value;  // objective at fit.params
-        if (gnorm < tol) {
+        if (certified) {
             fit.converged = true;
             fit.hit_iteration_cap = false;
+            fit.newton_decrement = lambda;
+            fit.decrement_plateau = false;
         }
     }
     fit.params = sc.T * fit.params;

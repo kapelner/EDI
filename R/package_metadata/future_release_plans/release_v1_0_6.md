@@ -6482,7 +6482,7 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
 
 <a id="todo-243"></a>
 
-- [ ] TODO-243 (added 2026-12-16, Claude, owner request; found by the v1.0.6-TODO-240 agent): **`InferenceCountZeroInflatedNegBin`'s own fit depends on call order.**
+- [x] TODO-243 (added 2026-12-16, Claude, owner request; found by the v1.0.6-TODO-240 agent): **`InferenceCountZeroInflatedNegBin`'s own fit depends on call order.**
   - Seen 2026-12-15 on the separated diamonds-type ZINB data (beta = 0, n = 148, Bernoulli, `~.`; scripts in
     `/tmp/claude-1000/zinb240/`): in replicate 7 the class fit's negative log-likelihood is 202.26 when
     `get_likelihood_test_spec()` runs first and 174.40 after `compute_pval()`. Across the replicates the estimate
@@ -6519,6 +6519,13 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
     numbers above were measured with the address-dependent kernel; rerunning that study would shift them slightly.
     The installed `EDI.so` needs the owner's rebuild; the Rd of `InferenceCountZeroInflatedNegBin` needs regenerating.
   - Decided 2026-12-16 (owner): (a) keep the deterministic fit, rule documented; (c) deterministic multistart deferred to v1.2.0-TODO-290; see [DECISION-v1.0.6-TODO-243](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-243).
+  - Closed 2026-12-16 (Claude, owner request): every Done-when condition holds. The aligned-copy fix in
+    `R/EDI/src/fast_zinb.cpp` is committed (ea8c6292); the installed `EDI.so` (owner rebuild, 2026-12-16 11:04) carries
+    it. The rule "best of the fits reached from the fixed starts; on a ridge it need not have the highest likelihood"
+    is in the `InferenceCountZeroInflatedNegBin` roxygen and its regenerated Rd (84afa55e), as ruled. The regression test
+    `test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R` is committed (5ad3f275) and registered in
+    `R/package_tests/ci/test_runtimes.csv`; it gives 43 of 43 passing against the installed build (`NOT_CRAN=true`).
+    The NEWS entry is committed in `R/EDI/NEWS.md`. Follow-up: v1.2.0-TODO-290 (deterministic multistart).
   - Tests (2026-12-16): new `R/package_tests/testthat_bulk/test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R`
     (registered in `test_runtimes.csv`): 43 of 43 pass with the fixed kernel, 39 fail with the old one. With
     `NOT_CRAN=true` and the kernel swap, 37 ZINB / ZIP / zero-augmented files (2,375 expectations): 2,328 pass, 13

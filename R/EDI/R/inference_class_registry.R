@@ -2074,13 +2074,19 @@ EDI_ROBUST_SE_CURRENT_KINDS = c(
 #   (per-unit scores and bread over the coefficients and the nuisance), so edi_wald(nuisance = "estimated")
 #   (HC0 / HC1 only) is offered; read live by the Wald family (edi_unified_wald_nuisance_values()).
 #   InferenceCountNegBin (log theta) only, today.
+# wald_density_supported (v1.1.0-TODO-294 plan TODO-12, DECISION-v1.1.0-TODO-294z): TRUE when the class's CR types
+#   are the quantile-regression cluster sandwich of Parente & Santos Silva (2016), whose bread is a kernel density
+#   estimate, so edi_wald(density_kernel = , density_bandwidth = ) are offered (Gaussian / Hall-Sheather by default,
+#   "uniform" / "bofinger" by choice; CR types only); read live by the Wald family
+#   (edi_unified_wald_density_values()). The four quantile-regression classes only.
 # se_type_default / df_type_default (v1.1.0-TODO-294 TODO-10, DECISION-v1.1.0-TODO-294): what
 #   edi_wald(se = "auto", df = "auto") resolves to on a design without clusters; cr_type_default /
 #   cr_df_type_default: the same on a cluster design (clusters or KK pairs; NA = as on a unit design).
 #   Read only by edi_unified_wald_auto_se(). A value that is not one of the class's wald_se_types (its
 #   own robust_se_current before its tier ships) resolves to "class_default"; NA means no SE.
 robust_se_props = function(current, supported = character(), applicable = character(),
-		cr = character(), note, cr_supported = character(), sandwich_fit = NA_character_, nuisance_supported = FALSE) {
+		cr = character(), note, cr_supported = character(), sandwich_fit = NA_character_, nuisance_supported = FALSE,
+		density_supported = FALSE) {
 	list(
 		robust_se_current = current,
 		hc_types_supported = supported,
@@ -2090,6 +2096,7 @@ robust_se_props = function(current, supported = character(), applicable = charac
 		cr_types_supported = cr_supported,
 		sandwich_fit = sandwich_fit,
 		wald_nuisance_supported = nuisance_supported,
+		wald_density_supported = density_supported,
 		# v1.1.0-TODO-294 TODO-10 rollout: until a class's tier ships, its default is its own SE (NA: no SE)
 		se_type_default = if (identical(current, "none")) NA_character_ else current,
 		df_type_default = if (identical(current, "none")) NA_character_ else "class_default",
@@ -2097,6 +2104,18 @@ robust_se_props = function(current, supported = character(), applicable = charac
 		cr_df_type_default = NA_character_
 	)
 }
+
+#' The tier-3 classes of v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-5): HC0 / HC1 and CR0 / CR1
+#' from per-unit likelihood (or M-estimator) scores, no hat matrix.
+#' @keywords internal
+#' @noRd
+EDI_ROBUST_SE_TIER3_CLASSES = c("InferencePropBetaRegr", "InferencePropZeroOneInflatedBetaRegr",
+	"InferenceCountHurdlePoisson", "InferenceCountHurdleNegBin", "InferenceCountZeroInflatedPoisson",
+	"InferenceCountZeroInflatedNegBin", "InferenceOrdinalPropOddsRegr", "InferenceOrdinalPartialProportionalOddsRegr",
+	"InferenceOrdinalAdjCatLogitRegr", "InferenceOrdinalContRatioRegr", "InferenceOrdinalCloglogRegr",
+	"InferenceOrdinalCauchitRegr", "InferenceOrdinalOrderedProbitRegr", "InferenceOrdinalStereotypeLogitRegr",
+	"InferenceOrdinalGCompMeanDiff", "InferenceContinRobustRegr", "InferenceSurvivalWeibullRegr",
+	"InferenceSurvivalCoxPHRegr", "InferenceSurvivalStratCoxPHRegr", "InferenceSurvivalDepCensTransformRegr")
 
 EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	all_hc = EDI_HC_SE_TYPES
@@ -2180,34 +2199,34 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferencePropGCompMeanDiff = robust_se_props("delta_HC0", all_hc, all_hc, all_cr,
 			paste(glm_note, "Delta method on the working fit's HC0 covariance by default, with model-based fallbacks (variance_fallback_methods); every HC / CR type (and \"classical\", the dispersion-1 model-based covariance) propagates through the same delta method, without the fallbacks."), cr_supported = all_cr, sandwich_fit = "glm"),
 		# ---- Tier 3 ----
-		InferencePropBetaRegr = robust_se_props("classical", character(), hc01, cr01,
+		InferencePropBetaRegr = robust_se_props("classical", hc01, hc01, cr01,
 			paste(lik_note, "Beta regression with a precision parameter: no standard hat matrix for the sandwich ladder.")),
-		InferencePropZeroOneInflatedBetaRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceCountHurdlePoisson = robust_se_props("HC0", "HC0", hc01, cr01,
-			paste(lik_note, "A count-block HC0 sandwich is computed today, with a model-based fallback.")),
-		InferenceCountZeroInflatedPoisson = robust_se_props("HC0", "HC0", hc01, cr01,
-			paste(lik_note, "An HC0 sandwich is computed today, with a model-based fallback.")),
-		InferenceCountHurdleNegBin = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceCountZeroInflatedNegBin = robust_se_props("classical", character(), hc01, cr01,
-			paste(lik_note, "Its sandwich is attempted but handles only Poisson scores, so it silently falls back to the model covariance today.")),
-		InferenceOrdinalPropOddsRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceOrdinalPartialProportionalOddsRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceOrdinalAdjCatLogitRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceOrdinalContRatioRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceOrdinalCloglogRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceOrdinalCauchitRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceOrdinalOrderedProbitRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
-		InferenceOrdinalStereotypeLogitRegr = robust_se_props("classical", character(), hc01, cr01,
+		InferencePropZeroOneInflatedBetaRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceCountHurdlePoisson = robust_se_props("HC0", hc01, hc01, cr01,
+			paste(lik_note, "Its own SE (\"class_default\") is a count-block HC0 sandwich with a model-based fallback; edi_wald(se = \"HC0\") is the full-parameter score sandwich (count and zero parts).")),
+		InferenceCountZeroInflatedPoisson = robust_se_props("HC0", hc01, hc01, cr01,
+			paste(lik_note, "Its own SE (\"class_default\") is an HC0 sandwich with a model-based fallback; edi_wald(se = \"HC0\") is the full-parameter score sandwich from the C++ per-unit scores.")),
+		InferenceCountHurdleNegBin = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceCountZeroInflatedNegBin = robust_se_props("classical", hc01, hc01, cr01,
+			paste(lik_note, "The HC / CR types use the full negative-binomial zero-inflated per-unit scores (the former sandwich handled only Poisson scores and silently fell back to the model covariance). On a zero-part separation ridge or a singular information there is no sandwich: an explicit HC / CR type is NA with the reason and \"auto\" keeps the model-based SE (DECISION-v1.1.0-TODO-294af pending).")),
+		InferenceOrdinalPropOddsRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceOrdinalPartialProportionalOddsRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceOrdinalAdjCatLogitRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceOrdinalContRatioRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceOrdinalCloglogRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceOrdinalCauchitRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceOrdinalOrderedProbitRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
+		InferenceOrdinalStereotypeLogitRegr = robust_se_props("classical", hc01, hc01, cr01,
 			paste(lik_note, "Near beta_T = 0 the score parameters are not identified, so any sandwich there is unreliable.")),
-		InferenceOrdinalGCompMeanDiff = robust_se_props("delta_classical", character(), hc01, cr01,
-			paste(lik_note, "Delta method on the ordinal working fit's model covariance today; HC0/HC1 would replace that covariance.")),
-		InferenceContinRobustRegr = robust_se_props("m_estimator", character(), hc01, cr01,
-			"M-estimator: its asymptotic variance is already a sandwich (HC0-type) with the psi-function weights; HC1 adds the n/(n-p) factor. HC2-HC5 need a leverage for the weighted fit, which robust regression does not standardly define."),
-		InferenceSurvivalWeibullRegr = robust_se_props("classical", character(), hc01, cr01,
+		InferenceOrdinalGCompMeanDiff = robust_se_props("delta_classical", hc01, hc01, cr01,
+			paste(lik_note, "Delta method on the proportional-odds working fit: its own SE uses the model covariance (= \"classical\"); HC0 / HC1 / CR0 / CR1 replace that covariance by the score sandwich of the same fit.")),
+		InferenceContinRobustRegr = robust_se_props("m_estimator", hc01, hc01, cr01,
+			"M-estimator: its own SE is already a sandwich with the psi-function weights; edi_wald(se = \"HC0\") is the score sandwich (scale held at its estimate) with the signed-psi' bread (DECISION-v1.1.0-TODO-294aa pending), HC1 adds n/(n-p); CR0-CR1 on cluster designs. No \"classical\": the M-estimator bread is not a variance. HC2-HC5 need a leverage for the weighted fit, which robust regression does not standardly define."),
+		InferenceSurvivalWeibullRegr = robust_se_props("classical", hc01, hc01, cr01,
 			paste(lik_note, "Censored-data likelihood: the score sandwich is HC0; no hat matrix.")),
-		InferenceSurvivalCoxPHRegr = robust_se_props("classical", character(), hc01, cr01,
-			paste(lik_note, "Partial likelihood: HC0 is the Lin-Wei (1989) robust variance; no hat matrix.")),
-		InferenceSurvivalStratCoxPHRegr = robust_se_props("classical", character(), hc01, cr01,
+		InferenceSurvivalCoxPHRegr = robust_se_props("classical", hc01, hc01, cr01,
+			paste(lik_note, "Partial likelihood: HC0 is the Lin-Wei (1989) robust variance (= survival::coxph(robust = TRUE)); no hat matrix. Not for the interval-censored (icenReg-type) fit, which keeps its own SE.")),
+		InferenceSurvivalStratCoxPHRegr = robust_se_props("classical", hc01, hc01, cr01,
 			paste(lik_note, "Stratified partial likelihood: HC0 is the Lin-Wei robust variance.")),
 		# ---- Tier 4: correlated units, cluster types only ----
 		# v1.1.0-TODO-294 TODO-6 (2026-12-16): the tier-4 classes below (and the three settled ones further down) take
@@ -2271,7 +2290,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceSurvivalKKStratCoxPHOneLik = robust_se_props("classical", character(), character(), cr01,
 			paste(kk_note, "Pair-stratified Cox (pairs as strata, all reservoir subjects in one stratum): its own SE is the model-based inverse information, equal to survival::coxph(strata(pair))'s naive SE. The CR types are the cluster score sandwich of the stratified Breslow score residuals with cluster = pair and each reservoir subject its own cluster, as survival::coxph(... + strata(pair), cluster = id) (fast_stratified_coxph_regression_cpp() / get_coxph_score_residuals_cpp() take strata and clusters). No hat matrix, so CR0-CR1."),
 			cr_supported = cr01, sandwich_fit = "cluster"),
-		InferenceSurvivalDepCensTransformRegr = robust_se_props("classical", character(), hc01, cr01,
+		InferenceSurvivalDepCensTransformRegr = robust_se_props("classical", hc01, hc01, cr01,
 			"Fully parametric joint likelihood of log event and log censoring times (bivariate normal, dependence rho = tanh(atanh_rho)) with independent per-subject terms, all parameters estimated jointly: an M-estimator, so the HC0 score sandwich over all parameters (rho included) is valid and HC1 scales it by n/(n-p). The SE today is the model-based inverse observed information. No hat matrix, so HC2-HC5 are refused; CR0-CR1 on cluster designs. When atanh_rho sits at its +/-3 clamp the observed information can be singular (14 of 150 simulated fits at n = 150) and the sandwich must then return NA with a classed reason."),
 		# ---- Random-effects OneLik fits: cluster sandwich on marginal-likelihood scores (tier 4) ----
 		InferenceContinKKGLMM = robust_se_props("classical", character(), character(), all_cr,
@@ -2290,14 +2309,22 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = robust_se_props("classical", character(), character(), cr01,
 			paste(glmm_note, "Frailty is the random effect; the censored-data score sandwich is the standard frailty robust SE.")),
 		# ---- Quantile regression: own SE axis; cluster version exists (Parente & Santos Silva 2016) ----
+		# v1.1.0-TODO-294 plan TODO-12 (2026-12-16): the CR types are the Parente & Santos Silva cluster sandwich
+		# (subgradient scores summed per cluster, Powell kernel-density bread; quantile_regr_sandwich_parts_cpp() and
+		# hc_meat_cpp()) through edi_wald(se = , df = , density_kernel = , density_bandwidth = ); the HC axis stays the
+		# class's own (nid, falling back to iid), so no HC type and no "classical".
 		InferenceContinQuantileRegr = robust_se_props("nid", character(), character(), cr01,
-			paste(quant_why, "On cluster designs the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: CR0 with the kernel-density bread, CR1 its df scaling.")),
+			paste(quant_why, "On cluster designs (clusters or KK pairs) the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: subgradient scores summed per cluster with the kernel-density bread (Gaussian kernel and Hall-Sheather bandwidth by default, as quantreg's se = 'ker'; the uniform kernel of Stata's qreg2 and the Bofinger bandwidth by choice), CR0 without and CR1 with the small-sample factor."),
+			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
 		InferencePropQuantileRegr = robust_se_props("nid", character(), character(), cr01,
-			paste(quant_why, "On cluster designs the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: CR0 with the kernel-density bread, CR1 its df scaling.")),
+			paste(quant_why, "On cluster designs (clusters or KK pairs) the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies to the logit-scale fit: subgradient scores summed per cluster with the kernel-density bread (Gaussian kernel and Hall-Sheather bandwidth by default, as quantreg's se = 'ker'; the uniform kernel of Stata's qreg2 and the Bofinger bandwidth by choice), CR0 without and CR1 with the small-sample factor."),
+			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
 		InferenceContinKKQuantileRegrOneLik = robust_se_props("nid", character(), character(), cr01,
-			paste(quant_why, "The 'nid' SE ignores the KK pairing; the pair-cluster version is the Parente & Santos Silva (2016) cluster sandwich (CR0, CR1), or Hagemann's (2017) wild gradient bootstrap.")),
+			paste(quant_why, "The 'nid' SE ignores the KK pairing; the CR types are the Parente & Santos Silva (2016) cluster sandwich of the stacked fit (each pair-difference row and each reservoir row its own cluster; Gaussian kernel and Hall-Sheather bandwidth by default, the uniform kernel and the Bofinger bandwidth by choice). Hagemann's (2017) wild gradient bootstrap is the small-G alternative, not offered yet."),
+			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
 		InferencePropKKQuantileRegrOneLik = robust_se_props("nid", character(), character(), cr01,
-			paste(quant_why, "The 'nid' SE ignores the KK pairing; the pair-cluster version is the Parente & Santos Silva (2016) cluster sandwich (CR0, CR1), or Hagemann's (2017) wild gradient bootstrap.")),
+			paste(quant_why, "The 'nid' SE ignores the KK pairing; the CR types are the Parente & Santos Silva (2016) cluster sandwich of the stacked logit-scale fit (each pair-difference row and each reservoir row its own cluster; Gaussian kernel and Hall-Sheather bandwidth by default, the uniform kernel and the Bofinger bandwidth by choice). Hagemann's (2017) wild gradient bootstrap is the small-G alternative, not offered yet."),
+			cr_supported = cr01, sandwich_fit = "cluster", density_supported = TRUE),
 		# ---- Not applicable ----
 		InferenceAllSimpleWilcox = robust_se_props("rank_based", character(), character(), character(), none_note(rank_why)),
 		InferenceOrdinalRidit = robust_se_props("rank_based", character(), character(), character(),
@@ -2344,6 +2371,15 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		"InferenceSurvivalKKLWACoxPHIVWC", "InferenceSurvivalKKRankRegrIVWC", "InferenceSurvivalKKStratCoxPHIVWC"
 	)
 	for (nm in ivwc) props[[nm]] = robust_se_props("combined", character(), character(), character(), ivwc_note)
+	# v1.1.0-TODO-294 TODO-5 (2026-12-16): the tier-3 likelihood / M-estimator classes take HC0 / HC1 and, on cluster
+	# designs, CR0a / CR0b / CR1 through edi_wald(se = , df = ) (private$wald_likelihood_parts(): the fit's C++ per-unit
+	# scores over every estimated parameter and its inverse observed information; robust regression's M-estimator
+	# bread, sandwich_fit "m_estimator", which offers no "classical"). No hat matrix, so no HC2-HC5 / CR2 / CR3.
+	for (nm in EDI_ROBUST_SE_TIER3_CLASSES) {
+		props[[nm]]$hc_types_supported = hc01
+		props[[nm]]$cr_types_supported = cr01
+		props[[nm]]$sandwich_fit = if (identical(nm, "InferenceContinRobustRegr")) "m_estimator" else "likelihood"
+	}
 	# v1.1.0-TODO-294 TODO-10 (2026-12-12): the ruled default SE (DECISION-v1.1.0-TODO-294, -294d, -295) for the
 	# tiers that have shipped their types. Tier 1 (least squares): HC2 with the Bell-McCaffrey df; tier 2 (GLM and
 	# G-computation): HC2 on the weighted hat matrix with the normal reference; on cluster designs (clusters or KK
@@ -2363,12 +2399,23 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	# default to CR2 (= CR2b) with the Bell-McCaffrey df where they can form the H_gg blocks, else CR1 with t(G - 1)
 	# (DECISION-v1.1.0-TODO-294); on a design without clusters they keep their own SE (se_type_default stays their
 	# robust_se_current, which edi_unified_wald_auto_se() resolves to "class_default"). InferenceCountPoissonKKGEE keeps
-	# its own Wald while DECISION-v1.1.0-TODO-334 is pending.
+	# its own Wald while DECISION-v1.1.0-TODO-334 is pending. The quantile-regression classes (plan TODO-12, 2026-12-16)
+	# join the CR1 + t(G - 1) group (Parente & Santos Silva's sandwich has no hat matrix); on a design without clusters
+	# they keep their own "nid" SE.
 	for (nm in names(props)) {
 		if (!identical(props[[nm]]$sandwich_fit, "cluster") || identical(nm, "InferenceCountPoissonKKGEE")) next
 		cr2 = "CR2b" %in% props[[nm]]$cr_types_supported
 		props[[nm]]$cr_type_default = if (cr2) "CR2b" else "CR1"
 		props[[nm]]$cr_df_type_default = if (cr2) "bell_mccaffrey" else "clusters"
+	}
+	# v1.1.0-TODO-294 TODO-5 / TODO-10 (tier-3 flip, 2026-12-16): the tier-3 likelihood / M-estimator classes default to
+	# HC1 with the normal reference, and on cluster / KK-pair designs to CR1 with t(G - 1) (DECISION-v1.1.0-TODO-294:
+	# tier 3 = HC1, clusters without H_gg blocks = CR1). This includes the classes whose own SE is already a sandwich
+	# (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE; DECISION-v1.1.0-TODO-294an pending). A
+	# fit with no sandwich (private$wald_sandwich_default_unavailable()) keeps its own SE (edi_unified_wald_auto_se()).
+	for (nm in names(props)) {
+		if (!isTRUE(props[[nm]]$sandwich_fit %in% c("likelihood", "m_estimator"))) next
+		props[[nm]][c("se_type_default", "df_type_default", "cr_type_default", "cr_df_type_default")] = list("HC1", "normal", "CR1", "clusters")
 	}
 	# DECISION-v1.1.0-TODO-294t (c): InferenceAllSimpleAverageDiff keeps its own Welch interval on a design without
 	# clusters (its unpooled SE is HC2 already; "unpooled" is not a wald_se_types value, so "auto" resolves to
@@ -2391,6 +2438,7 @@ infer_inference_robust_se_properties = function(name) {
 		cr_types_supported = NA_character_,
 		sandwich_fit = NA_character_,
 		wald_nuisance_supported = FALSE,
+		wald_density_supported = FALSE,
 		se_type_default = NA_character_,
 		df_type_default = NA_character_,
 		cr_type_default = NA_character_,
@@ -3695,6 +3743,13 @@ validate_inference_class_metadata = function(metadata) {
 			(isTRUE(metadata$wald_nuisance_supported) && (is.na(metadata$sandwich_fit %||% NA_character_) ||
 				!all(c("HC0", "HC1") %in% metadata$hc_types_supported))))) {
 		stop(sprintf("Inference metadata for %s has invalid `wald_nuisance_supported`.", metadata$name), call. = FALSE)
+	}
+	# v1.1.0-TODO-294 plan TODO-12: the density kernel / bandwidth belong to a cluster (CR) sandwich implementation
+	if (!is.null(metadata$wald_density_supported) && (!is.logical(metadata$wald_density_supported) ||
+			length(metadata$wald_density_supported) != 1L || is.na(metadata$wald_density_supported) ||
+			(isTRUE(metadata$wald_density_supported) && (!identical(metadata$sandwich_fit, "cluster") ||
+				!length(metadata$cr_types_supported))))) {
+		stop(sprintf("Inference metadata for %s has invalid `wald_density_supported`.", metadata$name), call. = FALSE)
 	}
 	if (is.character(metadata$cr_types_supported) && is.character(metadata$cr_types_applicable) &&
 			!identical(metadata$cr_types_applicable, NA_character_) &&
@@ -5204,6 +5259,61 @@ populate_inference_class_registry = function(ns = environment(populate_inference
 	# unless the env var is set, so plain library(EDI) loads are unaffected.
 	assert_shallow_inference_hierarchy_complete()
 	invisible(EDI_INFERENCE_CLASS_REGISTRY)
+}
+
+# ---- Likelihood-test variance per class and test (v1.1.0-TODO-294 plan TODO-25) ----------------------------------
+# DECISION-v1.1.0-TODO-294d: edi_asymp(variance = "auto") resolves to "robust" per class and per test once the robust
+# test exists and passed the small-n calibration gate, else "model". One entry per class whose likelihood tests have
+# a robust (sandwich) form through the v1.1.0-TODO-174 machinery (per-unit scores at the null fit, Kent 1982 /
+# Boos 1992):
+#   robust_tests                 the tests that accept edi_asymp(variance = "robust") ("score", "lik_ratio"; "gradient"
+#                                only where the 1.0.x robust gradient already shipped: the robust gradient test is
+#                                planned for v1.2.0, v1.2.0-TODO-272, so new classes do not offer it)
+#   likelihood_variance_default  per test, what variance = "auto" resolves to (a test not named resolves to "model")
+#   variance_default_reason      per test, why it is "model" (or "robust"): the calibration result or the ruling
+# The Bartlett-corrected LR stays model-based everywhere (likrat_correction_bartlett.md TODO-8). A class not listed
+# here falls back to its class-support declaration (likelihood_test_variances / likelihood_test_variance_default).
+edi_lik_variance_props = function(robust_tests, score = "model", lik_ratio = "model", gradient = "model", reason = NULL) {
+	d = c(score = score, lik_ratio = lik_ratio, gradient = gradient)
+	stopifnot(all(d %in% c("model", "robust")), all(robust_tests %in% names(d)), all(names(d)[d == "robust"] %in% robust_tests))
+	list(robust_tests = robust_tests, likelihood_variance_default = d, variance_default_reason = reason %||% character())
+}
+EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
+	sl = c("score", "lik_ratio")
+	not_run = "the robust form exists (edi_asymp(variance = \"robust\")) but has not passed the small-n calibration gate yet"
+	grad = "the robust gradient test is planned for v1.2.0"
+	pending = c(score = not_run, lik_ratio = not_run, gradient = grad)
+	list(
+		# DECISION-v1.1.0-TODO-174 (owner, 2026-11-26): robust by default for all three tests (1.0.x behaviour).
+		InferenceCountHurdlePoisson = edi_lik_variance_props(c("score", "lik_ratio", "gradient"), "robust", "robust", "robust",
+			reason = c(score = "DECISION-v1.1.0-TODO-174", lik_ratio = "DECISION-v1.1.0-TODO-174", gradient = "DECISION-v1.1.0-TODO-174")),
+		InferenceCountZeroInflatedPoisson = edi_lik_variance_props(c("score", "lik_ratio", "gradient"), reason = pending),
+		InferenceCountHurdleNegBin = edi_lik_variance_props(sl, reason = pending),
+		InferencePropBetaRegr = edi_lik_variance_props(sl, reason = pending),
+		InferencePropZeroOneInflatedBetaRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceOrdinalPropOddsRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceOrdinalOrderedProbitRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceOrdinalCauchitRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceOrdinalCloglogRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceOrdinalAdjCatLogitRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceOrdinalContRatioRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceOrdinalStereotypeLogitRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceSurvivalWeibullRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceSurvivalCoxPHRegr = edi_lik_variance_props(sl, reason = pending),
+		InferenceSurvivalStratCoxPHRegr = edi_lik_variance_props(sl, reason = pending)
+	)
+})
+
+#' The likelihood-test variance entry of an object or class vector (the first class in `cls` that has one), else NULL.
+#' @keywords internal
+#' @noRd
+edi_lik_variance_entry = function(cls) {
+	if (R6::is.R6(cls)) cls = class(cls)
+	for (cl in as.character(cls)) {
+		e = EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES[[cl]]
+		if (!is.null(e)) return(e)
+	}
+	NULL
 }
 
 populate_inference_component_registry()

@@ -370,7 +370,10 @@ SurvivalDepCensTransformSource = list(
 						neg_loglik = as.numeric(res$neg_loglik),
 						fisher_information = res$fisher_information,
 						ssq_b_2 = if (estimate_only || is.null(res$vcov) || nrow(res$vcov) < 2L) NA_real_
-						          else as.numeric(res$vcov[2L, 2L])
+						          else as.numeric(res$vcov[2L, 2L]),
+						# v1.1.0-TODO-294 plan TODO-5: the inverse observed information over every parameter, the bread
+						# of edi_wald()'s sandwich types
+						vcov = if (estimate_only) NULL else res$vcov
 					)
 				},
 				fit_ok = function(mod, X_fit, keep){
@@ -1005,6 +1008,27 @@ InferenceSurvivalDepCensTransformRegr = define_inference_class(
 		)
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): per-unit scores of the joint
+		# bivariate-normal likelihood over every parameter [beta_event, beta_cens, log sigma_event, log sigma_cens,
+		# atanh rho] and the fit's inverse observed information. The likelihood is a sum of independent per-subject terms,
+		# so unit i's score is the C++ total score get_dep_cens_transform_score_cpp() on that subject's row alone. With
+		# atanh rho at its +/-3 clamp the information can be singular and the clamp's coordinate is not a score root:
+		# NA with the reason (plan TODO-1).
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			if (!is.list(mod) || is.null(ctx) || is.null(mod$vcov)) return(edi_wald_likelihood_parts(private, NULL))
+			params = as.numeric(mod$b)
+			if (!all(is.finite(params))) return(edi_wald_likelihood_parts(private, NULL))
+			if (abs(params[length(params)]) >= 3 - 1e-6) return(list(na_reason = "dep_cens_rho_at_clamp"))
+			X = as.matrix(ctx$X); storage.mode(X) = "double"
+			y = as.numeric(private$y); dead = as.numeric(private$dead)
+			U = tryCatch(t(vapply(seq_len(nrow(X)), function(i) as.numeric(get_dep_cens_transform_score_cpp(X[i, , drop = FALSE], y[i], dead[i], params)),
+				numeric(length(params)))), error = function(e) NULL)
+			if (is.null(U)) return(edi_wald_likelihood_parts(private, NULL))
+			edi_wald_likelihood_parts(private, list(scores = U, bread = as.matrix(mod$vcov)), j = 2L)
+		},
 		# Jackknife is not supported for this model, so every jackknife method
 		# of SurvivalDepCensTransform reports unsupported for every dataset: a per-class constant (see
 		# InferenceJackknife). Read by run_all_inference() (no doomed "jackknife"

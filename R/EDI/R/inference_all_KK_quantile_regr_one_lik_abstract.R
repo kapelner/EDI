@@ -239,6 +239,14 @@ KKQuantileRegrOneLikSource = list(
 		extract_se_from_rq = function(fit, coef_name){
 			.extract_se_from_rq_fit(fit, coef_name)
 		},
+		# v1.1.0-TODO-294 plan TODO-12: edi_wald(se = "CR0" / "CR1"): the Parente & Santos Silva (2016) cluster
+		# sandwich at the stacked fit; the stacked rows (one per pair difference, one per reservoir subject) are
+		# independent, so each row is its own cluster (edi_quantile_wald_cluster_parts(), helper_matching.R).
+		# `density`: edi_wald(density_kernel = , density_bandwidth = ) of the call.
+		wald_cluster_parts = function(density = NULL){
+			edi_quantile_wald_cluster_parts(private, function() private$shared_combined_likelihood(estimate_only = FALSE),
+				density = density, stacked = TRUE)
+		},
 		compute_weighted_combined_estimate = function(row_weights, estimate_only = TRUE){
 			if (is.null(private$cached_values$KKstats)){
 				private$compute_basic_match_data()

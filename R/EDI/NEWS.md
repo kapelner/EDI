@@ -676,6 +676,71 @@
   (DECISION-v1.1.0-TODO-294), so their Wald SEs, intervals and p-values change;
   on a design without pairs they keep their own SE. `InferenceCountPoissonKKGEE`
   keeps its own Wald by default while its standard error is being decided.
+  The likelihood and M-estimator classes without a hat matrix (tier 3:
+  `InferencePropBetaRegr`, `InferencePropZeroOneInflatedBetaRegr`,
+  `InferenceCountHurdlePoisson`, `InferenceCountHurdleNegBin`,
+  `InferenceCountZeroInflatedPoisson`, `InferenceCountZeroInflatedNegBin`, the
+  eight ordinal regressions `InferenceOrdinalPropOddsRegr`,
+  `InferenceOrdinalPartialProportionalOddsRegr`, `InferenceOrdinalAdjCatLogitRegr`,
+  `InferenceOrdinalContRatioRegr`, `InferenceOrdinalCloglogRegr`,
+  `InferenceOrdinalCauchitRegr`, `InferenceOrdinalOrderedProbitRegr`,
+  `InferenceOrdinalStereotypeLogitRegr`, `InferenceOrdinalGCompMeanDiff` (delta
+  method), `InferenceContinRobustRegr`, `InferenceSurvivalWeibullRegr`,
+  `InferenceSurvivalCoxPHRegr`, `InferenceSurvivalStratCoxPHRegr` and
+  `InferenceSurvivalDepCensTransformRegr`) take `edi_wald(se = "HC0")` (the
+  score sandwich over every estimated parameter; for Cox the Lin-Wei robust
+  variance of `survival::coxph(robust = TRUE)`), `"HC1"` (times n / (n - k), k
+  the number of estimated parameters) and `"classical"` (the inverse observed
+  information; not on robust regression, whose bread is not a variance), and on
+  cluster and KK designs `"CR0"`, `"CR0b"` and `"CR1"`; HC2 to HC5, CR2 and CR3
+  need a hat matrix and are refused. Their default `edi_wald()` is now HC1 with
+  the normal reference, and CR1 with t(G - 1) on cluster and KK designs, so
+  their Wald SEs, intervals and p-values change (`edi_wald(se =
+  "class_default")` gives the old numbers); a fit with no sandwich (a
+  zero-inflated negative binomial fit whose zero part is on a separation ridge,
+  the interval-censored Cox fit) keeps its own SE by default and gives `NA`, with
+  the reason, for a named sandwich type. `InferenceCountZeroInflatedNegBin`'s
+  own SE is the model-based one, as before: it used to try a sandwich that
+  handled only Poisson scores and fell back to the model covariance without
+  saying so; its robust SE is now `"HC0"` / `"HC1"` from the negative-binomial
+  scores.
+  The quantile-regression classes (`InferenceContinQuantileRegr`,
+  `InferencePropQuantileRegr`, `InferenceContinKKQuantileRegrOneLik`,
+  `InferencePropKKQuantileRegrOneLik`) take `edi_wald(se = "CR0")`, `"CR0b"` and
+  `"CR1"` on cluster and KK designs: the cluster sandwich of Parente and Santos
+  Silva (2016), subgradient scores summed per cluster with a kernel-density
+  bread, by default with the Gaussian kernel and Hall-Sheather bandwidth of
+  `quantreg::summary.rq(se = "ker")`; the new `edi_wald()` arguments
+  `density_kernel = "uniform"` (the kernel of Stata's `qreg2`) and
+  `density_bandwidth = "bofinger"` choose the alternatives. Their default
+  `edi_wald()` on cluster and KK designs is now CR1 with t(G - 1), so their Wald
+  SEs, intervals and p-values there change; on a design without clusters they
+  keep their own `"nid"` SE (`edi_wald(se = "class_default")` gives the old
+  numbers everywhere).
+
+* **Robust score and likelihood-ratio tests on more likelihood classes**
+  (v1.1.0-TODO-294). `edi_asymp(test = "score" | "lik_ratio", variance = "robust")`
+  is now offered by `InferenceCountHurdleNegBin`, `InferencePropBetaRegr`,
+  `InferencePropZeroOneInflatedBetaRegr`, the ordinal regressions
+  (`InferenceOrdinalPropOddsRegr`, `InferenceOrdinalOrderedProbitRegr`,
+  `InferenceOrdinalCauchitRegr`, `InferenceOrdinalCloglogRegr`,
+  `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalContRatioRegr`,
+  `InferenceOrdinalStereotypeLogitRegr`), `InferenceSurvivalWeibullRegr`,
+  `InferenceSurvivalCoxPHRegr` and `InferenceSurvivalStratCoxPHRegr`, besides
+  `InferenceCountHurdlePoisson` and `InferenceCountZeroInflatedPoisson`. The
+  robust score test is the generalized score test of Boos (1992) with the
+  sandwich variance of the tested coefficient at the null-restricted fit, and the
+  robust likelihood-ratio test multiplies the likelihood ratio by the model-based
+  over the robust variance of that coefficient (Kent 1982); both use the fit's
+  per-unit scores (for the Cox classes the Lin-Wei score residuals). The
+  gradient test stays model-based on the new classes (`variance = "robust"` is
+  refused there; a robust gradient test is planned for EDI v1.2.0), and the
+  Bartlett-corrected likelihood ratio stays model-based everywhere. A robust
+  p-value that cannot be computed on a degenerate fit (a nil or singular
+  sandwich variance) now falls back to the model-based p-value, and the result's
+  diagnostics report `variance_used = "model"` and why. On these classes
+  `variance = "auto"` resolves per class and per test (see below for which ones
+  default to robust).
 
 * A randomization interval (`compute_ci()` with `edi_randomization()`) now
   needs `2 / (r + 1) < alpha`, that is `r > 2 / alpha - 1` (40 at

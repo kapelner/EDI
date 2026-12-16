@@ -338,6 +338,15 @@ InferencePropBetaRegr = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the with-variance fit's C++
+		# sandwich_parts (plan TODO-17: per-unit scores in (beta, log phi), inverse observed information), kept on the
+		# cached model; the treatment is the fit's coefficient j_treat.
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			ctx = private$cached_values$likelihood_test_context
+			sp = if (is.list(private$cached_mod)) private$cached_mod$sandwich_parts else NULL
+			edi_wald_likelihood_parts(private, sp, j = as.integer(ctx$j_treat %||% 2L)[1L])
+		},
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): see inference_incid_log_regr_private's
 		# cached_mod entry (inference_incidence_logit.R) for the eager-NULL-
@@ -553,6 +562,12 @@ InferencePropBetaRegr = define_inference_class(
 					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 					get_beta_regression_score_cpp(X_fit, y, params)
 				},
+				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
+				# from the C++ score per unit (no per-unit export takes parameters yet).
+				score_contributions = function(fit){
+					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
+					edi_score_contributions_by_unit(length(y), function(i) get_beta_regression_score_cpp(X_fit[i, , drop = FALSE], y[i], params))
+				},
 				observed_information = function(fit){
 					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 					-get_beta_regression_hessian_cpp(X_fit, y, params)
@@ -611,7 +626,9 @@ InferencePropBetaRegr = define_inference_class(
 						     ssq_b_2 = if (!is.null(res$vcov) && nrow(res$vcov) >= 2L) res$vcov[2L, 2L] else NA_real_,
 						     phi = res$phi, neg_loglik = res$neg_loglik, fisher_information = res$fisher_information,
 						     expected_information = res$expected_information,
-						     information_invertible = res$information_invertible %||% NA)
+						     information_invertible = res$information_invertible %||% NA,
+						     # v1.1.0-TODO-294 plan TODO-5: per-unit scores in (beta, log phi) and the bread (plan TODO-17)
+						     sandwich_parts = res$sandwich_parts)
 					}
 				},
 

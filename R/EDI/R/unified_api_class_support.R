@@ -745,8 +745,8 @@ edi_declare_class_support("InferenceContinKKQuantileRegrOneLik",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferenceContinKKRobustRegrIVWC",
@@ -998,8 +998,8 @@ edi_declare_class_support("InferenceContinQuantileRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferenceContinRobustRegr",
@@ -1045,8 +1045,8 @@ edi_declare_class_support("InferenceContinRobustRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceCountHurdleNegBin",
@@ -1069,7 +1069,7 @@ edi_declare_class_support("InferenceCountHurdleNegBin",
 	asymp_log_rank_test = FALSE,
 	information = edi_information_offered("InferenceCountHurdleNegBin"),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -1100,8 +1100,8 @@ edi_declare_class_support("InferenceCountHurdleNegBin",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferenceCountHurdlePoisson",
@@ -1162,8 +1162,8 @@ edi_declare_class_support("InferenceCountHurdlePoisson",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald", marginal_ratio = "wald"),
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferenceCountKKCondPoissonOneLik",
@@ -1697,8 +1697,8 @@ edi_declare_class_support("InferenceCountZeroInflatedNegBin",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "lik_ratio", "gradient", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferenceCountZeroInflatedPoisson",
@@ -1759,8 +1759,8 @@ edi_declare_class_support("InferenceCountZeroInflatedPoisson",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald", marginal_ratio = "wald"),
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferenceIncidBinomialIdentityRiskDiff",
@@ -3097,7 +3097,7 @@ edi_declare_class_support("InferenceOrdinalAdjCatLogitRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -3125,8 +3125,8 @@ edi_declare_class_support("InferenceOrdinalAdjCatLogitRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalCauchitRegr",
@@ -3151,7 +3151,7 @@ edi_declare_class_support("InferenceOrdinalCauchitRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -3179,8 +3179,8 @@ edi_declare_class_support("InferenceOrdinalCauchitRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalCloglogRegr",
@@ -3205,7 +3205,7 @@ edi_declare_class_support("InferenceOrdinalCloglogRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -3233,8 +3233,8 @@ edi_declare_class_support("InferenceOrdinalCloglogRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalContRatioRegr",
@@ -3259,7 +3259,7 @@ edi_declare_class_support("InferenceOrdinalContRatioRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -3287,8 +3287,8 @@ edi_declare_class_support("InferenceOrdinalContRatioRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalGCompMeanDiff",
@@ -3334,8 +3334,8 @@ edi_declare_class_support("InferenceOrdinalGCompMeanDiff",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalJonckheereTerpstraTest",
@@ -3761,7 +3761,7 @@ edi_declare_class_support("InferenceOrdinalOrderedProbitRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -3789,8 +3789,8 @@ edi_declare_class_support("InferenceOrdinalOrderedProbitRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalPairedSignTest",
@@ -3883,8 +3883,8 @@ edi_declare_class_support("InferenceOrdinalPartialProportionalOddsRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalPropOddsRegr",
@@ -3909,7 +3909,7 @@ edi_declare_class_support("InferenceOrdinalPropOddsRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -3937,8 +3937,8 @@ edi_declare_class_support("InferenceOrdinalPropOddsRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceOrdinalRidit",
@@ -4009,7 +4009,7 @@ edi_declare_class_support("InferenceOrdinalStereotypeLogitRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -4037,8 +4037,8 @@ edi_declare_class_support("InferenceOrdinalStereotypeLogitRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferencePropBetaRegr",
@@ -4064,7 +4064,7 @@ edi_declare_class_support("InferencePropBetaRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -4093,8 +4093,8 @@ edi_declare_class_support("InferencePropBetaRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferencePropFractionalLogit",
@@ -4402,8 +4402,8 @@ edi_declare_class_support("InferencePropKKQuantileRegrOneLik",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferencePropQuantileRegr",
@@ -4445,8 +4445,8 @@ edi_declare_class_support("InferencePropQuantileRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = "wald",
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferencePropZeroOneInflatedBetaRegr",
@@ -4472,7 +4472,7 @@ edi_declare_class_support("InferencePropZeroOneInflatedBetaRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -4501,8 +4501,8 @@ edi_declare_class_support("InferencePropZeroOneInflatedBetaRegr",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
 	testing_types_by_estimand = list(marginal_mean_diff = "wald"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceRandCustom",
@@ -4553,7 +4553,7 @@ edi_declare_class_support("InferenceSurvivalCoxPHRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -4581,8 +4581,8 @@ edi_declare_class_support("InferenceSurvivalCoxPHRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalDepCensTransformRegr",
@@ -4639,8 +4639,8 @@ edi_declare_class_support("InferenceSurvivalDepCensTransformRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = "class_default"
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1")
 )
 
 edi_declare_class_support("InferenceSurvivalGehanWilcox",
@@ -5412,7 +5412,7 @@ edi_declare_class_support("InferenceSurvivalStratCoxPHRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -5443,8 +5443,8 @@ edi_declare_class_support("InferenceSurvivalStratCoxPHRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 edi_declare_class_support("InferenceSurvivalWeibullRegr",
@@ -5469,7 +5469,7 @@ edi_declare_class_support("InferenceSurvivalWeibullRegr",
 	jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
 		),
 	likelihood_test_variance_default = "model",
-	likelihood_test_variances = "model",
+	likelihood_test_variances = c("model", "robust"),
 	m_out_of_n_ci_types = "basic",
 	m_out_of_n_pval_types = "centered",
 	method_defaults = edi_class_support_method_defaults(c("wald:ci", "wald:pval", "asymp:dispatch:ci", 
@@ -5497,8 +5497,8 @@ edi_declare_class_support("InferenceSurvivalWeibullRegr",
 	subsampling_ci_types = "basic",
 	subsampling_pval_types = "centered",
 	testing_types = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx"),
-	wald_df_types = "class_default",
-	wald_se_types = c("class_default", "jackknife")
+	wald_df_types = c("class_default", "clusters", "normal"),
+	wald_se_types = c("class_default", "classical", "HC0", "HC1", "CR0a", "CR0b", "CR1", "jackknife")
 )
 
 #' The class-support table read by the verbs (edi_unified_class_support()): the declarations above.

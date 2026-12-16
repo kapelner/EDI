@@ -2231,6 +2231,105 @@ inline LikelihoodFitResult optimize_likelihood(LikelihoodFunctor& fun,
                                                  convergence_tol);
 }
 
+// DECISION-v1.1.0-TODO-324c (owner ruling 2026-12-16): the shared stopping rule's boundary case for a variance
+// component at sigma -> 0. A random-effect kernel parametrizes the standard deviation as log sigma and clamps it at
+// a lower bound (e.g. -8); when the MLE is sigma = 0 the optimizer runs log sigma down to that clamp, where the
+// information is singular in log sigma, so the rule above (lambda = sqrt(g' H^-1 g) <= convergence_tol) gives no
+// verdict and the fit is not converged. Such a fit is certified on the remaining (free) block, the KKT conditions
+// of the problem in v = sigma^2 >= 0:
+//   (1) every log sigma within `near` of its clamp is moved to the clamp (this may not raise the objective by more
+//       than 1e-6 relative; at a real boundary optimum it lowers it), held there, and the other free parameters are
+//       refitted with the shared optimizer, which must pass lambda <= convergence_tol on that block and not raise
+//       the objective beyond rounding;
+//   (2) at the refitted point the derivative in v points out of the feasible region: d f / d v >= 0 (f the negative
+//       log-likelihood), computed from the log-sigma gradient as d f / d v = (d f / d log sigma) / (2 v). A negative
+//       value is tolerated only when it is within convergence_tol in SE units, |d f / d v| / sqrt(d2 f / d v2) <=
+//       convergence_tol, the curvature taken from the same derivative one unit of log sigma above the clamp;
+//       otherwise the likelihood rises into the interior and the boundary is not the maximum.
+// Returns certified = false (and leaves the caller's verdict alone) unless both hold. On success `fit` holds the
+// boundary fit (the clamped log sigma values included) and `spec` the caller's fixed parameters plus the clamped
+// ones, so the caller can invert the free block of the information for its covariance (the variance component's
+// own SE is undefined at the boundary). Kernels whose log sigma carries the soft barrier of `_glmm_engine.h`
+// (|log sigma| > 5) do not reach this case: the barrier makes their penalized optimum interior with a positive
+// definite Hessian. The sigma -> infinity end is not covered (DECISION-v1.1.0-TODO-325d).
+struct EdiVarianceLowerBound {
+    int index;      // zero-based position of log sigma in the parameter vector
+    double lower;   // the kernel's clamp for log sigma
+};
+
+struct EdiVarianceBoundaryCertification {
+    bool certified = false;
+    LikelihoodFitResult fit;
+    FixedParamSpec spec;
+    std::vector<int> at_bound;  // zero-based indices held at their clamps
+};
+
+template <typename FullFunctor>
+inline EdiVarianceBoundaryCertification certify_variance_lower_bound(
+    FullFunctor& fun, const LikelihoodFitResult& fit, const FixedParamSpec& fixed_spec,
+    const std::vector<EdiVarianceLowerBound>& bounds, int maxit, double tol,
+    double convergence_tol = kEdiDefaultConvergenceTol, double near = 3.0) {
+    EdiVarianceBoundaryCertification out;
+    const int n_par = static_cast<int>(fit.params.size());
+    if (n_par == 0 || !fit.params.allFinite() || !std::isfinite(fit.value)) return out;
+    const double ctol = edi_sanitize_convergence_tol(convergence_tol);
+    std::vector<char> is_fixed(n_par, 0);
+    for (int i = 0; i < fixed_spec.fixed_idx.size(); ++i) is_fixed[fixed_spec.fixed_idx[i]] = 1;
+    Eigen::VectorXd par_c = fit.params;
+    for (const EdiVarianceLowerBound& b : bounds) {
+        if (b.index < 0 || b.index >= n_par || is_fixed[b.index] || !std::isfinite(b.lower)) continue;
+        if (fit.params[b.index] <= b.lower + near) {
+            out.at_bound.push_back(b.index);
+            par_c[b.index] = b.lower;
+        }
+    }
+    if (out.at_bound.empty()) return out;
+    std::vector<int> fix_list;
+    std::vector<double> fix_vals;
+    for (int k = 0; k < n_par; ++k) {
+        const bool held = is_fixed[k] ||
+            std::find(out.at_bound.begin(), out.at_bound.end(), k) != out.at_bound.end();
+        if (held) { fix_list.push_back(k + 1); fix_vals.push_back(par_c[k]); }  // make_fixed_param_spec: one-based
+    }
+    if (static_cast<int>(fix_list.size()) >= n_par) return out;
+    try {
+        Eigen::VectorXd grad_c(n_par);
+        const double value_c = fun(par_c, grad_c);
+        if (!std::isfinite(value_c) || value_c > fit.value + 1e-6 * std::max(1.0, std::abs(fit.value))) return out;
+        const Eigen::VectorXi fidx = Eigen::Map<const Eigen::VectorXi>(fix_list.data(), (Eigen::Index)fix_list.size());
+        const Eigen::VectorXd fval = Eigen::Map<const Eigen::VectorXd>(fix_vals.data(), (Eigen::Index)fix_vals.size());
+        const FixedParamSpec spec = make_fixed_param_spec(n_par, fidx, fval);
+        LikelihoodFitResult bf = optimize_fixed_likelihood(fun, par_c, spec, maxit, tol, "newton_raphson", "lbfgs", 0,
+                                                           nullptr, ctol);
+        if (!bf.converged || !std::isfinite(bf.value) || !bf.params.allFinite() ||
+            bf.value > value_c + 1e-9 * std::max(1.0, std::abs(value_c))) return out;
+        // (2) KKT sign of d f / d v at the refitted point, v = exp(2 log sigma).
+        Eigen::VectorXd g0(n_par), g1(n_par);
+        if (!std::isfinite(fun(bf.params, g0)) || !g0.allFinite()) return out;
+        for (int k : out.at_bound) {
+            const double s0 = bf.params[k];
+            const double v0 = std::exp(2.0 * s0);
+            const double fv0 = g0[k] / (2.0 * v0);
+            if (!std::isfinite(fv0)) return out;
+            if (fv0 >= 0.0) continue;
+            Eigen::VectorXd p1 = bf.params;
+            p1[k] = s0 + 1.0;
+            if (!std::isfinite(fun(p1, g1)) || !std::isfinite(g1[k])) return out;
+            const double v1 = std::exp(2.0 * p1[k]);
+            const double curv = (g1[k] / (2.0 * v1) - fv0) / (v1 - v0);
+            if (!(std::isfinite(curv) && curv > 0.0 && -fv0 / std::sqrt(curv) <= ctol)) return out;
+        }
+        bf.hit_iteration_cap = false;
+        bf.niter += fit.niter;
+        out.fit = bf;
+        out.spec = spec;
+        out.certified = true;
+    } catch (...) {
+        out.certified = false;
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // One-dimensional root finding and minimization (Brent). Written from the algorithm descriptions in R. P. Brent,
 // "Algorithms for Minimization without Derivatives", Prentice-Hall (1973): procedure `zero` (ch. 4) and procedure

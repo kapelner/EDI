@@ -62,6 +62,12 @@
 #' rejected end of the final bracket.
 #' @eval rd_small_sample_section("InferenceContinRobustRegr")
 #' @export
+# v1.1.0-TODO-294 plan TODO-5: the bread behind edi_wald(se = "HC0" / "HC1" / CR0 / CR1) on InferenceContinRobustRegr:
+# "bread" = the signed-psi' M-estimator bread s (X' diag(psi') X)^-1 (Huber 1967), "bread_abs_psi_prime" = the |psi'|
+# bread sandwich::bread.rlm uses. They differ only for the bisquare ("MM") with residuals in the descending zone.
+# One-line switch while DECISION-v1.1.0-TODO-294aa is pending (as EDI_KK_ROBUST_REGR_CR_BREAD for the KK class).
+EDI_ROBUST_REGR_HC_BREAD = "bread"
+
 InferenceContinRobustRegr = define_inference_class(
 	classname = "InferenceContinRobustRegr",
 	inherit = Inference,
@@ -177,6 +183,19 @@ InferenceContinRobustRegr = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the M / "MM" fit's C++
+		# sandwich_parts (plan TODO-19: per-unit scores x_i psi(r_i / s) = sandwich::estfun(rlm), scale held at its
+		# estimate, so k = p in HC1) with the bread EDI_ROBUST_REGR_HC_BREAD. No "classical" (registry sandwich_fit
+		# "m_estimator": the bread is not a variance).
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_values$robust_regr_mod
+			sp = if (is.list(mod)) mod$sandwich_parts else NULL
+			if (is.null(sp)) return(edi_wald_likelihood_parts(private, NULL))
+			sp$bread = sp[[EDI_ROBUST_REGR_HC_BREAD]]
+			j = as.integer(mod$j_treat)[1L]
+			edi_wald_likelihood_parts(private, sp, j = j, estimate = as.numeric(mod$coefficients)[j])
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: the class's M / "MM" regression of y on 1 + X (treatment
 		# column dropped; "M": least-squares start and MAD scale, "MM": fast-S start and S scale; the kernel's default

@@ -245,9 +245,11 @@ InferenceSolverDiagnostics = R6::R6Class("InferenceSolverDiagnostics",
 		#'   \code{diagnostic_category} and \code{diagnostic_severity}
 		#'   (\code{"ok"}, \code{"warning"} or \code{"failure"}). A field the fit does not report is
 		#'   \code{NA}. When the fit failed, \code{diagnostic_category} says how: for example
-		#'   \code{"separation"} (the treatment coefficient diverged), \code{"near_singular_information"}
-		#'   (a moderate estimate whose standard error is not usable), \code{"iteration_cap"} or
-		#'   \code{"not_converged"}.
+		#'   \code{"separation"} (the treatment coefficient diverged beyond the class's ceiling; reported
+		#'   whether or not the optimizer converged, since a diverging fit usually stops unconverged),
+		#'   \code{"near_singular_information"} (a moderate estimate whose standard error is not usable),
+		#'   \code{"iteration_cap"} or \code{"not_converged"} (a fit that stopped short of the maximum with
+		#'   a treatment coefficient within the ceiling).
 		get_last_fit_diagnostics = function(){
 			private$cached_values$solver_diagnostics
 		}

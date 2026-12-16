@@ -59,17 +59,20 @@ test_that("InferenceAllSimpleMeanDiffPooledVar: pooled 'classical' + residual df
 	expect_match(txt, "\\code{\"classical\"}, with \\code{df = \"auto\"} giving \\code{\"residual\"}", fixed = TRUE)
 })
 
-test_that("tier 3 (InferenceOrdinalPropOddsRegr): class default only until tier 3 ships", {
+test_that("tier 3 (InferenceOrdinalPropOddsRegr): HC0 / HC1 and CR0 / CR1 accepted, no leverage types", {
+	# v1.1.0-TODO-294 TODO-5: tier 3 shipped (sandwich_fit "likelihood")
 	cl = "InferenceOrdinalPropOddsRegr"; f = rwss_facts(cl); e = rwss_entry(cl)
 	expect_identical(f$tier, "3")
-	expect_true(is.na(e$sandwich_fit))
+	expect_identical(e$sandwich_fit, "likelihood")
 	expect_setequal(f$accepted, rwss_support(cl)$wald_se_types)
-	expect_false(any(c("classical", "HC0", "HC1", "CR1") %in% f$accepted))
-	expect_setequal(f$refused_pending, c("HC0", "HC1", "CR0a", "CR0b", "CR1"))
+	expect_true(all(c("classical", "HC0", "HC1", "CR0a", "CR0b", "CR1") %in% f$accepted))
+	expect_length(f$refused_pending, 0L)
 	expect_true(all(c("HC2", "HC3", "CR2b") %in% f$refused_other))
-	expect_identical(f$auto_unit$se, "class_default")
-	expect_identical(f$auto_cluster$se, "class_default")
-	expect_match(rwss_text(cl), "until robust-SE tier 3 ships them", fixed = TRUE)
+	# the tier-3 flip (TODO-10's rollout): HC1 + normal, CR1 + t(G - 1) on cluster / KK-pair designs
+	expect_identical(f$auto_unit, list(se = "HC1", df = "normal"))
+	expect_identical(f$auto_cluster, list(se = "CR1", df = "clusters"))
+	expect_identical(EDI:::rd_wald_se_tier(rwss_entry("InferenceContinRobustRegr")), "3")
+	expect_false("classical" %in% rwss_facts("InferenceContinRobustRegr")$accepted)
 })
 
 test_that("the tier derivation matches the registry and the section renders for every class page", {

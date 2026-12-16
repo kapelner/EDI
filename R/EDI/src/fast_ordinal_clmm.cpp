@@ -351,11 +351,16 @@ edi::ResultMap run_fast_ordinal_clmm(const GLMMData& dat, int K, int j_T, bool e
     int na = K - 1;
     int j_T_full = na + j_T;
     double ssq_b_T = std::numeric_limits<double>::quiet_NaN();
+    // v1.1.0-TODO-294 plan TODO-22: the Hessian behind ssq_b_T is returned as `information` (over the
+    // free parameters, `information_param_idx`), so fast_ordinal_clmm_sandwich_parts_cpp() can take it
+    // as its bread instead of recomputing the numerical Hessian.
+    Eigen::MatrixXd H_free_out;
 
     if (!estimate_only && converged) {
         FixedParameterFunctor<GLMMObjective<OrdinalLikelihood<Link>>> fixed_obj(obj, fixed_spec, par);
         Eigen::VectorXd params_free = subset_vector(par, fixed_spec.free_idx);
         Eigen::MatrixXd H_free = fixed_obj.hessian(params_free);
+        H_free_out = H_free;
         Eigen::LDLT<Eigen::MatrixXd> ldlt(H_free);
         if (ldlt.info() == Eigen::Success) {
             Eigen::MatrixXd inv_free = ldlt.solve(Eigen::MatrixXd::Identity(H_free.rows(), H_free.cols()));
@@ -368,7 +373,7 @@ edi::ResultMap run_fast_ordinal_clmm(const GLMMData& dat, int K, int j_T, bool e
 
     Eigen::VectorXd b_vec = par.segment(na, dat.p);
     Eigen::VectorXd alpha_vec = par.head(na);
-    return edi::ResultMap()
+    edi::ResultMap res = edi::ResultMap()
         .set("b", b_vec)
         .set("alpha", alpha_vec)
         .set("params", par)
@@ -385,6 +390,12 @@ edi::ResultMap run_fast_ordinal_clmm(const GLMMData& dat, int K, int j_T, bool e
         .set("newton_polish_attempted", newton_polish_attempted)
         .set("newton_polish_accepted", newton_polish_accepted)
         .set("newton_polish_iterations", newton_polish_iterations);
+    if (H_free_out.size() > 0) {
+        Eigen::VectorXd free_one_based(fixed_spec.free_idx.size());
+        for (int ii = 0; ii < fixed_spec.free_idx.size(); ++ii) free_one_based[ii] = fixed_spec.free_idx[ii] + 1.0;
+        res.set("information", H_free_out).set("information_param_idx", free_one_based);
+    }
+    return res;
 }
 
 } // namespace
@@ -596,6 +607,75 @@ edi::ResultMap fast_ordinal_clmm_unit_scores_internal(
     throw std::invalid_argument("Unknown link: " + link);
 }
 
+namespace {
+
+// v1.1.0-TODO-294 plan TODO-22: the CLMM's cluster sandwich parts at `par` (glmm_cluster_sandwich_parts.h).
+// The cluster scores come from GLMMObjective::operator() with its capture matrix set; the bread is the
+// inverse of `information` when given (the fit's own Hessian, fast_ordinal_clmm_cpp()$information),
+// else of the objective's Hessian at `par` (the same numerical Hessian the fit uses).
+template <typename Link>
+edi::ResultMap run_ordinal_clmm_sandwich_parts(const GLMMData& dat, int K, const Eigen::VectorXd& par,
+                                               const Eigen::VectorXd& cluster_ids,
+                                               const std::optional<Eigen::MatrixXd>& information) {
+    OrdinalLikelihood<Link> model(K);
+    GLMMObjective<OrdinalLikelihood<Link>> obj(dat, model);
+    const int P = (int)par.size();
+    Eigen::MatrixXd score_g;
+    Eigen::VectorXd grad(P);
+    obj.set_score_capture(&score_g);
+    obj(par, grad);
+    obj.set_score_capture(nullptr);
+    Eigen::MatrixXd H;
+    if (information.has_value()) {
+        if (information->rows() != P || information->cols() != P)
+            throw std::invalid_argument("fast_ordinal_clmm_sandwich_parts: information must be square with length(params) rows");
+        H = *information;
+    } else {
+        H = obj.hessian(par);
+    }
+    return glmm_sandwich::cluster_sandwich_parts("ordinal_clmm", score_g, H,
+        glmm_sandwich::log_variance_at_boundary(par[P - 1]), cluster_ids);
+}
+
+} // namespace
+
+edi::ResultMap fast_ordinal_clmm_sandwich_parts_internal(
+    const Eigen::Ref<const Eigen::MatrixXd>& X,
+    const Eigen::Ref<const Eigen::VectorXi>& y,
+    const Eigen::Ref<const Eigen::VectorXi>& group_id,
+    int K,
+    const Eigen::Ref<const Eigen::VectorXd>& params,
+    std::string link = "logit",
+    int n_gh = 20,
+    double max_abs_log_sigma = 8.0,
+    std::optional<Eigen::MatrixXd> information = std::nullopt
+) {
+    const int n = static_cast<int>(X.rows());
+    const int p = static_cast<int>(X.cols());
+    if (y.size() != n || group_id.size() != n)
+        throw std::invalid_argument("fast_ordinal_clmm_sandwich_parts: X, y and group_id must have the same number of rows");
+    if (K < 2) throw std::invalid_argument("fast_ordinal_clmm_sandwich_parts: K must be at least 2");
+    if (n_gh < 1) throw std::invalid_argument("fast_ordinal_clmm_sandwich_parts: n_gh must be positive");
+    if (params.size() != (K - 1) + p + 1)
+        throw std::invalid_argument("fast_ordinal_clmm_sandwich_parts: params must have length (K - 1) + ncol(X) + 1");
+    if (!params.allFinite()) throw std::invalid_argument("fast_ordinal_clmm_sandwich_parts: params must be finite");
+    Eigen::VectorXd y_v(n);
+    std::vector<int> gid_v(n);
+    for (int i = 0; i < n; ++i) {
+        if (y[i] < 1 || y[i] > K) throw std::invalid_argument("fast_ordinal_clmm_sandwich_parts: y must be in 1..K");
+        y_v[i] = static_cast<double>(y[i]);
+        gid_v[i] = group_id[i];
+    }
+    const GLMMData dat(X, y_v, gid_v, n_gh, max_abs_log_sigma);
+    const Eigen::VectorXd ids = glmm_sandwich::sorted_unique_ids(gid_v, n);
+    const Eigen::VectorXd par = params;
+    if (link == "logit")   return run_ordinal_clmm_sandwich_parts<LogitLink>(dat, K, par, ids, information);
+    if (link == "probit")  return run_ordinal_clmm_sandwich_parts<ProbitLink>(dat, K, par, ids, information);
+    if (link == "cauchit") return run_ordinal_clmm_sandwich_parts<CauchitLink>(dat, K, par, ids, information);
+    if (link == "cloglog") return run_ordinal_clmm_sandwich_parts<CloglogLink>(dat, K, par, ids, information);
+    throw std::invalid_argument("Unknown link: " + link);
+}
+
 #ifndef EDI_CORE_ONLY
 // v1.1.0-TODO-300: thin wrapper of fast_ordinal_clmm_unit_scores_internal(); `params` is a fit's
 // `params` (raw thresholds, b, log sigma) and `j_T` the 0-based treatment column of X.
@@ -619,6 +699,52 @@ List fast_ordinal_clmm_unit_scores_cpp(
     try {
         res = fast_ordinal_clmm_unit_scores_internal(map_X, map_y, map_group_id, K, j_T, map_params, link, n_gh,
             max_abs_log_sigma);
+    } catch (const std::exception& e) {
+        Rcpp::stop(e.what());
+    }
+    return edi::to_rcpp_list(res);
+}
+
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of a Random-Intercept Cumulative-Link Mixed Model (C++)
+//'
+//' The pieces of the cluster (CR0 / CR1) sandwich of the CLMM marginal likelihood of
+//' \code{fast_ordinal_clmm_cpp()} at \code{params}: one score row per random-intercept group (the
+//' group's integrated log-likelihood differentiated by the kernel's own gradient code; the soft
+//' log-sigma penalty left out), the observed information and its inverse. log sigma is held at its
+//' estimate (dropped from \code{param_idx}) when |log sigma| >= 5 or when the full information is
+//' not positive definite.
+//'
+//' @param X,y,group_id,K,link,n_gh,max_abs_log_sigma As in \code{fast_ordinal_clmm_cpp()} (unweighted).
+//' @param params The fit's \code{params} (raw thresholds, b, log sigma).
+//' @param information Optional (K - 1 + p + 1)-square Hessian of the negative log-likelihood, e.g. the
+//'   fit's \code{information}; when NULL the kernel's numerical Hessian at \code{params} is used.
+//' @return A list: \code{model}, \code{available}, \code{reason} (when unavailable), \code{score_g}
+//'   (groups x free parameters), \code{cluster_ids} (sorted distinct group ids), \code{param_idx}
+//'   (1-based), \code{sigma_fixed}, \code{sigma_fixed_reason}, \code{information}, \code{bread},
+//'   \code{score_g_full}, \code{total_score}.
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List fast_ordinal_clmm_sandwich_parts_cpp(
+    const Rcpp::NumericMatrix& X,
+    const Rcpp::IntegerVector& y,
+    const Rcpp::IntegerVector& group_id,
+    int K,
+    const Rcpp::NumericVector& params,
+    std::string link = "logit",
+    int n_gh = 20,
+    double max_abs_log_sigma = 8.0,
+    Rcpp::Nullable<Rcpp::NumericMatrix> information = R_NilValue
+) {
+    Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
+    Eigen::Map<const Eigen::VectorXi> map_y(y.begin(), y.size());
+    Eigen::Map<const Eigen::VectorXi> map_group_id(group_id.begin(), group_id.size());
+    Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
+    edi::ResultMap res;
+    try {
+        res = fast_ordinal_clmm_sandwich_parts_internal(map_X, map_y, map_group_id, K, map_params, link, n_gh,
+            max_abs_log_sigma, nullable_to_optional<Eigen::MatrixXd>(information));
     } catch (const std::exception& e) {
         Rcpp::stop(e.what());
     }

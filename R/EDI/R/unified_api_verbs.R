@@ -648,7 +648,10 @@ edi_unified_validate_cached = function(verb, self, private, args) {
 		if (length(cache) >= 64L) cache = cache[-1L]
 		cache[[key]] = hit
 		private$unified_call_cache = cache
-		if (edi_unified_resolution_is_design_free(hit)) {
+		# v1.1.0-TODO-294 TODO-5: a class whose edi_wald() "auto" reads its fit (private$wald_sandwich_default_unavailable():
+		# no sandwich on a ZINB separation ridge, an interval-censored Cox fit, a PPO backend without parameters) is not
+		# cached across objects
+		if (edi_unified_resolution_is_design_free(hit) && !is.function(private$wald_sandwich_default_unavailable)) {
 			if (length(ls(EDI_UNIFIED_RESOLUTION_CACHE)) >= 512L) rm(list = ls(EDI_UNIFIED_RESOLUTION_CACHE), envir = EDI_UNIFIED_RESOLUTION_CACHE)
 			assign(xkey, hit, envir = EDI_UNIFIED_RESOLUTION_CACHE)
 		}
@@ -1124,7 +1127,7 @@ edi_summary_beta_rows = function(self, private, alpha, sp, et, cn, corrected = N
 		wa = wsp$args
 		se_type = wa$se
 		if (is.character(se_type) && se_type %in% EDI_UNIFIED_WALD_ENGINE_SE) {
-			f = tryCatch(edi_unified_wald_sandwich_fit(self, private, se_type, wa$nuisance %||% "held_fixed"), error = function(e) NULL)
+			f = tryCatch(edi_unified_wald_sandwich_fit(self, private, se_type, wa$nuisance %||% "held_fixed", density = edi_unified_wald_density(wa)), error = function(e) NULL)
 			Vh = if (is.null(f)) NULL else edi_summary_align_vcov(f, cf)
 			if (is.null(Vh)) {
 				notes <<- c(notes, sprintf("covariate rows: the %s covariance matrix is not available for this class; the model-based Wald SEs are shown", se_type))
@@ -1248,7 +1251,7 @@ edi_unified_get_vcov = function(self, private, procedure = "auto") {
 		label = sprintf("the covariance matrix of edi_wald(se = \"%s\")", se_type))
 	cf = p$coef
 	V = if (is.character(se_type) && se_type %in% EDI_UNIFIED_WALD_ENGINE_SE) {
-		f = tryCatch(suppressWarnings(edi_unified_wald_sandwich_fit(self, private, se_type, sp$args$nuisance %||% "held_fixed")), error = function(e) NULL)
+		f = tryCatch(suppressWarnings(edi_unified_wald_sandwich_fit(self, private, se_type, sp$args$nuisance %||% "held_fixed", density = edi_unified_wald_density(sp$args))), error = function(e) NULL)
 		if (is.null(f)) NULL else edi_summary_align_vcov(f, cf)
 	} else p$vcov
 	if (!is.matrix(V)) refuse(sprintf("this class computes the %s standard error of the treatment effect only, not the full coefficient covariance matrix", se_type))

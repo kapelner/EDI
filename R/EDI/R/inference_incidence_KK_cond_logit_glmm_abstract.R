@@ -259,6 +259,13 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 				),
 				error = function(e) NULL
 			)
+			# DECISION-v1.1.0-TODO-325c (a): a fit stopped short of convergence because its treatment coefficient
+			# diverged (separation) is named separation, not non-convergence.
+			if (!is.null(fit) && !isTRUE(fit$converged) &&
+					private$joint_likelihood_treatment_diverged(fit$params, if (d$has_concordant) 2L else 1L)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 			if (is.null(fit) || !isTRUE(fit$converged)) {
 				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_failed_to_converge") # v1.0.7-TODO-145
 				return(invisible(NULL))
@@ -626,6 +633,15 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			dimnames(info) = list(colnames(a$Z), colnames(a$Z))
 			info
 		},
+		# DECISION-v1.1.0-TODO-325c (a): whether an unconverged fit's treatment coefficient is finite and beyond the
+		# separation ceiling. The treatment coefficient only: a nuisance coefficient or log sigma running off
+		# (DECISION-v1.1.0-TODO-325d) stays non-convergence.
+		joint_likelihood_treatment_diverged = function(params, j_T){
+			params = suppressWarnings(as.numeric(params))
+			if (length(j_T) != 1L || !is.finite(j_T) || j_T < 1L || j_T > length(params)) return(FALSE)
+			beta = params[j_T]
+			is.finite(beta) && abs(beta) > (private$max_abs_reasonable_treatment_coef %||% 10)
+		},
 		# Coefficients checked against max_abs_reasonable_coef: all but the
 		# reservoir intercept, a nuisance parameter that can legitimately be large.
 		clogit_reservoir_logit_coefs_out_of_bounds = function(a, params){
@@ -640,6 +656,11 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 				return(invisible(NULL))
 			}
 			fit = private$fit_clogit_reservoir_logit(a, start = private$get_fit_warm_start_for_length("params", ncol(a$Z)))
+			# DECISION-v1.1.0-TODO-325c (a): see shared() above.
+			if (!is.null(fit) && !isTRUE(fit$converged) && private$joint_likelihood_treatment_diverged(fit$params, a$j)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 			if (is.null(fit) || !isTRUE(fit$converged)) {
 				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_failed_to_converge") # v1.0.7-TODO-145
 				return(invisible(NULL))

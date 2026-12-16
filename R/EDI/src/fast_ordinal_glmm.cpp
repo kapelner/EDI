@@ -114,7 +114,13 @@ class OrdinalGLMMObjective {
 	VectorXd m_p_minus;
 	VectorXd m_g_plus;
 	VectorXd m_g_minus;
+	// v1.1.0-TODO-294 plan TODO-22: per-group scores, filled by operator() only when set (post-fit).
+	glmm_sandwich::ClusterScoreCapture m_capture;
 public:
+	// n_groups x P matrix that operator() fills with each group's (weighted) log-likelihood score (the
+	// clamp penalty excluded); nullptr (every optimizer call) turns it off.
+	void set_score_capture(MatrixXd* score_g) { m_capture.rows = score_g; }
+
 	OrdinalGLMMObjective(const OrdinalGLMMData& dat)
 		: m_dat(dat),
 		  m_alpha(dat.K - 1),
@@ -155,8 +161,10 @@ public:
 		double total_neg_ll = boundary_penalty_scale * boundary_delta * boundary_delta;
 		grad.setZero();
 		grad[total - 1] = 2.0 * boundary_penalty_scale * boundary_delta;
+		m_capture.start(m_dat.m_n_groups, total);
 
 		for (int gi = 0; gi < m_dat.m_n_groups; ++gi) {
+			m_capture.begin(grad);
 			const int start = m_dat.m_group_start[gi];
 			const int end   = m_dat.m_group_end[gi];
 			
@@ -241,6 +249,7 @@ public:
 					grad += (wg * pk) * m_grad_k.col(k);
 				}
 			}
+			m_capture.end(gi, grad);
 		}
 		return total_neg_ll;
 	}
@@ -667,6 +676,50 @@ OrdinalGLMMEvaluation evaluate_ordinal_glmm_at_params(
 } // namespace
 
 #ifndef EDI_CORE_ONLY
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of the Random-Intercept Ordinal (Logit) GLMM (C++)
+//'
+//' The pieces of the cluster (CR0 / CR1) sandwich of the Gauss-Hermite marginal likelihood of
+//' \code{fast_ordinal_glmm_cpp()} at \code{params}: one score row per group (written by the kernel's own
+//' gradient loop; the clamp penalty beyond \code{max_abs_log_sigma} left out), the observed information
+//' (the kernel's numerical Hessian) and its inverse. log sigma is held at its estimate when
+//' |log sigma| >= 5 or when the full information is not positive definite.
+//'
+//' @param X,y,group_id,params,K,n_gh,max_abs_log_sigma As in \code{get_ordinal_glmm_score_cpp()}.
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "ordinal_glmm"}).
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List ordinal_glmm_cluster_sandwich_parts_cpp(
+	const Rcpp::NumericMatrix& X,
+	const Rcpp::IntegerVector& y,
+	const Rcpp::IntegerVector& group_id,
+	const Rcpp::NumericVector& params,
+	int K,
+	int n_gh = 20,
+	double max_abs_log_sigma = 8.0
+) {
+	const int n = X.nrow();
+	const int total = (K - 1) + X.ncol() + 1;
+	if (n <= 0 || y.size() != n || group_id.size() != n || K < 2 || params.size() != total || n_gh <= 0)
+		Rcpp::stop("invalid ordinal GLMM sandwich-parts inputs");
+	std::vector<int> y_v(y.begin(), y.end()), gid_v(group_id.begin(), group_id.end());
+	for (int i = 0; i < n; ++i) if (y_v[i] < 1 || y_v[i] > K) Rcpp::stop("y must be in 1..K");
+	Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
+	const Eigen::VectorXd par = Eigen::Map<const Eigen::VectorXd>(params.begin(), params.size());
+	OrdinalGLMMData dat(map_X, y_v, gid_v, K, n_gh, max_abs_log_sigma);
+	OrdinalGLMMObjective obj(dat);
+	Eigen::MatrixXd score_g;
+	Eigen::VectorXd grad(total);
+	obj.set_score_capture(&score_g);
+	obj(par, grad);
+	obj.set_score_capture(nullptr);
+	const Eigen::MatrixXd H = obj.hessian(par);
+	return edi::to_rcpp_list(glmm_sandwich::cluster_sandwich_parts("ordinal_glmm", score_g, H,
+		glmm_sandwich::log_variance_at_boundary(par[total - 1]),
+		glmm_sandwich::sorted_unique_ids(gid_v, n)));
+}
+
 // [[Rcpp::export]]
 NumericVector get_ordinal_glmm_score_cpp(
 	const Rcpp::NumericMatrix& X,

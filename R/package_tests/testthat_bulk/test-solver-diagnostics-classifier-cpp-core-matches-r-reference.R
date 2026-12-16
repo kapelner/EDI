@@ -1,7 +1,7 @@
 # v1.1.0-TODO-3 (optimizer_diagnostics_report.md TODO-3): edi_classify_fit() runs its checks and
 # matrix work in the C++ core edi_classify_fit_core_cpp(). This file keeps the R classifier the core
-# replaced, verbatim apart from the namespace prefixes and the divergence-first check of
-# DECISION-v1.1.0-TODO-325c, as the reference, and checks the two agree
+# replaced, verbatim apart from the namespace prefixes, the two Newton-decrement
+# diagnostics (DECISION-v1.1.0-TODO-325) and the divergence-first check (DECISION-v1.1.0-TODO-325c), as the reference, and checks the two agree
 # verdict for verdict on thousands of synthetic fits: every reason code, fixed parameters and the
 # zero-row cascade, correlation conditioning, the reduce_information hook, condition numbers either
 # side of the rcond <= sqrt(eps) threshold, NA / Inf / missing fields, and fields that need base R's
@@ -41,7 +41,10 @@ library(EDI)
 				optimizer = optimizer,
 				optimizer_code = NA_integer_,
 				diagnostic_category = category,
-				diagnostic_severity = severity
+				diagnostic_severity = severity,
+				# DECISION-v1.1.0-TODO-325: edi_classify_fit() appends the decrement fields after the core.
+				newton_decrement = if (is.list(mod)) EDI:::.edi_scalar_or_na(mod$newton_decrement) else NA_real_,
+				decrement_plateau = if (is.list(mod)) EDI:::.edi_scalar_or_na(mod$decrement_plateau, as.logical) else NA
 			)
 		)
 	}

@@ -74,6 +74,7 @@
 #' interval is for the logit-scale shift \eqn{\delta} (the class's logit-scale estimand; one rank-score fit per
 #' \eqn{\delta}, a step-function p-value); exact 0 or 1 responses refuse it.
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @inheritSection InferenceContinQuantileRegr Cluster-robust standard errors
 #' @eval rd_small_sample_section("InferencePropQuantileRegr")
 #' @export
 InferencePropQuantileRegr = define_inference_class(

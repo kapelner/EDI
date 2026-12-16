@@ -392,7 +392,7 @@ RD_WALD_SE_CURRENT_LABEL = c(
 #' @noRd
 rd_wald_se_tier = function(e) {
 	fit = e$sandwich_fit
-	if (is.character(fit) && length(fit) == 1L && !is.na(fit)) return(switch(fit, ols = "1", glm = "2", cluster = "4", stop("unknown sandwich_fit ", fit)))
+	if (is.character(fit) && length(fit) == 1L && !is.na(fit)) return(switch(fit, ols = "1", glm = "2", likelihood = , m_estimator = "3", cluster = "4", stop("unknown sandwich_fit ", fit)))
 	hc = e$hc_types_applicable[!is.na(e$hc_types_applicable)]
 	cr = e$cr_types_applicable[!is.na(e$cr_types_applicable)]
 	if (setequal(hc, EDI_HC_SE_TYPES)) return("1")

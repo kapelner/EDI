@@ -1,4 +1,6 @@
 library(testthat)
+# v1.1.0-TODO-294 TODO-5: the default edi_wald() of this class is HC1 since tier 3 shipped; this file pins the class's own
+# sandwich SE, so it names se = "class_default".
 library(EDI)
 
 # InferenceCountHurdlePoisson's Wald SE is a sandwich SE. When the hurdle (zero vs.
@@ -46,7 +48,7 @@ test_that("hurdle Poisson Wald SE is the count-part sandwich when the hurdle par
 		label = deparse(cs$formula)
 		inf = InferenceCountHurdlePoisson$new(dat$d, model_formula = cs$formula, verbose = FALSE)
 		est = suppressWarnings(inf$compute_estimate())
-		ci = suppressWarnings(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+		ci = suppressWarnings(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))
 		ref = hws_base_r_sandwich(cs$Xmat, dat$y)
 		expect_equal(est, ref$beta_T, tolerance = 1e-4, info = label)
 		se_ci = unname(ci[2] - ci[1]) / (2 * stats::qnorm(0.975))
@@ -54,7 +56,7 @@ test_that("hurdle Poisson Wald SE is the count-part sandwich when the hurdle par
 		# The overdispersion makes the sandwich far larger than the model SE the
 		# Wald path used to fall back to.
 		expect_gt(se_ci, 2 * ref$model_se)
-		pv = suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())))
+		pv = suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald(se = "class_default"))))
 		expect_equal(pv, 2 * stats::pnorm(-abs(est) / ref$sandwich_se), tolerance = 1e-3, info = label)
 	}
 })
@@ -70,7 +72,7 @@ test_that("hurdle Poisson Wald SE is unchanged when the hurdle part is estimable
 	d$add_all_subject_responses(y)
 	expect_true(any(y == 0))
 	inf = InferenceCountHurdlePoisson$new(d, model_formula = ~ 1, verbose = FALSE)
-	ci = suppressWarnings(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+	ci = suppressWarnings(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))
 	# Count block of the full sandwich, computed the pre-fix way.
 	priv = inf$.__enclos_env__$private
 	fit = if (!is.null(priv$cached_mod$mod)) priv$cached_mod$mod else priv$cached_mod

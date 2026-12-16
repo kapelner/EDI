@@ -255,6 +255,28 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the fit's parameters mapped into
+		# the C++ kernels (get_partial_proportional_odds_sandwich_parts_cpp(): alpha_k + x_np'gamma_k - x_par'beta, the
+		# ordinal::clm nominal-effects form; get_ordinal_regression_sandwich_parts_cpp() for a proportional-odds fit), its
+		# per-unit scores and inverse observed information. The fit backends record their parameters
+		# (sandwich_inputs: the fast solver, VGAM, clm, polr).
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			inp = private$cached_values$ppo_sandwich_inputs
+			if (is.null(inp)) return(list(na_reason = "sandwich_parts_unavailable_for_fit_backend"))
+			sp = tryCatch(if (identical(inp$kind, "po")) {
+				get_ordinal_regression_sandwich_parts_cpp(as.matrix(inp$X), as.numeric(inp$y), as.numeric(inp$params))
+			} else {
+				get_partial_proportional_odds_sandwich_parts_cpp(as.matrix(inp$X_parallel), as.matrix(inp$X_nonparallel),
+					as.numeric(inp$y), as.numeric(inp$params), "logit")
+			}, error = function(e) NULL)
+			if (is.null(sp)) return(edi_wald_likelihood_parts(private, NULL))
+			edi_wald_likelihood_parts(private, sp, j = as.integer(inp$j)[1L])
+		},
+		wald_sandwich_default_unavailable = function(){
+			private$shared(estimate_only = FALSE)
+			is.null(private$cached_values$ppo_sandwich_inputs)
+		},
 		nonparallel = character(0),
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: the partial proportional-odds model without the treatment (a
@@ -323,6 +345,9 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 				private$cached_values$beta_hat_T = fit$beta
 				private$cached_values$s_beta_hat_T = fit$se
 				private$cached_values$df = NA_real_
+				# v1.1.0-TODO-294 plan TODO-5: the fit's parameters for edi_wald()'s sandwich types (NULL from a backend
+				# that does not record them)
+				private$cached_values$ppo_sandwich_inputs = fit$sandwich_inputs
 				if (!estimate_only && !private$has_finite_se()) {
 					private$cache_nonestimable_se("ppor_standard_error_unavailable")
 				} else {
@@ -483,7 +508,13 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 				NA_real_
 			}
 
-			list(beta = as.numeric(res$b[1]), se = se_beta)
+			# v1.1.0-TODO-294 plan TODO-5: the proportional-odds fit for edi_wald()'s sandwich types, at its own
+			# (centred / scaled covariate) parameterization; the treatment column is not rescaled, so its sandwich
+			# variance is the same as on the raw covariates
+			params = as.numeric(res$params)
+			list(beta = as.numeric(res$b[1]), se = se_beta,
+				sandwich_inputs = list(kind = "po", X = X_fit, y = as.numeric(private$y), params = params,
+					j = length(params) - ncol(X_fit) + 1L))
 		},
 		fit_fast_proportional_odds_weighted = function(X_cov, row_weights){
 			X_fit = cbind(treatment = private$w, X_cov)
@@ -597,6 +628,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			# caller that needs an SE falls through to clm.
 			if (!is.null(out)) {
 				out$se = ordinal_partial_po_vgam_observed_se(mod, dat, all_terms, nonparallel_covars)
+				# v1.1.0-TODO-294 plan TODO-5: VGAM's fit in the C++ partial-proportional-odds parameterization
+				out$sandwich_inputs = ordinal_partial_po_vgam_params(mod, dat, all_terms, nonparallel_covars)
 			}
 			private$finalize_vgam_fit(out, mod)
 		},
@@ -682,11 +715,14 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			)
 			if (is.null(mod)) return(NULL)
 
-			private$extract_common_treatment_fit(
+			out = private$extract_common_treatment_fit(
 				mod,
 				coef_getter = stats::coef,
 				vcov_getter = stats::vcov
 			)
+			# v1.1.0-TODO-294 plan TODO-5: clm's nominal-effects fit in the C++ parameterization (by name)
+			if (!is.null(out)) out$sandwich_inputs = ordinal_partial_po_clm_params(mod, dat, main_terms, nonparallel_covars)
+			out
 		},
 		fit_clm_weighted = function(dat, parallel_covars, nonparallel_covars){
 			if (!check_package_installed("ordinal")) return(NULL)
@@ -728,11 +764,22 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			)
 			if (is.null(mod)) return(NULL)
 
-			private$extract_common_treatment_fit(
+			out = private$extract_common_treatment_fit(
 				mod,
 				coef_getter = stats::coef,
 				vcov_getter = stats::vcov
 			)
+			# v1.1.0-TODO-294 plan TODO-5: polr's logit P(Y <= k) = zeta_k - x'beta is the C++ proportional-odds
+			# parameterization (thresholds first)
+			if (!is.null(out)) {
+				cf = tryCatch(stats::coef(mod), error = function(e) NULL)
+				zeta = tryCatch(as.numeric(mod$zeta), error = function(e) NULL)
+				if (!is.null(cf) && !is.null(zeta) && all(main_terms %in% names(cf))) {
+					out$sandwich_inputs = list(kind = "po", X = as.matrix(dat[, main_terms, drop = FALSE]), y = as.numeric(as.integer(dat$y)),
+						params = c(zeta, unname(cf[main_terms])), j = length(zeta) + which(main_terms == "treatment"))
+				}
+			}
+			out
 		},
 		fit_polr_weighted = function(dat, parallel_covars, nonparallel_covars){
 			if (length(nonparallel_covars) > 0) return(NULL)
@@ -972,6 +1019,53 @@ ordinal_partial_po_information = function(X_par, X_np, y, params, type = c("obse
 # i.e. VGAM did not stop at a maximum of the log-likelihood.
 #' @keywords internal
 #' @noRd
+# v1.1.0-TODO-294 plan TODO-5: a VGAM::vglm(cumulative()) fit's parameters in the C++ partial-proportional-odds
+# parameterization (as ordinal_partial_po_vgam_observed_se() maps them): list(kind = "ppo", X_parallel, X_nonparallel,
+# y, params = (alpha, beta, gamma by cut), j = the treatment's position), or NULL.
+ordinal_partial_po_vgam_params = function(mod, dat, all_terms, nonparallel_covars){
+	cf = tryCatch(as.numeric(VGAM::Coef(mod)), error = function(e) NULL)
+	y = as.integer(dat$y)
+	K = length(unique(y))
+	M = K - 1L
+	np = all_terms %in% nonparallel_covars
+	if (is.null(cf) || M < 1L || length(cf) != M + sum(!np) + M * sum(np) || any(!is.finite(cf))) return(NULL)
+	X_terms = as.matrix(dat[, all_terms, drop = FALSE])
+	pos = M
+	beta = numeric(0)
+	G = matrix(0, M, 0L)
+	for (t in seq_along(all_terms)) {
+		if (np[t]) {
+			G = cbind(G, cf[pos + seq_len(M)])
+			pos = pos + M
+		} else {
+			beta = c(beta, -cf[pos + 1L])
+			pos = pos + 1L
+		}
+	}
+	j = M + which(all_terms[!np] == "treatment")
+	if (length(j) != 1L) return(NULL)
+	list(kind = "ppo", X_parallel = X_terms[, !np, drop = FALSE], X_nonparallel = X_terms[, np, drop = FALSE], y = as.numeric(y),
+		params = c(cf[seq_len(M)], beta, as.vector(t(G))), j = j)
+}
+
+# v1.1.0-TODO-294 plan TODO-5: an ordinal::clm(nominal = ) fit's parameters in the same parameterization (clm's own:
+# logit P(Y <= k) = alpha_k + x_np'gamma_k - x_par'beta), mapped by coefficient name; NULL if a name is missing.
+ordinal_partial_po_clm_params = function(mod, dat, main_terms, nonparallel_covars){
+	co = tryCatch(stats::coef(mod), error = function(e) NULL)
+	y = as.integer(dat$y)
+	levs = levels(dat$y)
+	M = length(levs) - 1L
+	if (is.null(co) || M < 1L) return(NULL)
+	cuts = paste0(levs[-length(levs)], "|", levs[-1L])
+	a_names = if (length(nonparallel_covars)) paste0(cuts, ".(Intercept)") else cuts
+	g_names = as.vector(outer(cuts, nonparallel_covars, function(k, v) paste0(k, ".", v)))
+	g_names = if (length(nonparallel_covars)) as.vector(t(matrix(g_names, M))) else character(0)
+	need = c(a_names, main_terms, g_names)
+	if (!all(need %in% names(co)) || any(!is.finite(co[need]))) return(NULL)
+	list(kind = "ppo", X_parallel = as.matrix(dat[, main_terms, drop = FALSE]), X_nonparallel = as.matrix(dat[, nonparallel_covars, drop = FALSE]),
+		y = as.numeric(y), params = unname(co[need]), j = M + which(main_terms == "treatment"))
+}
+
 ordinal_partial_po_vgam_observed_se = function(mod, dat, all_terms, nonparallel_covars){
 	cf = tryCatch(as.numeric(VGAM::Coef(mod)), error = function(e) NULL)
 	y = as.integer(dat$y)

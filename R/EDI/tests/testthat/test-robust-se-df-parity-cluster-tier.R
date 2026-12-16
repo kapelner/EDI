@@ -71,7 +71,9 @@ test_that("tier-4 registry: CR types only, sandwich_fit \"cluster\", CR2 / CR3 e
 		"InferenceOrdinalKKCondAdjCatLogitRegr")
 	cr01 = c("InferenceOrdinalKKGEE", "InferenceCountKKCondPoissonOneLik", "InferenceCountKKHurdlePoissonOneLik",
 		"InferenceContinKKRobustRegrOneLik", "InferenceSurvivalKKWeibullMarginal", "InferenceSurvivalKKLWACoxPHOneLik",
-		"InferenceSurvivalKKStratCoxPHOneLik")
+		"InferenceSurvivalKKStratCoxPHOneLik",
+		# v1.1.0-TODO-294 plan TODO-12: the quantile-regression cluster sandwich (test-quantile-regr-cluster-robust-se-parente-santos-silva.R)
+		"InferenceContinQuantileRegr", "InferencePropQuantileRegr", "InferenceContinKKQuantileRegrOneLik", "InferencePropKKQuantileRegrOneLik")
 	expect_setequal(names(Filter(function(e) identical(e$sandwich_fit, "cluster"), props)), c(all_cr, cr01))
 	for (cl in c(all_cr, cr01)) {
 		e = props[[cl]]

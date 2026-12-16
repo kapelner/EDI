@@ -148,6 +148,18 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the proportional-odds working
+		# fit's per-unit scores and inverse observed information (get_ordinal_regression_sandwich_parts_cpp() at theta =
+		# [alpha, beta], plan TODO-18), with the C++ delta-method gradient of md (gcomp_ordinal_proportional_odds_post_fit_cpp()'s
+		# grad_md) as the contrast; "classical" is the class's own delta method on the model covariance.
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			inp = private$cached_values$ordinal_gcomp_sandwich_inputs
+			if (is.null(inp)) return(edi_wald_likelihood_parts(private, NULL))
+			sp = tryCatch(get_ordinal_regression_sandwich_parts_cpp(as.matrix(inp$X), as.numeric(private$y), as.numeric(inp$theta)),
+				error = function(e) NULL)
+			edi_wald_likelihood_parts(private, sp, gradient = as.numeric(inp$grad))
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-6): the score randomization hook read by
 		# the shared compute_score_rand_pval(). The proportional-odds working model's score of beta_T: at beta_T = 0
 		# the marginal mean difference is 0 for every (alpha, gamma), so its gradient points along beta_T and the PO
@@ -260,6 +272,8 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			if (!is.null(vcov_mat) && length(theta) > 0L &&
 				 nrow(vcov_mat) == length(theta) && ncol(vcov_mat) == length(theta)){
 				grad = private$compute_md_gradient(X_fit, theta, length(alpha_hat), j_treat)
+				# v1.1.0-TODO-294 plan TODO-5: the working fit and the delta gradient, for edi_wald()'s sandwich types
+				private$cached_values$ordinal_gcomp_sandwich_inputs = list(X = X_fit, theta = theta, grad = grad)
 				var_md = as.numeric(crossprod(grad, vcov_mat %*% grad))
 				private$cached_values$se_md = if (is.finite(var_md) && var_md > 0) sqrt(var_md) else NA_real_
 			} else {

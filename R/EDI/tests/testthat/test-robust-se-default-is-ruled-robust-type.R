@@ -83,6 +83,12 @@ test_that("the registry records the ruled default: HC2 for tiers 1-2, CR2 on clu
 			}
 			next
 		}
+		if (e$sandwich_fit %in% c("likelihood", "m_estimator")) {
+			# v1.1.0-TODO-294 TODO-5 / TODO-10 (tier-3 flip): HC1 + normal; CR1 + t(G - 1) on cluster / KK-pair designs
+			expect_identical(unlist(e[c("se_type_default", "df_type_default", "cr_type_default", "cr_df_type_default")], use.names = FALSE),
+				c("HC1", "normal", "CR1", "clusters"), info = nm)
+			next
+		}
 		if (identical(nm, "InferenceAllSimpleMeanDiffPooledVar")) {
 			# DECISION-v1.1.0-TODO-295: the one tier-1 class whose default is not HC2
 			expect_identical(unlist(e[c("se_type_default", "df_type_default", "cr_type_default", "cr_df_type_default")], use.names = FALSE),
@@ -99,7 +105,7 @@ test_that("the registry records the ruled default: HC2 for tiers 1-2, CR2 on clu
 		expect_identical(e$cr_type_default, "CR2b", info = nm)
 		expect_identical(e$cr_df_type_default, "bell_mccaffrey", info = nm)
 	}
-	shipped = names(Filter(function(e) !is.na(e$sandwich_fit) && !identical(e$sandwich_fit, "cluster"), props))
+	shipped = names(Filter(function(e) e$sandwich_fit %in% c("ols", "glm"), props))
 	expect_length(shipped, 18L)
 	expect_setequal(names(Filter(function(e) e$sandwich_fit %in% c("ols", "glm") && !identical(e$se_type_default, "HC2"), props)),
 		c("InferenceAllSimpleMeanDiffPooledVar", "InferenceAllSimpleAverageDiff"))
@@ -158,11 +164,12 @@ test_that("se = \"class_default\" still gives the class's own SE, which differs 
 
 test_that("classes whose tier has not shipped keep their own SE under edi_wald()", {
 	skip_on_cran()
+	# (InferencePropBetaRegr and InferenceCountHurdlePoisson shipped with tier 3, v1.1.0-TODO-294 TODO-5: their default is
+	# HC1, test-robust-se-df-parity-likelihood-tier.R)
 	for (case in list(
-		list(cl = "InferencePropBetaRegr", rt = "proportion"),
 		list(cl = "InferenceContinQuantileRegr", rt = "continuous"),
 		list(cl = "InferenceAllSimpleWilcox", rt = "continuous"),
-		list(cl = "InferenceCountHurdlePoisson", rt = "count"))) {
+		list(cl = "InferenceOrdinalRidit", rt = "ordinal"))) {
 		des = unified_api_fixture_design(case$rt)
 		inf = suppressWarnings(suppressMessages(get(case$cl, envir = asNamespace("EDI"))$new(des, verbose = FALSE)))
 		p = tryCatch(suppressWarnings(inf$compute_pval(procedure = edi_wald())), error = function(e) NULL)

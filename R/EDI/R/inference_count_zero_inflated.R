@@ -283,6 +283,10 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1) from the fit's C++ sandwich_parts
+		# (edi_wald_zero_augmented_parts()); no sandwich -> NA with the reason, and "auto" keeps the class's own SE.
+		wald_likelihood_parts = function() edi_wald_zero_augmented_parts(private),
+		wald_sandwich_default_unavailable = function() edi_wald_zero_augmented_parts(private, default_check = TRUE),
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
 		# direction of the current estimand, plan rule 4).
@@ -573,6 +577,10 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1) from the fit's C++ sandwich_parts
+		# (edi_wald_zero_augmented_parts()); no sandwich -> NA with the reason, and "auto" keeps the class's own SE.
+		wald_likelihood_parts = function() edi_wald_zero_augmented_parts(private),
+		wald_sandwich_default_unavailable = function() edi_wald_zero_augmented_parts(private, default_check = TRUE),
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
 		# direction of the current estimand, plan rule 4).

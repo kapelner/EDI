@@ -1002,6 +1002,9 @@ ZeroAugmentedCountLikelihoodSource = list(
 				# (set_likelihood_test_variance("robust")). Poisson variants only:
 				# ZINB has no score-contribution formula here, so it does not
 				# support the robust tests (supports_robust_likelihood_tests()).
+				# v1.1.0-TODO-294 plan TODO-25: ZINB stays without one: its per-unit scores exist in C++ only inside
+				# fast_zinb_cpp()'s sandwich_parts, over the free parameters of a fit, so not for the tested (fixed)
+				# coefficient at a null fit; it needs a C++ export of the scores at given parameters.
 				score_contributions = if (!is_zinb) function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
 					zero_augmented_poisson_score_contributions_cpp(params, as.matrix(X_fit), as.matrix(Xzi_fit), y, is_hurdle = is_hurdle)
@@ -1027,8 +1030,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 			)
 		},
 		supports_robust_likelihood_tests = function(){
+			# v1.1.0-TODO-294 plan TODO-25: also the negative-binomial variants listed in
+			# EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES (their per-unit scores come from the C++ total score per unit)
 			isTRUE(private$supports_likelihood_tests()) &&
-				private$za_description() %in% c("Zero-Inflated Poisson", "Hurdle Poisson")
+				(private$za_description() %in% c("Zero-Inflated Poisson", "Hurdle Poisson") ||
+					length(edi_lik_variance_entry(class(self))$robust_tests) > 0L)
 		},
 		predictors_df = function(){
 			if (ncol(as.matrix(private$get_X())) > 0){
@@ -1263,10 +1269,12 @@ ZeroAugmentedCountLikelihoodSource = list(
 				# v1.0.7-TODO-137: the Wald SE first, so the summary shows it.
 				se = NULL
 				if (!estimate_only) {
-					se = private$zero_augmented_sandwich_se(fit, X_fit, Xzi_fit, j_treat = 2L, is_hurdle = FALSE)
-					if (!is.finite(se) || se <= 0) {
-						se = private$safe_zero_augmented_vcov_se(fit, j_treat = 2L, X_fit = X_fit)
-					}
+					# v1.1.0-TODO-294 TODO-5 (the ZINB fix): the ZINB class's own SE is the model-based inverse
+					# information (registry robust_se_current "classical"). It used to try the Poisson-only score
+					# sandwich (zero_augmented_sandwich_se()), whose parameter count never matches a ZINB fit's
+					# (log theta), and fell back here silently. The robust SE is edi_wald(se = "HC0" / "HC1"), from
+					# fast_zinb_cpp()'s full ZINB per-unit scores (private$wald_likelihood_parts()).
+					se = private$safe_zero_augmented_vcov_se(fit, j_treat = 2L, X_fit = X_fit)
 				}
 				private$record_zero_augmented_fit_summary(
 					fit = fit,

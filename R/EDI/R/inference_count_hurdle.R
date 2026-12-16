@@ -228,6 +228,10 @@ InferenceCountHurdlePoisson = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1) from the fit's C++ sandwich_parts
+		# (edi_wald_zero_augmented_parts()); no sandwich -> NA with the reason, and "auto" keeps the class's own SE.
+		wald_likelihood_parts = function() edi_wald_zero_augmented_parts(private),
+		wald_sandwich_default_unavailable = function() edi_wald_zero_augmented_parts(private, default_check = TRUE),
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
 		# direction of the current estimand, plan rule 4).
@@ -560,6 +564,16 @@ InferenceCountHurdleNegBin = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the fit's C++ sandwich_parts
+		# (plan TODO-17: per-unit scores of the truncated-NB count part in (beta, log theta) and the logistic zero part,
+		# block-diagonal inverse observed information; log theta dropped where the fit drops it).
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$count_likelihood_context
+			sp = if (is.list(mod) && is.list(mod$mod)) mod$mod$sandwich_parts else NULL
+			edi_wald_likelihood_parts(private, sp, j = as.integer(ctx$j_treat %||% 2L)[1L])
+		},
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(): the zero-truncated NB2 count part's beta_T score at its null fit
 		# (count_rand_score_hurdle_negbin()).
@@ -794,6 +808,15 @@ InferenceCountHurdleNegBin = define_inference_class(
 				score = function(fit){
 					params = as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))
 					as.numeric(fit$score %||% get_hurdle_negbin_count_score_cpp(X_fit, y, params))
+				},
+				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
+				# from the C++ count-part score per unit (zero counts contribute nothing). At the Poisson boundary the
+				# information pins log theta (boundary_information()), so its score column is zeroed to match.
+				score_contributions = function(fit){
+					params = as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))
+					S = edi_score_contributions_by_unit(length(y), function(i) get_hurdle_negbin_count_score_cpp(X_fit[i, , drop = FALSE], y[i], params))
+					if (!is.null(S) && isTRUE(fit$dispersion_at_poisson_boundary)) S[, ncol(S)] = 0
+					S
 				},
 				observed_information = function(fit){
 					boundary_information(fit, fit$observed_information %||% -get_hurdle_negbin_count_hessian_cpp(X_fit, y, as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))))

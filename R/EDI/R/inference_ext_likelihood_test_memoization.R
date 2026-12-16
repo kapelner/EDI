@@ -126,7 +126,7 @@ InferenceExtLikelihoodTestMemoization = list(
 			entry
 		},
 
-		get_memoized_likelihood_test_pval = function(delta, testing_type, spec = NULL, warm_cache_key = NULL, bartlett_B = NULL){
+		get_memoized_likelihood_test_pval = function(delta, testing_type, spec = NULL, warm_cache_key = NULL, bartlett_B = NULL, robust_na_fallback = FALSE){
 			if (is.null(spec)) {
 				spec = private$get_likelihood_test_spec()
 			}
@@ -159,8 +159,11 @@ InferenceExtLikelihoodTestMemoization = list(
 
 			is_bartlett_approx = identical(testing_type, "lik_ratio_bartlett_approx")
 			bartlett_B_resolved = if (is_bartlett_approx) as.integer(bartlett_B %||% 99L) else NA_integer_
-			if (!is.null(entry$p_value) && is.finite(entry$p_value)) {
+			# A model-based p-value that stood in for an unavailable robust one (below) is reused only by a p-value call,
+			# never by a CI inversion, which must not mix the two variances across deltas.
+			if (!is.null(entry$p_value) && is.finite(entry$p_value) && (isTRUE(robust_na_fallback) || !isTRUE(entry$robust_fallback))) {
 				if (!is_bartlett_approx || identical(entry$bartlett_B, bartlett_B_resolved)) {
+					if (isTRUE(entry$robust_fallback)) edi_note_lik_variance_fallback(private, testing_type, entry$robust_fallback_reason)
 					return(entry$p_value)
 				}
 			}
@@ -171,11 +174,27 @@ InferenceExtLikelihoodTestMemoization = list(
 			# estimate lies above delta), kept in the entry for one-sided p-values and test_statistic().
 			statistic = NA_real_
 			signed_root = NA_real_
+			robust_fallback = FALSE
 			if (robust) {
 				rob = edi_robust_likelihood_test_statistic(self, private, spec, entry, delta, testing_type)
 				statistic = rob$statistic
 				signed_root = rob$signed_root
 				p_value = if (is.finite(statistic)) stats::pchisq(statistic, df = 1, lower.tail = FALSE) else NA_real_
+				# v1.1.0-TODO-294 plan TODO-25 (DECISION-v1.1.0-TODO-294d / 174b): a robust p-value that is NA (a
+				# degenerate small-sample fit: singular information, a nil sandwich variance) falls back to the
+				# model-based one, with the reason recorded (likelihood_test_variance_fallback, reported by the result's
+				# diagnostics), never silently. P-value calls only (robust_na_fallback); a CI inversion keeps NA.
+				if (!is.finite(p_value) && isTRUE(robust_na_fallback)) {
+					robust_fallback = TRUE
+					robust = FALSE
+					entry$robust_fallback_reason = unname(private$cached_values$likelihood_test_failure_reason[testing_type]) %||% NA_character_
+					if (is.na(entry$robust_fallback_reason)) entry$robust_fallback_reason =
+						"the robust (sandwich) variance of the tested coefficient was not available at the null-restricted fit"
+					edi_note_lik_variance_fallback(private, testing_type, entry$robust_fallback_reason)
+					if (testing_type == "score" && is.null(entry$score)) entry$score = tryCatch(spec$score(entry$null_fit), error = function(e) NULL)
+				}
+			}
+			if (robust) {
 			} else if (testing_type == "score") {
 				if (is.null(entry$score) || is.null(entry$information)) return(NA_real_)
 				res = score_test_from_score_information_cpp(as.numeric(entry$score), as.matrix(entry$information), j)
@@ -245,6 +264,7 @@ InferenceExtLikelihoodTestMemoization = list(
 			entry$p_value = p_value
 			entry$statistic = statistic
 			entry$signed_root = signed_root
+			entry$robust_fallback = robust_fallback
 			if (is_bartlett_approx) entry$bartlett_B = bartlett_B_resolved
 			private$set_likelihood_test_eval_entry(testing_type, delta, entry)
 			p_value
@@ -282,7 +302,8 @@ InferenceExtLikelihoodTestMemoization = list(
 				testing_type = testing_type,
 				spec = spec,
 				warm_cache_key = paste0("likelihood_test:", testing_type),
-				bartlett_B = bartlett_B
+				bartlett_B = bartlett_B,
+				robust_na_fallback = TRUE
 			)
 			if (!is.finite(p_value)) edi_warn_lik_test_unavailable_once(self, private, testing_type, delta)
 			if (!is.finite(p_value) && !isTRUE(self$is_nonestimable("estimate"))) {
@@ -365,12 +386,59 @@ edi_likelihood_fit_param = function(fit, j) {
 	if (is.numeric(params) && length(params) >= j && is.finite(params[j])) as.numeric(params[j]) else NA_real_
 }
 
+# v1.1.0-TODO-294 plan TODO-25: record that the robust `testing_type` p-value fell back to the model-based one,
+# and why (read by edi_unified_lik_variance_diagnostics()).
+edi_note_lik_variance_fallback = function(private, testing_type, reason) {
+	try({
+		cur = private$cached_values$likelihood_test_variance_fallback %||% character()
+		cur[as.character(testing_type)[1L]] = as.character(reason)[1L]
+		private$cached_values$likelihood_test_variance_fallback = cur
+	}, silent = TRUE)
+	invisible(NULL)
+}
+
+# v1.1.0-TODO-294 plan TODO-25: the per-unit score contributions a likelihood-test spec offers at a fit, as an
+# n x k matrix in the spec's own parameter order (the order of spec$score(fit)): spec$score_contributions(fit)
+# (v1.1.0-TODO-174), else the `scores` of spec$sandwich_parts(fit) (the ordinal C++ exports, plan TODO-18). NULL
+# when the spec has neither or the parts say they are unavailable.
+edi_spec_has_score_contributions = function(spec) {
+	is.function(spec$score_contributions) || is.function(spec$sandwich_parts)
+}
+edi_spec_score_contributions = function(spec, fit) {
+	S = if (is.function(spec$score_contributions)) spec$score_contributions(fit) else if (is.function(spec$sandwich_parts)) {
+		sp = spec$sandwich_parts(fit)
+		if (is.null(sp) || isFALSE(sp$available)) NULL else sp$scores
+	}
+	if (is.null(S)) return(NULL)
+	S = as.matrix(S)
+	if (!is.numeric(S)) return(NULL)
+	S
+}
+# The HC1-type meat scale n / (n - k) of an n x k score-contribution matrix (rows that are all zero, e.g. the
+# zero counts of a hurdle count part, carry no information and are not counted); NA when n <= k.
+edi_robust_likelihood_default_meat_scale = function(S) {
+	n = sum(rowSums(abs(S)) > 0)
+	k = ncol(S)
+	if (n > k) n / (n - k) else NA_real_
+}
+
+# v1.1.0-TODO-294 plan TODO-25: per-unit score contributions from a C++ total-score function, for a likelihood
+# whose C++ code exposes the score at given parameters but no per-unit export: the log-likelihood is a sum over
+# units, so unit i's contribution is the total score on unit i alone. `score_rows(i)` returns the total score of
+# the rows `i`. Dispatch only; every number comes from the C++ score.
+edi_score_contributions_by_unit = function(n, score_rows) {
+	rows = lapply(seq_len(n), function(i) as.numeric(score_rows(i)))
+	k = unique(lengths(rows))
+	if (length(k) != 1L) return(NULL)
+	matrix(unlist(rows, use.names = FALSE), nrow = n, ncol = k, byrow = TRUE)
+}
+
 # v1.1.0-TODO-299: the robust statistic and its signed root, list(statistic, signed_root)
 # (NA when unavailable). The signed root of the generalized score test is a'U / sqrt(V); LR and
 # gradient take sign(beta_hat - delta).
 edi_robust_likelihood_test_statistic = function(self, private, spec, entry, delta, testing_type){
 	na = list(statistic = NA_real_, signed_root = NA_real_)
-	if (!is.function(spec$score_contributions) || is.null(entry$null_fit) || is.null(entry$information)) return(na)
+	if (!edi_spec_has_score_contributions(spec) || is.null(entry$null_fit) || is.null(entry$information)) return(na)
 	# spec$robust_parameter_block (optional): the parameters whose information
 	# block holds the tested one when the information is block-diagonal (the
 	# hurdle count part); restricting to it keeps a separated or singular
@@ -379,12 +447,17 @@ edi_robust_likelihood_test_statistic = function(self, private, spec, entry, delt
 		U = as.numeric(entry$score %||% spec$score(entry$null_fit))
 		idx = as.integer(spec$robust_parameter_block %||% seq_along(U))
 		A = as.matrix(entry$information)
+		S = edi_spec_score_contributions(spec, entry$null_fit)
+		if (is.null(S) || nrow(S) < 1L || ncol(S) != length(U)) NULL else
 		edi_robust_likelihood_adjustment(
 			score = U[idx],
 			information = A[idx, idx, drop = FALSE],
-			contributions = as.matrix(spec$score_contributions(entry$null_fit))[, idx, drop = FALSE],
+			contributions = S[, idx, drop = FALSE],
 			j = match(entry$j, idx),
-			meat_scale = if (is.function(spec$robust_meat_scale)) spec$robust_meat_scale(entry$null_fit) else 1
+			# v1.1.0-TODO-294 plan TODO-25: a spec without its own meat scale gets the HC1-type n / (n - k) of the
+			# score rows and the parameters of the block, as the hurdle / ZIP specs (v1.1.0-TODO-174) define theirs
+			meat_scale = if (is.function(spec$robust_meat_scale)) spec$robust_meat_scale(entry$null_fit) else
+				edi_robust_likelihood_default_meat_scale(S[, idx, drop = FALSE])
 		)},
 		error = function(e) { edi_note_lik_test_failure(private, testing_type, paste0("robust variance failed: ", conditionMessage(e))); NULL }
 	)

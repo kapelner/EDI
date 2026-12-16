@@ -430,8 +430,10 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		# v1.1.0-TODO-174: the class's default likelihood-test variance, "model" or "robust" (what
 		# edi_asymp(variance = "auto") resolves to); a constant of the class, never written.
 		likelihood_test_variance_default = "model",
+		# v1.1.0-TODO-294 plan TODO-25: the classes of EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES (inference_class_registry.R)
+		# offer edi_asymp(variance = "robust") on the tests listed there.
 		supports_robust_likelihood_tests = function(){
-			FALSE
+			length(edi_lik_variance_entry(class(self))$robust_tests) > 0L
 		},
 
 		compute_score_two_sided_pval_impl = function(delta){

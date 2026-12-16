@@ -32,7 +32,8 @@ test_that("the class support lists the sandwich values from the registry, and on
 	# (tier 2, v1.1.0-TODO-294 TODO-4: RSE_GLM_CLASSES, checked in test-robust-se-glm-per-call-selection-and-refusals.R)
 	# (tier 4, v1.1.0-TODO-294 TODO-6: the sandwich_fit "cluster" classes, checked in test-robust-se-df-parity-cluster-tier.R)
 	tier4 = names(Filter(function(e) identical(e$sandwich_fit, "cluster"), EDI:::EDI_INFERENCE_ROBUST_SE_PROPERTIES))
-	for (cl in setdiff(names(EDI:::EDI_UNIFIED_CLASS_SUPPORT), c(names(RSE_LIN_CLASSES), names(RSE_GLM_CLASSES), "InferenceCountNegBin", tier4))) {
+	# (tier 3, v1.1.0-TODO-294 TODO-5: EDI_ROBUST_SE_TIER3_CLASSES, checked in test-robust-se-df-parity-likelihood-tier.R)
+	for (cl in setdiff(names(EDI:::EDI_UNIFIED_CLASS_SUPPORT), c(names(RSE_LIN_CLASSES), names(RSE_GLM_CLASSES), "InferenceCountNegBin", tier4, EDI:::EDI_ROBUST_SE_TIER3_CLASSES))) {
 		sup = EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]
 		expect_true(all(sup$wald_se_types %in% c("class_default", "jackknife")), info = cl)
 		expect_identical(sup$wald_df_types, "class_default", info = cl)
@@ -168,14 +169,19 @@ test_that("refusals: unsupported se, CR off a cluster design, HC4/HC4m/HC5 on on
 	expect_error(edi_wald(se = "HC9"), class = "edi_invalid_argument")
 	expect_error(edi_wald(df = "satterthwaite"), class = "edi_invalid_argument")
 	expect_identical(as.numeric(unit$compute_ci(procedure = edi_wald(se = "HC1"))), before)
-	# a class whose tier has not shipped: refused with the registry's tier note
-	# (tier 3 since the GLM tier shipped, v1.1.0-TODO-294 TODO-4)
+	# a type the class's tier does not offer: refused with the registry's tier note (tier 3 shipped HC0 / HC1 only,
+	# v1.1.0-TODO-294 TODO-5)
 	lik_fit = unified_api_fixture_object("InferencePropBetaRegr")
-	err = tryCatch(lik_fit$compute_se(procedure = edi_wald(se = "HC0")), error = function(e) e)
+	err = tryCatch(lik_fit$compute_se(procedure = edi_wald(se = "HC2")), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
 	expect_identical(err$reason, "wald_se_not_supported")
-	expect_match(conditionMessage(err), "has not shipped it yet", fixed = TRUE)
+	expect_no_match(conditionMessage(err), "has not shipped it yet", fixed = TRUE)
 	expect_match(conditionMessage(err), "no hat matrix", fixed = TRUE)
+	# a type that applies but has not shipped (the KK OLS OneLik class's HC types): "not shipped yet"
+	kkols = unified_api_fixture_object("InferenceContinKKOLSOneLik")
+	err = tryCatch(kkols$compute_se(procedure = edi_wald(se = "HC0")), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure")
+	expect_match(conditionMessage(err), "has not shipped it yet", fixed = TRUE)
 	nonapp = unified_api_fixture_object("InferenceAllSimpleWilcox")
 	err = tryCatch(nonapp$compute_se(procedure = edi_wald(se = "HC0")), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")

@@ -1465,15 +1465,24 @@ edi_wald_log_link_marginal_parts = function(private, mod, estimand, point, class
 #' edi_unified_wald_sandwich_fit(), which memoizes it per `se`.
 #' @keywords internal
 #' @noRd
-edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held_fixed", estimand = NULL, kind = "glm") {
+edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held_fixed", estimand = NULL, kind = "glm", density = NULL) {
 	na_fit = function(reason) list(estimate = NA_real_, se = NA_real_, na_reason = reason)
 	# v1.1.0-TODO-294 TODO-6: the tier-4 cluster classes (sandwich_fit = "cluster") hand their parts through
 	# private$wald_cluster_parts() (edi_wald_cluster_parts() below); the parts may carry their own cluster ids
 	# (one per score row, for fits whose rows are not the design's subjects) and a GEE working correlation.
 	cluster_kind = identical(kind, "cluster")
-	parts = if (cluster_kind) {
+	# v1.1.0-TODO-294 TODO-5: the tier-3 likelihood / M-estimator classes hand their parts through
+	# private$wald_likelihood_parts() (edi_wald_likelihood_parts() below): per-unit scores over every estimated
+	# parameter and the inverse observed information (robust regression: the M-estimator bread), no hat matrix
+	tier3_kind = kind %in% EDI_UNIFIED_WALD_TIER3_KINDS
+	parts = if (tier3_kind) {
 		if (!is.null(estimand)) list(na_reason = "sandwich_marginal_parts_unavailable") else
-			if (!is.function(private$wald_cluster_parts)) NULL else private$wald_cluster_parts()
+			if (!is.function(private$wald_likelihood_parts)) NULL else private$wald_likelihood_parts()
+	} else if (cluster_kind) {
+		if (!is.null(estimand)) list(na_reason = "sandwich_marginal_parts_unavailable") else
+			if (!is.function(private$wald_cluster_parts)) NULL else
+				# v1.1.0-TODO-294 plan TODO-12: the quantile classes' kernel-density bread takes the call's kernel / bandwidth
+				if (is.null(density)) private$wald_cluster_parts() else private$wald_cluster_parts(density = density)
 	} else if (!is.null(estimand)) {
 	# v1.1.0-TODO-314: a marginal estimand with a delta-method sandwich (EDI_UNIFIED_WALD_SANDWICH_ESTIMANDS "delta"):
 	# the class's private$wald_glm_marginal_parts(estimand) gives the same fit's sandwich_parts with the estimand's
@@ -1488,9 +1497,11 @@ edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held
 		bread = as.matrix(sp$bread); storage.mode(bread) = "double"
 		idx = as.integer(sp$param_idx)
 		k = ncol(bread); n = nrow(as.matrix(sp$scores))
-		own_ids = if (cluster_kind) parts$cluster_ids else NULL
+		own_ids = if (cluster_kind || tier3_kind) parts$cluster_ids else NULL
 		if (length(idx) != k || n <= k) stop("sandwich_design_unusable")
-		if (is.null(own_ids) && n != length(private$y)) stop("sandwich_design_unusable")
+		# a tier-3 fit's score rows are the units in its likelihood (InferenceSurvivalStratCoxPHRegr keeps only the
+		# informative strata); a CR type then needs the parts' own cluster ids, one per row
+		if (is.null(own_ids) && n != length(private$y) && !(tier3_kind && !(se %in% EDI_UNIFIED_WALD_CR_SE))) stop(if (tier3_kind) "sandwich_cluster_ids_of_fitted_rows_unavailable" else "sandwich_design_unusable")
 		if (!is.null(own_ids) && length(own_ids) != n) stop("sandwich_design_unusable")
 		g = if (!is.null(parts$gradient)) {
 			gg = as.numeric(parts$gradient)
@@ -1505,6 +1516,10 @@ edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held
 		res = list(estimate = est, n = n, k = k, df_residual = n - k, na_reason = NA_character_)
 		# tier 4 offers the CR types only (the registry lists no "classical" / HC value for sandwich_fit "cluster")
 		if (cluster_kind && !(se %in% EDI_UNIFIED_WALD_CR_SE)) stop("sandwich_type_not_offered_on_cluster_fit")
+		# tier 3: no leverage (HC2-HC5 / HC4m and CR2 / CR3 are not listed); "classical" only where the bread is an
+		# inverse information (not the M-estimator's)
+		if (tier3_kind && !(se %in% c("classical", "HC0", "HC1", "CR0a", "CR0b", "CR1"))) stop("sandwich_type_not_offered_on_likelihood_fit")
+		if (identical(kind, "m_estimator") && identical(se, "classical")) stop("sandwich_type_not_offered_on_likelihood_fit")
 		if (identical(se, "classical")) {
 			# DECISION-v1.1.0-TODO-294k: a quasi-likelihood working fit's model covariance carries its dispersion
 			v = parts$classical_variance %||% ((parts$classical_dispersion %||% 1) * as.numeric(crossprod(g, bread %*% g)))
@@ -1531,7 +1546,7 @@ edi_unified_wald_glm_sandwich_fit = function(self, private, se, nuisance = "held
 			res$vcov_names = tryCatch(colnames(as.matrix(sp$X)), error = function(e) NULL)
 			# tier 4: a cluster fit's parameters need not be the summary table's coefficients (stacked / differenced
 			# rows, sign conventions), so only names the hook states align the full matrix; else the treatment row only
-			if (cluster_kind) {
+			if (cluster_kind || tier3_kind) {
 				res$vcov_param_idx = NULL
 				res$vcov_names = parts$coef_names
 			}
@@ -1641,4 +1656,60 @@ edi_wald_cluster_parts = function(private, sp, cluster_ids = NULL, j = NULL, gra
 	out = list(sandwich_parts = sp, estimate = est, cluster_ids = cluster_ids, coef_names = coef_names, scale = scale)
 	if (!is.null(gradient)) out$gradient = as.numeric(gradient) else out$j = as.integer(j %||% 2L)[1L]
 	out
+}
+
+# ---- edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1) on the tier-3 likelihood classes (v1.1.0-TODO-294 TODO-5) ----
+
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-5 / TODO-17 / TODO-18 / TODO-19 / TODO-20
+#' The Wald parts of a tier-3 class (registry sandwich_fit "likelihood" / "m_estimator"), for its
+#' private$wald_likelihood_parts() hook: `sp` is a C++ sandwich_parts list (per-unit `scores` over every estimated
+#' parameter, nuisance parameters included, so the sandwich is the full M-estimator one; `bread` = the inverse
+#' observed information, or robust regression's M-estimator bread; `param_idx` into the fit's parameter vector,
+#' default all; `available` / `reason` where the C++ says there is no sandwich), `j` the treatment's position in the
+#' fit's parameter vector or `gradient` a contrast over it (the cloglog kernel's sign, the standardized ZOIB
+#' coordinates, the ordinal G-computation delta method), `estimate` the class's estimate and `cluster_ids` one id per
+#' score row when the rows are not the design's subjects (NULL: the design's own). HC1 is n / (n - k) and CR1
+#' G / (G - 1) (n - 1) / (n - k) with k every estimated parameter (sandwich(adjust = TRUE)'s k; DECISION-v1.1.0-TODO-294n's
+#' rule: a nuisance parameter whose estimation the sandwich counts is counted in k). Availability rules as
+#' edi_wald_cluster_parts().
+#' @keywords internal
+#' @noRd
+edi_wald_likelihood_parts = function(private, sp, j = NULL, gradient = NULL, estimate = NULL, cluster_ids = NULL) {
+	if (!is.null(sp) && is.null(sp$param_idx) && !is.null(sp$bread)) sp$param_idx = seq_len(ncol(as.matrix(sp$bread)))
+	edi_wald_cluster_parts(private, sp, cluster_ids = cluster_ids, j = j, gradient = gradient, estimate = estimate)
+}
+
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-5 / TODO-18
+#' The Wald parts of an ordinal likelihood class from its likelihood-test spec: spec$sandwich_parts(spec$full_fit)
+#' (the C++ get_*_sandwich_parts_cpp() of the model at the full fit's params: per-unit scores in the kernel's
+#' parameterization, cutpoints included, and the inverse observed information) with the treatment at spec$j.
+#' `sign` = -1 where the kernel's treatment parameter is minus the reported coefficient (the cloglog kernel); the
+#' variance does not depend on it, the contrast's direction does.
+#' @keywords internal
+#' @noRd
+edi_wald_likelihood_parts_from_spec = function(private, sign = 1) {
+	spec = tryCatch(private$get_likelihood_test_spec(), error = function(e) NULL)
+	if (is.null(spec) || !is.function(spec$sandwich_parts) || is.null(spec$full_fit)) return(edi_wald_likelihood_parts(private, NULL))
+	sp = tryCatch(spec$sandwich_parts(spec$full_fit), error = function(e) NULL)
+	if (is.null(sp) || is.null(sp$bread)) return(edi_wald_likelihood_parts(private, NULL))
+	k = ncol(as.matrix(sp$bread))
+	j = as.integer(spec$j)[1L]
+	if (!(length(j) == 1L && !is.na(j) && j >= 1L && j <= k)) return(list(na_reason = "sandwich_design_unavailable"))
+	edi_wald_likelihood_parts(private, sp, gradient = sign * as.numeric(seq_len(k) == j))
+}
+
+# Refs: hc_sandwich_standard_errors_all_classes.md TODO-5 / TODO-17; DECISION-v1.1.0-TODO-294af
+#' The Wald parts of hurdle Poisson, ZIP and ZINB (their private$wald_likelihood_parts()): the fit's C++
+#' sandwich_parts (per-unit scores over every free parameter, count and zero parts and ZINB's log theta, and the
+#' matching block of the inverse observed information), the treatment = count coefficient 2. `default_check = TRUE`
+#' answers private$wald_sandwich_default_unavailable(): TRUE when the fit has no sandwich (ZINB on a zero-part
+#' separation ridge or with a singular information, available = FALSE).
+#' @keywords internal
+#' @noRd
+edi_wald_zero_augmented_parts = function(private, default_check = FALSE) {
+	private$shared(estimate_only = FALSE)
+	mod = private$cached_mod
+	sp = if (is.list(mod)) (if (is.list(mod$mod)) mod$mod$sandwich_parts else NULL) %||% mod$sandwich_parts else NULL
+	if (isTRUE(default_check)) return(is.list(sp) && isFALSE(sp$available))
+	edi_wald_likelihood_parts(private, sp, j = 2L)
 }

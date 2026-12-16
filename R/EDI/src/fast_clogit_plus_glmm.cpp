@@ -98,6 +98,9 @@ private:
 	mutable Eigen::MatrixXd m_hess_beta_beta;    // n_beta × n_beta
 	mutable Eigen::VectorXd m_hess_beta_sigma;   // n_beta
 	mutable Eigen::VectorXd m_hess_g_beta;       // n_beta
+	// v1.1.0-TODO-294 plan TODO-22: per-cluster scores, filled by operator() only when set (post-fit):
+	// first one row per discordant pair (row of X_disc), then one per concordant group.
+	Eigen::MatrixXd* m_score_g = nullptr;
 
 	static ContiguousGroupLayout build_concordant_layout(const Eigen::Ref<const Eigen::VectorXi>& group_conc_) {
 		return build_contiguous_group_layout(group_conc_.size(), [&](int idx) { return group_conc_[idx]; });
@@ -224,10 +227,18 @@ public:
 		return out;
 	}
 
+	// (n_disc + G_conc) x P matrix that operator() fills with each cluster's (weighted) log-likelihood
+	// score: rows 1..n_disc are the discordant pairs (X_disc rows; none when !has_discordant), the rest
+	// the concordant groups in run order (none when !has_concordant). nullptr turns it off.
+	void set_score_capture(Eigen::MatrixXd* score_g) { m_score_g = score_g; }
+	int n_concordant_groups() const { return m_G_conc; }
+
 	double operator()(const Eigen::Ref<const Eigen::VectorXd>& par, Eigen::VectorXd& grad) {
 		const int p_full = par.size();
 		grad.setZero(p_full);
 		double total_nll = 0.0;
+		const int n_disc_rows = has_discordant ? (int)X_disc.rows() : 0;
+		if (m_score_g) m_score_g->setZero(n_disc_rows + (has_concordant ? m_G_conc : 0), p_full);
 
 		// 1. Conditional Logistic component
 		if (has_discordant) {
@@ -243,6 +254,11 @@ public:
 				grad.segment(1, q) += grad_clogit;
 			} else {
 				grad.head(q) += grad_clogit;
+			}
+			if (m_score_g) {
+				const int off = has_concordant ? 1 : 0;
+				for (int i = 0; i < n_disc_rows; ++i)
+					m_score_g->row(i).segment(off, q) = (weights_disc[i] * (y_disc[i] - mu_d[i])) * X_disc.row(i);
 			}
 		}
 
@@ -305,6 +321,11 @@ public:
 
 				m_grad_beta_conc.noalias() -= X_conc.middleRows(warm_start_params, sz).transpose() * m_weighted_res.head(sz);
 				grad_log_sigma_conc -= grad_log_sigma_gi;
+				if (m_score_g) {
+					m_score_g->row(n_disc_rows + gi).head(p_full - 1) =
+						(X_conc.middleRows(warm_start_params, sz).transpose() * m_weighted_res.head(sz)).transpose();
+					(*m_score_g)(n_disc_rows + gi, p_full - 1) = grad_log_sigma_gi;
+				}
 			}
 			grad.head(p_full - 1) += m_grad_beta_conc;
 			grad[p_full - 1] += grad_log_sigma_conc;
@@ -506,6 +527,75 @@ Eigen::VectorXd get_clogit_plus_glmm_score_cpp(
 	return -grad;
 }
 
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of the Conditional-Logit + GLMM Likelihood (C++)
+//'
+//' The pieces of the cluster (CR0 / CR1) sandwich of the likelihood of \code{fast_clogit_plus_glmm_cpp()}
+//' at \code{params}: one score row per cluster, written by the kernel's own gradient code. A discordant
+//' pair contributes its conditional-logit row x_i (y_i - p_i); a concordant group (pair or reservoir
+//' subject) its integrated random-intercept logistic log-likelihood score. The observed information is
+//' the kernel's (as the fit uses) and the bread its inverse. log sigma is held at its estimate when
+//' |log sigma| >= 5 or when the full information is not positive definite.
+//'
+//' @param X_disc_r,y_disc_r,X_conc_r,y_conc_r,group_conc_r,params_r,has_discordant,has_concordant,max_abs_log_sigma
+//'   As in \code{get_clogit_plus_glmm_score_cpp()}.
+//' @param n_gh Gauss-Hermite nodes (the fit's default 20).
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "clogit_plus_glmm"}),
+//'   plus \code{cluster_source} (1 = discordant pair, 2 = concordant group, per row of \code{score_g});
+//'   \code{cluster_ids} is the 1-based X_disc row for a discordant pair and the group_conc id for a
+//'   concordant group. When there is no concordant part there is no log sigma row to drop.
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List clogit_plus_glmm_cluster_sandwich_parts_cpp(
+	const NumericMatrix& X_disc_r,
+	const NumericVector& y_disc_r,
+	const NumericMatrix& X_conc_r,
+	const NumericVector& y_conc_r,
+	const IntegerVector& group_conc_r,
+	const NumericVector& params_r,
+	bool has_discordant,
+	bool has_concordant,
+	double max_abs_log_sigma = 8.0,
+	int n_gh = 20
+) {
+	Eigen::Map<const Eigen::MatrixXd> X_disc(X_disc_r.begin(), X_disc_r.rows(), X_disc_r.cols());
+	Eigen::Map<const Eigen::VectorXd> y_disc(y_disc_r.begin(), y_disc_r.size());
+	Eigen::Map<const Eigen::MatrixXd> X_conc(X_conc_r.begin(), X_conc_r.rows(), X_conc_r.cols());
+	Eigen::Map<const Eigen::VectorXd> y_conc(y_conc_r.begin(), y_conc_r.size());
+	Eigen::Map<const Eigen::VectorXi> group_conc(group_conc_r.begin(), group_conc_r.size());
+	const Eigen::VectorXd params = Eigen::Map<const Eigen::VectorXd>(params_r.begin(), params_r.size());
+	Eigen::VectorXd weights_disc = Eigen::VectorXd::Ones(y_disc.size());
+	Eigen::VectorXd weights_conc = Eigen::VectorXd::Ones(y_conc.size());
+	Eigen::Map<const Eigen::VectorXd> weights_disc_map(weights_disc.data(), weights_disc.size());
+	Eigen::Map<const Eigen::VectorXd> weights_conc_map(weights_conc.data(), weights_conc.size());
+	ClogitPlusGLMMObjective obj(
+		X_disc, y_disc, X_conc, y_conc, group_conc,
+		weights_disc_map, weights_conc_map,
+		has_discordant, has_concordant, n_gh, max_abs_log_sigma
+	);
+	Eigen::MatrixXd score_g;
+	Eigen::VectorXd grad(params.size());
+	obj.set_score_capture(&score_g);
+	obj(params, grad);
+	obj.set_score_capture(nullptr);
+	const Eigen::MatrixXd H = obj.hessian(params);
+	const int n_disc_rows = has_discordant ? (int)X_disc.rows() : 0;
+	const int G_conc = has_concordant ? obj.n_concordant_groups() : 0;
+	Eigen::VectorXd ids(n_disc_rows + G_conc), source(n_disc_rows + G_conc);
+	for (int i = 0; i < n_disc_rows; ++i) { ids[i] = i + 1.0; source[i] = 1.0; }
+	if (has_concordant) {
+		const ContiguousGroupLayout lay = build_contiguous_group_layout(group_conc.size(),
+			[&](int idx) { return group_conc[idx]; });
+		for (int g = 0; g < G_conc; ++g) { ids[n_disc_rows + g] = group_conc[lay.start[g]]; source[n_disc_rows + g] = 2.0; }
+	}
+	const bool at_boundary = has_concordant && glmm_sandwich::log_variance_at_boundary(params[params.size() - 1]);
+	edi::ResultMap res = glmm_sandwich::cluster_sandwich_parts("clogit_plus_glmm", score_g, H, at_boundary, ids,
+		has_concordant);
+	res.set("cluster_source", source);
+	return edi::to_rcpp_list(res);
+}
+
 // [[Rcpp::export]]
 Eigen::MatrixXd get_clogit_plus_glmm_hessian_cpp(
 	const NumericMatrix& X_disc_r,
@@ -680,6 +770,28 @@ edi::ResultMap fast_clogit_plus_glmm_internal(
 		// clamp moves the objective by O(1e-7) (3.4e-7 on a 26-pair fit), below rounding of the 1e-9 relative check;
 		// it is accepted when it costs at most 1e-6 (relative) of log-likelihood, far below any test's resolution, and
 		// the block fit must then not rise above the clamped point.
+		// DECISION-v1.1.0-TODO-324c: the sigma -> 0 end now goes through the shared boundary rule
+		// (certify_variance_lower_bound(): log sigma held at the lower cap, every other free parameter refitted to
+		// lambda <= convergence_tol, KKT in sigma^2), the same rule as the other random-effect kernels; the block
+		// below is kept for the upper cap and as the fallback when that rule does not certify.
+		if (!converged && std::isfinite(neg_ll) && has_concordant && n_par >= 3 && par.allFinite() &&
+			par[n_par - 1] <= -max_abs_log_sigma + 1.0) {
+			LikelihoodFitResult cur;
+			cur.params = par;
+			cur.value = neg_ll;
+			cur.niter = niter;
+			const std::vector<EdiVarianceLowerBound> bounds{{n_par - 1, -max_abs_log_sigma}};
+			EdiVarianceBoundaryCertification bc = certify_variance_lower_bound(obj, cur, fixed_spec, bounds, maxit, eps_g,
+				kEdiDefaultConvergenceTol, 1.0);
+			if (bc.certified) {
+				par = bc.fit.params;
+				neg_ll = bc.fit.value;
+				converged = true;
+				hit_iteration_cap = false;
+				niter = bc.fit.niter;
+				gradient_norm = bc.fit.gradient_norm;
+			}
+		}
 		if (!converged && std::isfinite(neg_ll) && has_concordant && n_par >= 3 && par.allFinite() &&
 			std::abs(par[n_par - 1]) >= max_abs_log_sigma - 1.0) {
 			Eigen::VectorXd par_c = par;

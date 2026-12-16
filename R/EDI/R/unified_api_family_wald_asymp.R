@@ -122,8 +122,8 @@ edi_unified_with_lik_variance = function(self, private, variance, fn) {
 
 #' The likelihood-test variances a class supports: the class-support table's
 #' `likelihood_test_variances` when the generator records it, else the class's own gate
-#' (supports_robust_likelihood_tests(), today InferenceCountHurdlePoisson and
-#' InferenceCountZeroInflatedPoisson).
+#' (supports_robust_likelihood_tests(): the classes of EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES, v1.1.0-TODO-294 plan
+#' TODO-25). Which tests of the class accept "robust" is that table's robust_tests (checked in post_validate).
 #' @keywords internal
 #' @noRd
 edi_unified_lik_variance_support = function(inf, support) {
@@ -152,13 +152,20 @@ edi_unified_lik_ratio_bootstrap_ci_diagnostics = function(private) {
 }
 
 # Refs: DECISION-v1.1.0-TODO-174
-#' The class's default likelihood-test variance, which variance = "auto" resolves to (
-#' "robust" for InferenceCountHurdlePoisson, "model" elsewhere): the class-support table's
-#' `likelihood_test_variance_default` when the generator records it, else the R6 class default of the
-#' private field likelihood_test_variance_default (a class constant).
+#' The class's default likelihood-test variance for `test`, which variance = "auto" resolves to: per test from
+#' EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES where the class has an entry (v1.1.0-TODO-294 plan TODO-25), else the
+#' class-support table's `likelihood_test_variance_default` when the generator records it, else the R6 class default
+#' of the private field likelihood_test_variance_default (a class constant).
 #' @keywords internal
 #' @noRd
-edi_unified_lik_variance_default = function(inf, support) {
+edi_unified_lik_variance_default = function(inf, support, test = NULL) {
+	# v1.1.0-TODO-294 plan TODO-25: per class and test from EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES where the class has
+	# an entry (inference_class_registry.R; a test it does not name resolves to "model")
+	e = edi_lik_variance_entry(class(inf))
+	if (!is.null(e) && !is.null(test)) {
+		v = unname(e$likelihood_variance_default[test])
+		return(if (length(v) == 1L && !is.na(v)) v else EDI_LIKELIHOOD_TEST_VARIANCES[1L])
+	}
 	d = support$likelihood_test_variance_default
 	if (is.character(d) && length(d) == 1L) return(d)
 	ns = asNamespace("EDI")
@@ -170,6 +177,20 @@ edi_unified_lik_variance_default = function(inf, support) {
 		if (is.character(v) && length(v) == 1L && v %in% EDI_LIKELIHOOD_TEST_VARIANCES) return(v)
 	}
 	EDI_LIKELIHOOD_TEST_VARIANCES[1L]
+}
+
+#' v1.1.0-TODO-294 plan TODO-25: the variance a likelihood-test result used. A robust p-value that was NA fell
+#' back to the model-based one (DECISION-v1.1.0-TODO-294d / 174b); the result then reports
+#' variance_used = "model" and the reason. Empty for other tests and variances.
+#' @keywords internal
+#' @noRd
+edi_unified_lik_variance_diagnostics = function(private, test, variance) {
+	if (!identical(variance, "robust") || !(test %in% EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES)) return(list())
+	fb = private$cached_values$likelihood_test_variance_fallback
+	reason = if (length(fb) && test %in% names(fb)) unname(fb[[test]]) else NULL
+	if (is.null(reason)) return(list(variance_used = "robust"))
+	list(variance_used = "model", variance_fallback_reason = paste0("the robust p-value was not available (", reason,
+		"); the model-based p-value is reported"))
 }
 
 #' test_statistic() of a likelihood-test p-value (plan §3b, §6): the chi-square(1) statistic, its
@@ -559,6 +580,16 @@ EDI_UNIFIED_WALD_UNIT_ONLY_SE = c("HC4", "HC4m", "HC5")
 #' @keywords internal
 #' @noRd
 EDI_UNIFIED_WALD_BM_SE = c("HC2", "CR2a", "CR2b")
+#' The tier-3 sandwich implementations (v1.1.0-TODO-294 TODO-5): a likelihood fit with per-unit scores and the inverse
+#' observed information as bread ("likelihood"), or an M-estimator whose bread is not a variance ("m_estimator",
+#' robust regression). No hat matrix, so HC0 / HC1 and CR0a / CR0b / CR1 only.
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_TIER3_KINDS = c("likelihood", "m_estimator")
+#' The sandwich kinds whose robust_se_current, named as a default, means the class's own SE (tiers 3 and 4).
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_OWN_DEFAULT_KINDS = c("cluster", EDI_UNIFIED_WALD_TIER3_KINDS)
 
 #' The robust-SE registry entry of a class (or of the nearest registered ancestor of an object's class).
 #' @keywords internal
@@ -598,7 +629,9 @@ edi_unified_wald_registry_support = function(x, capabilities = character()) {
 		cr = ifelse(cr %in% names(EDI_UNIFIED_SE_ALIASES), EDI_UNIFIED_SE_ALIASES[cr], cr)
 		eng = intersect(EDI_UNIFIED_WALD_ENGINE_SE, c(e$hc_types_supported, cr))
 		# v1.1.0-TODO-294 TODO-6: a tier-4 cluster fit ("cluster") offers its CR types only, no model-based "classical"
-		se = EDI_UNIFIED_SE_VALUES[EDI_UNIFIED_SE_VALUES %in% c(se, if (!identical(fit, "cluster")) "classical", eng)]
+		# v1.1.0-TODO-294 TODO-5: a tier-3 M-estimator ("m_estimator", robust regression) has no model-based SE either:
+		# its bread is not a variance
+		se = EDI_UNIFIED_SE_VALUES[EDI_UNIFIED_SE_VALUES %in% c(se, if (!(fit %in% c("cluster", "m_estimator"))) "classical", eng)]
 		ols = identical(fit, "ols")
 		bm = any(eng %in% EDI_UNIFIED_WALD_BM_SE)
 		df = c(df, "bell_mccaffrey"[bm], "imbens_kolesar"[bm && ols], "clusters"[any(eng %in% EDI_UNIFIED_WALD_CR_SE)],
@@ -681,7 +714,14 @@ edi_unified_wald_auto_se = function(inf, support, estimate_type = NULL, estimand
 	# v1.1.0-TODO-294 TODO-6: on a tier-4 cluster class a default equal to its robust_se_current names its own SE
 	# (e.g. the GEE's own "CR0" with its normal reference), so it stays "class_default" until the class's ruled
 	# cr_type_default ships, and on a design without clusters, where no CR type is offered
-	if (identical(e$sandwich_fit, "cluster") && identical(se, e$robust_se_current)) return(own)
+	# v1.1.0-TODO-294 TODO-5: the same for the tier-3 likelihood / M-estimator classes (InferenceCountHurdlePoisson's and
+	# InferenceCountZeroInflatedPoisson's own "HC0" is a count-block sandwich, not the full-parameter HC0 of edi_wald())
+	if (isTRUE(e$sandwich_fit %in% EDI_UNIFIED_WALD_OWN_DEFAULT_KINDS) && identical(se, e$robust_se_current)) return(own)
+	# v1.1.0-TODO-294 TODO-5: a fit whose sandwich parts are not available (DECISION-v1.1.0-TODO-294af: ZINB on a
+	# separation ridge or with a singular information; the interval-censored Cox fit) keeps its own SE by default;
+	# an explicit sandwich se is NA there with the reason
+	pv = if (inherits(inf, "R6")) inf$.__enclos_env__$private else NULL
+	if (is.function(pv$wald_sandwich_default_unavailable) && isTRUE(tryCatch(pv$wald_sandwich_default_unavailable(), error = function(err) TRUE))) return(own)
 	if (se %in% names(EDI_UNIFIED_SE_ALIASES)) se = EDI_UNIFIED_SE_ALIASES[[se]]
 	if (!(se %in% EDI_UNIFIED_WALD_SANDWICH_SE) || !(se %in% (support$wald_se_types %||% character()))) return(own)
 	if (!(is.character(df) && length(df) == 1L && !is.na(df) && df %in% union(support$wald_df_types, "normal"))) df = NULL
@@ -970,6 +1010,72 @@ edi_unified_wald_check_nuisance_pair = function(inf, spec, verb) {
 		label = "this Wald procedure")
 }
 
+# ---- edi_wald(density_kernel = , density_bandwidth = ) (v1.1.0-TODO-294 plan TODO-12) ----------------------
+
+# Refs: DECISION-v1.1.0-TODO-294z
+#' The kernel and bandwidth values of the density estimate in the bread of the quantile-regression cluster
+#' sandwich (Parente & Santos Silva 2016): the first of each is the default (Gaussian kernel as
+#' quantreg::summary.rq(se = "ker"), Hall-Sheather bandwidth).
+#' @keywords internal
+#' @noRd
+EDI_UNIFIED_WALD_DENSITY_KERNELS = c("gaussian", "uniform")
+EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS = c("hall_sheather", "bofinger")
+
+#' The density_kernel / density_bandwidth values a class offers (`which` = "kernel" / "bandwidth"): the default
+#' everywhere (it changes nothing on a class without a kernel-density bread), every value where the robust-SE
+#' registry sets wald_density_supported (the quantile-regression classes). Read live from the registry.
+#' @keywords internal
+#' @noRd
+edi_unified_wald_density_values = function(inf, which = c("kernel", "bandwidth")) {
+	vals = switch(match.arg(which), kernel = EDI_UNIFIED_WALD_DENSITY_KERNELS, bandwidth = EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS)
+	if (isTRUE(edi_unified_robust_se_entry(inf)$wald_density_supported)) vals else vals[1L]
+}
+
+#' The call's density choice as list(kernel, bandwidth), or NULL at the defaults (the memo key and the class hooks
+#' are then those of a call that names neither).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_density = function(a) {
+	k = a$density_kernel %||% EDI_UNIFIED_WALD_DENSITY_KERNELS[1L]
+	b = a$density_bandwidth %||% EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS[1L]
+	if (identical(k, EDI_UNIFIED_WALD_DENSITY_KERNELS[1L]) && identical(b, EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS[1L])) return(NULL)
+	list(kernel = k, bandwidth = b)
+}
+
+#' Refuse a non-default density_kernel / density_bandwidth on a class without a kernel-density bread (before
+#' resolution).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_refuse_density_unsupported = function(inf, spec, verb) {
+	for (w in c("kernel", "bandwidth")) {
+		arg = paste0("density_", w)
+		v = spec$args[[arg]]
+		if (is.null(v) || v %in% edi_unified_wald_density_values(inf, w)) next
+		edi_unified_raise(inf, "wald", "wald_density_not_supported",
+			why = sprintf("edi_wald(%s = \"%s\") for compute_%s(): %s has no kernel-density estimate in its standard error (the density kernel and bandwidth belong to the cluster-robust quantile-regression sandwich of InferenceContinQuantileRegr, InferencePropQuantileRegr, InferenceContinKKQuantileRegrOneLik and InferencePropKKQuantileRegrOneLik)",
+				arg, v, verb, class(inf)[1L]),
+			label = "this Wald procedure")
+	}
+	invisible(NULL)
+}
+
+#' The se / density pair rule (after "auto" resolution): a non-default kernel or bandwidth goes with the CR types
+#' only (the class's own quantile SE, "nid", keeps quantreg's own bandwidth rule).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_check_density_pair = function(inf, spec, verb) {
+	d = edi_unified_wald_density(spec$args)
+	if (is.null(d)) return(invisible(NULL))
+	se = spec$args$se
+	se_name = if (inherits(se, "edi_spec")) "jackknife" else se
+	if (se_name %in% EDI_UNIFIED_WALD_CR_SE) return(invisible(NULL))
+	edi_unified_raise(inf, "wald", "wald_density_se_not_supported",
+		why = sprintf("edi_wald(se = \"%s\", density_kernel = \"%s\", density_bandwidth = \"%s\") for compute_%s(): the density kernel and bandwidth choose the bread of the cluster-robust quantile sandwich, so they go with se = %s on a cluster design only; se = \"%s\"%s does not use them",
+			se_name, d$kernel, d$bandwidth, verb, paste0("\"", c("CR0", "CR0b", "CR1"), "\"", collapse = ", "), se_name,
+			if (identical(se_name, "class_default")) " (the class's own quantreg 'nid' SE; \"auto\" resolves to it on a design without clusters)" else ""),
+		label = "this Wald procedure")
+}
+
 # Refs: DECISION-v1.1.0-TODO-294f
 #' The Wald estimate, SE and df of the class's sandwich implementation for one resolved `se` (plan design
 #' point 2): the class's private$wald_linear_parts() gives the least-squares fit (X as fitted, y, the
@@ -980,9 +1086,11 @@ edi_unified_wald_check_nuisance_pair = function(inf, spec, verb) {
 #' (cached_values$wald_sandwich), so a df-only change reuses it.
 #' @keywords internal
 #' @noRd
-edi_unified_wald_sandwich_fit = function(self, private, se, nuisance = "held_fixed") {
+edi_unified_wald_sandwich_fit = function(self, private, se, nuisance = "held_fixed", density = NULL) {
 	cache = private$cached_values$wald_sandwich %||% list()
 	key = if (identical(nuisance, "estimated")) paste0(se, "|nuisance_estimated") else se
+	# v1.1.0-TODO-294 plan TODO-12: a non-default kernel / bandwidth of the quantile cluster sandwich
+	if (!is.null(density)) key = paste0(key, "|density_", density$kernel, "_", density$bandwidth)
 	# v1.1.0-TODO-314: the call's estimand. A "delta" estimand has its own sandwich (the gradient contrast), memoized
 	# apart from the coefficient's; any other non-"conditional" estimand was refused by the validator
 	# (edi_unified_wald_refuse_sandwich_estimand()), and a "coefficient" one is the coefficient's sandwich.
@@ -995,13 +1103,16 @@ edi_unified_wald_sandwich_fit = function(self, private, se, nuisance = "held_fix
 	# v1.1.0-TODO-294 TODO-4: the tier-2 GLM classes (helper_robust_sandwich.R)
 	# v1.1.0-TODO-294 TODO-6: the tier-4 cluster classes share it (private$wald_cluster_parts(), CR types only)
 	kind = edi_unified_wald_sandwich_kind(self)
-	if (kind %in% c("glm", "cluster")) {
-		cache[[key]] = edi_unified_wald_glm_sandwich_fit(self, private, se, nuisance, estimand = marginal, kind = kind)
+	# v1.1.0-TODO-294 TODO-5: the tier-3 likelihood / M-estimator classes (private$wald_likelihood_parts(), "classical"
+	# where the bread is an inverse information, HC0 / HC1, CR0a / CR0b / CR1)
+	if (kind %in% c("glm", "cluster", EDI_UNIFIED_WALD_TIER3_KINDS)) {
+		cache[[key]] = edi_unified_wald_glm_sandwich_fit(self, private, se, nuisance, estimand = marginal, kind = kind, density = density)
 		private$cached_values$wald_sandwich = cache
 		return(cache[[key]])
 	}
 	if (!is.null(marginal)) stop("a delta-method marginal sandwich reached the least-squares sandwich implementation")
 	if (identical(nuisance, "estimated")) stop("edi_wald(nuisance = \"estimated\") reached a sandwich implementation without nuisance parameters")
+	if (!is.null(density)) stop("edi_wald(density_kernel = , density_bandwidth = ) reached a sandwich implementation without a kernel-density bread")
 	na_fit = function(reason) list(estimate = NA_real_, se = NA_real_, na_reason = reason)
 	parts = if (is.function(private$wald_linear_parts)) private$wald_linear_parts() else NULL
 	out = if (is.null(parts)) na_fit("sandwich_design_unavailable") else tryCatch({
@@ -1076,7 +1187,9 @@ edi_unified_wald_sandwich_dispatch = function(self, private, a, verb, call, old_
 	# a class's per-call notices about its fit (InferenceCountRobustPoisson's covariate drop), raised on every call
 	# like its own Wald's, whether or not the sandwich below comes from the object's cache
 	if (is.function(private$wald_sandwich_call_notices)) private$wald_sandwich_call_notices()
-	fit = edi_unified_wald_sandwich_fit(self, private, a$se, nuisance)
+	# v1.1.0-TODO-294 plan TODO-12: the quantile classes' density kernel / bandwidth (NULL at the defaults)
+	density = edi_unified_wald_density(a)
+	fit = edi_unified_wald_sandwich_fit(self, private, a$se, nuisance, density = density)
 	# A response constant within each arm has every residual zero, so any HC / CR variance is zero in exact
 	# arithmetic and a computed positive one is round-off (~1e-16): it would give a zero-width interval with a
 	# finite p-value. Explained NA instead, as the class's own Wald does (edi_wald_na_reason()).
@@ -1090,6 +1203,11 @@ edi_unified_wald_sandwich_dispatch = function(self, private, a, verb, call, old_
 	if (identical(a$df, "not_applicable")) diag$df_type = diag$df = NULL
 	# DECISION-v1.1.0-TODO-294f: recorded only off the default, so existing diagnostics are unchanged
 	if (identical(nuisance, "estimated")) diag$nuisance = nuisance
+	# v1.1.0-TODO-294 plan TODO-12: the kernel and bandwidth of a quantile class's cluster sandwich, always recorded there
+	if (isTRUE(edi_unified_robust_se_entry(self)$wald_density_supported)) {
+		diag$density_kernel = a$density_kernel %||% EDI_UNIFIED_WALD_DENSITY_KERNELS[1L]
+		diag$density_bandwidth = a$density_bandwidth %||% EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS[1L]
+	}
 	if (!is.null(fit$n_clusters) && !is.na(fit$n_clusters)) diag$n_clusters = fit$n_clusters
 	if (isTRUE(fit$zero_block_clusters > 0)) diag$zero_block_clusters = fit$zero_block_clusters
 	if (identical(verb, "se")) {
@@ -1244,7 +1362,14 @@ edi_register_unified_family("wald",
 			# estimate (the sandwich-package convention, every 1.0.x SE) or estimated (the full M-estimator sandwich,
 			# HC0 / HC1 only). Left out of the printed spec at its default, so procedure_used() text is unchanged.
 			nuisance = edi_schema_arg("choice", c("held_fixed", "estimated"), default = "held_fixed", print_omit = "held_fixed",
-				doc = "nuisance parameter in the sandwich: held at its estimate, or estimated with the coefficients (HC0 / HC1 only)")
+				doc = "nuisance parameter in the sandwich: held at its estimate, or estimated with the coefficients (HC0 / HC1 only)"),
+			# v1.1.0-TODO-294 plan TODO-12 (DECISION-v1.1.0-TODO-294z): the kernel and bandwidth of the density estimate in
+			# the bread of the quantile-regression cluster sandwich (CR types on the quantile classes only). Left out of the
+			# printed spec at their defaults.
+			density_kernel = edi_schema_arg("choice", EDI_UNIFIED_WALD_DENSITY_KERNELS, default = "gaussian", print_omit = "gaussian",
+				doc = "kernel of the density estimate in the quantile-regression cluster sandwich: Gaussian (quantreg se = \"ker\") or uniform (Stata qreg2)"),
+			density_bandwidth = edi_schema_arg("choice", EDI_UNIFIED_WALD_DENSITY_BANDWIDTHS, default = "hall_sheather", print_omit = "hall_sheather",
+				doc = "bandwidth rule of that density estimate: Hall-Sheather or Bofinger")
 		),
 		check = function(out, where) {
 			if (inherits(out$se, "edi_spec") && !identical(out$se$family, "jackknife")) {
@@ -1261,7 +1386,10 @@ edi_register_unified_family("wald",
 			se = if (is.na(edi_unified_wald_sandwich_estimand_rule(ctx$inf, ctx$estimand))) setdiff(ctx$support$wald_se_types, EDI_UNIFIED_WALD_SANDWICH_SE) else ctx$support$wald_se_types,
 			df = union(ctx$support$wald_df_types, "normal"), information = ctx$info_vals,
 			# DECISION-v1.1.0-TODO-294f: read live from the robust-SE registry
-			nuisance = edi_unified_wald_nuisance_values(ctx$inf), NULL),
+			nuisance = edi_unified_wald_nuisance_values(ctx$inf),
+			# v1.1.0-TODO-294 plan TODO-12: read live from the robust-SE registry
+			density_kernel = edi_unified_wald_density_values(ctx$inf, "kernel"),
+			density_bandwidth = edi_unified_wald_density_values(ctx$inf, "bandwidth"), NULL),
 		# v1.1.0-TODO-294 TODO-2: an explicit se / df the class does not support is refused with the
 		# registry's tier note (the generic refusal would list the values only).
 		pre_validate = function(inf, spec, verb, support) {
@@ -1270,6 +1398,8 @@ edi_register_unified_family("wald",
 			edi_unified_wald_refuse_no_class_se(inf, spec, verb, support)
 			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" only where the registry offers it
 			edi_unified_wald_refuse_nuisance_unsupported(inf, spec, verb)
+			# v1.1.0-TODO-294 plan TODO-12: a non-default density kernel / bandwidth only on the quantile classes
+			edi_unified_wald_refuse_density_unsupported(inf, spec, verb)
 		},
 		# v1.1.0-TODO-294 TODO-2: the CR types need a cluster design, HC4 / HC4m / HC5 a design without clusters.
 		value_predicates = list(
@@ -1307,6 +1437,8 @@ edi_register_unified_family("wald",
 			edi_unified_wald_check_pair(inf, spec, verb)
 			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" with HC0 / HC1 only
 			edi_unified_wald_check_nuisance_pair(inf, spec, verb)
+			# v1.1.0-TODO-294 plan TODO-12: a non-default density kernel / bandwidth with a CR type only
+			edi_unified_wald_check_density_pair(inf, spec, verb)
 			if (is.character(spec$args$se) && spec$args$se %in% EDI_UNIFIED_WALD_SANDWICH_SE &&
 					isTRUE(spec$args$information %in% c("fisher", "observed"))) {
 				edi_unified_raise(inf, "wald", "wald_information_not_applicable",
@@ -1497,7 +1629,9 @@ edi_register_unified_family("wald",
 #'       \code{"CR1S"}), \code{"CR2a"} (the whitened \eqn{(I - H_{gg})^{-1/2}}{(I - H_gg)^(-1/2)} adjustment on the
 #'       \eqn{W^{1/2}}{W^(1/2)}-weighted rows), \code{"CR2b"} (alias \code{"CR2"}, clubSandwich's \code{"CR2"}; equal
 #'       to CR2a on a least-squares fit) and \code{"CR3"}. A cluster whose whole \eqn{I - H_{gg}}{I - H_gg} block is zero
-#'       contributes zero to CR2 / CR3.
+#'       contributes zero to CR2 / CR3. On the quantile-regression classes the CR types are Parente and Santos
+#'       Silva's (2016) cluster sandwich with a kernel-density bread (\code{density_kernel},
+#'       \code{density_bandwidth} below).
 #'     \item \code{"jackknife"} or an \code{edi_jackknife()} spec: the class's jackknife SE, where the class has
 #'       a jackknife.
 #'     \item \code{"bootstrap"}: in the vocabulary, not accepted by any class's Wald procedure yet.
@@ -1597,9 +1731,39 @@ edi_register_unified_family("wald",
 #'       resolves to one of these), and on classes without such a parameter.
 #'   }
 #'   Left out of the printed spec (\code{procedure_used()}) at its default.
+#' @param density_kernel,density_bandwidth The density estimate in the bread of the cluster-robust
+#'   quantile-regression sandwich, on \code{InferenceContinQuantileRegr}, \code{InferencePropQuantileRegr},
+#'   \code{InferenceContinKKQuantileRegrOneLik} and \code{InferencePropKKQuantileRegrOneLik} with
+#'   \code{se = "CR0"} (\code{"CR0a"}), \code{"CR0b"} or \code{"CR1"} on a cluster design. That sandwich is
+#'   Parente and Santos Silva's (2016): the subgradient scores \eqn{x_i(\tau - 1\{r_i < 0\})}{x_i (tau - 1{r_i < 0})}
+#'   summed per cluster (a residual within \eqn{\sqrt{\epsilon}}{sqrt(eps)} of zero, i.e. a point the fit
+#'   interpolates, counts as not negative and is scored \eqn{\tau}{tau}), with Powell's (1991) kernel estimate
+#'   \eqn{(\sum_i \hat f_i x_i x_i')^{-1}}{(sum_i f_i x_i x_i')^(-1)} of the inverse density-weighted information as bread.
+#'   \itemize{
+#'     \item \code{density_kernel = "gaussian"} (default): the Gaussian kernel of
+#'       \code{quantreg::summary.rq(se = "ker")} (Koenker 2005, \emph{Quantile Regression}, Cambridge University
+#'       Press, section 3.4), so on a design where every subject is its own cluster CR0 is \code{summary.rq(se = "ker")}'s
+#'       covariance. \code{density_kernel = "uniform"}: the uniform kernel
+#'       \eqn{\hat f_i = 1\{|r_i| \le c\} / (2c)}{f_i = 1{|r_i| <= c} / (2c)} of Powell (1991), Parente and Santos
+#'       Silva (2016) and Stata's \code{qreg2} (Machado, Parente and Santos Silva).
+#'     \item \code{density_bandwidth = "hall_sheather"} (default): the Hall-Sheather (1988) bandwidth, quantreg's
+#'       and \code{qreg2}'s default; \code{"bofinger"}: the Bofinger (1975) bandwidth. Either is
+#'       \code{quantreg::bandwidth.rq()} at \code{alpha = 0.05} (halved until \eqn{\tau \pm h}{tau +/- h} lies in
+#'       (0, 1)), times \eqn{\min(sd, IQR / 1.34)}{min(sd, IQR / 1.34)} of the residuals.
+#'   }
+#'   Accepted with the defaults on every class; a non-default value is refused on other classes and with any
+#'   \code{se} other than the CR types (the class's own quantile SE, \code{"class_default"}, is quantreg's
+#'   \code{"nid"} with its own rule). Left out of the printed spec at their defaults. Only \code{edi_wald()} has
+#'   them: the studentized resampling statistics use the defaults.
+#'   References: Parente, P. M. D. C. and Santos Silva, J. M. C. (2016), Quantile regression with clustered
+#'   data, \emph{Journal of Econometric Methods} 5(1), 1-15, \doi{10.1515/jem-2014-0011}; Powell, J. L. (1991),
+#'   Estimation of monotonic regression models under quantile restrictions, in Barnett, Powell and Tauchen (eds.),
+#'   \emph{Nonparametric and Semiparametric Methods in Econometrics and Statistics}, Cambridge University Press,
+#'   357-384; Koenker, R. (2005), \emph{Quantile Regression}, Cambridge University Press.
 #' @return An object of class \code{edi_spec}.
 #' @export
-edi_wald = function(se = "auto", df = "auto", information = "auto", nuisance = "held_fixed") {
+edi_wald = function(se = "auto", df = "auto", information = "auto", nuisance = "held_fixed",
+		density_kernel = "gaussian", density_bandwidth = "hall_sheather") {
 	edi_new_spec("wald", edi_spec_args_from_frame(formals(sys.function()), environment()))
 }
 
@@ -1651,7 +1815,7 @@ edi_register_unified_family("asymp",
 			not_lik = test %in% EDI_UNIFIED_ASYMP_TEST_ARG$not_likelihood
 			if (is_auto(a$information)) a$information = if (not_lik) "not_applicable" else ctx$info_default()
 			# The variance applies to the signed-root tests only (the Bartlett factors and the native tests ignore it).
-			if (is_auto(a$variance)) a$variance = if (test %in% EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES) edi_unified_lik_variance_default(ctx$inf, ctx$support) else "not_applicable"
+			if (is_auto(a$variance)) a$variance = if (test %in% EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES) edi_unified_lik_variance_default(ctx$inf, ctx$support, test) else "not_applicable"
 			seed_needed = TRUE
 			if (test %in% EDI_UNIFIED_BARTLETT_MC_TESTS) {
 				if (is_auto(a$B)) a$B = as.integer(ctx$method_default(method, "B") %||% 99L)
@@ -1669,6 +1833,17 @@ edi_register_unified_family("asymp",
 				if (!is.null(unmet)) edi_unified_refuse_analytic_unmet(inf, "asymp", verb, spec, unmet, support)
 			}
 			if (identical(spec$args$variance, "robust") && !(spec$args$test %in% EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES)) {
+				edi_unified_refuse(inf, "asymp", verb, "variance", "robust", EDI_LIKELIHOOD_TEST_VARIANCES[1L], "asymp_variance_not_supported")
+			}
+			# v1.1.0-TODO-294 plan TODO-25: per test, the registry's robust_tests (EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES);
+			# the robust gradient test is planned for v1.2.0 on the classes that do not already have it
+			e = edi_lik_variance_entry(class(inf))
+			if (identical(spec$args$variance, "robust") && !is.null(e) && !(spec$args$test %in% e$robust_tests)) {
+				if (identical(spec$args$test, "gradient")) {
+					edi_unified_raise(inf, "asymp", "robust_gradient_not_available", label = "this asymptotic test procedure",
+						why = sprintf(paste0("edi_asymp(test = \"gradient\", variance = \"robust\") for compute_%s(): the robust gradient test is ",
+							"planned for EDI v1.2.0 (see the EDI roadmap on GitHub); the robust score and likelihood-ratio tests are available"), verb))
+				}
 				edi_unified_refuse(inf, "asymp", verb, "variance", "robust", EDI_LIKELIHOOD_TEST_VARIANCES[1L], "asymp_variance_not_supported")
 			}
 		},
@@ -1713,6 +1888,9 @@ edi_register_unified_family("asymp",
 			}
 			# DECISION-v1.1.0-TODO-299k: the call's variance, applied for the call only
 			with_var = function(fn) edi_unified_with_lik_variance(self, private, ctx$a$variance, fn)
+			# v1.1.0-TODO-294 plan TODO-25: this call's robust-to-model fallback record starts empty
+			if (is.list(private$cached_values) && !is.null(private$cached_values$likelihood_test_variance_fallback))
+				private$cached_values$likelihood_test_variance_fallback = NULL
 			seen = new.env(parent = emptyenv())
 			# DECISION-v1.1.0-TODO-272d (b′): the class's own asymptotic test is a Wald test on most classes
 			# (InferenceAsymp's default); a missing, zero or non-finite SE gives NA with a reason, never an error.
@@ -1753,7 +1931,7 @@ edi_register_unified_family("asymp",
 				if (!identical(alt, "two.sided")) value = edi_one_sided_pval_from_signed(value, statistic$signed_root %||% NA_real_, alt)
 			}
 			list(value = value, statistic = statistic, nonest = if (identical(test, "native")) guard$nonest,
-				diagnostics = edi_unified_info_source(self))
+				diagnostics = c(edi_unified_info_source(self), edi_unified_lik_variance_diagnostics(private, test, ctx$a$variance)))
 		},
 		design_free = function(spec) !(spec$args$test %in% EDI_UNIFIED_BARTLETT_MC_TESTS) && !isTRUE(attr(spec$args, "edi_data_dependent", exact = TRUE))
 	),
@@ -1787,11 +1965,20 @@ edi_register_unified_family("asymp",
 #'   object its own seed (\code{set_seed()}) or pass \code{seed} here.
 #' @param variance Variance the score, gradient and likelihood-ratio tests are calibrated with
 #'   (1.0.x \code{set_likelihood_test_variance()}): \code{"model"} (model-based information) or
-#'   \code{"robust"} (the sandwich variance at the null-restricted fit: Kent 1982, Boos 1992), where the
-#'   class supports it (today \code{InferenceCountHurdlePoisson} and
-#'   \code{InferenceCountZeroInflatedPoisson}). \code{"auto"} is the class default (\code{"robust"}
-#'   for \code{InferenceCountHurdlePoisson}, \code{"model"} elsewhere). The Bartlett-corrected and the
-#'   native tests ignore it (it resolves to \code{"not_applicable"}) and refuse \code{"robust"}.
+#'   \code{"robust"} (the sandwich variance at the null-restricted fit, from the per-unit scores: the
+#'   generalized score test of Boos 1992 and the likelihood ratio rescaled by the model-based over the robust
+#'   variance of the tested coefficient, Kent 1982), where the class supports it: the score and likelihood-ratio
+#'   tests of \code{InferenceCountHurdlePoisson}, \code{InferenceCountZeroInflatedPoisson},
+#'   \code{InferenceCountHurdleNegBin}, \code{InferencePropBetaRegr}, \code{InferencePropZeroOneInflatedBetaRegr},
+#'   the ordinal regressions (proportional odds, ordered probit, cauchit, cloglog, adjacent-category,
+#'   continuation-ratio, stereotype), \code{InferenceSurvivalWeibullRegr}, \code{InferenceSurvivalCoxPHRegr} and
+#'   \code{InferenceSurvivalStratCoxPHRegr}; the gradient test only on the first two (a robust gradient test
+#'   for the others is planned for EDI v1.2.0). \code{"auto"} is the class's default for that test
+#'   (\code{"robust"} where the robust test passed the package's small-sample calibration check, else
+#'   \code{"model"}). A robust p-value that cannot be computed on a degenerate fit falls back to the
+#'   model-based one, and the result's diagnostics say so (\code{variance_used}, \code{variance_fallback_reason}).
+#'   The Bartlett-corrected and the native tests ignore it (it resolves to \code{"not_applicable"}) and refuse
+#'   \code{"robust"}.
 #' @details \strong{One-sided p-values} (\code{compute_pval(alternative = "greater" / "less")}):
 #'   \code{edi_wald()} uses the signed z or t statistic, \code{edi_asymp()} the signed roots of the
 #'   score, gradient and likelihood-ratio statistics (positive when the estimate lies above
@@ -1992,6 +2179,7 @@ edi_summary_default_robust_table_impl = function(self, private, tab) {
 	colnames(out)[3:4] = if (use_t) c("t value", "Pr(>|t|)") else c("z value", "Pr(>|z|)")
 	pieces = edi_full_fit_pieces(self, private, ensure = FALSE)
 	tn = private$cached_values$treatment_coef_name_used %||% "treatment"
+	all_rows = FALSE
 	if (!is.null(pieces)) {
 		cf = pieces$coef
 		tn = pieces$tn
@@ -2005,6 +2193,7 @@ edi_summary_default_robust_table_impl = function(self, private, tab) {
 			out[rows, 2L] = se
 			out[rows, 3L] = est / se
 			out[rows, 4L] = pfun(est / se)
+			all_rows = setequal(rows, rownames(out))
 		}
 	}
 	out = edi_summary_add_ci_columns(out, dfv)
@@ -2023,7 +2212,10 @@ edi_summary_default_robust_table_impl = function(self, private, tab) {
 		if (length(ci_t) == 2L) out[i, ncol(out) - 1:0] = ci_t
 	}
 	ref = if (use_t) sprintf("t(%s), df = \"%s\"", format(signif(dfv, 4)), df_rule) else "normal"
-	attr(out, "se_header") = sprintf("Standard errors: %s sandwich on every row (the default edi_wald(); edi_wald(se = \"class_default\") for the class's own); reference distribution: %s%s.",
-		d$se, ref, if (!is.null(f$n_clusters) && !is.na(f$n_clusters)) sprintf(", %d clusters", as.integer(f$n_clusters)) else "")
+	# v1.1.0-TODO-294 TODO-5: a fit whose sandwich covers parameters that cannot be aligned with the table's rows (tiers 3
+	# and 4: nuisance parameters, kernel parameterizations) fills the treatment row only; the header says so
+	where = if (all_rows || nrow(out) == 1L) "on every row" else "on the treatment row (the other rows keep the fitted model's own SEs)"
+	attr(out, "se_header") = sprintf("Standard errors: %s sandwich %s (the default edi_wald(); edi_wald(se = \"class_default\") for the class's own); reference distribution: %s%s.",
+		d$se, where, ref, if (!is.null(f$n_clusters) && !is.na(f$n_clusters)) sprintf(", %d clusters", as.integer(f$n_clusters)) else "")
 	out
 }

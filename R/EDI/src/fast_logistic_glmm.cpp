@@ -140,8 +140,14 @@ class LogisticGLMMObjective {
 	Eigen::MatrixXd m_mu_group_sum_mat;
 	Eigen::VectorXd m_weighted_res;
 	const int m_n_nodes;
+	// v1.1.0-TODO-294 plan TODO-22: G x (p + 1) per-group scores, filled by operator() only when set.
+	Eigen::MatrixXd* m_score_g = nullptr;
 
 public:
+	// Matrix that operator() fills with each group's log-likelihood score (the soft log-sigma penalty
+	// excluded); nullptr (every optimizer call) turns it off.
+	void set_score_capture(Eigen::MatrixXd* score_g) { m_score_g = score_g; }
+
 	explicit LogisticGLMMObjective(const LogisticGLMMData& d)
 		: dat(d),
 		  m_eta_all(d.n),
@@ -244,6 +250,19 @@ public:
 			}
 
 			grad_beta.noalias() -= dat.X_s.middleRows(warm_start_params, sz).transpose() * m_weighted_res.head(sz);
+			if (m_score_g) {
+				// The group's own terms, recomputed exactly as summed above.
+				if (gi == 0) m_score_g->setZero(dat.G, dat.p + 1);
+				m_score_g->row(gi).head(dat.p) =
+					(dat.X_s.middleRows(warm_start_params, sz).transpose() * m_weighted_res.head(sz)).transpose();
+				double score_ls = 0.0;
+				for (int k = 0; k < m_n_nodes; ++k) {
+					const double pk = std::exp(m_log_terms_mat(gi, k) - m_ll_g_vec[gi]);
+					if (pk < 1e-15) continue;
+					score_ls += pk * (dat.grp_y_sum[gi] - m_mu_group_sum_mat(gi, k)) * b_vals[k];
+				}
+				(*m_score_g)(gi, dat.p) = score_ls;
+			}
 		}
 
 		grad.head(dat.p) = grad_beta;
@@ -411,6 +430,36 @@ Eigen::MatrixXd get_logistic_glmm_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>&
 	Eigen::MatrixXd information = obj.hessian(params);
 	information(X_r.cols(), X_r.cols()) -= log_sigma_penalty_hessian(params[X_r.cols()]);
 	return -information;
+}
+
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of a Random-Intercept Logistic GLMM (C++)
+//'
+//' The pieces of the cluster (CR0 / CR1) sandwich of the Gauss-Hermite marginal likelihood of
+//' \code{fast_logistic_glmm_cpp()} at \code{params}: one score row per group (written by the kernel's
+//' own gradient loop; the soft log-sigma penalty left out), the observed information (the kernel's
+//' analytic Hessian, penalty-free) and its inverse. log sigma is held at its estimate when
+//' |log sigma| >= 5 or when the full information is not positive definite.
+//'
+//' @param X_r,y_r,group_id_r,params,n_gh As in \code{get_logistic_glmm_score_cpp()}.
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "logistic_glmm"}).
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List logistic_glmm_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 20) {
+	const auto dat = make_logistic_glmm_test_data(X_r, y_r, group_id_r, params.size(), n_gh);
+	LogisticGLMMObjective obj(dat);
+	const int p = (int)X_r.cols();
+	Eigen::MatrixXd score_g;
+	Eigen::VectorXd grad(params.size());
+	obj.set_score_capture(&score_g);
+	obj(params, grad);
+	obj.set_score_capture(nullptr);
+	Eigen::MatrixXd H = obj.hessian(params);
+	H(p, p) -= log_sigma_penalty_hessian(params[p]);
+	return edi::to_rcpp_list(glmm_sandwich::cluster_sandwich_parts("logistic_glmm", score_g, H,
+		glmm_sandwich::log_variance_at_boundary(params[p]),
+		glmm_sandwich::sorted_unique_ids(group_id_r, (int)group_id_r.size())));
 }
 
 // [[Rcpp::export]]

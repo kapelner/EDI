@@ -23,6 +23,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include "glmm_cluster_sandwich_parts.h"
 
 #ifndef EDI_CORE_ONLY
 using namespace Rcpp;
@@ -146,7 +147,9 @@ double neg_ll_and_grad(const LMMData& dat,
                        const Eigen::Ref<const Eigen::VectorXd>& par,
                        Eigen::Ref<VectorXd> grad,
                        Eigen::VectorXd& r,          // scratch n (preallocated)
-                       Eigen::VectorXd& grad_beta)   // scratch p  (preallocated)
+                       Eigen::VectorXd& grad_beta,   // scratch p  (preallocated)
+                       Eigen::MatrixXd* score_g = nullptr) // v1.1.0-TODO-294 plan TODO-22: G x (p + 2)
+                                                         // per-group log-likelihood scores, post-fit only
 {
     const int p = dat.p, n = dat.n;
     const double lse = par[p];
@@ -166,6 +169,7 @@ double neg_ll_and_grad(const LMMData& dat,
     grad_beta.setZero();
 
     double neg_ll = (dat.weighted ? dat.weighted_n : n) * 0.5 * LOG2PI;
+    if (score_g) score_g->setZero(dat.G, p + 2);
 
     for (int gi = 0; gi < dat.G; ++gi) {
         const GroupInfo& g = dat.grps[gi];
@@ -195,6 +199,7 @@ double neg_ll_and_grad(const LMMData& dat,
             const double w_j = gw * (-r[j] / v_e) + coeff_S;
             // grad_beta -= w_j * x_j  (remember: neg_ll, so ∂neg_ll/∂β = -score)
             grad_beta -= w_j * dat.X_s.row(j).transpose();
+            if (score_g) score_g->row(gi).head(p) -= w_j * dat.X_s.row(j);
         }
 
         // --- gradient for log σ_e (weighted) ---
@@ -202,6 +207,10 @@ double neg_ll_and_grad(const LMMData& dat,
 
         // --- gradient for log σ_b (weighted) ---
         d_lsb += gw * ((m * v_b * inv_a) - vb_over_a * (S * S) * inv_a);
+        if (score_g) {
+            (*score_g)(gi, p) = -gw * ((m - 1) + v_e * inv_a + vb_over_a * (S * S) * inv_a - W / v_e);
+            (*score_g)(gi, p + 1) = -gw * ((m * v_b * inv_a) - vb_over_a * (S * S) * inv_a);
+        }
     }
 
     grad.head(p) = -grad_beta;
@@ -218,6 +227,38 @@ double neg_ll_and_grad(const LMMData& dat,
 {
     Eigen::VectorXd r(dat.n), gb(dat.p);
     return neg_ll_and_grad(dat, par, grad, r, gb);
+}
+
+// v1.1.0-TODO-294 plan TODO-22: the LMM's GLS pieces at `par` for the CR2 / CR3 adjustments. With
+// V_g = v_e I + v_b J the marginal covariance of group g, Xw_g = V_g^(-1/2) X_g and
+// resid_g = V_g^(-1/2) (y_g - X_g beta) (symmetric inverse square root, closed form for m <= 2), so
+// Xw'Xw = X'V^-1 X is the GLS information of beta and Xw_i * resid_i the per-row GLS score of beta.
+// Rows in dat's (group-sorted) order; unweighted.
+void lmm_gls_whitened(const LMMData& dat, const Eigen::Ref<const Eigen::VectorXd>& par,
+                      Eigen::MatrixXd& Xw, Eigen::VectorXd& resid) {
+    const int p = dat.p;
+    const double v_e = std::exp(2.0 * par[p]);
+    const double v_b = std::exp(2.0 * par[p + 1]);
+    const Eigen::VectorXd r = dat.y_s - dat.X_s * par.head(p);
+    Xw.resize(dat.n, p);
+    resid.resize(dat.n);
+    for (const GroupInfo& g : dat.grps) {
+        const int s = g.warm_start_params;
+        if (g.size == 1) {
+            const double c = 1.0 / std::sqrt(v_e + v_b);
+            Xw.row(s) = c * dat.X_s.row(s);
+            resid[s] = c * r[s];
+        } else {
+            // V^(-1/2) = a J/2 + b (I - J/2), a = (v_e + 2 v_b)^(-1/2), b = v_e^(-1/2).
+            const double a = 1.0 / std::sqrt(v_e + 2.0 * v_b);
+            const double b = 1.0 / std::sqrt(v_e);
+            const double d = 0.5 * (a + b), o = 0.5 * (a - b);
+            Xw.row(s) = d * dat.X_s.row(s) + o * dat.X_s.row(s + 1);
+            Xw.row(s + 1) = o * dat.X_s.row(s) + d * dat.X_s.row(s + 1);
+            resid[s] = d * r[s] + o * r[s + 1];
+            resid[s + 1] = o * r[s] + d * r[s + 1];
+        }
+    }
 }
 
 // Stack-allocated 2×2 matrix/vector — no heap alloc for group-level temporaries.
@@ -660,6 +701,71 @@ static LMMData build_lmm_data(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, 
 //   b_rhs = sum_g gw * [ X_g'y_g - c_g * sx_g sy_g  ]
 // where a_g = v_e + m_g*v_b,  c_g = v_b/a_g,
 //       sx_g = X_g'1_m,  sy_g = 1_m'y_g.
+// Refs: v1.1.0-TODO-294 plan TODO-22
+//' Cluster Sandwich Parts of the Random-Intercept Gaussian LMM (C++)
+//'
+//' The pieces of the cluster sandwich of the marginal (ML) likelihood of \code{fast_gaussian_lmm_cpp()} at
+//' \code{par}: one score row per group over (beta, log sigma_e, log sigma_b) (written by the kernel's own
+//' gradient loop), the observed information (the kernel's analytic Hessian, as the fit's
+//' \code{fisher_information}) and its inverse; log sigma_b is held at its estimate when
+//' |log sigma_b| >= 5 or when the full information is not positive definite. For CR2 / CR3 on the fixed
+//' effects it also returns the GLS pieces: \code{Xw} = V_g^(-1/2) X_g and \code{resid_working} =
+//' V_g^(-1/2) (y_g - X_g beta) per row (symmetric inverse square root of the group's marginal covariance
+//' v_e I + v_b J), \code{bread_gls} = (Xw'Xw)^(-1) = (X'V^(-1)X)^(-1), \code{row_cluster_ids} and
+//' \code{row_order} (1-based input row of each Xw row; rows are grouped by cluster), and \code{theta}
+//' (v_e + v_b per row) and \code{theta_rho} (v_b / (v_e + v_b)), the exchangeable marginal covariance that
+//' \code{hc_meat_cpp(type = "CR2b", theta = , theta_rho = )} takes (= \code{clubSandwich::vcovCR()}'s CR2
+//' on the equivalent \code{lme4::lmer} fit; \code{"CR2a"} is the symmetric-whitening form).
+//'
+//' @param X_r,y_r,group_id_r As in \code{fast_gaussian_lmm_cpp()} (unweighted).
+//' @param par \code{c(beta, log_sigma_e, log_sigma_b)}.
+//' @return A list as \code{fast_ordinal_clmm_sandwich_parts_cpp()} (\code{model = "gaussian_lmm"}) plus
+//'   \code{Xw}, \code{resid_working}, \code{bread_gls}, \code{theta}, \code{theta_rho},
+//'   \code{row_cluster_ids}, \code{row_order}.
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List gaussian_lmm_cluster_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& par) {
+    NumericVector y_rc(y_r);
+    Eigen::Map<const Eigen::VectorXd> y(y_rc.begin(), y_rc.size());
+    const int n = (int)X_r.rows(), p = (int)X_r.cols();
+    if (y.size() != n || group_id_r.size() != n) Rcpp::stop("X_r, y_r and group_id_r must have one entry per row");
+    if (par.size() != p + 2) Rcpp::stop("par must have length ncol(X_r) + 2");
+    edi::ResultMap res;
+    try {
+        const auto gid = remap_lmm_group_ids(group_id_r.data(), n);
+        LMMData dat(y, X_r, gid);
+        Eigen::VectorXd grad(p + 2), r(dat.n), gb(dat.p);
+        Eigen::MatrixXd score_g;
+        neg_ll_and_grad(dat, par, grad, r, gb, &score_g);
+        const Eigen::MatrixXd H = lmm_fisher_hessian(dat, par);
+        res = glmm_sandwich::cluster_sandwich_parts("gaussian_lmm", score_g, H,
+            glmm_sandwich::log_variance_at_boundary(par[p + 1]),
+            glmm_sandwich::sorted_unique_ids(group_id_r, n));
+        Eigen::MatrixXd Xw;
+        Eigen::VectorXd resid;
+        lmm_gls_whitened(dat, par, Xw, resid);
+        Eigen::MatrixXd bread_gls;
+        if (!glmm_sandwich::symmetric_pd_inverse(Xw.transpose() * Xw, bread_gls))
+            bread_gls = Eigen::MatrixXd::Constant(p, p, std::numeric_limits<double>::quiet_NaN());
+        // The same stable sort by id that LMMData applies.
+        std::vector<int> ord(n);
+        std::iota(ord.begin(), ord.end(), 0);
+        std::stable_sort(ord.begin(), ord.end(), [&](int a, int b) { return gid[a] < gid[b]; });
+        Eigen::VectorXd row_ids(n), row_order(n);
+        for (int i = 0; i < n; ++i) { row_ids[i] = group_id_r[ord[i]]; row_order[i] = ord[i] + 1.0; }
+        // V_g = (v_e + v_b) R(rho), R exchangeable with rho = v_b / (v_e + v_b): the engine's CR2b Theta_g
+        // (hc_meat_cpp(theta = , theta_rho = )), which is clubSandwich::vcovCR()'s CR2 on lme4::lmer.
+        const double v_e = std::exp(2.0 * par[p]), v_b = std::exp(2.0 * par[p + 1]);
+        res.set("Xw", Xw).set("resid_working", resid).set("bread_gls", bread_gls)
+           .set("theta", Eigen::VectorXd::Constant(n, v_e + v_b)).set("theta_rho", v_b / (v_e + v_b))
+           .set("row_cluster_ids", row_ids).set("row_order", row_order);
+    } catch (const std::exception& e) {
+        Rcpp::stop(e.what());
+    }
+    return edi::to_rcpp_list(res);
+}
+
 // [[Rcpp::export]]
 Rcpp::NumericVector fast_gaussian_lmm_gls_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, double log_sigma_e, double log_sigma_b, Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
     const int p = X_r.cols();

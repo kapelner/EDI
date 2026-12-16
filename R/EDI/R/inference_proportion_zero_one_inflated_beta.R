@@ -344,6 +344,20 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		# own version is used directly with no change in behavior.
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the fit's C++ sandwich_parts
+		# (plan TODO-17: per-unit scores in (beta, log phi, gamma0, gamma1), inverse observed information; an empty zero /
+		# one submodel's fixed block dropped), in the standardized coordinates the class fits in; the treatment's
+		# contrast there is t(M) e_j (raw = M std), so g' V g is the raw treatment coefficient's sandwich variance.
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			sp = if (is.list(mod)) mod$sandwich_parts else NULL
+			M = if (is.list(mod)) mod$sandwich_map else NULL
+			j = as.integer(mod$j_treat %||% 2L)[1L]
+			if (is.null(sp) || is.null(M) || j > nrow(M)) return(edi_wald_likelihood_parts(private, NULL))
+			edi_wald_likelihood_parts(private, sp, gradient = as.numeric(crossprod(M, as.numeric(seq_len(nrow(M)) == j))),
+				estimate = as.numeric(mod$b)[j])
+		},
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): see inference_incid_log_regr_private's
 		# cached_mod entry (inference_incidence_logit.R) for the eager-NULL-
@@ -599,6 +613,10 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				estimate_only = estimate_only
 			)
 			params = as.numeric(M %*% res$params)
+			# v1.1.0-TODO-294 plan TODO-5: res$sandwich_parts stays in the standardized coordinates of this fit; the map M
+			# (raw = M std) lets edi_wald() take the treatment's contrast there (the sandwich variance of a linear
+			# function is invariant to the reparameterization)
+			res$sandwich_map = M
 			res$params = params
 			res$b = params[seq_len(p)]
 			res$log_phi = params[p + 1L]
@@ -845,6 +863,13 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				score = function(fit){
 					get_zero_one_inflated_beta_score_cpp(X_fit, X_zero_one, y, as.numeric(fit$params))
 				},
+				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
+				# from the C++ score per unit (no per-unit export takes parameters yet).
+				score_contributions = function(fit){
+					params = as.numeric(fit$params)
+					edi_score_contributions_by_unit(length(y), function(i)
+						get_zero_one_inflated_beta_score_cpp(X_fit[i, , drop = FALSE], X_zero_one[i, , drop = FALSE], y[i], params))
+				},
 				observed_information = function(fit){
 					as.matrix(fit$observed_information %||% -get_zero_one_inflated_beta_hessian_cpp(X_fit, X_zero_one, y, as.numeric(fit$params)))
 				},
@@ -919,7 +944,10 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 						# path -- this is an additive field on the cached model_output.
 						vcov = res$vcov,
 						expected_information = res$expected_information,
-						X = X_fit
+						X = X_fit,
+						# v1.1.0-TODO-294 plan TODO-5: per-unit scores and bread of the standardized fit, and its map
+						sandwich_parts = res$sandwich_parts,
+						sandwich_map = res$sandwich_map
 					)
 				},
 				fit_ok = function(mod, X_fit, keep){

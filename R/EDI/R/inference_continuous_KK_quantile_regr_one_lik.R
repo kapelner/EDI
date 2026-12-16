@@ -81,6 +81,7 @@
 #' so the p-value is a step function: each bound is searched outward from the estimate by
 #' doubling steps and its step point bisected to \code{pval_epsilon} times a standard-error
 #' guess, reporting the rejected end of the final bracket.
+#' @inheritSection InferenceContinQuantileRegr Cluster-robust standard errors
 #' @eval rd_small_sample_section("InferenceContinKKQuantileRegrOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Full-Likelihood

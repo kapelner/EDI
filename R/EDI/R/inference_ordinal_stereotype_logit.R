@@ -978,6 +978,9 @@ InferenceOrdinalStereotypeLogitRegr = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the per-unit scores and inverse
+		# observed information of the full fit (get_likelihood_test_spec()$sandwich_parts, plan TODO-18).
+		wald_likelihood_parts = function() edi_wald_likelihood_parts_from_spec(private),
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )
@@ -1483,6 +1486,9 @@ InferenceOrdinalContRatioRegr = define_inference_class(
 	public = list(
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the per-unit scores and inverse
+		# observed information of the full fit (get_likelihood_test_spec()$sandwich_parts, plan TODO-18).
+		wald_likelihood_parts = function() edi_wald_likelihood_parts_from_spec(private),
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
 	)
 )

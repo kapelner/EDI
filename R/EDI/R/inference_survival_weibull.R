@@ -363,6 +363,15 @@ SurvivalWeibullLikelihoodSource = list(
 					params = c(as.numeric(fit$b), as.numeric(fit$log_sigma))
 					private$weibull_kernel_score(X_fit, y, dead, params)
 				},
+				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust"))
+				score_contributions = function(fit){
+					params = c(as.numeric(fit$b), as.numeric(fit$log_sigma))
+					if (isTRUE(private$has_general_censoring)) {
+						get_weibull_regression_general_score_contributions_cpp(X_fit, y, private$y_L, private$y_R, params)
+					} else {
+						get_weibull_regression_score_contributions_cpp(X_fit, y, dead, params)
+					}
+				},
 				observed_information = function(fit){
 					params = c(as.numeric(fit$b), as.numeric(fit$log_sigma))
 					-private$weibull_kernel_hessian(X_fit, y, dead, params)
@@ -402,6 +411,9 @@ SurvivalWeibullLikelihoodSource = list(
 						params             = c(b_vals, ls_val),
 						log_sigma          = ls_val,
 						fisher_information = if (estimate_only) NULL else res$information,
+						# v1.1.0-TODO-294 plan TODO-5: the inverse observed information over [beta, log sigma], the
+						# bread of edi_wald()'s sandwich types
+						vcov               = if (estimate_only) NULL else res$vcov,
 						neg_loglik         = as.numeric(res$neg_ll),
 						ssq_b_2            = if (estimate_only || is.null(res$vcov)) NA_real_ else {
 							if (nrow(res$vcov) >= 2L) res$vcov[2L, 2L] else NA_real_
@@ -723,6 +735,26 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 		)
 	),
 	private = list(
+		# v1.1.0-TODO-294 plan TODO-5: edi_wald(se = "HC0" / "HC1" / CR0a / CR0b / CR1): the per-unit Weibull AFT scores
+		# d log L_i / d [beta, log sigma] at the fit (plan TODO-20: get_weibull_regression_general_score_contributions_cpp()
+		# with the y_L / y_R bounds under left- / interval-censoring, else get_weibull_regression_score_contributions_cpp())
+		# and the fit's inverse observed information.
+		wald_likelihood_parts = function(){
+			private$shared(estimate_only = FALSE)
+			mod = private$cached_mod
+			ctx = private$cached_values$likelihood_test_context
+			if (!is.list(mod) || is.null(ctx) || is.null(mod$vcov) || is.null(mod$params)) return(edi_wald_likelihood_parts(private, NULL))
+			X = as.matrix(ctx$X); storage.mode(X) = "double"
+			params = as.numeric(mod$params)
+			U = tryCatch(if (isTRUE(private$has_general_censoring)) {
+				get_weibull_regression_general_score_contributions_cpp(X, as.numeric(private$y), private$y_L, private$y_R, params)
+			} else {
+				get_weibull_regression_score_contributions_cpp(X, as.numeric(private$y), as.numeric(private$dead), params)
+			}, error = function(e) NULL)
+			if (is.null(U)) return(edi_wald_likelihood_parts(private, NULL))
+			edi_wald_likelihood_parts(private, list(scores = as.matrix(U), bread = as.matrix(mod$vcov)),
+				j = as.integer(ctx$j_treat %||% 2L)[1L])
+		},
 		# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 		# migration ladders): declared at the HOST level (not inside the lazy
 		# SurvivalWeibullLikelihood component source) even though it's a
