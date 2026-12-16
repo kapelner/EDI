@@ -97,7 +97,6 @@
 "InferenceContinKKOLSIVWC::initialize","r6_public_method","InferenceContinKKOLSIVWC","initialize",4,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceContinKKOLSOneLik::initialize","r6_public_method","InferenceContinKKOLSOneLik","initialize",3,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceContinKKRobustRegrIVWC::initialize","r6_public_method","InferenceContinKKRobustRegrIVWC","initialize",8,TRUE,TRUE,5,14,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"InferenceContinKKRobustRegrOneLik::initialize","r6_public_method","InferenceContinKKRobustRegrOneLik","initialize",7,TRUE,TRUE,5,14,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceContinLin::initialize","r6_public_method","InferenceContinLin","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceContinOLS::initialize","r6_public_method","InferenceContinOLS","initialize",6,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceContinQuantileRegr::initialize","r6_public_method","InferenceContinQuantileRegr","initialize",4,TRUE,TRUE,2,7,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE

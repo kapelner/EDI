@@ -240,7 +240,6 @@
 "registry_target_missing_generated_case","InferenceContinKKOLSIVWC::initialize","","registry target has no generated case in current case table"
 "registry_target_missing_generated_case","InferenceContinKKOLSOneLik::initialize","","registry target has no generated case in current case table"
 "registry_target_missing_generated_case","InferenceContinKKRobustRegrIVWC::initialize","","registry target has no generated case in current case table"
-"registry_target_missing_generated_case","InferenceContinKKRobustRegrOneLik::initialize","","registry target has no generated case in current case table"
 "registry_target_missing_generated_case","InferenceContinLin::initialize","","registry target has no generated case in current case table"
 "registry_target_missing_generated_case","InferenceContinOLS::initialize","","registry target has no generated case in current case table"
 "registry_target_missing_generated_case","InferenceContinQuantileRegr::initialize","","registry target has no generated case in current case table"
