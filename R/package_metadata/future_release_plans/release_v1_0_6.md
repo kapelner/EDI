@@ -6446,6 +6446,46 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
   - Decided 2026-12-16 (owner): (a) one separation face per object (best of two), held for every null fit; (b) per-delta face search deferred to v1.2.0-TODO-291; see [DECISION-v1.0.6-TODO-240b](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240b).
   - Tests (2026-12-15, ridge limit): new `R/package_tests/testthat_bulk/test-zinb-separated-zero-part-ridge-limit-fit.R` (33 expectations pass with the kernel swap; the `fast_zinb_ridge_limit_cpp()` checks need the rebuilt `EDI.so`). With `NOT_CRAN=true` and the kernel swap, the 22 ZINB / zero-augmented files below and `test-zinb-multistart-reaches-higher-likelihood.R`, `test-zinb-separation-ridge-count-block-se.R`, `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R`, `test-zinb-poisson-boundary-rescue-acceptance-reference.R` and five `R/EDI/tests/testthat` ZINB files pass except 4 + 1 + 1 + 3 (and 1 error) expectations in `test-zinb-zip-limit-fit-also-tries-full-zinb-start.R`, `test-zero-augmented-count-asymp-honors-testing-type.R`, `test-count-likelihood-families-focused.R` and `test-zero-augmented-ridge-warm-start-and-zero-part-separation.R`, which fail identically with the ridge limit disabled (not caused by this change).
   - Tests: new `R/package_tests/testthat_bulk/test-zinb-covariate-zero-part-null-refit-and-ci-inversion.R` (passes; fails 5 expectations on the pre-fix file); passing with `NOT_CRAN=true`: `test-zero-augmented-count-asymp-honors-testing-type.R`, `test-zinb-spurious-zero-inflation-boundary-refit.R`, `test-zero-augmented-likelihood-spec-exact-field-lookup.R`, `test-zero-inflated-negbin-supported-testing-types-override-reference.R`, `test-zinb-fit-unavailable-exact-reason-reference.R`, `test-count-likelihood-families-focused.R`, `test-full-likelihood-migration-baseline.R`, `test-bartlett-lr-approx-smoke-families.R`, `test-count-classes-estimates-match-glm-nb-and-pscl-and-zinb-kernel-reference.R`, `test-zero-inflated-smart-cold-start-and-risk-diff-nonestimable-reason.R`, `test-zero-inflated-no-zeros-error-and-resampling-fallback.R`. `test-zero-inflated-poisson-negbin-glmmtmb-weighted-bootstrap.R` fails 4 expectations before and after the change (unrelated).
+  - Status 2026-12-16 (agent; NA investigation, diagnosis only, no repo change): **The NAs are all one cause: the
+    class's own ZINB fit does not converge, so every procedure is NA.** Kernel swap of the current `fast_zinb.cpp`
+    (aligned copies of v1.0.6-TODO-243) under `load_all(compile = FALSE)`; diamonds-type DGP, beta = 0, seeds 1-60
+    (scripts `/tmp/claude-1000/zinb240_na/`); each warning's class and `$reason` captured. 21 of 60 replicates (35%) have
+    no estimate, reason `zinb_fit_unavailable` (`generate_mod()`, `inference_count_zero_augmented_poisson_abstract.R`
+    ~1244-1249: `fast_zinb_cpp_guarded()` returns no converged fit), so Wald, LR, score and gradient p-values and
+    intervals are all NA, each with its warning and reason. In the other 39 replicates no p-value or interval is NA
+    (0 / 39 for each test), and test / CI agree in 39 / 39 (coverage 0.974 for each of the four, rejection 0.026).
+    **The earlier "12-20% NA in one test" was the address dependence of v1.0.6-TODO-243:** the old study used a
+    fresh object per test, and with the pre-v1.0.6-TODO-243 kernel (deb18202's `fast_zinb.cpp`, same R code) the
+    same data converged on some objects and not on others (replicate 17: estimate and Wald NA on the first object,
+    LR and score available on theirs, gradient NA on its own, every NA with reason `zinb_fit_unavailable`). With
+    the aligned kernel a replicate is now NA in every procedure or in none; that part needs nothing more.
+    **Why the fit fails** (21 replicates probed): the zero part is separated in all 21; neither Newton nor L-BFGS
+    (nor the guard's L-BFGS cold and warm refits) reaches an accepted stopping point. In 16 of 21 the fit also
+    runs log(theta) past the Poisson boundary log(1e4) (10.6 to 25.0), the combination neither
+    `accept_zinb_poisson_boundary_convergence()` nor `accept_zinb_ridge_limit_convergence()` (`fast_zinb.cpp`
+    ~747) certifies; in most the Newton point is also not stationary on its face (0.1 to 3.6 nll units above the
+    ridge-limit fit from the same point). The ridge-limit kernel started from the failed fit converges in only 2 of
+    21 (`ridge_face_not_certified` in 19). **Bug found on the way (not fixed):** `ZeroInflatedNegBin::operator()`
+    (`fast_zinb.cpp` ~105-160) forms `lgamma(y + theta) - lgamma(theta)` and `theta * (log theta - log(theta + mu))`
+    directly, which lose all precision past log(theta) about 25; L-BFGS exploits the noise (replicate 5: kernel nll
+    -8664.5 at log(theta) 38.0, true nll 215.85; replicate 11: 60.4 vs 193.8). Such fits are unconverged and the
+    guard compares candidates with `zinb_neg_loglik_r()`, so no wrong fit is returned, but L-BFGS candidates are
+    lost. A scratch kernel with the stable forms (`sum log1p(j / theta)`, `-(theta + y) log1p(mu / theta)`, digamma
+    difference as `sum 1 / (theta + j)`) used only when log(theta) > log(1e4) (bit-identical below) gave, on seeds
+    1-41: class fit NA 17 / 41 -> 3 / 41 (16 rescued, 2 lost: 14 and 29), but the estimate changed in 9 of the 22
+    replicates usable under both (by up to 0.185), many rescued fits sit 10-30 nll units below the best point seen
+    for that dataset, and coverage on the 16 rescued is 0.81 (Wald, score) / 0.88 (LR, gradient); pooled 0.895 /
+    0.921 / 0.895 / 0.921 vs 0.958 on the 24 current usable. Not applied: it changes results and its rescued
+    estimates are the poorer-local-optimum fits of DECISION-v1.0.6-TODO-243; see the pending decision below.
+    **Classification:** test-level NA in a fitted replicate: none left (the old ones were v1.0.6-TODO-243, fixed).
+    Class fit NA (35%): honest NA with a reason, but the count-part effect is estimable in the ridge limit, so it
+    is an optimizer / certification limit, not an undefined quantity: owner decision. The large-theta precision
+    loss: a bug with a known fix whose consequences need the same decision. Also seen: the spec's fallbacks call
+    `get_zinb_neg_loglik_cpp()`, `get_zinb_score_cpp()` and `get_zinb_hessian_cpp()` (lines ~980-995, ~1569),
+    which do not exist; never reached here (every fit carries its own values), but they would error if a fit did
+    not. Left: the owner decision; with the current code the Done-when coverage is met on fitted replicates, at a
+    35% NA rate.
+  - Owner decision pending: [DECISION-v1.0.6-TODO-240c](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-240c) (ZINB on a separated zero part: 35% of fits do not converge and every procedure is NA; accept, fix the large-theta likelihood, or certify the ridge-limit fit?).
 
 <a id="todo-241"></a>
 
