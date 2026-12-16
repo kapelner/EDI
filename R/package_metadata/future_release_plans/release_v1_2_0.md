@@ -2209,6 +2209,21 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     agree, LR / score / gradient coverage and size are recorded against the v1.0.6 single-face numbers above, cost
     per CI is measured, and NEWS lists it under changes that alter results.
 
+<a id="todo-292"></a>
+
+- [ ] TODO-292 (added 2026-12-17, Claude, owner request; follow-up of v1.0.6-TODO-240, ruling
+  [DECISION-v1.0.6-TODO-240c](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240c) (c)): **`InferenceCountZeroInflatedNegBin`:
+  when the ordinary fit fails on a separated zero part, certify the ridge-limit fit and use it as the class fit.**
+  - Today a ZINB fit on a separated zero part that no optimizer run certifies gives `zinb_fit_unavailable`, and every
+    procedure is NA. On the diamonds-type DGP (n = 148, Bernoulli, `~.`, beta = 0) that was 21 of 60 replicates before
+    the v1.0.6 stable large-theta likelihood; the ridge-limit kernel (`fast_zinb_ridge_limit_cpp()`) started from the
+    failed fit was certified in only 2 of 21 (`ridge_face_not_certified` in 19).
+  - Design: find a certified face from a stalled fit (rather than only from a fit already on the ridge), then use the
+    limit fit's count-part estimate and SE as the class fit only in this case. Do it with v1.2.0-TODO-290 (deterministic
+    multistart) and v1.2.0-TODO-291 (face search per delta), which search the same faces. Code in C++.
+  - Done when: on that DGP the class fit is NA only where the count-part treatment effect is not identified in the ridge
+    limit, coverage of Wald / LR / score / gradient on the newly fitted replicates is recorded, and NEWS lists it.
+
 - [x] TODO-288 (added 2026-12-14, Claude, owner request; done the same day): **Native random-forest covariate imputation:
   vendored ranger core plus a port of missRanger's loop, replacing `missRanger` / `missForest`.**
   - The ranger 0.18.0 C++ core (MIT, Marvin N. Wright) is vendored under `R/EDI/src/ranger/`, pruned to bare bones per

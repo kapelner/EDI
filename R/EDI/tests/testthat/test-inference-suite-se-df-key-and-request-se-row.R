@@ -64,7 +64,9 @@ se_df_key_check = function(block, long, cls, request) {
 	lab = se_df_key_label(cls, request)
 	line = block[startsWith(trimws(block), paste0(lab, " "))]
 	expect_length(line, 1L)
-	expect_identical(sub("^\\s+", "", sub(lab, "", trimws(line), fixed = TRUE)), se_df_key_expected(long, cls, request), info = paste(cls, request))
+	# The fields are padded into aligned columns: collapse the padding after each ", " before comparing.
+	got = gsub(",\\s+", ", ", sub("^\\s+", "", sub(lab, "", trimws(line), fixed = TRUE)))
+	expect_identical(got, se_df_key_expected(long, cls, request), info = paste(cls, request))
 }
 
 se_df_key_se_row = function(long, cls, request) {
@@ -140,8 +142,9 @@ test_that("the HTML report contains the se / df key", {
 	html = EDI:::run_all_inference_format_html_table(EDI:::run_all_inference_wide(long))$key_html
 	expect_match(html, "<h2>SE / df key</h2>", fixed = TRUE)
 	for (rq in c("wald", "hc1")) {
-		item = sprintf("<li>%s&nbsp;&nbsp;<code>%s</code></li>", EDI:::htmltools_escape_or_identity(se_df_key_label("InferenceContinOLS", rq)),
-			EDI:::htmltools_escape_or_identity(se_df_key_expected(long, "InferenceContinOLS", rq)))
+		fields = strsplit(se_df_key_expected(long, "InferenceContinOLS", rq), ", ", fixed = TRUE)[[1L]]
+		item = sprintf("<tr><td>%s</td>%s</tr>", EDI:::htmltools_escape_or_identity(se_df_key_label("InferenceContinOLS", rq)),
+			paste0("<td><code>", EDI:::htmltools_escape_or_identity(fields), "</code></td>", collapse = ""))
 		expect_match(html, item, fixed = TRUE)
 	}
 	expect_true(file.exists(run$res$files$html))
@@ -157,6 +160,17 @@ test_that("a hand-built wide table (no resolved specs) prints no se / df key", {
 	expect_length(built$se_df_key, 0L)
 	expect_false(any(grepl("SE / df key", EDI:::run_all_inference_format_pretty_table(tbl), fixed = TRUE)))
 	expect_identical(EDI:::run_all_inference_format_html_table(tbl)$key_html, "")
+})
+
+test_that("the text key pads the se, df and reference fields into aligned columns", {
+	k = c("A / wald" = "se = \"classical\", df = \"residual\", reference: t(38)",
+		"Longer label / hc1" = "se = \"HC2\", df = \"bell_mccaffrey\", reference: t(23.51)",
+		"B / x" = "se = \"HC0\"")
+	lines = EDI:::run_all_inference_se_df_key_lines(k)[-(1:2)]
+	expect_identical(lines, c(
+		"  A / wald            se = \"classical\", df = \"residual\",       reference: t(38)",
+		"  Longer label / hc1  se = \"HC2\",       df = \"bell_mccaffrey\", reference: t(23.51)",
+		"  B / x               se = \"HC0\""))
 })
 
 test_that("a Wald request the class does not offer (jackknife on NegBin) keeps the class's default SE in its se row", {

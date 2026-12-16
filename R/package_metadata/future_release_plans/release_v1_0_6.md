@@ -6485,7 +6485,7 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
     which do not exist; never reached here (every fit carries its own values), but they would error if a fit did
     not. Left: the owner decision; with the current code the Done-when coverage is met on fitted replicates, at a
     35% NA rate.
-  - Owner decision pending: [DECISION-v1.0.6-TODO-240c](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-240c) (ZINB on a separated zero part: 35% of fits do not converge and every procedure is NA; accept, fix the large-theta likelihood, or certify the ridge-limit fit?).
+  - Decided 2026-12-17 (owner): (d) stable large-theta NegBin likelihood now; certifying the ridge-limit fit when the ordinary fit fails deferred to v1.2.0-TODO-292; see [DECISION-v1.0.6-TODO-240c](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240c).
 
 <a id="todo-241"></a>
 

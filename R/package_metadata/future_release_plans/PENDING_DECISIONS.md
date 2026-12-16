@@ -88,7 +88,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
 | [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Add a model-plus-jackknife floor to ordinal Wald, including missing-SE cases? |
 | [DECISION-v1.0.7-TODO-148c](#DECISION-v1.0.7-TODO-148c) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | Confirm the two test expectations changed with the ordinal L-BFGS tolerance (polr reference now `y ~ w + x`; pass-through test at the ordinal tolerance)? |
-| [DECISION-v1.0.7-TODO-83](#DECISION-v1.0.7-TODO-83) | [v1.0.7-TODO-83](release_v1_0_7.md#todo-83) | Infinite-covariate refusal: confirm the classed error, always-on enforcement, and that `Inf` is reported before `NA` under `"error"`? |
 | [DECISION-v1.0.7-TODO-55](#DECISION-v1.0.7-TODO-55) | [v1.0.7-TODO-55](release_v1_0_7.md#todo-55) | `betareg` calls: drop `start` (as built) or pass a complete start; and may the fallbacks' `b` drop `(phi)` (as built)? |
 | [DECISION-v1.0.7-TODO-41](#DECISION-v1.0.7-TODO-41) | [v1.0.7-TODO-41](release_v1_0_7.md#todo-41) | Option matrix: three strong-effect cells fail for fixture reasons (separation, 10 clusters): change the fixture, skip on separated fits, or accept? |
 | [DECISION-v1.0.7-TODO-40b](#DECISION-v1.0.7-TODO-40b) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | Which Python result keys should be standardized, and how should distinct matrices be named? |
@@ -105,7 +104,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
 | [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
-| [DECISION-v1.0.6-TODO-240c](#DECISION-v1.0.6-TODO-240c) | [v1.0.6-TODO-240](release_v1_0_6.md#todo-240) | ZINB on a separated zero part: 35% of fits do not converge and every procedure is NA: accept, fix the large-theta likelihood, or certify the ridge-limit fit? |
 | [DECISION-v1.0.6-TODO-238a](#DECISION-v1.0.6-TODO-238a) | [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) | KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw? |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
@@ -1904,30 +1902,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
 - **Recommendation (agent):** (a).
 - **Raised:** 2026-12-07, by the agent implementing v1.0.7-TODO-148.
 
-<a id="DECISION-v1.0.7-TODO-83"></a>
-### DECISION-v1.0.7-TODO-83: Infinite-covariate refusal: confirm the classed error, always-on enforcement, and that `Inf` is reported before `NA` under `"error"`?
-
-- **TODO:** [v1.0.7-TODO-83](release_v1_0_7.md#todo-83): **An `Inf` covariate is accepted at enrollment, and inference
-  later fails with `qr.default` "NA/NaN/Inf in foreign function call".**
-- **Context:** the refusal ruled in [DECISION-v1.0.6-TODO-317](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-317) is built
-  as `assert_finite_enrollment_covariates()` (`R/EDI/R/helper_additional_asserts.R`), called from
-  `add_all_subjects_to_experiment()` and `add_one_subject()` before any state changes. Three choices the ruling did
-  not settle were made by the implementing agent:
-  1. **Classed error.** It raises `edi_infinite_covariate_error` (fields `columns`, `subjects`), and NEWS names the
-     class. The neighbouring entry check `assert_complete_enrollment_covariates()` uses a plain `stop(call. = FALSE)`.
-  2. **Always enforced.** Not gated by `should_run_asserts()`, so it runs with asserts off. Cost: one `vapply` over
-     the columns per call.
-  3. **Order.** A row with both `Inf` and `NA` under `missingness_method = "error"` gets the infinite-value error.
-- **Options:**
-  - (a) Confirm all three as built. Consequence: no change.
-  - (b) Use a plain `stop()` like the neighbouring check (a two-line change; drop the class from NEWS and the test).
-  - (c) Gate the check by `should_run_asserts()`. Consequence: with asserts off an `Inf` reaches X again, as before
-    the fix, which goes against "refused from the getgo".
-  - Option 3 can be reversed independently by running the missing-value check first.
-- **Recommendation (agent, Claude agrees):** (a). The class lets callers catch this refusal on its own, and "from the
-  getgo" argues for running it always.
-- **Raised:** 2026-12-16, by the agent implementing v1.0.7-TODO-83, filed by Claude.
-
 <a id="DECISION-v1.0.7-TODO-55"></a>
 ### DECISION-v1.0.7-TODO-55: `betareg` calls: how to start, and what the fallbacks return
 
@@ -2158,61 +2132,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   (matches whenever the reservoir is non-empty, 15 pairs of 30).
 - **Options:** (a) confirm the closed [0, 1]; (b) tighten to (0, 1) and change the test.
 - **Raised:** 2026-11-21, by the agent that fixed the TODO (judgment call against the entry's text).
-
-<a id="DECISION-v1.0.6-TODO-240c"></a>
-### DECISION-v1.0.6-TODO-240c: ZINB on a separated zero part: 35% of the class's fits do not converge, so every procedure is NA: accept, fix the large-theta likelihood, or certify the ridge-limit fit?
-
-- **TODO:** [v1.0.6-TODO-240](release_v1_0_6.md#todo-240): **`InferenceCountZeroInflatedNegBin` `~.` LR / score /
-  gradient CIs are not the inversion of their own tests (v1.0.5-TODO-169 left open for ZINB `~.`).**
-- **Context:** the "12-20% of replicates give an NA p-value or interval" left open by the 2026-12-15 status was
-  the address dependence fixed in v1.0.6-TODO-243 (each test used its own object, and the same data converged on
-  some objects and not on others). With the aligned kernel no test is NA in a fitted replicate. What is left is
-  the class fit itself: on the diamonds-type DGP (n = 148, Bernoulli, `~.`, 25 zero-part columns, beta = 0) the
-  zero part is separated in every replicate, and in 35% neither Newton nor L-BFGS (nor the guard's refits in
-  `fast_zinb_cpp_guarded()`) reaches a stopping point that `fast_zinb.cpp` certifies, so the estimate is NA with
-  reason `zinb_fit_unavailable` and the Wald, LR, score and gradient results are all NA (each with its warning).
-  The count-part treatment effect is estimable in the ridge limit (DECISION-v1.0.6-TODO-240), so this is an
-  optimizer / certification limit, not an undefined quantity. In 16 of the 21 failing replicates the fit also runs
-  log(theta) past log(1e4), and there the ZINB objective (`ZeroInflatedNegBin::operator()`) loses precision: it
-  forms `lgamma(y + theta) - lgamma(theta)` and `theta * (log theta - log(theta + mu))` directly, which are noise
-  past log(theta) about 25 and wildly wrong by 35 (replicate 5: nll -8664.5 at log(theta) 38.0, true 215.85).
-  L-BFGS follows that noise. The guard compares candidates with an accurate R likelihood and keeps only converged
-  fits, so no wrong fit is returned today, but those candidates are lost. Same family of problem as
-  DECISION-v1.1.0-TODO-325g (HurdleNegBin at the Poisson limit).
-- **Evidence** (kernel swap of the current `fast_zinb.cpp` under `load_all(compile = FALSE)`; scripts and CSVs in
-  `/tmp/claude-1000/zinb240_na/`):
-  - Seeds 1-60, current code: class fit NA 21 / 60 (35%); in the 39 fitted replicates 0 NA p-values or intervals
-    for each of Wald / LR / score / gradient, test / CI agreement 39 / 39, coverage 0.974 for each.
-  - The 21 failures: zero part separated in all; Newton point not stationary on its face in most (0.1 to 3.6 nll
-    units above the ridge-limit fit from the same point); log(theta) 10.6 to 25.0 in 16; the ridge-limit kernel
-    started from the failed fit converges in 2 / 21 (`ridge_face_not_certified` in 19).
-  - Scratch kernel with the stable large-theta forms (`sum_j log1p(j / theta)`, `-(theta + y) log1p(mu / theta)`,
-    digamma difference `sum_j 1 / (theta + j)`; used only when log(theta) > log(1e4), so bit-identical below),
-    seeds 1-41: class fit NA 17 -> 3 (16 rescued, 2 previously fitted replicates lost); the estimate changed in 9 of
-    the 22 replicates fitted under both (by up to 0.185, because the optimizer's path crosses log(1e4) even when it
-    ends below it); many rescued fits are 10-30 nll units below the best point seen for that dataset; coverage on
-    the 16 rescued 0.81 (Wald, score) / 0.88 (LR, gradient), pooled 0.895 / 0.921 / 0.895 / 0.921 against 0.958 on
-    the 24 fitted under the current code; test / CI agreement stays 38 / 38.
-- **Options:**
-  - (a) **Accept the NA (as now):** the class says why (`zinb_fit_unavailable`, one warning per procedure); results
-    unchanged; on strongly separated data about a third of fits give nothing. Optionally reword the reason to say
-    the zero part is separated and the fit could not be certified. Keep the precision bug as a separate TODO.
-  - (b) **Fix the large-theta likelihood only** (the stable forms above in `operator()`, and the same in
-    `score_contributions()` and the other two NB loops of `fast_zinb.cpp`): fixes a real numerical bug; NA rate
-    35% -> about 7% here; changes ZINB results wherever a fit's path crosses theta = 1e4 (9 of 22 here, up to 0.19),
-    NEWS under changes that alter results; the rescued estimates are mostly poorer local optima (the
-    DECISION-v1.0.6-TODO-243 rule makes them legitimate "deterministic fits", but their intervals cover less).
-    Needs the owner's rebuild and a rerun of the ZINB test files.
-  - (c) **Certify the ridge-limit fit as the class fit when the ordinary fit fails on a separated zero part:**
-    extend `fast_zinb_ridge_limit_cpp()` so it finds a certified face from a stalled fit (it does in only 2 / 21 as
-    built) and use it as the estimate only in this case. Overlaps the rejected option (b) of
-    DECISION-v1.0.6-TODO-243 and the multistart study of v1.2.0-TODO-290; needs a design.
-  - (d) **(b) now and (c) with v1.2.0-TODO-290.**
-- **Recommendation (agent):** (a) for v1.0.6, with the precision bug filed for v1.2.0 next to v1.2.0-TODO-290, so
-  that the stable likelihood and the multistart are studied together: (b) alone turns NAs into estimates whose
-  intervals under-cover, and it moves estimates that are fine today. If the owner prefers to fix the numerical bug
-  now regardless, (b) is a small C++ change (about 30 lines) and the scratch version is in `/tmp/claude-1000/zinb240_na/`.
-- **Raised:** 2026-12-16, by the agent investigating the v1.0.6-TODO-240 NAs.
 
 <a id="DECISION-v1.0.6-TODO-238a"></a>
 ### DECISION-v1.0.6-TODO-238a: KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw?
