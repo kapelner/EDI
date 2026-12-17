@@ -59,7 +59,12 @@ jobs:
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      R_KEEP_PKG_SOURCE: yes
+      # No R_KEEP_PKG_SOURCE here. With it, R CMD INSTALL sources all of R/ as
+      # one file, so every EDI closure's srcref points at the whole package
+      # source (~150K lines, ~9 MB). Serializing any R6 object then writes all
+      # of it: running-a-sequential-trial saveRDS()es a design per event and
+      # planning-a-study ships designs to PSOCK workers, and both timed out at
+      # 900 s from 2026-12-13, when R/ grew past ~7.6 MB.
       # Portable build, configure's default (kept explicit as in R-CMD-check.yaml
       # and pkgdown.yaml).
       EDI_PORTABLE: 1
