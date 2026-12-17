@@ -1,0 +1,275 @@
+{
+ "plan-consistency-m05f3d901": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299aj",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3887`: the Decided line cites `DECISION-v1.1.0-TODO-299aj`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m15c2de62": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ae",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3862`: the Decided line cites `DECISION-v1.1.0-TODO-299ae`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m17bc6e58": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-200:DECISION-v1.1.0-TODO-200a",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3112`: v1.1.0-TODO-200 is ticked but still has `DECISION-v1.1.0-TODO-200a` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m1e763444": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "pending-unpointed:DECISION-v1.1.0-TODO-218",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`DECISION-v1.1.0-TODO-218` is pending but no release TODO points to it.",
+  "unit": "R/package_metadata/future_release_plans/PENDING_DECISIONS.md"
+ },
+ "plan-consistency-m1f0744be": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-327:DECISION-v1.1.0-TODO-327a",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:5126`: v1.1.0-TODO-327 is ticked but still has `DECISION-v1.1.0-TODO-327a` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m2610540f": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-227:DECISION-v1.0.6-TODO-409a",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:6006`: v1.0.6-TODO-227 is ticked but still has `DECISION-v1.0.6-TODO-409a` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-m2bf37bb1": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-148:DECISION-v1.0.7-TODO-148c",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md:3971`: v1.0.7-TODO-148 is ticked but still has `DECISION-v1.0.7-TODO-148c` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md"
+ },
+ "plan-consistency-m2e45ac96": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "dead-citation:v1.0.7-TODO-188>v1.0.6-TODO-410",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md:6738`: v1.0.7-TODO-188 cites v1.0.6-TODO-410, which `release_v1_0_6.md` does not have.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md"
+ },
+ "plan-consistency-m31b05cff": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "dead-citation:v1.0.7-TODO-202>v1.0.6-TODO-411",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md:6937`: v1.0.7-TODO-202 cites v1.0.6-TODO-411, which `release_v1_0_6.md` does not have.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md"
+ },
+ "plan-consistency-m338caf69": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ag",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3860`: the Decided line cites `DECISION-v1.1.0-TODO-299ag`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m3dae1342": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ar",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3914`: the Decided line cites `DECISION-v1.1.0-TODO-299ar`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m41472352": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299aa",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3859`: the Decided line cites `DECISION-v1.1.0-TODO-299aa`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m42136674": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ap",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3912`: the Decided line cites `DECISION-v1.1.0-TODO-299ap`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m434f99fc": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299al",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3883`: the Decided line cites `DECISION-v1.1.0-TODO-299al`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m4824f1f9": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299as",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3916`: the Decided line cites `DECISION-v1.1.0-TODO-299as`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m4824f1f9-2": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299as",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3917`: the Decided line cites `DECISION-v1.1.0-TODO-299as`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m51314e45": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-273:DECISION-v1.0.7-TODO-273b",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md:7636`: v1.0.7-TODO-273 is ticked but still has `DECISION-v1.0.7-TODO-273b` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md"
+ },
+ "plan-consistency-m58a9848c": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "plan-header-no-backlink:R/package_metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md` says `Release: v1.0.6-TODO-56`, but that TODO does not link the plan.",
+  "unit": "R/package_metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md"
+ },
+ "plan-consistency-m6869919f": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ab",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3863`: the Decided line cites `DECISION-v1.1.0-TODO-299ab`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m6a9d58c9": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-190:DECISION-v1.0.6-TODO-305",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:5285`: v1.0.6-TODO-190 is ticked but still has `DECISION-v1.0.6-TODO-305` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-m6e3d3f35": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-60:DECISION-v1.0.6-TODO-106",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:1748`: v1.0.6-TODO-60 is ticked but still has `DECISION-v1.0.6-TODO-106` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-m80f8d8fa": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-200:DECISION-v1.1.0-TODO-200b",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3112`: v1.1.0-TODO-200 is ticked but still has `DECISION-v1.1.0-TODO-200b` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m818d3461": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-227:DECISION-v1.0.6-TODO-409b",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:6006`: v1.0.6-TODO-227 is ticked but still has `DECISION-v1.0.6-TODO-409b` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-m8ff0668e": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ad",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3865`: the Decided line cites `DECISION-v1.1.0-TODO-299ad`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m9ee9d5d3": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ak",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3886`: the Decided line cites `DECISION-v1.1.0-TODO-299ak`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-m9fadf719": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ac",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3864`: the Decided line cites `DECISION-v1.1.0-TODO-299ac`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-ma4643bd0": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299af",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3861`: the Decided line cites `DECISION-v1.1.0-TODO-299af`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-ma9aabf27": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-178:DECISION-v1.0.6-TODO-291",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:4973`: v1.0.6-TODO-178 is ticked but still has `DECISION-v1.0.6-TODO-291` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-mafad8fbe": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ao",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3890`: the Decided line cites `DECISION-v1.1.0-TODO-299ao`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-mb105e836": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ai",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3888`: the Decided line cites `DECISION-v1.1.0-TODO-299ai`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-mb40892c7": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "dead-citation:v1.1.0-TODO-277>v1.0.7-TODO-213",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3682`: v1.1.0-TODO-277 cites v1.0.7-TODO-213, which `release_v1_0_7.md` does not have.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-mbbe3feb1": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-238:DECISION-v1.0.6-TODO-238a",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:6398`: v1.0.6-TODO-238 is ticked but still has `DECISION-v1.0.6-TODO-238a` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-mc0d01c01": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-108:DECISION-v1.0.6-TODO-158",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:2732`: v1.0.6-TODO-108 is ticked but still has `DECISION-v1.0.6-TODO-158` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-mc57e16d9": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299am",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3885`: the Decided line cites `DECISION-v1.1.0-TODO-299am`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-mcd1abaa5": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-327:DECISION-v1.1.0-TODO-327b",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:5126`: v1.1.0-TODO-327 is ticked but still has `DECISION-v1.1.0-TODO-327b` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-mddb5ec32": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "ticked-with-pending:TODO-177:DECISION-v1.0.6-TODO-290",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md:4950`: v1.0.6-TODO-177 is ticked but still has `DECISION-v1.0.6-TODO-290` pending.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md"
+ },
+ "plan-consistency-mebfde267": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "dead-citation:v1.0.7-TODO-193>v1.0.6-TODO-345",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md:6806`: v1.0.7-TODO-193 cites v1.0.6-TODO-345, which `release_v1_0_6.md` does not have.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md"
+ },
+ "plan-consistency-mec233edb": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299aq",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3913`: the Decided line cites `DECISION-v1.1.0-TODO-299aq`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ },
+ "plan-consistency-mf2400d68": {
+  "first_seen": "2026-12-17T16:30:59+00:00",
+  "key": "decided-dangling:DECISION-v1.1.0-TODO-299ah",
+  "last_seen": "2026-12-17T16:30:59+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md:3889`: the Decided line cites `DECISION-v1.1.0-TODO-299ah`, which has no section in either decision file.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md"
+ }
+}
