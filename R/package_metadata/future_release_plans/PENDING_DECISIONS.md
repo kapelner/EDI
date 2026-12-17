@@ -45,23 +45,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
-| [DECISION-v1.1.0-TODO-294at](#DECISION-v1.1.0-TODO-294at) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalCauchitRegr` and `InferenceContinRobustRegr` fail the tier-3 HC1 weak-null size gate (studentized plan TODO-7d): keep `"estimate"` as their randomization default (the plan's rule), add a minimum-n rule, or try another SE first? |
-| [DECISION-v1.1.0-TODO-294as](#DECISION-v1.1.0-TODO-294as) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceSuite` `se` row of a Wald request the class does not offer (its p-value / CI rows refused): keep the class's default SE (built), or refuse the `se` row too? |
-| [DECISION-v1.1.0-TODO-294ar](#DECISION-v1.1.0-TODO-294ar) | [v1.1.0-TODO-294](release_v1_1_0.md) | Resampling studentized `se = "auto"` flip (Phase 5 flip 2, DECISION-v1.1.0-TODO-299ar): the calibration harness has no studentized resampling procedure, so the ruled calibration subset cannot measure it; apply the prepared patch as its own commit now, or first add a studentized-bootstrap cell to the calibration harness? |
-| [DECISION-v1.1.0-TODO-294aq](#DECISION-v1.1.0-TODO-294aq) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effects cluster sandwich: in CR1's (n - 1) / (n - k), is n the data rows the likelihood is fitted on (built) or the number of clusters G (what `sandwich::vcovCL(type = "HC1")` gives on merDeriv's cluster-level scores)? |
-| [DECISION-v1.1.0-TODO-294ap](#DECISION-v1.1.0-TODO-294ap) | [v1.1.0-TODO-294](release_v1_1_0.md) | Cox / stratified Cox: the robust (Lin-Wei) score / LR passed the calibration gate but was not better than the model-based tests and slightly larger at n = 200 with covariates: make it the `variance = "auto"` default (built), or keep `"model"` for the Cox classes? |
-| [DECISION-v1.1.0-TODO-294ao](#DECISION-v1.1.0-TODO-294ao) | [v1.1.0-TODO-294](release_v1_1_0.md) | Hurdle Poisson / ZIP robust gradient test (1.0.x, DECISION-v1.1.0-TODO-174): keep it (built: hurdle Poisson's gradient stays robust by default, ZIP offers it per call), or make the gradient model-only on every class until the v1.2.0 robust gradient? |
-| [DECISION-v1.1.0-TODO-294an](#DECISION-v1.1.0-TODO-294an) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-3 classes whose own SE is already a sandwich (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE): default HC1 (built, the tier rule) or keep their own SE? |
-| [DECISION-v1.1.0-TODO-294am](#DECISION-v1.1.0-TODO-294am) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effect cluster sandwich: when is the variance-component row dropped (held at its estimate)? At \|log sigma\| >= 5 (Clayton: log theta <= -5 or at its clamp 6) plus a not-positive-definite fallback (built), only on a not-positive-definite information, or on each kernel's own boundary flag? |
-| [DECISION-v1.1.0-TODO-294ak](#DECISION-v1.1.0-TODO-294ak) | [v1.1.0-TODO-294](release_v1_1_0.md) | KK conditional-Poisson and KK hurdle-Poisson: the tier-4 default flip makes `edi_wald()` CR1 + t(G - 1) there, dropping their max(model SE, one-step pair-jackknife CR3) floor (DECISION-v1.2.0-TODO-269b): keep the flip (built, TODO-10's rule), or keep their own SE as the default? |
-| [DECISION-v1.1.0-TODO-294aj](#DECISION-v1.1.0-TODO-294aj) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceContinKKRobustRegrOneLik`'s bootstrap-weighted refit computes its per-replicate SE as an OLS HC2 on the weighted rows while its own SE is the M-estimator variance: leave it (built; the resampling `se` is plan TODO-7's), or switch the replicate SE to the M-estimator variance? |
-| [DECISION-v1.1.0-TODO-294ai](#DECISION-v1.1.0-TODO-294ai) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 cluster classes: offer only the CR types (built), or also `se = "classical"` (the model-based SE from the fit's bread) where the bread is an inverse information? |
-| [DECISION-v1.1.0-TODO-294ah](#DECISION-v1.1.0-TODO-294ah) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 fits on differenced / per-unit rows (conditional logit, conditional adjacent-category logit, conditional Poisson, KK hurdle, KK robust regression): G = the units that enter the likelihood (built), or every KK unit including pairs with no information (the class's own jackknife / CR3 convention)? |
-| [DECISION-v1.1.0-TODO-294af](#DECISION-v1.1.0-TODO-294af) | [v1.1.0-TODO-294](release_v1_1_0.md) | ZINB HC0 / HC1 when the zero part is on a separation ridge or the information is singular: no sandwich (fall back to the model-based SE with a recorded reason, as built), or a ridge-limit / pseudo-inverse sandwich? |
-| [DECISION-v1.1.0-TODO-294ae](#DECISION-v1.1.0-TODO-294ae) | [v1.1.0-TODO-294](release_v1_1_0.md) | Studentized bootstrap-randomization with a named sandwich `se` whose observed SE is NA: return NA (built) or fall back to the percentile test as the class's own SE does? |
-| [DECISION-v1.1.0-TODO-294ad](#DECISION-v1.1.0-TODO-294ad) | [v1.1.0-TODO-294](release_v1_1_0.md) | `se = "jackknife"` on the studentized resampling specs (was accepted and silently ignored): refuse it (built) or compute a delete-one jackknife SE inside every replicate? |
-| [DECISION-v1.1.0-TODO-294ac](#DECISION-v1.1.0-TODO-294ac) | [v1.1.0-TODO-294](release_v1_1_0.md) | Studentized Bayesian bootstrap with a sandwich `se`: refuse it (built) or add a weighted-refit sandwich per class? |
-| [DECISION-v1.1.0-TODO-294aa](#DECISION-v1.1.0-TODO-294aa) | [v1.1.0-TODO-294](release_v1_1_0.md) | Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' (M-estimator theory) or with |psi'| (`sandwich::sandwich(rlm)` parity)? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
@@ -81,12 +64,12 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
 | [DECISION-v1.0.7-TODO-272b](#DECISION-v1.0.7-TODO-272b) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | Identity-binomial calibration data: confirm P = 0.3 + 0.05 eta (covariates weakly prognostic, never near 0 or 1), or use a steeper slope? |
+| [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
+| [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Add a model-plus-jackknife floor to ordinal Wald, including missing-SE cases? |
 | [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | ZIP with no count above 1 is not identified: refuse the estimate with a classed warning (as the hurdle classes do), or keep it? |
 | [DECISION-v1.0.7-TODO-232](#DECISION-v1.0.7-TODO-232) | [v1.0.7-TODO-232](release_v1_0_7.md#todo-232) | KK CLMM Bayesian bootstrap too slow on Cauchit / Cloglog: add weights to the native CLMM kernel, or refuse it for these links? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
-| [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
-| [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Add a model-plus-jackknife floor to ordinal Wald, including missing-SE cases? |
 | [DECISION-v1.0.7-TODO-148c](#DECISION-v1.0.7-TODO-148c) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | Confirm the two test expectations changed with the ordinal L-BFGS tolerance (polr reference now `y ~ w + x`; pass-through test at the ordinal tolerance)? |
 | [DECISION-v1.0.7-TODO-55](#DECISION-v1.0.7-TODO-55) | [v1.0.7-TODO-55](release_v1_0_7.md#todo-55) | `betareg` calls: drop `start` (as built) or pass a complete start; and may the fallbacks' `b` drop `(phi)` (as built)? |
 | [DECISION-v1.0.7-TODO-41](#DECISION-v1.0.7-TODO-41) | [v1.0.7-TODO-41](release_v1_0_7.md#todo-41) | Option matrix: three strong-effect cells fail for fixture reasons (separation, 10 clusters): change the fixture, skip on separated fits, or accept? |
@@ -109,7 +92,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
 | [DECISION-v1.0.6-TODO-74](#DECISION-v1.0.6-TODO-74) | [v1.0.7-TODO-37](release_v1_0_7.md#todo-37) | Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both? |
 | [DECISION-v1.0.6-TODO-43](#DECISION-v1.0.6-TODO-43) | [v1.0.7-TODO-34](release_v1_0_7.md#todo-34) | Delete the exported dead kernel `compute_coxph_rand_bootstrap_cpp`, or deprecate it first? |
-
 
 ## v4.0.0
 
@@ -1721,6 +1703,46 @@ Last updated 2026-12-16.
   option where no subject's probability is clamped.
 - **Raised:** 2026-12-15, by the agent implementing DECISION-v1.0.7-TODO-272.
 
+<a id="DECISION-v1.0.7-TODO-253"></a>
+### DECISION-v1.0.7-TODO-253: Scope of the native QR tolerance change
+
+The common R path now checks rank on a centred and scaled copy. The native inference selector
+still uses the machine-precision cutoff plus an R prune to enforce the inference tolerance.
+The two design-side selectors use their own tolerances and selection orders. Modifying them could
+change designs and regenerated randomization assignments on near-collinear inputs.
+
+- **A. Change the inference selector first.** Add an explicit relative residual tolerance,
+  preserving the required/design order, then remove the R prune after validating old and new
+  rank-deficient fixtures. Keep the design-side rank policies for independent benchmarking.
+- **B. Standardize the design-side selectors at the same time.** Baseline the affected design and
+  permutation matrices and confirm which changed assignments are intended.
+
+Recommendation: A. The inference and design-side changes have different compatibility consequences.
+
+<a id="DECISION-v1.0.7-TODO-244"></a>
+### DECISION-v1.0.7-TODO-244: Standard errors for KK mixed models
+
+The native count GLMM uses the larger finite model and pair-clustered CR3 SE for Wald inference.
+The delete-unit jackknife is still separately selectable. Ordinal uses model information and exposes
+a separate jackknife Wald procedure. Its native path can discard the estimate when the variance is
+unavailable.
+
+On eight n = 50 null fixtures per outcome, jackknife SE was larger for 3 count and 7 ordinal fits.
+The largest increases were 20.2% and 14.0%, respectively. These are SE comparisons; size and
+coverage need their own study. Applying the rule to ordinal Wald also adds one refit per pair.
+
+- **A. Keep the current defaults.** Continue documenting each Wald target, including the
+  separate ordinal jackknife.
+- **B. Add a delete-unit jackknife floor to ordinal Wald.** A valid point estimate plus either positive
+  finite model or jackknife SE suffices.
+  If neither SE is usable, retain a valid point estimate and report Wald as unavailable.
+  A failed or separated point fit would still be refused.
+
+Recommendation: A for v1.0.7. In the local n = 50 study (400 trials per design), the ordinal
+floor reduced null rejection from 18/400 to 8/400 in the fully paired design and from 27/399 to
+10/399 on KK14. Ordinal Wald availability was identical under both rules. The study observed no case
+where a usable jackknife SE could rescue a missing model SE. See the [simulation results](release_v1_0_7.md#todo-244).
+
 <a id="DECISION-v1.0.7-TODO-233"></a>
 ### DECISION-v1.0.7-TODO-233: Zero-inflated Poisson with no count above 1 is not identified: refuse the estimate (as the hurdle classes do), or keep returning it?
 
@@ -1840,46 +1862,6 @@ Last updated 2026-12-16.
 - **Recommendation (agent):** fix the CI first, then (a) unless the owner wants the interpolated estimator for its own
   sake; (c) would accept coverage that says nothing about the class.
 - **Raised:** 2026-12-01, by the agent triaging campaign 2026-11-15-e36c7710.
-
-<a id="DECISION-v1.0.7-TODO-253"></a>
-### DECISION-v1.0.7-TODO-253: Scope of the native QR tolerance change
-
-The common R path now checks rank on a centred and scaled copy. The native inference selector
-still uses the machine-precision cutoff plus an R prune to enforce the inference tolerance.
-The two design-side selectors use their own tolerances and selection orders. Modifying them could
-change designs and regenerated randomization assignments on near-collinear inputs.
-
-- **A. Change the inference selector first.** Add an explicit relative residual tolerance,
-  preserving the required/design order, then remove the R prune after validating old and new
-  rank-deficient fixtures. Keep the design-side rank policies for independent benchmarking.
-- **B. Standardize the design-side selectors at the same time.** Baseline the affected design and
-  permutation matrices and confirm which changed assignments are intended.
-
-Recommendation: A. The inference and design-side changes have different compatibility consequences.
-
-<a id="DECISION-v1.0.7-TODO-244"></a>
-### DECISION-v1.0.7-TODO-244: Standard errors for KK mixed models
-
-The native count GLMM uses the larger finite model and pair-clustered CR3 SE for Wald inference.
-The delete-unit jackknife is still separately selectable. Ordinal uses model information and exposes
-a separate jackknife Wald procedure. Its native path can discard the estimate when the variance is
-unavailable.
-
-On eight n = 50 null fixtures per outcome, jackknife SE was larger for 3 count and 7 ordinal fits.
-The largest increases were 20.2% and 14.0%, respectively. These are SE comparisons; size and
-coverage need their own study. Applying the rule to ordinal Wald also adds one refit per pair.
-
-- **A. Keep the current defaults.** Continue documenting each Wald target, including the
-  separate ordinal jackknife.
-- **B. Add a delete-unit jackknife floor to ordinal Wald.** A valid point estimate plus either positive
-  finite model or jackknife SE suffices.
-  If neither SE is usable, retain a valid point estimate and report Wald as unavailable.
-  A failed or separated point fit would still be refused.
-
-Recommendation: A for v1.0.7. In the local n = 50 study (400 trials per design), the ordinal
-floor reduced null rejection from 18/400 to 8/400 in the fully paired design and from 27/399 to
-10/399 on KK14. Ordinal Wald availability was identical under both rules. The study observed no case
-where a usable jackknife SE could rescue a missing model SE. See the [simulation results](release_v1_0_7.md#todo-244).
 
 <a id="DECISION-v1.0.7-TODO-148c"></a>
 ### DECISION-v1.0.7-TODO-148c: Confirm the two test expectations changed with the ordinal L-BFGS tolerance
@@ -2200,4 +2182,3 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
 - **Options:** (a) delete it, its export, Rd page and test case, with a NEWS line (an exported internal kernel is
   removed): the entry's default; (b) deprecate it first, as v1.0.7-TODO-30 does for `robust_negbinreg`.
 - **Raised:** 2026-11-17, by the agent that filed the TODO ("if the owner prefers").
-
