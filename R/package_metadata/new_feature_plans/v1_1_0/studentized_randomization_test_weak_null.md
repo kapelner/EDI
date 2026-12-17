@@ -367,8 +367,8 @@ build fails to load it: "private method contract mismatch", matching the uncommi
 
 | Status | Classes |
 |---|---|
-| **Yes, ready now** (robust SE in place; default `"studentized"`) | `AllSimpleAverageDiff`, `ContinLin` (HC2), `IncidRiskDiff` (HC0), `IncidWald`, `IncidMiettinenNurminenRiskDiff`, `IncidCMH`, `IncidGCompRiskDiff`, `PropGCompMeanDiff`, `IncidModifiedPoisson`, `ContinQuantileRegr`, `PropQuantileRegr`, `OrdinalRidit`; moved from "Yes after an SE fix" on 2026-12-16 (v1.1.0-TODO-294 TODO-7, the SE fix landed: the resampling worker hooks compute any of the class's `edi_wald()` sandwich types per replicate, `se = "HC2"` / `"HC3"` / CR types): `AllSimpleMeanDiffPooledVar` (HC2 = the unpooled SE), `ContinOLS` (HC2), `IncidBinomialIdentityRiskDiff`, `CountRobustPoisson` (HC2 / HC3), group A `IncidLogRegr`, `IncidProbitRegr`, `PropFractionalLogit`, `IncidLogBinomial`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (all seven HC types and the CR types). The statistic itself is TODO-2 (not built), so the default switch still waits on TODO-2 and TODO-8 |
-| **Yes after an SE fix** (default switches when the fix lands; the fixes are `hc_sandwich_standard_errors_all_classes.md`, v1.1.0-TODO-294; the tier 1-2 classes moved to "Yes" 2026-12-16) | `IncidNewcombeRiskDiff` (**has no SE**: add the unpooled one, TODO-7e); `OrdinalGCompMeanDiff` (model-based: sandwich delta, tier 3); group A `PropBetaRegr` (tier 3, HC0/HC1); group B non-KK (`CountHurdleNegBin`, `CountZeroInflatedNegBin` — its sandwich silently falls back to the model vcov —, `PropZeroOneInflatedBetaRegr`, the 9 non-KK ordinal regressions) |
+| **Yes, ready now** (robust SE in place; default `"studentized"`) | `AllSimpleAverageDiff`, `ContinLin` (HC2), `IncidRiskDiff` (HC0), `IncidWald`, `IncidMiettinenNurminenRiskDiff`, `IncidCMH`, `IncidGCompRiskDiff`, `PropGCompMeanDiff`, `IncidModifiedPoisson`, `ContinQuantileRegr`, `PropQuantileRegr`, `OrdinalRidit`; moved from "Yes after an SE fix" on 2026-12-16 (v1.1.0-TODO-294 TODO-7, the SE fix landed: the resampling worker hooks compute any of the class's `edi_wald()` sandwich types per replicate, `se = "HC2"` / `"HC3"` / CR types): `AllSimpleMeanDiffPooledVar` (HC2 = the unpooled SE), `ContinOLS` (HC2), `IncidBinomialIdentityRiskDiff`, `CountRobustPoisson` (HC2 / HC3), group A `IncidLogRegr`, `IncidProbitRegr`, `PropFractionalLogit`, `IncidLogBinomial`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (all seven HC types and the CR types); moved 2026-12-16 after the tier-3 HC1 size runs above (TODO-7d; HC1 from v1.1.0-TODO-294 plan TODO-5): `PropBetaRegr`, `OrdinalPropOddsRegr`, `OrdinalPartialProportionalOddsRegr`, `OrdinalAdjCatLogitRegr`, `OrdinalOrderedProbitRegr`, `OrdinalGCompMeanDiff` (HC1; n_min grid not run). The statistic itself is TODO-2 (not built), so the default switch still waits on TODO-2 and TODO-8 |
+| **Yes after an SE fix** (default switches when the fix lands; the fixes are `hc_sandwich_standard_errors_all_classes.md`, v1.1.0-TODO-294; the tier 1-2 classes moved to "Yes" 2026-12-16, six tier-3 classes the same day after TODO-7d) | `IncidNewcombeRiskDiff` (**has no SE**: add the unpooled one, TODO-7e). Tier 3 with HC1 in place (2026-12-16) but not "Yes": **failed the TODO-7d size gate** `OrdinalCauchitRegr` (HC1 0.21 / 0.15 at n_T = 24 / 48) and `ContinRobustRegr` (0.125 / 0.10; DECISION-v1.1.0-TODO-294at); **size not measurable on the harness cells** (no weak-null cell: the *spread* DGP is an alternative for them, or the pseudo-true is unmeasured) `CountHurdleNegBin`, `CountZeroInflatedNegBin` (its HC1 now uses the negative-binomial scores, no longer the silent model-vcov fallback), `PropZeroOneInflatedBetaRegr`, `OrdinalContRatioRegr`, `OrdinalStereotypeLogitRegr`, `OrdinalCloglogRegr` |
 | **Yes with a different statistic** | `AllSimpleWilcox`, `OrdinalJonckheereTerpstraTest`: studentize with Brunner–Munzel, not the class's own SE |
 | **Yes for the sandwich part already present, null check pending** | `CountHurdlePoisson`, `CountZeroInflatedPoisson` (count-block sandwich exists; no *spread* null was constructible for them, *dist* passes); `IncidGCompRiskRatio` (delta-HC0 exists; rerun centred on log RR) |
 | **KK (§2b)** | every KK class, incl. those with a GEE / cluster sandwich already (`IncidKKGEE`, `PropKKGEE`, `CountPoissonKKGEE`, `IncidKKModifiedPoisson`, `IncidKKGCompRiskRatio`, `OrdinalKKGEE`, KK quantile); `IncidExtendedRobins` (its own docs say its SE is anti-conservative on pairs) |
@@ -397,6 +397,62 @@ HC0 on other seeds; this run puts HC0 at 0.075-0.085 on the same cells. So HC2 /
 for the Wald interval (normal / t reference), but they do not by themselves fix a residual oversize of the
 randomization test at n_T = 24; `CountRobustPoisson` and `CountQuasiPoisson` (0.08-0.085) are the borderline cells.
 
+**Tier-3 HC1 size runs 2026-12-16** (TODO-7d, v1.1.0-TODO-294 plan TODO-7; `harness_hc_types.R` with
+`HC_HARNESS_SE=HC0,HC1`, `HC_HARNESS_NT=24,48`; per-cell results `res_hc/job_<job>_nT<n_T>[_b].csv`, gitignored). The
+tier-3 classes with a constructible weak null, on the §2c *spread* cells: `prop_spread` (beta regression), `ord_spread`
+(the ordinal regressions and the ordinal G-computation, whose mean scores are equal across the arms), `cont_spread`
+(robust regression: both arms symmetric about 0, so the M-estimator's location shift is 0; new job 49; ordinal
+G-computation is new job 48). n = 4 n_T (control arm 3x, the n_min rule of TODO-7), complete randomization, r = 39
+permutations per data set (the smallest r whose two-sided p-value can reach 0.05), alpha = 0.05, wall-clock budget
+720 s per cell at n_T = 24 and 330 s (plus a 230 s top-up run with new seeds, pooled) at n_T = 48, so the number of data
+sets differs by cell; the 2026-12-01 pseudo-true values of these cells are within 0.2 SE of 0 at n = 96 (robust
+regression and G-computation: 0 by symmetry). Statistic estimate / SE with the SE from the resampling worker hook
+(`edi_studentized_replicate_se()`); "class SE" is `"class_default"`. No null draw was dropped and no observed SE failed
+in any cell. HC0 and HC1 give identical rejection rates by construction: within a permutation test n and k are fixed,
+so HC1 = HC0 times one constant on the observed and every permuted statistic, and the ranks do not change (the same
+holds for CR0b / CR1 against CR0a on a fixed cluster structure).
+
+| class | n_T | data sets | raw | class SE | HC0 | HC1 | MC SE (HC1)† | dropped draws mean / max | observed-SE failures |
+|---|---|---|---|---|---|---|---|---|---|
+| `ContinRobustRegr` | 24 | 400 | 0.448 | 0.438 | 0.125 | 0.125 | 0.017 | 0.000 / 0.000 | 0 |
+| `ContinRobustRegr` | 48 | 90 | 0.489 | 0.489 | 0.100 | 0.100 | 0.032 | 0.000 / 0.000 | 0 |
+| `OrdinalAdjCatLogitRegr` | 24 | 257 | 0.132 | 0.128 | 0.027 | 0.027 | 0.014 | 0.000 / 0.000 | 0 |
+| `OrdinalAdjCatLogitRegr` | 48 | 60 | 0.200 | 0.200 | 0.100 | 0.100 | 0.039 | 0.000 / 0.000 | 0 |
+| `OrdinalCauchitRegr` | 24 | 400 | 0.537 | 0.362 | 0.210 | 0.210 | 0.020 | 0.000 / 0.000 | 0 |
+| `OrdinalCauchitRegr` | 48 | 82 | 0.549 | 0.378 | 0.146 | 0.146 | 0.039 | 0.000 / 0.000 | 0 |
+| `OrdinalGCompMeanDiff` | 24 | 400 | 0.210 | 0.147 | 0.065 | 0.065 | 0.012 | 0.000 / 0.000 | 0 |
+| `OrdinalGCompMeanDiff` | 48 | 122 | 0.197 | 0.139 | 0.049 | 0.049 | 0.020 | 0.000 / 0.000 | 0 |
+| `OrdinalOrderedProbitRegr` | 24 | 400 | 0.140 | 0.133 | 0.055 | 0.055 | 0.011 | 0.000 / 0.000 | 0 |
+| `OrdinalOrderedProbitRegr` | 48 | 81 | 0.136 | 0.111 | 0.012 | 0.012 | 0.024 | 0.000 / 0.000 | 0 |
+| `OrdinalPartialProportionalOddsRegr` | 24 | 226 | 0.212 | 0.168 | 0.049 | 0.049 | 0.014 | 0.000 / 0.000 | 0 |
+| `OrdinalPartialProportionalOddsRegr` | 48 | 74 | 0.230 | 0.176 | 0.054 | 0.054 | 0.026 | 0.000 / 0.000 | 0 |
+| `OrdinalPropOddsRegr` | 24 | 145 | 0.193 | 0.159 | 0.048 | 0.048 | 0.018 | 0.000 / 0.000 | 0 |
+| `OrdinalPropOddsRegr` | 48 | 112 | 0.286 | 0.223 | 0.045 | 0.045 | 0.021 | 0.000 / 0.000 | 0 |
+| `PropBetaRegr` | 24 | 118 | 0.195 | 0.212 | 0.068 | 0.068 | 0.023 | 0.000 / 0.000 | 0 |
+| `PropBetaRegr` | 48 | 176 | 0.165 | 0.165 | 0.028 | 0.028 | 0.016 | 0.000 / 0.000 | 0 |
+
+† MC SE = sqrt(p (1 - p) / data sets) at the larger of the HC1 rate and 0.05.
+
+Reading (gate: size <= 0.05 + 2 MC SE):
+- **Pass at n_T = 24 and 48:** `PropBetaRegr`, `OrdinalPropOddsRegr`, `OrdinalPartialProportionalOddsRegr`,
+  `OrdinalAdjCatLogitRegr`, `OrdinalOrderedProbitRegr`, `OrdinalGCompMeanDiff`. HC1 brings the model-SE size
+  (0.11-0.29) to 0.01-0.07, except the adjacent-category logit at n_T = 48 (0.10 on 60 data sets, MC SE 0.039, inside
+  the gate but imprecise; 0.027 at n_T = 24 on 257). They move to "Yes" below. Their n_min (the full {10, 15, 20, 30, 48} grid with the power
+  cell of TODO-7) is not measured yet; n_T = 24 is the smallest size checked.
+- **Fails: `OrdinalCauchitRegr`**, 0.21 at n_T = 24 (MC SE 0.020) and 0.15 at n_T = 48 (MC SE 0.039; gate 0.128);
+  class SE 0.36-0.38, raw 0.54-0.55. The sandwich cuts the oversize by more than half but the test stays well above
+  0.05; the cauchit fit's heavy-tailed estimates on this cell (also seen 2026-12-01) are the likely cause. Keeps
+  `"estimate"`.
+- **Fails at n_T = 24: `ContinRobustRegr`**, HC1 0.125 (MC SE 0.017; class SE 0.44, raw 0.45); 0.10 at n_T = 48 (MC
+  SE 0.032), formally inside the gate (0.114) but not clearly at 0.05. Keeps `"estimate"`; minimum-n rule for the
+  owner ([DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at)).
+- Not run (no weak-null cell constructible here, as on 2026-12-01: the *spread* DGP is an alternative for the hurdle /
+  zero-inflated models, `OrdinalContRatioRegr` and `OrdinalStereotypeLogitRegr`; ZOIB has only a *dist* cell;
+  `OrdinalCloglogRegr`'s *spread* pseudo-true is unmeasured, asymmetric link): `CountHurdlePoisson`,
+  `CountHurdleNegBin`, `CountZeroInflatedPoisson`, `CountZeroInflatedNegBin`, `PropZeroOneInflatedBetaRegr`,
+  `OrdinalContRatioRegr`, `OrdinalStereotypeLogitRegr`, `OrdinalCloglogRegr`. Their HC1 now exists; their size gate
+  stays open.
+
 ### 2d. Re-audit against the robust-SE registry (2026-12-02)
 
 The registry now records, per class, the SE it reports today (`robust_se_current`), the HC types it computes
@@ -409,7 +465,7 @@ v1.1.0-TODO-294's parity tests pin it; "ready now" still rests on the §2c simul
 |---|---|---|
 | **Ready now** | 12 | `AllSimpleAverageDiff`, `IncidWald`, `IncidMiettinenNurminenRiskDiff` (unpooled Neyman); `ContinLin` (HC2); `IncidRiskDiff`, `IncidModifiedPoisson` (HC0, → HC2 when v1.1.0-TODO-294 lands); `IncidGCompRiskDiff`, `PropGCompMeanDiff` (delta-HC0); `IncidCMH` (stratified Neyman); `ContinQuantileRegr`, `PropQuantileRegr` (`nid`); `OrdinalRidit` (DeLong) |
 | **After v1.1.0-TODO-294, HC2/HC3 available** | 12 | `AllSimpleMeanDiffPooledVar` (HC2 = unpooled Neyman), `ContinOLS`, `IncidBinomialIdentityRiskDiff`, `CountRobustPoisson`, `IncidLogRegr`, `IncidProbitRegr`, `IncidLogBinomial`, `PropFractionalLogit`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (tiers 1–2, all seven HC types); `IncidGCompRiskRatio` (delta-HC0 today; its log-RR null rerun is still pending) |
-| **After v1.1.0-TODO-294, HC0/HC1 only** | 16 | `PropBetaRegr`, `OrdinalGCompMeanDiff`, `CountHurdlePoisson`, `CountHurdleNegBin`, `CountZeroInflatedPoisson`, `CountZeroInflatedNegBin`, `PropZeroOneInflatedBetaRegr`, the 8 non-KK ordinal regressions (`PropOdds`, `PartialProportionalOdds`, `AdjCatLogit`, `ContRatio`, `Cloglog`, `Cauchit`, `OrderedProbit`, `StereotypeLogit`), `ContinRobustRegr` (also still the §2a estimand check). Likelihood tier: no hat matrix, so no HC2+. **Gate: TODO-7d** |
+| **After v1.1.0-TODO-294, HC0/HC1 only** | 16 | `PropBetaRegr`, `OrdinalGCompMeanDiff`, `CountHurdlePoisson`, `CountHurdleNegBin`, `CountZeroInflatedPoisson`, `CountZeroInflatedNegBin`, `PropZeroOneInflatedBetaRegr`, the 8 non-KK ordinal regressions (`PropOdds`, `PartialProportionalOdds`, `AdjCatLogit`, `ContRatio`, `Cloglog`, `Cauchit`, `OrderedProbit`, `StereotypeLogit`), `ContinRobustRegr` (also still the §2a estimand check). Likelihood tier: no hat matrix, so no HC2+. **Gate: TODO-7d.** 2026-12-16: HC0 / HC1 shipped on all 16 (v1.1.0-TODO-294 plan TODO-5) and the TODO-7d runs at n_T = 24 / 48 (§2c) **pass** `PropBetaRegr`, `OrdinalPropOddsRegr`, `OrdinalPartialProportionalOddsRegr`, `OrdinalAdjCatLogitRegr`, `OrdinalOrderedProbitRegr`, `OrdinalGCompMeanDiff` (now "ready" for the HC1 statistic once TODO-2 ships), **fail** `OrdinalCauchitRegr`, `ContinRobustRegr` (keep `"estimate"`), and cannot be run on the harness's cells for the other 8 (gate open) |
 | **Different statistic** | 2 | `AllSimpleWilcox`, `OrdinalJonckheereTerpstraTest`: Brunner–Munzel |
 | **Borrowed SE** | 1 | `IncidNewcombeRiskDiff`: closed-form interval, no SE of its own, and v1.1.0-TODO-294 rates it not applicable. The statistic studentizes with `IncidWald`'s unpooled Neyman SE (same estimand, p̂₁ − p̂₀). **TODO-7e** |
 | **KK, pair-aware robust SE available; waits on §2b** | 29 | `BaiAdjustedTKK14`, `BaiAdjustedTKK21` (Bai–Romano–Shaikh); `ContinKKOLSOneLik` (reports HC2 today, **must studentize with CR2** on pairs); `IncidKKGEE`, `PropKKGEE`, `CountPoissonKKGEE`, `IncidKKModifiedPoisson`, `IncidKKGCompRiskDiff`, `IncidKKGCompRiskRatio` (CR0 today, CR2/CR3 after v1.1.0-TODO-294); `OrdinalKKGEE`, `IncidKKCondLogitOneLik`, `OrdinalKKCondAdjCatLogitRegr`, `ContinKKRobustRegrOneLik` (CR0/CR1 after v1.1.0-TODO-294; the last also has the estimand check); `CountKKCondPoissonOneLik`, `CountKKHurdlePoissonOneLik` (already robust: `jackknife_max` = max(model SE, delete-one-matched-set jackknife SE), a pair-cluster jackknife close to CR3 and conservative); `OrdinalPairedSignTest` (studentized sign statistic); `IncidExtendedRobins` (its design SE is anti-conservative on pairs: use CR2 or the pair jackknife instead); the 9 random-effects classes `ContinKKGLMM` (CR0–CR3: the LMM has a GLS hat matrix), `CountKKGLMM` (already robust: pair jackknife), `PropKKGLMM`, `OrdinalKKGLMM`, `OrdinalKKCLMM`, `OrdinalKKCLMMCloglog`, `OrdinalKKCLMMCauchit`, `OrdinalKKCLMMProbit`, `IncidKKCondLogitGLMMOneLik` (CR0/CR1 on per-cluster scores of the marginal likelihood, v1.1.0-TODO-294 TODO-11; projection null); `ContinKKQuantileRegrOneLik`, `PropKKQuantileRegrOneLik` (`nid` ignores the pairing: Parente & Santos Silva 2016 pair-cluster sandwich, v1.1.0-TODO-294 TODO-12); `IncidKKNewcombeRiskDiff` (paired risk-difference variance from the discordant pairs, TODO-7f) |
@@ -629,6 +685,17 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
   zero SE, and the count of data sets whose observed SE failed). A
   class whose size is within 0.05 + 2 MC SE switches to `"studentized"`; one that is oversized keeps `"estimate"`, and
   the owner decides whether to add a minimum-n rule for its default (raise a DECISION then, with the numbers).
+  - 2026-12-16 (agent, v1.1.0-TODO-294 plan TODO-7), first pass at n_T = 24 and 48 only (the *spread* weak null; no
+    power cell, no n_T = 10 / 15 / 20 / 30, so no n_min yet): results and design in §2c ("Tier-3 HC1 size runs").
+    Pass: `PropBetaRegr`, `OrdinalPropOddsRegr`, `OrdinalPartialProportionalOddsRegr`, `OrdinalAdjCatLogitRegr`,
+    `OrdinalOrderedProbitRegr`, `OrdinalGCompMeanDiff` (moved to "Yes" in §2c / §2d). Fail: `OrdinalCauchitRegr`,
+    `ContinRobustRegr` (keep `"estimate"`;
+    [DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at)). No
+    weak-null cell on the harness for the hurdle / zero-inflated classes, ZOIB, continuation-ratio, stereotype and
+    cloglog: still open, and they need a DGP built for each model's projection null. Dropped draws: none in any cell,
+    no observed-SE failure. HC0 = HC1 in a permutation test (constant factor), so TODO-7d's HC0 / HC1 question is one
+    column. MC SE 0.011-0.023 on most n_T = 24 cells, 0.016-0.039 at n_T = 48 (fewer data sets in the time box).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at) (cauchit and robust regression fail the tier-3 HC1 size gate: keep `"estimate"` as their randomization default, add a minimum-n rule, or try another SE?).
 - [ ] TODO-7e: `IncidNewcombeRiskDiff`: studentize with the unpooled Neyman SE of p̂₁ − p̂₀ (the `IncidWald` SE),
   computed per draw; the class's reported Newcombe interval is unchanged. Plan test 3 on the incidence cells.
 - [ ] TODO-7f: `IncidKKNewcombeRiskDiff`: studentize with the paired risk-difference variance from the discordant-pair

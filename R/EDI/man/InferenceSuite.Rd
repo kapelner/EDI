@@ -319,7 +319,10 @@ Defaults to an empty list (no extra arguments for any class).}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{screen}}{Print results to the console as each class finishes. At least
-one of \code{screen}/\code{html} must be \code{TRUE}.}
+one of \code{screen}/\code{html} must be \code{TRUE}. The table (here,
+in \code{print()} of the result and in the HTML report) ends with a key
+of the resolved \code{se} / \code{df} of each class's SE-based requests
+(see \code{\link{print.EDIInferenceSuiteResults}}).}
       \item{\code{html}}{Render, save (\code{output_dir}, timestamped filename),
 and auto-open a self-contained HTML report of the results.}
       \item{\code{alpha}}{Significance level: confidence intervals are computed at
@@ -540,7 +543,10 @@ with elements \code{results}, the long
   \code{cov_model} (the class's covariate formula; blank for classes that
   do not adjust), \code{estimand}, \code{tau} (quantile-regression
   classes), \code{estimate_type}, \code{request}, \code{quantity}
-  (\code{"estimate"}, \code{"se"} (the Wald SE), \code{"pval"},
+  (\code{"estimate"}, \code{"se"} (the Wald SE: for a request whose
+  spec is an \code{edi_wald()}, \code{compute_se()} with that request's
+  own \code{se}, so it agrees with the request's p-value and interval;
+  for every other request the class's default Wald SE), \code{"pval"},
   \code{"ci"}), \code{procedure} (the resolved spec,
   \code{format(procedure_used(result))}, every \code{"auto"} filled in,
   seed included), \code{family}, \code{alternative}, \code{delta},

@@ -5278,6 +5278,10 @@ fast_zero_one_inflated_beta_cpp <- function(X, X_zero_one, y, warm_start_params 
     .Call(`_EDI_fast_zero_one_inflated_beta_cpp`, X, X_zero_one, y, warm_start_params, smart_cold_start, fixed_idx, fixed_values, optimization_alg, warm_start_fisher_info, estimate_only)
 }
 
+zinb_evaluate_cpp <- function(X, Xzi, y, params, weights = NULL) {
+    .Call(`_EDI_zinb_evaluate_cpp`, X, Xzi, y, params, weights)
+}
+
 #' @title Fast Zero-Inflated Negative Binomial Regression (C++)
 #' @description High-performance zero-inflated negative binomial model fitting via L-BFGS.
 #' @param X Numeric matrix of predictors for the count component (including intercept).

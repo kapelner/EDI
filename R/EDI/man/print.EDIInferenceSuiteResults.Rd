@@ -27,5 +27,13 @@ between \code{estimand} groups and at the bottom, class names and
 \code{estimand} values shortened for display (never the underlying
 results values), and a \code{cov_model} letter-key legend
 appended when applicable -- see that function's own documentation for
-the exact column-by-column rendering rules.
+the exact column-by-column rendering rules. Under the table, an
+\code{"SE / df key"} lists, one line per class and request, the resolved
+\code{se} and \code{df} of the request as \code{\link{procedure_used}()}
+reports them (e.g. \code{se = "HC2", df = "bell_mccaffrey", reference:
+t(30.16)}, the reference distribution a df rule gave); requests whose
+procedure has no standard error (e.g. a randomization test) are left out.
+The live \code{screen = TRUE} table and the HTML report print the same key.
+The \code{se} column of a Wald request is the standard error of that
+request's own \code{se}.
 }

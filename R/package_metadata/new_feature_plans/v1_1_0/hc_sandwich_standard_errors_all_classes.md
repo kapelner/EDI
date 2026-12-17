@@ -628,6 +628,16 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     adjacent-category / continuation-ratio / stereotype C++ scores with a numDeriv bread). Updated: registry, rd-section,
     default-is-ruled, per-call, print and get-summary tests. Not done: a stored goldens fixture + generator for tier 3
     (test 8's "goldens and live parity"), and the studentized plan's TODO-7d tier-3 HC1 size runs.
+  - 2026-12-16 (agent): test 8's goldens leg for tier 3 done: `fixtures/robust_se_df_goldens_likelihood.R` (92 cells, 37
+    cases, 18 classes, plus each case's analysis data), generator
+    `R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R` (needs sandwich, betareg, pscl, MASS,
+    ordinal, survival, numDeriv), test `test-robust-se-df-goldens-likelihood-tier.R` (no reference package in its first
+    block; second block recomputes live), designs + reference code in `helper-robust-se-likelihood-tier-goldens.R`, shared
+    pieces in `helper-robust-se-tier3-4-goldens.R`. References are independent of EDI: package fits or R-coded likelihoods
+    maximized by the generator (the live test takes the cauchit / interval Weibull / DepCens parameters and the
+    adjacent-category / continuation-ratio C++ scores and ZOIB fit from EDI). Left out: stereotype (phi at its boundary),
+    bisquare MM (EDI's own S-scale), ZINB (NA, separation ridge), DepCens on KK pairs (rho at clamp). 1089 pass; with the
+    reference packages hidden 1057 pass, 1 skip (the nonparallel PPO case needs VGAM, a fit backend).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294an](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294an) (tier-3 classes whose own SE is already a sandwich: default HC1, as built, or keep their own SE?).
 - [x] TODO-6: Tier 4: CR0–CR3 / CR0–CR1 for the KK GEE, marginal, G-computation, conditional and robust-regression *(ticked by the TODO audit 2026-12-16: R/EDI/R/helper_robust_sandwich.R:1646; R/EDI/R/inference_incidence_KK_marginal.R; R/EDI/R/inference_class_registry.R:2431; R/EDI/tests/testthat/test-robust-se-df-parity-cluster-tier.R; R/EDI/tests/testthat/test-robust-se-df-goldens-cluster-tier.R; R/EDI/tests/testthat/fixtures/robust_se_df_golden...)*
   classes. CR2/CR3 only where the class can supply the weighted design W^½X and its bread to form the H_gg blocks;
@@ -675,6 +685,14 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     golden (`R/package_tests/unified_api_golden/unified_api_golden_verbs.rds`) rows of these 14 classes' default Wald
     SE / CI / p-value on KK designs, the comprehensive-suite CSV Wald columns and calibration baselines of the same
     classes; no Python fixture (Python has no inference classes).
+  - 2026-12-16 (agent): test 8's goldens leg for tier 4 done: `fixtures/robust_se_df_goldens_cluster.R` (58 cells, 13
+    cases, 13 classes), generator `R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R` (needs
+    sandwich, clubSandwich, survival, multgee), test `test-robust-se-df-goldens-cluster-tier.R`, helper
+    `helper-robust-se-cluster-tier-goldens.R`. Independent references replace the live test's EDI-built ones: GEE fitted in
+    R with `fast_gee.cpp`'s exchangeable moment estimator, conditional Poisson and conditional logit / adjacent-category
+    rows rebuilt from data + pairs and fitted in R / glm(), ordinal KK GEE vs `multgee::ordLORgee` (new; the live test only
+    compares it with its own SE). Left out: KK hurdle Poisson and KK robust regression (no EDI-independent reference). 648
+    pass; with the reference packages hidden 640 pass, 1 skip.
   - Owner decisions pending: [DECISION-v1.1.0-TODO-294ah](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ah)
     (G over the units in the likelihood, as built, or every KK unit),
     [DECISION-v1.1.0-TODO-294ai](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ai) (CR types
@@ -742,6 +760,43 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     lists the tier 1-2 classes under "Yes"). Not done: the tier-3 HC1 runs at n_T = 24 and 48 (the studentized plan's
     TODO-7d gate) wait for TODO-5; the `"auto"` flip commit (with its goldens); the studentized randomization statistic
     (studentized plan TODO-2).
+  - 2026-12-16 (agent, second pass), the three open pieces:
+    **(1) Tier-3 HC1 size runs** (studentized plan TODO-7d, first pass at n_T = 24 and 48): `harness_hc_types.R` now
+    runs several (job, n_T) cells in one R process, takes `HC_HARNESS_SE` / `_NT` / `_BUDGET_S` / `_TAG` /
+    `_SEED_OFFSET`, n = 4 n_T, checkpoints every 5 data sets, and reports observed-SE failures; `jobs.csv` gained
+    `InferenceOrdinalGCompMeanDiff` (48) and `InferenceContinRobustRegr` (49). One 2-core process, r = 39, 720 s per
+    cell at n_T = 24 (118-400 data sets, MC SE 0.011-0.023) and 560 s at n_T = 48 (60-176, MC SE 0.016-0.039). HC1 size
+    at n_T = 24 / 48: beta 0.068 / 0.028, PO 0.048 / 0.045, PPO 0.049 / 0.054, adjacent-category 0.027 / 0.100, ordered
+    probit 0.055 / 0.012, ordinal G-computation 0.065 / 0.049 (pass; class SE 0.11-0.29); cauchit 0.210 / 0.146 and
+    robust regression 0.125 / 0.100 (fail; DECISION-v1.1.0-TODO-294at). HC0 = HC1 exactly in a permutation test (one
+    constant factor). No dropped draws. Written into the studentized plan's §2c (table), §2d and TODO-7d; the six
+    passing classes moved to "Yes". Not run: hurdle / ZI / ZOIB / continuation-ratio / stereotype / cloglog (no
+    weak-null cell on the harness), the n_min grid and power cell. Per-cell CSVs stay gitignored (`res_hc/job_*.csv`).
+    **(2) Studentized randomization statistic:** studentized plan TODO-2 is not built
+    (`edi_randomization(statistic = "studentized")` still raises
+    `randomization_studentized_statistic_not_yet_available`); its `se` hooks exist, so this piece stays gated on TODO-2.
+    **(3) The `"auto"` flip:** prepared, not applied: the switch stays `FALSE` in the tree and the flip (switch to TRUE
+    plus the NEWS sentence) is a patch, because the ruled calibration subset has no studentized resampling cell to
+    measure it and the owner's tooling commits the working tree periodically (it committed this TODO's test edits in
+    `1ff120f8`), so a TRUE switch would land without its golden commit; see
+    [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ar). Tests pass
+    under both settings (the per-replicate file sets the switch each way; with it forced on, 18 bootstrap /
+    rand-bootstrap / unified-API files were run; the one parity test that compared the default studentized interval
+    to the 1.0.x method, `test-unified-api-family-bootstrap-resample-and-registry.R`, now names
+    `se = "class_default"`). A resolved `"auto"` is cached with the call, so the switch must stay a load-time constant
+    (the test builds fresh objects per setting). Would move with the flip (not regenerated): 350 of the 566 studentized-type rows of
+    `R/package_tests/unified_api_golden/unified_api_golden_verbs.rds` (312 status ok; HC2 on 16 tier 1-2 classes, HC1 on
+    19 tier-3 classes, `"classical"` on `InferenceAllSimpleMeanDiffPooledVar`, numerically its own pooled SE); the
+    comprehensive-suite CSV columns of the studentized / bootstrap-t / symmetric-percentile-t bootstrap and the
+    studentized / symmetric-percentile-t randomization-bootstrap procedures of the same classes and of the tier-4 KK
+    classes on KK designs; no calibration baseline (none uses these procedures); no Python fixture. Tests:
+    `test-studentized-resampling-se-per-replicate-sandwich.R` gained tier 3 (beta: each bootstrap and
+    bootstrap-randomization replicate's HC0 / HC1 equals `edi_wald(se = )` refitted on that replicate's rows; the pivot
+    formula; HC2 refused), tier 4 (KK GEE on `DesignFixedBinaryMatch` pairs: CR1 / CR2b pivots, CR1 / CR0a replicate
+    ratio, HC refused) and the `"auto"` resolution after the flip on both (HC1 for beta, the class's CR default for the
+    GEE); 460 expectations with the switch off, 441 with it on, 0 failures.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ar) (resampling studentized `se = "auto"` flip: apply the prepared patch now, or first add a studentized cell to the calibration harness?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at) (cauchit and robust regression fail the tier-3 HC1 size gate: keep `"estimate"`, add a minimum-n rule, or try another SE?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ac) (studentized Bayesian bootstrap with a sandwich `se`: refuse, as built, or add a weighted-refit sandwich?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ad) (`se = "jackknife"` on the studentized resampling specs: refuse, as built, or compute a jackknife SE per replicate?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294ae](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ae) (studentized bootstrap-randomization with an NA observed sandwich SE: NA, as built, or the percentile fallback?).
@@ -967,6 +1022,17 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     Not done: a stored goldens fixture for this tier (test 8's "goldens and live parity"); the CLMM probit / cauchit /
     cloglog links are smoke-checked only.
   - Owner decision pending: [DECISION-v1.1.0-TODO-294aq](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294aq) (n in CR1: the fitted rows, as built, or the clusters?).
+  - 2026-12-16 (agent), test 8 goldens leg for the random-effects tier: generator
+    `R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R`, fixture
+    `R/EDI/tests/testthat/fixtures/robust_se_df_goldens_random_effects.R`, helper
+    `helper-robust-se-random-effects-tier-goldens.R`, test `test-robust-se-df-goldens-random-effects-tier.R`. 28 cells,
+    8 cases, 8 classes (the CLMM probit / cauchit / cloglog links left out: the live test only smoke-checks them).
+    References are independent of EDI (lmer + clubSandwich, glm + sandwich / clubSandwich, glmer(nAGQ = 25) +
+    merDeriv, and R-coded likelihoods maximized by the generator with numDeriv sandwiches; rows, groups and pairs
+    rebuilt in R from the data). Regenerating needs lme4, clubSandwich, sandwich, merDeriv, numDeriv, MASS, survival.
+    Test: 318 pass / 0 fail / 1 skip with the reference packages hidden, 326 / 0 / 0 with them installed. EDI matches
+    every reference far inside the live tolerances (about 1e-9 relative; Clayton 5e-7). Not ticked: decisions 294am /
+    294aq are pending.
 - [x] TODO-12 (added 2026-12-02): Cluster-robust quantile-regression SE (Parente & Santos Silva 2016: cluster-summed
   subgradient scores, kernel-density bread) as CR0/CR1 for `InferenceContinKKQuantileRegrOneLik`,
   `InferencePropKKQuantileRegrOneLik`, and the non-KK quantile classes on cluster designs. Parity: `quantreg`'s
@@ -1016,6 +1082,11 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     `se|quantile_<kernel>_<bandwidth>`; diagnostics `quantile_kernel` / `quantile_bandwidth`; roxygen, NEWS and tests
     follow (the notes above keep the old names as history). Also removed a `match.arg()` from the family file (the
     static check in `test-unified-api-family-wald-asymp-variance-and-registry.R`). Done.
+  - 2026-12-16 (agent): test 8's goldens leg for the quantile row done: `fixtures/robust_se_df_goldens_quantile.R` (72
+    cells: 4 classes, 6 cases x 2 kernels x 2 bandwidths x CR0a / CR0b / CR1), generator
+    `R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R` (needs quantreg), test
+    `test-robust-se-df-goldens-quantile.R`, helper `helper-robust-se-quantile-goldens.R`; rows rebuilt in R, coefficients
+    from `quantreg::rq.fit`, never EDI's. 741 pass. The first block still needs quantreg (the classes' own fitter).
 
 C++ machinery TODOs (added 2026-12-02 from the code audit; owner: all in C++, no R computation). Each lands
 before, or together with, the tier TODO that uses it; each ships a golden test of its `scores` against

@@ -960,6 +960,9 @@ ZeroAugmentedCountLikelihoodSource = list(
 			# tests use the ridge-limit fit (fast_zinb_ridge_limit_cpp(), see its comment in
 			# fast_zinb.cpp) for the full fit and every null fit (zinb_ridge_limit_null_fit()).
 			ridge_limit = if (is_zinb) zinb_ridge_limit_full_fit(private, X_fit, Xzi_fit, y, j_treat, ordinary_null) else NULL
+			# v1.0.6-TODO-240 (owner request 2026-12-17): the ZINB fallbacks below evaluate at the fit's
+			# params with zinb_evaluate_cpp() when a fit object lacks score / information / neg_loglik
+			# (they called get_zinb_*_cpp() evaluators that no longer existed and would have errored).
 			list(
 				X = X_fit,
 				Xzi = Xzi_fit,
@@ -976,23 +979,23 @@ ZeroAugmentedCountLikelihoodSource = list(
 				score = function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
 					if (is_zinb) {
-						as.numeric(fit[["score"]] %||% get_zinb_score_cpp(X = X_fit, y = y, Xzi = Xzi_fit, params))
+						as.numeric(fit[["score"]] %||% zinb_evaluate_cpp(X_fit, Xzi_fit, as.numeric(y), params)$score)
 					} else {
 						as.numeric(fit[["score"]] %||% get_zero_augmented_poisson_score_cpp(X_fit, y, Xzi_fit, params, is_hurdle = is_hurdle))
 					}
 				},
 				observed_information = function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
-					boundary_information(fit, fit[["observed_information"]] %||% (if (is_zinb) -get_zinb_hessian_cpp(X_fit, y, Xzi_fit, params) else -get_zero_augmented_poisson_hessian_cpp(X_fit, y, Xzi_fit, params, is_hurdle)))
+					boundary_information(fit, fit[["observed_information"]] %||% (if (is_zinb) zinb_evaluate_cpp(X_fit, Xzi_fit, as.numeric(y), params)$observed_information else -get_zero_augmented_poisson_hessian_cpp(X_fit, y, Xzi_fit, params, is_hurdle)))
 				},
 				information = function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
-					boundary_information(fit, fit[["information"]] %||% fit[["fisher_information"]] %||% fit[["observed_information"]] %||% (if (is_zinb) -get_zinb_hessian_cpp(X_fit, y, Xzi_fit, params) else -get_zero_augmented_poisson_hessian_cpp(X_fit, y, Xzi_fit, params, is_hurdle)))
+					boundary_information(fit, fit[["information"]] %||% fit[["fisher_information"]] %||% fit[["observed_information"]] %||% (if (is_zinb) zinb_evaluate_cpp(X_fit, Xzi_fit, as.numeric(y), params)$observed_information else -get_zero_augmented_poisson_hessian_cpp(X_fit, y, Xzi_fit, params, is_hurdle)))
 				},
 				neg_loglik = function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
 					if (is_zinb) {
-						as.numeric(fit[["neg_loglik"]] %||% fit[["neg_ll"]] %||% get_zinb_neg_loglik_cpp(X = X_fit, y = y, Xzi = Xzi_fit, params))
+						as.numeric(fit[["neg_loglik"]] %||% fit[["neg_ll"]] %||% zinb_evaluate_cpp(X_fit, Xzi_fit, as.numeric(y), params)$neg_loglik)
 					} else {
 						as.numeric(fit[["neg_loglik"]] %||% fit[["neg_ll"]] %||% fit[["mod"]][["neg_ll"]] %||% fit[["mod"]][["neg_loglik"]])
 					}
@@ -1566,7 +1569,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				neg_loglik = function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
 					if (is_zinb){
-						as.numeric(fit[["neg_loglik"]] %||% fit[["neg_ll"]] %||% get_zinb_neg_loglik_cpp(X = X, y = as.numeric(y_sim), Xzi = Xzi, params))
+						as.numeric(fit[["neg_loglik"]] %||% fit[["neg_ll"]] %||% zinb_evaluate_cpp(X, Xzi, as.numeric(y_sim), params)$neg_loglik)
 					} else {
 						as.numeric(fit[["neg_loglik"]] %||% fit[["neg_ll"]])
 					}

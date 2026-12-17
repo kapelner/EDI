@@ -2734,7 +2734,7 @@ were found by reading, not by running a fix.
     subject 1, asserts off, design unchanged after refusal, NA/NaN handling, non-numeric columns. Existing
     missingness / sequential-entry / rollback test files still pass (203 expectations in 7 files); no existing test fed `Inf`
     covariates. NEWS bullet under Bug fixes.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-83](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-83) (confirm the classed error, always-on enforcement, and `Inf` reported before `NA`?).
+  - Decided 2026-12-17 (owner): confirmed as built (classed error, always enforced, `Inf` before `NA`); see [DECISION-v1.0.7-TODO-83](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-83).
 
 <a id="todo-84"></a>
 <!-- pre-split-id: 1.0.6/318; 2026-11-25 -->

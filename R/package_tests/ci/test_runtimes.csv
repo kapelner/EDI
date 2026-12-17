@@ -1527,6 +1527,7 @@ R/package_tests/testthat_bulk/test-zhang-stouffer-min-p-combination-tail-accurac
 R/package_tests/testthat_bulk/test-zinb-covariate-zero-part-null-refit-and-ci-inversion.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-zinb-large-theta-likelihood-and-spec-fallback-evaluator.R,correctness,30,bootstrap
 R/package_tests/testthat_bulk/test-zinb-multistart-reaches-higher-likelihood.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R,correctness,180,bootstrap
@@ -3613,6 +3614,7 @@ R/package_tests/testthat_bulk/test-zhang-stouffer-min-p-combination-tail-accurac
 R/package_tests/testthat_bulk/test-zinb-covariate-zero-part-null-refit-and-ci-inversion.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-fit-unavailable-exact-reason-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-kernel-warm-start-params-wrong-length-guard-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-zinb-large-theta-likelihood-and-spec-fallback-evaluator.R,coverage,120,bootstrap
 R/package_tests/testthat_bulk/test-zinb-multistart-reaches-higher-likelihood.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-poisson-boundary-rescue-acceptance-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zinb-separated-fit-independent-of-call-order-and-memory-layout.R,coverage,360,bootstrap

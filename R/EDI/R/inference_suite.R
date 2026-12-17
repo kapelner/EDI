@@ -3214,6 +3214,7 @@ table.results { border-collapse: collapse; width: auto; margin-left: auto; margi
 table.results th, table.results td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; white-space: nowrap; }
 table.results th { background: #f0f0f0; border-bottom: 3px double #888; }
 table.results tr.group-start td { border-top: 2px solid #888; }
+table.se-df-key td { padding: 1px 12px 1px 0; text-align: left; white-space: nowrap; }
 tr:nth-child(even) { background: #fafafa; }
 .meta { color: #555; font-size: 0.9rem; }
 .status-error { color: #b00020; }
@@ -4727,10 +4728,13 @@ run_all_inference_format_html_table = function(results_table) {
 	# DECISION-v1.1.0-TODO-294x: the se / df key, after the cov mod key (same content as the text key).
 	se_df_key = built$se_df_key
 	if (length(se_df_key) > 0L) {
+		# One table row per entry, one cell per field kind, so the se, df and reference fields line up.
+		cols = run_all_inference_se_df_key_columns(se_df_key)
 		items = vapply(seq_along(se_df_key), function(i) {
-			sprintf("<li>%s&nbsp;&nbsp;<code>%s</code></li>", esc(names(se_df_key)[[i]]), esc(se_df_key[[i]]))
+			cells = paste0("<td><code>", esc(cols$fields[i, ]), "</code></td>", collapse = "")
+			sprintf("<tr><td>%s</td>%s</tr>", esc(cols$label_col[[i]]), cells)
 		}, character(1L))
-		key_html = paste0(key_html, if (nzchar(key_html)) "\n", sprintf("<h2>SE / df key</h2>\n<ul>\n%s\n</ul>", paste(items, collapse = "\n")))
+		key_html = paste0(key_html, if (nzchar(key_html)) "\n", sprintf("<h2>SE / df key</h2>\n<table class=\"se-df-key\">\n%s\n</table>", paste(items, collapse = "\n")))
 	}
 	list(table_html = table_html, key_html = key_html)
 }
@@ -4927,8 +4931,36 @@ run_all_inference_se_df_key = function(tbl, se_df) {
 #' @noRd
 run_all_inference_se_df_key_lines = function(se_df_key) {
 	if (!length(se_df_key)) return(character(0))
-	lab = names(se_df_key)
-	c("", "SE / df key:", sprintf("  %s  %s", formatC(lab, width = -max(nchar(lab))), unname(se_df_key)))
+	cols = run_all_inference_se_df_key_columns(se_df_key)
+	pad = function(x) formatC(x, width = -max(nchar(x)))
+	# Each field column is padded to its widest entry (after the ", " that ends a non-last field), so
+	# the se, df and reference fields line up; trailing padding is trimmed.
+	body = cols$label_col
+	body = paste0("  ", pad(body), "  ")
+	fields = cols$fields
+	for (j in seq_len(ncol(fields))) {
+		later = if (j < ncol(fields)) apply(fields[, (j + 1L):ncol(fields), drop = FALSE], 1L, function(r) any(nzchar(r))) else rep(FALSE, nrow(fields))
+		cell = ifelse(nzchar(fields[, j]) & later, paste0(fields[, j], ", "), fields[, j])
+		body = paste0(body, if (j < ncol(fields)) pad(cell) else cell)
+	}
+	c("", "SE / df key:", sub("\\s+$", "", body))
+}
+
+#' Splits the se / df key's entries into aligned columns (DECISION-v1.1.0-TODO-294x): the label and
+#' one column per field kind present (`se = ...`, `df = ...`, `reference: ...`, in that order), with
+#' `""` where an entry lacks that field.
+#' @keywords internal
+#' @noRd
+run_all_inference_se_df_key_columns = function(se_df_key) {
+	kinds = c(se = "^se = ", df = "^df = ", reference = "^reference: ")
+	parts = strsplit(unname(se_df_key), ", (?=se = |df = |reference: )", perl = TRUE)
+	fields = vapply(kinds, function(re) vapply(parts, function(p) {
+		hit = p[grepl(re, p)]
+		if (length(hit)) hit[[1L]] else ""
+	}, character(1L)), character(length(parts)))
+	if (!is.matrix(fields)) fields = matrix(fields, nrow = length(parts), dimnames = list(NULL, names(kinds)))
+	fields = fields[, apply(fields, 2L, function(cl) any(nzchar(cl))), drop = FALSE]
+	list(label_col = names(se_df_key), fields = fields)
 }
 
 #' The long results without the `result` list column, for CSV / JSON export.
