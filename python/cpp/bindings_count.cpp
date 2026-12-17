@@ -234,7 +234,7 @@ void bind_count(py::module_& m) {
     "tol : float, default 1e-8\n"
     "    Convergence tolerance.\n"
     "fixed_idx : ndarray of int, optional\n"
-    "    Optional indices of coefficients to hold fixed at fixed_values rather than\n"
+    "    Optional 1-based indices of coefficients to hold fixed at fixed_values rather than\n"
     "    estimate.\n"
     "fixed_values : ndarray, optional\n"
     "    Optional values for the fixed_idx coefficients.\n"
