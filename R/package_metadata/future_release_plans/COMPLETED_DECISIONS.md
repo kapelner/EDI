@@ -56,8 +56,8 @@ Last updated 2026-12-16.
 | [DECISION-v1.2.0-TODO-282a](#DECISION-v1.2.0-TODO-282a) | [v1.2.0-TODO-282](release_v1_2_0.md) | native ic_sp bootstrap: EDI per-replicate seeding for users; R-stream mode kept only for golden tests | 2026-12-14 |
 | [DECISION-v1.2.0-TODO-269b](#DECISION-v1.2.0-TODO-269b) | [v1.2.0-TODO-269](release_v1_2_0.md) | (b) CR3-type one-step delete-one-pair jackknife, sigma-fixed fallback | 2026-12-03 |
 | [DECISION-v1.2.0-TODO-269a](#DECISION-v1.2.0-TODO-269a) | [v1.2.0-TODO-269](release_v1_2_0.md) | replace the delete-one jackknife SE floor of the KK count GLMM / hurdle classes with a pair-clustered sandwich (C++, no refits); variant open as -269b | 2026-12-02 |
-| [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
 | [DECISION-v1.2.0-TODO-263](#DECISION-v1.2.0-TODO-263) | [v1.2.0-TODO-263](release_v1_2_0.md) | (a) drop the replayed draw: a seeded design's replay of the realized allocation is skipped, a full enumeration's copy removed | 2026-11-23 |
+| [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
@@ -131,25 +131,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-300c](#DECISION-v1.1.0-TODO-300c) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) do nothing: no `type` on the old method; the verb refuses, Phase 4 removes the old method | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300b](#DECISION-v1.1.0-TODO-300b) | [v1.1.0-TODO-300](release_v1_1_0.md) | (b) no R fallback for the KK CLMM per-unit scores; C++ only, lands with the owner's build before the push | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-300a](#DECISION-v1.1.0-TODO-300a) | [v1.1.0-TODO-300](release_v1_1_0.md) | (a) keep both reason-name sets: KK CLMM keeps its `kk_clmm_*` names, other classes use the generic `rand_score_*` names | 2026-12-06 |
-| [DECISION-v1.1.0-TODO-299as](#DECISION-v1.1.0-TODO-299as) | [v1.1.0-TODO-299](release_v1_1_0.md) | remove the per-object defunct procedure-method stubs and the `edi_defunct_argument` errors now, both in v1.1.0 (amends the stub part of 299b; closes v1.4.0-TODO-25) | 2026-12-15 |
-| [DECISION-v1.1.0-TODO-299ar](#DECISION-v1.1.0-TODO-299ar) | [v1.1.0-TODO-299](release_v1_1_0.md) | close Phase 5 on flip 1; flips 2–4 handed to HC plan TODO-10 / TODO-25 and 289 plan TODO-8, each its own commit in the change that makes it possible | 2026-12-15 |
-| [DECISION-v1.1.0-TODO-299aq](#DECISION-v1.1.0-TODO-299aq) | [v1.1.0-TODO-299](release_v1_1_0.md) | 299g as built, item by item: bootstrap SE B keeps 501; `enumeration` argument as built (notation N_W); enumerable designs as built; cheap statistics as built plus user cap `max_N_W_exact_enumeration` (default 10,000) | 2026-12-15 |
-| [DECISION-v1.1.0-TODO-299ap](#DECISION-v1.1.0-TODO-299ap) | [v1.1.0-TODO-299](release_v1_1_0.md) | studentized wins over score as the default randomization statistic on the weak-null classes once it exists (289b over 300w there); score stays the default elsewhere | 2026-12-13 |
-| [DECISION-v1.1.0-TODO-299an](#DECISION-v1.1.0-TODO-299an) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a): close the Python mirror (unified API plan TODO-11) as not applicable until Python has inference objects | 2026-12-12 |
-| [DECISION-v1.1.0-TODO-299ao](#DECISION-v1.1.0-TODO-299ao) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) calibration `rand_score` uses its own draws (299ag seed rule); runner comment and test updated | 2026-12-12 |
-| [DECISION-v1.1.0-TODO-299am](#DECISION-v1.1.0-TODO-299am) | [v1.1.0-TODO-299](release_v1_1_0.md) | (d) architecture fix: new `asymptotic_inference` capability for `edi_asymp()`; `wald` means a Wald SE exists; Newcombe `supports("wald")` FALSE, jackknife-Wald kept | 2026-12-11 |
-| [DECISION-v1.1.0-TODO-299aj](#DECISION-v1.1.0-TODO-299aj) | [v1.1.0-TODO-299](release_v1_1_0.md) | Superseded by revised 299ah: `InferenceRandCustom` follows its response type's shift; no new argument | 2026-12-07 |
-| [DECISION-v1.1.0-TODO-299al](#DECISION-v1.1.0-TODO-299al) | [v1.1.0-TODO-299](release_v1_1_0.md) | `edi_wald()` on `InferenceIncidNewcombeRiskDiff` is refused (validator), naming `edi_asymp(test = "native")` | 2026-12-07 |
-| [DECISION-v1.1.0-TODO-299ak](#DECISION-v1.1.0-TODO-299ak) | [v1.1.0-TODO-299](release_v1_1_0.md) | Superseded by revised 299ah: the logit shift keeps the scale mismatch, so the rand-CI refusal stays as 1.0.x | 2026-12-07 |
-| [DECISION-v1.1.0-TODO-299ai](#DECISION-v1.1.0-TODO-299ai) | [v1.1.0-TODO-299](release_v1_1_0.md) | (b) add `inf$get_supported_values(family, arg, verb)`, a registry-driven accessor (ancestor + live overlay + object predicates); the eight defunct getters name it | 2026-12-07 |
-| [DECISION-v1.1.0-TODO-299ah](#DECISION-v1.1.0-TODO-299ah) | [v1.1.0-TODO-299](release_v1_1_0.md) | Revised: shift by response type as 1.0.x (log for count / survival, logit for proportion, additive continuous); incidence and ordinal refuse delta ≠ 0 and rand intervals | 2026-12-07 |
-| [DECISION-v1.1.0-TODO-299ag](#DECISION-v1.1.0-TODO-299ag) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) `seed = "auto"`: Inference seed, else design seed, else one session draw per object, for every resampling family | 2026-12-06 |
-| [DECISION-v1.1.0-TODO-299af](#DECISION-v1.1.0-TODO-299af) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) once-per-object warnings fire once per resampling verb call (isolated work object, memo replay); Wald / asymp still once per object | 2026-12-06 |
-| [DECISION-v1.1.0-TODO-299ae](#DECISION-v1.1.0-TODO-299ae) | [v1.1.0-TODO-299](release_v1_1_0.md) | Parametric-bootstrap runs always seeded under the verbs; no seedless form; the seedless test is deleted in Phase 4 | 2026-12-06 |
-| [DECISION-v1.1.0-TODO-299ad](#DECISION-v1.1.0-TODO-299ad) | [v1.1.0-TODO-299](release_v1_1_0.md) | Unregistered subclasses use the nearest registered ancestor's entry with a live capability overlay; param-bootstrap run diagnostics on results; list-valued m / b dropped (two-step call); jackknife_bc refusal carries the class reason | 2026-12-06 |
-| [DECISION-v1.1.0-TODO-299ac](#DECISION-v1.1.0-TODO-299ac) | [v1.1.0-TODO-299](release_v1_1_0.md) | Restore all: KK multinomial bootstrap on fixed designs (live value checks), PropGCompMeanDiff sandwich Wald, AllKKWilcoxIVWC jackknife-replicate test leg (jackknife inference stays refused, as in 1.0.x) | 2026-12-06 |
-| [DECISION-v1.1.0-TODO-299ab](#DECISION-v1.1.0-TODO-299ab) | [v1.1.0-TODO-299](release_v1_1_0.md) | Confirmed all 11 Suite / SimulationFramework long-format choices as built (refused rows, CIs on by default, lazy draws dropped from stored results, ...) | 2026-12-06 |
-| [DECISION-v1.1.0-TODO-299aa](#DECISION-v1.1.0-TODO-299aa) | [v1.1.0-TODO-299](release_v1_1_0.md) | Suite / Sim long format: estimate_type / estimand value vectors, per-request `quantities`, one seed per request, subsampling / m-out-of-n kept out (too slow) | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-299y](#DECISION-v1.1.0-TODO-299y) | [v1.1.0-TODO-299](release_v1_1_0.md) | Breaking change: Suite / SimulationFramework results in long format, one row per call, named requests replace labels; wide view as accessor (choices 3-6 split to 299aa) | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-299z](#DECISION-v1.1.0-TODO-299z) | [v1.1.0-TODO-299](release_v1_1_0.md) | Estimand as a spec `edi_estimand(name, ...)` now, strings as shorthand; target-selecting parameters in the spec, model-defining ones on the object | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-299u](#DECISION-v1.1.0-TODO-299u) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) refuse one-sided p-values on InferenceCountPoisson in v1.1.0; (c) as v1.2.0-TODO-278 | 2026-12-06 |
@@ -181,9 +162,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-298b](#DECISION-v1.1.0-TODO-298b) | [v1.1.0-TODO-298](release_v1_1_0.md) | (c) each beta_j row of `get_summary()` uses its coefficient's own Bell-McCaffrey / Imbens-Kolesar df | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | the dedicated same-draws replay pass for beta_j percentile intervals (only get_summary() with a bootstrap pays it) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
-| [DECISION-v1.1.0-TODO-294al](#DECISION-v1.1.0-TODO-294al) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) quantile cluster sandwich options are `edi_wald(quantile_kernel = , quantile_bandwidth = )` | 2026-12-16 |
-| [DECISION-v1.1.0-TODO-294ag](#DECISION-v1.1.0-TODO-294ag) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) native ordinal GEE: refuse the fit (NA with a reason) when the pairs' table is perfectly ordered | 2026-12-16 |
-| [DECISION-v1.1.0-TODO-294ab](#DECISION-v1.1.0-TODO-294ab) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) native ordinal GEE converges tightly; multgee-era goldens refreshed / compared at 1e-4 | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294z](#DECISION-v1.1.0-TODO-294z) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) quantile cluster sandwich: Gaussian kernel (`quantreg` `se = "ker"`) by default, uniform (`qreg2`) as an option, both documented; Hall-Sheather; interpolated points scored tau | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294y](#DECISION-v1.1.0-TODO-294y) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalKKGEE`: replace `multgee` with an EDI C++ ordinal GEE (not scores computed from multgee's fit) | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294x](#DECISION-v1.1.0-TODO-294x) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) InferenceSuite: key of resolved se / df under the table, and the se row follows the request's se | 2026-12-12 |
@@ -278,9 +256,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.7-TODO-262](#DECISION-v1.0.7-TODO-262) | [v1.0.7-TODO-262](release_v1_0_7.md#todo-262) | (a): keep the probit IRLS workspace reuse on the native-flag evidence, even if the `-O2` verify job misses 2% | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-261](#DECISION-v1.0.7-TODO-261) | [v1.0.7-TODO-261](release_v1_0_7.md#todo-261) | document the lattice effect and retain the existing Wald defaults | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-259](#DECISION-v1.0.7-TODO-259) | [v1.0.7-TODO-259](release_v1_0_7.md#todo-259) | keep campaign triage and drop per-cell issue automation | 2026-12-12 |
-| [DECISION-v1.0.7-TODO-229](#DECISION-v1.0.7-TODO-229) | [v1.0.7-TODO-229](release_v1_0_7.md#todo-229) | ungate KK21 replay for every class at delta = 0 (observed pairs; replay pairings ignored); delta != 0 and the score CI refuse there; KK21stepwise still refuses | 2026-12-10 |
-| [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21; conditional default `TRUE` kept, not deleted | 2026-12-03 |
-| [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-254](#DECISION-v1.0.7-TODO-254) | [v1.0.7-TODO-254](release_v1_0_7.md#todo-254) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-252](#DECISION-v1.0.7-TODO-252) | [v1.0.7-TODO-252](release_v1_0_7.md#todo-252) | (b): refuse DepCensTransform up front, with a named reason, when the likelihood provably has no maximum | 2026-11-30 |
 | [DECISION-v1.0.7-TODO-242](#DECISION-v1.0.7-TODO-242) | [v1.0.7-TODO-242](release_v1_0_7.md#todo-242) | new bootstrap flag `reimpute_missing_vals_each_resample`, default FALSE (resamples keep the original imputation) | 2026-11-26 |
@@ -288,10 +263,13 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.7-TODO-240b](#DECISION-v1.0.7-TODO-240b) | [v1.0.7-TODO-240](release_v1_0_7.md#todo-240) | (c): on the icenReg path a diverged nuisance coefficient keeps the treatment estimate with the warning; the SE is NA | 2026-11-30 |
 | [DECISION-v1.0.7-TODO-240](#DECISION-v1.0.7-TODO-240) | [v1.0.7-TODO-240](release_v1_0_7.md#todo-240) | (b) plus a warning: only the treatment coefficient decides estimability; a diverged nuisance coefficient gets the estimate, a generalized-inverse Wald SE (NA if unstable) and `edi_coxph_nuisance_diverged_warning` | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-237](#DECISION-v1.0.7-TODO-237) | [v1.0.7-TODO-237](release_v1_0_7.md#todo-237) | incremental imputation is the sequential designs' default; `sequential_imputation` / `imputation_refit_proportion` (0.25) constructor arguments | 2026-11-27 |
-| [DECISION-v1.0.7-TODO-234](#DECISION-v1.0.7-TODO-234) | [v1.0.7-TODO-234](release_v1_0_7.md#todo-234) | (a): once per call everywhere; every public call that returns a procedure NA warns, no per-object "already warned" flag; resampling inner loops stay silent | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-236](#DECISION-v1.0.7-TODO-236) | [v1.0.7-TODO-236](release_v1_0_7.md#todo-236) | (b): real-data crash corpus per-case limit 120 s; `--n-max` stays 2,000 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-235b](#DECISION-v1.0.7-TODO-235b) | [v1.0.7-TODO-235](release_v1_0_7.md#todo-235) | (c): the RobustPoisson hardened point refit rejects a fit whose smallest fitted mean is below 1e-8 times the mean count, not one with a coefficient beyond |15| | 2026-11-30 |
 | [DECISION-v1.0.7-TODO-235](#DECISION-v1.0.7-TODO-235) | [v1.0.7-TODO-235](release_v1_0_7.md#todo-235) | (b) ending in (c): a non-converged `InferenceCountRobustPoisson` point fit is refit through the bootstrap refit's hardened column drop, down to treatment-only; every public call warns which covariates were dropped | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-234](#DECISION-v1.0.7-TODO-234) | [v1.0.7-TODO-234](release_v1_0_7.md#todo-234) | (a): once per call everywhere; every public call that returns a procedure NA warns, no per-object "already warned" flag; resampling inner loops stay silent | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-229](#DECISION-v1.0.7-TODO-229) | [v1.0.7-TODO-229](release_v1_0_7.md#todo-229) | ungate KK21 replay for every class at delta = 0 (observed pairs; replay pairings ignored); delta != 0 and the score CI refuse there; KK21stepwise still refuses | 2026-12-10 |
+| [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21; conditional default `TRUE` kept, not deleted | 2026-12-03 |
+| [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-177](#DECISION-v1.0.7-TODO-177) | [v1.0.7-TODO-177](release_v1_0_7.md#todo-177) | preserve larger groups and qualify an adaptive quadrature path before enabling it | 2026-12-11 |
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
@@ -416,7 +394,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.5-TODO-205](#DECISION-v1.0.5-TODO-205) | [v1.0.5-TODO-205](release_v1_0_5.md) | option 2: write the baseline from the release results, plus v1.0.7-TODO-187 for the 99 cells with type-I error 0.07-0.10 | 2026-12-06 |
 | [DECISION-v1.0.5-TODO-204](#DECISION-v1.0.5-TODO-204) | [v1.0.5-TODO-204](release_v1_0_5.md) | option 1: keep skip-after-K = 3 timeouts, counted across the wave, no row for skipped calls | 2026-12-07 |
 | [DECISION-v1.0.5-TODO-192](#DECISION-v1.0.5-TODO-192) | [v1.0.5-TODO-192](release_v1_0_5.md) | analysis scripts from `main` (TODO-200); acceptance list from the pinned commit (2026-11-17) | 2026-11-10 |
-| [DECISION-v1.0.5-TODO-174](#DECISION-v1.0.5-TODO-174) | [v1.0.5-TODO-174](release_v1_0_5.md) | (c) leave the shared code alone; unapproved jump guard (67347569) reverted in 42361aa5 | 2026-11-23 |
 | [DECISION-v1.0.5-TODO-189](#DECISION-v1.0.5-TODO-189) | [v1.0.5-TODO-189](release_v1_0_5.md) | accept the score oversize as a documented finite-sample property; bootstrap score p in v1.1.0-TODO-166 | 2026-11-09 |
 | [DECISION-v1.0.5-TODO-185](#DECISION-v1.0.5-TODO-185) | [v1.0.5-TODO-185](release_v1_0_5.md) | leave the ZIP/ZINB partial-collapse ridge case; pseudo-inverse score test deferred to v1.1.0-TODO-3a | 2026-11-06 |
 | [DECISION-v1.0.5-TODO-184a](#DECISION-v1.0.5-TODO-184a) | [v1.0.5-TODO-184](release_v1_0_5.md) | coverage graded at the null only (beta_T = 0.5 rows: coverage_truth NA) | 2026-11-11 |
@@ -425,6 +402,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.5-TODO-183](#DECISION-v1.0.5-TODO-183) | [v1.0.5-TODO-183](release_v1_0_5.md) | even-only designs take no prob_T argument until upgraded | 2026-11-03 |
 | [DECISION-v1.0.5-TODO-179](#DECISION-v1.0.5-TODO-179) | [v1.0.5-TODO-179](release_v1_0_5.md) | LogBinomial Wald NA at a boundary MLE; frailty cells accepted as documented | 2026-11-09 |
 | [DECISION-v1.0.5-TODO-176](#DECISION-v1.0.5-TODO-176) | [v1.0.5-TODO-176](release_v1_0_5.md) | option (ii): treatment-only Stereotype fit at the loading boundary is non-estimable; A + B otherwise | 2026-10-31 |
+| [DECISION-v1.0.5-TODO-174](#DECISION-v1.0.5-TODO-174) | [v1.0.5-TODO-174](release_v1_0_5.md) | (c) leave the shared code alone; unapproved jump guard (67347569) reverted in 42361aa5 | 2026-11-23 |
 | [DECISION-v1.0.5-TODO-171](#DECISION-v1.0.5-TODO-171) | [v1.0.5-TODO-171](release_v1_0_5.md) | drop the max(model, Wald) clamp in InferenceCountKKGLMM | 2026-10-28 |
 | [DECISION-v1.0.5-TODO-168](#DECISION-v1.0.5-TODO-168) | [v1.0.5-TODO-168](release_v1_0_5.md) | document the ExtendedRobins small-block limitation, no code change | 2026-10-28 |
 | [DECISION-v1.0.5-TODO-165](#DECISION-v1.0.5-TODO-165) | [v1.0.5-TODO-165](release_v1_0_5.md) | percentile default for KMDiff and QuantileRegr classes; mid-rank z0 for every class | 2026-10-27 |
@@ -1207,16 +1185,6 @@ Last updated 2026-12-16.
 - **Revisit if:** the chosen sandwich variant (DECISION-v1.2.0-TODO-269b) undercovers against the jackknife version in
   calibration.
 
-<a id="DECISION-v1.2.0-TODO-258"></a>
-### DECISION-v1.2.0-TODO-258: Route every rerandomization path through `rerandomization_search_cpp`: documented default change or opt-in?
-
-- **TODO:** [v1.2.0-TODO-258](release_v1_2_0.md): **Route every rerandomization path through `rerandomization_search_cpp`.**
-- **Question:** Generalizing the kernel to any n_T and deleting both R paths changes seeded assignments for odd n or prob_T != 0.5 (their distribution does not change).
-- **Options on the table:** (a) one kernel, shipped as a documented default change; (b) opt-in.
-- **Ruling:** (a) one kernel, a documented default change, not opt-in. NEWS ("Changes that alter results"): "For odd n or prob_T != 0.5, `DesignFixedRerandomization`'s seeded rerandomized assignments differ from v1.1; their distribution is unchanged." Regenerate every fixture and cross-platform digest pinned to those draws in the same PR; ship it in the same release as the non-R RNG streams change (`performance_profiling_and_upgrades.md` TODO-149, in v1.2.0-TODO-11), 2026-11-20, owner
-- **Why:** So seeded streams change once in the 1.x line (the reason for bundling with the RNG streams change); no other reason recorded.
-- **Rejected:** (b) opt-in.
-
 <a id="DECISION-v1.2.0-TODO-263"></a>
 ### DECISION-v1.2.0-TODO-263: The observed allocation as a reference draw: drop the replay, reseed, or document?
 
@@ -1237,6 +1205,16 @@ Last updated 2026-12-16.
 - **Why:** No reason recorded.
 - **Rejected:** (b) derive the draw seed from the design seed; (c) document the conservativeness.
 - **Evidence after the change:** seeded designs with no inference seed, InferenceAllSimpleAverageDiff, n = 20, r = 201, 5,000 datasets each, rejection rate at alpha = 0.01 / 0.05: iBCRD 0.0098 / 0.0500, Bernoulli 0.0092 / 0.0524 (before: iBCRD 0.0000 / 0.0417 on 3,000). Full enumeration (iBCRD n = 10, N = 252, 5,000 datasets): one copy dropped 0.0048 / 0.0448 (exact b/N; min p 2/252 = 0.0079), not dropped (enumeration = FALSE) 0.0000 / 0.0350 (min p 0.0158).
+
+<a id="DECISION-v1.2.0-TODO-258"></a>
+### DECISION-v1.2.0-TODO-258: Route every rerandomization path through `rerandomization_search_cpp`: documented default change or opt-in?
+
+- **TODO:** [v1.2.0-TODO-258](release_v1_2_0.md): **Route every rerandomization path through `rerandomization_search_cpp`.**
+- **Question:** Generalizing the kernel to any n_T and deleting both R paths changes seeded assignments for odd n or prob_T != 0.5 (their distribution does not change).
+- **Options on the table:** (a) one kernel, shipped as a documented default change; (b) opt-in.
+- **Ruling:** (a) one kernel, a documented default change, not opt-in. NEWS ("Changes that alter results"): "For odd n or prob_T != 0.5, `DesignFixedRerandomization`'s seeded rerandomized assignments differ from v1.1; their distribution is unchanged." Regenerate every fixture and cross-platform digest pinned to those draws in the same PR; ship it in the same release as the non-R RNG streams change (`performance_profiling_and_upgrades.md` TODO-149, in v1.2.0-TODO-11), 2026-11-20, owner
+- **Why:** So seeded streams change once in the 1.x line (the reason for bundling with the RNG streams change); no other reason recorded.
+- **Rejected:** (b) opt-in.
 
 <a id="DECISION-v1.2.0-TODO-207"></a>
 ### DECISION-v1.2.0-TODO-207: Randomization p-value rule: (b+1)/(r+1) or b/r with a floor?
@@ -2348,7 +2326,6 @@ Last updated 2026-12-16.
 - **Why:** owner: "Isn't this the case where we want the user to choose what they wish?" (where Fisher and observed differ, e.g. beta, cloglog, the choice is meaningful).
 - **Rejected:** (b) refuse `"fisher"` (keep 215a's "always"); (c) status quo, documented (the argument would silently return observed on classes where Fisher differs); (d) refuse only where the two differ.
 
-
 <a id="DECISION-v1.1.0-TODO-313a"></a>
 ### DECISION-v1.1.0-TODO-313a: Seven classes whose Fisher matrix equals the observed information everywhere do not offer `information = "fisher"` (Poisson and logistic, built the same way, do): offer it, withdraw it from Poisson / logistic, or keep the exception list?
 
@@ -2375,7 +2352,6 @@ Last updated 2026-12-16.
 - **Ruling:** (a), 2026-12-12, owner: offer both `"fisher"` and `"observed"` on the seven classes (drop the `fisher_offer_withheld` entries); no new value such as `"fisher_and_observed"`, and neither value is refused. Results and `get_summary()` (and the resolved spec) say when the two matrices are equal by theory for the class, so a user can see the choice did not matter.
 - **Why:** owner asked whether to offer two equal options, refuse one, or add a combined value; accepted Claude's reasoning: refusing either refuses a request that is exactly met, breaks code that loops over classes, and is inconsistent with Poisson / logistic; the equality belongs in what the result reports, not in the argument vocabulary.
 - **Rejected:** (b) withdraw `"fisher"` from Poisson / logistic; (c) keep the withheld list; a combined `"fisher_and_observed"` value with both `"fisher"` and `"observed"` refused (owner's suggestion, discussed).
-
 
 <a id="DECISION-v1.1.0-TODO-311h"></a>
 ### DECISION-v1.1.0-TODO-311h: log- / identity-binomial likelihood CIs return a non-root endpoint when the search meets a failed null refit; fix the inversion now, or accept?
@@ -2411,8 +2387,8 @@ Last updated 2026-12-16.
 - **Why:** No reason recorded (owner: "fix the CI inversion's NA handling in C++").
 - **Rejected:** (b) accept the wrong endpoints as golden exceptions.
 
-
 - **Addendum (2026-12-13, owner):** the crossing check uses a tight tolerance for deterministic p-values and the loose one (p within alpha/2 of alpha) only for Monte Carlo p-values (approximate and Monte Carlo Bartlett, any resampled p-value), because the loose band was chosen for the Monte Carlo jitter of the approximate-Bartlett p-value.
+
 <a id="DECISION-v1.1.0-TODO-311g"></a>
 ### DECISION-v1.1.0-TODO-311g: `InferenceIncidLogBinomial` and `InferenceIncidBinomialIdentityRiskDiff`: the class Wald SE is the IRLS expected information; make it the observed information, as 311e did for probit?
 
@@ -2461,7 +2437,6 @@ Last updated 2026-12-16.
 - **Why:** No reason recorded (owner: keep it as `summary(glm())`'s expected SE, for probit, log-binomial and identity-binomial).
 - **Rejected:** (b) "classical" follows the class SE; (c) a separate value such as "model_observed".
 
-
 <a id="DECISION-v1.1.0-TODO-311e"></a>
 ### DECISION-v1.1.0-TODO-311e: `InferenceIncidProbitRegr`: after 311d, `compute_se(edi_wald())` and the Wald CI / p-value use different SEs; which should give way?
 
@@ -2495,7 +2470,6 @@ Last updated 2026-12-16.
   bootstrap-t SE) uses the weighted observed information (new C++ field, helper shared with the unweighted kernel);
   (2) the Python `edi_kernels.fast_probit_regression` computes `vcov` / `ssq_b_2` from the observed information so it
   matches R again.
-
 
 <a id="DECISION-v1.1.0-TODO-311d"></a>
 ### DECISION-v1.1.0-TODO-311d: `InferenceIncidProbitRegr`: its "observed" information is the expected information; make it the true observed Hessian?
@@ -3911,7 +3885,6 @@ v1.1.0; the `r_contract` link to the R schema is the only coupling.
 - **Why:** No reason recorded (owner: "accept independent draws for rand_score").
 - **Rejected:** (b) restore shared draws with one explicit seed per replicate.
 
-
 <a id="DECISION-v1.1.0-TODO-299am"></a>
 ### DECISION-v1.1.0-TODO-299am: `InferenceIncidNewcombeRiskDiff` after DECISION-v1.1.0-TODO-299al: keep the jackknife-Wald and `supports("wald")` TRUE (as built), or refuse every `edi_wald()` and drop the `wald` capability?
 
@@ -3943,7 +3916,6 @@ v1.1.0; the `r_contract` link to the R schema is the only coupling.
 - **Ruling:** (d), new, 2026-12-11, owner: fix the architecture. Split the registry capability: a new `asymptotic_inference` capability is what `edi_asymp()` (native, log-rank and the likelihood-test front door where it used `wald`) validates against and what `supports("asymptotic_inference")` reports; `wald` keeps only its own meaning (the class has a Wald standard error). `InferenceIncidNewcombeRiskDiff` then declares `asymptotic_inference` but not `wald`, so `supports("wald")` is FALSE; the jackknife-Wald stays (it validates against the `jackknife` capability) unless the owner says otherwise.
 - **Why:** owner: "this needs an architecture fix" (the one `wald` entry meant both "has a Wald SE" and "asymptotic inference is offered").
 - **Rejected:** (a) as built (one overloaded `wald` capability); (b) refuse the jackknife-Wald; (c) as worded (drop `wald` and refuse the jackknife-Wald).
-
 
 <a id="DECISION-v1.1.0-TODO-299aj"></a>
 ### DECISION-v1.1.0-TODO-299aj: `InferenceRandCustom`: declare an estimand scale for a custom statistic, or keep delta ≠ 0 and CIs refused?
@@ -5277,7 +5249,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Rejected:** (a) `density_kernel` / `density_bandwidth`; `kernel` / `bandwidth`; (c) one spec argument; (d) also
   adding them to the studentized resampling specs.
 
-
 <a id="DECISION-v1.1.0-TODO-294ag"></a>
 ### DECISION-v1.1.0-TODO-294ag: Native ordinal GEE: when the pairs' table is perfectly ordered (infinite local-odds-ratio MLE), fit with a bound of |log LOR| = 15 (built, as multgee went on with gnm's large value) or refuse?
 
@@ -5303,7 +5274,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   `ordinal_kk_gee_association_infinite`); the separation tests' expectations change accordingly.
 - **Why:** No reason recorded.
 - **Rejected:** (a) bounding |log LOR| at 15; (c) falling back to the independence working association.
-
 
 <a id="DECISION-v1.1.0-TODO-294ab"></a>
 ### DECISION-v1.1.0-TODO-294ab: `InferenceOrdinalKKGEE` native ordinal GEE: converge tightly (new numbers, up to ~2e-5 from multgee's defaults) or mimic multgee's loose stopping rule to keep the old numbers?
@@ -5338,7 +5308,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   the multgee-era goldens; refresh those goldens (or compare at 1e-4) under the D2 rule.
 - **Why:** No reason recorded.
 - **Rejected:** (b) mimicking multgee's loose stopping rule to keep the old numbers.
-
 
 <a id="DECISION-v1.1.0-TODO-294z"></a>
 ### DECISION-v1.1.0-TODO-294z: Quantile-regression cluster sandwich: which kernel, which bandwidth, and how to score the interpolated points?
@@ -5687,7 +5656,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Rejected:** (a) ratio-scale plain Wald around the bias-corrected centre.
 - **Revisit if:** another class's own jackknife-Wald is built on a transformed scale (it should get the same treatment).
 
-
 <a id="DECISION-v1.1.0-TODO-294n"></a>
 ### DECISION-v1.1.0-TODO-294n: `edi_wald(se = "HC1", nuisance = "estimated")` on NegBin: n / (n − k) with k counting log θ (as built), or k = the coefficients only?
 
@@ -5714,7 +5682,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Why:** the owner's words above: count θ in the small-sample factor exactly when its estimation is counted.
 - **Rejected:** (b) k = p also under `nuisance = "estimated"`.
 - **Revisit if:** another class gains a `nuisance = "estimated"` mode (apply the same rule).
-
 
 <a id="DECISION-v1.1.0-TODO-294m"></a>
 ### DECISION-v1.1.0-TODO-294m: `edi_wald(nuisance = )` at its default: left out of the printed spec and accepted as `"held_fixed"` on every class (as built), or always shown / resolved to `"not_applicable"` where there is no nuisance parameter?
@@ -5749,7 +5716,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Rejected:** (b) always print `nuisance`; (c) resolve it to `"not_applicable"` on classes without a nuisance
   parameter.
 - **Revisit if:** more classes gain a nuisance parameter, so that the hidden default starts to hide a real choice.
-
 
 <a id="DECISION-v1.1.0-TODO-294l"></a>
 ### DECISION-v1.1.0-TODO-294l: Constrained-binomial MLE on the boundary: sandwich SE types NA for log-binomial and numbers for identity-binomial (as built), or one rule for both?
@@ -5859,7 +5825,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   refuse an explicit df on all five.
 - **Revisit if:** another class's own interval turns out to be built on a transformed scale (it should get the same
   treatment), or users want the Hodges–Lehmann or combined-test shape with a named df.
-
 
 <a id="DECISION-v1.1.0-TODO-294i"></a>
 ### DECISION-v1.1.0-TODO-294i: Jackknife SE with an explicit df: centre at the jackknife-Wald's bias-corrected estimate (as built), or at `compute_estimate()`?
@@ -6047,7 +6012,6 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Rejected:** keeping model-based likelihood tests as the default and deciding robust variants class by class.
 - **Revisit if:** the small-n calibration shows robust likelihood tests oversized in a family; that family stays on
   `"model"` with a documented reason.
-
 
 <a id="DECISION-v1.1.0-TODO-294c"></a>
 ### DECISION-v1.1.0-TODO-294c: CR2 / CR3 when a cluster's whole I − H_gg block is zero: NA for the whole SE, or a zero contribution from that cluster?
@@ -7125,7 +7089,6 @@ in 1.0.x. The 14 duplicate `compute_asymp_confidence_interval` overrides go with
   change.
 - **Raised:** 2026-11-23, by the v1.1.0-TODO-265..268 agent.
 
-
 <a id="DECISION-v1.1.0-TODO-265b"></a>
 ### DECISION-v1.1.0-TODO-265b: Accept that degenerate n = 50 CLMM redraws that used to be `NA` now return values (some rand p-values move)?
 
@@ -7281,7 +7244,6 @@ in 1.0.x. The 14 duplicate `compute_asymp_confidence_interval` overrides go with
   (DECISION-v1.1.0-TODO-174).
 - **Rejected:** (b) keep `"model"` the default.
 - **Revisit if:** the n = 50 check shows the robust tests oversized or mostly NA on ZIP.
-
 
 <a id="DECISION-v1.1.0-TODO-174"></a>
 ### DECISION-v1.1.0-TODO-174: HurdlePoisson `~1`: make the robust score / LR / gradient the default, keep them opt-in, or rule it inherent?
@@ -8066,120 +8028,6 @@ a spec object").
 - **Ruling (2026-12-12, resolved under the request to complete TODO-259):** Drop automatic per-cell issue creation, updates and closure from the plan.
 - **Why:** The existing `Gate verdict` and published campaign triage report already surface confirmed failures. The archived `2026-11-15-e36c7710` campaign recorded 2,748 failing cells. One issue per cell would duplicate the report at that scale.
 
-<a id="DECISION-v1.0.7-TODO-229"></a>
-### DECISION-v1.0.7-TODO-229: KK21 replay pairs are now explained: revisit DECISION-v1.1.0-TODO-300e (score randomization refused on KK21 replay designs)?
-
-- **TODO:** [v1.0.7-TODO-229](release_v1_0_7.md#todo-229): **KK21 exact-replay draws do not reproduce the observed
-  pairs, though at no effect they should.**
-- **Context:** [DECISION-v1.1.0-TODO-300e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300e) (2026-12-06) refuses the
-  score randomization statistic on `DesignSeqOneByOneKK21` and `KK21stepwise` replay designs for every class. It was
-  first ruled "allow KK21", then revised to refuse on the evidence that KK21 replays reproduced the observed pairs in
-  only 15-55% of draws ("15-55% is too low"), with the cause recorded as not yet explained. v1.0.7-TODO-229 explains
-  it: each replay redraws the bootstrapped matching cutoff (`num_boot` random pairs); the pairs never depend on the
-  assignment. With the cutoff made deterministic, every replay at delta = 0 reproduced the observed pairs, though its
-  assignments differed (20/20 on 3 seeds and both response timings). So for KK21 the low reproduction rate is the
-  design's own randomization, not an approximation. KK21stepwise is different: its weights regress on w, so its
-  pairs do depend on the assignment.
-- **Options:** (a) keep 300e as ruled (refuse on both replay designs); (b) revisit for KK21 only: allow pair-free
-  classes (score residuals that read y and X only, e.g. `InferenceContinOLS`) on KK21 replay designs, where
-  `T(w) = sum w_i r_i` is a fixed function of w and the replay test is exact; keep refusing pair-reading classes and
-  KK21stepwise (300e's option (b), restricted to KK21); (c) revisit with 300e's option (c) for KK21 (refit the null per
-  distinct pairing).
-- **Evidence:** `testthat_bulk/test-kk21-replay-pairs-depend-only-on-responses-and-cutoff.R` (67 pass); the
-  deterministic-cutoff probe above. No code changed for 300e.
-- **Recommendation (agent):** (b): the reason for the revision no longer holds for KK21.
-- **Ruling:** ungate KK21 fully (beyond option (b)): the score statistic is offered on KK21 replay designs (`condition_on_ws_for_rand_tests = FALSE`) for every class at delta = 0, pair-reading KK classes included; their scores use the observed pairs and the replays' own pairings are ignored. KK21stepwise keeps refusing (its weights regress on w). Because replay draws change with the null delta, the score p-value at delta != 0 and the score CI refuse on KK21 replay (`rand_score_replay_requires_delta_zero`). 2026-12-10, owner.
-- **Why:** owner: "i'd say we ungate on KK totally given this evidence". Exactness argument (Claude, checked 2026-12-10): KK21's pairs are a function of the responses, the covariates and the matching cutoff's own random draws; the cutoff (`compute_bootstrapped_weighted_sqd_distances_cpp()`) consumes one `unif_rand()` per call and each reservoir coin (`rbinom(1, 1, p)`) one uniform, and whether a coin is drawn depends only on the cutoff, so the coin values never move the cutoff draws. The observed pairs, and every score built from them, are therefore independent of the realized assignment, and the replay draws come from the design's own assignment distribution: T(w) = sum w_i r_i is exact.
-- **Rejected:** (a) keep refusing on both replay designs; (b) pair-free classes only; (c) refit the null per distinct pairing.
-- **Amends:** [DECISION-v1.1.0-TODO-300e](#DECISION-v1.1.0-TODO-300e) for KK21.
-- **Raised:** 2026-12-07, by the agent working v1.0.7-TODO-229.
-
-<a id="DECISION-v1.0.7-TODO-226"></a>
-### DECISION-v1.0.7-TODO-226: Randomization CIs under KK21 / KK21stepwise are approximate at delta != 0 (pairs depend on y): accept and document, build exact per-delta replay, or refuse?
-
-- **TODO:** [v1.0.7-TODO-226](release_v1_0_7.md#todo-226): **Randomization CIs under `DesignSeqOneByOneKK21` (and
-  `KK21stepwise`) are approximate: the pairs depend on y, so at delta != 0 they depend on the assignment.**
-- **Question:** the test keeps the realized pairs, which is exact only at delta = 0 for KK21 (and not even there for
-  KK21stepwise); a CI is exact only if the test at the true tau is. Accept and document, build exact replay, or refuse?
-- **Options on the table:** (a) accept and document (agent recommendation; 24-cell coverage 0.955-0.985, no
-  undercoverage); (b) exact per-delta replay, each draw replayed on y - delta * w_obs + delta * w_b with its own pairs;
-  (c) refuse randomization CIs under KK21 designs.
-- **Ruling:** 2026-12-03, owner: (b). Implemented as an opt-in: `condition_on_ws_for_rand_tests = FALSE` (now also an
-  argument of `DesignSeqOneByOneKK21`, default `TRUE`) replays each draw under the null being tested, with the same
-  seed per draw at every delta; the affine shortcut is off in that mode. The new KK21 argument is user-facing API, an
-  owner exception to v1.0.7's entry rule 2.
-- **Why:** No reason recorded.
-- **Rejected:** (a) document only; (c) refuse.
-- **Follow-up ruling:** 2026-12-03, owner: keep the conditional test (`condition_on_ws_for_rand_tests = TRUE`) as the
-  default; do not delete it now that exact replay exists. Evidence: on 8,000 pre-specified trials (KK21, n = 100,
-  tau = 3 and 10) exact replay covered 0.951 [0.946, 0.956] and the conditional intervals 0.957 and 0.968
-  (conservative, never below nominal in any setting studied), while an exact CI costs about 11-20 s against
-  0.5-1.3 s. Rejected: deleting the conditional path; making exact replay the default. Why: No reason recorded.
-- **Revisit if:** the conditional intervals are found below nominal in some setting, or exact replay gets close to
-  the conditional test's run time.
-
-<a id="DECISION-v1.0.7-TODO-213"></a>
-### DECISION-v1.0.7-TODO-213: One covariate-drop-on-instability helper: API name and place, default drop order and step, may defaults change results, and which release?
-
-- **TODO:** [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) (filed as v1.0.7-TODO-213, moved by this ruling): **The "fit unstable -> drop covariates and refit" step has
-  no single implementation.** Plan:
-  [`covariate_drop_on_instability.md`](../new_feature_plans/v1_1_0/covariate_drop_on_instability.md).
-- **Context:** exact rank drops are unified (`edi_reduce_preserve_cols()`, DECISION-v1.0.7-TODO-254). Instability drops
-  are not: the shared `fit_with_hardened_qr_column_dropping()` (53 sites) gets its trigger from each caller and walks
-  columns in reverse design order, one per refit, with no fit budget and no cache; at least six hand-rolled loops use
-  other orders (largest |coef| in g-computation, reverse QR pivot in the negbin wrappers, all-at-once treatment-only in
-  hurdle / KK marginal, correlation ladders in the KK classes). Nothing is user-settable beyond `harden`, which ~80
-  classes do not expose. The bug parts (no-intercept endpoint at 26 sites, the per-draw re-walk of v1.0.7-TODO-200,
-  silent exhausted walks) are fixed by steps M1-M2 whatever is chosen here.
-- **Evidence at the time (2026-11-29, agent; plan section 2):** synthetic Bernoulli design, n = 600, 30 covariates, outcome
-  separated by one covariate. `InferenceIncidLogRegr`: separator first -> 31 fits, 0 covariates kept, estimate 0.550;
-  separator last -> 2 fits, 29 kept, 0.792. `InferenceIncidGCompRiskDiff` (largest |coef| first) on the first layout: 2
-  fits, 29 kept. Bootstrap: 28.8 fits per draw vs 0.9 on clean data.
-- **Choice 1, API name and place.**
-  (a) One constructor argument on every inference class, `covariate_drop = edi_covariate_drop_control(drop, order,
-  step, max_dropped, max_fits, max_abs_coef, max_abs_se, min_rcond, fallback, cache_in_draws, warn)`, also accepting
-  `FALSE`; plus `get_covariate_drop_info()`. Follows how EDI exposes `harden`, `max_abs_reasonable_coef` and (per
-  DECISION-v1.0.7-TODO-237) `sequential_imputation`. One edit per initializer (~100 of them).
-  (b) Flat constructor arguments (`covariate_drop_order`, `max_covariates_dropped`, ...). Five-plus arguments on ~100
-  signatures; each later field is another signature change.
-  (c) A package option (`options(EDI.covariate_drop = ...)`). Cheapest, but EDI has no options for model behaviour and
-  the TODO-185 ruling moved away from a global option; results would depend on session state.
-  (d) Per-method arguments (`compute_estimate(..., covariate_drop =)`). The point fit and the draws must share one
-  model, so a per-call setting invites point / draw mismatch. Not recommended.
-- **Choice 2, default drop order and step.**
-  (a) `order = "diagnostic"`, `step = "implicated"`: drop the covariates whose coefficient diverged (or, for an SE /
-  singular-information failure, the largest variance inflation) in one step; reverse design order only when the fit
-  gave no coefficients. Column-order invariant; usually 2 fits.
-  (b) Keep reverse design order, but bisect (about log2(p) fits; 6 instead of up to 44 on `tanf`). Same model as today
-  where the pass / fail pattern is monotone; still order-dependent.
-  (c) Keep today's one-at-a-time walk, only add the cache and a fit budget (`max_fits = 10`).
-  (d) `"all"`: straight to treatment-only on any failure (the hurdle style). Simple, discards every covariate.
-- **Choice 3, may the new defaults change current results?**
-  (a) Yes, in one release step (M6) with a NEWS entry, calibration slices for the classes that move and a corpus
-  baseline refresh. Affects only fits that drop today.
-  (b) No: ship the helper with defaults that reproduce today per class (`reverse_design` / `one` for the shared
-  routine, `diagnostic` for g-computation, `all` for hurdle), make (a) opt-in, revisit in v1.1.0.
-- **Choice 4, release.** (a) All of M1-M7 in v1.0.7 as an owner exception to the entry rule (as TODO-185 got).
-  (b) M1-M2 (bug fixes) in v1.0.7; M3-M7 (refactor, new API, default change) in v1.1.0.
-- **Constraints any option keeps:** DECISION-v1.0.7-TODO-235 (RobustPoisson ends at treatment-only, warns every call,
-  draws use the point fit's columns) and DECISION-v1.0.7-TODO-240 (CoxPH: only the treatment coefficient decides
-  estimability) become settings of the helper, not exceptions to it.
-- **Recommendation at the time (agent):** Choice 1 (a); Choice 2 (a), with (b) available as `order = "reverse_design"`; Choice 3
-  (a) for the GLM / incidence / count families first, since today's order picks the model by column position; Choice 4
-  (b) unless the owner wants the API in 1.0.7.
-- **Raised:** 2026-11-29, by the agent auditing the covariate-drop loops (owner request of that day).
-- **Ruling:** 2026-11-29, owner: every recommendation for Choices 1-3, but Choice 4 (a variant): all of M1-M7 in
-  v1.1.0. Choice 1 (a), one `covariate_drop = edi_covariate_drop_control(...)` constructor argument plus
-  `get_covariate_drop_info()`; Choice 2 (a), default `order = "diagnostic"`, `step = "implicated"`, with
-  `"reverse_design"` plus bisection available; Choice 3 (a), the defaults may change results (GLM / incidence / count
-  families first, with NEWS, calibration slices and a corpus refresh). v1.0.7-TODO-213 and v1.0.7-TODO-200 moved to
-  v1.1.0-TODO-277; the plan moved to `new_feature_plans/v1_1_0/`.
-- **Why:** owner's words: "so all suggestions. Put all in v1.1.0."
-- **Rejected:** Choice 1 (b) flat arguments, (c) a package option, (d) per-method arguments; Choice 2 (b), (c), (d) as
-  defaults; Choice 3 (b) reproduce today's defaults; Choice 4 (a) all in v1.0.7 and (b) the M1-M2-in-v1.0.7 split.
-- **Consequence for v1.0.7:** it ships today's walk, including the no-intercept endpoint at the 26 `required_cols = 2L`
-  sites and the per-draw re-walk; the `tanf` crash-corpus timeouts stay, cited to v1.1.0-TODO-277.
-
 <a id="DECISION-v1.0.7-TODO-254"></a>
 ### DECISION-v1.0.7-TODO-254: Shared column reduction: which columns to keep when the treatment effect is not identified (design order, residual norm, or refuse)?
 
@@ -8310,33 +8158,6 @@ a spec object").
   changed; `indo_rct` (n = 602, 3.3% missing): 28.2 / 26.6 s vs 8.5 / 9.1 s (Atkinson / KK14), 23 and 38 of 602
   assignments changed.
 
-<a id="DECISION-v1.0.7-TODO-234"></a>
-### DECISION-v1.0.7-TODO-234: NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff?
-
-- **TODO:** [v1.0.7-TODO-234](release_v1_0_7.md#todo-234): **`InferenceSurvivalKMDiff` returns silent NAs on 29 real survival outcomes.**
-- **Question:** the shared helper `edi_wald_unavailable_na()` (`helper_robust_sandwich.R`, flag
-  `wald_unavailable_warned`) and several class-specific NA warnings warned once per fit, so a second call on the same
-  object returned the same `NA` with no warning; the real-data crash corpus (v1.0.7-TODO-102) counted those as silent
-  NAs. The v1.0.7-TODO-234 fix made `InferenceSurvivalKMDiff` warn on every call that returns the NA; every other
-  class kept once per fit. Which convention package-wide?
-- **Options on the table:** (a) once per call everywhere: drop `wald_unavailable_warned` and the per-object flags of
-  the other procedure-NA warnings, so any NA is explained by the call that returns it; scripts that call several
-  methods on one object see more warnings. (b) keep once per fit as the convention and revert KMDiff; the corpus then
-  reads the recorded `procedure_failure_reason` to tell an explained NA from a silent one. (c) leave it as it was
-  (KMDiff per call, the rest per fit). Agent recommendation: (a).
-- **Evidence at the time:** all 29 KMDiff outcomes in the corpus's first run were silent only because of warn-once;
-  v1.0.7-TODO-235's `InferenceIncidLogBinomial` Wald CI rows (8) and `InferenceSurvivalCoxPHRegr` follow-up calls were
-  the same.
-- **Ruling:** 2026-11-29, owner: (a), once per call everywhere. Every public call that returns an NA estimate, CI,
-  p-value or SE because a procedure is unavailable or failed warns on that call, every time; no per-object
-  "already warned" flag. Resampling inner loops (bootstrap, randomization, jackknife, subsampling draws,
-  `active_resampling_operation`) stay silent, and one public call does not repeat the same warning when its internals
-  hit the NA twice (a call-scoped guard, `edi_na_warning_first_in_call()`). Warn-once flags that are not about an NA
-  result (treatment not identified per DECISION-v1.0.7-TODO-254, separation and boundary diagnostics, dropped
-  covariates, cluster independence, Wald substitutions, deprecation and informational notices) are unchanged.
-- **Why:** No reason recorded (agent recommendation accepted).
-- **Rejected:** (b) once per fit package-wide, reverting KMDiff; (c) the mixed state (KMDiff per call, the rest per fit).
-
 <a id="DECISION-v1.0.7-TODO-236"></a>
 ### DECISION-v1.0.7-TODO-236: Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in?
 
@@ -8361,30 +8182,6 @@ a spec object").
   `InferenceIncidLogRegr` / `ProbitRegr` / `ModifiedPoisson` / GComp on `tanf`) to be root-caused before the baseline
   is rebased, since a longer limit would hide them.
 - **Rejected:** (a) keep 60 s; (c) 120 s plus `--n-max 1000`.
-
-<a id="DECISION-v1.0.7-TODO-180"></a>
-### DECISION-v1.0.7-TODO-180: ContinQuantileRegr `~.` Wald undercovers (~0.90) with 40 treated because the quantreg "nid" SE is ~13% small: accept, or change the SE?
-
-- **TODO:** [v1.0.7-TODO-180](release_v1_0_7.md#todo-180): **`InferenceContinQuantileRegr`: Wald CI undercovers the true estimand at power20, n = 200, prob_T 0.2.**
-  Also decides [v1.0.7-TODO-163](release_v1_0_7.md#todo-163) (`InferencePropQuantileRegr` Wald size 0.059 at
-  FixedBernoulli@0.2, n = 1000, `~.`; same SE helper).
-- **Question:** the quantreg Powell "nid" Wald SE (`.extract_se_from_rq_fit()`, shared by both quantile classes) is
-  ~13% too small with ~40 treated and covariates (FixediBCRD@0.2 n = 200 `~.`: coverage 0.904 power20 / 0.910 null,
-  SD/SE 1.15; prob_T 0.5: 0.950, SD/SE 1.00; `~1`: 0.944). The truth is not the cause (pure shift DGP). The null
-  cells pass only at the relaxed n = 200 level; the power cells' largest n is 200, where the rate check holds them to
-  0.95.
-- **Options on the table:** (a) accept the cells with rows in `calibration_study_accepted.csv` citing the TODO;
-  (b) switch the Wald SE to "iid" or Bofinger "nid" (coverage only 0.90 -> 0.92); (c) the "ker" SE (covers at
-  prob_T 0.2, conservative everywhere: 0.976 / 0.986); (d) a small-arm SE correction (needs its own study).
-- **Ruling:** 2026-11-27, owner: (a), accept the cells. Covers v1.0.7-TODO-163 too. Accepted rows added: the four
-  TODO-180 power20 coverage cells (FixediBCRD, FixedGreedy, FixedGreedyDOptimal, SeqOneByOneiBCRD, all @0.2, n = 200,
-  `~.`, wald) citing v1.0.7-TODO-180, and the TODO-163 cell (FixedBernoulli@0.2, n = 1000, `~.`, wald, size and
-  coverage) citing v1.0.7-TODO-163. `analyze_calibration_study.R` now honours accepted rows on power cells (new
-  `effect` column, default "null"). No R/EDI change.
-- **Why:** No reason recorded.
-- **Rejected:** (b) switching the SE to "iid" or Bofinger "nid"; (c) the "ker" SE; (d) a small-arm SE correction.
-- **Revisit if:** a later campaign shows the prob_T 0.2 quantile Wald cells failing their accepted levels, or the SE
-  helper is changed for another reason.
 
 <a id="DECISION-v1.0.7-TODO-235b"></a>
 ### DECISION-v1.0.7-TODO-235b: RobustPoisson hardened point refit: keep rejecting any fit with a coefficient beyond |15|, or detect the zero-cell boundary directly?
@@ -8424,6 +8221,171 @@ a spec object").
 - **Why:** the owner: "Drop covariates using the column-drop routine its own bootstrap refit already uses. This will
   eventually result in (c) treatment only."
 - **Rejected:** (a) keep the NA.
+
+<a id="DECISION-v1.0.7-TODO-234"></a>
+### DECISION-v1.0.7-TODO-234: NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff?
+
+- **TODO:** [v1.0.7-TODO-234](release_v1_0_7.md#todo-234): **`InferenceSurvivalKMDiff` returns silent NAs on 29 real survival outcomes.**
+- **Question:** the shared helper `edi_wald_unavailable_na()` (`helper_robust_sandwich.R`, flag
+  `wald_unavailable_warned`) and several class-specific NA warnings warned once per fit, so a second call on the same
+  object returned the same `NA` with no warning; the real-data crash corpus (v1.0.7-TODO-102) counted those as silent
+  NAs. The v1.0.7-TODO-234 fix made `InferenceSurvivalKMDiff` warn on every call that returns the NA; every other
+  class kept once per fit. Which convention package-wide?
+- **Options on the table:** (a) once per call everywhere: drop `wald_unavailable_warned` and the per-object flags of
+  the other procedure-NA warnings, so any NA is explained by the call that returns it; scripts that call several
+  methods on one object see more warnings. (b) keep once per fit as the convention and revert KMDiff; the corpus then
+  reads the recorded `procedure_failure_reason` to tell an explained NA from a silent one. (c) leave it as it was
+  (KMDiff per call, the rest per fit). Agent recommendation: (a).
+- **Evidence at the time:** all 29 KMDiff outcomes in the corpus's first run were silent only because of warn-once;
+  v1.0.7-TODO-235's `InferenceIncidLogBinomial` Wald CI rows (8) and `InferenceSurvivalCoxPHRegr` follow-up calls were
+  the same.
+- **Ruling:** 2026-11-29, owner: (a), once per call everywhere. Every public call that returns an NA estimate, CI,
+  p-value or SE because a procedure is unavailable or failed warns on that call, every time; no per-object
+  "already warned" flag. Resampling inner loops (bootstrap, randomization, jackknife, subsampling draws,
+  `active_resampling_operation`) stay silent, and one public call does not repeat the same warning when its internals
+  hit the NA twice (a call-scoped guard, `edi_na_warning_first_in_call()`). Warn-once flags that are not about an NA
+  result (treatment not identified per DECISION-v1.0.7-TODO-254, separation and boundary diagnostics, dropped
+  covariates, cluster independence, Wald substitutions, deprecation and informational notices) are unchanged.
+- **Why:** No reason recorded (agent recommendation accepted).
+- **Rejected:** (b) once per fit package-wide, reverting KMDiff; (c) the mixed state (KMDiff per call, the rest per fit).
+
+<a id="DECISION-v1.0.7-TODO-229"></a>
+### DECISION-v1.0.7-TODO-229: KK21 replay pairs are now explained: revisit DECISION-v1.1.0-TODO-300e (score randomization refused on KK21 replay designs)?
+
+- **TODO:** [v1.0.7-TODO-229](release_v1_0_7.md#todo-229): **KK21 exact-replay draws do not reproduce the observed
+  pairs, though at no effect they should.**
+- **Context:** [DECISION-v1.1.0-TODO-300e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300e) (2026-12-06) refuses the
+  score randomization statistic on `DesignSeqOneByOneKK21` and `KK21stepwise` replay designs for every class. It was
+  first ruled "allow KK21", then revised to refuse on the evidence that KK21 replays reproduced the observed pairs in
+  only 15-55% of draws ("15-55% is too low"), with the cause recorded as not yet explained. v1.0.7-TODO-229 explains
+  it: each replay redraws the bootstrapped matching cutoff (`num_boot` random pairs); the pairs never depend on the
+  assignment. With the cutoff made deterministic, every replay at delta = 0 reproduced the observed pairs, though its
+  assignments differed (20/20 on 3 seeds and both response timings). So for KK21 the low reproduction rate is the
+  design's own randomization, not an approximation. KK21stepwise is different: its weights regress on w, so its
+  pairs do depend on the assignment.
+- **Options:** (a) keep 300e as ruled (refuse on both replay designs); (b) revisit for KK21 only: allow pair-free
+  classes (score residuals that read y and X only, e.g. `InferenceContinOLS`) on KK21 replay designs, where
+  `T(w) = sum w_i r_i` is a fixed function of w and the replay test is exact; keep refusing pair-reading classes and
+  KK21stepwise (300e's option (b), restricted to KK21); (c) revisit with 300e's option (c) for KK21 (refit the null per
+  distinct pairing).
+- **Evidence:** `testthat_bulk/test-kk21-replay-pairs-depend-only-on-responses-and-cutoff.R` (67 pass); the
+  deterministic-cutoff probe above. No code changed for 300e.
+- **Recommendation (agent):** (b): the reason for the revision no longer holds for KK21.
+- **Ruling:** ungate KK21 fully (beyond option (b)): the score statistic is offered on KK21 replay designs (`condition_on_ws_for_rand_tests = FALSE`) for every class at delta = 0, pair-reading KK classes included; their scores use the observed pairs and the replays' own pairings are ignored. KK21stepwise keeps refusing (its weights regress on w). Because replay draws change with the null delta, the score p-value at delta != 0 and the score CI refuse on KK21 replay (`rand_score_replay_requires_delta_zero`). 2026-12-10, owner.
+- **Why:** owner: "i'd say we ungate on KK totally given this evidence". Exactness argument (Claude, checked 2026-12-10): KK21's pairs are a function of the responses, the covariates and the matching cutoff's own random draws; the cutoff (`compute_bootstrapped_weighted_sqd_distances_cpp()`) consumes one `unif_rand()` per call and each reservoir coin (`rbinom(1, 1, p)`) one uniform, and whether a coin is drawn depends only on the cutoff, so the coin values never move the cutoff draws. The observed pairs, and every score built from them, are therefore independent of the realized assignment, and the replay draws come from the design's own assignment distribution: T(w) = sum w_i r_i is exact.
+- **Rejected:** (a) keep refusing on both replay designs; (b) pair-free classes only; (c) refit the null per distinct pairing.
+- **Amends:** [DECISION-v1.1.0-TODO-300e](#DECISION-v1.1.0-TODO-300e) for KK21.
+- **Raised:** 2026-12-07, by the agent working v1.0.7-TODO-229.
+
+<a id="DECISION-v1.0.7-TODO-226"></a>
+### DECISION-v1.0.7-TODO-226: Randomization CIs under KK21 / KK21stepwise are approximate at delta != 0 (pairs depend on y): accept and document, build exact per-delta replay, or refuse?
+
+- **TODO:** [v1.0.7-TODO-226](release_v1_0_7.md#todo-226): **Randomization CIs under `DesignSeqOneByOneKK21` (and
+  `KK21stepwise`) are approximate: the pairs depend on y, so at delta != 0 they depend on the assignment.**
+- **Question:** the test keeps the realized pairs, which is exact only at delta = 0 for KK21 (and not even there for
+  KK21stepwise); a CI is exact only if the test at the true tau is. Accept and document, build exact replay, or refuse?
+- **Options on the table:** (a) accept and document (agent recommendation; 24-cell coverage 0.955-0.985, no
+  undercoverage); (b) exact per-delta replay, each draw replayed on y - delta * w_obs + delta * w_b with its own pairs;
+  (c) refuse randomization CIs under KK21 designs.
+- **Ruling:** 2026-12-03, owner: (b). Implemented as an opt-in: `condition_on_ws_for_rand_tests = FALSE` (now also an
+  argument of `DesignSeqOneByOneKK21`, default `TRUE`) replays each draw under the null being tested, with the same
+  seed per draw at every delta; the affine shortcut is off in that mode. The new KK21 argument is user-facing API, an
+  owner exception to v1.0.7's entry rule 2.
+- **Why:** No reason recorded.
+- **Rejected:** (a) document only; (c) refuse.
+- **Follow-up ruling:** 2026-12-03, owner: keep the conditional test (`condition_on_ws_for_rand_tests = TRUE`) as the
+  default; do not delete it now that exact replay exists. Evidence: on 8,000 pre-specified trials (KK21, n = 100,
+  tau = 3 and 10) exact replay covered 0.951 [0.946, 0.956] and the conditional intervals 0.957 and 0.968
+  (conservative, never below nominal in any setting studied), while an exact CI costs about 11-20 s against
+  0.5-1.3 s. Rejected: deleting the conditional path; making exact replay the default. Why: No reason recorded.
+- **Revisit if:** the conditional intervals are found below nominal in some setting, or exact replay gets close to
+  the conditional test's run time.
+
+<a id="DECISION-v1.0.7-TODO-213"></a>
+### DECISION-v1.0.7-TODO-213: One covariate-drop-on-instability helper: API name and place, default drop order and step, may defaults change results, and which release?
+
+- **TODO:** [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) (filed as v1.0.7-TODO-213, moved by this ruling): **The "fit unstable -> drop covariates and refit" step has
+  no single implementation.** Plan:
+  [`covariate_drop_on_instability.md`](../new_feature_plans/v1_1_0/covariate_drop_on_instability.md).
+- **Context:** exact rank drops are unified (`edi_reduce_preserve_cols()`, DECISION-v1.0.7-TODO-254). Instability drops
+  are not: the shared `fit_with_hardened_qr_column_dropping()` (53 sites) gets its trigger from each caller and walks
+  columns in reverse design order, one per refit, with no fit budget and no cache; at least six hand-rolled loops use
+  other orders (largest |coef| in g-computation, reverse QR pivot in the negbin wrappers, all-at-once treatment-only in
+  hurdle / KK marginal, correlation ladders in the KK classes). Nothing is user-settable beyond `harden`, which ~80
+  classes do not expose. The bug parts (no-intercept endpoint at 26 sites, the per-draw re-walk of v1.0.7-TODO-200,
+  silent exhausted walks) are fixed by steps M1-M2 whatever is chosen here.
+- **Evidence at the time (2026-11-29, agent; plan section 2):** synthetic Bernoulli design, n = 600, 30 covariates, outcome
+  separated by one covariate. `InferenceIncidLogRegr`: separator first -> 31 fits, 0 covariates kept, estimate 0.550;
+  separator last -> 2 fits, 29 kept, 0.792. `InferenceIncidGCompRiskDiff` (largest |coef| first) on the first layout: 2
+  fits, 29 kept. Bootstrap: 28.8 fits per draw vs 0.9 on clean data.
+- **Choice 1, API name and place.**
+  (a) One constructor argument on every inference class, `covariate_drop = edi_covariate_drop_control(drop, order,
+  step, max_dropped, max_fits, max_abs_coef, max_abs_se, min_rcond, fallback, cache_in_draws, warn)`, also accepting
+  `FALSE`; plus `get_covariate_drop_info()`. Follows how EDI exposes `harden`, `max_abs_reasonable_coef` and (per
+  DECISION-v1.0.7-TODO-237) `sequential_imputation`. One edit per initializer (~100 of them).
+  (b) Flat constructor arguments (`covariate_drop_order`, `max_covariates_dropped`, ...). Five-plus arguments on ~100
+  signatures; each later field is another signature change.
+  (c) A package option (`options(EDI.covariate_drop = ...)`). Cheapest, but EDI has no options for model behaviour and
+  the TODO-185 ruling moved away from a global option; results would depend on session state.
+  (d) Per-method arguments (`compute_estimate(..., covariate_drop =)`). The point fit and the draws must share one
+  model, so a per-call setting invites point / draw mismatch. Not recommended.
+- **Choice 2, default drop order and step.**
+  (a) `order = "diagnostic"`, `step = "implicated"`: drop the covariates whose coefficient diverged (or, for an SE /
+  singular-information failure, the largest variance inflation) in one step; reverse design order only when the fit
+  gave no coefficients. Column-order invariant; usually 2 fits.
+  (b) Keep reverse design order, but bisect (about log2(p) fits; 6 instead of up to 44 on `tanf`). Same model as today
+  where the pass / fail pattern is monotone; still order-dependent.
+  (c) Keep today's one-at-a-time walk, only add the cache and a fit budget (`max_fits = 10`).
+  (d) `"all"`: straight to treatment-only on any failure (the hurdle style). Simple, discards every covariate.
+- **Choice 3, may the new defaults change current results?**
+  (a) Yes, in one release step (M6) with a NEWS entry, calibration slices for the classes that move and a corpus
+  baseline refresh. Affects only fits that drop today.
+  (b) No: ship the helper with defaults that reproduce today per class (`reverse_design` / `one` for the shared
+  routine, `diagnostic` for g-computation, `all` for hurdle), make (a) opt-in, revisit in v1.1.0.
+- **Choice 4, release.** (a) All of M1-M7 in v1.0.7 as an owner exception to the entry rule (as TODO-185 got).
+  (b) M1-M2 (bug fixes) in v1.0.7; M3-M7 (refactor, new API, default change) in v1.1.0.
+- **Constraints any option keeps:** DECISION-v1.0.7-TODO-235 (RobustPoisson ends at treatment-only, warns every call,
+  draws use the point fit's columns) and DECISION-v1.0.7-TODO-240 (CoxPH: only the treatment coefficient decides
+  estimability) become settings of the helper, not exceptions to it.
+- **Recommendation at the time (agent):** Choice 1 (a); Choice 2 (a), with (b) available as `order = "reverse_design"`; Choice 3
+  (a) for the GLM / incidence / count families first, since today's order picks the model by column position; Choice 4
+  (b) unless the owner wants the API in 1.0.7.
+- **Raised:** 2026-11-29, by the agent auditing the covariate-drop loops (owner request of that day).
+- **Ruling:** 2026-11-29, owner: every recommendation for Choices 1-3, but Choice 4 (a variant): all of M1-M7 in
+  v1.1.0. Choice 1 (a), one `covariate_drop = edi_covariate_drop_control(...)` constructor argument plus
+  `get_covariate_drop_info()`; Choice 2 (a), default `order = "diagnostic"`, `step = "implicated"`, with
+  `"reverse_design"` plus bisection available; Choice 3 (a), the defaults may change results (GLM / incidence / count
+  families first, with NEWS, calibration slices and a corpus refresh). v1.0.7-TODO-213 and v1.0.7-TODO-200 moved to
+  v1.1.0-TODO-277; the plan moved to `new_feature_plans/v1_1_0/`.
+- **Why:** owner's words: "so all suggestions. Put all in v1.1.0."
+- **Rejected:** Choice 1 (b) flat arguments, (c) a package option, (d) per-method arguments; Choice 2 (b), (c), (d) as
+  defaults; Choice 3 (b) reproduce today's defaults; Choice 4 (a) all in v1.0.7 and (b) the M1-M2-in-v1.0.7 split.
+- **Consequence for v1.0.7:** it ships today's walk, including the no-intercept endpoint at the 26 `required_cols = 2L`
+  sites and the per-draw re-walk; the `tanf` crash-corpus timeouts stay, cited to v1.1.0-TODO-277.
+
+<a id="DECISION-v1.0.7-TODO-180"></a>
+### DECISION-v1.0.7-TODO-180: ContinQuantileRegr `~.` Wald undercovers (~0.90) with 40 treated because the quantreg "nid" SE is ~13% small: accept, or change the SE?
+
+- **TODO:** [v1.0.7-TODO-180](release_v1_0_7.md#todo-180): **`InferenceContinQuantileRegr`: Wald CI undercovers the true estimand at power20, n = 200, prob_T 0.2.**
+  Also decides [v1.0.7-TODO-163](release_v1_0_7.md#todo-163) (`InferencePropQuantileRegr` Wald size 0.059 at
+  FixedBernoulli@0.2, n = 1000, `~.`; same SE helper).
+- **Question:** the quantreg Powell "nid" Wald SE (`.extract_se_from_rq_fit()`, shared by both quantile classes) is
+  ~13% too small with ~40 treated and covariates (FixediBCRD@0.2 n = 200 `~.`: coverage 0.904 power20 / 0.910 null,
+  SD/SE 1.15; prob_T 0.5: 0.950, SD/SE 1.00; `~1`: 0.944). The truth is not the cause (pure shift DGP). The null
+  cells pass only at the relaxed n = 200 level; the power cells' largest n is 200, where the rate check holds them to
+  0.95.
+- **Options on the table:** (a) accept the cells with rows in `calibration_study_accepted.csv` citing the TODO;
+  (b) switch the Wald SE to "iid" or Bofinger "nid" (coverage only 0.90 -> 0.92); (c) the "ker" SE (covers at
+  prob_T 0.2, conservative everywhere: 0.976 / 0.986); (d) a small-arm SE correction (needs its own study).
+- **Ruling:** 2026-11-27, owner: (a), accept the cells. Covers v1.0.7-TODO-163 too. Accepted rows added: the four
+  TODO-180 power20 coverage cells (FixediBCRD, FixedGreedy, FixedGreedyDOptimal, SeqOneByOneiBCRD, all @0.2, n = 200,
+  `~.`, wald) citing v1.0.7-TODO-180, and the TODO-163 cell (FixedBernoulli@0.2, n = 1000, `~.`, wald, size and
+  coverage) citing v1.0.7-TODO-163. `analyze_calibration_study.R` now honours accepted rows on power cells (new
+  `effect` column, default "null"). No R/EDI change.
+- **Why:** No reason recorded.
+- **Rejected:** (b) switching the SE to "iid" or Bofinger "nid"; (c) the "ker" SE; (d) a small-arm SE correction.
+- **Revisit if:** a later campaign shows the prob_T 0.2 quantile Wald cells failing their accepted levels, or the SE
+  helper is changed for another reason.
 
 <a id="DECISION-v1.0.7-TODO-177"></a>
 ### DECISION-v1.0.7-TODO-177: Larger groups in the mixed-model kernels
@@ -8765,7 +8727,6 @@ existing cost while qualifying the adaptive path.
 - **Why:** No reason recorded.
 - **Rejected:** (b) plain `stop()`; (c) gate the check by `should_run_asserts()`; running the missing-value check first.
 - **Revisit if:** none recorded.
-
 
 <a id="DECISION-v1.0.7-TODO-64b"></a>
 ### DECISION-v1.0.7-TODO-64b: Real Newcombe intervals for the KK risk difference: which combination method, and does DECISION-v1.0.7-TODO-22 wait for it?
@@ -9263,7 +9224,6 @@ existing cost while qualifying the adaptive path.
   the owner then confirmed (a) above, so that implementation was reverted to HEAD (2026-11-23). Its numbers are in
   the v1.0.6-TODO-228 entry.
 
-
 <a id="DECISION-v1.0.6-TODO-409c"></a>
 ### DECISION-v1.0.6-TODO-409c: Does an unfinished calibration campaign gate a patch release (v1.0.5)?
 
@@ -9409,7 +9369,6 @@ existing cost while qualifying the adaptive path.
 - **Why:** "such values must be refused from the getgo".
 - **Rejected:** (b) treat `Inf` as missing under `"impute"`.
 - **Revisit if:** none recorded.
-
 
 <a id="DECISION-v1.0.6-TODO-308"></a>
 ### DECISION-v1.0.6-TODO-308: Where should exact survival event time zero be rejected?
@@ -9966,6 +9925,7 @@ existing cost while qualifying the adaptive path.
 - **Rejected:** (a) letting the preference drive the Wald SE.
 
 - **Amended 2026-12-12 (owner) by [DECISION-v1.1.0-TODO-313b](#DECISION-v1.1.0-TODO-313b):** the Wald SE, p-value and CI use the observed information by default; `edi_wald(information = "fisher")` gives them from the expected information at the MLE on request (classes that offer it, class SE only). The score-test default is unchanged.
+
 <a id="DECISION-v1.0.6-TODO-215b"></a>
 ### DECISION-v1.0.6-TODO-215b: `InferenceOrdinalPartialProportionalOddsRegr` on the VGAM path: which Wald SE source?
 
@@ -10888,32 +10848,6 @@ existing cost while qualifying the adaptive path.
   promised never to withdraw (campaign 2026-11-15-e36c7710: 120 flags at wave 5 -> 0 at wave 6 after c28bbb34).
 - **Rejected:** (a) keep the pinned commit for the whole analysis.
 
-<a id="DECISION-v1.0.5-TODO-174"></a>
-### DECISION-v1.0.5-TODO-174: Apply the prototyped jump guard to the shared C++ `pval_invert_ci_cpp`?
-
-- **TODO:** [v1.0.5-TODO-174](release_v1_0_5.md): **`pval_invert_ci_cpp` returns its Wald seed as a CI endpoint when
-  the bisection never moves.**
-- **Context:** `pval_invert_ci_cpp` is shared CI-inversion code: every score / Bartlett /
-  `invert_test_pval_confidence_interval` CI goes through it. The Stereotype symptom is gone after v1.0.5-TODO-175
-  (2026-11-07): CI ends equal to the Wald end bit-for-bit 2/300 -> 0/300 on null reps 1-25.
-- **Options:**
-  - (a) jump guard: if the bisection collapses onto the initial outer point and |p(a) - p(b0)| > 1e-3, restart the
-    outward search from b0, NA after 3 restarts (-> `finalize_inverted_ci`'s Wald fallback with warning). Prototype
-    `/tmp/claude-1000/t174/todo174_jump_guard.diff`, verified with `Rcpp::sourceCpp` on the extracted function: a
-    smooth p with an isolated dip at the seed gives lower -0.2390 before, -0.7609 after (the true root); identical on
-    smooth p. Over 1,576 CI rows (2026-10-28) only the 2 Stereotype rows change. Not run through the full CI suite.
-    Cost: up to 60 extra p evaluations per restart. Default-output change: NEWS, canonical CSVs (G4), equivalence note.
-  - (b) on an NA midpoint, halve back toward a (up to 20 times) instead of stopping: not prototyped; narrows every CI
-    that now ends on an NA midpoint, and must not treat an NA cliff edge (p ~0.35 right before the NA) as a root.
-  - (c) leave the shared code as is.
-- **Raised:** 2026-10-28, owner; "open: owner decision on applying (a) to the shared C++" since 2026-11-07.
-- **Ruling:** (c) leave the shared code alone; owner 2026-11-23. The jump guard an agent applied in 67347569 without
-  recorded approval is reverted in 42361aa5.
-- **Why:** Owner chose not to change the shared CI-inversion code; the Stereotype symptom is fixed by v1.0.5-TODO-175.
-  Owner: "the calibration CI campaign will find if there's still issues and we'll deal with them in a later version."
-- **Rejected:** (a) jump guard (reverted in 42361aa5); (b) NA-midpoint halving (not prototyped).
-- **Revisit if:** a calibration campaign flags CI endpoints equal to the Wald seed, or inverted-CI miscoverage.
-
 <a id="DECISION-v1.0.5-TODO-189"></a>
 ### DECISION-v1.0.5-TODO-189: Frailty Weibull score test runs ~1.5 points high under a correct model: fix in 1.0.5 or accept as documented?
 
@@ -10995,6 +10929,32 @@ existing cost while qualifying the adaptive path.
 - **Ruling:** option (ii): a treatment-only fit (`~1`, or every covariate dropped) whose loadings are at the boundary is non-estimable, reason `stereotype_treatment_only_fit_at_loading_boundary`; A + B otherwise as prototyped. 2026-10-31, owner.
 - **Why:** No reason recorded. (The prototype's `~1` A+B fits were oversized: 9.3% Wald size, sd 0.475 vs SE 0.361; the 2x4 table is nearly saturated, boundary MLE in 335/400.)
 - **Rejected:** (i) accepting boundary `~1` fits.
+
+<a id="DECISION-v1.0.5-TODO-174"></a>
+### DECISION-v1.0.5-TODO-174: Apply the prototyped jump guard to the shared C++ `pval_invert_ci_cpp`?
+
+- **TODO:** [v1.0.5-TODO-174](release_v1_0_5.md): **`pval_invert_ci_cpp` returns its Wald seed as a CI endpoint when
+  the bisection never moves.**
+- **Context:** `pval_invert_ci_cpp` is shared CI-inversion code: every score / Bartlett /
+  `invert_test_pval_confidence_interval` CI goes through it. The Stereotype symptom is gone after v1.0.5-TODO-175
+  (2026-11-07): CI ends equal to the Wald end bit-for-bit 2/300 -> 0/300 on null reps 1-25.
+- **Options:**
+  - (a) jump guard: if the bisection collapses onto the initial outer point and |p(a) - p(b0)| > 1e-3, restart the
+    outward search from b0, NA after 3 restarts (-> `finalize_inverted_ci`'s Wald fallback with warning). Prototype
+    `/tmp/claude-1000/t174/todo174_jump_guard.diff`, verified with `Rcpp::sourceCpp` on the extracted function: a
+    smooth p with an isolated dip at the seed gives lower -0.2390 before, -0.7609 after (the true root); identical on
+    smooth p. Over 1,576 CI rows (2026-10-28) only the 2 Stereotype rows change. Not run through the full CI suite.
+    Cost: up to 60 extra p evaluations per restart. Default-output change: NEWS, canonical CSVs (G4), equivalence note.
+  - (b) on an NA midpoint, halve back toward a (up to 20 times) instead of stopping: not prototyped; narrows every CI
+    that now ends on an NA midpoint, and must not treat an NA cliff edge (p ~0.35 right before the NA) as a root.
+  - (c) leave the shared code as is.
+- **Raised:** 2026-10-28, owner; "open: owner decision on applying (a) to the shared C++" since 2026-11-07.
+- **Ruling:** (c) leave the shared code alone; owner 2026-11-23. The jump guard an agent applied in 67347569 without
+  recorded approval is reverted in 42361aa5.
+- **Why:** Owner chose not to change the shared CI-inversion code; the Stereotype symptom is fixed by v1.0.5-TODO-175.
+  Owner: "the calibration CI campaign will find if there's still issues and we'll deal with them in a later version."
+- **Rejected:** (a) jump guard (reverted in 42361aa5); (b) NA-midpoint halving (not prototyped).
+- **Revisit if:** a calibration campaign flags CI endpoints equal to the Wald seed, or inverted-CI miscoverage.
 
 <a id="DECISION-v1.0.5-TODO-171"></a>
 ### DECISION-v1.0.5-TODO-171: `InferenceCountKKGLMM`: keep the max(model, Wald) clamp on LR / score / gradient, or drop it?
