@@ -1,97 +1,97 @@
 {
- "issue_hash": "9230213a85495c57",
- "last_run": "2026-12-10T22:51:37+00:00",
+ "issue_hash": "77202caa8e2c8169",
+ "last_run": "2026-12-17T13:17:39+00:00",
  "units": {
   "R/EDI/README.md": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "6f34676ea17a0d97",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "6c4a928d5d25f342",
    "hash": "1b4db786bafc778a",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/EDI.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "594e54a4b76d31ea",
-   "hash": "0db805e27bb69578",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "1e06b7824b9a50a5",
+   "hash": "65fd8d3c9fa6063c",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/analyzing-an-existing-experiment.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "fd0e5cd5978ca5f6",
-   "hash": "a00ce4b20bf89a2d",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "a6e3a130cf34e24a",
+   "hash": "84863892d44b09d5",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/case-study.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "e101eb5fa6d49ff0",
-   "hash": "7c2bf8e94622bdd4",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "d18125a7866bb04e",
+   "hash": "a1d7eb2fb2323696",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/censored-survival-outcomes.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "ab43e61052de84ad",
-   "hash": "4ccfc4a2db6111a6",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "bb52ef5f016afe44",
+   "hash": "4747b5e3d775c1a2",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "ace0984e49f22efb",
-   "hash": "d5a4e7066c8d1796",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "a48bb34c492412f1",
+   "hash": "377416ea50d7b338",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/custom-randomization-statistic.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "5ceefa7949dc1b65",
-   "hash": "05e7212f7f6781ac",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "30157a47e3d01527",
+   "hash": "525a4a4eb3a9e9a9",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/edi-from-python.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "f1a8d5b230daabda",
-   "hash": "df0b502ea47e6a20",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "d2274533b71612c8",
+   "hash": "6576c27d48e3b749",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/learn-statistics-through-edi.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "9e44862653242fe9",
-   "hash": "f23e91bc90759868",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "b2c026fc03beb686",
+   "hash": "cb8d997537e25a33",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/matching-on-the-fly.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "db308e574d740566",
-   "hash": "ae3996a7b79ac881",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "283a9ae38c97426d",
+   "hash": "09a2f3542a4e13e6",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/missing-covariates.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "d6a94e746192e767",
-   "hash": "13f935ac7056f7c7",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "95e227d57cb6c4fa",
+   "hash": "4d329618ac4f8690",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/planning-a-study.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "1a785f773ab2abcb",
-   "hash": "8600f18dc2865100",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "0cc86ca055a4502a",
+   "hash": "2311540cb48174ad",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/reporting-an-analysis.Rmd": {
-   "audited_at": "2026-12-04T07:04:43+00:00",
-   "deps": "3e66722050a1fd2a",
-   "hash": "069c61440c8ab4eb",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "946ba6f8a84dddbf",
+   "hash": "ffb5beda76a5afcf",
    "open_findings": 0,
-   "run": "47283317183"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/articles/running-a-sequential-trial.Rmd": {
    "audited_at": "2026-12-04T07:04:43+00:00",
@@ -108,11 +108,11 @@
    "run": "47283317183"
   },
   "R/EDI/vignettes/cookbook-continuous.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "abe0ad7a90287cdb",
-   "hash": "1df4e3df1dfff34d",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "973644e0c1782d66",
+   "hash": "25fe70a92b671653",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/cookbook-count.Rmd": {
    "audited_at": "2026-12-04T07:04:43+00:00",
@@ -150,18 +150,18 @@
    "run": "47283317183"
   },
   "R/EDI/vignettes/extending-edi.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "d2b8e5d7feb02f58",
-   "hash": "63b9b861ea64d41c",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "bf63eee18014d440",
+   "hash": "082c4d69e4b75f16",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "50056920005"
   },
   "R/EDI/vignettes/reproducibility.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "a5e3470c196354bb",
-   "hash": "f6317e56ee228628",
+   "audited_at": "2026-12-17T13:17:39+00:00",
+   "deps": "7fa394d712eca83e",
+   "hash": "1a1e33a0f8ae7acb",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "50056920005"
   }
  }
 }

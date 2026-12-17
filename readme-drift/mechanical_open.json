@@ -1,1 +1,9 @@
-{}
+{
+ "readme-drift-m5bf9d6e6": {
+  "first_seen": "2026-12-17T13:17:39+00:00",
+  "key": "chunk-warning:`R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd` chunk # `cluster-warning` (line #): warning: InferenceAllSimpleAverageDiff on a cluster design: the Wald standard error, p-value and confidence interval treat subjects as independent, ignoring within-cluster correlation, so they may be too narrow (p-values too small). Cluster-aware alternatives: compute_pval(procedure = edi_randomization()) / compute_ci(procedure = edi_randomization()), compute_pval(procedure = edi_bootstrap()) / compute_ci(procedure = edi_bootstrap()) (these resample whole clusters), or compute_pval() / compute_ci() with procedure = edi_wald(se = edi_jackknife(unit = \"cluster\")). Suppress with suppressWarnings(expr, classes = \"edi_cluster_independence_warning\").",
+  "last_seen": "2026-12-17T13:17:39+00:00",
+  "text": "`R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd` chunk 12 `cluster-warning` (line 199): warning: InferenceAllSimpleAverageDiff on a cluster design: the Wald standard error, p-value and confidence interval treat subjects as independent, ignoring within-cluster correlation, so they may be too narrow (p-values too small). Cluster-aware alternatives: compute_pval(procedure = edi_randomization()) / compute_ci(procedure = edi_randomization()), compute_pval(procedure = edi_bootstrap()) / compute_ci(procedure = edi_bootstrap()) (these resample whole clusters), or compute_pval() / compute_ci() with procedure = edi_wald(se = edi_jackknife(unit = \"cluster\")). Suppress with suppressWarnings(expr, classes = \"edi_cluster_independence_warning\").",
+  "unit": "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd"
+ }
+}
