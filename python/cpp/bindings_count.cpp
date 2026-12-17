@@ -253,7 +253,7 @@ void bind_count(py::module_& m) {
     "    With estimate_only=False the Python wrapper also returns 'vcov', the\n"
     "    inverse of the information matrix XtWX over the free coefficients (nan\n"
     "    rows and columns for fixed_idx coefficients; all nan if singular), and\n"
-    "    'ssq_b_2' = vcov[1, 1], matching R's fast_poisson_regression_with_var_cpp\n"
+    "    'ssq_b_2' = vcov[1, 1], matching R's fast_poisson_regression_with_var_cpp. Fit keys: b, mu, XtWX (R's XtWX/fisher_information), neg_loglik (R's neg_ll), converged, num_iter, hit_iteration_cap, gradient_norm; R's score is not returned (X^T(y - mu))\n"
     "    (read vcov[j-1, j-1] for its ssq_b_j).\n"
     "    The C++ never fills dispersion for this model, so the wrapper does not\n"
     "    return that key.");
