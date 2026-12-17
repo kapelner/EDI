@@ -2125,6 +2125,24 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     pin and no error, which is what happens today when the `try()` swallows a failure.
   - Done when: no `RhpcBLASctl::` call remains in `R/EDI/R`, it is gone from DESCRIPTION, the checks above pass, and
     NEWS notes the dependency removal.
+- [x] TODO-288 (added 2026-12-14, Claude, owner request; done the same day): **Native random-forest covariate imputation:
+  vendored ranger core plus a port of missRanger's loop, replacing `missRanger` / `missForest`.**
+  - The ranger 0.18.0 C++ core (MIT, Marvin N. Wright) is vendored under `R/EDI/src/ranger/`, pruned to bare bones per
+    the owner. 8,131 lines (11,671 for the whole R-free core) became 2,333 lines in 17 files, keeping regression and
+    classification forests, variance / gini splits, bootstrap / subsampling, OOB error, prediction, node-array storage,
+    per-tree seeding and threads. It is compiled through `imputation_helpers.cpp` as `.inl` files, with no Makevars
+    change, and is bit-identical to the ranger package on 144 / 144 configurations.
+  - `edi_missranger()` / `edi_missranger_predict()` (`R/EDI/R/helper_forest_imputation.R`) port missRanger 2.6.1,
+    including the incremental predict mode. The internal `rng = "r_compat"` mode is bit-identical to missRanger, and
+    the default EDI-native seeding is thread-count invariant and leaves `.Random.seed` untouched.
+  - missRanger / missForest were removed from Imports. Needs RcppExports regeneration and an owner rebuild.
+  - Decided 2026-12-14 (owner): drop the missForest fallback, accept that seeded designs with missing covariates move under the
+    native seeding, and accept the pruned core's seed-0 error and thread-exception rethrow; see
+    [DECISION-v1.2.0-TODO-288a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-288a).
+  - Decided 2026-12-14 (owner): export `edi_missranger()` / `edi_missranger_predict()` as a documented public imputer; see [DECISION-v1.2.0-TODO-288b](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-288b).
+  - Left: regenerate the comprehensive-test / package-test CSV rows built on datasets with missing covariates (they
+    drift under the native seeding).
+
 - [ ] TODO-289 (added 2026-12-15, Claude, owner request): **Remove `MASS::polr` from the ordinal Bayesian-bootstrap
   refits: native weighted kernels for `weighted_ordinal_bootstrap_surrogate_fit()`.**
   - Today `weighted_ordinal_bootstrap_surrogate_fit()` (`R/EDI/R/globals.R` ~L173-240) fits `MASS::polr` on every
@@ -2223,21 +2241,3 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     multistart) and v1.2.0-TODO-291 (face search per delta), which search the same faces. Code in C++.
   - Done when: on that DGP the class fit is NA only where the count-part treatment effect is not identified in the ridge
     limit, coverage of Wald / LR / score / gradient on the newly fitted replicates is recorded, and NEWS lists it.
-
-- [x] TODO-288 (added 2026-12-14, Claude, owner request; done the same day): **Native random-forest covariate imputation:
-  vendored ranger core plus a port of missRanger's loop, replacing `missRanger` / `missForest`.**
-  - The ranger 0.18.0 C++ core (MIT, Marvin N. Wright) is vendored under `R/EDI/src/ranger/`, pruned to bare bones per
-    the owner. 8,131 lines (11,671 for the whole R-free core) became 2,333 lines in 17 files, keeping regression and
-    classification forests, variance / gini splits, bootstrap / subsampling, OOB error, prediction, node-array storage,
-    per-tree seeding and threads. It is compiled through `imputation_helpers.cpp` as `.inl` files, with no Makevars
-    change, and is bit-identical to the ranger package on 144 / 144 configurations.
-  - `edi_missranger()` / `edi_missranger_predict()` (`R/EDI/R/helper_forest_imputation.R`) port missRanger 2.6.1,
-    including the incremental predict mode. The internal `rng = "r_compat"` mode is bit-identical to missRanger, and
-    the default EDI-native seeding is thread-count invariant and leaves `.Random.seed` untouched.
-  - missRanger / missForest were removed from Imports. Needs RcppExports regeneration and an owner rebuild.
-  - Decided 2026-12-14 (owner): drop the missForest fallback, accept that seeded designs with missing covariates move under the
-    native seeding, and accept the pruned core's seed-0 error and thread-exception rethrow; see
-    [DECISION-v1.2.0-TODO-288a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-288a).
-  - Decided 2026-12-14 (owner): export `edi_missranger()` / `edi_missranger_predict()` as a documented public imputer; see [DECISION-v1.2.0-TODO-288b](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-288b).
-  - Left: regenerate the comprehensive-test / package-test CSV rows built on datasets with missing covariates (they
-    drift under the native seeding).

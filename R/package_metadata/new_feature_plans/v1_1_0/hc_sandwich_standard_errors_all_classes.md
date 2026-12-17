@@ -571,7 +571,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     warning) counts a unit on the boundary, so every `edi_wald(se = <"classical", HC, CR>)` value is NA there, as on
     `InferenceIncidLogBinomial`; `se = "class_default"` is unchanged (numbers plus the boundary warning). Test:
     `test-binomial-identity-wald-sandwich-na-at-boundary-mle.R`.
-- [ ] TODO-5: Tier 3: per-unit scores and HC0/HC1 for beta, ZOIB, hurdle, ZI (including the ZINB fix), the 8 ordinal
+- [x] TODO-5: Tier 3: per-unit scores and HC0/HC1 for beta, ZOIB, hurdle, ZI (including the ZINB fix), the 8 ordinal *(ticked by the TODO audit 2026-12-16: R/EDI/R/inference_class_registry.R:2400; R/EDI/R/inference_class_registry.R:2112; R/EDI/R/helper_robust_sandwich.R:1677; R/EDI/R/inference_class_registry.R:2442; R/EDI/tests/testthat/test-robust-se-df-parity-likelihood-tier.R; R/EDI/tests/testthat/test-robust-se-df-goldens-likelihood-tier.R; R/ED...)*
   models, ordinal G-computation, robust regression, Weibull and Cox. Tests 1, 3, 4 and test 8's tier-3 rows.
   - 2026-12-16 (agent), step A (types per call, defaults unchanged): new registry `sandwich_fit` values `"likelihood"`
     (19 classes) and `"m_estimator"` (`InferenceContinRobustRegr`: no `"classical"`, its bread is not a variance), list
@@ -639,7 +639,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     bisquare MM (EDI's own S-scale), ZINB (NA, separation ridge), DepCens on KK pairs (rho at clamp). 1089 pass; with the
     reference packages hidden 1057 pass, 1 skip (the nonparallel PPO case needs VGAM, a fit backend).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294an](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294an) (tier-3 classes whose own SE is already a sandwich: default HC1, as built, or keep their own SE?).
-- [ ] TODO-6: Tier 4: CR0–CR3 / CR0–CR1 for the KK GEE, marginal, G-computation, conditional and robust-regression
+- [x] TODO-6: Tier 4: CR0–CR3 / CR0–CR1 for the KK GEE, marginal, G-computation, conditional and robust-regression *(ticked by the TODO audit 2026-12-16: R/EDI/R/helper_robust_sandwich.R:1646; R/EDI/R/inference_incidence_KK_marginal.R; R/EDI/R/inference_class_registry.R:2431; R/EDI/tests/testthat/test-robust-se-df-parity-cluster-tier.R; R/EDI/tests/testthat/test-robust-se-df-goldens-cluster-tier.R; R/EDI/tests/testthat/fixtures/robust_se_df_golden...)*
   classes. CR2/CR3 only where the class can supply the weighted design W^½X and its bread to form the H_gg blocks;
   the rest get CR0/CR1. Test 8's tier-4 GEE / marginal / G-computation rows.
   - 2026-12-16 (agent), step A (types per call, defaults unchanged): new registry `sandwich_fit = "cluster"` (tier 4)
