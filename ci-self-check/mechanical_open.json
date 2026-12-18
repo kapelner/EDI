@@ -1,1 +1,23 @@
-{}
+{
+ "ci-self-check-m17a2fb9e": {
+  "first_seen": "2026-12-18T12:32:29+00:00",
+  "key": "slow-run:`.github/workflows/calibration-study.yml`: latest successful run took # min against an #-week median of # min (#x; # earlier runs; https://github.com/kapelner/EDI/actions/runs/#).",
+  "last_seen": "2026-12-18T12:32:29+00:00",
+  "text": "`.github/workflows/calibration-study.yml`: latest successful run took 449 min against an 8-week median of 279 min (1.6x; 85 earlier runs; https://github.com/kapelner/EDI/actions/runs/49927283790).",
+  "unit": "runtime:.github/workflows/calibration-study.yml"
+ },
+ "ci-self-check-m594fc161": {
+  "first_seen": "2026-12-18T12:32:29+00:00",
+  "key": "slow-run:`.github/workflows/real-data-crash-corpus.yml`: latest successful run took # min against an #-week median of # min (#x; # earlier runs; https://github.com/kapelner/EDI/actions/runs/#).",
+  "last_seen": "2026-12-18T12:32:29+00:00",
+  "text": "`.github/workflows/real-data-crash-corpus.yml`: latest successful run took 66 min against an 8-week median of 35 min (1.9x; 4 earlier runs; https://github.com/kapelner/EDI/actions/runs/49926957500).",
+  "unit": "runtime:.github/workflows/real-data-crash-corpus.yml"
+ },
+ "ci-self-check-mcace41ee": {
+  "first_seen": "2026-12-18T12:32:29+00:00",
+  "key": "slow-run:`.github/workflows/nightly.yml`: latest successful run took # min against an #-week median of # min (#x; # earlier runs; https://github.com/kapelner/EDI/actions/runs/#).",
+  "last_seen": "2026-12-18T12:32:29+00:00",
+  "text": "`.github/workflows/nightly.yml`: latest successful run took 174 min against an 8-week median of 76 min (2.3x; 17 earlier runs; https://github.com/kapelner/EDI/actions/runs/49130546559).",
+  "unit": "runtime:.github/workflows/nightly.yml"
+ }
+}
