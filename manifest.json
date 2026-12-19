@@ -1,0 +1,100 @@
+{
+  "jobs": {
+    "designs": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    },
+    "models-continuous": {
+      "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+      "run_id": 50461656067,
+      "timed_at": "2026-12-19T09:16:36+00:00",
+      "verdict": "failure"
+    },
+    "models-count": {
+      "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+      "run_id": 50461656067,
+      "timed_at": "2026-12-19T09:16:36+00:00",
+      "verdict": "failure"
+    },
+    "models-incidence": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    },
+    "models-ordinal": {
+      "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+      "run_id": 50461656067,
+      "timed_at": "2026-12-19T09:16:36+00:00",
+      "verdict": "failure"
+    },
+    "models-proportion": {
+      "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+      "run_id": 50461656067,
+      "timed_at": "2026-12-19T09:16:36+00:00",
+      "verdict": "failure"
+    },
+    "models-survival": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    },
+    "procedures": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    },
+    "utility": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    },
+    "wald-continuous": {
+      "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+      "run_id": 50461656067,
+      "timed_at": "2026-12-19T09:16:36+00:00",
+      "verdict": "failure"
+    },
+    "wald-count": {
+      "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+      "run_id": 50461656067,
+      "timed_at": "2026-12-19T09:16:36+00:00",
+      "verdict": "failure"
+    },
+    "wald-incidence": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    },
+    "wald-ordinal": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    },
+    "wald-proportion": {
+      "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+      "run_id": 50461656067,
+      "timed_at": "2026-12-19T09:16:36+00:00",
+      "verdict": "failure"
+    },
+    "wald-survival": {
+      "commit": "07f89a8adacba5ff96e919ac0b97c1cc5efca84e",
+      "run_id": 50009148987,
+      "timed_at": "2026-12-17T11:22:13+00:00",
+      "verdict": "success"
+    }
+  },
+  "python": {
+    "commit": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
+    "run_id": 50253693202,
+    "timed_at": "2026-12-18T09:58:14+00:00",
+    "verdict": "n/a"
+  }
+}
