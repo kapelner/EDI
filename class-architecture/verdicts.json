@@ -1,0 +1,1023 @@
+{
+ "arch-0316cb07d629": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:331",
+   "R/EDI/R/contracts_mixins.R:924-937",
+   "R/EDI/R/contracts_mixins.R:235-240"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The body is defined once in InferenceAsympLik, the source of the LikelihoodTests component, and spliced into each host by the factory. The 38 copies are one function, so pulling it into Inference would give non-likelihood classes this machinery.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-0501737a5147": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_rand_ci.R:811",
+   "R/EDI/R/contracts_mixins.R:3943"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The 78 'identical bodies' are one function spliced in from the RandomizationCI component (source InferenceRandCI), not 78 copies. Inference deliberately does not carry it, because classes without randomization CIs would then inherit a method they cannot support. The component is already the right home.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-0682cff432d6": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_ordinal_KK_combined.R:74",
+   "R/EDI/R/inference_ordinal_KK_combined.R:11",
+   "R/EDI/R/inference_count_KK_gee.R:71"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The four KK GEE classes cover different response types (count, incidence, ordinal and proportion), and the ordinal one uses a different solver, as its docs say. The explicit four-component list is the convention. An intermediate abstract would add a level that carries no methods.",
+  "title": "Repeated component set",
+  "verdict": "intentional"
+ },
+ "arch-10c3b9c0e006": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp.R:254",
+   "R/EDI/R/inference_all_abstract_count_likelihood.R:204",
+   "R/EDI/R/inference_all_simple_wilcox.R:487"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "compute_wald_two_sided_pval_private is defined once in the Asymp component (inference_all_abstract_asymp.R) and spliced into the Wald-capable classes. A few classes, such as Wilcox and the count-likelihood classes, have their own variants for a different statistic. Inference does not carry it, because not every class supports Wald, so the component is the right home.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-10e9fa87ea6a": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1906",
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1909",
+   "R/EDI/R/inference_all_abstract_count_likelihood.R:37",
+   "R/EDI/R/inference_count_hurdle.R:224",
+   "R/EDI/R/inference_count_zero_inflated.R:279",
+   "R/EDI/R/inference_count_zero_inflated.R:565"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "InferenceCountZeroAugmentedPoissonAbstract is abstract (metadata abstract = TRUE). It has no compute_estimate of its own; it takes the one from CountLikelihoodPlumbing and lists it in `overrides` so the factory accepts it. All three children (hurdle, ZIP, ZINB) replace it with their own estimand-specific estimate, so the abstract's copy is a default that is never instantiated. That is the intended contract of an abstract class.",
+  "title": "Parent method almost always overridden",
+  "verdict": "intentional"
+ },
+ "arch-15970cc803ba": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:413",
+   "R/EDI/R/contracts_mixins.R:924-937"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The gradient CI wrapper is defined once in InferenceAsympLik and spliced via LikelihoodTests. The component is the right shared home.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-17453ad03ad2": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract.R:2106-2114",
+   "R/EDI/R/contracts_mixins.R:3909",
+   "R/EDI/R/contracts_mixins.R:3971"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "Inference's compute_asymp_two_sided_pval_private is the default that refuses via edi_stop_unsupported_procedure(self, \"asymptotic_inference\") (DECISION-v1.1.0-TODO-299am). It is the capability gate for the classes that do not support asymptotic inference, so it is not a dead default. The 81 'overrides' are mostly the class-factory 'overrides' lists replacing it with the component method.",
+  "title": "Parent method almost always overridden",
+  "verdict": "intentional"
+ },
+ "arch-1989a1468b53": {
+  "affected": [
+   "InferenceAbstractKKCondLogitGLMM",
+   "the two concrete classes in inference_incidence_KK_cond_logit_glmm.R (lines 44 and 187)"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:133",
+   "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:480",
+   "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:630",
+   "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:684",
+   "R/EDI/R/inference_incidence_KK_cond_logit_glmm.R:75",
+   "R/EDI/R/inference_incidence_KK_cond_logit_glmm.R:216"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "private$prepare_clogit_reservoir_logit_data",
+   "private$assemble_clogit_reservoir_logit",
+   "private$solve_clogit_reservoir_logit_native",
+   "private$polish_clogit_reservoir_logit",
+   "private$fit_clogit_reservoir_logit",
+   "private$clogit_reservoir_logit_score",
+   "private$clogit_reservoir_logit_information",
+   "private$shared_clogit_reservoir_logit",
+   "private$compute_clogit_reservoir_logit_weighted_estimate",
+   "private$get_clogit_reservoir_logit_spec",
+   "private$uses_reservoir_logit"
+  ],
+  "run": "50491331991",
+  "target": "new InferenceMixinKKCondLogitReservoir, or a component built from it",
+  "tests": [],
+  "text": "About 12 of the methods form one cluster: the clogit-plus-reservoir-logit path (prepare_clogit_reservoir_logit_data, assemble_*, solve_*_native, polish_*, fit_*, *_score, *_information, shared_clogit_reservoir_logit, get_clogit_reservoir_logit_spec and others). It is switched by the `uses_reservoir_logit()` flag and by `combine_reservoir_into_glmm()`. Both concrete subclasses override `uses_reservoir_logit` to TRUE, and the abstract default is FALSE. The abstract class therefore carries a fit path that no concrete class turns off. Moving the cluster into a mixin or component would shrink the class below the limit and would let the `uses_reservoir_logit` branches at lines 133, 246, 271 and 382 go away. That is a modest win, not urgent. Check first whether any other subclass, or InferencePropKKGLMM, still relies on the FALSE default.",
+  "title": "Large class",
+  "verdict": "refactor"
+ },
+ "arch-1b81141188be": {
+  "affected": [
+   "InferenceCountHurdlePoisson",
+   "InferenceCountZeroInflatedPoisson",
+   "InferenceCountZeroAugmentedPoissonAbstract"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_count_hurdle.R:262",
+   "R/EDI/R/inference_count_zero_inflated.R:318",
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1591",
+   "R/EDI/R/inference_count_zero_inflated.R:535"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "private$compute_asymp_confidence_interval_private",
+   "private$compute_asymp_two_sided_pval_private",
+   "compute_estimate"
+  ],
+  "run": "50491331991",
+  "target": "New intermediate abstract InferenceCountZeroAugmentedPoissonMarginalAbstract (inherits InferenceCountZeroAugmentedPoissonAbstract), or a shared list spliced into the two classes",
+  "tests": [],
+  "text": "Hurdle and ZIP both override this method with a gate call plus za_poisson_estimand_ci(). Moving it into InferenceCountZeroAugmentedPoissonAbstract would silently change the other subclass, ZINB (inference_count_zero_inflated.R:535), which inherits the abstract's conditional-only version at line 1591. A smaller change is to put the three estimand-aware methods (compute_estimate, CI, p-value) in one shared private list, or in a small intermediate abstract used only by hurdle and ZIP. Both classes then also lose the same hook lists they repeat (wald_likelihood_parts, rand_score_residuals and get_supported_estimands_impl).",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
+ "arch-1e637a1eb896": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_incidence_newcombe_univ.R:69",
+   "R/EDI/R/inference_incidence_miettinen_nurminen_univ.R:78",
+   "R/EDI/R/inference_ordinal_jonckheere_terpstra_test.R:81"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "Each initialize only forwards to super$initialize and adds assertNoCensoring(private$any_censoring). Each carries its own roxygen signature and @template return-new, and the three classes are unrelated estimators (Newcombe, Miettinen-Nurminen, JT). Putting this on Inference would impose a no-censoring assertion on all classes, including survival ones.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-1fb891556197": {
+  "affected": [
+   "InferenceAllSimpleWilcox",
+   "InferenceCountNegBin",
+   "InferenceCountHurdleNegBin",
+   "InferenceCountZeroAugmentedPoissonAbstract",
+   "InferenceSurvivalDepCensTransform",
+   "and subclasses of the zero-augmented and hurdle classes"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_all_simple_wilcox.R:551",
+   "R/EDI/R/inference_count_negbin.R:593",
+   "R/EDI/R/inference_count_hurdle.R:1145",
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1694",
+   "R/EDI/R/inference_survival_dep_cens_transform.R:592",
+   "R/EDI/R/inference_all_abstract_jackknife.R:377"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "private$compute_jackknife_std_error_private",
+   "private$compute_jackknife_wald_two_sided_pval_private",
+   "private$compute_jackknife_wald_confidence_interval_private",
+   "private$jackknife_always_nonestimable"
+  ],
+  "run": "50491331991",
+  "target": "New component 'JackknifeUnsupported' in R/EDI/R/contracts_mixins.R (not Inference)",
+  "tests": [
+   "R/EDI/tests/testthat/test-unsupported-procedure-stubs-and-negbin-mle.R",
+   "R/EDI/tests/testthat/test-jackknife-api.R",
+   "R/EDI/tests/testthat/test-quantile-classes-offer-no-jackknife.R",
+   "R/EDI/tests/testthat/test-all-simple-wilcox-wald-routing.R"
+  ],
+  "text": "Five classes (InferenceAllSimpleWilcox, InferenceCountNegBin, InferenceCountHurdleNegBin, InferenceCountZeroAugmentedPoissonAbstract, InferenceSurvivalDepCensTransform) each carry the same block of jackknife stubs (compute_jackknife_std_error_private, the two jackknife_wald methods, plus jackknife_always_nonestimable = TRUE), each calling edi_stop_unsupported_procedure(self, 'jackknife'). Pulling up to Inference is wrong, since Inference has no jackknife. Instead, register a small 'JackknifeUnsupported' component in contracts_mixins.R holding the block, and drop the copies and the matching 'overrides' entries. This also guards against a future class overriding some stubs but not others. The frozen IVWC class (inference_all_KK_wilcox_ivwc.R) is not touched.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
+ "arch-218a563b4582": {
+  "affected": [
+   "InferenceAbstractKKOrdinalCLMM",
+   "InferenceContinKKGLMM",
+   "InferenceOrdinalKKGLMM",
+   "InferenceOrdinalRidit",
+   "InferenceIncidKKCondLogit"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_ordinal_ridit.R:138",
+   "R/EDI/R/inference_ordinal_KK_clmm_abstract.R:139",
+   "R/EDI/R/inference_continuous_KK_glmm.R:154",
+   "R/EDI/R/inference_ordinal_KK_combined.R:574"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "compute_estimate"
+  ],
+  "run": "50491331991",
+  "target": "Helper function edi_compute_estimate_via_shared() next to edi_warn_cached_nonestimable_estimate, called from each class",
+  "tests": [
+   "R/EDI/tests/testthat/test-ordinal-ridit-delong-se.R",
+   "R/EDI/tests/testthat/test-ordinal-random-intercept-native-weights-match-replication-and-clmm.R"
+  ],
+  "text": "Four classes (plus InferenceIncidKKCondLogit, which has two uses) repeat the same compute_estimate body: typed-estimate early return, private$shared(estimate_only), edi_warn_cached_nonestimable_estimate, then return cached_values$beta_hat_T. Only the roxygen text and the TODO-number comment differ. Inference is the wrong home, because it does not know private$shared(). Put the body in a helper (e.g. edi_compute_estimate_via_shared(self, private, estimate_only)) or in a 'SharedFitEstimate' mixin, and have each class call it from a one-line compute_estimate that keeps its own roxygen. Low priority: the copies agree today.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
+ "arch-22a94de73ee4": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp.R:234",
+   "R/EDI/R/inference_incidence_gcomp.R:37",
+   "R/EDI/R/inference_incidence_gcomp.R:49",
+   "R/EDI/R/inference_proportion_gcomp.R:916"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "Not copies: InferenceAsymp is the source of the Wald component, and the g-comp classes pin its check_testing_type_private by reference (InferenceAsymp$private_methods$check_testing_type_private). They do this because composing Wald would clash with IncidenceGComputation's public get_standard_error, which R6 forbids. Moving it to Inference would put a Wald-only contract on every class.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-2903d67d1611": {
+  "affected": [
+   "InferenceAllSimpleAverageDiff",
+   "InferenceOrdinalKKCondAdjCatLogitRegr",
+   "InferenceOrdinalPairedSignTest",
+   "InferenceOrdinalRidit",
+   "InferenceIncidRiskDiff",
+   "and the roughly 40 other classes that repeat the gate/shared/z-or-t body"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_all_average_diff.R:310",
+   "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R:213",
+   "R/EDI/R/inference_ordinal_paired_sign_test.R:288",
+   "R/EDI/R/inference_all_abstract_asymp.R:100",
+   "R/EDI/R/inference_all_abstract_asymp.R:197"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "private$compute_asymp_confidence_interval_private",
+   "private$compute_asymp_two_sided_pval_private"
+  ],
+  "run": "50491331991",
+  "target": "InferenceAsymp (Wald component): a private$prepare_wald_fit() hook called by compute_asymp_confidence_interval_private and compute_asymp_two_sided_pval_private",
+  "tests": [
+   "R/EDI/tests/testthat/test-unified-api-family-wald-asymp-variance-and-registry.R",
+   "R/EDI/tests/testthat/test-unified-api-family-wald-asymp-one-sided-pvalues.R"
+  ],
+  "text": "The three-line body (estimate-type gate for 'wald', private$shared(), then compute_z_or_t_ci_from_s_and_df(alpha)) is repeated in dozens of classes, including these three. compute_z_or_t_ci_from_s_and_df is already defined once in InferenceAsymp. A parameterized default could replace the copies: let InferenceAsymp's compute_asymp_confidence_interval_private call an overridable hook such as private$prepare_wald_fit(), whose default is a no-op and which these classes set to private$shared(). Each class would then override only the hook, and the p-value copy would go the same way. Not Inference, since Inference has no Wald contract. The copies agree today; this is a maintainability change, so low priority.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
+ "arch-2d7206fe6e66": {
+  "affected": [
+   "InferenceIncidKKGCompAbstract",
+   "InferenceIncidGCompAbstract",
+   "InferencePropGCompMeanDiff",
+   "subclasses of those abstracts"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:100",
+   "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:191",
+   "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:319",
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:171",
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:255",
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:296"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "compute_bayesian_bootstrap_*_private",
+   "compute_jackknife_wald_*_private",
+   "compute_bootstrap_*_private",
+   "compute_asymp_*_private and compute_wald_*_private forwarders",
+   "set_failed_fit_cache",
+   "effects_are_usable",
+   "coefficients_are_usable",
+   "fit_logistic_with_sandwich",
+   "compute_standardized_effects",
+   "compute_effect_confidence_interval",
+   "compute_effect_pvalue"
+  ],
+  "run": "50491331991",
+  "target": "shared g-computation mixin or abstract (for example InferenceMixinGCompForwarders)",
+  "tests": [],
+  "text": "The `private$` list of this class shares a lot with InferenceIncidGCompAbstract (arch-6c9d63d2c206). Both classes have the same method names: the same set of bootstrap, Bayesian-bootstrap, jackknife and asymptotic forwarders, plus `set_failed_fit_cache`, `effects_are_usable`, `coefficients_are_usable`, `fit_logistic_with_sandwich`, `compute_standardized_effects(_r)` and `get_effect_estimate`/`compute_effect_*`. Proportion g-computation has the same shape too. These forwarders seem to belong to one component that applies to every g-computation class. The size here comes from that duplication, not from anything specific to KK. I compared method names only and did not diff the bodies, so confirm the bodies match before moving. The class is also the source of a component, so the move has to keep the component's method set unchanged.",
+  "title": "Large class",
+  "verdict": "refactor"
+ },
+ "arch-2ee365467d5a": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_rand.R:781",
+   "R/EDI/R/inference_all_abstract_rand.R:854",
+   "R/EDI/R/inference_all_abstract_rand.R:1415",
+   "R/EDI/R/inference_all_abstract_rand.R:1802"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "InferenceRand is the source of a component. It is already split into layers: InferenceResamplingCore sits below it, and the RandomizationCI and RandomizationBootstrapCI levels sit above. The 43 methods are the randomization distribution, its cache, the worker reuse and the score-randomization p-values. They share private state (cache keys, worker state, `permutations`), so splitting them out would only add more hooks across classes.",
+  "title": "Large class",
+  "verdict": "intentional"
+ },
+ "arch-3ce789401ced": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:11",
+   "R/EDI/R/inference_count_KK_combined.R:148",
+   "R/EDI/R/inference_all_abstract_count_likelihood.R:37"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The 7-line compute_estimate depends on private$shared() and cached_values$beta_hat_T. Those are host-specific cache conventions that Inference does not define, so it cannot live there. The copies differ in which mixin or component supplies them. CountLikelihoodPlumbing has a similar version that adds an NA explanation, so the bodies are not truly uniform. A small shared-estimate component could be extracted later, but nothing is wrong today.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-4b844c0f1e39": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:222",
+   "R/EDI/R/contracts_mixins.R:1198",
+   "R/EDI/R/inference_count_KK_cond_poisson.R:1010"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The identical score p-value wrapper is the InferenceAsympLik source (the likelihood-tests component), spliced as a copy into each likelihood class by define_inference_class(). It is not a hand-copied duplicate. Moving it to Inference would give non-likelihood classes (Wald-only, randomization-only) a score test they cannot compute. It calls private$compute_score_two_sided_pval_impl, which only likelihood classes define.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-4f374c94e2f6": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_count_robust_poisson.R:84",
+   "R/EDI/R/inference_incidence_risk_diff.R:76",
+   "R/EDI/R/inference_ordinal_gcomp.R:81"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The initialize only forwards to super and adds assertNoCensoring; it exists to document each class's own roxygen signature. The same check is in about 59 classes. Moving it onto Inference would force it onto classes that accept censoring.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-5e82c3b99077": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_rand.R:1175",
+   "R/EDI/R/inference_all_abstract_rand_ci.R:616",
+   "R/EDI/R/inference_all_abstract_rand_ci.R:650-665",
+   "R/EDI/R/contracts_mixins.R:3953",
+   "R/EDI/R/inference_all_simple_wilcox.R:644"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The 50-line compute_rand_two_sided_pval_private is one function object, InferenceRand$private_methods$compute_rand_two_sided_pval_private. The classes bind it explicitly and list it in `overrides`, so that it replaces the InferenceRandCI wrapper that the RandomizationCI component would splice in. The explicit binding is deliberate, as the comment at inference_all_abstract_rand_ci.R:650 explains (super$ is not usable in composed classes). It is a reference, not a copy, so there is no duplication to pull up.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-6348bcc52771": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:114"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "InferenceNonParamBootstrap is the source of a component, so its methods are reused through it even when no subclass exists. Counting its own level only (I counted 63 private/public function definitions in the file, not the reported 108), the size is mostly the reusable bootstrap machinery (workers, resamples, CIs and p-values), and it is shared by many classes. I did not read the bodies, so this verdict rests on the structure and on the component-source hint.",
+  "title": "Large class",
+  "verdict": "intentional"
+ },
+ "arch-69ff3fb85fa0": {
+  "affected": [
+   "InferenceAllSimpleWilcox",
+   "InferenceCountNegBin",
+   "InferenceCountHurdleNegBin",
+   "InferenceCountZeroAugmentedPoissonAbstract",
+   "InferenceSurvivalDepCensTransform"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_all_simple_wilcox.R:561",
+   "R/EDI/R/inference_count_negbin.R:603",
+   "R/EDI/R/inference_count_hurdle.R:1155",
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1708"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "private$compute_jackknife_wald_confidence_interval_private"
+  ],
+  "run": "50491331991",
+  "target": "New component 'JackknifeUnsupported' in R/EDI/R/contracts_mixins.R",
+  "tests": [
+   "R/EDI/tests/testthat/test-unsupported-procedure-stubs-and-negbin-mle.R",
+   "R/EDI/tests/testthat/test-jackknife-api.R"
+  ],
+  "text": "Same duplication as arch-1fb891556197: the jackknife-Wald confidence-interval stub is one of the identical jackknife stubs in the five 'never jackknifes' classes. Fix it together with that unit via the JackknifeUnsupported component; do not move it to Inference.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
+ "arch-6ada9b697908": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:310",
+   "R/EDI/R/contracts_mixins.R:924-937"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The approximate Bartlett CI method lives once in InferenceAsympLik and is spliced via LikelihoodTests. The identical-body count comes from splicing, not from copy-paste.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-6c9d63d2c206": {
+  "affected": [
+   "InferenceIncidGCompAbstract",
+   "InferenceIncidKKGCompAbstract",
+   "InferencePropGCompMeanDiff",
+   "concrete InferenceIncidGComp* subclasses"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:145",
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:263",
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:296",
+   "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:210"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "compute_*_private forwarders (lines 145 to 271)",
+   "set_failed_fit_cache",
+   "effects_are_usable",
+   "coefficients_are_usable",
+   "fit_logistic_with_sandwich",
+   "compute_standardized_effects(_r)",
+   "compute_effect_confidence_interval",
+   "compute_effect_pvalue"
+  ],
+  "run": "50491331991",
+  "target": "same shared g-computation mixin as arch-2d7206fe6e66",
+  "tests": [],
+  "text": "This is the second half of arch-2d7206fe6e66. The same forwarder and effects method set is defined here and in InferenceIncidKKGCompAbstract (and in the proportion variant). One shared home for these methods would cut the line count of both abstracts. Do the extraction once for all three, not class by class.",
+  "title": "Large class",
+  "verdict": "refactor"
+ },
+ "arch-6cab46426a9d": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:260",
+   "R/EDI/R/contracts_mixins.R:1202"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The likelihood-ratio CI wrapper is another method of the InferenceAsympLik component, spliced into the host classes. It is not a candidate for Inference, because it depends on likelihood-only _impl hooks.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-6d0a0340f182": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_survival_coxph.R:352",
+   "R/EDI/R/inference_survival_coxph.R:434",
+   "R/EDI/R/inference_survival_coxph.R:685",
+   "R/EDI/R/inference_survival_coxph.R:725",
+   "R/EDI/R/inference_survival_coxph.R:856"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "InferenceSurvivalCoxPHRegr is a single concrete estimator with its own fit (`generate_mod`, `generate_mod_icen`), likelihood-test spec, Bartlett and warning helpers, and fast randomization worker. The 48 methods are Cox-specific: the Breslow likelihood, score and information, the interval-censored fit and the nuisance-divergence warnings. No other class shares them, and a split would only move one class's methods into a second file.",
+  "title": "Large class",
+  "verdict": "intentional"
+ },
+ "arch-7950df2fb99a": {
+  "affected": [
+   "InferencePropGCompMeanDiff",
+   "InferenceIncidGCompAbstract",
+   "InferenceIncidKKGCompAbstract"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_proportion_gcomp.R:84",
+   "R/EDI/R/inference_proportion_gcomp.R:376",
+   "R/EDI/R/inference_proportion_gcomp.R:389",
+   "R/EDI/R/inference_proportion_gcomp.R:544",
+   "R/EDI/R/inference_proportion_gcomp.R:669",
+   "R/EDI/R/inference_proportion_gcomp.R:923"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "fit_fractional_logit_with_sandwich",
+   "compute_standardized_effect_components",
+   "resolve_effect_variance",
+   "variance_from_gradient",
+   "bootstrap_sample_is_usable",
+   "compute_*_private forwarders",
+   "set_failed_fit_cache",
+   "effects_are_usable"
+  ],
+  "run": "50491331991",
+  "target": "shared g-computation mixin (see arch-2d7206fe6e66) plus a fractional-logit helper mixin",
+  "tests": [],
+  "text": "This class inherits Inference directly and defines its own copies of the g-computation helpers that the incidence g-comp abstracts also define (`set_failed_fit_cache`, `effects_are_usable`, `compute_standardized_effects_r`, `compute_effect_confidence_interval`, `compute_effect_pvalue`, `compute_*_private` forwarders). It also has the fractional-logit fit, delta-method variance, and a reusable bootstrap worker (`create_bootstrap_worker_state` to `compute_randomization_worker_estimate`, about 100 lines). Two cleanups are possible. First, share the g-computation forwarders with the incidence abstracts (see arch-2d7206fe6e66). Second, put the fractional-logit pieces (`fit_fractional_logit_with_sandwich`, `compute_standardized_effect_components`, `resolve_effect_variance`, `variance_from_gradient`, `bootstrap_sample_is_usable`) in their own helper or mixin. The class would then keep only the class-specific estimand hooks. I read only the method list and did not compare bodies.",
+  "title": "Large class",
+  "verdict": "refactor"
+ },
+ "arch-8475f10b0ea1": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_count_poisson.R:196",
+   "R/EDI/R/inference_count_poisson.R:209"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "A per-family class built flat from `Inference` plus components. Its own level holds the Poisson-specific likelihood spec, fit hooks and bootstrap-worker hooks. Each is declared in `overrides` because it replaces a component default, so the size is the family's overrides.",
+  "title": "Large class",
+  "verdict": "intentional"
+ },
+ "arch-90294faeb83a": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract.R:2127",
+   "R/EDI/R/inference_all_abstract.R:2131",
+   "R/EDI/R/inference_ordinal_KK_clmm_abstract.R:516",
+   "R/EDI/R/inference_continuous_robust_regr.R:417",
+   "R/EDI/R/inference_all_abstract_mle_or_KM_summary_table.R:110"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The 9-line body is a gate call plus a call to the shared helper edi_asymp_ci_from_shared_s_and_df(). The helper already removes the duplication. The comment at inference_all_abstract.R:2127-2130 says this must not be pulled into a base class, because Inference's default stop()s on a missing SE where this returns c(NA, NA).",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-95eb2bdb11a7": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_incidence_risk_diff.R:56",
+   "R/EDI/R/inference_ordinal_gcomp.R:60",
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1895"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The five-component list is a plain character vector that the factory orders. The comment at inference_count_zero_augmented_poisson_abstract.R:1895-1897 says the lists were made explicit on purpose in v1.0.5 TODO-97, after components had arrived through hidden dependency edges. The 12 classes cover different response types, and a shared bundle or abstract would couple unrelated families. The component set also matches only by coincidence: ZIP-style classes add others, so these classes may diverge.",
+  "title": "Repeated component set",
+  "verdict": "intentional"
+ },
+ "arch-9b39f1adc417": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_jackknife.R:377",
+   "R/EDI/R/contracts_mixins.R:3898",
+   "R/EDI/R/contracts_mixins.R:3946"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "compute_jackknife_wald_two_sided_pval_private comes from the Jackknife component (source InferenceJackknife), which is listed in the factory components. It is one shared function, not copied code. Pulling it into Inference would give non-jackknife classes a method they do not support.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-a0a2afb4342c": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:406",
+   "R/EDI/R/contracts_mixins.R:224",
+   "R/EDI/R/contracts_mixins.R:924-937"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The gradient p-value wrapper is defined once in InferenceAsympLik and spliced via LikelihoodTests. It is not Inference-level, because only likelihood-capable classes have a gradient test.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-a6933007d51f": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:345",
+   "R/EDI/R/contracts_mixins.R:924-937"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "Same as the other Bartlett methods: one definition in InferenceAsympLik, spliced through the LikelihoodTests component. The component is already the shared home.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-b22bdb48c9c0": {
+  "affected": [
+   "InferenceCountHurdlePoisson",
+   "InferenceCountZeroInflatedPoisson"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_count_hurdle.R:224",
+   "R/EDI/R/inference_count_zero_inflated.R:279",
+   "R/EDI/R/inference_count_zero_inflated.R:565"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "compute_estimate"
+  ],
+  "run": "50491331991",
+  "target": "Same intermediate abstract as arch-1b81141188be",
+  "tests": [],
+  "text": "Same duplication as arch-1b81141188be. compute_estimate is a 6-line body that checks the estimate type and then calls za_poisson_estimand_estimate(). It can't go onto the abstract, because the abstract lists compute_estimate in overrides for the NB classes (ZINB defines its own at inference_count_zero_inflated.R:565). It belongs in the same intermediate level as the CI and p-value methods.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
+ "arch-b3b4328b9e8e": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract.R:2115-2122",
+   "R/EDI/R/contracts_mixins.R:3912",
+   "R/EDI/R/contracts_mixins.R:3970"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "Same as the p-value sibling: Inference's compute_asymp_confidence_interval_private is the 'unsupported' stub (edi_stop_unsupported_procedure with asymptotic_inference). Classes that support asymptotic inference replace it through their components, so the base version is the capability refusal.",
+  "title": "Parent method almost always overridden",
+  "verdict": "intentional"
+ },
+ "arch-b4223c2b521e": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:236",
+   "R/EDI/R/contracts_mixins.R:1196"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "Same as the score p-value: the score CI wrapper comes from the InferenceAsympLik component and delegates to the host's compute_score_confidence_interval_impl. Splicing is the intended reuse path. The class tree is shallow (inherit = Inference), so a likelihood-only method cannot sit on Inference.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-b56110edbb1d": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_rand_ci.R:616",
+   "R/EDI/R/inference_all_abstract_rand_ci.R:650",
+   "R/EDI/R/inference_all_abstract_rand_ci.R:665",
+   "R/EDI/R/contracts_mixins.R:3933"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The 30-line body is InferenceRandCI's compute_rand_two_sided_pval_private, spliced as a function copy by the RandomizationCI component. The method documents why it rebinds environment() and calls InferenceRand's core function instead of super$: under the shallow inherit = Inference tree no InferenceRand ancestor exists. Moving it onto Inference would change that design and give every non-randomization class the method.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-b76a771d180d": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp.R:214",
+   "R/EDI/R/inference_incid_wald.R:127",
+   "R/EDI/R/inference_incid_wald.R:140"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The 'same body' is one function object. InferenceAsymp is the source of the Wald component, and InferenceIncidWald pins compute_asymp_two_sided_pval_private to it explicitly, so the later-composed SimpleMeanDifference component cannot win the assembly-order collision. The KK marginal and Newcombe classes get it through composed Wald. Inference is not a suitable home, because only Wald-family classes want this dispatch.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-b97e8f751396": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:31",
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:222",
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:439",
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:536"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The source of a component, so its methods are reused through that component. The 64 methods are one family: each testing type (Wald, score, LR, Bartlett, gradient) has a `_private` entry point, an `_impl` hook and a `supports_*` hook. Splitting them would scatter that triplet across files.",
+  "title": "Large class",
+  "verdict": "intentional"
+ },
+ "arch-bde3c5e4a463": {
+  "affected": [
+   "InferenceCountHurdlePoisson",
+   "InferenceCountZeroInflatedPoisson"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_count_hurdle.R:272",
+   "R/EDI/R/inference_count_zero_inflated.R:328",
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1626"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "private$compute_asymp_two_sided_pval_private"
+  ],
+  "run": "50491331991",
+  "target": "Same intermediate abstract as arch-1b81141188be",
+  "tests": [],
+  "text": "Same duplication as arch-1b81141188be. The p-value method is a gate call plus za_poisson_estimand_pval(), identical in hurdle and ZIP. The abstract's own version (line 1626) serves the conditional-only NB classes, so the pull-up must go to the shared intermediate level rather than the abstract.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
+ "arch-c015d8bf370f": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp.R:197",
+   "R/EDI/R/inference_incid_wald.R:136"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "Same reason as arch-b76a771d180d: the asymptotic CI method is the Wald component's InferenceAsymp method, pinned by reference in InferenceIncidWald. The pin documents and fixes the component-order collision with SimpleMeanDifference. It is not duplicated code.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-c267b2a7118e": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:250",
+   "R/EDI/R/contracts_mixins.R:1202"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The likelihood-ratio p-value wrapper is part of the same InferenceAsympLik component. It refuses via edi_testing_type_refuse and delegates to the _impl hook, so it only makes sense for classes that provide that hook. Copies are spliced, not hand-written.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-c28ad7f7a2b8": {
+  "affected": [
+   "InferenceAllSimpleAverageDiff",
+   "InferenceIncidCMH",
+   "InferenceIncidExtendedRobins",
+   "InferenceIncidWald"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_all_average_diff.R:372",
+   "R/EDI/R/inference_incid_wald.R:42",
+   "R/EDI/R/inference_incidence_cmh.R:54",
+   "R/EDI/R/inference_incidence_extended_robins.R:45"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [
+   "components = c(\"RandomizationCI\",\"RandomizationBootstrapCI\",\"BayesianBootstrap\",\"Jackknife\",\"Wald\",\"SimpleMeanDifference\")"
+  ],
+  "run": "50491331991",
+  "target": "contracts_mixins.R (a named component-bundle constant)",
+  "tests": [],
+  "text": "Four classes that inherit Inference list the identical six-component vector (RandomizationCI, RandomizationBootstrapCI, BayesianBootstrap, Jackknife, Wald, SimpleMeanDifference) in the same order. The factory requires component order, so a copy that drifts could change behavior. Define one named constant, for example EDI_MEAN_DIFF_COMPONENTS in contracts_mixins.R, and pass `components = EDI_MEAN_DIFF_COMPONENTS` in the four classes. An intermediate abstract class is not needed, since each of the four inherits Inference directly and has its own methods. The same vector also appears in inference_class_registry.R (around lines 3079 to 3445, which I saw only as grep hits and did not open), so the registry could share the constant.",
+  "title": "Repeated component set",
+  "verdict": "refactor"
+ },
+ "arch-d80af6a6c024": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_ordinal_partial_proportional_odds.R:85",
+   "R/EDI/R/inference_ordinal_partial_proportional_odds.R:587",
+   "R/EDI/R/inference_ordinal_partial_proportional_odds.R:751"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "A per-family class, built flat from `Inference` through components. The count is driven by the model-specific fit backends (VGAM, clm, polr), each in a plain and a weighted form, plus the PPO covariate handling. It is one model's fitting code, only one method over the limit, so there is no shared level to pull it into.",
+  "title": "Large class",
+  "verdict": "intentional"
+ },
+ "arch-d8e934252512": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:288",
+   "R/EDI/R/contracts_mixins.R:924-937",
+   "R/EDI/R/contracts_mixins.R:2110"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The approximate Bartlett p-value method is defined once in the LikelihoodTests component source and spliced into hosts, so the duplicated bodies are one function.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-dcb9e208f2e6": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_proportion_zero_one_inflated_beta.R:103",
+   "R/EDI/R/inference_proportion_zero_one_inflated_beta.R:699",
+   "R/EDI/R/inference_proportion_zero_one_inflated_beta.R:829",
+   "R/EDI/R/inference_proportion_zero_one_inflated_beta.R:985"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "A per-family class. The zero-one-inflated beta likelihood, softmax inflation fit, standardization, bootstrap-worker hooks, likelihood spec and null simulation are specific to this model. The `overrides`-style replacements of component hooks are the point of the class.",
+  "title": "Large class",
+  "verdict": "intentional"
+ },
+ "arch-dde5c106f174": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp.R:254",
+   "R/EDI/R/inference_all_abstract.R:2112"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "compute_wald_confidence_interval_private is spliced from the Asymp component into the Wald-capable classes, so the shared body is one function, not duplicated code. Inference carries only the asymptotic refusal stubs. Moving it up would remove the capability distinction between Wald and asymptotic inference (DECISION-v1.1.0-TODO-299am).",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-e39e1335bc39": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:156",
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:163",
+   "R/EDI/R/inference_count_poisson.R:197"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The 13-level depth belongs to the retained legacy `InferenceAsympLikStdModCache`, which inherits `InferenceParamBootstrap`. Its comment says it is kept only as an `inherit =` target for component sources and migration golden tests, and zero concrete registered classes descend from it. Concrete classes are flat (`inherit = Inference` plus components), so the depth does not affect them.",
+  "title": "Deep inheritance chain",
+  "verdict": "intentional"
+ },
+ "arch-f8b09e2d82af": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_survival_log_rank.R:299",
+   "R/EDI/R/inference_survival_log_rank.R:321",
+   "R/EDI/R/inference_survival_strat_cox.R:709",
+   "R/EDI/R/inference_survival_km_diff.R:740"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "All five survival classes override compute_rand_confidence_interval_private on purpose to refuse it, because the statistic scale (martingale residual, log hazard ratio, KM median) does not match the log-time-ratio null the randomization CI search uses. Each override is declared in `overrides`. The two-line body (estimate-type gate, then edi_stop_unsupported_procedure) already routes through a shared helper. Pulling it into Inference would remove a deliberate per-class refusal and change the default for classes that do support the CI.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-f8e613bf3ef8": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:379",
+   "R/EDI/R/contracts_mixins.R:924-937"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The best-available Bartlett p-value entry point is defined once in the LikelihoodTests component source. Moving it to Inference would expose a likelihood-only API to classes without likelihoods.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-f8fcca72ad20": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_jackknife.R:377",
+   "R/EDI/R/contracts_mixins.R:3898"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "compute_jackknife_wald_confidence_interval_private is spliced from the Jackknife component (source InferenceJackknife), so it is a single definition shared by the 68 classes through the component. The component is the right home, and Inference should not carry it.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-f950989d9bfb": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik.R:397",
+   "R/EDI/R/contracts_mixins.R:924-937"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The best-available Bartlett CI method is a single definition in InferenceAsympLik, spliced by the LikelihoodTests component.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-fe8bad18f396": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/design_fixed_binary_match.R:203",
+   "R/EDI/R/design_observational_matching.R:99",
+   "R/EDI/R/design_observational_matching.R:36",
+   "R/EDI/R/design_fixed_binary_match.R:88"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The two classes don't share DesignFixed. ObservationalDesignMatching inherits ObservationalDesign (design_observational_matching.R:36), so DesignFixed is not their common ancestor. The 3-line body (super call, then assert_precomputed_pair_assignments) already delegates to a shared helper.",
+  "title": "Pull-up candidate",
+  "verdict": "intentional"
+ },
+ "arch-ffad5b98c346": {
+  "affected": [],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_param_boot.R:121",
+   "R/EDI/R/inference_all_abstract_param_boot.R:759",
+   "R/EDI/R/inference_all_abstract_param_boot.R:1240",
+   "R/EDI/R/inference_all_abstract_param_boot.R:1252"
+  ],
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "moves": [],
+  "run": "50491331991",
+  "target": "",
+  "tests": [],
+  "text": "The source of the parametric-bootstrap component, inheriting `InferenceAsympLik`. Its 45 methods cover one concern: LR bootstrap p-value and CI, replicate running, seed and thread handling, worker state, and the simulate_param_boot_* helpers. Several `supports_*` and `simulate_under_lik_null` hooks are defaults that subclasses override.",
+  "title": "Large class",
+  "verdict": "intentional"
+ }
+}

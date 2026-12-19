@@ -1,0 +1,45 @@
+{
+ "subtree-proportion": {
+  "judged_at": "2026-12-19T13:48:59+00:00",
+  "proposals": [
+   {
+    "affected": [
+     "InferencePropBetaRegr",
+     "InferencePropZeroOneInflatedBetaRegr"
+    ],
+    "evidence": [
+     "R/EDI/R/inference_proportion_beta.R:9-43",
+     "R/EDI/R/inference_proportion_beta.R:378-395",
+     "R/EDI/R/inference_proportion_beta.R:725-739",
+     "R/EDI/R/inference_proportion_zero_one_inflated_beta.R:119-122",
+     "R/EDI/R/inference_proportion_zero_one_inflated_beta.R:388-411",
+     "R/EDI/R/inference_proportion_zero_one_inflated_beta.R:1066-1091",
+     "R/EDI/R/helper_marginal_estimand.R:222-242",
+     "R/EDI/R/inference_all_abstract_asymp_lik.R:761-790"
+    ],
+    "judged_at": "2026-12-19T13:48:59+00:00",
+    "moves": [
+     "private$get_standard_error",
+     "private$get_degrees_of_freedom",
+     "private$compute_asymp_confidence_interval_private",
+     "private$compute_asymp_two_sided_pval_private"
+    ],
+    "run": "50491331991",
+    "target": "the shared prop_beta_family block in R/EDI/R/inference_proportion_beta.R (beside prop_beta_family_get_supported_estimands_impl), as prop_beta_family_get_standard_error / prop_beta_family_get_degrees_of_freedom / prop_beta_family_compute_asymp_confidence_interval_private / prop_beta_family_compute_asymp_two_sided_pval_private, assigned in both classes' private lists",
+    "tests": [
+     "R/package_tests/testthat_bulk/test-beta-regr-marginal-estimand-delta-method.R",
+     "R/package_tests/testthat_bulk/test-beta-regr-marginal-estimand-fit-point-and-se-unavailable-branches-reference.R",
+     "R/package_tests/testthat_bulk/test-beta-regr-marginal-se-covariate-rescaling-invariance.R",
+     "R/package_tests/testthat_bulk/test-zoib-marginal-estimand.R",
+     "R/package_tests/testthat_bulk/test-zoib-marginal-estimand-delta-method-reference.R",
+     "R/package_tests/testthat_bulk/test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R",
+     "R/package_tests/testthat_bulk/test-zoib-marginal-mean-diff-nonestimable-guards-reference.R",
+     "R/EDI/tests/testthat/test-robust-se-sandwich-marginal-estimand-consistency.R"
+    ],
+    "text": "v1.1.0-TODO-272 already moved the beta-family override list and get_supported_estimands_impl into the shared `prop_beta_family_*` block at the top of inference_proportion_beta.R. But InferencePropZeroOneInflatedBetaRegr still carries its own copies of four estimand-aware private methods that InferencePropBetaRegr also defines. get_standard_error and get_degrees_of_freedom have the same bodies in both classes. ZOIB's compute_asymp_confidence_interval_private and compute_asymp_two_sided_pval_private inline the same code as compute_mean_difference_estimand_ci/pval (helper_marginal_estimand.R), which the beta class calls; the only difference is that ZOIB keeps edi_likelihood_asymp_*'s default `unsupported = stop(...)`, where the helper passes NULL. Moving these into the shared block means the next fix to estimand-aware SE/CI routing (the v1.1.0-TODO-305 class of bug, where one class's get_standard_error disagreed with its asymp CI) lands in both classes at once. The refactor has to keep or deliberately settle the `unsupported` difference.",
+    "verdict": "refactor"
+   }
+  ],
+  "run": "50491331991"
+ }
+}

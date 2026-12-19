@@ -1,0 +1,30 @@
+{
+ "class-architecture-m4b9277cb": {
+  "first_seen": "2026-12-19T13:48:59+00:00",
+  "key": "mixin-contract:`InferenceMixinKKGLMMShared` (R/EDI/R/inference_mixin_kk_glmm_shared.R): contract requires `clear_nonestimable_state`, which no method of the mixin calls; remove from `EDI_MIXIN_CONTRACTS`",
+  "last_seen": "2026-12-19T13:48:59+00:00",
+  "text": "`InferenceMixinKKGLMMShared` (R/EDI/R/inference_mixin_kk_glmm_shared.R): contract requires `clear_nonestimable_state`, which no method of the mixin calls; remove from `EDI_MIXIN_CONTRACTS`",
+  "unit": "InferenceMixinKKGLMMShared"
+ },
+ "class-architecture-m6e437aab": {
+  "first_seen": "2026-12-19T13:48:59+00:00",
+  "key": "mixin-contract:`InferenceMixinKKGEEShared` (R/EDI/R/inference_mixin_kk_gee_shared.R): contract requires `compute_two_sided_pval_with_sequential_mc`, `compute_two_sided_randomization_pval_from_t#s`, `ensure_resampling_distribution_cache`, `get_randomization_distribution_prefix`, `should_use_design_randomization_for_incidence`, which no method of the mixin calls; remove from `EDI_MIXIN_CONTRACTS`",
+  "last_seen": "2026-12-19T13:48:59+00:00",
+  "text": "`InferenceMixinKKGEEShared` (R/EDI/R/inference_mixin_kk_gee_shared.R): contract requires `compute_two_sided_pval_with_sequential_mc`, `compute_two_sided_randomization_pval_from_t0s`, `ensure_resampling_distribution_cache`, `get_randomization_distribution_prefix`, `should_use_design_randomization_for_incidence`, which no method of the mixin calls; remove from `EDI_MIXIN_CONTRACTS`",
+  "unit": "InferenceMixinKKGEEShared"
+ },
+ "class-architecture-me590e36b": {
+  "first_seen": "2026-12-19T13:48:59+00:00",
+  "key": "mixin-contract:`InferenceMixinKKGLMMShared` (R/EDI/R/inference_mixin_kk_glmm_shared.R): its methods use `private$` `compute_current_typed_estimate`, which the mixin does not define and its contract does not list",
+  "last_seen": "2026-12-19T13:48:59+00:00",
+  "text": "`InferenceMixinKKGLMMShared` (R/EDI/R/inference_mixin_kk_glmm_shared.R): its methods use `private$` `compute_current_typed_estimate`, which the mixin does not define and its contract does not list",
+  "unit": "InferenceMixinKKGLMMShared"
+ },
+ "class-architecture-mef0931a4": {
+  "first_seen": "2026-12-19T13:48:59+00:00",
+  "key": "mixin-contract:`InferenceMixinKKGEEShared` (R/EDI/R/inference_mixin_kk_gee_shared.R): its methods use `private$` `compute_current_typed_estimate`, `compute_jackknife_wald_confidence_interval_private`, `compute_jackknife_wald_two_sided_pval_private`, `compute_score_rand_pval`, `rand_draws_depend_on_delta`, which the mixin does not define and its contract does not list",
+  "last_seen": "2026-12-19T13:48:59+00:00",
+  "text": "`InferenceMixinKKGEEShared` (R/EDI/R/inference_mixin_kk_gee_shared.R): its methods use `private$` `compute_current_typed_estimate`, `compute_jackknife_wald_confidence_interval_private`, `compute_jackknife_wald_two_sided_pval_private`, `compute_score_rand_pval`, `rand_draws_depend_on_delta`, which the mixin does not define and its contract does not list",
+  "unit": "InferenceMixinKKGEEShared"
+ }
+}
