@@ -2,204 +2,491 @@
  "rd-m04a29609": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `qkaf`: InferenceRand.Rd:#, InferenceRandBootstrap.Rd:#, InferenceRandCustom.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `qkaf`: InferenceRand.Rd:26, InferenceRandBootstrap.Rd:197, InferenceRandCustom.Rd:105",
   "unit": "R/EDI/man/InferenceRand.Rd"
  },
  "rd-m06c087bb": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "spelling:unknown word `getters`: Inference.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `getters`: Inference.Rd:505",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `getters`: Inference.Rd:518",
   "unit": "R/EDI/man/Inference.Rd"
  },
  "rd-m07f150e3": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `SDs`: DesignFixedOptimal.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `SDs`: DesignFixedOptimal.Rd:443",
   "unit": "R/EDI/man/DesignFixedOptimal.Rd"
  },
- "rd-m08774c8d": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceOrdinalStereotypeLogitRegr.Rd`: with \\donttest, seeds #, #, # of #: warning: InferenceOrdinalStereotypeLogitRegr: estimate returned NA (reason: stereotype_treatment_only_fit_not_identified). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\"). | InferenceOrdinalStereotypeLogitRegr: estimate returned NA (reason: stereotype_treatment_only_fit_not_identified). With three or more outcome categories, treatment alone leaves the stereotype loadings unidentified under the null. Include a usable covariate or choose another ordinal model. Suppress with suppressWarnings(expr, classes = \"edi_estimate_unavailable_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceOrdinalStereotypeLogitRegr.Rd`: with \\donttest, seeds 3, 4, 5 of 5: warning: InferenceOrdinalStereotypeLogitRegr: estimate returned NA (reason: stereotype_treatment_only_fit_not_identified). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\"). | InferenceOrdinalStereotypeLogitRegr: estimate returned NA (reason: stereotype_treatment_only_fit_not_identified). With three or more outcome categories, treatment alone leaves the stereotype loadings unidentified under the null. Include a usable covariate or choose another ordinal model. Suppress with suppressWarnings(expr, classes = \"edi_estimate_unavailable_warning\").",
-  "unit": "R/EDI/man/InferenceOrdinalStereotypeLogitRegr.Rd"
+ "rd-m0a98e94a": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `missRanger`: edi_missranger.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `missRanger`: edi_missranger.Rd:113",
+  "unit": "R/EDI/man/edi_missranger.Rd"
+ },
+ "rd-m0b370f3e": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `equicorrelated`: edi_wald.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `equicorrelated`: edi_wald.Rd:178",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-m0e7cbad4": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Yohai`: fast_robust_regression_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Yohai`: fast_robust_regression_cpp.Rd:113",
+  "unit": "R/EDI/man/fast_robust_regression_cpp.Rd"
+ },
+ "rd-m0f8718a8": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "link:`get_ordinal_cauchit_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_cauchit_regression_score_cpp`",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`get_ordinal_cauchit_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_cauchit_regression_score_cpp`",
+  "unit": "R/EDI/man/get_ordinal_cauchit_regression_sandwich_parts_cpp.Rd"
  },
  "rd-m0fa975ff": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "spelling:unknown word `BinaryMatch`: InferenceSurvivalKKWeibullMarginal.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `BinaryMatch`: InferenceSurvivalKKWeibullMarginal.Rd:219",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `BinaryMatch`: InferenceSurvivalKKWeibullMarginal.Rd:244",
   "unit": "R/EDI/man/InferenceSurvivalKKWeibullMarginal.Rd"
+ },
+ "rd-m15d3ac62": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "example-warning:`InferenceOrdinalKKGEE.Rd`: with \\donttest, seeds #, #, # of #: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_fit_unavailable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`InferenceOrdinalKKGEE.Rd`: with \\donttest, seeds 2, 4, 5 of 5: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_fit_unavailable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "unit": "R/EDI/man/InferenceOrdinalKKGEE.Rd"
  },
  "rd-m194f2139": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "spelling:unknown word `memoize`: Inference.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `memoize`: Inference.Rd:73",
   "unit": "R/EDI/man/Inference.Rd"
+ },
+ "rd-m1abbc94b": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `vcovHC`: InferenceCountNegBin.Rd:#, InferenceCountPoisson.Rd:#, InferenceCountQuasiPoisson.Rd:#, InferenceCountRobustPoisson.Rd:#, InferenceIncidBinomialIdentityRiskDiff.Rd:#, InferenceIncidGCompRiskDiff.Rd:# and # more",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `vcovHC`: InferenceCountNegBin.Rd:126, InferenceCountPoisson.Rd:227, InferenceCountQuasiPoisson.Rd:126, InferenceCountRobustPoisson.Rd:109, InferenceIncidBinomialIdentityRiskDiff.Rd:173, InferenceIncidGCompRiskDiff.Rd:96 and 7 more",
+  "unit": "R/EDI/man/InferenceCountNegBin.Rd"
+ },
+ "rd-m1d15dd59": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `minimised`: fast_cpoisson_combined_with_var_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `minimised`: fast_cpoisson_combined_with_var_cpp.Rd:73",
+  "unit": "R/EDI/man/fast_cpoisson_combined_with_var_cpp.Rd"
  },
  "rd-m1f19b9a4": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `unflagged`: InferenceCountZeroInflatedPoisson.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `unflagged`: InferenceCountZeroInflatedPoisson.Rd:137",
   "unit": "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd"
  },
- "rd-m2984e395": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceContinKKOLSIVWC.Rd`: with \\donttest, seed # of #: warning: InferenceContinKKOLSIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped column #, column # (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceContinKKOLSIVWC.Rd`: with \\donttest, seed 5 of 5: warning: InferenceContinKKOLSIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped column 2, column 3 (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "unit": "R/EDI/man/InferenceContinKKOLSIVWC.Rd"
+ "rd-m2a049d95": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `analysing`: DesignFixedBlocking.Rd:#, SimulationFramework.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `analysing`: DesignFixedBlocking.Rd:243, SimulationFramework.Rd:448",
+  "unit": "R/EDI/man/DesignFixedBlocking.Rd"
  },
- "rd-m2e6637f9": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceSurvivalKKRankRegrIVWC.Rd`: (no \\donttest), seed # of #: warning: InferenceSurvivalKKRankRegrIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped x# (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceSurvivalKKRankRegrIVWC.Rd`: (no \\donttest), seed 5 of 5: warning: InferenceSurvivalKKRankRegrIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped x2 (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "unit": "R/EDI/man/InferenceSurvivalKKRankRegrIVWC.Rd"
+ "rd-m2de350eb": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "link:`get_ordinal_cloglog_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_cloglog_regression_score_cpp`",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`get_ordinal_cloglog_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_cloglog_regression_score_cpp`",
+  "unit": "R/EDI/man/get_ordinal_cloglog_regression_sandwich_parts_cpp.Rd"
+ },
+ "rd-m32f9456d": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `MissForest`: edi_missranger.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `MissForest`: edi_missranger.Rd:107",
+  "unit": "R/EDI/man/edi_missranger.Rd"
+ },
+ "rd-m3427e60d": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "example-warning:`InferenceOrdinalKKGEE.Rd`: with \\donttest, seed # of #: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_association_infinite). Within the matched pairs the two responses are perfectly ordered (for example, one member of every pair is in the top category), so the local odds ratio of the GEE's working association is infinite and the model cannot be fitted. Merge sparse categories, or use another ordinal class (e.g. InferenceOrdinalKKGLMM). Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`InferenceOrdinalKKGEE.Rd`: with \\donttest, seed 1 of 5: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_association_infinite). Within the matched pairs the two responses are perfectly ordered (for example, one member of every pair is in the top category), so the local odds ratio of the GEE's working association is infinite and the model cannot be fitted. Merge sparse categories, or use another ordinal class (e.g. InferenceOrdinalKKGLMM). Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "unit": "R/EDI/man/InferenceOrdinalKKGEE.Rd"
+ },
+ "rd-m359eee69": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "link:`get_ordinal_probit_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_probit_regression_score_cpp`",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`get_ordinal_probit_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_probit_regression_score_cpp`",
+  "unit": "R/EDI/man/get_ordinal_probit_regression_sandwich_parts_cpp.Rd"
+ },
+ "rd-m36048b18": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Takahashi`: pval_invert_ci_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Takahashi`: pval_invert_ci_cpp.Rd:44",
+  "unit": "R/EDI/man/pval_invert_ci_cpp.Rd"
+ },
+ "rd-m38a0f392": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `ITP`: pval_invert_ci_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `ITP`: pval_invert_ci_cpp.Rd:44",
+  "unit": "R/EDI/man/pval_invert_ci_cpp.Rd"
  },
  "rd-m3d0571a2": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "checkrd:`Ops.edi_result.Rd`: checkRd: (-#) Ops.edi_result.Rd:#-#: \\title should not end in a period",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "`Ops.edi_result.Rd`: checkRd: (-5) Ops.edi_result.Rd:5-6: \\title should not end in a period",
   "unit": "R/EDI/man/Ops.edi_result.Rd"
  },
- "rd-m58d74fe5": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "spelling:unknown word `ai`: Inference.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `ai`: Inference.Rd:501",
-  "unit": "R/EDI/man/Inference.Rd"
+ "rd-m3f1fd46e": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Buehlmann`: edi_missranger.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Buehlmann`: edi_missranger.Rd:62,107",
+  "unit": "R/EDI/man/edi_missranger.Rd"
  },
- "rd-m6476bbe9": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceOrdinalKKCLMMCauchit.Rd`: with \\donttest, seed # of #: warning: InferenceOrdinalKKCLMMCauchit: estimate returned NA (reason: kk_clmm_rcpp_nonestimable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceOrdinalKKCLMMCauchit.Rd`: with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCLMMCauchit: estimate returned NA (reason: kk_clmm_rcpp_nonestimable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
-  "unit": "R/EDI/man/InferenceOrdinalKKCLMMCauchit.Rd"
+ "rd-m404200bb": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `X'X`: InferenceContinOLS.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `X'X`: InferenceContinOLS.Rd:151",
+  "unit": "R/EDI/man/InferenceContinOLS.Rd"
  },
- "rd-m6c997b53": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "spelling:unknown word `af`: Inference.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `af`: Inference.Rd:66",
-  "unit": "R/EDI/man/Inference.Rd"
+ "rd-m4334c1f7": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Oliveira`: pval_invert_ci_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Oliveira`: pval_invert_ci_cpp.Rd:44",
+  "unit": "R/EDI/man/pval_invert_ci_cpp.Rd"
  },
- "rd-m740a7244": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceIncidKKGCompRiskRatio.Rd`: with \\donttest, seed # of #: warning: InferenceIncidKKGCompRiskRatio: dropped covariate(s) x# and refit because the fit with all covariates had non-finite or implausibly large coefficients (max_abs_reasonable_coef = #) for treatment, x#, which usually means (quasi-)complete separation. The reported results are for the reduced model. Suppress with suppressWarnings(expr, classes = \"edi_covariate_dropped_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceIncidKKGCompRiskRatio.Rd`: with \\donttest, seed 4 of 5: warning: InferenceIncidKKGCompRiskRatio: dropped covariate(s) x1 and refit because the fit with all covariates had non-finite or implausibly large coefficients (max_abs_reasonable_coef = 25) for treatment, x1, which usually means (quasi-)complete separation. The reported results are for the reduced model. Suppress with suppressWarnings(expr, classes = \"edi_covariate_dropped_warning\").",
-  "unit": "R/EDI/man/InferenceIncidKKGCompRiskRatio.Rd"
+ "rd-m46d840ab": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Papenberg`: DesignFixedOptimalBlocks.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Papenberg`: DesignFixedOptimalBlocks.Rd:308",
+  "unit": "R/EDI/man/DesignFixedOptimalBlocks.Rd"
+ },
+ "rd-m47156d0f": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `api`: InferenceMarginalEstimand.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `api`: InferenceMarginalEstimand.Rd:48",
+  "unit": "R/EDI/man/InferenceMarginalEstimand.Rd"
+ },
+ "rd-m4de1be9b": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Laake`: InferenceIncidKKNewcombeRiskDiff.Rd:#,#, newcombe_paired_ci_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Laake`: InferenceIncidKKNewcombeRiskDiff.Rd:20,143, newcombe_paired_ci_cpp.Rd:35",
+  "unit": "R/EDI/man/InferenceIncidKKNewcombeRiskDiff.Rd"
+ },
+ "rd-m4f58a1ec": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Fagerland`: InferenceIncidKKNewcombeRiskDiff.Rd:#,#, newcombe_paired_ci_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Fagerland`: InferenceIncidKKNewcombeRiskDiff.Rd:20,143, newcombe_paired_ci_cpp.Rd:35",
+  "unit": "R/EDI/man/InferenceIncidKKNewcombeRiskDiff.Rd"
+ },
+ "rd-m55375481": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Kateri`: InferenceOrdinalKKGEE.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Kateri`: InferenceOrdinalKKGEE.Rd:23,131",
+  "unit": "R/EDI/man/InferenceOrdinalKKGEE.Rd"
+ },
+ "rd-m5895857b": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `specialised`: edi_wald.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `specialised`: edi_wald.Rd:120",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-m59cbed3b": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Verbeke`: edi_wald.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Verbeke`: edi_wald.Rd:219",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-m60072211": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Lydersen`: InferenceIncidKKNewcombeRiskDiff.Rd:#,#, newcombe_paired_ci_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Lydersen`: InferenceIncidKKNewcombeRiskDiff.Rd:20,143, newcombe_paired_ci_cpp.Rd:35",
+  "unit": "R/EDI/man/InferenceIncidKKNewcombeRiskDiff.Rd"
+ },
+ "rd-m633b08f6": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "link:`get_continuation_ratio_regression_sandwich_parts_cpp.Rd`: bad: `get_continuation_ratio_regression_score_cpp`",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`get_continuation_ratio_regression_sandwich_parts_cpp.Rd`: bad: `get_continuation_ratio_regression_score_cpp`",
+  "unit": "R/EDI/man/get_continuation_ratio_regression_sandwich_parts_cpp.Rd"
+ },
+ "rd-m65424b24": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Yohai's`: fast_robust_regression_cpp.Rd:#, InferenceContinRobustRegr.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Yohai's`: fast_robust_regression_cpp.Rd:101, InferenceContinRobustRegr.Rd:18",
+  "unit": "R/EDI/man/fast_robust_regression_cpp.Rd"
+ },
+ "rd-m6c982fd7": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Machado`: edi_wald.Rd:#, InferenceContinKKQuantileRegrOneLik.Rd:#,#, InferenceContinQuantileRegr.Rd:#,#, InferencePropKKQuantileRegrOneLik.Rd:#,#, InferencePropQuantileRegr.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Machado`: edi_wald.Rd:256, InferenceContinKKQuantileRegrOneLik.Rd:155,168, InferenceContinQuantileRegr.Rd:55,68, InferencePropKKQuantileRegrOneLik.Rd:149,162, InferencePropQuantileRegr.Rd:182,195",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-m7087fa4c": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Pustejovsky`: edi_wald.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Pustejovsky`: edi_wald.Rd:176",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-m75f06072": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Tipton`: edi_wald.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Tipton`: edi_wald.Rd:176",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-m7df4009f": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Salibian`: fast_robust_regression_cpp.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Salibian`: fast_robust_regression_cpp.Rd:113",
+  "unit": "R/EDI/man/fast_robust_regression_cpp.Rd"
+ },
+ "rd-m81e042c9": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "link:`get_adjacent_category_logit_sandwich_parts_cpp.Rd`: bad: `get_adjacent_category_logit_score_cpp`, `get_adjacent_category_logit_score_cpp`",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`get_adjacent_category_logit_sandwich_parts_cpp.Rd`: bad: `get_adjacent_category_logit_score_cpp`, `get_adjacent_category_logit_score_cpp`",
+  "unit": "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd"
  },
  "rd-m843879c9": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `ri`: InferenceRand.Rd:#, InferenceRandBootstrap.Rd:#, InferenceRandCustom.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `ri`: InferenceRand.Rd:30, InferenceRandBootstrap.Rd:201, InferenceRandCustom.Rd:109",
   "unit": "R/EDI/man/InferenceRand.Rd"
+ },
+ "rd-m854cc3bb": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `unconverged`: InferenceSolverDiagnostics.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `unconverged`: InferenceSolverDiagnostics.Rd:45",
+  "unit": "R/EDI/man/InferenceSolverDiagnostics.Rd"
  },
  "rd-m870a5106": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "spelling:unknown word `recalibrates`: InferenceCountHurdlePoisson.Rd:#, InferenceCountZeroInflatedPoisson.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `recalibrates`: InferenceCountHurdlePoisson.Rd:56, InferenceCountZeroInflatedPoisson.Rd:70",
   "unit": "R/EDI/man/InferenceCountHurdlePoisson.Rd"
+ },
+ "rd-m8b797ded": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `ZINB`: fast_zinb_ridge_limit_cpp.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `ZINB`: fast_zinb_ridge_limit_cpp.Rd:58,71",
+  "unit": "R/EDI/man/fast_zinb_ridge_limit_cpp.Rd"
+ },
+ "rd-m8c98ff20": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Unconverged`: InferenceCountHurdleNegBin.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Unconverged`: InferenceCountHurdleNegBin.Rd:65",
+  "unit": "R/EDI/man/InferenceCountHurdleNegBin.Rd"
  },
  "rd-m949be8ba": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `equalise`: DesignFixedBlocking.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `equalise`: DesignFixedBlocking.Rd:40",
   "unit": "R/EDI/man/DesignFixedBlocking.Rd"
  },
- "rd-m95654ab6": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "spelling:unknown word `analysing`: DesignFixedBlocking.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `analysing`: DesignFixedBlocking.Rd:243",
-  "unit": "R/EDI/man/DesignFixedBlocking.Rd"
+ "rd-m9b137c42": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Stekhoven`: edi_missranger.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Stekhoven`: edi_missranger.Rd:62,107",
+  "unit": "R/EDI/man/edi_missranger.Rd"
+ },
+ "rd-m9c028ee4": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Ridout`: edi_wald.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Ridout`: edi_wald.Rd:219",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-m9dc45c39": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `glmerMod`: InferenceContinKKGLMM.Rd:#, InferenceCountKKGLMM.Rd:#, InferenceOrdinalKKCLMM.Rd:#, InferenceOrdinalKKCLMMCauchit.Rd:#, InferenceOrdinalKKCLMMCloglog.Rd:#, InferenceOrdinalKKCLMMProbit.Rd:# and # more",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `glmerMod`: InferenceContinKKGLMM.Rd:140, InferenceCountKKGLMM.Rd:151, InferenceOrdinalKKCLMM.Rd:83, InferenceOrdinalKKCLMMCauchit.Rd:79, InferenceOrdinalKKCLMMCloglog.Rd:80, InferenceOrdinalKKCLMMProbit.Rd:80 and 4 more",
+  "unit": "R/EDI/man/InferenceContinKKGLMM.Rd"
+ },
+ "rd-ma0de0468": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `lme`: InferenceContinKKGLMM.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `lme`: InferenceContinKKGLMM.Rd:140",
+  "unit": "R/EDI/man/InferenceContinKKGLMM.Rd"
+ },
+ "rd-ma1d57317": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `neighbours`: DesignFixedOptimalBlocks.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `neighbours`: DesignFixedOptimalBlocks.Rd:310",
+  "unit": "R/EDI/man/DesignFixedOptimalBlocks.Rd"
+ },
+ "rd-madf50d94": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Chiou`: InferenceSurvivalKKRankRegrOneLik.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Chiou`: InferenceSurvivalKKRankRegrOneLik.Rd:22,61",
+  "unit": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd"
+ },
+ "rd-mb201490f": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Molenberghs`: edi_wald.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Molenberghs`: edi_wald.Rd:219",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-mb5427872": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `survdiff`: survdiff_two_group_cpp.Rd:#,#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `survdiff`: survdiff_two_group_cpp.Rd:5,21,25",
+  "unit": "R/EDI/man/survdiff_two_group_cpp.Rd"
+ },
+ "rd-mb71cf306": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `estfun`: InferenceContinKKGLMM.Rd:#, InferenceCountKKGLMM.Rd:#, InferenceOrdinalKKCLMM.Rd:#, InferenceOrdinalKKCLMMCauchit.Rd:#, InferenceOrdinalKKCLMMCloglog.Rd:#, InferenceOrdinalKKCLMMProbit.Rd:# and # more",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `estfun`: InferenceContinKKGLMM.Rd:140, InferenceCountKKGLMM.Rd:151, InferenceOrdinalKKCLMM.Rd:83, InferenceOrdinalKKCLMMCauchit.Rd:79, InferenceOrdinalKKCLMMCloglog.Rd:80, InferenceOrdinalKKCLMMProbit.Rd:80 and 4 more",
+  "unit": "R/EDI/man/InferenceContinKKGLMM.Rd"
+ },
+ "rd-mba662a96": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Kang`: InferenceSurvivalKKRankRegrOneLik.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Kang`: InferenceSurvivalKKRankRegrOneLik.Rd:22,61",
+  "unit": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd"
  },
  "rd-mc1537df9": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `exponentiate`: InferenceRandCustom.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `exponentiate`: InferenceRandCustom.Rd:79",
   "unit": "R/EDI/man/InferenceRandCustom.Rd"
  },
  "rd-mc60d9e5d": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "example-warning:`InferenceIncidKKCondLogitIVWC.Rd`: with \\donttest, seeds #, #, #, # of #: warning: InferenceIncidKKCondLogitIVWC: separation in the reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "`InferenceIncidKKCondLogitIVWC.Rd`: with \\donttest, seeds 1, 3, 4, 5 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").",
   "unit": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd"
  },
  "rd-mcb1608f4": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "spelling:unknown word `memoized`: edi_control.Rd:#, Inference.Rd:#,#,#,#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `memoized`: edi_control.Rd:31, Inference.Rd:79,550,552,571",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `memoized`: edi_control.Rd:31, Inference.Rd:79,563,565,584",
   "unit": "R/EDI/man/edi_control.Rd"
  },
- "rd-me934299b": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceContinKKRobustRegrIVWC.Rd`: with \\donttest, seed # of #: warning: InferenceContinKKRobustRegrIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped column #, column # (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceContinKKRobustRegrIVWC.Rd`: with \\donttest, seed 5 of 5: warning: InferenceContinKKRobustRegrIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped column 2, column 3 (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "unit": "R/EDI/man/InferenceContinKKRobustRegrIVWC.Rd"
+ "rd-mcffd5dee": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Yan`: InferenceSurvivalKKRankRegrOneLik.Rd:#,#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Yan`: InferenceSurvivalKKRankRegrOneLik.Rd:22,61",
+  "unit": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd"
+ },
+ "rd-md6372260": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `qreg`: InferenceContinQuantileRegr.Rd:#, InferencePropQuantileRegr.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `qreg`: InferenceContinQuantileRegr.Rd:163, InferencePropQuantileRegr.Rd:120",
+  "unit": "R/EDI/man/InferenceContinQuantileRegr.Rd"
+ },
+ "rd-md80b5963": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Bioinformatics`: edi_missranger.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Bioinformatics`: edi_missranger.Rd:108",
+  "unit": "R/EDI/man/edi_missranger.Rd"
+ },
+ "rd-me2c2c5ed": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `natively`: Design.Rd:#, DesignFixedOptimalBlocks.Rd:#, DesignSeqOneByOne.Rd:#, edi_missranger.Rd:#, InferenceSurvivalGehanWilcox.Rd:#, InferenceSurvivalKMDiff.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `natively`: Design.Rd:327, DesignFixedOptimalBlocks.Rd:306, DesignSeqOneByOne.Rd:45, edi_missranger.Rd:63, InferenceSurvivalGehanWilcox.Rd:19, InferenceSurvivalKMDiff.Rd:12",
+  "unit": "R/EDI/man/Design.Rd"
+ },
+ "rd-me7894ed8": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Gini`: edi_missranger.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Gini`: edi_missranger.Rd:88",
+  "unit": "R/EDI/man/edi_missranger.Rd"
  },
  "rd-meb51d143": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "example-warning:`InferenceIncidKKCondLogitIVWC.Rd`: with \\donttest, seed # of #: warning: InferenceIncidKKCondLogitIVWC: separation in the matched pairs and reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "`InferenceIncidKKCondLogitIVWC.Rd`: with \\donttest, seed 2 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the matched pairs and reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").",
   "unit": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd"
  },
  "rd-med4cf6da": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "spelling:unknown word `relabelling`: DesignFixedBlockedCluster.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
+  "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "unknown word `relabelling`: DesignFixedBlockedCluster.Rd:171",
   "unit": "R/EDI/man/DesignFixedBlockedCluster.Rd"
  },
- "rd-meee039b9": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "spelling:unknown word `api`: edi_wald.Rd:#, Inference.Rd:#,#,#,#,#,#, InferenceMarginalEstimand.Rd:#, procedure_used.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `api`: edi_wald.Rd:225, Inference.Rd:369,413,459,552,572,588, InferenceMarginalEstimand.Rd:48, procedure_used.Rd:35",
-  "unit": "R/EDI/man/edi_wald.Rd"
+ "rd-mef69616d": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "example-warning:`InferenceSurvivalDepCensTransformRegr.Rd`: with \\donttest, seeds #, # of #: warning: InferenceSurvivalDepCensTransformRegr: estimate returned NA (reason: model_fit_unavailable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "`InferenceSurvivalDepCensTransformRegr.Rd`: with \\donttest, seeds 2, 4 of 5: warning: InferenceSurvivalDepCensTransformRegr: estimate returned NA (reason: model_fit_unavailable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "unit": "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd"
  },
- "rd-mf327dca9": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceSurvivalKKLWACoxPHIVWC.Rd`: with \\donttest, seed # of #: warning: InferenceSurvivalKKLWACoxPHIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped x# (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceSurvivalKKLWACoxPHIVWC.Rd`: with \\donttest, seed 5 of 5: warning: InferenceSurvivalKKLWACoxPHIVWC: the treatment effect is not identified from the covariates: the treatment column lies in the span of the other columns (a covariate set is aliased with the treatment). Dropped x2 (columns are kept in design order), and the estimate depends on which columns were kept. Suppress with suppressWarnings(expr, classes = \"edi_treatment_not_identified_warning\").",
-  "unit": "R/EDI/man/InferenceSurvivalKKLWACoxPHIVWC.Rd"
- },
- "rd-mf653582a": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "example-warning:`InferenceOrdinalKKGLMM.Rd`: with \\donttest, seeds #, #, # of #: warning: InferenceOrdinalKKGLMM: estimate returned NA (reason: kk_glmm_rcpp_variance_nonestimable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`InferenceOrdinalKKGLMM.Rd`: with \\donttest, seeds 1, 3, 5 of 5: warning: InferenceOrdinalKKGLMM: estimate returned NA (reason: kk_glmm_rcpp_variance_nonestimable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
-  "unit": "R/EDI/man/InferenceOrdinalKKGLMM.Rd"
+ "rd-mf721c872": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `listable`: InferenceSuite.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `listable`: InferenceSuite.Rd:489",
+  "unit": "R/EDI/man/InferenceSuite.Rd"
  },
  "rd-mf86870ba": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "spelling:unknown word `undercovered`: InferenceCountHurdleNegBin.Rd:#, InferenceCountHurdlePoisson.Rd:#, InferenceCountKKHurdlePoissonOneLik.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `undercovered`: InferenceCountHurdleNegBin.Rd:95, InferenceCountHurdlePoisson.Rd:144, InferenceCountKKHurdlePoissonOneLik.Rd:113",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `undercovered`: InferenceCountHurdleNegBin.Rd:103, InferenceCountHurdlePoisson.Rd:144, InferenceCountKKHurdlePoissonOneLik.Rd:112",
   "unit": "R/EDI/man/InferenceCountHurdleNegBin.Rd"
  },
- "rd-mfa851271": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "spelling:unknown word `natively`: InferenceCountKKHurdlePoissonIVWC.Rd:#",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "unknown word `natively`: InferenceCountKKHurdlePoissonIVWC.Rd:192",
-  "unit": "R/EDI/man/InferenceCountKKHurdlePoissonIVWC.Rd"
+ "rd-mfa2d35e5": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `Tauchen`: edi_wald.Rd:#, InferenceContinKKQuantileRegrOneLik.Rd:#, InferenceContinQuantileRegr.Rd:#, InferencePropKKQuantileRegrOneLik.Rd:#, InferencePropQuantileRegr.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `Tauchen`: edi_wald.Rd:268, InferenceContinKKQuantileRegrOneLik.Rd:171, InferenceContinQuantileRegr.Rd:71, InferencePropKKQuantileRegrOneLik.Rd:165, InferencePropQuantileRegr.Rd:198",
+  "unit": "R/EDI/man/edi_wald.Rd"
+ },
+ "rd-mfabd7e1f": {
+  "first_seen": "2026-12-19T13:09:46+00:00",
+  "key": "spelling:unknown word `X'WX`: InferenceCountQuasiPoisson.Rd:#, InferenceIncidBinomialIdentityRiskDiff.Rd:#, InferenceIncidLogBinomial.Rd:#, InferenceIncidProbitRegr.Rd:#",
+  "last_seen": "2026-12-19T13:09:46+00:00",
+  "text": "unknown word `X'WX`: InferenceCountQuasiPoisson.Rd:126, InferenceIncidBinomialIdentityRiskDiff.Rd:173, InferenceIncidLogBinomial.Rd:181, InferenceIncidProbitRegr.Rd:109",
+  "unit": "R/EDI/man/InferenceCountQuasiPoisson.Rd"
  }
 }
