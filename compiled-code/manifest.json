@@ -1,35 +1,21 @@
 {
  "issue_hash": "dbe02cfb1b069e61",
- "last_run": "2026-12-15T06:01:04+00:00",
- "open_pr": null,
+ "last_run": "2026-12-19T13:10:32+00:00",
+ "open_pr": 127,
  "units": {
-  "R/EDI/src/_helper_functions_core.h::score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::Matrix<double, -1, 1, 0, -1, 1> >": {
-   "audited_at": "2026-12-14T09:42:04+00:00",
-   "deps": null,
-   "hash": "bbb68b363692ece7",
-   "open_findings": 0,
-   "run": "49245051280"
-  },
-  "R/EDI/src/_helper_functions_core.h::weighted_crossprod<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> ~259e0feb": {
-   "audited_at": "2026-12-14T09:42:04+00:00",
-   "deps": null,
-   "hash": "5df732875acc98fe",
-   "open_findings": 0,
-   "run": "49245051280"
-  },
   "R/EDI/src/fast_adjacent_category_logit.cpp::(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian": {
-   "audited_at": "2026-12-14T09:42:04+00:00",
+   "audited_at": "2026-12-19T13:10:32+00:00",
    "deps": null,
-   "hash": "de682ada2d1a0131",
-   "open_findings": 0,
-   "run": "49245051280"
+   "hash": "97dbdda295b8c1c7",
+   "open_findings": 1,
+   "run": "50483937951"
   },
   "R/EDI/src/fast_probit_regression.cpp::fast_probit_regression_internal": {
-   "audited_at": "2026-11-18T19:55:36+00:00",
+   "audited_at": "2026-12-19T13:10:32+00:00",
    "deps": null,
-   "hash": "a826e7bb7b2f0367",
-   "open_findings": 0,
-   "run": "44358237937"
+   "hash": "eb023cfa5f22a23e",
+   "open_findings": 1,
+   "run": "50483937951"
   }
  }
 }
