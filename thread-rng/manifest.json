@@ -1,6 +1,6 @@
 {
- "last_run": "2026-11-19T13:18:17+00:00",
- "open_pr": 69,
+ "last_run": "2026-12-20T12:24:27+00:00",
+ "open_pr": null,
  "units": {
   "R/EDI/R/contracts_mixins.R": {
    "audited_at": "2026-11-18T20:26:55+00:00",
@@ -23,6 +23,13 @@
    "open_findings": 0,
    "run": "44358381692"
   },
+  "R/EDI/R/design_seq_one_by_one_KK21.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "eca5f20edc96920d",
+   "open_findings": 0,
+   "run": "50622167175"
+  },
   "R/EDI/R/design_seq_one_by_one_abstract.R": {
    "audited_at": "2026-11-19T13:18:17+00:00",
    "deps": null,
@@ -37,19 +44,26 @@
    "open_findings": 0,
    "run": "44358381692"
   },
-  "R/EDI/R/helper_optimal_annealing.R": {
-   "audited_at": "2026-11-17T10:54:48+00:00",
+  "R/EDI/R/helper_forest_imputation.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "a350e9ef1a617dc6",
+   "hash": "65b4d2ec738698ac",
    "open_findings": 0,
-   "run": "44048330115"
+   "run": "50622167175"
   },
-  "R/EDI/R/helper_robust_regression.R": {
-   "audited_at": "2026-11-18T20:26:55+00:00",
+  "R/EDI/R/helper_optimal_annealing.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "db864e5ee698418a",
+   "hash": "85d20925a0089996",
    "open_findings": 0,
-   "run": "44358381692"
+   "run": "50622167175"
+  },
+  "R/EDI/R/helper_survival_fits.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "1e3ca32849ad7af5",
+   "open_findings": 0,
+   "run": "50622167175"
   },
   "R/EDI/R/inference_all_abstract.R": {
    "audited_at": "2026-11-18T20:26:55+00:00",
@@ -114,19 +128,12 @@
    "open_findings": 0,
    "run": "44511261731"
   },
-  "R/EDI/R/inference_count_hurdle.R": {
-   "audited_at": "2026-11-19T13:18:17+00:00",
+  "R/EDI/R/inference_custom_extensions.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "80d7646977be2910",
+   "hash": "e9e9262cdca27170",
    "open_findings": 0,
-   "run": "44511261731"
-  },
-  "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R": {
-   "audited_at": "2026-11-19T13:18:17+00:00",
-   "deps": null,
-   "hash": "9c24cd91503998fd",
-   "open_findings": 0,
-   "run": "44511261731"
+   "run": "50622167175"
   },
   "R/EDI/R/inference_ext_exchangeable_resampling_units.R": {
    "audited_at": "2026-11-19T13:18:17+00:00",
@@ -135,26 +142,12 @@
    "open_findings": 0,
    "run": "44511261731"
   },
-  "R/EDI/R/inference_ext_m_out_of_n_bootstrap.R": {
-   "audited_at": "2026-11-19T13:18:17+00:00",
-   "deps": null,
-   "hash": "785d4be8db7cca47",
-   "open_findings": 0,
-   "run": "44511261731"
-  },
   "R/EDI/R/inference_ext_param_bootstrap_estimate.R": {
-   "audited_at": "2026-11-17T10:54:48+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "5a2fc16b95e7c0cc",
+   "hash": "ab2e0ad002e4bbbc",
    "open_findings": 0,
-   "run": "44048330115"
-  },
-  "R/EDI/R/inference_ext_prw_subsampling.R": {
-   "audited_at": "2026-11-19T13:18:17+00:00",
-   "deps": null,
-   "hash": "97de1ed918aeec96",
-   "open_findings": 0,
-   "run": "44511261731"
+   "run": "50622167175"
   },
   "R/EDI/R/inference_helpers_zhang.R": {
    "audited_at": "2026-11-19T13:18:17+00:00",
@@ -164,11 +157,11 @@
    "run": "44511261731"
   },
   "R/EDI/R/inference_mixin_kk_passthrough.R": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "2a9c0d87a4a77863",
+   "hash": "48b1cc7a467b153b",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
   },
   "R/EDI/R/inference_ordinal_stereotype_logit.R": {
    "audited_at": "2026-11-19T13:18:17+00:00",
@@ -191,12 +184,12 @@
    "open_findings": 0,
    "run": "44511261731"
   },
-  "R/EDI/R/inference_survival_KK_rank_regr_ivwc_abstract.R": {
-   "audited_at": "2026-11-19T13:18:17+00:00",
+  "R/EDI/R/inference_survival_coxph.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "bd2f7abb1ca993d2",
+   "hash": "e61d6b9a9c5d7a3f",
    "open_findings": 0,
-   "run": "44511261731"
+   "run": "50622167175"
   },
   "R/EDI/R/local_machine_tuning.R": {
    "audited_at": "2026-11-19T13:18:17+00:00",
@@ -212,40 +205,61 @@
    "open_findings": 0,
    "run": "44511261731"
   },
-  "R/EDI/R/local_machine_tuning_persistence.R": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+  "R/EDI/R/local_machine_tuning_correctness.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "575ff31131cffb85",
+   "hash": "a425e7d53fd8630f",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
+  },
+  "R/EDI/R/local_machine_tuning_persistence.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "d2c1d1ce45fd0586",
+   "open_findings": 0,
+   "run": "50622167175"
   },
   "R/EDI/R/local_machine_tuning_synthetic_fixtures.R": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "ff82b6011fec8081",
+   "hash": "a3b4665ec993cae8",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
   },
   "R/EDI/R/simulations_framework.R": {
    "audited_at": "2026-11-19T13:18:17+00:00",
    "deps": null,
    "hash": "0dc89d019519e664",
-   "open_findings": 1,
+   "open_findings": 0,
    "run": "44511261731"
   },
-  "R/EDI/R/zzz.R": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+  "R/EDI/R/unified_api_schema.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "8928224137676079",
+   "hash": "ca770b040b670c56",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
+  },
+  "R/EDI/R/unified_api_verbs.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "a004403fe7a19aac",
+   "open_findings": 0,
+   "run": "50622167175"
+  },
+  "R/EDI/R/zzz.R": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "e87ae6d7d69ed734",
+   "open_findings": 0,
+   "run": "50622167175"
   },
   "R/EDI/src/RNG.h": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "2c0db7ee9a7e587b",
+   "hash": "daad1627562903dd",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
   },
   "R/EDI/src/_helper_functions_core.h": {
    "audited_at": "2026-11-19T13:18:17+00:00",
@@ -276,25 +290,25 @@
    "run": "44146508363"
   },
   "R/EDI/src/bootstrap_match_indices.cpp": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "08510aa063e53592",
+   "hash": "7b5e82b5ebd3559e",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
   },
   "R/EDI/src/design_fixed_greedy.cpp": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "6fa5a5e35a7c351c",
+   "hash": "69523ccdf96d3535",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
   },
   "R/EDI/src/design_optimal_annealing_search.cpp": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "e35001f8931b0014",
+   "hash": "38ad6eee05f6b715",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
   },
   "R/EDI/src/edi_simd.h": {
    "audited_at": "2026-11-17T19:58:20+00:00",
@@ -325,11 +339,11 @@
    "run": "44511261731"
   },
   "R/EDI/src/fast_coxph_regression.cpp": {
-   "audited_at": "2026-11-17T19:58:20+00:00",
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "350af67d54f242b9",
+   "hash": "b43698cd4751971e",
    "open_findings": 0,
-   "run": "44146508363"
+   "run": "50622167175"
   },
   "R/EDI/src/fast_jonckheere_terpstra.cpp": {
    "audited_at": "2026-11-17T23:07:05+00:00",
@@ -387,13 +401,6 @@
    "open_findings": 0,
    "run": "44173517884"
   },
-  "R/EDI/src/fast_weibull_regression.cpp": {
-   "audited_at": "2026-11-17T23:07:05+00:00",
-   "deps": null,
-   "hash": "7060c169dfd18659",
-   "open_findings": 0,
-   "run": "44173517884"
-  },
   "R/EDI/src/fast_wilcox_hl.cpp": {
    "audited_at": "2026-11-17T23:07:05+00:00",
    "deps": null,
@@ -408,12 +415,26 @@
    "open_findings": 0,
    "run": "44173517884"
   },
-  "R/EDI/src/greedy_pairwise_swap_engine.h": {
-   "audited_at": "2026-11-17T23:07:05+00:00",
+  "R/EDI/src/icenreg_ic_sp.h": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
    "deps": null,
-   "hash": "fc0726d3ce9558e2",
+   "hash": "bb54299653b603fc",
    "open_findings": 0,
-   "run": "44173517884"
+   "run": "50622167175"
+  },
+  "R/EDI/src/imputation_helpers.cpp": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "ab70deb8907ad894",
+   "open_findings": 0,
+   "run": "50622167175"
+  },
+  "R/EDI/src/kk21_replay.cpp": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "73c20f2ba9dae598",
+   "open_findings": 0,
+   "run": "50622167175"
   },
   "R/EDI/src/kk_compound_distr_parallel.cpp": {
    "audited_at": "2026-11-17T23:07:05+00:00",
@@ -526,6 +547,20 @@
    "hash": "f715f893cbec6e1a",
    "open_findings": 0,
    "run": "44358381692"
+  },
+  "R/EDI/src/survival_gehan_aft.h": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "424951d48868d1ee",
+   "open_findings": 0,
+   "run": "50622167175"
+  },
+  "R/EDI/src/survival_rand_bootstrap_rcpp.h": {
+   "audited_at": "2026-12-20T12:24:27+00:00",
+   "deps": null,
+   "hash": "48179209cba088b6",
+   "open_findings": 0,
+   "run": "50622167175"
   }
  }
 }
