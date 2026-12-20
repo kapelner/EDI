@@ -2,344 +2,407 @@
  "code-duplication-d02b59545": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_custom_extensions.R:163-219` vs `R/EDI/R/inference_custom_extensions.R:220-275`. InferenceCustomRand and InferenceCustomBoot repeat the same ~15-line compute_estimate body (fit() contract check, cache, non-estimable handling), the same fit() stub, and the same rand-pval override. Only the components list and the is_a_custom_* marker differ. Extract a shared `edi_custom_compute_estimate(self, private, estimate_only)` helper in inference_custom_extensions.R, which InferenceCustomAsymp likely repeats too, so a fix to the fit() result validation lands in all three. Evidence: R/EDI/R/inference_custom_extensions.R:190-205; R/EDI/R/inference_custom_extensions.R:247-262; R/EDI/R/inference_custom_extensions.R:215; R/EDI/R/inference_custom_extensions.R:271.",
   "unit": "dup-591c759f12c6"
  },
  "code-duplication-d06bf5c21": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Divergence-bug suspect**: `R/EDI/R/inference_incidence_gcomp_abstract.R:343-388` vs `R/EDI/R/inference_proportion_gcomp.R:709-742`. The incidence weighted_gcomp_fit got the v1.0.6-TODO-192 fix: it fits through gcomp_weighted_logistic_fit_with_retries (retries from the chained, full-data and cold starts), accepts a fit only when IRLS converged and the coefficients are usable, and chains gcomp_boot_beta. The proportion copy still does a single fast_logistic_regression_weighted_cpp call and accepts any fit whose coefficients are finite, with no convergence check and no retry. Its refit is also cached via set_fit_warm_start whenever the coefficients are finite, even if the fit did not converge. This is the failure mode TODO-192 fixed for the incidence classes: a diverged refit becomes the next replicate's warm start. The NEWS entry names only the incidence g-computation classes, so the proportion class was missed. Seen with a weighted (Bayesian-bootstrap or jackknife) replicate on near-separated data. Evidence: R/EDI/R/inference_incidence_gcomp_abstract.R:357-383; R/EDI/R/inference_proportion_gcomp.R:937-958; R/EDI/R/helper_gcomp.R:223-242; R/EDI/NEWS.md:778-785.",
   "unit": "dup-c05cfd7f27ff"
+ },
+ "code-duplication-d0f4d642a": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/rand_score_kk_mixed.cpp:1-87` vs `R/EDI/src/rand_score_survival.cpp:1-79`. The `kk_mixed` and `survival` score cores each carry their own copy of the same Newton polish code: `max_abs`, `gtol_*`, `all_below`, `zero_small`, `numeric_hessian`, `polish`, `best_polish`, the `PolishResult` struct, the `NullModel` interface and the null-fit summary. `rand_score_ordinal.cpp` and `rand_score_proportion.cpp` very likely carry more copies; I counted matching helper names in both but did not read them. `_rand_score_helpers.h` holds none of these, so I would move them there as a shared `NullModel`/`polish` template. The only difference I saw is `kk_mixed`'s extra constants. A fix to the damping, the tolerances or the Hessian fallback in one file would be missed in the others. Evidence: R/EDI/src/rand_score_kk_mixed.cpp:70-102; R/EDI/src/rand_score_kk_mixed.cpp:166-280; R/EDI/src/rand_score_survival.cpp:63-90; R/EDI/src/rand_score_survival.cpp:313-405; R/EDI/src/rand_score_survival.cpp:450-471.",
+  "unit": "dup-56b808ebff90"
  },
  "code-duplication-d128c3ed9": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_KK_clmm_abstract.R:388-403` vs `R/EDI/R/inference_ordinal_KK_combined.R:631-644`. The CLMM warm start is written twice: once as a general helper with a link switch, and once inline in the combined class. Both convert direct cutpoints to the log-diff parameterization. The combined class is logit-only, so the missing cloglog sign flip is not a bug. The two copies differ only in the starting log_sigma (0.0 vs -3.0), which is probably deliberate but is undocumented in the abstract class. A shared private helper such as clmm_warm_start(X_fit, y, n_alpha, link, log_sigma0) would remove the copied cutpoint conversion. Evidence: R/EDI/R/inference_ordinal_KK_clmm_abstract.R:494-519; R/EDI/R/inference_ordinal_KK_combined.R:603-618.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_KK_clmm_abstract.R:406-421` vs `R/EDI/R/inference_ordinal_KK_combined.R:754-767`. The CLMM warm start is written twice: once as a general helper with a link switch, and once inline in the combined class. Both convert direct cutpoints to the log-diff parameterization. The combined class is logit-only, so the missing cloglog sign flip is not a bug. The two copies differ only in the starting log_sigma (0.0 vs -3.0), which is probably deliberate but is undocumented in the abstract class. A shared private helper such as clmm_warm_start(X_fit, y, n_alpha, link, log_sigma0) would remove the copied cutpoint conversion. Evidence: R/EDI/R/inference_ordinal_KK_clmm_abstract.R:494-519; R/EDI/R/inference_ordinal_KK_combined.R:603-618.",
   "unit": "dup-ad8e818ce388"
  },
  "code-duplication-d13be41c4": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:307-344` vs `R/EDI/R/inference_ext_prw_subsampling.R:342-384`. evaluate_subsampling_size repeats evaluate_m_out_of_n_bootstrap_size: the same est check, centered-scaled distribution, CI/pval, ci_ok and failure-reason block. They differ only in names and in the finite-population correction (fpc) on the subsampling side. The fpc is deliberate and matches subsampling_centered_pivot() (prw_subsampling.R:302). Extract a shared private helper in the resampling base class, e.g. `evaluate_resampling_size_from_draws(draws, est, B, alpha, size, scaling, fpc, reason_prefix)`, so a fix to the ci_ok or failure logic isn't made in only one place. Evidence: R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:311-342; R/EDI/R/inference_ext_prw_subsampling.R:349-382; R/EDI/R/inference_ext_prw_subsampling.R:360.",
   "unit": "dup-6c6b92a49d08"
+ },
+ "code-duplication-d15d2e4ac": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_continuous_KK_glmm.R:573-648` vs `R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:781-849`. The two compute_asymp_confidence_interval_private / compute_asymp_two_sided_pval_private bodies (the TODO-121 testing-type switch) are identical, and the same switch is written out in the Weibull frailty and Cox LWA one-lik classes. Extract an `edi_asymp_dispatch_ci(self, private, alpha)` / `edi_asymp_dispatch_pval(self, private, delta)` pair into the shared asymptotic helper file, so a new testing type is added once. The `overrides` lists differ only because each class defines different methods (the continuous class defines compute_randomization_worker_estimate at :239; the incidence class defines the bootstrap_extreme_estimate_threshold and compute_basic_match_data members), so that part is not drift. Evidence: R/EDI/R/inference_continuous_KK_glmm.R:583-624; R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:786-823; R/EDI/R/inference_continuous_KK_glmm.R:239; R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:230-231.",
+  "unit": "dup-2c2454709806"
  },
  "code-duplication-d16812088": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_count_KK_cond_poisson.R:439-469` vs `R/EDI/R/inference_count_KK_cond_poisson.R:493-516`. The weighted bootstrap path and the randomization path both implement the same matched/reservoir IVWC combine (m_ok/r_ok flags, w_star = ssq_r/(ssq_r+ssq_m), fall back to whichever side is ok). The only real difference is that the bootstrap path passes weights. The extra !is.na() checks in the randomization copy are redundant, since is.finite(NA) is FALSE, so there is no behavioral drift today. Extract a helper such as `ivwc_combine_beta(beta_m, ssq_m, beta_r, ssq_r)` into the existing KK IVWC helper file and call it from both. Evidence: R/EDI/R/inference_count_KK_cond_poisson.R:359-390; R/EDI/R/inference_count_KK_cond_poisson.R:412-434.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_count_KK_cond_poisson.R:495-525` vs `R/EDI/R/inference_count_KK_cond_poisson.R:555-578`. The weighted bootstrap path and the randomization path both implement the same matched/reservoir IVWC combine (m_ok/r_ok flags, w_star = ssq_r/(ssq_r+ssq_m), fall back to whichever side is ok). The only real difference is that the bootstrap path passes weights. The extra !is.na() checks in the randomization copy are redundant, since is.finite(NA) is FALSE, so there is no behavioral drift today. Extract a helper such as `ivwc_combine_beta(beta_m, ssq_m, beta_r, ssq_r)` into the existing KK IVWC helper file and call it from both. Evidence: R/EDI/R/inference_count_KK_cond_poisson.R:359-390; R/EDI/R/inference_count_KK_cond_poisson.R:412-434.",
   "unit": "dup-1fefc556aea3"
  },
- "code-duplication-d1f10478f": {
-  "first_seen": "2026-11-29T16:16:44+00:00",
+ "code-duplication-d1f5b3978": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_survival_strat_cox.R:489-512` vs `R/EDI/R/inference_survival_strat_cox.R:516-537`. fit_rcpp_stratified and fit_rcpp_unstratified are the same fit, fallback and result-packaging code and differ only in `strata`. Merge them into one `fit_rcpp(rows, X_linear, strata_id = NULL, estimate_only)` that picks the kernel by whether strata is NULL. The two copies already match on the fallback and warm-start handling. Evidence: R/EDI/R/inference_survival_strat_cox.R:531-554; R/EDI/R/inference_survival_strat_cox.R:558-579.",
-  "unit": "dup-03822e590c14"
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_continuous_robust_regr.R:214-234` vs `R/EDI/R/inference_incidence_modified_poisson.R:129-144`. The 'best_X_colnames design, then refit' block (`cbind(1, w)` or `cbind(1, w, X_cov)`) is copied in `compute_treatment_estimate_during_randomization_inference` of many GLM-style classes. Extract a helper such as `edi_rand_refit_design(private)` in the shared inference helper file. The only difference is a cosmetic `treatment=` column name, and the code reads coefficient [2] by position, so nothing has drifted. Evidence: R/EDI/R/inference_continuous_robust_regr.R:225-234; R/EDI/R/inference_incidence_modified_poisson.R:137-144.",
+  "unit": "dup-7a2e9b194662"
  },
  "code-duplication-d20137d6f": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_count_poisson.R:619-668` vs `R/EDI/R/inference_incidence_logit.R:211-266`. The Poisson and logistic likelihood-test specs (simulate_under_lik_null worker and get_likelihood_test_spec) differ only in the kernel, the neg_loglik formula and optimization_alg. Extract a shared spec builder, e.g. a `make_glm_lik_spec(kernel, neg_loglik_fn, extra_args)` helper in the StandardModelCache mixin. Poisson omits optimization_alg and the full_fit neg_loglik. That is probably deliberate, since the Poisson kernel defaults to irls, but it is worth confirming. Evidence: R/EDI/R/inference_count_poisson.R:857-906; R/EDI/R/inference_incidence_logit.R:193-248; R/EDI/src/fast_poisson_regression.cpp:531.",
   "unit": "dup-62f879bcc02f"
  },
  "code-duplication-d2612db30": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_cauchit.R:59-93` vs `R/EDI/R/inference_ordinal_ordered_probit.R:352-392`. The cauchit class keeps a hand-written copy of simulate_under_lik_null() that the shared helper ordinal_cumlink_simulate_under_lik_null(private, spec, null_fit, fit_fn, cdf) already generalizes. It has drifted: the helper passes the backend warm-start args (start_params, warm_start_fisher_info) and the cauchit copy does not. Make the cauchit method call the helper with fast_ordinal_cauchit_regression_cpp and stats::pcauchy. Check first whether the missing warm start is deliberate. Evidence: R/EDI/R/inference_ordinal_cauchit.R:58-92; R/EDI/R/inference_ordinal_ordered_probit.R:351-391.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_cauchit.R:59-93` vs `R/EDI/R/inference_ordinal_ordered_probit.R:356-396`. The cauchit class keeps a hand-written copy of simulate_under_lik_null() that the shared helper ordinal_cumlink_simulate_under_lik_null(private, spec, null_fit, fit_fn, cdf) already generalizes. It has drifted: the helper passes the backend warm-start args (start_params, warm_start_fisher_info) and the cauchit copy does not. Make the cauchit method call the helper with fast_ordinal_cauchit_regression_cpp and stats::pcauchy. Check first whether the missing warm start is deliberate. Evidence: R/EDI/R/inference_ordinal_cauchit.R:58-92; R/EDI/R/inference_ordinal_ordered_probit.R:351-391.",
   "unit": "dup-51e58d880a3f"
  },
  "code-duplication-d282490be": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_coxph_regression.cpp:266-296` vs `R/EDI/src/fast_coxph_regression.cpp:461-491`. The initial-beta block (zero / warm start / smart cold start via -safe_ols_solve(X, log y) / apply_fixed_values) is copied verbatim into cox_newton_raphson and cox_lbfgs. Extract a static helper such as `cox_initial_beta(strata_data, p, warm_start_beta, smart_cold_start, fixed_spec)` in fast_coxph_regression.cpp so a fix to the 1e-8 clamp or the OLS start lands in both optimizers. Evidence: R/EDI/src/fast_coxph_regression.cpp:273-295; R/EDI/src/fast_coxph_regression.cpp:468-490.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_coxph_regression.cpp:326-356` vs `R/EDI/src/fast_coxph_regression.cpp:521-551`. The initial-beta block (zero / warm start / smart cold start via -safe_ols_solve(X, log y) / apply_fixed_values) is copied verbatim into cox_newton_raphson and cox_lbfgs. Extract a static helper such as `cox_initial_beta(strata_data, p, warm_start_beta, smart_cold_start, fixed_spec)` in fast_coxph_regression.cpp so a fix to the 1e-8 clamp or the OLS start lands in both optimizers. Evidence: R/EDI/src/fast_coxph_regression.cpp:273-295; R/EDI/src/fast_coxph_regression.cpp:468-490.",
   "unit": "dup-dd83b38d5b69"
  },
  "code-duplication-d2fd32e2e": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_survival_KK_lwa_cox_one_lik_abstract.R:295-353` vs `R/EDI/R/inference_survival_KK_strat_cox.R:605-662`. The KK Cox combined fits in LWA (cluster) and StratCox (strata) share the whole fit_with_hardened_qr_column_dropping call, the fit_ok guard (converged, finite and bounded beta, finite positive SE), the accept-or-keep-estimate logic and the caching. Only the grouping vector and the C++ fit function differ. Extract the pair/reservoir grouping and the fit_ok closure into a shared helper, e.g. in the KK survival base class. The two sides already differ in where they store best_X_colnames (private$cached_values$ vs private$), and each side reads its own location consistently, so nothing is wrong today. They also build reservoir ids differently, one per subject (LWA cluster) vs one shared stratum (StratCox), which looks intentional. Evidence: R/EDI/R/inference_survival_KK_lwa_cox_one_lik_abstract.R:303; R/EDI/R/inference_survival_KK_lwa_cox_one_lik_abstract.R:320; R/EDI/R/inference_survival_KK_lwa_cox_one_lik_abstract.R:334; R/EDI/R/inference_survival_KK_strat_cox.R:612; R/EDI/R/inference_survival_KK_strat_cox.R:629; R/EDI/R/inference_survival_KK_strat_cox.R:643.",
   "unit": "dup-d677dc5948b7"
  },
  "code-duplication-d3af422ef": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_all_abstract_resampling_core.R:95-106` vs `R/EDI/R/inference_ext_param_bootstrap_estimate.R:55-66`. param_bootstrap_estimate_extreme is a verbatim copy of bootstrap_estimates_extreme apart from the threshold default and a suppressWarnings around as.numeric(max_abs). That wrapper is itself a small drift: the core copy can warn on a non-numeric max_abs. Extract one shared helper (e.g. in the resampling core or a helper file) that takes max_abs, and have both methods call it. Evidence: R/EDI/R/inference_all_abstract_resampling_core.R:91-101; R/EDI/R/inference_ext_param_bootstrap_estimate.R:63-73.",
   "unit": "dup-b54c77ac883d"
  },
  "code-duplication-d3d83c5a8": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/src/fast_kk_wilcox_parallel.cpp:130-139` vs `R/EDI/src/fast_kk_wilcox_parallel.cpp:284-294`. The tie-averaged-rank loop (sort pairs, find tie run, avg_rank=(i+j+1)/2) appears at least 4 times in fast_kk_wilcox_parallel.cpp: reservoir pre-rank, the delta!=0 reservoir path, the signed-rank path and the general path. Extract a static inline helper such as `average_ranks_sorted(val_idx, callback)` or `rank_with_ties(values)` in this file or a shared core header. The semantics match today. Evidence: R/EDI/src/fast_kk_wilcox_parallel.cpp:130-139; R/EDI/src/fast_kk_wilcox_parallel.cpp:284-294; R/EDI/src/fast_kk_wilcox_parallel.cpp:198-204; R/EDI/src/fast_kk_wilcox_parallel.cpp:264-273.",
   "unit": "dup-52a26d23d1cc"
  },
  "code-duplication-d44276555": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/rand_score_kk_mixed.cpp:151-261` vs `R/EDI/src/rand_score_proportion.cpp:277-408`. The randomization score-test scaffolding is copied across rand_score_kk_mixed.cpp, rand_score_ordinal.cpp, rand_score_proportion.cpp and rand_score_survival.cpp: PolishResult, best_polish() and the null-fit summary. Extract these into a shared header, for example rand_score_polish.h, so a fix to the polish or convergence logic lands everywhere. The unit_scores, default_start and fit_part parts are model-specific and stay where they are. Evidence: R/EDI/src/rand_score_kk_mixed.cpp:155; R/EDI/src/rand_score_kk_mixed.cpp:240; R/EDI/src/rand_score_proportion.cpp:292; R/EDI/src/rand_score_proportion.cpp:377; R/EDI/src/rand_score_survival.cpp:305; R/EDI/src/rand_score_ordinal.cpp:459.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/rand_score_kk_mixed.cpp:154-264` vs `R/EDI/src/rand_score_proportion.cpp:277-408`. The randomization score-test scaffolding is copied across rand_score_kk_mixed.cpp, rand_score_ordinal.cpp, rand_score_proportion.cpp and rand_score_survival.cpp: PolishResult, best_polish() and the null-fit summary. Extract these into a shared header, for example rand_score_polish.h, so a fix to the polish or convergence logic lands everywhere. The unit_scores, default_start and fit_part parts are model-specific and stay where they are. Evidence: R/EDI/src/rand_score_kk_mixed.cpp:155; R/EDI/src/rand_score_kk_mixed.cpp:240; R/EDI/src/rand_score_proportion.cpp:292; R/EDI/src/rand_score_proportion.cpp:377; R/EDI/src/rand_score_survival.cpp:305; R/EDI/src/rand_score_ordinal.cpp:459.",
   "unit": "dup-db84a2d6091b"
  },
  "code-duplication-d48e0241a": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/simulations_framework.R:3159-3187` vs `R/EDI/R/simulations_framework.R:4016-4044`. validate_custom_replication_data and apply_treatment_and_noise are written out twice. One is a closure over `state`; the other is an R6 private method over `private$current_n` and `private$.state_for_current_cell()`. The bodies match apart from names. Extract one top-level helper, e.g. .validate_custom_replication_data_impl(data, n) and .apply_custom_treatment_and_noise(fn, y, w, rep_data, state), in simulations_framework.R, and have both call sites pass n and the state. I found no drift today. Evidence: R/EDI/R/simulations_framework.R:2987-3015; R/EDI/R/simulations_framework.R:3816-3844.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/simulations_framework.R:3129-3157` vs `R/EDI/R/simulations_framework.R:3986-4014`. validate_custom_replication_data and apply_treatment_and_noise are written out twice. One is a closure over `state`; the other is an R6 private method over `private$current_n` and `private$.state_for_current_cell()`. The bodies match apart from names. Extract one top-level helper, e.g. .validate_custom_replication_data_impl(data, n) and .apply_custom_treatment_and_noise(fn, y, w, rep_data, state), in simulations_framework.R, and have both call sites pass n and the state. I found no drift today. Evidence: R/EDI/R/simulations_framework.R:2987-3015; R/EDI/R/simulations_framework.R:3816-3844.",
   "unit": "dup-c207586d4de8"
  },
  "code-duplication-d492ff115": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/src/beta_regression_helpers.cpp:12-47` vs `R/EDI/src/beta_regression_helpers.cpp:76-113`. beta_loglik_internal, beta_dev_resids_internal and beta_aic_internal repeat the mu clamp and per-observation log-density. Extract an inline per-observation helper (beta_logdens_term(y, mu, phi)) in beta_regression_helpers.cpp. One difference to settle: aic skips y<=0 or y>=1, while loglik does not skip and so gives NaN or -Inf there. That is probably intended but is a drift risk. Evidence: R/EDI/src/beta_regression_helpers.cpp:12-42; R/EDI/src/beta_regression_helpers.cpp:76-109.",
   "unit": "dup-2dd6f13cc499"
+ },
+ "code-duplication-d4f7eb739": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_hurdle_negbin.cpp:1066-1093` vs `R/EDI/src/fast_zero_augmented_poisson.cpp:743-772`. The two argument-check helpers are identical except for the name of the second design matrix. `hnb_check_kernel_inputs` also tolerates n_X_hurdle<0 as a 'not supplied' sentinel, which the zero-augmented version lacks. Extract one shared inline check, for example `edi_check_kernel_y_X(y, n_X, n_other, other_name, kernel)` in a common header. The hpg_* variant could use it too. At present the checks were added together under v1.0.6-TODO-140 and match. Evidence: R/EDI/src/fast_hurdle_negbin.cpp:1076-1093; R/EDI/src/fast_zero_augmented_poisson.cpp:755-772.",
+  "unit": "dup-83303f8bc266"
  },
  "code-duplication-d5a3191fc": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_incidence_gcomp.R:120-153` vs `R/EDI/R/inference_incidence_gcomp.R:155-188`. The wrappers compute_subsampling_*_private and compute_m_out_of_n_bootstrap_*_private repeat the same gate, reimpute enter/on.exit, assert_min_fraction_usable_samples, RR branch and generic dispatch, differing only in the m/b and bootstrap_type/subsampling_type names. A private helper such as `edi_gcomp_resampling_dispatch(private, label, rr_fn, generic_fn, ...)` in this file would keep a future guard in one place. Nothing has drifted: both wrappers carry the same v1.0.7-TODO-242 and v1.0.6-TODO-137 lines. Evidence: R/EDI/R/inference_incidence_gcomp.R:128-160; R/EDI/R/inference_incidence_gcomp.R:163-195.",
   "unit": "dup-07c49b2cd19e"
  },
  "code-duplication-d63aa64e7": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_clogit_plus_glmm.cpp:38-54` vs `R/EDI/src/fast_logistic_glmm.cpp:38-53`. Both files hold a local Gauss-Hermite rule builder (gauss_hermite_rule / gauss_hermite_rule_log) that returns the same glmm::GHRule. The file's own comment says glmm::gauss_hermite_rule computes the same values and calls the consolidation out of scope. Delete both and call the one in _glmm_engine.h. The two copies compute the weights in slightly different expression forms. Evidence: R/EDI/src/fast_clogit_plus_glmm.cpp:30-54; R/EDI/src/fast_logistic_glmm.cpp:36-53.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_clogit_plus_glmm.cpp:39-55` vs `R/EDI/src/fast_logistic_glmm.cpp:38-53`. Both files hold a local Gauss-Hermite rule builder (gauss_hermite_rule / gauss_hermite_rule_log) that returns the same glmm::GHRule. The file's own comment says glmm::gauss_hermite_rule computes the same values and calls the consolidation out of scope. Delete both and call the one in _glmm_engine.h. The two copies compute the weights in slightly different expression forms. Evidence: R/EDI/src/fast_clogit_plus_glmm.cpp:30-54; R/EDI/src/fast_logistic_glmm.cpp:36-53.",
   "unit": "dup-e787ea86009e"
  },
  "code-duplication-d67b73216": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Divergence-bug suspect**: `R/EDI/R/inference_survival_gehan_wilcox.R:51-134` vs `R/EDI/R/inference_survival_log_rank.R:82-151`. InferenceSurvivalLogRank::compute_estimate_with_bootstrap_weights resets logrank_score and logrank_var to NA along with s_beta_hat_T. The Gehan-Wilcox copy resets only s_beta_hat_T, so gw_score and gw_var keep the values from the unweighted fit. survival_fast_stats_compute_shared() returns early because beta_hat_T is set, so nothing recomputes them. After a weighted refit, unified_one_sided_pval(\"native\") and compute_asymp_two_sided_pval_private() would then read the stale gw_score/gw_var. I did not check whether the bootstrap driver works on a clone or restores the cache. To see it, run compute_pval on the native test, call compute_estimate_with_bootstrap_weights(), then compute the native p-value again on the same object. The two copies should share a helper that resets the score and variance keys. Evidence: R/EDI/R/inference_survival_gehan_wilcox.R:124-126; R/EDI/R/inference_survival_log_rank.R:139-143; R/EDI/R/inference_survival_log_rank.R:432-449; R/EDI/R/inference_survival_gehan_wilcox.R:277.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Divergence-bug suspect**: `R/EDI/R/inference_survival_gehan_wilcox.R:51-135` vs `R/EDI/R/inference_survival_log_rank.R:80-149`. InferenceSurvivalLogRank::compute_estimate_with_bootstrap_weights resets logrank_score and logrank_var to NA along with s_beta_hat_T. The Gehan-Wilcox copy resets only s_beta_hat_T, so gw_score and gw_var keep the values from the unweighted fit. survival_fast_stats_compute_shared() returns early because beta_hat_T is set, so nothing recomputes them. After a weighted refit, unified_one_sided_pval(\"native\") and compute_asymp_two_sided_pval_private() would then read the stale gw_score/gw_var. I did not check whether the bootstrap driver works on a clone or restores the cache. To see it, run compute_pval on the native test, call compute_estimate_with_bootstrap_weights(), then compute the native p-value again on the same object. The two copies should share a helper that resets the score and variance keys. Evidence: R/EDI/R/inference_survival_gehan_wilcox.R:124-126; R/EDI/R/inference_survival_log_rank.R:139-143; R/EDI/R/inference_survival_log_rank.R:432-449; R/EDI/R/inference_survival_gehan_wilcox.R:277.",
   "unit": "dup-a087b574abe7"
+ },
+ "code-duplication-d6aacbf0b": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_survival_KK_rank_regr_one_lik.R:7-43` vs `R/EDI/R/inference_survival_KK_weibull_marginal.R:14-46`. Both KK survival bootstrap-weight overrides repeat the same prelude (expand weights, constant-weight shortcut to compute_estimate, treatment_arms_have_events guard, NA caching). Extract it into a shared helper on the KKPassThrough component or a survival-KK helper, taking the fit call as a closure. The NA resets are equivalent today (rank-regr sets them before the guard, Weibull inside it), so nothing has drifted. Evidence: R/EDI/R/inference_survival_KK_rank_regr_one_lik.R:35-51; R/EDI/R/inference_survival_KK_weibull_marginal.R:40-63.",
+  "unit": "dup-4b69b0850cd6"
+ },
+ "code-duplication-d6ff0a775": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_ordered_probit.R:30-66` vs `R/EDI/R/inference_ordinal_proportional_odds.R:80-128`. The ordered-probit and proportional-odds class bodies repeat the same ordinal_cumlink_* hook wiring, differing in the link, kernel and score/hessian/sandwich functions. A helper or base-class factory taking a link spec could build all the cumulative-link hooks. The single-category guard in PropOdds generate_mod (v1.0.7-TODO-145) is absent from the probit sibling at line 63. The guard should live in the shared ordinal_cumlink_generate_mod, which would also fix probit and the cauchit/cloglog siblings, if they lack it. I did not verify whether probit also fails without the guard. Evidence: R/EDI/R/inference_ordinal_ordered_probit.R:54-66; R/EDI/R/inference_ordinal_proportional_odds.R:107-126.",
+  "unit": "dup-9d9b0b7ade09"
+ },
+ "code-duplication-d74caf97e": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_ext_likelihood_test_memoization.R:288-313` vs `R/EDI/R/inference_incidence_KK_cond_logit.R:394-417`. The cond-logit override of compute_likelihood_test_two_sided_pval() copies the shared one in the memoization mixin. It differs only in the failure key name and in omitting robust_na_fallback = TRUE, which the shared version passes to get_memoized_likelihood_test_pval() (v1.1.0-TODO-294 plan TODO-25). It is harmless now, since the InferenceIncidKKCondLogitOneLik class has no robust entry in the registry. If it ever gets one, a robust NA p-value will return NA instead of falling back to the model-based one. Drop the override and make the failure key a private hook or field the shared method reads. Evidence: R/EDI/R/inference_ext_likelihood_test_memoization.R:300; R/EDI/R/inference_ext_likelihood_test_memoization.R:306; R/EDI/R/inference_ext_likelihood_test_memoization.R:187; R/EDI/R/inference_incidence_KK_cond_logit.R:395; R/EDI/R/inference_incidence_KK_cond_logit.R:405; R/EDI/R/inference_incidence_KK_cond_logit.R:410.",
+  "unit": "dup-0c87f7f75613"
  },
  "code-duplication-d78867741": {
   "first_seen": "2026-11-22T15:19:43+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Divergence-bug suspect**: `R/EDI/src/kk21_weights.cpp:476-555` vs `R/EDI/src/kk21_weights.cpp:934-1009`. multivariate_beta_tstat clamps y inside the beta log-likelihood (std::max(yi,1e-12), std::min(yi,1-1e-12)). univariate_beta_tstat has the same loop without the clamp, and its caller kk21_beta_weights_cpp does not clamp y either; the multivariate caller clamps at line 1088. A response of exactly 0 or 1 makes log(yi) or log1p(-yi) -inf, so ll is -inf for every phi, `ll > best_ll` never fires, and best_phi stays at the 10.0 default instead of the profile-likelihood phi. This silently changes the univariate t-statistic (and the KK21 weights); it does not fall back to the logit weights, because tstat is still finite. The unit to check is whether the R caller (design_seq_one_by_one_KK21.R:436) sanitizes y; if it does not, add the same clamp (or share one phi-profile helper). Evidence: R/EDI/src/kk21_weights.cpp:474-475; R/EDI/src/kk21_weights.cpp:952-953; R/EDI/src/kk21_weights.cpp:612; R/EDI/src/kk21_weights.cpp:1086-1089; R/EDI/R/design_seq_one_by_one_KK21.R:436.",
   "unit": "dup-de630ca1589f"
+ },
+ "code-duplication-d7964e37e": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_stereotype_logit.cpp:947-960` vs `R/EDI/src/fast_stereotype_logit.cpp:1028-1041`. The three exported entry points (score, hessian, sandwich parts) repeat the same argument checks and model construction. Extract a helper such as `make_checked_stereotype_model(X,y,params,weights)` in this file. The sandwich entry rejects K<2 at line 1038, but the score entry (line 957) and the hessian entry (line 1001) lack that check. The other callers at lines 868, 1143, 1260 and 1368 do have it. I did not confirm a crash or wrong output for a single-category y, only that the guard is missing. A shared helper would remove the gap. Evidence: R/EDI/src/fast_stereotype_logit.cpp:957-960; R/EDI/src/fast_stereotype_logit.cpp:1001-1004; R/EDI/src/fast_stereotype_logit.cpp:1037-1041; R/EDI/src/fast_stereotype_logit.cpp:868.",
+  "unit": "dup-753eb1c04386"
  },
  "code-duplication-d7b8bd32d": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `python/cpp/bindings_survival.cpp:569-584` vs `python/cpp/bindings_survival.cpp:601-616`. The pybind lambdas for fast_gehan_wilcox_stats and fast_logrank_stats are identical except for the kernel they call. Extract a small static helper such as two_sample_survival_stats_dict(ModelResult, w) in bindings_survival.cpp, or a template taking the kernel function. The copies match today. Evidence: python/cpp/bindings_survival.cpp:569-583; python/cpp/bindings_survival.cpp:601-615.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `python/cpp/bindings_survival.cpp:572-587` vs `python/cpp/bindings_survival.cpp:604-619`. The pybind lambdas for fast_gehan_wilcox_stats and fast_logrank_stats are identical except for the kernel they call. Extract a small static helper such as two_sample_survival_stats_dict(ModelResult, w) in bindings_survival.cpp, or a template taking the kernel function. The copies match today. Evidence: python/cpp/bindings_survival.cpp:569-583; python/cpp/bindings_survival.cpp:601-615.",
   "unit": "dup-b9b9b5e86caa"
+ },
+ "code-duplication-d7c1e4b5c": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/rand_score_kk_mixed.cpp:154-252` vs `R/EDI/src/rand_score_ordinal.cpp:451-568`. `PolishResult`, `max_abs`, `numeric_hessian` and the damped-Newton `polish` are copied verbatim into both files. `best_polish` differs only in taking one start (kk_mixed) versus a matrix of starts (ordinal). Move the shared pieces into a common header, for example `rand_score_newton_polish.h`, and keep only `best_polish` and the model classes per file. The ordinal copy has extra comments explaining the step cap and the flat-acceptance rule, so a fix to one copy is easy to miss in the other. Today the logic matches. Evidence: R/EDI/src/rand_score_kk_mixed.cpp:158-256; R/EDI/src/rand_score_ordinal.cpp:459-570.",
+  "unit": "dup-91a09b08fb71"
  },
  "code-duplication-d7fc0b8db": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_all_abstract_param_boot.R:759-784` vs `R/EDI/R/inference_ext_param_bootstrap_estimate.R:155-171`. `run_param_bootstrap_replicates` and `run_param_bootstrap_estimate_replicates` repeat the same prologue: the `active_resampling_operation` set and restore, the `.Random.seed` save and restore, the `set.seed`, and the `sample.int` of replicate seeds. Extract a private helper, e.g. `with_param_boot_seeding(B, code)`, that returns the replicate seeds and registers the restores. The `allow_worker_reuse` difference is deliberate: the estimate path has no CI-inversion hot path. Evidence: R/EDI/R/inference_all_abstract_param_boot.R:692-717; R/EDI/R/inference_ext_param_bootstrap_estimate.R:163-179.",
   "unit": "dup-00f4b0b6f1b7"
  },
  "code-duplication-d81cb3f69": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/helper_gcomp.R:150-174` vs `R/EDI/R/helper_gcomp.R:196-223`. The weighted logistic sandwich and its cluster variant repeat the same validation, weight normalisation, mu clipping, bread solve, symmetrisation and finite check. Only the meat differs: per-row versus rowsum cluster scores. Both sit in one file with no drift today. Extract a private helper in helper_gcomp.R, for example gcomp_logistic_sandwich_finish(X, w, mu, meat, coef_hat), so a guard added to one is not missed in the other. Evidence: R/EDI/R/helper_gcomp.R:149-173; R/EDI/R/helper_gcomp.R:194-221.",
   "unit": "dup-4c6633c43eca"
+ },
+ "code-duplication-d8ffa06d0": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_hurdle_poisson_glmm.cpp:351-405` vs `R/EDI/src/fast_poisson_glmm.cpp:264-309`. The centre-derivative gradient block differs by design: the hurdle model uses the truncated-Poisson d3 and a per-group scale, while the plain model uses d2 = d3 = -mu. The `hessian()` method, a central-difference Hessian of the gradient with the soft-barrier correction, is copied line for line. Move it into a shared `glmm::fd_hessian(objective, par, p)` template in the glmm header, so a fix to the step or the barrier handling reaches both models. Evidence: R/EDI/src/fast_hurdle_poisson_glmm.cpp:370-393; R/EDI/src/fast_poisson_glmm.cpp:282-304.",
+  "unit": "dup-7765dd0da16a"
  },
  "code-duplication-d95e4ea45": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_incidence_logit.R:115-178` vs `R/EDI/R/inference_incidence_probit.R:107-159`. The randomization-time refit in the logit and probit classes is the same code: build X from best_X_colnames, fit, retry without the stored Fisher matrix, retry cold, then check is_*_fit_reasonable (the v1.0.7-TODO-239 fix). The two copies differ only in the fit function and the coefficient cap. A shared helper, for example edi_refit_with_warm_start_retries(fit_fn, reasonable_fn), could live in the existing incidence helper file. The next change to the retry ladder is likely to reach only one copy. The missing marginal-estimand branch in probit is deliberate, because probit declares no marginal_estimand capability. Evidence: R/EDI/R/inference_incidence_logit.R:140-172; R/EDI/R/inference_incidence_probit.R:128-153; R/EDI/R/unified_api_class_support.R:2714; R/EDI/R/unified_api_class_support.R:2928.",
   "unit": "dup-b8d702343a99"
  },
  "code-duplication-d96a23dc0": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_ordinal_clmm.cpp:270-343` vs `R/EDI/src/fast_ordinal_glmm.cpp:427-499`. The damped-Newton polish loop is duplicated in the CLMM and GLMM fits. The CLMM copy has a stall guard (`stalled_steps`, `prev_gnorm`, break after two steps that shrink the gradient by less than 10%), and the GLMM copy lacks it. This is probably drift: it costs extra Hessian evaluations but gives no wrong result. Extract a shared `newton_polish(obj, fixed_spec, active_fn, ...)` template into a common header, and decide whether the stall guard applies to both. The other differences (best_fit bookkeeping, `tau_score`) are not drift. Evidence: R/EDI/src/fast_ordinal_clmm.cpp:286-333; R/EDI/src/fast_ordinal_glmm.cpp:451-490.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_ordinal_clmm.cpp:270-343` vs `R/EDI/src/fast_ordinal_glmm.cpp:483-555`. The damped-Newton polish loop is duplicated in the CLMM and GLMM fits. The CLMM copy has a stall guard (`stalled_steps`, `prev_gnorm`, break after two steps that shrink the gradient by less than 10%), and the GLMM copy lacks it. This is probably drift: it costs extra Hessian evaluations but gives no wrong result. Extract a shared `newton_polish(obj, fixed_spec, active_fn, ...)` template into a common header, and decide whether the stall guard applies to both. The other differences (best_fit bookkeeping, `tau_score`) are not drift. Evidence: R/EDI/src/fast_ordinal_clmm.cpp:286-333; R/EDI/src/fast_ordinal_glmm.cpp:451-490.",
   "unit": "dup-f3eaf7a6e0eb"
- },
- "code-duplication-d96ef90f2": {
-  "first_seen": "2026-12-06T16:24:24+00:00",
-  "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:797-817` vs `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1247-1268`. The randomization-replicate fit in compute_treatment_estimate_during_randomization_inference repeats the ZIP/hurdle fit-and-retry block from the full fit, and the two copies already differ. The full fit passes fixed_idx and fixed_values from zero_inflation_fixed_args() (line 1275). The replicate fit does not. The replicate also lacks the failure diagnostics, and its retry skips the fixed arguments. I suspect that on data with no zeros the replicate fits a free zero-inflation part while the full fit pins it at the boundary. Extract one private helper, for example fit_zero_augmented_poisson_with_retry(X, Xzi, is_hurdle, fixed, estimate_only). The owner should check whether the replicate path should honor zi_fix, since y is unchanged under randomization. Evidence: R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:933-953; R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1275-1276; R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1343-1364; R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1014-1023.",
-  "unit": "dup-a4cd2da9d831"
  },
  "code-duplication-d9961db15": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:186-209` vs `R/EDI/R/inference_ext_prw_subsampling.R:182-205`. The m-out-of-n and PRW subsampling CI methods are identical apart from names (m/b, \"m_out_of_n\"/\"subsampling\"). Extract a shared private helper, e.g. resampling_ci_impl(kind, size, resampling_type, ...), next to resampling_centered_pivot_for_inference, so a fix to the extreme-CI or harden handling lands in both. Evidence: R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:190-206; R/EDI/R/inference_ext_prw_subsampling.R:186-202.",
   "unit": "dup-03b8d55c2185"
- },
- "code-duplication-d9d6062dd": {
-  "first_seen": "2026-12-13T22:51:41+00:00",
-  "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_count_hurdle.R:209-276` vs `R/EDI/R/inference_count_zero_inflated.R:264-332`. The Hurdle Poisson and Zero-Inflated Poisson subclasses repeat the whole za_poisson wrapper: initialize, compute_estimate, rand_score_residuals, the asymp CI/pval gates and get_supported_estimands_impl. They differ only in za_family() and za_description(), plus the `likelihood_test_variance_default = \"robust\"` line on Hurdle. That line is not drift yet: DECISION-v1.1.0-TODO-174b (2026-12-04) rules robust the default for ZIP too, gated on its n = 50 check. Neither the ZIP class nor its registry entry (`likelihood_test_variance_default = \"model\"`, unified_api_class_support.R:1724) has it. Extract the shared members into the za_poisson base and keep only the family, description and variance default per subclass, so the ZIP change can't be missed. Evidence: R/EDI/R/inference_count_hurdle.R:241; R/EDI/R/inference_count_hurdle.R:209-276; R/EDI/R/inference_count_zero_inflated.R:264-332; R/EDI/R/unified_api_class_support.R:1127; R/EDI/R/unified_api_class_support.R:1724; R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md:5630.",
-  "unit": "dup-d3bc153af49c"
- },
- "code-duplication-d9d8e2923": {
-  "first_seen": "2026-12-13T22:51:41+00:00",
-  "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/rand_score_kk_mixed.cpp:1-84` vs `R/EDI/src/rand_score_survival.cpp:1-79`. The null-fit machinery is copied verbatim in rand_score_kk_mixed.cpp, rand_score_survival.cpp, rand_score_ordinal.cpp and rand_score_proportion.cpp: max_abs, gtol_*, all_below, zero_small, NullModel, PolishResult, numeric_hessian, polish and best_polish. Move them into the existing `_rand_score_helpers.h` (survival already includes it for `edi_rand_score::independent_columns`), as one `edi_rand_score` namespace. The comments cite each other as 'exactly as', so a fix to polish() in one file can easily miss the other three. The two copies read here are identical today. Evidence: R/EDI/src/rand_score_kk_mixed.cpp:67-255; R/EDI/src/rand_score_survival.cpp:63-405; R/EDI/src/rand_score_ordinal.cpp:492; R/EDI/src/rand_score_proportion.cpp:324.",
-  "unit": "dup-444b3eba9620"
  },
  "code-duplication-d9f0d6726": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_stereotype_logit.cpp:812-848` vs `R/EDI/src/fast_stereotype_logit.cpp:1125-1162`. fast_stereotype_logit_with_var_cpp redoes the Hessian, free-index lookup, ssq_b_1 and profile-likelihood fallback that the portable fast_stereotype_logit_full_internal already has. Have the Rcpp entry point call the full internal function and convert its result. The with-var output omits the scores_raw and neg_loglik fields, so check that no R caller needs them before switching. The NA_REAL/R_finite versus NaN/std::isfinite differences are equivalent. Evidence: R/EDI/src/fast_stereotype_logit.cpp:768-849; R/EDI/src/fast_stereotype_logit.cpp:1082-1153.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_stereotype_logit.cpp:895-931` vs `R/EDI/src/fast_stereotype_logit.cpp:1279-1316`. fast_stereotype_logit_with_var_cpp redoes the Hessian, free-index lookup, ssq_b_1 and profile-likelihood fallback that the portable fast_stereotype_logit_full_internal already has. Have the Rcpp entry point call the full internal function and convert its result. The with-var output omits the scores_raw and neg_loglik fields, so check that no R caller needs them before switching. The NA_REAL/R_finite versus NaN/std::isfinite differences are equivalent. Evidence: R/EDI/src/fast_stereotype_logit.cpp:768-849; R/EDI/src/fast_stereotype_logit.cpp:1082-1153.",
   "unit": "dup-75ad84bf30b6"
  },
- "code-duplication-d9f6fd810": {
-  "first_seen": "2026-12-06T16:24:24+00:00",
+ "code-duplication-da2df5b72": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_cloglog.R:263-309` vs `R/EDI/R/inference_ordinal_stereotype_logit.R:1201-1238`. The cloglog and continuation-ratio (stereotype file) fit_null multistart closures are the same algorithm. The sign differences (-delta vs delta, score negation) are deliberate, since the two use different parameter orientations. They have already drifted in one place: only the stereotype side rejects a non-finite neg_loglik. Extract a shared ordinal helper, for example ordinal_lik_null_multistart(fit_fn, ctx, delta_sign, warm_arg), next to ordinal_fit_scaled, so guards are added once. Evidence: R/EDI/R/inference_ordinal_cloglog.R:240-267; R/EDI/R/inference_ordinal_stereotype_logit.R:1169-1192; R/EDI/R/inference_ordinal_stereotype_logit.R:1181.",
-  "unit": "dup-b35dd54ac9e6"
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1628-1646` vs `R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1832-1849`. za_poisson_estimand_pval repeats the Wald tail of compute_asymp_two_sided_pval_private (nonestimable gate, test-type dispatch, SE refresh, v1.0.6-TODO-225 NA path, z/t p-value). Extract one za_count_wald_pval(self, private, delta) helper. The missing private$shared() on the second copy is harmless because compute_estimate() runs first, but it is a spot where the copies could drift. Evidence: R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1626-1646; R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1832-1849.",
+  "unit": "dup-9c60109fed63"
  },
  "code-duplication-da9570eea": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_class_registry.R:4702-4730` vs `R/EDI/R/inference_class_registry.R:4826-4854`. quasi_robust_behavior_manifest/counts and partial_likelihood_behavior_manifest/counts are copy-pastes that differ only in the target constant and the record builder. The same pattern likely recurs for the full-likelihood tier. Extract a tier-parameterized helper in inference_class_registry.R, for example behavior_manifest_for(tier_label, names_fn, targets, builder). Counts can share one function, because only the manifest argument differs. Evidence: R/EDI/R/inference_class_registry.R:3622-3645; R/EDI/R/inference_class_registry.R:3746-3769.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_class_registry.R:4857-4885` vs `R/EDI/R/inference_class_registry.R:4981-5009`. quasi_robust_behavior_manifest/counts and partial_likelihood_behavior_manifest/counts are copy-pastes that differ only in the target constant and the record builder. The same pattern likely recurs for the full-likelihood tier. Extract a tier-parameterized helper in inference_class_registry.R, for example behavior_manifest_for(tier_label, names_fn, targets, builder). Counts can share one function, because only the manifest argument differs. Evidence: R/EDI/R/inference_class_registry.R:3622-3645; R/EDI/R/inference_class_registry.R:3746-3769.",
   "unit": "dup-3ea080ad7ba3"
  },
  "code-duplication-dabeafd3e": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_survival_stats.cpp:240-269` vs `R/EDI/src/fast_survival_stats.cpp:409-427`. The coercion of y and dead, the n==0 early return, the NaN-time guard, and the Subject build and sort are copied between get_survival_stat_for_group and get_restricted_mean_se_for_group_at_tau. Extract a static helper, e.g. `sorted_subjects_or_stop(y, dead, caller)`, in fast_survival_stats.cpp. The error message already differs only by the caller name. Evidence: R/EDI/src/fast_survival_stats.cpp:239-261; R/EDI/src/fast_survival_stats.cpp:408-420.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_survival_stats.cpp:229-258` vs `R/EDI/src/fast_survival_stats.cpp:392-410`. The coercion of y and dead, the n==0 early return, the NaN-time guard, and the Subject build and sort are copied between get_survival_stat_for_group and get_restricted_mean_se_for_group_at_tau. Extract a static helper, e.g. `sorted_subjects_or_stop(y, dead, caller)`, in fast_survival_stats.cpp. The error message already differs only by the caller name. Evidence: R/EDI/src/fast_survival_stats.cpp:239-261; R/EDI/src/fast_survival_stats.cpp:408-420.",
   "unit": "dup-82bb1b3c55c0"
  },
  "code-duplication-dadd98131": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_survival_stats.cpp:120-157` vs `R/EDI/src/fast_survival_stats.cpp:248-298`. The Rcpp-exported get_survival_stat_for_group re-implements the whole KM median/RMST walk that the portable get_survival_stat_for_group_result_at_tau already has. The Rcpp version passes tau = last observation, which is the same as the portable function with tau = NA, so behavior matches today. The only differences are the NaN error type (Rcpp::stop vs std::invalid_argument) and message. Make the exported function a thin wrapper that calls get_survival_stat_for_group_result_at_tau(y, dead, stat, NA_REAL), as the sibling _result function already does, so KM fixes land once. Evidence: R/EDI/src/fast_survival_stats.cpp:106-176; R/EDI/src/fast_survival_stats.cpp:230-314.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_survival_stats.cpp:116-153` vs `R/EDI/src/fast_survival_stats.cpp:237-287`. The Rcpp-exported get_survival_stat_for_group re-implements the whole KM median/RMST walk that the portable get_survival_stat_for_group_result_at_tau already has. The Rcpp version passes tau = last observation, which is the same as the portable function with tau = NA, so behavior matches today. The only differences are the NaN error type (Rcpp::stop vs std::invalid_argument) and message. Make the exported function a thin wrapper that calls get_survival_stat_for_group_result_at_tau(y, dead, stat, NA_REAL), as the sibling _result function already does, so KM fixes land once. Evidence: R/EDI/src/fast_survival_stats.cpp:106-176; R/EDI/src/fast_survival_stats.cpp:230-314.",
   "unit": "dup-8fda988e4796"
  },
  "code-duplication-db02e21c4": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/src/kk21_stepwise_survival.cpp:114-177` vs `R/EDI/src/kk21_weights.cpp:411-467`. The forward-selection score-test candidate scan (U_j, adjusted information I_jj.S, best_j, append column to XS, extend beta, refit) is duplicated between the Weibull stepwise code and the logistic KK21 weights. Extract a shared header helper, e.g. best_score_test_candidate(X, XS, W_diag, resid, XtWX_ldlt, used) plus an append_column step, in a kk21 common header. The refit function and the FWL fallback differ by design and stay separate. Evidence: R/EDI/src/kk21_stepwise_survival.cpp:132-175; R/EDI/src/kk21_weights.cpp:354-405.",
   "unit": "dup-c19de9cef562"
+ },
+ "code-duplication-db788bb9b": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_continuous_robust_regr.R:214-234` vs `R/EDI/R/inference_count_poisson.R:549-565`. The same randomization-refit design builder as in the robust-regression and modified-Poisson classes. Extract one shared helper, for example `edi_rand_refit_design(private)`. The column naming differs only cosmetically and the estimate is read by position. Evidence: R/EDI/R/inference_continuous_robust_regr.R:225-234; R/EDI/R/inference_count_poisson.R:557-565.",
+  "unit": "dup-be4aac66f640"
+ },
+ "code-duplication-dc0dc81e5": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_weibull_frailty.cpp:292-328` vs `R/EDI/src/fast_weibull_frailty.cpp:347-370`. Each Rcpp export repeats the same NumericVector coercion and WeibullFrailtyNormalLikelihood construction. Only weibull_frailty_cluster_sandwich_parts_cpp checks lengths of X, y, dead, group_id and params, and neg_loglik, score and hessian skip those checks. I would extract a file-local make_weibull_frailty_obj() that coerces and validates once, so the guards cannot drift. This is not shown to be a bug, because the R callers pass consistent sizes. Evidence: R/EDI/src/fast_weibull_frailty.cpp:293; R/EDI/src/fast_weibull_frailty.cpp:307; R/EDI/src/fast_weibull_frailty.cpp:330; R/EDI/src/fast_weibull_frailty.cpp:362.",
+  "unit": "dup-d1a003d32499"
  },
  "code-duplication-dc1b81864": {
   "first_seen": "2026-12-13T22:51:41+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/rand_score_kk_mixed.cpp:65-87` vs `R/EDI/src/rand_score_proportion.cpp:56-83`. max_abs, gtol_converged, gtol_accepted, all_below, zero_small, expit and log1pexp are copied into each rand_score_*.cpp namespace. Their expit and log1pexp copies are also written differently, though both compute the same thing. _helper_functions_core.h already has a log1pexp, so move the shared score helpers into a rand_score_common.h or that header and remove the copies. Evidence: R/EDI/src/rand_score_kk_mixed.cpp:71-90; R/EDI/src/rand_score_proportion.cpp:62-82; R/EDI/src/_helper_functions_core.h.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/rand_score_kk_mixed.cpp:68-90` vs `R/EDI/src/rand_score_proportion.cpp:56-83`. max_abs, gtol_converged, gtol_accepted, all_below, zero_small, expit and log1pexp are copied into each rand_score_*.cpp namespace. Their expit and log1pexp copies are also written differently, though both compute the same thing. _helper_functions_core.h already has a log1pexp, so move the shared score helpers into a rand_score_common.h or that header and remove the copies. Evidence: R/EDI/src/rand_score_kk_mixed.cpp:71-90; R/EDI/src/rand_score_proportion.cpp:62-82; R/EDI/src/_helper_functions_core.h.",
   "unit": "dup-154719cdfe94"
+ },
+ "code-duplication-dc37b238f": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_incidence_logit.R:6-110` vs `R/EDI/R/inference_incidence_probit.R:6-105`. The logit and probit likelihood sources duplicate the weighted-bootstrap refit and the randomization refit, and differ only in the kernel function and the reasonableness check. The probit weighted SE reads `res$observed_information` (DECISION-v1.1.0-TODO-311e), while logit reads `fisher_information`. That is not a bug, because the logit link is canonical and the two matrices coincide. A shared link-parametrised helper (for example `incidence_glm_weighted_refit(private, link)` in the incidence helpers) would keep a future SE fix from reaching only one side. Evidence: R/EDI/R/inference_incidence_probit.R:65-71; R/EDI/R/inference_incidence_logit.R:68-70.",
+  "unit": "dup-318a29f7ff47"
  },
  "code-duplication-dc764a143": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/simulations_framework.R:3269-3289` vs `R/EDI/R/simulations_framework.R:4172-4192`. The block that auto-injects strata_cols, cluster_col, factors and prop_acceptable is written out twice in simulations_framework.R: inline in the run loop and in .build_design. Extract a private helper such as inject_design_defaults(design_gen, design_extra, X) and call it from both. Today the two copies are equivalent; the inline copy's odd indentation (the strata_cols `if` sits at the outer level) is only cosmetic, but a future edit to one copy is likely to miss the other. Evidence: R/EDI/R/simulations_framework.R:3097-3112; R/EDI/R/simulations_framework.R:3972-3987.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/simulations_framework.R:3239-3259` vs `R/EDI/R/simulations_framework.R:4142-4162`. The block that auto-injects strata_cols, cluster_col, factors and prop_acceptable is written out twice in simulations_framework.R: inline in the run loop and in .build_design. Extract a private helper such as inject_design_defaults(design_gen, design_extra, X) and call it from both. Today the two copies are equivalent; the inline copy's odd indentation (the strata_cols `if` sits at the outer level) is only cosmetic, but a future edit to one copy is likely to miss the other. Evidence: R/EDI/R/simulations_framework.R:3097-3112; R/EDI/R/simulations_framework.R:3972-3987.",
   "unit": "dup-62f9b0558108"
  },
  "code-duplication-dcd5a63c4": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_adj_cat_logit.R:81-115` vs `R/EDI/R/inference_ordinal_cloglog.R:125-161`. The randomization-time estimate functions for adjacent-category logit and cloglog are near copies. The adj_cat copy carries the 2026-08-27 max_abs_reasonable_coef guard against quasi-separated fits, which its comment calls a pattern shared by every class. The cloglog copy has only an is.finite check, and the probit, cauchit and PO classes lack the guard too. I suspect cloglog and the others can accept a diverging coefficient. Extract a shared ordinal helper, for example next to ordinal_fit_scaled, that takes the fit function and linpred_sign and applies the guard once. Evidence: R/EDI/R/inference_ordinal_adj_cat_logit.R:81-93; R/EDI/R/inference_ordinal_adj_cat_logit.R:123-125; R/EDI/R/inference_ordinal_cloglog.R:143-145; R/EDI/R/inference_ordinal_ordered_probit.R:339; R/EDI/R/inference_ordinal_proportional_odds.R:62.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_adj_cat_logit.R:83-117` vs `R/EDI/R/inference_ordinal_cloglog.R:125-161`. The randomization-time estimate functions for adjacent-category logit and cloglog are near copies. The adj_cat copy carries the 2026-08-27 max_abs_reasonable_coef guard against quasi-separated fits, which its comment calls a pattern shared by every class. The cloglog copy has only an is.finite check, and the probit, cauchit and PO classes lack the guard too. I suspect cloglog and the others can accept a diverging coefficient. Extract a shared ordinal helper, for example next to ordinal_fit_scaled, that takes the fit function and linpred_sign and applies the guard once. Evidence: R/EDI/R/inference_ordinal_adj_cat_logit.R:81-93; R/EDI/R/inference_ordinal_adj_cat_logit.R:123-125; R/EDI/R/inference_ordinal_cloglog.R:143-145; R/EDI/R/inference_ordinal_ordered_probit.R:339; R/EDI/R/inference_ordinal_proportional_odds.R:62.",
   "unit": "dup-28ae69fccb67"
  },
- "code-duplication-dd0d38b6c": {
-  "first_seen": "2026-11-29T16:16:44+00:00",
+ "code-duplication-dd4716b8c": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/design_class_registry.R:371-416` vs `R/EDI/R/inference_class_registry.R:3693-3738`. The design and inference class registries have identical register, as_list, validate and get code, differing only in the environment, validator and message strings. Extract a registry factory (e.g. make_class_registry(kind, env, validate_fn)) in a shared registry helper file, so a fix to the unresolved-export logic or the parent check lands once. Evidence: R/EDI/R/design_class_registry.R:376-412; R/EDI/R/inference_class_registry.R:2738-2774.",
-  "unit": "dup-3c156875dc20"
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_survival_gehan_wilcox.R:217-264` vs `R/EDI/R/inference_survival_log_rank.R:228-253`. The Wald-CI guard differs: Gehan-Wilcox uses is.na() on s_beta_hat_T while log-rank uses !is.finite() (and its p-value path also checks length and finiteness). An Inf standard error would pass the Gehan guard and yield an infinite CI instead of edi_wald_unavailable_na(). Extract a shared 'is s_beta_hat_T usable' helper (e.g. next to edi_wald_unavailable_na) so both use the finite check. I could not show Gehan's SE can be Inf, so this is not recorded as a bug. Evidence: R/EDI/R/inference_survival_gehan_wilcox.R:223; R/EDI/R/inference_survival_log_rank.R:234; R/EDI/R/inference_survival_log_rank.R:258.",
+  "unit": "dup-8d56cb34d2b6"
  },
- "code-duplication-dd144ffb9": {
-  "first_seen": "2026-11-29T16:16:44+00:00",
+ "code-duplication-ddb6abcbc": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_ordinal_partial_proportional_odds.R:556-590` vs `R/EDI/R/inference_ordinal_partial_proportional_odds.R:603-625`. fit_vgam and fit_vgam_weighted repeat the same vglm call, which differs only in `weights = .bootstrap_weight__`. A private helper such as fit_vgam_core(dat, parallel_covars, nonparallel_covars, weights = NULL) that builds the vglm call and returns mod and the common fit would keep a change to the family or parallel spec in both paths. No drift today. Evidence: R/EDI/R/inference_ordinal_partial_proportional_odds.R:601; R/EDI/R/inference_ordinal_partial_proportional_odds.R:641; R/EDI/R/inference_ordinal_partial_proportional_odds.R:630; R/EDI/R/inference_ordinal_partial_proportional_odds.R:655.",
-  "unit": "dup-12ae3a985e85"
- },
- "code-duplication-dd93dea80": {
-  "first_seen": "2026-11-29T16:16:44+00:00",
-  "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_clogit_plus_glmm.cpp:23-56` vs `R/EDI/src/fast_weibull_frailty.cpp:24-58`. gauss_hermite_rule_wf and the clogit-GLMM gauss_hermite_rule re-implement glmm::gauss_hermite_rule in R/EDI/src/_glmm_engine.h:32 (same Golub-Welsch code, same values). The clogit file's own comment says it was left as a separate cleanup. Both should call glmm::gauss_hermite_rule and drop GHRuleWF, so a node/weight fix lands in one place. This is not a perf fast path. Evidence: R/EDI/src/fast_clogit_plus_glmm.cpp:29-54; R/EDI/src/fast_weibull_frailty.cpp:34-52; R/EDI/src/_glmm_engine.h:27-32.",
-  "unit": "dup-6fb8c118b015"
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:329-355` vs `R/EDI/R/inference_ext_likelihood_test_memoization.R:290-313`. standard_model_likelihood_test_pval and the mixin's compute_likelihood_test_two_sided_pval share the same spec-NULL handling, memoized call (warm_cache_key, robust_na_fallback = TRUE) and failure recording. Extract one helper, e.g. `edi_memoized_lik_test_pval(self, private, delta, testing_type, bartlett_B, check_support)`, into inference_ext_likelihood_test_memoization.R, with both callers delegating. The only difference is the `check_support` stop (the standard-model version errors for a class that does not support likelihood tests, the mixin version returns NA). That looks deliberate, but it is exactly the kind of guard that could be fixed on one side only. Evidence: R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:329-355; R/EDI/R/inference_ext_likelihood_test_memoization.R:290-313.",
+  "unit": "dup-b8439854d4ec"
  },
  "code-duplication-ddc86679c": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
+  "last_seen": "2026-12-20T13:18:55+00:00",
   "text": "**Refactor candidate**: `R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:144-160` vs `R/EDI/R/inference_ext_prw_subsampling.R:140-156`. The m-out-of-n and PRW subsampling p-value impls have identical bodies, apart from the resampling type name and the size argument. They are also the same as the matching CI impls. Extract one private helper, such as resampling_centered_pval_impl(kind, delta, B, size, ...), in the file that defines resampling_centered_pivot_for_inference. Then a fix like the v1.0.6-TODO-230 symmetric-p rule lands in one place. Evidence: R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:149-163; R/EDI/R/inference_ext_prw_subsampling.R:144-158.",
   "unit": "dup-e96a0fab824e"
  },
  "code-duplication-ddf11b995": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:479-518` vs `R/EDI/R/inference_all_abstract_non_param_boot.R:2207-2248`. The debug-replicate harness (the run_debug_iter closure, chunking, reusable versus duplicated worker and par_lapply flatten) is duplicated between the Bayesian and non-parametric bootstraps. The two copies have already drifted. The non-param version rethrows control conditions via `is_resampling_control_condition(e)` (line 571), while the Bayesian version turns every error into NA (line 163). The Bayesian version alone clamps debug cores to 1 for non-reusable workers (line 176). I could not confirm either as a bug. Extract a shared `private$run_bootstrap_debug_replicates(draws, run_iter, ...)` into the common bootstrap base. Then decide the control-condition rethrow and the fork clamp once. Evidence: R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:160-199; R/EDI/R/inference_all_abstract_non_param_boot.R:568-609; R/EDI/R/inference_all_abstract_non_param_boot.R:1406-1412.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:482-521` vs `R/EDI/R/inference_all_abstract_non_param_boot.R:2218-2259`. The debug-replicate harness (the run_debug_iter closure, chunking, reusable versus duplicated worker and par_lapply flatten) is duplicated between the Bayesian and non-parametric bootstraps. The two copies have already drifted. The non-param version rethrows control conditions via `is_resampling_control_condition(e)` (line 571), while the Bayesian version turns every error into NA (line 163). The Bayesian version alone clamps debug cores to 1 for non-reusable workers (line 176). I could not confirm either as a bug. Extract a shared `private$run_bootstrap_debug_replicates(draws, run_iter, ...)` into the common bootstrap base. Then decide the control-condition rethrow and the fork clamp once. Evidence: R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:160-199; R/EDI/R/inference_all_abstract_non_param_boot.R:568-609; R/EDI/R/inference_all_abstract_non_param_boot.R:1406-1412.",
   "unit": "dup-cc6f8f510fdf"
- },
- "code-duplication-ddfa04b03": {
-  "first_seen": "2026-12-06T16:24:24+00:00",
-  "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_mixin_kk_gee_shared.R:252-266` vs `R/EDI/R/inference_mixin_kk_gee_shared.R:269-282`. extract_gee_treatment_estimate and extract_gee_treatment_se both contain the same tryCatch that pulls the coefficient vector out of a geeglm or a fit with $beta. Pull it into a private helper such as gee_extract_beta(mod). The two functions already differ in their guards: only the estimate path calls gee_coefficients_are_usable, and the SE path does not check for NULL beta. Evidence: R/EDI/R/inference_mixin_kk_gee_shared.R:390-406; R/EDI/R/inference_mixin_kk_gee_shared.R:407-420.",
-  "unit": "dup-a0d87b07cdf4"
  },
  "code-duplication-ddfe41404": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_hurdle_negbin.cpp:98-123` vs `R/EDI/src/fast_negbin_regression.cpp:20-45`. smart_truncated_negbin_theta_start_from_beta is a line-for-line copy of smart_negbin_theta_start_from_beta, apart from type qualifiers. Both run the same moment estimator and the same fallbacks, including the 700 eta cap, the 1e-8 mu floor and the 0.1 theta floor. Move one copy into a shared header such as `_negbin_boundary_convergence.h`, which fast_negbin_regression.cpp already includes. Then a change to a clamp or floor lands in both fits. Evidence: R/EDI/src/fast_hurdle_negbin.cpp:98-123; R/EDI/src/fast_negbin_regression.cpp:19-44.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/src/fast_hurdle_negbin.cpp:99-124` vs `R/EDI/src/fast_negbin_regression.cpp:20-45`. smart_truncated_negbin_theta_start_from_beta is a line-for-line copy of smart_negbin_theta_start_from_beta, apart from type qualifiers. Both run the same moment estimator and the same fallbacks, including the 700 eta cap, the 1e-8 mu floor and the 0.1 theta floor. Move one copy into a shared header such as `_negbin_boundary_convergence.h`, which fast_negbin_regression.cpp already includes. Then a change to a clamp or floor lands in both fits. Evidence: R/EDI/src/fast_hurdle_negbin.cpp:98-123; R/EDI/src/fast_negbin_regression.cpp:19-44.",
   "unit": "dup-a54860fe5525"
+ },
+ "code-duplication-de2aecec2": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_continuous_robust_regr.R:214-234` vs `R/EDI/R/inference_incidence_probit.R:112-127`. The same randomization-refit design builder again, here in the probit class. One shared helper, such as `edi_rand_refit_design(private)`, would remove the copies. There is no behavioural drift. Evidence: R/EDI/R/inference_continuous_robust_regr.R:225-234; R/EDI/R/inference_incidence_probit.R:120-127.",
+  "unit": "dup-df2e96a95d1e"
  },
  "code-duplication-de47da662": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/contracts_mixins.R:3667-3712` vs `R/EDI/R/design_class_factory.R:163-191`. The per-component requires_public_methods/requires_private_methods/requires_state loop is written out in the contracts_mixins validator and again in the design factory validator. Extract a shared validate_component_requirements(classname, components, public_names, private_names) helper. The contracts version also checks capabilities and likelihood tiers, so it is a superset and nothing has drifted yet. Evidence: R/EDI/R/contracts_mixins.R:3675-3710; R/EDI/R/design_class_factory.R:169-191.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/contracts_mixins.R:3763-3808` vs `R/EDI/R/design_class_factory.R:163-191`. The per-component requires_public_methods/requires_private_methods/requires_state loop is written out in the contracts_mixins validator and again in the design factory validator. Extract a shared validate_component_requirements(classname, components, public_names, private_names) helper. The contracts version also checks capabilities and likelihood tiers, so it is a superset and nothing has drifted yet. Evidence: R/EDI/R/contracts_mixins.R:3675-3710; R/EDI/R/design_class_factory.R:169-191.",
   "unit": "dup-275a3b5822ae"
  },
- "code-duplication-def7d5b45": {
-  "first_seen": "2026-12-06T16:24:24+00:00",
+ "code-duplication-de8a524c4": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_count_negbin.R:459-489` vs `R/EDI/R/inference_count_negbin.R:515-543`. The negbin_fit_cpp / negbin_fit_with_var_cpp call, with its tryCatch, converged check and vcov/solve(hess) fallback, is written out four times: the unhardened and hardened paths, each with estimate_only and the full fit. A local helper such as `private$negbin_fit_once(X, estimate_only)` returning a normalized list would remove them. The ssq_b_2 vs ssq_b_j naming already differs between copies and is patched with `%||%` at lines 545 and 559, which is a sign of drift risk. No wrong behavior today. Evidence: R/EDI/R/inference_count_negbin.R:445-485; R/EDI/R/inference_count_negbin.R:497-540; R/EDI/R/inference_count_negbin.R:545; R/EDI/R/inference_count_negbin.R:559.",
-  "unit": "dup-9b6fe7b1f40c"
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Divergence-bug suspect**: `R/EDI/R/inference_count_composite_likelihood.R:109-146` vs `R/EDI/R/inference_incidence_modified_poisson.R:250-291`. Count composite-likelihood simulate_under_lik_null() copy swallows every error from the Poisson fits with error=function(e) NULL. The modified-Poisson copy rethrows timeout/interrupt conditions via is_edi_control_condition(). In QuasiPoisson and RobustPoisson, a timeout or interrupt during the parametric lik-null bootstrap becomes a failed replicate instead of aborting. This is the control-condition handling that globals.R:75-85 says must not be turned into a failed fit. The fix is to add the rethrow in both handlers, or better, share one helper for the simulated Poisson fit. Evidence: R/EDI/R/inference_count_composite_likelihood.R:117-123; R/EDI/R/inference_count_composite_likelihood.R:129-137; R/EDI/R/inference_incidence_modified_poisson.R:257-266; R/EDI/R/inference_incidence_modified_poisson.R:272-283; R/EDI/R/globals.R:75-85.",
+  "unit": "dup-125d9d3d4cc4"
+ },
+ "code-duplication-de9bf110d": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
+  "key": "dup",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_all_abstract_non_param_boot.R:1839-1846` vs `R/EDI/R/inference_all_abstract_non_param_boot.R:1897-1904`. The m-out-of-n p-value and CI wrappers repeat a 4-line prologue (estimate-type gate, edi_bootstrap_reimpute_enter with its on.exit restore, the reimpute-supported assert, and assert_min_fraction_usable_samples). Extract one `edi_m_out_of_n_prologue(self, private, label, reimpute, reimpute_supplied, min_fraction)` into the bootstrap helpers. The only difference, the `alternative` argument, is by design: p-values are one-sided capable and CIs are not. Evidence: R/EDI/R/inference_all_abstract_non_param_boot.R:1839-1846; R/EDI/R/inference_all_abstract_non_param_boot.R:1897-1904.",
+  "unit": "dup-f319cc05847a"
  },
  "code-duplication-df012936e": {
   "first_seen": "2026-11-29T16:16:44+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/simulations_framework.R:2730-2752` vs `R/EDI/R/simulations_framework.R:2764-2785`. The nested save_cache_record closure in .run_simulation_cache_job is a line-for-line copy of .save_simulation_cache_object (build the record with rng_after, write a temp file, rename or copy). Extract one file-level helper such as .write_simulation_cache_record(obj, cache_file) in simulations_framework.R and call it from both, so a fix to the atomic-write or RNG-state logic is not missed in one. Evidence: R/EDI/R/simulations_framework.R:2520-2543; R/EDI/R/simulations_framework.R:2554-2576.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/simulations_framework.R:2700-2722` vs `R/EDI/R/simulations_framework.R:2734-2755`. The nested save_cache_record closure in .run_simulation_cache_job is a line-for-line copy of .save_simulation_cache_object (build the record with rng_after, write a temp file, rename or copy). Extract one file-level helper such as .write_simulation_cache_record(obj, cache_file) in simulations_framework.R and call it from both, so a fix to the atomic-write or RNG-state logic is not missed in one. Evidence: R/EDI/R/simulations_framework.R:2520-2543; R/EDI/R/simulations_framework.R:2554-2576.",
   "unit": "dup-7d23d840b02e"
  },
  "code-duplication-df906e7e6": {
   "first_seen": "2026-12-06T16:24:24+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/R/inference_class_registry.R:4625-4656` vs `R/EDI/R/inference_class_registry.R:5018-5046`. mark_simple_estimator_classes_migrated and mark_custom_randomization_classes_migrated are the same loop (look up target, check evidence, check legacy_optional_surface, mark migrated). Extract a helper, e.g. .mark_classes_migrated(class_names, targets, required_evidence, behavior_record_fn, label), in this same file, so a new guard is added once. Evidence: R/EDI/R/inference_class_registry.R:3545-3577; R/EDI/R/inference_class_registry.R:3937-3967.",
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_class_registry.R:4780-4811` vs `R/EDI/R/inference_class_registry.R:5173-5201`. mark_simple_estimator_classes_migrated and mark_custom_randomization_classes_migrated are the same loop (look up target, check evidence, check legacy_optional_surface, mark migrated). Extract a helper, e.g. .mark_classes_migrated(class_names, targets, required_evidence, behavior_record_fn, label), in this same file, so a new guard is added once. Evidence: R/EDI/R/inference_class_registry.R:3545-3577; R/EDI/R/inference_class_registry.R:3937-3967.",
   "unit": "dup-32c43f28fe38"
  },
- "code-duplication-dfee4a016": {
-  "first_seen": "2026-11-22T15:19:43+00:00",
+ "code-duplication-dfe70e4b8": {
+  "first_seen": "2026-12-20T13:18:55+00:00",
   "key": "dup",
-  "last_seen": "2026-12-13T22:51:41+00:00",
-  "text": "**Refactor candidate**: `R/EDI/src/fast_weibull_regression.cpp:489-542` vs `R/EDI/src/fast_weibull_regression.cpp:647-708`. The exact/right-censored and general-censoring Weibull fit bodies are identical after the likelihood construction: the same scaling wrapper, estimate_only result map, vcov handling and full result map. Only the likelihood type and start values differ. Extract a templated finalize_weibull_fit_result(fun, fit, p, fixed_spec, estimate_only) in this file, so that a result-map field added in one path is not missed in the other. The score entry points differ in their Rcpp argument types, so that part is fine as is. Evidence: R/EDI/src/fast_weibull_regression.cpp:469; R/EDI/src/fast_weibull_regression.cpp:480; R/EDI/src/fast_weibull_regression.cpp:665; R/EDI/src/fast_weibull_regression.cpp:676.",
-  "unit": "dup-4f9b19023d97"
+  "last_seen": "2026-12-20T13:18:55+00:00",
+  "text": "**Refactor candidate**: `R/EDI/R/inference_count_hurdle.R:191-247` vs `R/EDI/R/inference_count_zero_inflated.R:243-303`. Same class bodies as dup-a069fd7d2a57. The ZIP/Hurdle Poisson pair repeats wald_likelihood_parts, wald_sandwich_default_unavailable, rand_score_residuals, the estimate, CI and p-value wrappers and get_supported_estimands_impl. They differ only by za_description() and the variance default, which the registry already overrides. Move the shared private block into the zero-augmented Poisson parent (the one providing za_description()), so a fix lands once. Evidence: R/EDI/R/inference_count_hurdle.R:224; R/EDI/R/inference_count_hurdle.R:233; R/EDI/R/inference_count_hurdle.R:238; R/EDI/R/inference_count_zero_inflated.R:279; R/EDI/R/inference_count_zero_inflated.R:288; R/EDI/R/inference_count_zero_inflated.R:293.",
+  "unit": "dup-46656ea0533a"
  }
 }
