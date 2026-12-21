@@ -2,8 +2,8 @@
  "reference-check-d10e58871": {
   "first_seen": "2026-12-15T01:26:37+00:00",
   "key": "wrong-paper",
-  "last_seen": "2026-12-15T01:26:37+00:00",
-  "text": "`R/EDI/R/inference_ordinal_stereotype_logit.R#10.1111/j.2517-6161.1984.tb01276.x` (wrong-paper): The entry cites Anderson, J. A. (1984), \"Regression and Ordered Categorical Variables\", JRSS B 46(1), 1-30. The Crossref record for this DOI is Katsuto Tanaka (1984), \"An Asymptotic Expansion Associated with the Maximum Likelihood Estimators in Arma Models\", JRSS B 46(1), 58-67. The title, authors and pages all differ, so the DOI belongs to a different paper. The correct DOI for Anderson (1984) needs to be looked up and substituted.",
+  "last_seen": "2026-12-21T15:00:24+00:00",
+  "text": "`R/EDI/R/inference_ordinal_stereotype_logit.R#10.1111/j.2517-6161.1984.tb01276.x` (wrong-paper): Entry cites Anderson, J. A. (1984), \"Regression and Ordered Categorical Variables\", JRSS B 46(1), 1-30. The Crossref record for this DOI is Katsuto Tanaka, \"An Asymptotic Expansion Associated with the Maximum Likelihood Estimators in Arma Models\", JRSS B 46(1), pp. 58-67 (1984). The title, author and pages all differ, so the DOI belongs to a different paper. Anderson's paper has a different DOI, which should be looked up and substituted.",
   "unit": "R/EDI/R/inference_ordinal_stereotype_logit.R#10.1111/j.2517-6161.1984.tb01276.x"
  }
 }

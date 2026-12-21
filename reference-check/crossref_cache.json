@@ -631,6 +631,29 @@
   },
   "status": "ok"
  },
+ "10.1093/bioinformatics/btr597": {
+  "doi": "10.1093/bioinformatics/btr597",
+  "fetched_at": "2026-12-21T14:55:21+00:00",
+  "record": {
+   "DOI": "10.1093/bioinformatics/btr597",
+   "authors": [
+    "Daniel J. Stekhoven",
+    "Peter B\u00fchlmann"
+   ],
+   "container": "Bioinformatics",
+   "issue": "1",
+   "issued": 2011,
+   "n_authors": 2,
+   "page": "112-118",
+   "published-online": 2011,
+   "published-print": 2012,
+   "subtitle": "",
+   "title": "MissForest\u2014non-parametric missing value imputation for mixed-type data",
+   "type": "journal-article",
+   "volume": "28"
+  },
+  "status": "ok"
+ },
  "10.1093/biomet/34.1-2.28": {
   "doi": "10.1093/biomet/34.1-2.28",
   "fetched_at": "2026-11-17T08:59:34+00:00",
@@ -987,6 +1010,30 @@
    "title": "Sequential Monte Carlo testing by betting",
    "type": "journal-article",
    "volume": "87"
+  },
+  "status": "ok"
+ },
+ "10.1111/biom.12054": {
+  "doi": "10.1111/biom.12054",
+  "fetched_at": "2026-12-21T14:55:21+00:00",
+  "record": {
+   "DOI": "10.1111/biom.12054",
+   "authors": [
+    "Anestis Touloumis",
+    "Alan Agresti",
+    "Maria Kateri"
+   ],
+   "container": "Biometrics",
+   "issue": "3",
+   "issued": 2013,
+   "n_authors": 3,
+   "page": "633-640",
+   "published-online": 2013,
+   "published-print": 2013,
+   "subtitle": "",
+   "title": "GEE for Multinomial Responses Using a Local Odds Ratios Parameterization",
+   "type": "journal-article",
+   "volume": "69"
   },
   "status": "ok"
  },
@@ -1460,6 +1507,29 @@
    "title": "<i>R</i>Package<b>multgee</b>: A Generalized Estimating Equations Solver for Multinomial Responses",
    "type": "journal-article",
    "volume": "64"
+  },
+  "status": "ok"
+ },
+ "10.18637/jss.v077.i01": {
+  "doi": "10.18637/jss.v077.i01",
+  "fetched_at": "2026-12-21T14:55:21+00:00",
+  "record": {
+   "DOI": "10.18637/jss.v077.i01",
+   "authors": [
+    "Marvin N. Wright",
+    "Andreas Ziegler"
+   ],
+   "container": "Journal of Statistical Software",
+   "issue": "1",
+   "issued": 2017,
+   "n_authors": 2,
+   "page": null,
+   "published-online": 2017,
+   "published-print": null,
+   "subtitle": "",
+   "title": "<b>ranger</b>\n                    : A Fast Implementation of Random Forests for High Dimensional Data in\n                    <i>C++</i>\n                    and\n                    <i>R</i>",
+   "type": "journal-article",
+   "volume": "77"
   },
   "status": "ok"
  },
