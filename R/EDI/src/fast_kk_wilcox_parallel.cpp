@@ -203,7 +203,8 @@ NumericVector compute_matching_wilcox_distr_parallel_cpp(const Eigen::Map<Eigen:
               i = j;
             }
           }
-          total_stat += (W_r - nRT*(nr+1.0)/2.0) / std::sqrt(nRT*nRC*(nr+1.0)/12.0);
+          // v1.0.7-TODO-279: nRT*nRC overflows int past ~46,341 subjects per arm, so promote first.
+          total_stat += (W_r - nRT*(nr+1.0)/2.0) / std::sqrt(static_cast<double>(nRT)*nRC*(nr+1.0)/12.0);
           n_components++;
         }
       }
@@ -292,7 +293,7 @@ NumericVector compute_matching_wilcox_distr_parallel_cpp(const Eigen::Map<Eigen:
           for (int k = i; k < j; ++k) if (w_r[val_idx[k].second] == 1) W_r += avg_rank;
           i = j;
         }
-        total_stat += (W_r - nRT*(nr+1.0)/2.0) / std::sqrt(nRT*nRC*(nr+1.0)/12.0);
+        total_stat += (W_r - nRT*(nr+1.0)/2.0) / std::sqrt(static_cast<double>(nRT)*nRC*(nr+1.0)/12.0);
         n_comp++;
       }
     }

@@ -2138,7 +2138,7 @@ EDI_COMPONENT_SPECS = list(
 					# exercised until now (surfaced as "attempt to apply non-function"
 					# calling private$shared() -> NULL).
 					dependencies = "StandardModelCache",
-					owns_state = c("best_X_colnames", "cached_mod", "max_abs_reasonable_coef"),
+					owns_state = c("best_X_colnames", "cached_mod", "max_abs_reasonable_coef", "dep_cens_rho_boundary_warned"),
 					requires_state = "cached_vc_params",
 					provides_public_methods = c(
 						"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights"
@@ -2168,7 +2168,7 @@ EDI_COMPONENT_SPECS = list(
 						"supports_reusable_bootstrap_worker", "supports_likelihood_tests",
 						"get_likelihood_test_spec", "generate_mod", "supports_lik_ratio_param_bootstrap",
 						"simulate_under_lik_null", "build_design_matrix",
-						"best_X_colnames", "cached_mod", "max_abs_reasonable_coef"
+						"best_X_colnames", "cached_mod", "max_abs_reasonable_coef", "dep_cens_rho_boundary_warned"
 					),
 					provides_capabilities = character(),
 					# "full", not "none": InferenceSurvivalDepCensTransformRegr implements

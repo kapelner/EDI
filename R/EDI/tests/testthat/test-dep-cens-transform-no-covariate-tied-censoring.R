@@ -25,7 +25,7 @@
 
 test_that("DepCensTransform with no covariates and untied censoring gives a finite estimate", {
 	inf = InferenceSurvivalDepCensTransformRegr$new(.dc_no_cov_design(), verbose = FALSE)
-	est = inf$compute_estimate()
+	est = suppressWarnings(inf$compute_estimate(), classes = "edi_dep_cens_rho_boundary_warning")
 	expect_true(is.finite(est))
 	expect_lt(abs(est), 2)
 })
@@ -108,4 +108,48 @@ test_that("a DepCens fit on the rho clamp is certified, from every start, only w
 			expect_gt(inner$neg_loglik, best$neg_loglik)
 		}
 	}
+})
+
+# DECISION-v1.0.7-TODO-280b: such a fit is reported with a warning.
+.dc_rho_warnings = function(expr){
+	found = list()
+	value = withCallingHandlers(expr, edi_dep_cens_rho_boundary_warning = function(w) {
+		found[[length(found) + 1L]] <<- w
+		invokeRestart("muffleWarning")
+	})
+	list(value = value, warnings = found)
+}
+
+test_that("a DepCens fit with rho at its limit warns once per object, and not from resampling refits", {
+	inf = InferenceSurvivalDepCensTransformRegr$new(.dc_no_cov_design(seed = 201L), verbose = FALSE)
+	first = .dc_rho_warnings(inf$compute_estimate())
+	expect_true(is.finite(first$value))
+	expect_length(first$warnings, 1L)
+	expect_equal(first$warnings[[1L]]$rho, tanh(3), tolerance = 1e-6)
+	expect_match(conditionMessage(first$warnings[[1L]]), "may be too small", fixed = TRUE)
+	again = .dc_rho_warnings({
+		inf$compute_estimate()
+		inf$compute_ci(procedure = edi_asymp(test = "lik_ratio"))
+		suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 19)), classes = "edi_nonestimable_estimate_warning")
+	})
+	expect_length(again$warnings, 0L)
+})
+
+test_that("a DepCens fit with rho inside its limits does not warn", {
+	set.seed(2)
+	n = 200L
+	des = DesignFixedBernoulli$new(n = n, response_type = "survival", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x = rnorm(n)))
+	des$assign_w_to_all_subjects()
+	z = rnorm(n)
+	t_event = exp(1 + 0.3 * des$get_w() + z)
+	t_cens = exp(1.5 + 0.4 * z + sqrt(1 - 0.4^2) * rnorm(n))
+	y = pmin(t_event, t_cens)
+	dead = as.integer(t_event <= t_cens)
+	des$add_all_subject_responses(ys = ifelse(dead == 1, y, NA), y_Ls = ifelse(dead == 1, NA, y), y_Rs = ifelse(dead == 1, NA, Inf))
+	inf = InferenceSurvivalDepCensTransformRegr$new(des, verbose = FALSE)
+	res = .dc_rho_warnings(inf$compute_estimate())
+	expect_true(is.finite(res$value))
+	expect_lt(abs(tail(inf$.__enclos_env__$private$cached_mod$b, 1L)), 3 - 1e-6)
+	expect_length(res$warnings, 0L)
 })

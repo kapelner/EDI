@@ -441,8 +441,19 @@ edi::ResultMap fast_cpoisson_combined_internal(
 			// score without rebuilding the Fisher information before classifying
 			// the small step as convergence or a stall.
 			const ScoreInfoResult si = cpoisson_combined_score_info_cpp_impl(yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, params, false);
-			last_grad_norm = subset_vector(si.score, fixed_spec.free_idx).norm();
+			const VectorXd score_free = subset_vector(si.score, fixed_spec.free_idx);
+			last_grad_norm = score_free.norm();
 			converged = last_grad_norm < tol;
+			if (!converged) {
+				// v1.0.7-TODO-277: with large counts one ulp of a coefficient moves the score by more than `tol`, so
+				// judge the score in standard-error units, as the shared optimizers do: lambda = sqrt(g' H^-1 g) <=
+				// 1e-6. The information is evaluated at this point, never the warm start's (which may be what made
+				// the step small).
+				const ScoreInfoResult si_post = cpoisson_combined_score_info_cpp_impl(yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, params);
+				const NewtonDecrementResult nd = newton_decrement(
+					score_free, subset_matrix(si_post.info, fixed_spec.free_idx, fixed_spec.free_idx));
+				converged = nd.ok && newton_decrement_within_se_tol(nd.lambda2, kEdiDefaultConvergenceTol);
+			}
 			break;
 		}
 	}

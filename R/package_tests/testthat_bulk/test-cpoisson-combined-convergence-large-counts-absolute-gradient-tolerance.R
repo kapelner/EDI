@@ -25,3 +25,24 @@ test_that("combined conditional-Poisson fit reports convergence at the exact MLE
 		expect_equal(as.numeric(fit$params), c(log(mu0), bT_ref), tolerance = 1e-8)
 		expect_true(fit$converged)
 })
+
+test_that("a small Newton step away from the maximum is still reported as not converged", {
+		set.seed(7)
+		nd = 15
+		n_k = rpois(nd, 20) + 1
+		yT = rbinom(nd, n_k, 0.6)
+		nR = 40
+		w_r = rep(c(0, 1), each = nR / 2)
+		y_r = as.numeric(rpois(nR, 1e8 * exp(0.05 * w_r)))
+		fit_from = function(...) EDI:::fast_cpoisson_combined_with_var_cpp(
+			as.numeric(yT), as.numeric(n_k), matrix(0, nd, 0), y_r, as.numeric(w_r), matrix(0, nR, 0), ...)
+		mle = fit_from()
+		se_0 = sqrt(solve(mle$information)[1, 1])
+		# An oversized starting information makes the first step tiny wherever the start is, so the fit stops on
+		# the step-size exit without having moved. 0.001 standard errors off the maximum is already too far.
+		for (offset_in_se in c(0.001, 0.1, 100)) {
+			fit = fit_from(warm_start_params = as.numeric(mle$params) + c(offset_in_se * se_0, 0),
+				warm_start_fisher_info = diag(1e25, 2))
+			expect_false(fit$converged)
+		}
+})

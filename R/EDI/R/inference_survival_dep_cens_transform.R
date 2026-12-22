@@ -3,6 +3,29 @@
 #' Source list for the dependent-censoring transformation survival component.
 #'
 #' @keywords internal
+# DECISION-v1.0.7-TODO-280b (b): the treatment estimate is reported when the maximum has atanh(rho) on the kernel's
+# clamp (+-3), with one classed warning per object (field `rho`). Reads the clamp off the parameters, as
+# wald_likelihood_parts() does. Never changes a returned value. Silent while a resampling operation is active.
+edi_warn_dep_cens_rho_boundary_once = function(self, private, params) {
+	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
+	if (isTRUE(private$dep_cens_rho_boundary_warned)) return(invisible(FALSE))
+	atanh_rho = as.numeric(params)[length(params)]
+	if (!is.finite(atanh_rho) || abs(atanh_rho) < 3 - 1e-6) return(invisible(FALSE))
+	private$dep_cens_rho_boundary_warned = TRUE
+	rho = tanh(atanh_rho)
+	msg = paste0(
+		class(self)[1L], ": the estimated correlation between event and censoring times is at its limit (rho = ",
+		sprintf("%.3f", rho), "). The treatment estimate is still reported, but its model-based standard error treats ",
+		"rho as known, so it may be too small, and the estimate can depend strongly on rho. ",
+		"Suppress with suppressWarnings(expr, classes = \"edi_dep_cens_rho_boundary_warning\")."
+	)
+	warning(structure(
+		class = c("edi_dep_cens_rho_boundary_warning", "warning", "condition"),
+		list(message = msg, call = NULL, rho = rho)
+	))
+	invisible(TRUE)
+}
+
 SurvivalDepCensTransformSource = list(
 	public = list(
 		#' @description Initialize inference for the bivariate log-normal
@@ -68,6 +91,8 @@ SurvivalDepCensTransformSource = list(
 		# explanation. cached_vc_params was previously undeclared entirely.
 		cached_mod = NULL,
 		max_abs_reasonable_coef = 1e4,
+		# A field, not a cached_values entry: the bootstrap verb swaps cached_values while it runs.
+		dep_cens_rho_boundary_warned = FALSE,
 		dep_cens_percentile_bootstrap_ci = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE,
 				reimpute_missing_vals_each_resample = NULL, bootstrap_type = NULL){
 			# v1.1.0-TODO-299: a non-default resampling scheme (`resample`) is passed only when given.
@@ -399,6 +424,7 @@ SurvivalDepCensTransformSource = list(
 				vc_vals = as.numeric(tail(attempt$fit$b, 3L))
 				if (all(is.finite(vc_vals))) private$cached_vc_params = vc_vals
 				private$cached_values$likelihood_test_context = list(X = attempt$X)
+				edi_warn_dep_cens_rho_boundary_once(self, private, attempt$fit$b)
 			} else {
 				private$cached_values$likelihood_test_context = NULL
 				# v1.0.7-TODO-252: name the reason when the fit was refused because
@@ -930,7 +956,9 @@ SurvivalDepCensTransformSource = list(
 #' \eqn{\hat\rho} is often at its limit of \eqn{\pm 0.995}. The treatment estimate
 #' is still reported when the rest of the fit has converged. Its model-based
 #' standard error then holds those parameters at their limits, so it does not
-#' include their uncertainty and can be too small.
+#' include their uncertainty and can be too small. When \eqn{\hat\rho} is at its
+#' limit, a warning of class \code{edi_dep_cens_rho_boundary_warning} says so, once
+#' per object.
 #'
 #' \strong{Small samples.} With covariate adjustment at n = 50, the score test
 #' rejected a true null up to 11\% of the time at a nominal 5\% level (intervals

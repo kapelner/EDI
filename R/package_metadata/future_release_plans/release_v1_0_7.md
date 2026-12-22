@@ -8326,6 +8326,8 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
     resampling methods.
   - Decided 2026-12-22 (owner): report the DepCens treatment estimate when only the censoring part runs off; see
     [DECISION-v1.0.7-TODO-280](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-280).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-280b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-280b)
-    (confirm that DepCens also reports a fit with rho on its clamp, with an SE conditional on rho).
+  - Decided 2026-12-22 (owner): (b), report a DepCens fit with rho on its clamp, with a classed warning; see
+    [DECISION-v1.0.7-TODO-280b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-280b). Implemented the same day, R only
+    (`edi_dep_cens_rho_boundary_warning`, once per object). The clamp is not only a small-sample event: with true
+    rho = 0.4 it was reached in 5 of 12 simulated datasets at n = 200 and 2 of 12 at n = 1000.
   - Done when, after the owner's rebuild, the 38 files that failed in run 51097877263 pass and R-CMD-check is green.

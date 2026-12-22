@@ -146,6 +146,25 @@ inline double fast_lbeta(double a, double b) {
     return fast_lgamma(a) + fast_lgamma(b) - fast_lgamma(a + b);
 }
 
+// v1.0.7-TODO-278: size above which fast_dnbinom_mu() uses the form below. The direct form subtracts terms of order
+// size * log(size), so its absolute error grows like eps * size * log(size): about 1e-11 here, whole units by 1e15.
+constexpr double kDnbinomMuLargeSize = 1e4;
+
+// NB log-PMF for size > kDnbinomMuLargeSize, x >= 0 and mu > 0, with the size * log(size) terms cancelled
+// analytically. Stirling's formula for lgamma(x + size) - lgamma(size) gives
+//   (size - 1/2) log1p(x/size) + x log(size + x) - x + 1/(12 (size + x)) - 1/(12 size),
+// whose next term is below 1/(360 size^3) < 3e-15. Every term left is of the order of x log(mu), x or mu.
+inline double fast_dnbinom_mu_log_large_size(double x, double size, double mu) {
+    const double poisson_part = (x > 0.0 ? x * std::log(mu) : 0.0) - fast_lgamma(x + 1.0);
+    if (std::isinf(size)) return poisson_part - mu;  // the Poisson limit itself
+    const double zero_part = -size * std::log1p(mu / size);
+    if (x == 0.0) return zero_part;
+    return poisson_part + zero_part
+        + ((size - 0.5) * std::log1p(x / size) - x)
+        + x * std::log((size + x) / (size + mu))
+        - x / (12.0 * size * (size + x));
+}
+
 // Fast negative-binomial PMF/log-PMF parameterized by mean mu (matches
 // R::dnbinom_mu(x, size, mu, give_log)), via fast_lgamma in place of the
 // three R::lgamma dispatches R's own dnbinom_mu implementation performs.
@@ -158,6 +177,10 @@ inline double fast_dnbinom_mu(double x, double size, double mu, bool return_log)
     }
     if (mu == 0.0) {
         const double lp = (x == 0.0) ? 0.0 : -std::numeric_limits<double>::infinity();
+        return return_log ? lp : std::exp(lp);
+    }
+    if (size > kDnbinomMuLargeSize) {
+        const double lp = fast_dnbinom_mu_log_large_size(x, size, mu);
         return return_log ? lp : std::exp(lp);
     }
     const double logp_val = fast_lgamma(x + size) - fast_lgamma(size) - fast_lgamma(x + 1.0)

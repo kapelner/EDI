@@ -22,3 +22,17 @@ test_that("fast_dnbinom_mu_vec_cpp matches dnbinom in the large-size (near-Poiss
 		expect_true(all(is.finite(got)))
 		expect_equal(got, ref, tolerance = 1e-6)
 })
+
+test_that("fast_dnbinom_mu_vec_cpp matches dnbinom from ordinary sizes to the Poisson limit", {
+		x = as.numeric(c(0:12, 50, 400))
+		# 1e4 is where the kernel changes formula; check both sides of it.
+		for (size in c(0.3, 2.5, 50, 1e3, 1e4, 1e4 * (1 + 1e-12), 1e5, 1e8, 1e12, 1e15, 1e100, Inf)) {
+			for (mu in c(1e-3, 0.7, 3, 60, 2e4)) {
+				expect_equal(
+					EDI:::fast_dnbinom_mu_vec_cpp(x, size = size, mu = mu, return_log = TRUE),
+					stats::dnbinom(x, size = size, mu = mu, log = TRUE),
+					tolerance = 1e-10, info = paste("size", size, "mu", mu)
+				)
+			}
+		}
+})

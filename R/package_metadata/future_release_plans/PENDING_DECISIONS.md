@@ -82,7 +82,6 @@ Last updated 2026-12-22.
 | [DECISION-v1.1.0-TODO-200a](#DECISION-v1.1.0-TODO-200a) | [v1.1.0-TODO-200](release_v1_1_0.md) | Which reservoir rule is right for the two KK conditional-logit OneLik classes? |
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
-| [DECISION-v1.0.7-TODO-280b](#DECISION-v1.0.7-TODO-280b) | [v1.0.7-TODO-280](release_v1_0_7.md#todo-280) | Confirm: DepCens reports a fit with rho on its clamp, with an SE conditional on rho? |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
@@ -961,6 +960,10 @@ Last updated 2026-12-22.
     model-only everywhere.
 - **Recommendation (Claude):** (a): the Kent-scaled gradient was calibrated with the 1.0.x robust tests
   (DECISION-v1.1.0-TODO-174 evidence) and removing it changes ruled results; v1.2.0-TODO-272 can replace it.
+- **Update 2026-12-22 (Claude, [v1.1.0-TODO-337](release_v1_1_0.md#todo-337)):** campaign `2026-12-16-07f89a8a` shows the cost of
+  ZIP's model-based gradient default: size 0.85 on real data `hnp_cbb`, against 0.054 for hurdle Poisson's robust
+  gradient. This suggests a fourth option, (d): keep (a) and also make the robust gradient ZIP's default, after a
+  calibration check.
 
 <a id="DECISION-v1.1.0-TODO-294an"></a>
 ### DECISION-v1.1.0-TODO-294an: Tier-3 classes whose own SE is already a sandwich (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE): default HC1 (built, the tier rule) or keep their own SE?
@@ -1616,6 +1619,10 @@ Last updated 2026-12-22.
   (b) in v1.1.0 only with a literature check of standard default horizons (Tian et al.; the `survRM2` default is also
   the smaller arm's largest time).
 - **Raised:** 2026-12-01, by the v1.1.0-TODO-263 agent (calibration batch).
+- **Update 2026-12-22 (Claude, [v1.1.0-TODO-340](release_v1_1_0.md#todo-340)):** in campaign `2026-12-16-07f89a8a` the null bias is
+  gated and fails on six designs, and the randomization test runs above 0.05 (mean 0.068 at n = 50, prob_T 0.2). The
+  likely reason is that the horizon comes from the observed assignment. Option (a) would leave both in place; a rule
+  under (b) that ignores the assignment (a pooled-sample one) could fix both.
 
 <a id="DECISION-v1.1.0-TODO-262"></a>
 ### DECISION-v1.1.0-TODO-262: `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test?
@@ -1765,27 +1772,6 @@ Last updated 2026-12-22.
 - **Raised:** release file scoping, 2026-08-18.
 
 ## v1.0.7
-
-<a id="DECISION-v1.0.7-TODO-280b"></a>
-### DECISION-v1.0.7-TODO-280b: Confirm that DepCens reports a fit with rho on its clamp, with an SE conditional on rho?
-
-- **TODO:** [v1.0.7-TODO-280](release_v1_0_7.md#todo-280): **Fits whose maximum lies on a boundary became NA under the stricter stopping rule.**
-- **Context:** DECISION-v1.0.7-TODO-280 approved reporting the estimate when only the censoring coefficients run off. The
-  question put to the owner named that as the cause of the NAs. It was not: in all 6 failing datasets the correlation
-  rho between event and censoring times was also on the kernel's clamp (atanh(rho) = +-3, rho = +-0.995), and that is
-  what blocked them. Fits where only the censoring coefficients run off mostly converged already.
-- **Evidence (2026-12-22, 58 subjects, 3 censored, no covariates; seeds 201 to 207 and 216 to 222):** 8 of 14 datasets
-  have their maximum on the clamp. There every start now reaches the same point, and no value on a grid of rho beats it.
-  The estimate does depend on the side: 0.38 at rho = 0.995 against 0.51 at -0.995 for seed 201 (the likelihood prefers
-  the first by 3.6).
-- **Options:**
-  - (a) Report it (built, uncommitted). Certified only if moving rho back inside does not raise the likelihood. The SE
-    holds rho at the clamp, so it leaves out the uncertainty about rho and may be too small. Versions before
-    DECISION-v1.1.0-TODO-325 did the same.
-  - (b) As (a), plus a classed warning when rho is on the clamp.
-  - (c) NA with a reason naming rho. Then about half of such small trials get no estimate.
-- **Recommendation (Claude):** (b): the kernel already returns `rho_at_boundary`, so the warning is a small addition.
-- **Raised:** 2026-12-22 by Claude (while implementing DECISION-v1.0.7-TODO-280).
 
 <a id="DECISION-v1.0.7-TODO-273b"></a>
 ### DECISION-v1.0.7-TODO-273b: The shared `weighted_crossprod()` body changes NaN sign bits in native builds: accept it, or go back to an inline body?

@@ -2190,6 +2190,9 @@ ticked in their **owning plans**; this list is the release index.
 
   - **2026-11-16:** the full calibration study (campaign 2026-11-15-e36c7710) shows a larger excess than the fast tier: gradient size 0.145-0.149 at n = 50 on BinaryMatch, KK21 and KK21stepwise (`~.`). Accepted rows at observed + 3 SE added to `R/package_tests/calibration/calibration_study_accepted.csv`; prune them too when this is done.
   - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)). The corrections-track item that could reach these score / LR / gradient rows is v1.1.0-TODO-5 step 3 (Cordeiro-Ferrari score, Lemonte gradient and Bartlett LR corrections).
+  - **Campaign `2026-12-16-07f89a8a`, wave 23 (2026-12-22):** SeqOneByOneKK14, gradient `~.`, n = 50, fails at size 0.136 on 4,997
+    confirmation replicates (level 0.10; coverage 0.913 passes). It has no accepted row; the other three KK designs do.
+    Same small-sample excess as above, so no new TODO.
 - [ ] ~~TODO-178~~ **→ moved 2026-12-04 to `release_v1_0_7.md → TODO-4`** (owner confirmation of the v1.0.7-TODO-10 triage, which traced the score excess to boundary exp(X b) = 1 fits): `InferenceIncidLogBinomial` score / gradient / LR at prob_T = 0.2, n = 50.
 - [x] TODO-216 (added 2026-11-19, owner; opened for accepted calibration rows): **`InferenceCountZeroInflatedPoisson`: model-based likelihood tests anti-conservative when covariates are omitted (`~1`), at every n.**
   - Why: campaign 2026-11-15-e36c7710 (screening stage, 1000 replicates, waves 12-14): score / gradient / LR with `~1` have size and 1 - coverage 0.134-0.173 at n = 50, 200 and 1000, prob_T 0.2 and 0.5 (98 flags; at n = 200 and 1000 so far on FixedBernoulli, FixedRerandomization, SeqOneByOneEfron). Not shrinking with n, so not small-sample: the same pattern as TODO-174 (Hurdle Poisson). `~1` omits the DGP covariates, so the count part is overdispersed for a Poisson model and the model-based information is too large.
@@ -3470,6 +3473,11 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     - Its sign changes with n in the campaign: -0.079 at n = 50, 0.001 at 200, +0.114 at 1000.
     - 1,000 fresh-seed replicates at n = 1000 (AllSimpleAverageDiff, `spbr_check.R`): bias -0.055 SD (z -1.7), and the treated share is exactly 0.200 (198-202 treated).
   - **Others** (ModifiedPoisson / LogBinomial on FixedRerandomization@0.2, ContinQuantileRegr / RobustRegr on SeqOneByOneEfron, PropKKGLMM on FixedBinaryMatch, and the two KK CLMM cells, which are v1.1.0-TODO-264's): each is 1-2 cells at z of about 2.6-3.8, the size expected from noise among about 4,400 cells. Not investigated further. Re-check against the next campaign's `null-bias.md`, as the Done-when says.
+  - **Campaign `2026-12-16-07f89a8a`, wave 23 (2026-12-22):** the null bias is still there and is now gated (`GATE_BIAS=1`).
+    `InferenceSurvivalRestrictedMeanDiff` fails, confirmed on 5,000 replicates, at n = 1000 on six designs at prob_T =
+    0.2: bias / SD 0.176 (FixedBernoulli), 0.155 (FixedBlocking, SeqOneByOneSPBR), 0.143 (FixediBCRD), 0.138
+    (SeqOneByOneiBCRD), 0.137 (SeqOneByOneBernoulli). `~.` and `~1` agree. The same default horizon probably also makes
+    the randomization test inexact ([v1.1.0-TODO-340](#todo-340)), so decide the two together.
 - [ ] TODO-264 (added 2026-11-22, coordinator, owner request; found by calibration campaign 2026-11-15-e36c7710 (simulated at e36c7710), screen flags after wave 27): **`InferenceOrdinalKKCLMM`: null bias 0.217 SD at n = 1000 on KK14 (reported, not gated).**
   - Two cells, SeqOneByOneKK14 `~.` and `~1` n = 1000: bias 0.217 SD (line 0.1). No TODO covers it; compare
     v1.1.0-TODO-263 (the other null-bias groups).
@@ -5597,3 +5605,136 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     boundary handling of v1.0.7-TODO-280, which edits the same fit, and re-profile first.
   - Done when: the five cases finish within 120 s, resampled fits reach the same optimum as the full search (or the
     differences are measured and accepted by the owner), calibration is unchanged, and the baseline rows are refreshed.
+
+<a id="todo-337"></a>
+
+- [ ] TODO-337 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceCountZeroInflatedPoisson`:
+  the gradient test is badly anti-conservative because it alone still uses the model-based variance.**
+  - Real data `hnp_cbb` (n = 192, Bernoulli redraws, no effect), confirmed on 5,000 replicates: size 0.849 (`~.`) and
+    0.851 (`~1`), coverage 0.151 and 0.149. In the 500 screening replicates the score and LR tests, robust by default,
+    have size 0.044-0.048 and `rand_score` 0.050. Mean CI-implied SE: gradient 0.023, against 0.25 for score / LR.
+  - Simulated `~1`: mean gradient size over 33 design cells is 0.148 / 0.137 / 0.137 at n = 50 / 200 / 1000 (LR
+    0.039-0.041). Most of these cells pass only through accepted rows citing v1.1.0-TODO-216, which is closed. The one
+    simulated failure is FixedOptimalBlocks@0.2, n = 50: size 0.150, coverage 0.850 on 5,000 replicates; it has no row.
+  - Cause: overdispersion, as in v1.1.0-TODO-216 and v1.1.0-TODO-174. `EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES`
+    (`inference_class_registry.R`) resolves `variance = "auto"` to `"robust"` for ZIP score and LR but leaves the
+    gradient on `"model"`. The Kent-scaled robust gradient already exists for this class
+    (`edi_asymp(test = "gradient", variance = "robust")`), and hurdle Poisson uses it by default: size 0.054 on the
+    same data.
+  - Fix (candidate): make the robust gradient ZIP's default, as for hurdle Poisson. Calibrate it first at n = 50, 200
+    and 1000 and on `hnp_cbb`. This touches [DECISION-v1.1.0-TODO-294ao](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ao)
+    (pending). The general robust gradient for the other classes stays with v1.2.0-TODO-272.
+  - `~.` at n = 50 (mean size 0.116, no overdispersion) is the separate small-sample case.
+  - Done when: the `hnp_cbb` and `~1` gradient cells pass at their levels, and the ZIP gradient rows citing
+    v1.1.0-TODO-216 in `R/package_tests/calibration/calibration_study_accepted.csv` are pruned; or the owner keeps the
+    model-based default and the rows cite this TODO.
+
+<a id="todo-338"></a>
+
+- [ ] TODO-338 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceCountZeroInflatedNegBin`:
+  likelihood-ratio, gradient, score and Wald intervals under-cover at n = 50.**
+  - 26 failing null cells, all n = 50: 21 LR `~.`, 3 gradient `~.`, 1 score `~1` (SeqOneByOneiBCRD), 1 Wald `~1`
+    (SeqOneByOneBernoulli@0.2). Confirmed LR coverage is 0.839-0.861 against 0.90 (about 4,900 replicates each). There
+    are also failures at the power effects (coverage 0.849-0.864 where confirmed; others are pending).
+  - Follows v1.1.0-TODO-217 (closed; [ruled inherent](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-217)): 15 parameters
+    for 50 subjects, 68% of fits degenerate. Most of these cells already have an accepted size row but no coverage row,
+    so the gate still fails them. An accepted row needs an open TODO to cite, which is this one.
+  - Not explained by that ruling: the two `~1` cells, which have far fewer parameters (score size 0.133, Wald size
+    0.129, confirmed).
+  - Investigate first: the degenerate share in the two `~1` cells; whether the robust score / LR of v1.1.0-TODO-294
+    (plan `hc_sandwich_standard_errors_all_classes.md` TODO-25; available per call, not yet the default) help at n = 50; whether the ZINB multistart of v1.1.0-TODO-326 changes
+    the LR.
+  - Fix (candidates): pass the small-n gate and make robust score / LR the default; a bootstrap-calibrated LR at small
+    n; or accept and document.
+  - Done when: the cells pass, or the owner confirms the ruling covers them and the missing rows are added citing this
+    TODO.
+  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design DesignFixedBernoulli --n 50 --effect null --only InferenceCountZeroInflatedNegBin --reps 1:200 --out-dir "$TMPDIR/cal_repro"`.
+
+<a id="todo-339"></a>
+
+- [ ] TODO-339 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceCountHurdleNegBin` `~.`:
+  the gradient test is oversized, and only about half of the replicates give a p-value.**
+  - 10 failing null cells: 8 at n = 200 (screening size 0.110-0.125, level 0.0625) and 2 at n = 1000 (0.093-0.096, level
+    0.05). As of wave 24, 9 are confirmed (0.077-0.104 on about 2,500 finite replicates) and
+    FixedMatchingGreedyPairSwitching (n = 1000, 0.071) was cleared.
+  - Every `~.` cell is affected, not only the failing ones. Campaign means over 33 design cells:
+
+    | n | Gradient size, `2026-11-15-e36c7710` | Gradient size, `2026-12-16-07f89a8a` | Replicates with a p-value, old -> new |
+    |---|---|---|---|
+    | 50 | 0.048 | 0.124 | 1.00 -> 0.54 |
+    | 200 | 0.049 | 0.098 | 1.00 -> 0.51 |
+    | 1000 | 0.049 | 0.077 | 1.00 -> 0.52 |
+
+  - `~1` is unaffected (yield 0.98-1.00, gradient size 0.037-0.040). LR, score and Wald `~.` hold their size but lose
+    the same replicates.
+  - Likely cause (not verified): unconverged fits have been rejected since `239dc517` (2026-12-15,
+    [DECISION-v1.1.0-TODO-321e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321e)), and fits at the Poisson limit did
+    not certify as converged. The size would then be measured on a non-random half of the data sets. v1.0.7-TODO-280
+    fixed that certification in `fast_hurdle_negbin.cpp` (`83314c05`, 2026-12-22), after this campaign's commit.
+    Related: [DECISION-v1.1.0-TODO-325g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325g).
+  - The score, LR and gradient tests of this class also became much slower: at n = 50 the score test went from 0.08 to
+    7.9 s per replicate, the gradient from 0.03 to 4.2 s. Re-time them on the fixed kernel.
+  - First step: rerun one n = 200 cell on a build that has `83314c05`. If the yield is back near 1 and the gradient
+    size near 0.05, close this. If the yield is back but the size is not, look at the gradient statistic at the Poisson
+    limit.
+  - Done when: `~.` yield is at least 0.95 and the gradient cells pass, in a campaign pinned after the fix.
+  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design DesignFixedBlocking --n 200 --effect null --only InferenceCountHurdleNegBin --reps 1:200 --out-dir "$TMPDIR/cal_repro"`.
+
+<a id="todo-340"></a>
+
+- [ ] TODO-340 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceSurvivalRestrictedMeanDiff`:
+  the randomization test exceeds its size, because the default horizon is taken from the observed assignment.**
+  - As of wave 24, one finding is confirmed: FixediBCRD at prob_T = 0.2, n = 50, size 0.0686 on 5,000 replicates (`~.`
+    and `~1` give the same numbers). FixedGreedy (0.0592) and FixedGreedyDOptimal (0.0588) at n = 200 were cleared: over
+    0.05, but not significant at the gate's strict confirmation level.
+  - The excess is general. Mean size over designs (`~1`), old campaign -> this one:
+
+    | prob_T | n = 50 | n = 200 | n = 1000 |
+    |---|---|---|---|
+    | 0.2 | 0.055 -> 0.068 | 0.051 -> 0.061 | 0.052 -> 0.053 |
+    | 0.5 | 0.051 -> 0.059 | 0.054 -> 0.056 | 0.050 -> 0.053 |
+
+  - Likely cause (from the code and timing, not yet tested): since `abd7e49d` (2026-11-18, v1.0.6-TODO-69) the default
+    horizon is set once from the observed arms (`rmst_default_horizon()`) and held fixed in every draw. The statistic
+    then depends on the observed assignment, so the observed value is not exchangeable with the redraws and the test is
+    not exact. The old campaign predates that commit. A horizon chosen without the assignment (a user `tau`, or a
+    pooled rule) would restore exactness.
+  - Watch out: recomputing the horizon in each draw is exact, but v1.0.6-TODO-69 dropped it because the test could lose
+    almost all its power (see the class roxygen).
+  - Decide together with [DECISION-v1.1.0-TODO-263](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-263), which asks about the
+    same default horizon because of its null bias: an assignment-free default could fix both. Documenting the bias only
+    would leave this test inexact.
+  - First step: rerun FixediBCRD@0.2 n = 50 three ways: the default horizon, a prespecified `tau`, and a pooled rule.
+  - Done when: the randomization test holds 0.05 at every n under the default horizon, or the class documents that it is
+    exact only with a prespecified `tau` and its regime in the calibration gate says so.
+  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type survival --design 'DesignFixediBCRD@prob_T=0.2' --n 50 --effect null --only InferenceSurvivalRestrictedMeanDiff --reps 1:1000 --out-dir "$TMPDIR/cal_repro"`.
+
+<a id="todo-341"></a>
+
+- [ ] TODO-341 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **Cox, stratified Cox and Weibull
+  Wald intervals under-cover on the greedy designs.**
+  - `InferenceSurvivalCoxPHRegr`, `InferenceSurvivalStratCoxPHRegr`, `InferenceSurvivalWeibullRegr`, `~.`, n = 200,
+    prob_T = 0.2, FixedGreedy and FixedGreedyDOptimal. As of wave 24, five tests are confirmed at power20 on 5,000
+    replicates: Weibull 0.930 / 0.931, stratified Cox 0.930 / 0.931 and Cox FixedGreedy 0.933, against 0.95. Cox
+    FixedGreedyDOptimal power20 (0.933) and five of the six power50 tests (0.933-0.936) were cleared; Weibull
+    FixedGreedy power50 (0.938 so far) is pending. The cleared values are about as low, so the split is mostly the
+    strict confirmation level.
+  - The SE is too small on these designs. Mean SE / sd(estimate) at prob_T = 0.2, `~.`:
+
+    | n, effect | Greedy designs (2 cells) | Other designs (10 cells) |
+    |---|---|---|
+    | 200, null | 0.90-0.91 | 0.94-0.95 |
+    | 200, power20 | 0.87 | 0.95-0.97 |
+    | 1000, null | 0.94-0.96 | 0.99-1.00 |
+
+  - prob_T = 0.5 shows a smaller gap in the same direction (n = 200: 0.90-0.94 against 0.95-0.98).
+  - Caveat: the two greedy designs give identical results in most of these cells, and the three classes share data sets.
+    This may be one unlucky set of replicates seen several times. The confirmation runs use fresh replicates and still
+    show about 0.93, so part of the gap is real; the other designs at n = 200 are also slightly low (0.936-0.942).
+  - Investigate first: whether the other designs' confirmation-size runs also give about 0.93 (then it is ordinary
+    small-sample SE bias with few treated events, about 40 treated subjects); why the two designs coincide at
+    prob_T = 0.2; treated event counts by design.
+  - Fix (candidates): a small-sample SE correction or t reference for the three classes; or accept and document. Related:
+    v1.1.0-TODO-294 (HC0-HC5 sandwich SEs) and v1.1.0-TODO-188 (Weibull score at n = 50).
+  - Done when: the cells pass, or the excess is shown to be inherent and accepted rows cite this TODO.
+  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type survival --design 'DesignFixedGreedy@prob_T=0.2' --n 200 --effect power20 --only InferenceSurvivalWeibullRegr --reps 1:500 --out-dir "$TMPDIR/cal_repro"`.

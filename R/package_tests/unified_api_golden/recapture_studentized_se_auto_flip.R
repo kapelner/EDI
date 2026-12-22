@@ -1,23 +1,30 @@
 # DECISION-v1.1.0-TODO-294ar: the verb-keyed golden cases moved by EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD (the
-# studentized resampling specs' se = "auto"). Runs every studentized-type case whose call names no `se` on today's tree
+# studentized resampling specs' se = "auto"). Runs every studentized-type case whose call names no `se` (the Bayesian
+# bootstrap excepted: it always keeps the class's own SE) on one copy of the package,
 # with the switch off and on, and splices only the cases the switch changes, so every changed golden row traces to the flip.
-#   Rscript recapture_studentized_se_auto_flip.R run off|on <work dir>
+#   Rscript recapture_studentized_se_auto_flip.R run off|on <work dir> [<EDI source dir with a compiled src/EDI.so>]
 #   Rscript recapture_studentized_se_auto_flip.R splice <work dir>
 argv = commandArgs(trailingOnly = TRUE)
 here = dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])))
-source(file.path(here, "capture_unified_api_golden.R"))
-p = file.path(here, "unified_api_golden_verbs.rds"); g = readRDS(p)
-ids = g$index$case_id[grepl('type = "(studentized|bootstrap-t|symmetric-percentile-t)"', g$index$verb_call) & !grepl("\\bse = ", g$index$verb_call)]
 if (argv[1] == "run") {
-	pkgload::load_all(file.path(here, "..", "..", "EDI"), compile = FALSE, quiet = TRUE, export_all = FALSE)
+	# before the harness is sourced: it loads EDI itself unless EDI is loaded, and a second load_all() would leave its
+	# functions on the first copy, where the switch is not set
+	pkgload::load_all(if (length(argv) > 3L) argv[4] else file.path(here, "..", "..", "EDI"), compile = FALSE, quiet = TRUE, export_all = FALSE)
 	ns = asNamespace("EDI"); nm = "EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD"
 	unlockBinding(nm, ns); assign(nm, argv[2] == "on", envir = ns)
+}
+source(file.path(here, "capture_unified_api_golden.R"))
+p = file.path(here, "unified_api_golden_verbs.rds"); g = readRDS(p)
+ids = g$index$case_id[grepl('type = "(studentized|bootstrap-t|symmetric-percentile-t)"', g$index$verb_call) & !grepl("\\bse = |bayesian", g$index$verb_call)]
+if (argv[1] == "run") {
 	rem = golden_run_ids(list(cases = g$cases), ids, file.path(argv[3], argv[2]), "stud", 1e6, fixture_budget = NULL)
-	stopifnot(identical(get(nm, ns), argv[2] == "on"))
+	stopifnot(identical(get(nm, asNamespace("EDI")), argv[2] == "on"))
 	quit(status = if (rem > 0) 3L else 0L)
 }
 rd = function(k) lapply(golden_read_results(file.path(argv[2], k), "stud"), golden_drop_timing)
 off = rd("off"); on = rd("on"); stopifnot(setequal(names(off), ids), setequal(names(on), ids))
+robust = function(x) sum(grepl('se = "(HC|CR|classical)', vapply(x, function(r) r$resolved_key %||% "", "")))
+stopifnot("the off run used the switch" = robust(off) == 0L, "the on run did not use the switch" = robust(on) > 0L)
 same = function(a, b) identical(a$status, b$status) && identical(a$cond_class, b$cond_class) && identical(a$value, b$value) && identical(a$resolved_key, b$resolved_key)
 moved = ids[!mapply(same, off[ids], on[ids])]
 stale = ids[!vapply(ids, function(i) identical(off[[i]]$status, g$results[[i]]$status) && isTRUE(all.equal(off[[i]]$value, g$results[[i]]$value, tolerance = 1e-8)), NA)]

@@ -1382,6 +1382,12 @@
   falls back to a smaller design. Before the v1.0.7-TODO-60 log-CDF fix such
   data could return an estimate, e.g. `Sleuth3::ex0431` (v1.0.7-TODO-252).
 
+* `InferenceSurvivalDepCensTransformRegr` reports its estimate when the fitted
+  correlation between event and censoring times is at its limit (rho = 0.995 or
+  -0.995), and now warns once per object (class
+  `edi_dep_cens_rho_boundary_warning`): the model-based standard error treats
+  rho as known there, so it may be too small (DECISION-v1.0.7-TODO-280b).
+
 * KK21’s beta-regression weights now handle exact 0 and 1 proportion responses
   through the same interior clamp as the stepwise path. This can change future
   allocations when `proportion_use_speedup = FALSE` (v1.0.7-TODO-170).
@@ -1964,6 +1970,25 @@
   unchanged: the estimate is still `NA` (whether to report the treatment
   estimate when only a covariate diverges is v1.0.7-TODO-240). Found on 9 real
   survival outcomes by the real-data crash corpus (v1.0.7-TODO-235).
+
+* `InferenceCountKKCondPoissonOneLik` no longer returns `NA` for data with very
+  large counts (around 1e8 per reservoir subject). The combined fit had reached
+  its maximum but was reported as not converged, because rounding in the
+  coefficients alone keeps the score above the absolute tolerance there. A fit
+  that stops on a negligible step is now also accepted when its score is at
+  most 1e-6 standard errors, the rule the other likelihood fits use. Fits that
+  already converged are unchanged (v1.0.7-TODO-277).
+
+* `fast_dnbinom_mu_vec_cpp()` is accurate for a large `size` (the near-Poisson
+  case). It subtracted terms of order `size * log(size)`, so the log density was
+  off by whole units at `size = 1e15`. Values for `size` up to 1e4 are
+  unchanged; `size = Inf` now gives the Poisson density instead of `NaN`
+  (v1.0.7-TODO-278).
+
+* The matched-pair Wilcoxon statistic (`InferenceAllKKWilcoxIVWC`) no longer
+  becomes `NaN` in randomization draws when the reservoir has more than about
+  46,000 subjects in each arm. The product of the two arm sizes overflowed an
+  integer (v1.0.7-TODO-279).
 
 ## Performance
 

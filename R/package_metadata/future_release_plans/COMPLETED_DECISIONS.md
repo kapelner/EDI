@@ -274,6 +274,7 @@ Last updated 2026-12-22.
 | [DECISION-v1.1.0-TODO-3b](#DECISION-v1.1.0-TODO-3b) | [v1.1.0-TODO-3](release_v1_1_0.md) | `get_last_fit_diagnostics()` public now, on the classes that compose `SolverDiagnostics` | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-3a](#DECISION-v1.1.0-TODO-3a) | [v1.1.0-TODO-3](release_v1_1_0.md) | non-estimable reasons are `<family prefix>_<code>`, codes from one fixed list | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
+| [DECISION-v1.0.7-TODO-280b](#DECISION-v1.0.7-TODO-280b) | [v1.0.7-TODO-280](release_v1_0_7.md#todo-280) | DepCens reports a fit with rho on its clamp, with a classed warning that the SE holds rho fixed | 2026-12-22 |
 | [DECISION-v1.0.7-TODO-280](#DECISION-v1.0.7-TODO-280) | [v1.0.7-TODO-280](release_v1_0_7.md#todo-280) | DepCens reports the treatment estimate when only the censoring part runs off to infinity, if the rest passes the stopping rule | 2026-12-22 |
 | [DECISION-v1.0.7-TODO-275](#DECISION-v1.0.7-TODO-275) | [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | (a): keep the fast-S LDLT reuse in `SWork`; drop the residual and MAD buffers and dismiss their two audit decisions | 2026-12-16 |
 | [DECISION-v1.0.7-TODO-273](#DECISION-v1.0.7-TODO-273) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | (b): share the robust crossprod body via `weighted_crossprod_colmajor_into()`; keep the probit copy under its guard | 2026-12-15 |
@@ -7992,6 +7993,33 @@ a spec object").
 - **Rejected:** (b) a corrected inversion. (A second item, the null construction, was withdrawn 2026-09-05: the code already uses impute-then-permute, verified by test.)
 
 ## v1.0.7
+
+<a id="DECISION-v1.0.7-TODO-280b"></a>
+### DECISION-v1.0.7-TODO-280b: Confirm that DepCens reports a fit with rho on its clamp, with an SE conditional on rho?
+
+- **TODO:** [v1.0.7-TODO-280](release_v1_0_7.md#todo-280): **Fits whose maximum lies on a boundary became NA under the stricter stopping rule.**
+- **Context:** DECISION-v1.0.7-TODO-280 approved reporting the estimate when only the censoring coefficients run off. The
+  question put to the owner named that as the cause of the NAs. It was not: in all 6 failing datasets the correlation
+  rho between event and censoring times was also on the kernel's clamp (atanh(rho) = +-3, rho = +-0.995), and that is
+  what blocked them. Fits where only the censoring coefficients run off mostly converged already.
+- **Evidence (2026-12-22, 58 subjects, 3 censored, no covariates; seeds 201 to 207 and 216 to 222):** 8 of 14 datasets
+  have their maximum on the clamp. There every start now reaches the same point, and no value on a grid of rho beats it.
+  The estimate does depend on the side: 0.38 at rho = 0.995 against 0.51 at -0.995 for seed 201 (the likelihood prefers
+  the first by 3.6).
+- **Options:**
+  - (a) Report it (built, uncommitted). Certified only if moving rho back inside does not raise the likelihood. The SE
+    holds rho at the clamp, so it leaves out the uncertainty about rho and may be too small. Versions before
+    DECISION-v1.1.0-TODO-325 did the same.
+  - (b) As (a), plus a classed warning when rho is on the clamp.
+  - (c) NA with a reason naming rho. Then about half of such small trials get no estimate.
+- **Recommendation (Claude):** (b): the kernel already returns `rho_at_boundary`, so the warning is a small addition.
+- **Raised:** 2026-12-22 by Claude (while implementing DECISION-v1.0.7-TODO-280).
+- **Ruling:** (b), 2026-12-22, owner: report the estimate with a classed warning.
+- **Why:** "you keep the estimate, users know the standard error may be too small, and it's a small addition" (the
+  owner, quoting Claude's recommendation).
+- **Rejected:** (a), (c).
+- **Implemented:** 2026-12-22 (Claude): `edi_warn_dep_cens_rho_boundary_once()` in
+  `R/EDI/R/inference_survival_dep_cens_transform.R`.
 
 <a id="DECISION-v1.0.7-TODO-280"></a>
 ### DECISION-v1.0.7-TODO-280: DepCens: report the treatment estimate when only the censoring part of the fit runs off to infinity?
