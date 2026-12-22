@@ -1653,8 +1653,8 @@ edi_register_unified_family("wald",
 #'   \code{"symmetric-percentile-t"}). Those accept the values listed here for the class (the sandwich types
 #'   with the same design restrictions) except the jackknife: each replicate's SE is the named type computed on
 #'   that replicate's fit, a resampled cluster or pair counting as its own cluster each time it is drawn, and the
-#'   observed estimate is studentized by the same type; \code{"auto"} is \code{"class_default"} there for now
-#'   (the SE the class reports), and \code{"not_applicable"} for the other types, which divide by no SE (an
+#'   observed estimate is studentized by the same type; \code{"auto"} resolves as it does for
+#'   \code{edi_wald()} (the class's default SE on this design), and \code{"not_applicable"} for the other types, which divide by no SE (an
 #'   explicit \code{se} with them is refused). The Bayesian bootstrap (\code{weights = "bayesian"}) takes the
 #'   class's own SE only, since its replicates are weighted refits.
 #'   \code{edi_randomization(statistic = "studentized")} is planned for EDI v1.1.0 (see the EDI roadmap on GitHub) and refused

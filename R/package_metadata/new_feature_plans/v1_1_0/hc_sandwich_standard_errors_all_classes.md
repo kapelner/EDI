@@ -796,6 +796,16 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     ratio, HC refused) and the `"auto"` resolution after the flip on both (HC1 for beta, the class's CR default for the
     GEE); 460 expectations with the switch off, 441 with it on, 0 failures.
   - Decided 2026-12-22 (owner): add a bootstrap-t cell to the calibration fast tier, run it off and on, then flip; see [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ar).
+  - 2026-12-23 (agent): **resampling `se = "auto"` flipped** (`EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = TRUE`).
+    Calibration (`studentized_boot_se_auto_calibration.R`, bootstrap-t, B = 199, `~ .`, null, off -> on on the same data;
+    size at 0.05): n = 50 (323 replicates, 239 p-values for the GEE) OLS 0.043 -> 0.050, logit 0.077 -> 0.053, beta
+    0.056 -> 0.062, KK GEE 0.025 -> 0.029; n = 200 (160) 0.044 -> 0.044, 0.056 -> 0.050, 0.063 -> 0.069, 0.069 -> 0.069. 6 of
+    323 logit intervals at n = 50 become NA (HC2 on near-separated resamples, wider than the stability cap). Goldens: 312 of
+    the 566 non-Bayesian studentized cases moved (HC1 138, HC2 124, `"classical"` 50), all still ok; the other rows are
+    untouched (`recapture_studentized_se_auto_flip.R`). `InferenceAllSimpleMeanDiffPooledVar`'s bootstrap intervals
+    do move: `"class_default"` divides each resample by the unpooled SE, `"classical"` by the pooled one. Separately, 72 of
+    the 566 cases already differ from the stored golden with the switch off (older drift, not examined, not spliced).
+    Not regenerated: the comprehensive-suite CSVs.
   - Owner decision pending: [DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at) (cauchit and robust regression fail the tier-3 HC1 size gate: keep `"estimate"`, add a minimum-n rule, or try another SE?).
   - Decided 2026-12-22 (owner): refuse a sandwich `se` on the studentized Bayesian bootstrap in v1.1.0, as built; weighted sandwiches move to v1.2.0-TODO-293; see [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ac).
   - Decided 2026-12-22 (owner): refuse `se = "jackknife"` on the studentized resampling specs in v1.1.0, as built; a per-replicate jackknife SE moves to v1.2.0-TODO-294; see [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ad).

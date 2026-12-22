@@ -490,3 +490,21 @@ test_that("after the resampling flip, \"auto\" on tier 3 and tier 4 resolves to 
 	})
 	stud_with_auto_flip(FALSE, expect_identical(procedure_used(stud_beta_new()$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))$args$se, "class_default"))
 })
+
+test_that("the pooled-variance mean difference studentizes each resample by the pooled SE under se = \"auto\"", {
+	skip_on_cran()
+	# DECISION-v1.1.0-TODO-294ar: "auto" is "classical" here; "class_default" reads the shared mean-difference fit's unpooled SE
+	set.seed(1); n = 40L
+	des = DesignFixediBCRD$new(n = n, response_type = "continuous", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x = rnorm(n)))
+	des$assign_w_to_all_subjects()
+	w = des$get_w(); y = rnorm(n, sd = ifelse(w == 1, 3, 1))
+	des$add_all_subject_responses(y)
+	inf = InferenceAllSimpleMeanDiffPooledVar$new(des)
+	se = procedure_used(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 19)))$args$se
+	expect_identical(se, "classical")
+	i_b = sample(n, n, TRUE); yb = y[i_b]; tr = w[i_b] == 1
+	pooled = sqrt((sum((yb[tr] - mean(yb[tr]))^2) + sum((yb[!tr] - mean(yb[!tr]))^2)) / (n - 2) * (1 / sum(tr) + 1 / sum(!tr)))
+	r = inf$.__enclos_env__$private$bootstrap_replication_stats(list(i_b = i_b), require_se = TRUE, se_type = se)
+	expect_equal(unname(r[["se"]]), pooled, tolerance = 1e-10)
+})

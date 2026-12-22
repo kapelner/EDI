@@ -802,6 +802,24 @@
   change; `edi_asymp(variance = "model")` gives the old numbers. The gradient and
   Bartlett-corrected tests stay model-based, and `InferenceCountHurdlePoisson`
   keeps its robust default for all three tests.
+  The studentized bootstrap follows the same default
+  (DECISION-v1.1.0-TODO-294ar): with `se = "auto"`,
+  `edi_bootstrap(type = "studentized" | "bootstrap-t" | "symmetric-percentile-t")`
+  and `edi_rand_bootstrap(type = "studentized" | "symmetric-percentile-t")` now
+  divide by the SE that a bare `edi_wald()` uses for the class and design (HC2 or
+  HC1; CR2 or CR1 on cluster and KK designs), so their p-values and intervals
+  change; `se = "class_default"` gives the old numbers. The default bootstrap
+  types (percentile and BCa) divide by no SE and are unchanged, and the Bayesian
+  bootstrap keeps the class's own SE. In a null calibration at n = 50 (323 data
+  sets, bootstrap-t, with covariates) the size at 0.05 was 0.050 for OLS (0.043
+  before), 0.053 for logistic regression (0.077), 0.062 for beta regression
+  (0.056) and 0.029 for the KK GEE (0.025; the 239
+  data sets with a p-value). HC2 grows on nearly separated
+  resamples, so a logistic interval on a small sample is `NA` (wider than EDI's
+  stability cap) a little more often: 6 of the 323.
+  `InferenceAllSimpleMeanDiffPooledVar`'s studentized bootstrap intervals now
+  divide each resample by the pooled SE its Wald interval uses; they used the
+  unpooled one.
 
 * **Robust score and likelihood-ratio tests on more likelihood classes**
   (v1.1.0-TODO-294). `edi_asymp(test = "score" | "lik_ratio", variance = "robust")`

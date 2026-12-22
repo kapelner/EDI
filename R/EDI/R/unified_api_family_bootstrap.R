@@ -439,15 +439,15 @@ edi_unified_subsampling_sensitivity = function(self, private, procedure, control
 # Refs: v1.1.0-TODO-294 TODO-7; DECISION-v1.1.0-TODO-299ar
 #' Whether `se = "auto"` on the studentized resampling specs follows the registry's ruled default
 #' (se_type_default / cr_type_default through edi_unified_wald_auto_se(), the resolver edi_wald() uses). FALSE keeps
-#' 1.0.x's "class_default". The switch is the unified API's Phase 5 flip 2 for the resampling families, which
-#' DECISION-v1.1.0-TODO-299ar makes its own commit (golden regeneration plus a calibration subset run), so it is
-#' off until that commit; turning it on is this one value.
+#' 1.0.x's "class_default". On since 2026-12-22 (the unified API's Phase 5 flip 2 for the resampling families,
+#' DECISION-v1.1.0-TODO-294ar), after the bootstrap-t calibration cell (`boot_t`) was run with it off and on
+#' (R/package_tests/calibration/studentized_boot_se_auto_calibration.R).
 #' @keywords internal
 #' @noRd
-EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = FALSE
+EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = TRUE
 
-#' The `se` value a studentized resampling call resolves "auto" to: the class's own SE, or (once the flip above is
-#' on) the edi_wald() resolver's ruled default, the same SE a bare edi_wald() call uses. The Bayesian bootstrap keeps
+#' The `se` value a studentized resampling call resolves "auto" to: the edi_wald()
+#' resolver's ruled default (the class's own SE when the switch above is off), the same SE a bare edi_wald() call uses. The Bayesian bootstrap keeps
 #' the class's own SE (its replicates are weighted refits, which have no sandwich implementation).
 #' @keywords internal
 #' @noRd
