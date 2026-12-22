@@ -1,11 +1,19 @@
 {
- "unt-0b454036d679": {
+ "unt-01ddc0482650": {
   "attempts": 1,
-  "file": "R/EDI/R/helper_glm_fit.R",
-  "fn": "fast_coxph_regression",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
+  "file": "R/EDI/R/local_machine_tuning.R",
+  "fn": "tune_EDI_for_this_machine",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
   "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-fast-coxph-regression-unconverged-kernel-result-stops-contracts.R"
+  "test_file": "R/package_tests/testthat_bulk/test-tune-edi-progress-skipped-cell-running-mean-reference.R"
+ },
+ "unt-0aadce9bf42c": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_proportion_gcomp.R",
+  "fn": "get_standard_error",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "status": "proposed",
+  "test_file": "R/package_tests/testthat_bulk/test-prop-gcomp-get-standard-error-missing-cached-se-returns-na-contracts.R"
  },
  "unt-0b8758b65991": {
   "file": "R/EDI/R/globals.R",
@@ -13,13 +21,13 @@
   "last_attempt": "2026-11-24T20:44:48+00:00",
   "status": "intended"
  },
- "unt-17619cebaee5": {
+ "unt-24f4496f3ee1": {
   "attempts": 1,
-  "file": "R/EDI/R/design_seq_one_by_one_KK14.R",
-  "fn": "assign_wt",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-kk14-assign-wt-corrupt-match-vector-assert-contracts.R"
+  "file": "R/EDI/R/helper_glm_fit.R",
+  "fn": "fast_negbin_regression_with_var",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "last_reason": "claimed a bug, but the test errored instead of failing an expectation: Error in `EDI:::fast_negbin_regression_with_var(X_int, y)`: Negative binomial regression failed to converge: L-BFGS line search failed after dropping all covariates",
+  "status": "failed"
  },
  "unt-294db7b97907": {
   "attempts": 1,
@@ -27,6 +35,14 @@
   "fn": "fast_negbin_regression",
   "last_attempt": "2026-12-16T04:55:23+00:00",
   "last_reason": "claimed a bug, but the test errored instead of failing an expectation: Error in `fast_negbin_regression(X_int, y)`: Negative binomial regression failed to converge: L-BFGS line search failed after dropping all covariates",
+  "status": "failed"
+ },
+ "unt-2ca0f61dffd1": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_count_robust_poisson.R",
+  "fn": "compute_estimate_with_bootstrap_weights",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "last_reason": "the test errored: Error in `fail(msg, info = info)`: `info` must be a character vector or `NULL`, not the number 1.",
   "status": "failed"
  },
  "unt-3827edd1e177": {
@@ -53,21 +69,45 @@
   "last_attempt": "2026-12-02T07:23:15+00:00",
   "status": "intended"
  },
- "unt-66f98bb5f2da": {
+ "unt-5bf969fdeb3e": {
   "attempts": 1,
-  "file": "R/EDI/R/design_seq_one_by_one_KK21.R",
-  "fn": "assign_wt",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
+  "file": "R/EDI/R/globals.R",
+  "fn": "unset_num_cores",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
   "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-kk21-assign-wt-missing-match-record-guard-contracts.R"
+  "test_file": "R/package_tests/testthat_bulk/test-unset-num-cores-mirai-pool-teardown-contracts.R"
  },
- "unt-7b3bb09fbd6a": {
+ "unt-6dff4778b98c": {
   "attempts": 1,
-  "file": "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R",
-  "fn": "compute_estimate_with_bootstrap_weights",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
+  "file": "R/EDI/R/globals.R",
+  "fn": "set_num_cores",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
   "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-zero-augmented-poisson-weighted-refit-count-treatment-unidentified-contracts.R"
+  "test_file": "R/package_tests/testthat_bulk/test-set-num-cores-fork-after-mirai-guard-contracts.R"
+ },
+ "unt-747877e70674": {
+  "attempts": 1,
+  "file": "R/EDI/R/helper_glm_fit.R",
+  "fn": "fast_negbin_regression",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "status": "proposed",
+  "test_file": "R/package_tests/testthat_bulk/test-fast-negbin-regression-warm-start-glm-nb-reference.R"
+ },
+ "unt-748f608ca7f9": {
+  "attempts": 1,
+  "file": "R/EDI/R/design_blocking_abstract.R",
+  "fn": "is_complete_blocking_design",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "status": "proposed",
+  "test_file": "R/package_tests/testthat_bulk/test-is-complete-blocking-design-non-blocking-ibcrd-returns-false-contracts.R"
+ },
+ "unt-7aef326acbcb": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_suite.R",
+  "fn": "get_results",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "status": "proposed",
+  "test_file": "R/package_tests/testthat_bulk/test-inference-suite-get-results-long-drop-result-column-contracts.R"
  },
  "unt-7c160aef4915": {
   "attempts": 1,
@@ -77,51 +117,25 @@
   "last_reason": "an expectation failed (a wrong test, or a bug to report as `bug`): Expected `priv$cached_values$beta_hat_T` to be identical to NA_real_. Differences: target is NULL, current is numeric",
   "status": "failed"
  },
- "unt-7d24195659aa": {
+ "unt-80823bfbf023": {
   "attempts": 1,
-  "file": "R/EDI/R/simulations_framework.R",
-  "fn": "run",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
+  "file": "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R",
+  "fn": "get_standard_error",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
   "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-simulation-framework-verbose-run-initial-progress-frame-reference.R"
+  "test_file": "R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-standard-error-missing-cache-returns-na-contracts.R"
  },
- "unt-858f882c2c1b": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_validity_lookup.R",
-  "fn": "get_inference_procedure_validity",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-inference-procedure-validity-inference-class-argument-contracts.R"
- },
- "unt-8d4e17633c20": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_count_hurdle.R",
-  "fn": "compute_estimate_with_bootstrap_weights",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-hurdle-negbin-weighted-refit-count-treatment-unidentified-contracts.R"
+ "unt-a66734868ac6": {
+  "file": "R/EDI/R/inference_suite.R",
+  "fn": "run_all_inference",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "status": "unreachable"
  },
  "unt-c401c389f640": {
   "file": "R/EDI/R/simulations_framework.R",
   "fn": "run",
   "last_attempt": "2026-12-16T04:55:23+00:00",
   "status": "intended"
- },
- "unt-cf267d383895": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_ordinal_partial_proportional_odds.R",
-  "fn": "initialize",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-partial-odds-unknown-nonparallel-covariate-error-contracts.R"
- },
- "unt-e9fc837b109e": {
-  "attempts": 1,
-  "file": "R/EDI/R/inference_survival_coxph.R",
-  "fn": "get_standard_error",
-  "last_attempt": "2026-12-16T04:55:23+00:00",
-  "status": "proposed",
-  "test_file": "R/package_tests/testthat_bulk/test-coxph-get-standard-error-diverged-nuisance-generalized-inverse-reference.R"
  },
  "unt-ec09e6abae20": {
   "file": "R/EDI/R/simulations_framework.R",
@@ -135,6 +149,14 @@
   "fn": "compute_estimate_with_bootstrap_weights",
   "last_attempt": "2026-12-02T07:23:15+00:00",
   "last_reason": "an expectation failed (a wrong test, or a bug to report as `bug`): Expected `priv$cached_values$s_beta_hat_T` to equal `unname(tt$stderr)`. Differences: target is NULL, current is numeric",
+  "status": "failed"
+ },
+ "unt-f27c25052d33": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_count_quasipoisson.R",
+  "fn": "compute_estimate_with_bootstrap_weights",
+  "last_attempt": "2026-12-22T17:38:00+00:00",
+  "last_reason": "the test errored: Error in `fail(msg, info = info)`: `info` must be a character vector or `NULL`, not the number 1.",
   "status": "failed"
  }
 }

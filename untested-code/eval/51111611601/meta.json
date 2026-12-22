@@ -1,0 +1,43 @@
+{
+ "run": "51111611601",
+ "sha": "95196c7b25d06f3235e72549c8af2cf6e777feeb",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-opus-5-5",
+   "units": [
+    "unt-2ca0f61dffd1",
+    "unt-f27c25052d33",
+    "unt-24f4496f3ee1"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-opus-5-5",
+   "units": [
+    "unt-6dff4778b98c",
+    "unt-01ddc0482650",
+    "unt-747877e70674"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-opus-5-5",
+   "units": [
+    "unt-0aadce9bf42c",
+    "unt-5bf969fdeb3e",
+    "unt-748f608ca7f9"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-opus-5-5",
+   "units": [
+    "unt-80823bfbf023",
+    "unt-a66734868ac6",
+    "unt-7aef326acbcb"
+   ]
+  }
+ ],
+ "prompt_hash": "67251430874cd384"
+}

@@ -1,0 +1,138 @@
+{
+ "audit": "untested-code",
+ "batch": "b001",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "unt-2ca0f61dffd1",
+   "reason": "new",
+   "region": "unt-2ca0f61dffd1",
+   "file": "R/EDI/R/inference_count_robust_poisson.R",
+   "language": "R",
+   "function": "compute_estimate_with_bootstrap_weights",
+   "lines": "170-173",
+   "uncovered_lines": [
+    170,
+    171,
+    172,
+    173
+   ],
+   "score": 14.04,
+   "why_ranked": [
+    "public API (InferenceAbstractKKCondLogitGLMM, InferenceAbstractKKMarginalIncid, InferenceAbstractKKOrdinalCLMM...$)",
+    "compute_* / design entry point",
+    "error/guard branch"
+   ],
+   "excerpt": "     118  \t\tcompute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){\n     119  \t\t\trow_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))\n     120  \t\t\tattempt = private$fit_with_hardened_qr_column_dropping(\n     121  \t\t\t\t# DECISION-v1.0.7-TODO-235: the point fit's (possibly reduced) design, so the\n     122  \t\t\t\t# resamples and the point estimate are fit on the same columns.\n     123  \t\t\t\tX_full = robust_poisson_point_fit_design(private),\n     124  \t\t\t\trequired_cols = c(1L, 2L),\n     125  \t\t\t\tfit_fun = function(X_fit, keep){\n     126  \t\t\t\t\tres = tryCatch(\n     127  \t\t\t\t\t\tfast_poisson_regression_weighted_cpp(\n     128  \t\t\t\t\t\t\tX = X_fit,\n     129  \t\t\t\t\t\t\ty = as.numeric(private$y),\n     130  \t\t\t\t\t\t\tweights = row_weights,\n     131  \t\t\t\t\t\t\twarm_start_beta = private$get_fit_warm_start_for_length(\"beta\", ncol(X_fit)),\n     132  \t\t\t\t\t\t\tsmart_cold_start = private$smart_cold_start_default,\n     133  \t\t\t\t\t\t\twarm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X_fit))\n     134  \t\t\t\t\t\t),\n     135  \t\t\t\t\t\terror = function(e) {\n     136  \t\t\t\t\t\t\tif (is_edi_control_condition(e)) stop(e)\n     137  \t\t\t\t\t\t\tNULL\n     138  \t\t\t\t\t\t}\n     139  \t\t\t\t\t)\n     140  \t\t\t\t\tif (is.null(res)) return(NULL)\n     141  \t\t\t\t\tssq_b_j = NA_real_\n     142  \t\t\t\t\tif (!estimate_only && !is.null(res$mu) && !is.null(res$XtWX)) {\n     143  \t\t\t\t\t\t# Weighted Huber-White sandwich: robust_sandwich_meat_\n     144  \t\t\t\t\t\t# from_residuals(X, r) computes crossprod(X, X*r^2); scaling\n     145  \t\t\t\t\t\t# the raw residuals by sqrt(row_weights) before that call\n     146  \t\t\t\t\t\t# makes r^2 = row_weights * raw_residual^2, i.e. exactly the\n     147  \t\t\t\t\t\t# weighted meat sum_i w_i*e_i^2*x_i x_i' -- the standard\n     148  \t\t\t\t\t\t# weighted-HC0 sandwich, using the already-weighted XtWX\n     149  \t\t\t\t\t\t# from this fit as the bread, same pattern already used by\n     150  \t\t\t\t\t\t# this class's own unweighted fit_count_model_with_var().\n     151  \t\t\t\t\t\tj_treat = match(2L, keep)\n     152  \t\t\t\t\t\tif (!is.na(j_treat)) {\n     153  \t\t\t\t\t\t\tweighted_resid = (as.numeric(private$y) - as.numeric(res$mu)) * sqrt(row_weights)\n     154  \t\t\t\t\t\t\tssq_b_j = robust_sandwich_variance_from_xtwx_cpp(\n     155  \t\t\t\t\t\t\t\tX = X_fit,\n     156  \t\t\t\t\t\t\t\tresiduals = weighted_resid,\n     157  \t\t\t\t\t\t\t\tXtWX = res$XtWX,\n     158  \t\t\t\t\t\t\t\tj = j_treat\n     159  \t\t\t\t\t\t\t)\n     160  \t\t\t\t\t\t}\n     161  \t\t\t\t\t}\n     162  \t\t\t\t\tlist(b = res$b, XtWX = res$XtWX %||% res$fisher_information, ssq_b_2 = ssq_b_j)\n     163  \t\t\t\t},\n     164  \t\t\t\tfit_ok = function(mod, X_fit, keep){\n     165  \t\t\t\t\t!is.null(mod) && length(mod$b) >= 2L && is.finite(mod$b[2L])\n     166  \t\t\t\t}\n     167  \t\t\t)\n     168  \t\t\tprivate$cached_mod = attempt$fit\n     169  \t\t\tif (is.null(attempt$fit) || is.null(attempt$fit$b) || length(attempt$fit$b) < 2L || !is.finite(attempt$fit$b[2L])) {\n>>   170  \t\t\t\tprivate$cached_values$beta_hat_T = NA_real_\n>>   171  \t\t\t\tprivate$cached_values$s_beta_hat_T = NA_real_\n>>   172  \t\t\t\tprivate$cached_values$df = NA_real_\n>>   173  \t\t\t\treturn(NA_real_)\n     174  \t\t\t}\n     175  \t\t\tprivate$cached_values$beta_hat_T = as.numeric(attempt$fit$b[2L])\n     176  \t\t\tssq = attempt$fit$ssq_b_2\n     177  \t\t\tprivate$cached_values$s_beta_hat_T = if (!is.null(ssq) && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_\n     178  \t\t\tprivate$cached_values$df = NA_real_\n     179  \t\t\tprivate$set_fit_warm_start(as.numeric(attempt$fit$b), \"beta\", fisher = attempt$fit$XtWX)\n     180  \t\t\tprivate$cached_values$beta_hat_T\n     181  \t\t}",
+   "classes_in_file": [
+    "InferenceCountRobustPoisson"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-gcomp-boot-warm-start-chaining.R",
+    "R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-fit-acceptance.R",
+    "R/EDI/tests/testthat/test-incid-risk-diff-migration-golden.R",
+    "R/EDI/tests/testthat/test-incidence-glm-rand-pval-independent-of-prior-estimate.R",
+    "R/EDI/tests/testthat/test-inference-class-wiring-completeness.R",
+    "R/EDI/tests/testthat/test-kk-glmm-weighted-failure-is-nonestimable-without-glmmtmb.R",
+    "R/EDI/tests/testthat/test-kk-ivwc-bayesian-bootstrap-replicates-match-estimator.R",
+    "R/EDI/tests/testthat/test-kk-rank-regr-onelik-matches-aftsrr-and-sandwich.R",
+    "R/EDI/tests/testthat/test-kk-robust-regr-matches-mass-rlm.R",
+    "R/EDI/tests/testthat/test-kk-wilcox-ivwc-no-bootstrap-weight-refit-path.R"
+   ],
+   "recent_commits": [
+    "cdcd1c1b 2026-12-13 unified API work, se varieties work",
+    "de55598d 2026-12-09 Renumber dev-1.0.6's v1.0.7-TODO-182..199, 201..206 to v1.0.7-TODO-234..257 before merging main",
+    "d94630d7 2026-12-07 more unified API work, score test rand"
+   ]
+  },
+  {
+   "id": "unt-f27c25052d33",
+   "reason": "new",
+   "region": "unt-f27c25052d33",
+   "file": "R/EDI/R/inference_count_quasipoisson.R",
+   "language": "R",
+   "function": "compute_estimate_with_bootstrap_weights",
+   "lines": "207-210",
+   "uncovered_lines": [
+    207,
+    208,
+    209,
+    210
+   ],
+   "score": 14.04,
+   "why_ranked": [
+    "public API (InferenceAbstractKKCondLogitGLMM, InferenceAbstractKKMarginalIncid, InferenceAbstractKKOrdinalCLMM...$)",
+    "compute_* / design entry point",
+    "error/guard branch"
+   ],
+   "excerpt": "     160  \t\tcompute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){\n     161  \t\t\trow_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))\n     162  \t\t\tattempt = private$fit_with_hardened_qr_column_dropping(\n     163  \t\t\t\tX_full = private$build_design_matrix(),\n     164  \t\t\t\trequired_cols = 2L,\n     165  \t\t\t\tfit_fun = function(X_fit, keep){\n     166  \t\t\t\t\tres = tryCatch(\n     167  \t\t\t\t\t\tfast_poisson_regression_weighted_cpp(\n     168  \t\t\t\t\t\t\tX = X_fit,\n     169  \t\t\t\t\t\t\ty = as.numeric(private$y),\n     170  \t\t\t\t\t\t\tweights = row_weights,\n     171  \t\t\t\t\t\t\twarm_start_beta = private$get_fit_warm_start_for_length(\"beta\", ncol(X_fit)),\n     172  \t\t\t\t\t\t\tsmart_cold_start = private$smart_cold_start_default,\n     173  \t\t\t\t\t\t\twarm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X_fit))\n     174  \t\t\t\t\t\t),\n     175  \t\t\t\t\t\terror = function(e) NULL\n     176  \t\t\t\t\t)\n     177  \t\t\t\t\tif (is.null(res)) return(NULL)\n     178  \t\t\t\t\tj_treat = which(keep == 2L)\n     179  \t\t\t\t\tssq_b_j = NA_real_\n     180  \t\t\t\t\tif (!estimate_only && length(j_treat) == 1L && !is.null(res$mu) && !is.null(res$XtWX)) {\n     181  \t\t\t\t\t\t# Same weighted Pearson-dispersion-scaled variance as\n     182  \t\t\t\t\t\t# fast_quasipoisson_regression_with_var_cpp's own unweighted\n     183  \t\t\t\t\t\t# formula (fast_poisson_regression.cpp:569-585): dispersion =\n     184  \t\t\t\t\t\t# sum(w_i*(y_i-mu_i)^2/mu_i) / df_resid, ssq_b_j = dispersion *\n     185  \t\t\t\t\t\t# solve(XtWX)[j,j], just with row_weights folded into the\n     186  \t\t\t\t\t\t# Pearson sum and XtWX already the weighted Fisher info this\n     187  \t\t\t\t\t\t# fit returned.\n     188  \t\t\t\t\t\tmu_hat = as.numeric(res$mu)\n     189  \t\t\t\t\t\tdf_resid = nrow(X_fit) - ncol(X_fit)\n     190  \t\t\t\t\t\tif (df_resid > 0 && all(mu_hat > 0)) {\n     191  \t\t\t\t\t\t\tdispersion = sum(row_weights * (as.numeric(private$y) - mu_hat)^2 / mu_hat) / df_resid\n     192  \t\t\t\t\t\t\tif (is.finite(dispersion) && dispersion > .Machine$double.eps) {\n     193  \t\t\t\t\t\t\t\tinv_jj = tryCatch(solve(res$XtWX)[j_treat, j_treat], error = function(e) NA_real_)\n     194  \t\t\t\t\t\t\t\tif (is.finite(inv_jj) && inv_jj > 0) ssq_b_j = dispersion * inv_jj\n     195  \t\t\t\t\t\t\t}\n     196  \t\t\t\t\t\t}\n     197  \t\t\t\t\t}\n     198  \t\t\t\t\tlist(b = res$b, XtWX = res$XtWX %||% res$fisher_information, ssq_b_j = ssq_b_j, j_treat = j_treat)\n     199  \t\t\t\t},\n     200  \t\t\t\tfit_ok = function(mod, X_fit, keep){\n     201  \t\t\t\t\tj_treat = mod$j_treat\n     202  \t\t\t\t\t!is.null(mod) && length(mod$b) >= j_treat && is.finite(mod$b[j_treat])\n     203  \t\t\t\t}\n     204  \t\t\t)\n     205  \t\t\tprivate$cached_mod = attempt$fit\n     206  \t\t\tif (is.null(attempt$fit) || is.null(attempt$fit$b) || length(attempt$fit$b) < 2L || !is.finite(attempt$fit$b[2L])) {\n>>   207  \t\t\t\tprivate$cached_values$beta_hat_T = NA_real_\n>>   208  \t\t\t\tprivate$cached_values$s_beta_hat_T = NA_real_\n>>   209  \t\t\t\tprivate$cached_values$df = NA_real_\n>>   210  \t\t\t\treturn(NA_real_)\n     211  \t\t\t}\n     212  \t\t\tprivate$cached_values$beta_hat_T = as.numeric(attempt$fit$b[2L])\n     213  \t\t\tssq = attempt$fit$ssq_b_j\n     214  \t\t\tprivate$cached_values$s_beta_hat_T = if (!is.null(ssq) && is.finite(ssq) && ssq > .Machine$double.eps) sqrt(ssq) else NA_real_\n     215  \t\t\tprivate$cached_values$df = NA_real_\n     216  \t\t\tprivate$set_fit_warm_start(as.numeric(attempt$fit$b), \"beta\", fisher = attempt$fit$XtWX)\n     217  \t\t\tprivate$cached_values$beta_hat_T\n     218  \t\t}",
+   "classes_in_file": [
+    "InferenceCountQuasiPoisson"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-gcomp-boot-warm-start-chaining.R",
+    "R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R",
+    "R/EDI/tests/testthat/test-hardened-fit-rejection-returns-na-not-error.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-fit-acceptance.R",
+    "R/EDI/tests/testthat/test-incid-risk-diff-migration-golden.R",
+    "R/EDI/tests/testthat/test-inference-class-wiring-completeness.R",
+    "R/EDI/tests/testthat/test-kk-glmm-weighted-failure-is-nonestimable-without-glmmtmb.R",
+    "R/EDI/tests/testthat/test-kk-ivwc-bayesian-bootstrap-replicates-match-estimator.R",
+    "R/EDI/tests/testthat/test-kk-rank-regr-onelik-matches-aftsrr-and-sandwich.R",
+    "R/EDI/tests/testthat/test-kk-robust-regr-matches-mass-rlm.R",
+    "R/EDI/tests/testthat/test-kk-wilcox-ivwc-no-bootstrap-weight-refit-path.R"
+   ],
+   "recent_commits": [
+    "cdcd1c1b 2026-12-13 unified API work, se varieties work",
+    "d94630d7 2026-12-07 more unified API work, score test rand",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans"
+   ]
+  },
+  {
+   "id": "unt-24f4496f3ee1",
+   "reason": "new",
+   "region": "unt-24f4496f3ee1",
+   "file": "R/EDI/R/helper_glm_fit.R",
+   "language": "R",
+   "function": "fast_negbin_regression_with_var",
+   "lines": "1406-1420",
+   "uncovered_lines": [
+    1406,
+    1407,
+    1408,
+    1409,
+    1410,
+    1411,
+    1412,
+    1414,
+    1416,
+    1419,
+    1420
+   ],
+   "score": 12.11,
+   "why_ranked": [
+    "public API (exported)",
+    "error/guard branch"
+   ],
+   "excerpt": "    1392  fast_negbin_regression_with_var <- function(X, y, j = 2, optimization_alg = \"lbfgs\") {\n    1393  \toptimization_alg = .normalize_optimizer_algorithm(optimization_alg, allow_irls = FALSE, default = \"lbfgs\")\n    1394  \tX_full = as.matrix(X)\n    1395  \tX_curr = X_full\n    1396  \tif (ncol(X_full) > 2L) {\n    1397  \t\t# v1.0.7-TODO-251: shared kernel with columns 1 and 2 required (the old\n    1398  \t\t# covariates-only qr() missed covariates aliased with the intercept or treatment).\n    1399  \t\treduced = edi_reduce_preserve_cols(X_full, c(1L, 2L))\n    1400  \t\tif (isTRUE(reduced$rank_deficient)) X_curr = X_full[, sort(unique(c(1L, 2L, reduced$keep))), drop = FALSE]\n    1401  \t}\n    1402  \tres = tryCatch(fast_neg_bin_with_var_cpp(X_curr, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)\n    1403  \tif (is.null(res)) {\n    1404  \t\t# Progressive QR-ordered column dropping: intercept (col 1) and treatment (col 2) are fixed;\n    1405  \t\t# drop covariates one at a time in reverse QR-pivot order (most redundant first)\n>>  1406  \t\tif (ncol(X_curr) > 2L) {\n>>  1407  \t\t\tX_cov = X_curr[, -(1:2), drop = FALSE]\n>>  1408  \t\t\tkeep_js = qr(X_cov)$pivot\n>>  1409  \t\t\twhile (length(keep_js) > 0L && is.null(res)) {\n>>  1410  \t\t\t\tkeep_js = keep_js[-length(keep_js)]\n>>  1411  \t\t\t\tX_curr = if (length(keep_js) > 0L) {\n>>  1412  \t\t\t\t\tcbind(X_curr[, 1:2, drop = FALSE], X_cov[, keep_js, drop = FALSE])\n    1413  \t\t\t\t} else {\n>>  1414  \t\t\t\t\tX_curr[, 1:2, drop = FALSE]\n    1415  \t\t\t\t}\n>>  1416  \t\t\t\tres = tryCatch(fast_neg_bin_with_var_cpp(X_curr, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)\n    1417  \t\t\t}\n    1418  \t\t}\n>>  1419  \t\tif (is.null(res))\n>>  1420  \t\t\tstop(\"Negative binomial regression failed to converge: L-BFGS line search failed after dropping all covariates\")\n    1421  \t}\n    1422  \t\n    1423  \t# Extract vcov from the Fisher information matrix (Hessian of -logLik)\n    1424  \t# The Hessian returned by C++ is for [beta, log_theta]\n    1425  \thess = res$hess_fisher_info_matrix\n    1426  \tvcov = tryCatch(solve(hess), error = function(e) matrix(NA_real_, nrow(hess), ncol(hess)))\n    1427  \t\n    1428  \tlist(\n    1429  \t\tb = as.numeric(res$b),\n    1430  \t\tssq_b_j = if (j <= ncol(X_curr)) as.numeric(vcov[j, j]) else NA_real_,\n    1431  \t\tssq_b_2 = if (ncol(X_curr) >= 2) as.numeric(vcov[2, 2]) else NA_real_\n    1432  \t)\n    1433  }",
+   "classes_in_file": [],
+   "test_files": [
+    "R/package_tests/testthat_bulk/test-fast-glm-direct-helper-reference.R"
+   ],
+   "recent_commits": [
+    "825003a9 2026-12-16 more HC/CR work",
+    "36e20c4b 2026-12-15 more fixes related to previous",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+   ]
+  }
+ ]
+}

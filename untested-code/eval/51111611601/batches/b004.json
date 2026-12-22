@@ -1,0 +1,140 @@
+{
+ "audit": "untested-code",
+ "batch": "b004",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "unt-80823bfbf023",
+   "reason": "new",
+   "region": "unt-80823bfbf023",
+   "file": "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R",
+   "language": "R",
+   "function": "get_standard_error",
+   "lines": "219-219",
+   "uncovered_lines": [
+    219
+   ],
+   "score": 12.01,
+   "why_ranked": [
+    "public API (InferenceIncidGCompRiskDiff, InferenceIncidKKGCompRiskDiff, InferencePropGCompMeanDiff$)",
+    "error/guard branch"
+   ],
+   "excerpt": "     215  \t\tget_standard_error = function(){\n     216  \t\t\tprivate$shared(estimate_only = FALSE)\n     217  \t\t\tse = private$cached_values$s_beta_hat_T\n     218  \t\t\tif (is.null(se) || length(se) == 0L) {\n>>   219  \t\t\t\treturn(NA_real_)\n     220  \t\t\t}\n     221  \t\t\tas.numeric(se)[1L]\n     222  \t\t},",
+   "classes_in_file": [
+    "InferenceAbstractKKCondLogitGLMM"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-gcomp-cache-readiness.R",
+    "R/EDI/tests/testthat/test-incid-cmh-extended-robins-migration-golden.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-onelik-matches-cond-logit-onelik-native-fit.R",
+    "R/EDI/tests/testthat/test-incid-kk-gcomp-migration-golden.R",
+    "R/EDI/tests/testthat/test-incid-wald-migration-golden.R",
+    "R/EDI/tests/testthat/test-inference-class-wiring-completeness.R",
+    "R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R",
+    "R/EDI/tests/testthat/test-kk-bootstrap-method-inheritance.R",
+    "R/EDI/tests/testthat/test-onelik-lik-test-dispatch-glmm-lwa.R",
+    "R/EDI/tests/testthat/test-ordinal-sandwich-parts-scores-bread.R",
+    "R/EDI/tests/testthat/test-procedure-failure-keeps-wald-state.R",
+    "R/EDI/tests/testthat/test-quantile-regr-kernel-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-robust-regression-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-unified-api-missing-se-returns-na-with-reason.R",
+    "R/EDI/tests/testthat/test-wald-ci-uses-class-se-and-nonestimable-reason.R"
+   ],
+   "recent_commits": [
+    "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed",
+    "1ff120f8 2026-12-16 slight bug fixes",
+    "061fcf7b 2026-12-16 more HC/CR work"
+   ]
+  },
+  {
+   "id": "unt-a66734868ac6",
+   "reason": "new",
+   "region": "unt-a66734868ac6",
+   "file": "R/EDI/R/inference_suite.R",
+   "language": "R",
+   "function": "run_all_inference",
+   "lines": "6004-6006",
+   "uncovered_lines": [
+    6004,
+    6005,
+    6006
+   ],
+   "score": 11.03,
+   "why_ranked": [
+    "public API (InferenceSuite$)",
+    "changed in the last 90 days",
+    "on a line a current-release TODO fix changed"
+   ],
+   "excerpt": "    5852  \t\trun_all_inference = function(screen = TRUE, html = FALSE, alpha = 0.05, save_results_as_JSON = FALSE, plots = screen, pdf = FALSE,\n    5853  \t\t\t\tclasses = NULL, exclude_classes = character(), max_secs_per_class = NULL, num_cores = 1L, formulas = NULL,\n    5854  \t\t\t\tprocedures = NULL, quantities = NULL, basic_bootstrap = FALSE, output_dir = \"~\",\n    5855  \t\t\t\tr = NULL, B = NULL, estimate_type = \"auto\", estimand = \"auto\",\n    5856  \t\t\t\tcombined_evidence_estimands = NULL,\n    5857  \t\t\t\tcombined_evidence_weighting = c(\"estimand_grouped\", \"equal\", \"custom\"),\n    5858  \t\t\t\tcombined_evidence_weights = NULL) {\n    5859  \t\t\t# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299as, amended 2026-12-15): the 1.0.x `methods` and\n    5860  \t\t\t# `compute_conf_intervals` arguments are gone (R's \"unused argument\" error); `procedures` /\n    5861  \t\t\t# `quantities` replace them (inst/extdata/unified_api_migration_map.csv).\n    5862  \t\t\tif (should_run_asserts()) {\n    5863  \t\t\t\tassertFlag(screen)\n    5864  \t\t\t\tassertFlag(html)\n    5865  \t\t\t\tassert_open_unit_interval(alpha)\n    5866  \t\t\t\tassertCharacter(output_dir, len = 1L, any.missing = FALSE)\n    5867  \t\t\t\tassertFlag(save_results_as_JSON)\n    5868  \t\t\t\tassertFlag(plots)\n    5869  \t\t\t\tassertFlag(pdf)\n    5870  \t\t\t\tassertFlag(basic_bootstrap)\n    5871  \t\t\t\tassertCharacter(classes, any.missing = FALSE, null.ok = TRUE)\n    5872  \t\t\t\tassertCharacter(exclude_classes, any.missing = FALSE)\n    5873  \t\t\t\t# Inf allowed: same as NULL (no limit). 0 is not: setTimeLimit(elapsed = 0) means\n    5874  \t\t\t\t# no limit while the fork dispatcher kills every task at once.\n    5875  \t\t\t\t# checkmate-loose: Inf means no per-class time limit.\n    5876  \t\t\t\tassertNumber(max_secs_per_class, lower = .Machine$double.xmin, null.ok = TRUE)\n    5877  \t\t\t\tassertCount(num_cores, positive = TRUE)\n    5878  \t\t\t\tassertCount(r, positive = TRUE, null.ok = TRUE)\n    5879  \t\t\t\tassertCount(B, positive = TRUE, null.ok = TRUE)\n    5880  \t\t\t\tif (!is.null(formulas)) {\n    5881  \t\t\t\t\tformulas_check = if (inherits(formulas, \"formula\")) list(formulas) else as.list(formulas)\n    5882  \t\t\t\t\tif (length(formulas_check) == 0L) {\n    5883  \t\t\t\t\t\tstop(\"InferenceSuite$run_all_inference: `formulas` must have at least one element if not NULL.\")\n    5884  \t\t\t\t\t}\n    5885  \t\t\t\t\tfor (f in formulas_check) {\n    5886  \t\t\t\t\t\tif (!inherits(f, \"formula\") && !(is.character(f) && length(f) == 1L && !is.na(f))) {\n    5887  \t\t\t\t\t\t\tstop(\n    5888  \t\t\t\t\t\t\t\t\"InferenceSuite$run_all_inference: every element of `formulas` must be a formula \",\n    5889  \t\t\t\t\t\t\t\t\"object or a single formula string, e.g. formulas = c(~ 1, ~ .) or \",\n    5890  \t\t\t\t\t\t\t\t\"formulas = c(\\\"~ 1\\\", \\\"~ .\\\").\"\n    5891  \t\t\t\t\t\t\t)\n    5892  \t\t\t\t\t\t}\n    5893  \t\t\t\t\t}\n    5894  \t\t\t\t}\n    5895  \t\t\t\tassertCharacter(combined_evidence_estimands, min.len = 1L, any.missing = FALSE, null.ok = TRUE)\n    5896  \t\t\t}\n    5897  \t\t\t# v1.1.0-TODO-299: `procedures` is NULL (every applicable sentinel and\n    5898  \t\t\t# type, minus the comprehensive slow paths) or a list of specs; each spec\n    5899  \t\t\t# becomes one task per applicable class.\n    5900  \t\t\tuse_default_method_selection = is.null(procedures)\n    5901  \t\t\tresample_counts = list(r = if (is.null(r)) NULL else as.integer(r), B = if (is.null(B)) NULL else as.integer(B))\n    5902  \t\t\tprocedure_requests = if (is.null(procedures)) NULL else run_all_inference_normalize_procedures(procedures, resample_counts)\n    5903  \t\t\tmethods = if (is.null(procedure_requests)) EDI_INFERENCE_SUITE_METHOD_SENTINELS else unique(vapply(procedure_requests, `[[`, character(1L), \"method\"))\n    5904  \t\t\ttype_requests = list()\n    5905  \t\t\tcombined_evidence_weighting = match.arg(combined_evidence_weighting, c(\"estimand_grouped\", \"equal\", \"custom\"))\n    5906  \t\t\tformulas = run_all_inference_normalize_formulas(formulas)\n    5907  \t\t\tif (!screen && !html) {\n    5908  \t\t\t\tstop(\"InferenceSuite$run_all_inference: at least one of `screen`/`html` must be TRUE.\")\n    5909  \t\t\t}\n    5910  \t\t\tif (should_run_asserts()) {\n    5911  \t\t\t\tif (!is.null(classes)) {\n    5912  \t\t\t\t\tunknown = setdiff(classes, self$applicable_design_classes)\n    5913  \t\t\t\t\tif (length(unknown) > 0L) {\n    5914  \t\t\t\t\t\tstop(sprintf(\n    5915  \t\t\t\t\t\t\t\"InferenceSuite$run_all_inference: unknown/inapplicable class(es) in `classes`: %s\\n  Applicable: %s\",\n    5916  \t\t\t\t\t\t\tpaste(unknown, collapse = \", \"), paste(self$applicable_design_classes, collapse = \", \")))\n    5917  \t\t\t\t\t}\n    5918  \t\t\t\t}\n    5919  \t\t\t\tif (length(exclude_classes) > 0L) {\n    5920  \t\t\t\t\tunknown = setdiff(exclude_classes, self$applicable_design_classes)\n    5921  \t\t\t\t\tif (length(unknown) > 0L) {\n    5922  \t\t\t\t\t\tstop(sprintf(\n    5923  \t\t\t\t\t\t\t\"InferenceSuite$run_all_inference: unknown/inapplicable class(es) in `exclude_classes`: %s\\n  Applicable: %s\",\n    5924  \t\t\t\t\t\t\tpaste(unknown, collapse = \", \"), paste(self$applicable_design_classes, collapse = \", \")))\n    5925  \t\t\t\t\t}\n    5926  \t\t\t\t}\n    5927  \t\t\t}\n    5928  \t\t\tdes_obj         = private$des_obj\n    5929  \t\t\tdesign_meta     = normalize_inference_design_metadata(des_obj)\n    5930  \t\t\tdesign_family   = if (isTRUE(design_meta$is_kk)) \"kk_matched_pair\" else \"iid\"\n    5931  \t\t\tresponse_type   = design_meta$response_type\n    5932  \t\t\tcls_names       = if (is.null(classes)) self$applicable_design_classes else classes\n    5933  \t\t\tcls_names       = setdiff(cls_names, exclude_classes)\n    5934  \t\t\tif (should_run_asserts()) {\n    5935  \t\t\t\tif (!is.null(combined_evidence_estimands)) {\n    5936  \t\t\t\t\tknown_estimands = unique(stats::na.omit(vapply(cls_names, function(nm) {\n    5937  \t\t\t\t\t\tget_inference_class_metadata(nm)$estimand %||% NA_character_\n    5938  \t\t\t\t\t}, character(1L))))\n    5939  \t\t\t\t\tunknown_e = setdiff(combined_evidence_estimands, known_estimands)\n    5940  \t\t\t\t\tif (length(unknown_e) > 0L) {\n    5941  \t\t\t\t\t\tstop(sprintf(\n    5942  \t\t\t\t\t\t\t\"InferenceSuite$run_all_inference: unknown `combined_evidence_estimands` value(s): %s\\n  Declared estimands among these classes: %s\",\n    5943  \t\t\t\t\t\t\tpaste(unknown_e, collapse = \", \"),\n    5944  \t\t\t\t\t\t\tif (length(known_estimands)) paste(known_estimands, collapse = \", \") else \"(none declared)\"\n    5945  \t\t\t\t\t\t))\n    5946  \t\t\t\t\t}\n    5947  \t\t\t\t}\n    5948  \t\t\t\tif (identical(combined_evidence_weighting, \"custom\")) {\n    5949  \t\t\t\t\tif (is.null(combined_evidence_weights) || is.null(names(combined_evidence_weights)) ||\n    5950  \t\t\t\t\t\t\tany(names(combined_evidence_weights) == \"\")) {\n    5951  \t\t\t\t\t\tstop(\n    5952  \t\t\t\t\t\t\t\"InferenceSuite$run_all_inference: combined_evidence_weighting = \\\"custom\\\" requires \",\n    5953  \t\t\t\t\t\t\t\"`combined_evidence_weights`, a named numeric vector (inference class name -> weight).\"\n    5954  \t\t\t\t\t\t)\n    5955  \t\t\t\t\t}\n    5956  \t\t\t\t\tassertNumeric(combined_evidence_weights, finite = TRUE, any.missing = FALSE)\n    5957  \t\t\t\t\tif (any(combined_evidence_weights < 0)) {\n    5958  \t\t\t\t\t\tstop(\"InferenceSuite$run_all_inference: `combined_evidence_weights` must be non-negative.\")\n    5959  \t\t\t\t\t}\n    5960  \t\t\t\t\tunknown_w = setdiff(names(combined_evidence_weights), cls_names)\n    5961  \t\t\t\t\tif (length(unknown_w) > 0L) {\n    5962  \t\t\t\t\t\tstop(sprintf(\n    5963  \t\t\t\t\t\t\t\"InferenceSuite$run_all_inference: `combined_evidence_weights` names not among the classes being fit: %s\",\n    5964  \t\t\t\t\t\t\tpaste(unknown_w, collapse = \", \")\n    5965  \t\t\t\t\t\t))\n    5966  \t\t\t\t\t}\n    5967  \t\t\t\t} else if (!is.null(combined_evidence_weights)) {\n    5968  \t\t\t\t\tstop(\n    5969  \t\t\t\t\t\t\"InferenceSuite$run_all_inference: `combined_evidence_weights` is only used when \",\n    5970  \t\t\t\t\t\t\"combined_evidence_weighting = \\\"custom\\\"; got weighting = \\\"\", combined_evidence_weighting, \"\\\".\"\n    5971  \t\t\t\t\t)\n    5972  \t\t\t\t}\n    5973  \t\t\t}\n    5974  \t\t\t# DECISION-v1.1.0-TODO-299aa (a): every estimate_type / estimand value runs for every class; a\n    5975  \t\t\t# class that does not support one records refused rows.\n    5976  \t\t\testimate_type_values = run_all_inference_value_vector(estimate_type, \"estimate_type\")\n    5977  \t\t\testimand_values = run_all_inference_value_vector(estimand, \"estimand\")\n    5978  \t\t\tquantities_for = run_all_inference_normalize_quantities(quantities)\n    5979  \t\t\ttasks = run_all_inference_build_tasks(\n    5980  \t\t\t\tcls_names, formulas, methods, des_obj, private$inference_params,\n    5981  \t\t\t\ttype_requests, basic_bootstrap,\n    5982  \t\t\t\texclude_comprehensive_slow_paths = use_default_method_selection,\n    5983  \t\t\t\tresponse_type = response_type,\n    5984  \t\t\t\tprocedures = procedure_requests,\n    5985  \t\t\t\tquantities_for = quantities_for\n    5986  \t\t\t)\n    5987  \t\t\trun_all_inference_check_quantities_names(quantities_for, tasks, procedure_requests)\n    5988  \t\t\t# Whether any task makes a CI call: the live / print tables show the CI columns then.\n    5989  \t\t\tcompute_conf_intervals = any(vapply(tasks, function(t) \"ci\" %in% t$quantities, logical(1L)))\n    5990  \t\t\trun_all_inference_check_param_boot_ci_B(tasks, alpha, compute_conf_intervals, resample_counts$B, des_obj)\n    5991  \t\t\trun_all_inference_check_min_usable_B(tasks, resample_counts$B)\n    5992  \t\t\t# v1.0.6-TODO-160: each task runs from its own seed (drawn once from the\n    5993  \t\t\t# caller's stream), so a seeded run is reproducible and the sequential and\n    5994  \t\t\t# fork paths give the same results. DECISION-v1.1.0-TODO-299aa (c): the seed is one per\n    5995  \t\t\t# request (class, formula, request), shared by its CI and p-value calls and by every\n    5996  \t\t\t# estimate_type / estimand value, so they use the same draws.\n    5997  \t\t\t# (pending ruling: EDI_INFERENCE_SUITE_SEED_PER_REQUEST = FALSE seeds each estimate_type /\n    5998  \t\t\t# estimand task on its own instead.)\n    5999  \t\t\tif (isTRUE(EDI_INFERENCE_SUITE_SEED_PER_REQUEST)) {\n    6000  \t\t\t\ttask_seeds = run_all_inference_task_seeds(vapply(tasks, `[[`, character(1L), \"result_name\"))\n    6001  \t\t\t\tfor (i in seq_along(tasks)) tasks[[i]]$seed = task_seeds[[i]]\n    6002  \t\t\t\ttasks = run_all_inference_expand_value_tasks(tasks, estimate_type_values, estimand_values)\n    6003  \t\t\t} else {\n>>  6004  \t\t\t\ttasks = run_all_inference_expand_value_tasks(tasks, estimate_type_values, estimand_values)\n>>  6005  \t\t\t\ttask_seeds = run_all_inference_task_seeds(vapply(tasks, `[[`, character(1L), \"result_name\"))\n>>  6006  \t\t\t\tfor (i in seq_along(tasks)) tasks[[i]]$seed = task_seeds[[i]]\n    6007  \t\t\t}\n    6008  \t\t\tn_total         = length(tasks)\n    6009  \t\t\tt_start         = Sys.time()\n    6010  \t\t\tresults         = vector(\"list\", n_total)\n    6011  \t\t\tnames(results)  = vapply(tasks, `[[`, character(1L), \"result_name\")\n    6012  \t\t\tlive_header     = if (screen && n_total > 0L) run_all_inference_build_live_table_header(tasks, des_obj, compute_conf_intervals, private$inference_params) else NULL\n    6013  \n    6014  \t\t\t# v1.0.7-TODO-130: with max_secs_per_class set, every task runs in a forked child\n    6015  \t\t\t# that the dispatcher can kill by PID, also at 1 core. In-process, setTimeLimit() was\n    6016  \t\t\t# swallowed by per-draw tryCatch()es (a 69 s ZINB reported ok at a 2 s limit) or halted\n    6017  \t\t\t# Rscript when it fired in native code.\n    6018  \t\t\tuse_fork_cluster = (num_cores > 1L || (!is.null(max_secs_per_class) && is.finite(max_secs_per_class))) &&\n    6019  \t\t\t\t.Platform$OS.type == \"unix\"\n    6020  \t\t\tif (num_cores > 1L && !use_fork_cluster) {\n    6021  \t\t\t\twarning(\n    6022  \t\t\t\t\t\"InferenceSuite$run_all_inference: num_cores > 1 is only supported via fork clusters \",\n    6023  \t\t\t\t\t\"(Unix/Linux) -- falling back to num_cores = 1 (sequential) on this platform.\",\n    6024  \t\t\t\t\tcall. = FALSE\n    6025  \t\t\t\t)\n    6026  \t\t\t}\n    6027  \n    6028  \t\t\tif (use_fork_cluster && n_total > 0L) {\n    6029  \t\t\t\t# Fork clusters inherit the master process's entire memory via\n    6030  \t\t\t\t# copy-on-write, so this closure needs no clusterExport() --\n    6031  \t\t\t\t# des_obj/alpha/etc. are already in its enclosing frame. Screen\n    6032  \t\t\t\t# output cannot stream per-class as it completes here:\n    6033  \t\t\t\t# run_all_inference_fork_dispatch() is a single blocking call that returns only once\n    6034  \t\t\t\t# every worker has finished, so there is no meaningful per-row ETA\n    6035  \t\t\t\t# to show (deliberate design decision, not an oversight -- see\n    6036  \t\t\t\t# inference_suite_inspect.md's TODO-13).\n    6037  \t\t\t\t#\n    6038  \t\t\t\t# Cluster creation goes through the package's own\n    6039  \t\t\t\t# make_configured_fork_cluster() (globals.R) -- the same helper\n    6040  \t\t\t\t# set_num_cores()/get_global_fork_cluster() use -- rather than a\n    6041  \t\t\t\t# raw parallel::makeForkCluster() call, so this path gets the same\n    6042  \t\t\t\t# OMP/BLAS/data.table single-threading on every worker (avoids\n    6043  \t\t\t\t# oversubscription: num_cores forked workers each spawning their\n    6044  \t\t\t\t# own OpenMP thread pool), port-retry, and PSOCK fallback as every\n    6045  \t\t\t\t# other fork-cluster user in the package (see\n    6046  \t\t\t\t# parallel_fork_cluster_test_safety.md's TODO-4).\n    6047  \t\t\t\tif (screen) {\n    6048  \t\t\t\t\tcat(sprintf(\"Fitting %d task(s) across %d parallel workers...\\n\", n_total, num_cores))\n    6049  \t\t\t\t\tcat(live_header$header_lines, sep = \"\\n\")\n    6050  \t\t\t\t}\n    6051  \t\t\t\tworker_fn = function(task) {\n    6052  \t\t\t\t\tparams = private$inference_params[[task$cls_name]] %||% list()\n    6053  \t\t\t\t\tif (!is.null(task$model_formula)) {\n    6054  \t\t\t\t\t\tparams$model_formula = task$model_formula\n    6055  \t\t\t\t\t}\n    6056  \t\t\t\t\trun_all_inference_with_task_seed(task$seed, function() run_all_inference_one_class(\n    6057  \t\t\t\t\t\ttask$cls_name, des_obj, params, alpha, design_family, response_type, max_secs_per_class, task$method, task$type, compute_conf_intervals,\n    6058  \t\t\t\t\t\tresample_counts, task$procedure, task$seed, task$estimate_type, task$estimand,\n    6059  \t\t\t\t\t\ttask$request, task$refusal, task$quantities\n    6060  \t\t\t\t\t), des_obj)\n    6061  \t\t\t\t}\n    6062  \t\t\t\t# Internal test-only escape hatch (parallel_fork_cluster_test_\n    6063  \t\t\t\t# safety.md's TODO-1): a real fork cluster is what's unsafe to\n    6064  \t\t\t\t# spin up unconditionally in CI (see TODO-4's OpenMP-after-fork\n    6065  \t\t\t\t# deadlock writeup), not this function's own task-building/\n    6066  \t\t\t\t# result-reassembly/screen-output logic around it. Setting\n    6067  \t\t\t\t# EDI_TESTING_DISABLE_FORK_CLUSTER=true (never set outside tests)\n    6068  \t\t\t\t# swaps the real makeForkCluster()/clusterApply() pair for a\n    6069  \t\t\t\t# same-process lapply() over the identical tasks/worker_fn, so\n    6070  \t\t\t\t# that surrounding logic gets safe, always-on CI coverage\n    6071  \t\t\t\t# independent of whether real OS-level forking is safe to",
+   "classes_in_file": [
+    "InferenceSuite"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R",
+    "R/EDI/tests/testthat/test-design-compatibility-reason.R",
+    "R/EDI/tests/testthat/test-inference-args-reject-na.R",
+    "R/EDI/tests/testthat/test-inference-args-reject-nonscalar-nonfinite.R",
+    "R/EDI/tests/testthat/test-inference-suite-discovery.R",
+    "R/EDI/tests/testthat/test-inference-suite-param-boot-ci-minimum-B-errors-before-fitting.R",
+    "R/EDI/tests/testthat/test-inference-suite-r-and-B-reach-resampling-procedures.R",
+    "R/EDI/tests/testthat/test-inference-suite-se-df-key-and-request-se-row.R",
+    "R/EDI/tests/testthat/test-log-hazard-ratio-randomization-ci-disabled.R",
+    "R/EDI/tests/testthat/test-rand-ci-capability-response-type-aware.R",
+    "R/EDI/tests/testthat/test-rand-pval-alternative-accepted-by-every-override.R",
+    "R/EDI/tests/testthat/test-reused-worker-resampling-nondegenerate.R",
+    "R/EDI/tests/testthat/test-simulation-framework-extended.R",
+    "R/EDI/tests/testthat/test-simulation-framework-parallel-cleanup.R",
+    "R/EDI/tests/testthat/test-unified-api-class-support-is-declared.R"
+   ],
+   "recent_commits": [
+    "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed",
+    "07f89a8a 2026-12-17 fixes to last commit",
+    "4e346f7c 2026-12-16 more HC/CR fixes"
+   ]
+  },
+  {
+   "id": "unt-7aef326acbcb",
+   "reason": "new",
+   "region": "unt-7aef326acbcb",
+   "file": "R/EDI/R/inference_suite.R",
+   "language": "R",
+   "function": "get_results",
+   "lines": "6300-6300",
+   "uncovered_lines": [
+    6300
+   ],
+   "score": 11.01,
+   "why_ranked": [
+    "public API (InferenceSuite, SimulationFrameworkReport$)",
+    "changed in the last 90 days",
+    "on a line a current-release TODO fix changed"
+   ],
+   "excerpt": "    6292  \t\tget_results = function(wide = FALSE, drop_result = FALSE) {\n    6293  \t\t\tif (should_run_asserts()) {\n    6294  \t\t\t\tassertFlag(wide)\n    6295  \t\t\t\tassertFlag(drop_result)\n    6296  \t\t\t}\n    6297  \t\t\tif (is.null(private$last_results)) return(NULL)\n    6298  \t\t\tlong = private$last_results$results\n    6299  \t\t\tif (isTRUE(wide)) return(run_all_inference_wide(long))\n>>  6300  \t\t\tif (isTRUE(drop_result)) run_all_inference_long_for_export(long) else long\n    6301  \t\t}",
+   "classes_in_file": [
+    "InferenceSuite"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R",
+    "R/EDI/tests/testthat/test-design-compatibility-reason.R",
+    "R/EDI/tests/testthat/test-inference-args-reject-na.R",
+    "R/EDI/tests/testthat/test-inference-args-reject-nonscalar-nonfinite.R",
+    "R/EDI/tests/testthat/test-inference-suite-discovery.R",
+    "R/EDI/tests/testthat/test-inference-suite-param-boot-ci-minimum-B-errors-before-fitting.R",
+    "R/EDI/tests/testthat/test-inference-suite-r-and-B-reach-resampling-procedures.R",
+    "R/EDI/tests/testthat/test-inference-suite-se-df-key-and-request-se-row.R",
+    "R/EDI/tests/testthat/test-log-hazard-ratio-randomization-ci-disabled.R",
+    "R/EDI/tests/testthat/test-rand-ci-capability-response-type-aware.R",
+    "R/EDI/tests/testthat/test-rand-pval-alternative-accepted-by-every-override.R",
+    "R/EDI/tests/testthat/test-reused-worker-resampling-nondegenerate.R",
+    "R/EDI/tests/testthat/test-simulation-framework-advanced.R",
+    "R/EDI/tests/testthat/test-simulation-framework-extended.R",
+    "R/EDI/tests/testthat/test-simulation-framework-parallel-cleanup.R"
+   ],
+   "recent_commits": [
+    "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed",
+    "07f89a8a 2026-12-17 fixes to last commit",
+    "4e346f7c 2026-12-16 more HC/CR fixes"
+   ]
+  }
+ ]
+}

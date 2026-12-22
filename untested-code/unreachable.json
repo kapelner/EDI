@@ -7,5 +7,14 @@
   "found_at": "2026-12-16T04:55:23+00:00",
   "last_line": 151,
   "text": "Line 151 rebuilds the model matrix on the preallocated-Xraw fast path, but only when the design's assignment rule reads the model matrix. The only design that turns preallocation on, DesignSeqOneByOnePocockSimon, also sets assignment_rule_reads_model_matrix = FALSE in the same constructor. Every other design leaves preallocate_Xraw at its FALSE default, so no exported design has Xraw_preallocated TRUE and assignment_rule_reads_model_matrix TRUE at once."
+ },
+ "unt-a66734868ac6": {
+  "evidence": "R/EDI/R/inference_suite.R:1734 sets EDI_INFERENCE_SUITE_SEED_PER_REQUEST = TRUE (a locked namespace binding with no setter or option). R/EDI/R/inference_suite.R:5999 runs `if (isTRUE(EDI_INFERENCE_SUITE_SEED_PER_REQUEST))`, so the else branch at :6004-6006 never runs. The ruling is in R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md:4421-4428. The comment at :5997 still says 'pending ruling', which is out of date.",
+  "file": "R/EDI/R/inference_suite.R",
+  "first_line": 6004,
+  "fn": "run_all_inference",
+  "found_at": "2026-12-22T17:38:00+00:00",
+  "last_line": 6006,
+  "text": "The else branch seeds each estimate_type / estimand task on its own. It runs only when the package constant EDI_INFERENCE_SUITE_SEED_PER_REQUEST is FALSE, but the constant is hard-coded TRUE. The owner ruled for one seed per request in DECISION-v1.1.0-TODO-299aa (c), 'yes, share seed', and no argument of run_all_inference() toggles it, so the branch is the rejected alternative left in place."
  }
 }

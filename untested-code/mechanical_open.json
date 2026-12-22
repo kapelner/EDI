@@ -1,1 +1,58 @@
-{}
+{
+ "untested-code-m587db2c1": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-ef064dba3f93",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_checks.py:496-496`",
+  "unit": "python-regions"
+ },
+ "untested-code-m650394c5": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-c05583361d71",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_conventions.py:44-44`",
+  "unit": "python-regions"
+ },
+ "untested-code-m6a227028": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-e6065e27d414",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_conventions.py:31-31`",
+  "unit": "python-regions"
+ },
+ "untested-code-m8312b1b9": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-eff4a00a2829",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_conventions.py:21-21`",
+  "unit": "python-regions"
+ },
+ "untested-code-m8fa92c0d": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-52db92716a51",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_conventions.py:34-35`",
+  "unit": "python-regions"
+ },
+ "untested-code-m92101b2a": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-77db7149586f",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_conventions.py:55-55`",
+  "unit": "python-regions"
+ },
+ "untested-code-m9ff26dd3": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-196aa0d6deb9",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_conventions.py:53-53`",
+  "unit": "python-regions"
+ },
+ "untested-code-md94b5e55": {
+  "first_seen": "2026-12-22T17:46:14+00:00",
+  "key": "python-region:unt-68c34a0a0514",
+  "last_seen": "2026-12-22T17:46:14+00:00",
+  "text": "Python region with no test (write a pytest by hand): `python/src/edi_kernels/_conventions.py:37-37`",
+  "unit": "python-regions"
+ }
+}

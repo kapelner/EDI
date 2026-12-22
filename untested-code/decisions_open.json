@@ -1,9 +1,1 @@
-{
- "untested-code-db59fcc01": {
-  "first_seen": "2026-12-16T05:02:16+00:00",
-  "key": "intended",
-  "last_seen": "2026-12-16T05:02:16+00:00",
-  "text": "Intentionally untested? `R/EDI/R/simulations_framework.R:1946-1964` (run) [unt-c401c389f640]: fork_rep_worker_fn is the body run by each worker process in the parallel::makeForkCluster rep cluster (run via clusterApply at 1996). It only executes in forked child processes, which covr does not record. Even the fork-path invariance tests (test-aa-fork-worker-count-invariance*.R) leave it uncovered. It is a closure local to run() with environment baseenv(), so no test can call it in the main p If so, add `unt-c401c389f640` to `R/package_metadata/audits/untested_code_allowlist.csv` with a reason that starts with an open release TODO.",
-  "unit": "unt-c401c389f640"
- }
-}
+{}
