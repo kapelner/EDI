@@ -1,0 +1,28 @@
+{
+ "run": "51098138414",
+ "sha": "95196c7b25d06f3235e72549c8af2cf6e777feeb",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/EDI/src/fast_adjacent_category_logit.cpp::(anonymous namespace)::AdjacentCategoryLogitNegLogLik::operator()"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/EDI/src/fast_beta_regression.cpp::(anonymous namespace)::BetaRegression::hessian"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/EDI/src/fast_beta_regression.cpp::(anonymous namespace)::BetaRegression::operator()"
+   ]
+  }
+ ],
+ "prompt_hash": "d0d584c7a3958040"
+}

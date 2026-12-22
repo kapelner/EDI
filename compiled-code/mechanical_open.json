@@ -1,4 +1,11 @@
 {
+ "compiled-code-m07330a47": {
+  "first_seen": "2026-12-22T16:59:14+00:00",
+  "key": "became_hot:`(anonymous namespace)::fast_poisson_internal::{lambda##}` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-22T16:59:14+00:00",
+  "text": "`(anonymous namespace)::fast_poisson_internal::{lambda#1}` is newly hot: 0.61% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::fast_poisson_internal(Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, bool, int, double, std::optional<Eigen::Matrix<int, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, -1, 0, -1, -1> >, bool)::{lambda(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&)#1}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const"
+ },
  "compiled-code-m0f90b9b8": {
   "first_seen": "2026-12-19T13:10:32+00:00",
   "key": "became_hot:`weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -#, -#, #, -#, -#> const, #, Eigen::OuterStride<-#> >, Eigen::Matrix<double, -#, #, #, -#, #> >` is newly hot: #% of the EDI.so samples.",
