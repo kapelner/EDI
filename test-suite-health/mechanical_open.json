@@ -2,49 +2,49 @@
  "test-suite-health-m1836723a": {
   "first_seen": "2026-12-08T18:16:12+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R :: fast_dnbinom_mu_vec_cpp matches dnbinom in the large-size (near-Poisson) limit|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-12-16T02:16:25+00:00",
+  "last_seen": "2026-12-22T13:58:19+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R :: fast_dnbinom_mu_vec_cpp matches dnbinom in the large-size (near-Poisson) limit` (line 15): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R :: fast_dnbinom_mu_vec_cpp matches dnbinom in the large-size (near-Poisson) limit"
  },
  "test-suite-health-m6be2b076": {
   "first_seen": "2026-11-24T17:37:16+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-simulation-framework-seed-core-count-invariance.R :: seeded SimulationFramework results do not depend on num_cores|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-12-16T02:16:25+00:00",
+  "last_seen": "2026-12-22T13:58:19+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-simulation-framework-seed-core-count-invariance.R :: seeded SimulationFramework results do not depend on num_cores` (line 18): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-simulation-framework-seed-core-count-invariance.R :: seeded SimulationFramework results do not depend on num_cores"
  },
  "test-suite-health-ma96ba51f": {
   "first_seen": "2026-11-24T17:37:16+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-simulation-framework-seeded-results-core-count-invariance.R :: SimulationFramework seeded estimates do not depend on num_cores|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-12-16T02:16:25+00:00",
+  "last_seen": "2026-12-22T13:58:19+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-simulation-framework-seeded-results-core-count-invariance.R :: SimulationFramework seeded estimates do not depend on num_cores` (line 19): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-simulation-framework-seeded-results-core-count-invariance.R :: SimulationFramework seeded estimates do not depend on num_cores"
  },
  "test-suite-health-md801acff": {
   "first_seen": "2026-12-08T18:16:12+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R :: KK Wilcoxon reservoir statistic stays finite and correct for large reservoir arms|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-12-16T02:16:25+00:00",
+  "last_seen": "2026-12-22T13:58:19+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R :: KK Wilcoxon reservoir statistic stays finite and correct for large reservoir arms` (line 14): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R :: KK Wilcoxon reservoir statistic stays finite and correct for large reservoir arms"
  },
  "test-suite-health-md92d037b": {
   "first_seen": "2026-12-08T18:16:12+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-coxph-robust-vcov-dominant-risk-score-cancellation.R :: cluster-robust Cox vcov stays accurate when one early event dominates the risk score|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-12-16T02:16:25+00:00",
+  "last_seen": "2026-12-22T13:58:19+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-coxph-robust-vcov-dominant-risk-score-cancellation.R :: cluster-robust Cox vcov stays accurate when one early event dominates the risk score` (line 15): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-coxph-robust-vcov-dominant-risk-score-cancellation.R :: cluster-robust Cox vcov stays accurate when one early event dominates the risk score"
  },
  "test-suite-health-mee20cd6b": {
   "first_seen": "2026-12-08T18:16:12+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-allocation.R :: annealing ratio objective never returns an infeasible start allocation with a negative objective|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-12-16T02:16:25+00:00",
+  "last_seen": "2026-12-22T13:58:19+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-allocation.R :: annealing ratio objective never returns an infeasible start allocation with a negative objective` (line 15): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-allocation.R :: annealing ratio objective never returns an infeasible start allocation with a negative objective"
  },
  "test-suite-health-mfd538fb5": {
   "first_seen": "2026-12-08T18:16:12+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R :: combined conditional-Poisson fit reports convergence at the exact MLE with large reservoir counts|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-12-16T02:16:25+00:00",
+  "last_seen": "2026-12-22T13:58:19+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R :: combined conditional-Poisson fit reports convergence at the exact MLE with large reservoir counts` (line 13): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R :: combined conditional-Poisson fit reports convergence at the exact MLE with large reservoir counts"
  }
