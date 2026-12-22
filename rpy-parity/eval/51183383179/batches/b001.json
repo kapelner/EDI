@@ -1,0 +1,505 @@
+{
+ "audit": "rpy-parity",
+ "batch": "b001",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "python/cpp/bindings_binary.cpp::<name>",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_binary.cpp",
+   "binding_lines": [
+    139,
+    173
+   ],
+   "python_names": [
+    "fast_log_binomial_regression",
+    "fast_log_binomial_regression_with_var",
+    "fast_identity_binomial_regression",
+    "fast_identity_binomial_regression_with_var"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "weights",
+     "default": "py::none()"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-6"
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "warm_start_weights",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_log_binomial_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-06, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, warm_start_weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, estimate_only: bool = False) -> dict:\n    \"\"\"\n    Fast log-binomial (relative-risk) regression via Fisher scoring. Pass weights to fit the weighted variant.\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors (including intercept column).\n    y : ndarray\n        Numeric vector of binary (0/1) responses.\n    weights : ndarray, optional\n        Optional nonnegative row weights; if provided, routes to the weighted\n        fit backend.\n    maxit : int, default 100\n        Maximum number of iterations.\n    tol : float, default 1e-6\n        Convergence tolerance.\n    fixed_idx : ndarray of int, optional\n        Optional indices of coefficients to hold fixed at fixed_values rather\n        than estimate.\n    fixed_values : ndarray, optional\n        Optional values for the fixed_idx coefficients.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients. If provided,\n        smart_cold_start is ignored.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch.\n        Ignored if a warm start is provided.\n    warm_start_weights : ndarray, optional\n        Optional initial working weights for the first iteration.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first iteration.\n    estimate_only : bool, default False\n        If True, skip variance-component calculations and return only the\n        point estimate.\n    \"\"\"\ndef fast_log_binomial_regression_with_var(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], j: typing.SupportsInt | typing.SupportsIndex = 2, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-06, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, warm_start_weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None) -> dict:\n    \"\"\"\n    Fast log-binomial regression with a targeted variance only, no full vcov (ssq_b_j is the variance of parameter index j).\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors (including intercept column).\n    y : ndarray\n        Numeric vector of binary (0/1) responses.\n    j : int, default 2\n        1-based index of the coefficient whose individual variance (ssq_b_j)\n        is returned.\n    maxit : int, default 100\n        Maximum number of iterations.\n    tol : float, default 1e-6\n        Convergence tolerance.\n    fixed_idx : ndarray of int, optional\n        Optional indices of coefficients to hold fixed at fixed_values rather\n        than estimate.\n    fixed_values : ndarray, optional\n        Optional values for the fixed_idx coefficients.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients. If provided,\n        smart_cold_start is ignored.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch.\n        Ignored if a warm start is provided.\n    warm_start_weights : ndarray, optional\n        Optional initial working weights for the first iteration.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first iteration.\n    \"\"\"\ndef fast_identity_binomial_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-06, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, warm_start_weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, estimate_only: bool = False) -> dict:\n    \"\"\"\n    Fast identity-link (risk-difference) binomial regression via Fisher scoring. Pass weights to fit the weighted variant.\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors (including intercept column).\n    y : ndarray\n        Numeric vector of binary (0/1) responses.\n    weights : ndarray, optional\n        Optional nonnegat",
+   "kernel_functions": [
+    {
+     "function": "fit_constrained_binomial_cpp_impl",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp"
+    },
+    {
+     "function": "fit_constrained_binomial_weighted_cpp_impl",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_log_binomial_regression_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_log_binomial_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                      SEXP y_r,\n                                      int maxit = 100,\n                                      double tol = 1e-6,\n                                      Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                      Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                      Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                      bool smart_cold_start = true,\n                                      Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                      Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                      bool estimate_only = false)",
+     "rd": "R/EDI/man/fast_log_binomial_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_log_binomial_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_log_binomial_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                               SEXP y_r,\n                                               int j = 2,\n                                               int maxit = 100,\n                                               double tol = 1e-6,\n                                               Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                               bool smart_cold_start = true,\n                                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_log_binomial_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_log_binomial_regression_weighted_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_log_binomial_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                               SEXP y_r,\n                                               SEXP weights_r,\n                                               int maxit = 100,\n                                               double tol = 1e-6,\n                                               Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                               bool smart_cold_start = true,\n                                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                               bool estimate_only = false)",
+     "rd": "R/EDI/man/fast_log_binomial_regression_weighted_cpp.Rd"
+    },
+    {
+     "export": "fast_identity_binomial_regression_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_identity_binomial_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                           SEXP y_r,\n                                           int maxit = 100,\n                                           double tol = 1e-6,\n                                           Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                           Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                           Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                           bool smart_cold_start = true,\n                                           Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                           Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_identity_binomial_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_identity_binomial_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_identity_binomial_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                                    SEXP y_r,\n                                                    int j = 2,\n                                                    int maxit = 100,\n                                                    double tol = 1e-6,\n                                                    Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                                    bool smart_cold_start = true,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_identity_binomial_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_identity_binomial_regression_weighted_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_identity_binomial_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                                    SEXP y_r,\n                                                    SEXP weights_r,\n                                                    int maxit = 100,\n                                                    double tol = 1e-6,\n                                                    Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                                    bool smart_cold_start = true,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                                    bool estimate_only = false)",
+     "rd": "R/EDI/man/fast_identity_binomial_regression_weighted_cpp.Rd"
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_incidence_binomial_identity.R",
+     "lines": [
+      [
+       50,
+       "fast_identity_binomial_regression_weighted_cpp("
+      ],
+      [
+       171,
+       "fast_identity_binomial_regression_cpp(X = X_fit, y = y_sim),"
+      ],
+      [
+       180,
+       "fast_identity_binomial_regression_cpp("
+      ],
+      [
+       211,
+       "fast_identity_binomial_regression_cpp("
+      ],
+      [
+       324,
+       "fast_identity_binomial_regression_cpp("
+      ],
+      [
+       334,
+       "fast_identity_binomial_regression_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_log_binomial.R",
+     "lines": [
+      [
+       56,
+       "fast_log_binomial_regression_weighted_cpp("
+      ],
+      [
+       268,
+       "fast_log_binomial_regression_cpp("
+      ],
+      [
+       282,
+       "fast_log_binomial_regression_cpp("
+      ],
+      [
+       314,
+       "fast_log_binomial_regression_cpp(X_fit, y, maxit = 1000L, warm_start_beta = b,"
+      ],
+      [
+       335,
+       "fast_log_binomial_regression_cpp("
+      ],
+      [
+       465,
+       "fast_log_binomial_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_logit.R",
+     "lines": [
+      [
+       838,
+       "log = fast_log_binomial_regression_cpp(X = X0, y_r = y, smart_cold_start = TRUE, estimate_only = TRUE),"
+      ],
+      [
+       839,
+       "identity = fast_identity_binomial_regression_cpp(X = X0, y_r = y, smart_cold_start = TRUE),"
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_fast_log_binomial_regression.py",
+    "python/tests/test_fast_log_binomial_regression_with_var.py",
+    "python/tests/test_fast_identity_binomial_regression.py",
+    "python/tests/test_fast_identity_binomial_regression_with_var.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_continuous.cpp::wilcox_hl_point_estimate",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_continuous.cpp",
+   "binding_lines": [
+    249,
+    263
+   ],
+   "python_names": [
+    "wilcox_hl_point_estimate"
+   ],
+   "py_args": [
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "w",
+     "default": null
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def wilcox_hl_point_estimate(y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], w: typing.Annotated[numpy.typing.NDArray[numpy.int32], \"[m, 1]\"]) -> float:\n    \"\"\"\n    Hodges-Lehmann point estimate (median of all pairwise treatment-minus-control differences, exact for small n or via bisection selection for large n) for the two-sample Wilcoxon rank-sum problem. w is a 0/1 treatment indicator; non-finite y entries are dropped. No R-side roxygen documents this exact raw kernel (fast_wilcox_hl.cpp's roxygen documents a different, permutation-batch export in the same file); parameters are named for their role in the algorithm above.\n    \n    Parameters\n    ----------\n    y : ndarray\n        Numeric response vector.\n    w : ndarray of int\n        0/1 treatment indicator, same length as y.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "wilcox_hl_point_estimate_result",
+     "file": "R/EDI/src/fast_wilcox_hl.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "wilcox_hl_point_estimate_cpp",
+     "file": "R/EDI/src/fast_wilcox_hl.cpp",
+     "relation": "same name",
+     "signature": "double wilcox_hl_point_estimate_cpp(SEXP w, SEXP y)",
+     "rd": ""
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_all_simple_wilcox.R",
+     "lines": [
+      [
+       256,
+       "return(wilcox_hl_point_estimate_cpp(as.integer(w_vals), as.numeric(y_vals)))"
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_wilcox_hl_point_estimate.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_ordinal.cpp::fast_ordinal_cloglog_regression",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_ordinal.cpp",
+   "binding_lines": [
+    537,
+    592
+   ],
+   "python_names": [
+    "fast_ordinal_cloglog_regression"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "warm_start_params",
+     "default": "py::none()"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-6"
+    },
+    {
+     "name": "optimization_alg",
+     "default": "\"lbfgs\""
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_ordinal_cloglog_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], warm_start_params: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-06, optimization_alg: str = 'lbfgs', fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, estimate_only: bool = False) -> dict:\n    \"\"\"\n    Fast proportional-odds (cloglog link) ordinal regression via Newton-Raphson/L-BFGS. Returns an empty dict if the outcome has fewer than 2 observed categories. Parameters sourced from R/EDI/man/ documentation for fast_ordinal_cloglog_regression_cpp.\n    \n    Parameters\n    ----------\n    X : ndarray\n        A numeric matrix of predictors.\n    y : ndarray\n        A numeric vector of responses.\n    warm_start_params : ndarray, optional\n        Optional starting values for [alpha, beta]. If provided,\n        smart_cold_start is ignored.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch. Ignored\n        if a warm start is provided.\n    maxit : int, default 100\n        Maximum number of iterations.\n    tol : float, default 1e-6\n        Convergence tolerance.\n    optimization_alg : str, default \"lbfgs\"\n        Optimization algorithm.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of fixed parameters.\n    fixed_values : ndarray, optional\n        Optional values for fixed parameters.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first IRLS iteration.\n    estimate_only : bool, default False\n        If True, skip variance-component calculations.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_ordinal_cloglog_regression_internal",
+     "file": "R/EDI/src/fast_ordinal_cloglog_regression.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_ordinal_cloglog_regression_cpp",
+     "file": "R/EDI/src/fast_ordinal_cloglog_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_ordinal_cloglog_regression_cpp(const Rcpp::NumericMatrix& X,\n                                          const Rcpp::NumericVector& y,\n                                          Nullable<NumericVector> warm_start_params = R_NilValue,\n                                          bool smart_cold_start = true,\n                                          int maxit = 100,\n                                          double tol = 1e-6,\n                                          std::string optimization_alg = \"lbfgs\",\n                                          Nullable<IntegerVector> fixed_idx = R_NilValue,\n                                          Nullable<NumericVector> fixed_values = R_NilValue,\n                                          Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                          bool estimate_only = false,\n                                          double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_ordinal_cloglog_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_cloglog_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_ordinal_cloglog_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_ordinal_cloglog_regression_with_var_cpp(const Rcpp::NumericMatrix& X,\n                                                   const Rcpp::NumericVector& y,\n                                                   Nullable<NumericVector> warm_start_params = R_NilValue,\n                                                   bool smart_cold_start = true,\n                                                   std::string optimization_alg = \"lbfgs\",\n                                                   Nullable<IntegerVector> fixed_idx = R_NilValue,\n                                                   Nullable<NumericVector> fixed_values = R_NilValue,\n                                                   Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                                   int maxit = 100,\n                                                   double tol = 1e-6,\n                                                   double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_ordinal_cloglog_regression_with_var_cpp.Rd"
+    }
+   ],
+   "r_callers": [],
+   "python_tests": [
+    "python/tests/test_fast_ordinal_cloglog_regression.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_survival.cpp::fast_stratified_coxph_regression",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_survival.cpp",
+   "binding_lines": [
+    209,
+    285
+   ],
+   "python_names": [
+    "fast_stratified_coxph_regression"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "dead",
+     "default": null
+    },
+    {
+     "name": "strata",
+     "default": null
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-9"
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "optimization_alg",
+     "default": "\"newton_raphson\""
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_stratified_coxph_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], dead: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], strata: typing.Annotated[numpy.typing.NDArray[numpy.int32], \"[m, 1]\"], warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, estimate_only: bool = False, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-09, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, optimization_alg: str = 'newton_raphson', warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None) -> dict:\n    \"\"\"\n    Fast stratified Cox proportional-hazards regression via Newton-Raphson: one shared beta fit jointly across strata-specific baseline hazards. Each stratum's partial likelihood uses Breslow's approximation for tied event times, as in fast_coxph_regression. strata: integer group labels, any values (grouped internally, not required to be 0-based/contiguous). No R-side roxygen documents this raw kernel directly (fast_coxph_regression.cpp's roxygen documents a bootstrap helper, not this fit function); other parameters follow fast_coxph_regression's conventions (see its docstring).\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors (no intercept column).\n    y : ndarray\n        Numeric vector of survival/censoring times.\n    dead : ndarray\n        0/1 event indicator (1 = event, 0 = censored), same length as y.\n    strata : ndarray of int\n        Stratum label for each subject; each stratum gets its own baseline\n        hazard while sharing one beta across all strata.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients. If provided,\n        smart_cold_start is ignored.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch. Ignored\n        if a warm start is provided.\n    estimate_only : bool, default False\n        If True, skip variance-covariance computation and return only\n        coefficients.\n    maxit : int, default 100\n        Maximum number of Newton-Raphson iterations.\n    tol : float, default 1e-9\n        Convergence tolerance.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of fixed parameters.\n    fixed_values : ndarray, optional\n        Optional values for fixed parameters.\n    optimization_alg : str, default \"newton_raphson\"\n        Optimization algorithm.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first iteration.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_stratified_coxph_regression_internal",
+     "file": "R/EDI/src/fast_coxph_regression.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_stratified_coxph_regression_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_stratified_coxph_regression_cpp(\n    const Eigen::MatrixXd& X,\n    const Eigen::VectorXd& y,\n    const Eigen::VectorXd& dead,\n    const Rcpp::IntegerVector& strata,\n    Nullable<NumericVector> warm_start_beta = R_NilValue,\n    bool smart_cold_start = true,\n    bool estimate_only = false,\n    int maxit = 100,  // Survey 2: was 20 (cap exits 1-3 iterations short)\n    double tol = 1e-9,\n    Nullable<IntegerVector> fixed_idx = R_NilValue,\n    Nullable<NumericVector> fixed_values = R_NilValue,\n    std::string optimization_alg = \"newton_raphson\",\n    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n    Nullable<NumericVector> weights = R_NilValue,\n    Nullable<IntegerVector> cluster = R_NilValue)",
+     "rd": ""
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_survival_KK_strat_cox.R",
+     "lines": [
+      [
+       279,
+       "fast_stratified_coxph_regression_cpp(X_m, y_m, dead_m, as.integer(strata_m), estimate_only = FALSE),"
+      ],
+      [
+       620,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       684,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       730,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       744,
+       "fast_stratified_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_strat_cox.R",
+     "lines": [
+      [
+       315,
+       "fast_stratified_coxph_regression_cpp(X_fit, y_sim, dead_sim, strata = as.integer(strata_arg %||% rep.int(1L, length(y_sim))), estimate_only = FALSE,"
+      ],
+      [
+       446,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       607,
+       "fast_stratified_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": [
+      [
+       30,
+       "fast_stratified_coxph_regression_cpp(X_fit, y, dead, strata = as.integer(strata), smart_cold_start = FALSE,"
+      ],
+      [
+       1214,
+       "fast_stratified_coxph_regression_cpp(X, y, dead, strata = strata, estimate_only = TRUE)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/globals.R",
+     "lines": [
+      [
+       458,
+       "fast_stratified_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_class_registry.R",
+     "lines": [
+      [
+       2305,
+       "paste(kk_note, \"Pair-stratified Cox (pairs as strata, all reservoir subjects in one stratum): its own SE is the model-based inverse information, equal to survival::coxph(strata(pair))'s naive SE. The "
+      ]
+     ]
+    }
+   ],
+   "python_tests": []
+  }
+ ]
+}

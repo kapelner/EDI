@@ -1,0 +1,17 @@
+{
+ "run": "51183383179",
+ "sha": "b957024d04fd7b8b8124da96fde696fc2becd22f",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "python/cpp/bindings_binary.cpp::<name>",
+    "python/cpp/bindings_continuous.cpp::wilcox_hl_point_estimate",
+    "python/cpp/bindings_ordinal.cpp::fast_ordinal_cloglog_regression",
+    "python/cpp/bindings_survival.cpp::fast_stratified_coxph_regression"
+   ]
+  }
+ ],
+ "prompt_hash": "110d3eed5ff37cbd"
+}
