@@ -73,6 +73,32 @@ test_that("a missing scratch directory fails closed", {
 	)
 })
 
+test_that("audit coverage excludes stale count and proportion custom intervals", {
+	scratch <- withr::local_tempdir()
+	custom_ci_labels <- c("compute_ci:randomization(custom)", "compute_rand_confidence_interval(custom)")
+	for (response in c("continuous", "count", "proportion")) {
+		rows <- data.frame(
+			inference_class = "InferenceAllSimpleAverageDiff",
+			function_run = c(custom_ci_labels, "compute_ci:wald"),
+			status = "ok", result = NA_real_, result_1 = -1, result_2 = 1,
+			beta_T = 0, coverage_truth = 0, beta_T_in_confidence_interval = TRUE,
+			error_message = NA_character_
+		)
+		utils::write.csv(rows, file.path(scratch, paste0("comprehensive_tests_results_nc_1_", response, ".csv")),
+			row.names = FALSE)
+	}
+	script <- normalizePath(test_path("..", "audit_comprehensive_results.R"), mustWork = TRUE)
+	output <- system2(Sys.which("Rscript"), c(shQuote(script), "--force"), stdout = TRUE, stderr = TRUE,
+		env = paste0("EDI_COMPREHENSIVE_RESULTS_DIR=", shQuote(scratch)))
+	expect_null(attr(output, "status"), info = paste(output, collapse = "\n"))
+	summary <- read_csv_fast(file.path(scratch, "comprehensive_coverage_attempt_summary.csv"))
+	expect_equal(nrow(summary), 5L)
+	custom <- summary[summary$function_run %in% custom_ci_labels, ]
+	expect_setequal(custom$function_run, custom_ci_labels)
+	expect_true(all(custom$response_type == "continuous"))
+	expect_setequal(summary$response_type[summary$function_run == "compute_ci:wald"], c("continuous", "count", "proportion"))
+})
+
 test_that("baseline replacement refuses a missing or empty response input", {
 	response_types <- c("continuous", "incidence", "proportion", "count", "survival", "ordinal")
 	files <- stats::setNames(file.path(tempdir(), paste0("audit-input-", response_types, ".csv")), response_types)
@@ -165,7 +191,7 @@ test_that("the baseline CLI writes a complete synthetic artifact set only to its
 	output_dir <- file.path(scratch, "results")
 	dir.create(runner_dir)
 	dir.create(output_dir)
-	for (file in c("audit_comprehensive_results.R", "comprehensive_audit_paths.R")) {
+	for (file in c("audit_comprehensive_results.R", "comprehensive_audit_paths.R", "comprehensive_rand_ci_eligibility.R")) {
 		expect_true(file.copy(test_path("..", file), runner_dir))
 	}
 
@@ -220,7 +246,8 @@ test_that("the baseline CLI writes a complete synthetic artifact set only to its
 	expect_equal(nrow(read_csv_fast(baseline, check.names = FALSE)), 0L)
 	expect_identical(
 		readLines(stamp),
-		paste(sprintf("%s:%d:%d", basename(paths), as.integer(file.size(paths)), as.integer(file.mtime(paths))), collapse = "|")
+		paste(c(unname(tools::md5sum(file.path(runner_dir, c("audit_comprehensive_results.R", "comprehensive_rand_ci_eligibility.R")))),
+			sprintf("%s:%d:%d", basename(paths), as.integer(file.size(paths)), as.integer(file.mtime(paths)))), collapse = "|")
 	)
 	expect_false(file.exists(file.path(runner_dir, "comprehensive_results_audit_baseline.csv")))
 	expect_false(file.exists(file.path(runner_dir, ".comprehensive_results_audit_stamp")))
@@ -253,7 +280,7 @@ test_that("coverage audit counts returned invalid intervals as noncoverage", {
 	output_dir <- file.path(scratch, "results")
 	dir.create(runner_dir)
 	dir.create(output_dir)
-	for (file in c("audit_comprehensive_results.R", "comprehensive_audit_paths.R")) {
+	for (file in c("audit_comprehensive_results.R", "comprehensive_audit_paths.R", "comprehensive_rand_ci_eligibility.R")) {
 		expect_true(file.copy(test_path("..", file), runner_dir))
 	}
 

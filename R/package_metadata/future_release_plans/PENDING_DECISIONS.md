@@ -84,8 +84,6 @@ Last updated 2026-12-22.
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
-| [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | ZIP with no count above 1 is not identified: refuse the estimate with a classed warning (as the hurdle classes do), or keep it? |
-| [DECISION-v1.0.7-TODO-232](#DECISION-v1.0.7-TODO-232) | [v1.0.7-TODO-232](release_v1_0_7.md#todo-232) | KK CLMM Bayesian bootstrap too slow on Cauchit / Cloglog: add weights to the native CLMM kernel, or refuse it for these links? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
 | [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Add a model-plus-jackknife floor to ordinal Wald, including missing-SE cases? |
@@ -1848,49 +1846,6 @@ Last updated 2026-12-22.
 - **Recommendation (agent):** (a). The difference is only the sign or payload of a NaN, in native builds, with
   non-finite weights. No fitted value, SE or finite entry changed in any check.
 - **Raised:** 2026-12-15, by the agent verifying the DECISION-v1.0.7-TODO-273 (b) implementation.
-
-<a id="DECISION-v1.0.7-TODO-233"></a>
-### DECISION-v1.0.7-TODO-233: Zero-inflated Poisson with no count above 1 is not identified: refuse the estimate (as the hurdle classes do), or keep returning it?
-
-- **TODO:** [v1.0.7-TODO-233](release_v1_0_7.md#todo-233): **ZIP and HurdlePoisson `~1` randomization CI excludes the point
-  estimate on abalone.**
-- **Context:** the harness's abalone count response is `round(LongestShell - min)`, which is 0 or 1 only (130 zeros, 18
-  ones at n = 148). With no count above 1, the zero-inflated Poisson likelihood identifies only P(y = 1): the
-  zero-inflation probability and the Poisson rate trade off along a ridge, so the treatment coefficient on the rate is
-  arbitrary. `InferenceCountZeroInflatedPoisson` (`~1`) still returns a finite estimate with no warning, and its
-  randomization CI is not centred on it. `InferenceCountHurdlePoisson` already refuses the same data: NA with
-  `edi_hurdle_count_mle_not_finite_warning` (v1.0.6-TODO-140, "every positive count is 1").
-- **Options:** (a) refuse: ZIP (and ZINB, which has the same ridge) returns NA with a classed warning and a recorded
-  reason when no positive count exceeds 1 (overall, or within an arm), matching the hurdle rule; results change only
-  where the estimate was arbitrary (NEWS under "Changes that alter results"); (b) keep the estimate and refuse only the
-  randomization CI there; (c) leave it, and exclude 0/1-only count data from the harness's count grid instead.
-- **Evidence (agent, 2026-12-07; dev-1.0.6 tree, `load_all(compile = FALSE)`; abalone as the harness builds it,
-  DesignFixedBernoulli, `~1`, 12 seeds, r = 99):** ZIP estimates -0.75 to 0.53, no warning; in 3 of 12 seeds the
-  estimate lies above the CI's upper bound (about 0.41), and the lower bound wanders from -0.40 to about -13. Hurdle
-  Poisson: NA with the classed warning in all 12.
-- **Recommendation (agent):** (a): an unidentified coefficient should not be reported as an estimate, and the hurdle
-  classes already set the precedent.
-- **Raised:** 2026-12-07, by the agent working v1.0.7-TODO-233.
-
-<a id="DECISION-v1.0.7-TODO-232"></a>
-### DECISION-v1.0.7-TODO-232: KK CLMM Bayesian bootstrap is too slow (Cauchit / Cloglog time out): add weights to the native CLMM kernel, or refuse it for these links?
-
-- **TODO:** [v1.0.7-TODO-232](release_v1_0_7.md#todo-232): **Ordinal KK CLMM: Bayesian-bootstrap rows mostly time out or are
-  missing; silent NA estimates on Cauchit.** (The silent-NA half is fixed; this is the bootstrap half.)
-- **Context:** the unweighted KK CLMM fit runs in the native kernel (`fast_ordinal_clmm_cpp`), which takes no row
-  weights, so each Bayesian-bootstrap replicate refits through `weighted_ordinal_random_intercept_fit()` (the
-  `ordinal` package's CLMM in R, 20-point adaptive quadrature). Measured (agent, 2026-12-07; dev-1.0.6 tree, n = 100,
-  2 covariates, BinaryMatch, B = 49): Cauchit 0.46 s per replicate (B = 501 about 229 s) and its replicates come back
-  non-finite, so the p-value is NA (with `edi_bootstrap_nonfinite_na_warning`); Cloglog 0.15 s (about 74 s); logit 0.09 s
-  (about 47 s). The release grid (n = 148, up to 24 columns, 120 s per call) times out on Cauchit and often on Cloglog.
-- **Options:** (a) add row weights to `fast_ordinal_clmm_cpp` (C++; the likelihood is a weighted sum, so the change is
-  local) and use it for the weighted refits, keeping `ordinal` as the fallback; (b) refuse the Bayesian bootstrap (and
-  other weighted refits) for the Cauchit and Cloglog links with a classed warning naming the alternatives (the
-  nonparametric bootstrap, randomization); (c) (b) now and (a) later; (d) use fewer quadrature nodes in the weighted
-  refits (faster, but a different likelihood from the point estimate's).
-- **Evidence:** the timings above; the Cauchit replicates' non-finite results.
-- **Recommendation (agent):** (c): refuse now so the grid gets clean rows, then add native weights.
-- **Raised:** 2026-12-07, by the agent working v1.0.7-TODO-232.
 
 <a id="DECISION-v1.0.7-TODO-219"></a>
 ### DECISION-v1.0.7-TODO-219: Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor?

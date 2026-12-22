@@ -30,18 +30,24 @@ delete-one refits.
 \strong{Data with no zeros.} A zero-inflated mixture needs zero counts:
 with none, the maximum-likelihood structural-zero probability is 0 (its
 logits diverge to \eqn{-\infty}) and the zero-inflation submodel is not
-identified. The constructor therefore stops with an error when the
-response has no zeros (as \code{pscl::zeroinfl()} does); use
+identified. For data with no zeros and at least one count above 1,
+the constructor stops with an error; use
 \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} instead. \strong{Inside
 resampling} -- a nonparametric- or Bayesian-bootstrap replicate, or a
 parametric-bootstrap simulation, that happens to contain no zeros (common
-when the data have few) -- the replicate is \strong{not} dropped and does
-not error: it falls back to the non-inflated Poisson fit of the count
+when the data have few) -- the replicate falls back to the non-inflated
+Poisson fit when at least one count exceeds 1. The fallback fits the count
 part (the zero-inflation coefficients are fixed so that the structural-zero
 probability is effectively 0). That is the boundary value of the
 zero-inflated MLE, so the treatment coefficient is the Poisson
 regression's; dropping such replicates would bias the resampling
 distribution toward replicates that happen to contain zeros.
+
+\strong{Data with only zeros and ones.} The observed counts cannot
+separate the Poisson rate from the structural-zero probability. The fit
+returns \code{NA} with reason \code{zip_only_binary_counts} and an
+\code{edi_nonestimable_estimate_warning}. Use an incidence model if the
+target is the probability of a positive count.
 
 \strong{Marginal (unconditional-mean) estimand.} Via
 the verbs' \code{estimand} argument (\code{\link[EDI:InferenceMarginalEstimand]{InferenceMarginalEstimand}}), this class

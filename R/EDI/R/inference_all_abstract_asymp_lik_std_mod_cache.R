@@ -233,6 +233,10 @@ edi_cache_nonestimable_estimate_and_warn = function(self, private, reason, detai
 #' @noRd
 edi_nonestimable_estimate_detail = function(reason) {
 	reason = as.character(reason)[1L]
+	if (identical(reason, "zip_only_binary_counts")) {
+		return(paste0("Every observed count is 0 or 1. The count rate and structural-zero probability ",
+			"cannot be estimated separately on these data. Consider an incidence model for the probability of a positive count."))
+	}
 	if (identical(reason, "log_binomial_arm_without_events")) {
 		return(paste0("A treatment arm has no events, so the maximum likelihood estimate of the log risk ratio is ",
 			"infinite. Use an exact test and interval (InferenceIncidExactFisher) or a risk difference ",

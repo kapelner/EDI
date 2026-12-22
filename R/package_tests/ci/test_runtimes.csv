@@ -833,6 +833,7 @@ R/package_tests/testthat_bulk/test-locked-binding-kernel-unlock-semantics-and-er
 R/package_tests/testthat_bulk/test-log-and-identity-binomial-kernels-glm-fixed-coefficients-working-weights-and-iteration-cap-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-log-binomial-bayesian-bootstrap-boundary.R,correctness,4.6,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-log-binomial-boundary-mle-warning.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-log-binomial-capped-null-fit-continues-to-boundary-optimum.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-log-binomial-constrained-mle-nloptr-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-log-binomial-fit-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-log-binomial-gradient-ci-error-catching-wrapper-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1751,6 +1752,7 @@ R/EDI/tests/testthat/test-information-inverse-inference-typed-guards.R,coverage,
 R/EDI/tests/testthat/test-information-policy-registry-single-source.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-information-provenance-labels.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-jackknife-api.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-jackknife-observation-refusal-names-a-unit-that-runs.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-jackknife-too-few-deletion-units-na-warns.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-bootstrap-method-inheritance.R,coverage,1,measured_with_30_percent_headroom
@@ -1932,6 +1934,8 @@ R/EDI/tests/testthat/test-rmst-tau-fast-kernel.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rmst-user-settable-tau.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rmst-user-tau-validation-and-class-aware-advice.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-likelihood-adjustment-native-solve-and-decoupled-parameters.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-likelihood-tests-native-per-unit-scores.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-likelihood-tests-random-effects-cluster-scores.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-likelihood-tests-tier3-score-and-lr.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-poisson-nonconverged-fit-drops-covariates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-post-fit-sandwich-golden.R,coverage,30,bootstrap
@@ -1983,6 +1987,7 @@ R/EDI/tests/testthat/test-stereotype-logit-null-refit-pd-gate.R,coverage,1,measu
 R/EDI/tests/testthat/test-strat-cox-matched-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-stratified-bootstrap-integer-ids.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-studentized-resampling-se-per-replicate-sandwich.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-subsampling-default-size-too-few-units-is-classed-na.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-suite-unsupported-procedure-message.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-supports-agrees-with-design-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-bayesian-bootstrap-general-censoring-refused.R,coverage,30,bootstrap
@@ -2920,6 +2925,7 @@ R/package_tests/testthat_bulk/test-locked-binding-kernel-unlock-semantics-and-er
 R/package_tests/testthat_bulk/test-log-and-identity-binomial-kernels-glm-fixed-coefficients-working-weights-and-iteration-cap-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-log-binomial-bayesian-bootstrap-boundary.R,coverage,8.7,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-log-binomial-boundary-mle-warning.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-log-binomial-capped-null-fit-continues-to-boundary-optimum.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-log-binomial-constrained-mle-nloptr-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-log-binomial-fit-unavailable-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-log-binomial-gradient-ci-error-catching-wrapper-reference.R,coverage,240,bootstrap

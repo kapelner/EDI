@@ -28,6 +28,39 @@ hurdle_ones_data = function() {
 hurdle_ones_classes = c(InferenceCountHurdlePoisson = "hurdle_count_mle_not_finite",
 	InferenceCountHurdleNegBin = "hurdle_negbin_count_mle_not_finite")
 
+test_that("ZIP refuses data with only zeros and ones before fitting the rate", {
+	d = hurdle_ones_data()
+	context = list(row_to_unit = seq_len(d$n), unit_group_id = rep(1L, d$n), n_units = d$n)
+	for (y in list(pmin(d$y, 1), rep(1, d$n))) {
+		inf = InferenceCountZeroInflatedPoisson$new(hurdle_ones_design(y, d$x, d$w), model_formula = ~1)
+		for (attempt in 1:2) {
+			warning = tryCatch(inf$compute_estimate(), edi_nonestimable_estimate_warning = identity)
+			expect_s3_class(warning, "edi_nonestimable_estimate_warning")
+			expect_identical(warning$reason, "zip_only_binary_counts")
+		}
+		expect_true(all(is.na(suppressWarnings(inf$compute_ci(procedure = edi_randomization(r = 49L))))))
+		expect_true(all(is.na(suppressWarnings(inf$compute_ci(procedure = edi_wald())))))
+		inf$.__enclos_env__$private$current_bayesian_bootstrap_context = context
+		expect_true(is.na(suppressWarnings(inf$compute_estimate_with_bootstrap_weights(rep(1, d$n)))))
+	}
+	inf = InferenceCountZeroInflatedPoisson$new(hurdle_ones_design(d$y, d$x, d$w), model_formula = ~1)
+	expect_true(is.finite(suppressWarnings(inf$compute_estimate())))
+	weights = as.numeric(d$y <= 1)
+	priv = inf$.__enclos_env__$private
+	priv$current_bayesian_bootstrap_context = context
+	expect_true(is.na(suppressWarnings(inf$compute_estimate_with_bootstrap_weights(weights))))
+	expect_identical(priv$last_weighted_refit$nonestimable_reason, "zip_only_binary_counts")
+})
+
+test_that("the hurdle randomization interval refuses data with only unit positive counts", {
+	d = hurdle_ones_data()
+	inf = InferenceCountHurdlePoisson$new(hurdle_ones_design(pmin(d$y, 1), d$x, d$w), model_formula = ~1)
+	procedure = edi_randomization(r = 49L)
+	warning = tryCatch(inf$compute_ci(procedure = procedure), edi_procedure_na_warning = identity)
+	expect_identical(warning$reason, "hurdle_count_mle_not_finite")
+	expect_true(all(is.na(suppressWarnings(inf$compute_ci(procedure = procedure)))))
+})
+
 test_that("the arms whose positive counts all equal 1 are found from the data", {
 	X = cbind(1, w = c(1, 0, 1, 0, 1, 0), x = c(0.1, 0.5, -0.3, 0.2, 0.9, -1))
 	expect_equal(zero_augmented_count_mle_infinite_arms(X, c(1, 2, 1, 3, 0, 2)), 1)

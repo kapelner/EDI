@@ -282,6 +282,8 @@ Last updated 2026-12-22.
 | [DECISION-v1.0.7-TODO-262](#DECISION-v1.0.7-TODO-262) | [v1.0.7-TODO-262](release_v1_0_7.md#todo-262) | (a): keep the probit IRLS workspace reuse on the native-flag evidence, even if the `-O2` verify job misses 2% | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-261](#DECISION-v1.0.7-TODO-261) | [v1.0.7-TODO-261](release_v1_0_7.md#todo-261) | document the lattice effect and retain the existing Wald defaults | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-259](#DECISION-v1.0.7-TODO-259) | [v1.0.7-TODO-259](release_v1_0_7.md#todo-259) | keep campaign triage and drop per-cell issue automation | 2026-12-12 |
+| [DECISION-v1.0.7-TODO-232](#DECISION-v1.0.7-TODO-232) | [v1.0.7-TODO-232](release_v1_0_7.md#todo-232) | Refuse Bayesian bootstrap for Cauchit and Cloglog now; schedule restoration in v1.2.0-TODO-295 | 2026-12-22 |
+| [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | Refuse ZIP fits with binary-only counts and explain the unavailable count-rate estimate | 2026-12-22 |
 | [DECISION-v1.0.7-TODO-229](#DECISION-v1.0.7-TODO-229) | [v1.0.7-TODO-229](release_v1_0_7.md#todo-229) | ungate KK21 replay for every class at delta = 0 (observed pairs; replay pairings ignored); delta != 0 and the score CI refuse there; KK21stepwise still refuses | 2026-12-10 |
 | [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21; conditional default `TRUE` kept, not deleted | 2026-12-03 |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Report non-null Wilcoxon coverage on count and ordinal outcomes outside the gate | 2026-12-22 |
@@ -8191,6 +8193,51 @@ a spec object").
 
 - **Ruling (2026-12-12, resolved under the request to complete TODO-259):** Drop automatic per-cell issue creation, updates and closure from the plan.
 - **Why:** The existing `Gate verdict` and published campaign triage report already surface confirmed failures. The archived `2026-11-15-e36c7710` campaign recorded 2,748 failing cells. One issue per cell would duplicate the report at that scale.
+
+<a id="DECISION-v1.0.7-TODO-232"></a>
+### DECISION-v1.0.7-TODO-232: KK CLMM Bayesian bootstrap is too slow (Cauchit / Cloglog time out): add weights to the native CLMM kernel, or refuse it for these links?
+
+- **TODO:** [v1.0.7-TODO-232](release_v1_0_7.md#todo-232): **Ordinal KK CLMM: Bayesian-bootstrap rows mostly time out or are
+  missing; silent NA estimates on Cauchit.** (The silent-NA half is fixed; this is the bootstrap half.)
+- **Context:** the unweighted KK CLMM fit runs in the native kernel (`fast_ordinal_clmm_cpp`), which takes no row
+  weights, so each Bayesian-bootstrap replicate refits through `weighted_ordinal_random_intercept_fit()` (the
+  `ordinal` package's CLMM in R, 20-point adaptive quadrature). Measured (agent, 2026-12-07; dev-1.0.6 tree, n = 100,
+  2 covariates, BinaryMatch, B = 49): Cauchit 0.46 s per replicate (B = 501 about 229 s) and its replicates come back
+  non-finite, so the p-value is NA (with `edi_bootstrap_nonfinite_na_warning`); Cloglog 0.15 s (about 74 s); logit 0.09 s
+  (about 47 s). The release grid (n = 148, up to 24 columns, 120 s per call) times out on Cauchit and often on Cloglog.
+- **Options:** (a) add row weights to `fast_ordinal_clmm_cpp` (C++; the likelihood is a weighted sum, so the change is
+  local) and use it for the weighted refits, keeping `ordinal` as the fallback; (b) refuse the Bayesian bootstrap (and
+  other weighted refits) for the Cauchit and Cloglog links with a classed warning naming the alternatives (the
+  nonparametric bootstrap, randomization); (c) (b) now and (a) later; (d) use fewer quadrature nodes in the weighted
+  refits (faster, but a different likelihood from the point estimate's).
+- **Evidence:** the timings above; the Cauchit replicates' non-finite results.
+- **Recommendation (agent):** (c): refuse now so the grid gets clean rows, then add native weights.
+- **Raised:** 2026-12-07, by the agent working v1.0.7-TODO-232.
+- **Ruling:** 2026-12-22, owner. Refuse public Bayesian-bootstrap requests for the ordinal KK Cauchit and Cloglog links in v1.0.7 through the registry’s classed unsupported-procedure error. Requalification of the existing native weighted fits is [v1.2.0-TODO-295](release_v1_2_0.md#todo-295).
+
+<a id="DECISION-v1.0.7-TODO-233"></a>
+### DECISION-v1.0.7-TODO-233: Zero-inflated Poisson with no count above 1 is not identified: refuse the estimate (as the hurdle classes do), or keep returning it?
+
+- **TODO:** [v1.0.7-TODO-233](release_v1_0_7.md#todo-233): **ZIP and HurdlePoisson `~1` randomization CI excludes the point
+  estimate on abalone.**
+- **Context:** the harness's abalone count response is `round(LongestShell - min)`, which is 0 or 1 only (130 zeros, 18
+  ones at n = 148). With no count above 1, the zero-inflated Poisson likelihood identifies only P(y = 1): the
+  zero-inflation probability and the Poisson rate trade off along a ridge, so the treatment coefficient on the rate is
+  arbitrary. `InferenceCountZeroInflatedPoisson` (`~1`) still returns a finite estimate with no warning, and its
+  randomization CI is not centred on it. `InferenceCountHurdlePoisson` already refuses the same data: NA with
+  `edi_hurdle_count_mle_not_finite_warning` (v1.0.6-TODO-140, "every positive count is 1").
+- **Options:** (a) refuse: ZIP (and ZINB, which has the same ridge) returns NA with a classed warning and a recorded
+  reason when no positive count exceeds 1 (overall, or within an arm), matching the hurdle rule; results change only
+  where the estimate was arbitrary (NEWS under "Changes that alter results"); (b) keep the estimate and refuse only the
+  randomization CI there; (c) leave it, and exclude 0/1-only count data from the harness's count grid instead.
+- **Evidence (agent, 2026-12-07; dev-1.0.6 tree, `load_all(compile = FALSE)`; abalone as the harness builds it,
+  DesignFixedBernoulli, `~1`, 12 seeds, r = 99):** ZIP estimates -0.75 to 0.53, no warning; in 3 of 12 seeds the
+  estimate lies above the CI's upper bound (about 0.41), and the lower bound wanders from -0.40 to about -13. Hurdle
+  Poisson: NA with the classed warning in all 12.
+- **Recommendation (agent):** (a): an unidentified coefficient should not be reported as an estimate, and the hurdle
+  classes already set the precedent.
+- **Raised:** 2026-12-07, by the agent working v1.0.7-TODO-233.
+- **Ruling:** 2026-12-22, owner. Refuse ZIP fits with only observed zeros and ones, with a classed warning and the recorded reason `zip_only_binary_counts`. Keep the scope to ZIP and to the entire fit sample. Refuse a hurdle Poisson randomization interval when every positive count is one, consistent with the existing hurdle estimate guard.
 
 <a id="DECISION-v1.0.7-TODO-229"></a>
 ### DECISION-v1.0.7-TODO-229: KK21 replay pairs are now explained: revisit DECISION-v1.1.0-TODO-300e (score randomization refused on KK21 replay designs)?

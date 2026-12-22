@@ -741,6 +741,7 @@ InferenceOrdinalKKCLMMProbit = R6::R6Class("InferenceOrdinalKKCLMMProbit",
 #' for the shared model-fitting, caching, and likelihood-tier contract common
 #' to all four link-function siblings; this class supplies only the
 #' link-function choice (\code{private$clmm_link() == "cauchit"}).
+#' Bayesian bootstrap requests for this link raise a classed unsupported-procedure error.
 #'
 #' When the design formed no matched pair (every subject in the reservoir, e.g. a KK
 #' design with no covariates) the pair variance is not identified and this class fits
@@ -795,6 +796,7 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 #' for the shared model-fitting, caching, and likelihood-tier contract common
 #' to all four link-function siblings; this class supplies only the
 #' link-function choice (\code{private$clmm_link() == "cloglog"}).
+#' Bayesian bootstrap requests for this link raise a classed unsupported-procedure error.
 #'
 #' When the design formed no matched pair (every subject in the reservoir, e.g. a KK
 #' design with no covariates) the pair variance is not identified and this class fits

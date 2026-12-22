@@ -7044,7 +7044,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-182"></a>
 
-- [ ] TODO-182 (added 2026-12-06, agent, owner request; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **`compute_rand_confidence_interval(custom)` covers 0% on count and proportion classes.**
+- [x] TODO-182 (added 2026-12-06, agent, owner request; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **`compute_rand_confidence_interval(custom)` covers 0% on count and proportion classes.**
   - 13 new findings, coverage 0.000 over 450-2,100 rows each: CountZeroInflatedPoisson (`~.`, `~1`), CountHurdlePoisson
     `~1`, CountNegBin `~1`, PropBetaRegr, PropKKGEE, PropKKQuantileRegrOneLik, PropQuantileRegr (each `~.` and `~1`),
     PropKKGLMM `~1`. The baseline already holds the same 0.000 for CountKKGLMM, CountKKHurdlePoissonOneLik,
@@ -7063,6 +7063,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     proportion responses (`supports("randomization_ci")` FALSE, a message naming the log / logit shift). New test
     `testthat_bulk/test-rand-custom-ci-refused-for-count-and-proportion.R` (7 pass). Left: the comprehensive rows
     regenerated with this harness (owner's results machine), which drops these 13 findings.
+  - Verified 2026-12-22: the harness and results audit now share the same response-scale rule. In a scratch
+    regrade of the six response archives, 19 count/proportion custom CI groups (8 and 11, respectively) left the
+    coverage report. All 27 continuous and survival custom CI groups remained. The new rule also applies to the
+    current procedure label and takes effect when existing archives are audited again. The regression fixture tests
+    both labels and confirms that ordinary Wald coverage is still graded for all three response types. The raw
+    release rows were preserved, and the current harness skips the unsupported calls.
 
 <a id="todo-183"></a>
 
@@ -7097,6 +7103,9 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     studentized CI 29/30 (1.23), all 30 finite. The release cut's 0.000 for the studentized Bayesian bootstrap and the
     0.49-0.81 for the percentile do not reproduce on this tree. "`.staticInstance`" was not seen. Left: a rerun of the
     release grid's KK CLMM cells (owner) to confirm on its datasets, then drop or re-triage the 59 rows.
+  - Status 2026-12-22: Cauchit and Cloglog now explicitly refuse public Bayesian-bootstrap procedures under
+    [TODO-232](#todo-232). The broader release-grid coverage check and the origin of the historical worker error
+    remain open.
 
 <a id="todo-184"></a>
 
@@ -7111,6 +7120,9 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Rows: `todo = "v1.0.7-TODO-184"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
   - Done when: each cell is fixed, refused, or documented as a known small-sample limitation with its owner's
     ruling.
+  - Archive check 2026-12-22: the diamonds / FixedMatchingGreedy ZINB Bayesian percentile p-value slice rejected
+    9 of 72 null tests at 0.05. This is archived evidence. The 61 release-cut cells still require individual
+    confirmation or disposition.
 
 <a id="todo-185"></a>
 
@@ -7123,6 +7135,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     the rest 1-3 each (34 classes in all).
   - Rows: `todo = "v1.0.7-TODO-185"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
   - Done when: as v1.0.7-TODO-184.
+  - Archive check 2026-12-22: the diamonds / FixedBinaryMatch count KK GLMM basic-bootstrap interval covered
+    57 of 68 null cases. The original coverage findings still require individual confirmation or disposition.
 
 <a id="todo-186"></a>
 
@@ -7135,6 +7149,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     marginal vs conditional) before calling it an estimator defect.
   - `degenerate_ci`: CountKKCondPoissonOneLik (4), CountKKHurdlePoissonOneLik (4), OrdinalPropOddsRegr (2).
   - Rows: `todo = "v1.0.7-TODO-186"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
+  - Archive check 2026-12-22: the Poisson, quasi-Poisson and robust Poisson null estimates in the checked diamonds
+    and abalone slices use the log-rate scale with truth zero. Their mean estimates ranged from -0.010 to 0.086.
+    A ratio versus log-ratio mismatch does not explain those slices. The original bias and zero-width findings
+    still require investigation.
 
 <a id="todo-187"></a>
 
@@ -7148,6 +7166,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Rows: `todo = "v1.0.7-TODO-187"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
   - Done when: each cell is confirmed by a targeted rerun (more reps) and then fixed, or documented as a known
     small-sample property; findings that do not reproduce are dropped from the baseline.
+  - Status 2026-12-22: held the accepted baseline for these findings pending new null replicates in the
+    original cells. The archive regrade used the existing replicates.
 
 <a id="todo-188"></a>
 
@@ -7380,6 +7400,11 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
     else bisect as written.
 
+  - Verified 2026-12-22: for KK21stepwise the current class reports no randomization-bootstrap capability, and
+    direct studentized and symmetric-percentile-t calls both raise `edi_unsupported_procedure_error` with
+    reason `design_restriction`. This explains the empty KK21stepwise replay. The historical release finding
+    aggregates designs and still needs a check on fixed designs where the procedure is eligible.
+
 <a id="todo-204"></a>
 
 - [ ] TODO-204 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceOrdinalKKCondAdjCatLogitRegr`: results now NA without a warning more often than in the 1.0.5 baseline.**
@@ -7407,6 +7432,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     DECISION-v1.0.7-TODO-234 (a) on this tree). Not reproduced here: the release grid's higher NA rate (different reps
     and effects). Left: rerun the release grid on this tree; drop the allowlist row if its NAs are now warned or gone,
     else bisect as written.
+  - Verification across TODO-189 through TODO-205 (2026-12-22): nine focused replay runs emitted 110 rows.
+    The NA classifier found zero silent or unknown-warning NAs. On the pima / FixedBinaryMatch KK GEE
+    replay (B = 151, both formulas), all four studentized Bayesian-bootstrap NAs carried a classed warning.
+    The exact-binomial fixtures passed. The eligible fixed-design bootstrap-randomization cells
+    of TODO-203 remain unverified. Keep the exemptions until the corresponding release digest confirms
+    the findings are resolved.
 
 <a id="todo-206"></a>
 
@@ -7415,6 +7446,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - 9 path-audit cell(s) and 11 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (ids `v105cut_unexplained_<class>`) so 1.0.5 can ship; this TODO removes those rows. Worst default rows (not-estimable rate, baseline -> release): `compute_gradient_confidence_interval` 0.000 -> none (n = NA); `compute_gradient_two_sided_pval` 0.000 -> none (n = NA); `compute_lik_ratio_bartlett_two_sided_pval` 0.000 -> none (n = NA); `compute_lik_ratio_confidence_interval` 0.000 -> none (n = NA).
   - Rows: `d = "unexplained"` for these classes in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
   - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist rows.
+  - Verified 2026-12-22: KM median and RMST explicitly refuse generic randomization CIs with distinct classed
+    scale-mismatch errors. Those reasons are now in the two corresponding archive allowlist entries. The
+    abalone / FixedBinaryMatch ordinal paired-sign replay emitted all 12 selected paths with finite results.
+    In the diamonds / Bernoulli stratified Cox replay, two subsampling CIs were finite. One NA carried a classed
+    warning and the other had an explicit non-estimability reason. The original archive removals still need a
+    release-grid comparison.
 
 <a id="todo-226"></a>
 
@@ -7667,6 +7704,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       previously silent interval methods.
     - Keep the comprehensive exemptions until the release grid is rerun and its NA digest regenerated. The
       historical digest still supplies the gate's counts, including the one silent frailty loggamma IVWC row.
+  - Focused warning fixtures passed again on 2026-12-22 for repeat NA estimates, randomization and bootstrap
+    p-values and intervals, and Bayesian BCa intervals. A fresh release-grid digest is still needed before removing
+    the 21 class exemptions.
+
 <a id="todo-231"></a>
 
 - [ ] TODO-231 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-26, 2026-12-07; numbered 231-233 because dev-1.0.6's file runs to TODO-229 and main has TODO-230; first found by the release-cut step 8 check of v1.0.5-TODO-26 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **`InferenceSurvivalKKWeibullMarginal` `~.` still gives outlying estimates on diamonds / FixedBinaryMatch.**
@@ -7679,10 +7720,13 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     code at f4eb9cd2; dev-1.0.6 has since changed the shared column reductions (v1.0.7-TODO-52 / -253 scale-invariant
     rank checks), a plausible but unconfirmed cause. Left: confirm on the release grid's diamonds / FixedBinaryMatch
     `~.` cells after a rerun on this tree, then close.
+  - Replay 2026-12-22: in the local diamonds / FixedBinaryMatch null archive, jackknife estimates for
+    reps 17 and 24 were -38.015 and 4.152. Rep 17 now returns a classed NA and rep 24 gives -0.0157
+    (full-sample estimate 0.00998). The original release-cut outliers and their cause remain unverified.
 
 <a id="todo-232"></a>
 
-- [ ] TODO-232 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-31, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-31 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **Ordinal KK CLMM: Bayesian-bootstrap rows mostly time out or are missing; silent NA estimates on Cauchit.**
+- [x] TODO-232 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-31, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-31 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **Ordinal KK CLMM: Bayesian-bootstrap rows mostly time out or are missing; silent NA estimates on Cauchit.**
   - Cloglog: ten Bayesian-bootstrap procedures, 7,673 rows, only 3,516 usable (3,368 timeouts at 120 s); 1,587 of 2,600 estimable contexts have no row at all (attempt coverage 0.00-0.72).
   - Cauchit: 0 of 8,633 Bayesian-bootstrap rows usable; `compute_estimate` NA with no warning on up to 238 of 400 rows per label.
   - Related: v1.0.7-TODO-183 (".staticInstance" errors, 0% CIs). Upstream clmm report: owner action.
@@ -7694,14 +7738,19 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     estimates carry `edi_nonestimable_estimate_warning` on every call. Test
     `testthat_bulk/test-ordinal-kk-clmm-nonestimable-estimate-warns-on-every-call.R` (20 pass); the KK CLMM test files
     pass except `test-calibration-kk-clmm-score-randomization-procedure.R` (2 failures, identical on the unchanged file).
-  - Bootstrap half: the weighted refits run through `ordinal`'s CLMM in R (the native kernel takes no weights); Cauchit
-    0.46 s per replicate with non-finite results, Cloglog 0.15 s (n = 100). See the decision below.
+  - Initial bootstrap diagnosis, 2026-12-07: weighted refits went through `ordinal`'s CLMM in R. Cauchit took 0.46 s
+    per replicate with non-finite results and Cloglog took 0.15 s (n = 100).
   - Any native Bayesian-bootstrap implementation uses the pair-level integrated objective in
     [v1.1.0 TODO-309](release_v1_1_0.md#todo-309).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-232](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-232) (native weighted CLMM, or refuse the Bayesian bootstrap for these links?).
+  - Owner ruling implemented 2026-12-22 ([DECISION-v1.0.7-TODO-232](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-232)):
+    Cauchit and Cloglog no longer advertise Bayesian bootstrap and reject calls with
+    `edi_unsupported_procedure_error`. The refusal gives alternatives and regression tests cover both public
+    inference verbs, the unaffected logit and probit links, and classed estimate warnings. Native weighted refits
+    are available for the qualification work in [v1.2.0 TODO-295](release_v1_2_0.md#todo-295).
+
 <a id="todo-233"></a>
 
-- [ ] TODO-233 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-119, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-119 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **ZIP and HurdlePoisson `~1` randomization CI excludes the point estimate on abalone.**
+- [x] TODO-233 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-119, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-119 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **ZIP and HurdlePoisson `~1` randomization CI excludes the point estimate on abalone.**
   - `compute_rand_confidence_interval` excludes the estimate in 332 of 1,817 (ZIP) and 208 of 1,502 (HurdlePoisson) abalone rows; the lower bound sits at the -8 search limit. Every other class contains the estimate in at least 0.98 of rows.
   - Done when: the CI search brackets the estimate (wider or adaptive bracket, or a refusal when the test cannot reject at the limit), checked on the abalone `~1` cells.
   - Cause found 2026-12-07 (agent; dev-1.0.6 tree, `load_all(compile = FALSE)`): not the search limit. The harness's
@@ -7709,7 +7758,12 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     P(y = 1) is; the inflation probability and the rate trade off), so the ZIP `~1` estimate is arbitrary (-0.75 to 0.53
     over 12 seeds, no warning) and its randomization CI is not centred on it (estimate above the upper bound in 3 of 12).
     HurdlePoisson already refuses these data (NA, `edi_hurdle_count_mle_not_finite_warning`, v1.0.6-TODO-140).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-233](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-233) (refuse the ZIP estimate when no count exceeds 1, as the hurdle classes do?).
+  - Owner ruling implemented 2026-12-22 ([DECISION-v1.0.7-TODO-233](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-233)):
+    ZIP now returns a classed non-estimability warning when the observed counts are all 0 or 1. The estimate,
+    weighted refit and randomization fit paths share the data check. ZIP and HurdlePoisson return a classed NA
+    interval when those fits cannot support inversion. Regression tests covered the refusal and a finite ZIP
+    fit on data with higher counts. On a binary-count abalone replay, both models refused the estimate and CI
+    for both formulas with their respective classed reasons.
 
 <a id="todo-258"></a>
 

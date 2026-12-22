@@ -480,6 +480,8 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 			reason = reason, detail = detail)
 		edi_na_ci(alpha)
 	}
+	refusal = zero_augmented_randomization_ci_failure(self, private, alpha)
+	if (!is.null(refusal)) return(refusal)
 	W = private$rand_score_draw_matrix(r, permutations, reasons, fixed_delta_only = TRUE, refusal_procedure = "randomization_ci")
 	if (is.null(W)) return(edi_na_ci(alpha))
 	# The randomization p-value's floor (compute_two_sided_randomization_pval_from_t0s(): at least 10 draws, the score

@@ -3493,7 +3493,8 @@ call_direct_asymp = function(label, testing_type, verb, ...){
 		# to its own interval. Keep the other leaf-level exclusions in place.
 		cox_custom_ci = response_type == "survival" &&
 			EDI:::inference_is_log_hazard_ratio_class(inference_class_label)
-		if ((supports_randomization_ci || cox_custom_ci) && !skip_slow && !skip_ci_rand && test_compute_confidence_interval_rand && response_type %in% c("continuous", "survival")){
+		if ((supports_randomization_ci || cox_custom_ci) && !skip_slow && !skip_ci_rand &&
+				test_compute_confidence_interval_rand && comprehensive_custom_rand_ci_response_supported(response_type)){
 			custom_inf_ci = InferenceRandCustom$new(
 				seq_des_inf$get_design_object(),
 				custom_randomization_statistic_cpp = mean_diff_stat_cpp,

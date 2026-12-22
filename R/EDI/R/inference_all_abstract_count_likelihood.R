@@ -384,6 +384,10 @@ count_rand_score_negbin = function(private, detail = FALSE) {
 # classes' own fits do (zero_inflation_fixed_args()).
 count_rand_score_zero_augmented = function(self, private, detail = FALSE) {
 	desc = private$za_description()
+	if (zero_augmented_zip_binary_counts(desc, private$y)) {
+		edi_cache_nonestimable_estimate_and_warn(self, private, "zip_only_binary_counts")
+		return(NULL)
+	}
 	model = switch(desc, "Hurdle Poisson" = "hurdle_poisson", "Zero-Inflated Poisson" = "zip",
 		"Zero-Inflated Negative Binomial" = "zinb", NULL)
 	if (is.null(model)) return(NULL)

@@ -1468,6 +1468,13 @@
   estimate is unavailable (v1.0.7-TODO-134).
 * `InferencePropBetaRegr` warns with the counts of exact zeros and ones when
   the recorded data require the Smithson–Verkuilen adjustment (v1.0.7-TODO-151).
+* Bayesian bootstrap requests for `InferenceOrdinalKKCLMMCauchit` and
+  `InferenceOrdinalKKCLMMCloglog` raise a classed unsupported-procedure error
+  while the weighted fits are being qualified (v1.0.7-TODO-232).
+* `InferenceCountZeroInflatedPoisson` returns a classed non-estimable result
+  when all observed counts are zero or one. ZIP and hurdle Poisson
+  randomization intervals explain the unavailable rate fit on these data
+  (v1.0.7-TODO-233).
 
 * `InferenceOrdinalCloglogRegr`: `compute_param_bootstrap_estimate()` and
   `compute_param_bootstrap_confidence_interval()` returned the negated

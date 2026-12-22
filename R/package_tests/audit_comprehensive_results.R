@@ -183,6 +183,7 @@ script_arg = grep("^--file=", commandArgs(FALSE), value = TRUE)[1]
 here = if (is.na(script_arg)) "R/package_tests" else dirname(normalizePath(sub("^--file=", "", script_arg)))
 response_types = c("continuous", "incidence", "proportion", "count", "survival", "ordinal")
 source(file.path(here, "comprehensive_audit_paths.R"), local = TRUE)
+source(file.path(here, "comprehensive_rand_ci_eligibility.R"), local = TRUE)
 audit_paths = resolve_comprehensive_audit_paths(here, response_types)
 baseline_path = audit_paths$baseline
 stamp_path = audit_paths$stamp
@@ -203,7 +204,9 @@ if (!length(files)) {
 	quit(status = 0L)
 }
 
-signature = paste(sprintf("%s:%d:%d", basename(files), as.integer(file.size(files)), as.integer(file.mtime(files))), collapse = "|")
+rules = tools::md5sum(file.path(here, c("audit_comprehensive_results.R", "comprehensive_rand_ci_eligibility.R")))
+signature = paste(c(unname(rules), sprintf("%s:%d:%d", basename(files), as.integer(file.size(files)),
+	as.integer(file.mtime(files)))), collapse = "|")
 if (!force_run && file.exists(stamp_path) && identical(readLines(stamp_path, warn = FALSE)[1L], signature)) {
 	cat("audit_comprehensive_results: result files unchanged since the last passing audit -- skipping.\n")
 	quit(status = 0L)
@@ -362,7 +365,8 @@ audit_one = function(path, rt) {
 	pvf = pv[is.finite(v) & v >= 0 & v <= 1 & !grepl("(delta=", function_run, fixed = TRUE)]
 
 	# --- pval_miscalibration candidates (beta_T == 0) ---
-	pm = pvf[beta_T == 0, {
+	null_pvals = pvf[beta_T == 0]
+	pm = if (nrow(null_pvals)) null_pvals[, {
 		vv = pmin(pmax(v, PVAL_CLAMP_EPS), 1 - PVAL_CLAMP_EPS)
 		n = .N
 		reject05 = mean(v < 0.05)
@@ -393,26 +397,29 @@ audit_one = function(path, rt) {
 		p_ks = ks_res$p.value
 		list(n = n, reject05 = reject05, z = z, p_bad = p_bad, stat_small = stat_small, stat_large = stat_large,
 			p_small = p_small, p_large = p_large, A2 = A2, p_ad = p_ad, ks_stat = ks_stat, p_ks = p_ks)
-	}, by = .(class, formula, function_run)][n >= AD_MIN_N]
+	}, by = .(class, formula, function_run)][n >= AD_MIN_N] else data.table()
 	if (nrow(pm)) {
 		pm[, p_combined := mapply(function(a, b, c, d, e) acat_combine(c(a, b, c, d, e)), p_bad, p_small, p_large, p_ad, p_ks)]
 		pm[, response_type := rt]
 	}
 
 	# --- low_power candidates (beta_T != 0) ---
-	lp = pvf[beta_T != 0, {
+	nonnull_pvals = pvf[beta_T != 0]
+	lp = if (nrow(nonnull_pvals)) nonnull_pvals[, {
 		n = .N
 		reject05 = mean(v < 0.05)
 		k = sum(v < 0.05)
 		p_low = pbinom(k, n, LOW_POWER_TARGET, lower.tail = TRUE) # H0: true power >= target
 		list(n = n, reject05 = reject05, p_low = p_low)
-	}, by = .(class, formula, function_run)][n >= AD_MIN_N]
+	}, by = .(class, formula, function_run)][n >= AD_MIN_N] else data.table()
 	if (nrow(lp)) {
 		lp[, p_combined := vapply(p_low, function(p) acat_combine(p), numeric(1))]
 		lp[, response_type := rt]
 	}
 
-	ci_attempts = dt[grepl("compute_ci", function_run, fixed = TRUE) & status %in% c("ok", "error")]
+	custom_rand_ci_labels = c("compute_ci:randomization(custom)", "compute_rand_confidence_interval(custom)")
+	ci_attempts = dt[(grepl("compute_ci", function_run, fixed = TRUE) | function_run %in% custom_rand_ci_labels) &
+		status %in% c("ok", "error")]
 	ci_attempts[, `:=`(
 		lo = suppressWarnings(as.numeric(result_1)),
 		hi = suppressWarnings(as.numeric(result_2)),
@@ -437,6 +444,12 @@ audit_one = function(path, rt) {
 	# noncoverage. A returned but malformed/non-finite interval is likewise
 	# invalid rather than silently dropped. Skips are not attempted calls.
 	ci_cov = ci_attempts[is.finite(truth)]
+	# The release-cut archive contains custom mean-difference intervals on
+	# unsupported count/proportion scales. The current harness does not emit
+	# these rows, so replays cannot supersede them in the append-only archive.
+	if (!comprehensive_custom_rand_ci_response_supported(rt)) {
+		ci_cov = ci_cov[!function_run %in% custom_rand_ci_labels]
+	}
 	coverage_attempts = if (nrow(ci_cov)) {
 		ci_cov[, {
 			# Recomputed against the null value, not the stored

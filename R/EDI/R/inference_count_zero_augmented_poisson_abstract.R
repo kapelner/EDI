@@ -64,7 +64,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 			# zero-inflation submodel is not identified (pscl::zeroinfl() refuses the
 			# same data). Refuse up front on the user's data; resampled data are
 			# handled by zero_inflation_fixed_args() instead (non-inflated fit).
-			if (private$zero_inflation_is_unidentified(private$y)) {
+			if (private$zero_inflation_is_unidentified(private$y) &&
+					!zero_augmented_zip_binary_counts(private$za_description(), private$y)) {
 				stop(class(self)[1L], ": the response has no zeros, so the zero-inflation submodel is not identified ",
 					"(its maximum-likelihood structural-zero probability is 0). Use ",
 					if (grepl("Negative Binomial", private$za_description())) "InferenceCountNegBin" else "InferenceCountPoisson",
@@ -93,6 +94,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @return The reweighted count-part treatment coefficient, or \code{NA_real_}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
+			positive_weight = is.finite(row_weights) & row_weights > 0
+			if (zero_augmented_zip_binary_counts(private$za_description(), private$y[positive_weight])) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "zip_only_binary_counts")
+				return(NA_real_)
+			}
 			X_fit = private$build_component_matrix(private$model_formula, private$best_X_colnames, treatment_name = "w")
 			if (is.null(X_fit)) {
 				private$cache_nonestimable_estimate("zero_augmented_poisson_design_unusable")
@@ -715,6 +721,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 				)
 			},
 			compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
+			if (zero_augmented_zip_binary_counts(private$za_description(), private$y)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "zip_only_binary_counts")
+				return(NA_real_)
+			}
 			# Ensure we have the best design from the original data
 			if (is.null(private$best_X_colnames)){
 				private$shared(estimate_only = TRUE)
@@ -1169,6 +1179,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 				private$cached_values$model_fit_failure = NULL
 				private$cached_values$summary_table = NULL
 				private$cached_values$zero_part_nonestimable_reason = NULL
+				if (zero_augmented_zip_binary_counts(private$za_description(), private$y)) {
+					edi_cache_nonestimable_estimate_and_warn(self, private, "zip_only_binary_counts")
+					return(NULL)
+				}
 				X_full = private$build_component_matrix(private$model_formula, treatment_name = "w")
 				if (is.null(X_full)){
 					private$cache_nonestimable_estimate("zero_augmented_poisson_design_unusable")
@@ -1995,6 +2009,25 @@ zero_augmented_fit_is_degenerate = function(vcov, log_rates = NULL) {
 	rc = tryCatch(rcond(vcov), error = function(e) NA_real_)
 	if (!is.finite(rc) || rc < 1e-10) return(TRUE)
 	length(log_rates) > 0L && all(is.finite(log_rates)) && max(log_rates) < -15
+}
+
+zero_augmented_zip_binary_counts = function(description, y) {
+	identical(description, "Zero-Inflated Poisson") && length(y) > 0L && all(y %in% c(0, 1))
+}
+
+zero_augmented_randomization_ci_failure = function(self, private, alpha) {
+	if (inherits(self, "InferenceCountZeroInflatedPoisson") &&
+			zero_augmented_zip_binary_counts("Zero-Inflated Poisson", private$y)) {
+		reason = "zip_only_binary_counts"
+		detail = edi_nonestimable_estimate_detail(reason)
+	} else if (inherits(self, "InferenceCountHurdlePoisson") &&
+			zero_augmented_data_has_no_mle(private$y, is_hurdle = TRUE)) {
+		reason = "hurdle_count_mle_not_finite"
+		detail = "Every positive count equals 1, so the count part has no finite maximum-likelihood estimate."
+	} else return(NULL)
+	edi_record_procedure_failure(self, private, reason, "se")
+	edi_warn_procedure_na(self, private, procedure = "randomization confidence interval", reason = reason, detail = detail)
+	edi_na_ci(alpha)
 }
 
 # TRUE when a HURDLE fit has no MLE by construction: every positive count equals 1,

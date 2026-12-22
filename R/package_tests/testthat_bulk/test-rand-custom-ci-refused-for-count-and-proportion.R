@@ -6,13 +6,9 @@
 # difference the statistic measures), and comprehensive_tests.R runs the custom CI for continuous and survival
 # only (07b4e391). This pins the refusal and the continuous interval.
 
-rand_custom_mean_diff_cpp = '
-	double mean_diff_stat(NumericVector y, IntegerVector w) {
-		int n = y.size(); double st = 0, sc = 0; int nt = 0, nc = 0;
-		for (int i = 0; i < n; i++) { if (w[i] == 1) { st += y[i]; nt++; } else { sc += y[i]; nc++; } }
-		return st / nt - sc / nc;
-	}
-'
+rand_custom_mean_diff = function(y, w, dead) {
+	mean(y[w == 1L]) - mean(y[w == 0L])
+}
 
 rand_custom_fixture = function(response_type, n = 40L) {
 	set.seed(1)
@@ -26,11 +22,10 @@ rand_custom_fixture = function(response_type, n = 40L) {
 		proportion = plogis(0.4 * w + rnorm(n, 0, 0.5)),
 		continuous = 0.4 * w + rnorm(n))
 	des$add_all_subject_responses(y)
-	InferenceRandCustom$new(des, custom_randomization_statistic_cpp = rand_custom_mean_diff_cpp, verbose = FALSE)
+	InferenceRandCustom$new(des, custom_randomization_statistic_function = rand_custom_mean_diff, verbose = FALSE)
 }
 
 test_that("the custom-statistic randomization CI is refused for count and proportion responses", {
-	skip_if_not_installed("Rcpp")
 	for (rt in c("count", "proportion")) {
 		inf = rand_custom_fixture(rt)
 		expect_false(isTRUE(inf$supports("randomization_ci")[["randomization_ci"]]), info = rt)
@@ -40,7 +35,6 @@ test_that("the custom-statistic randomization CI is refused for count and propor
 })
 
 test_that("the custom-statistic randomization CI still runs for continuous responses", {
-	skip_if_not_installed("Rcpp")
 	inf = rand_custom_fixture("continuous")
 	expect_true(isTRUE(inf$supports("randomization_ci")[["randomization_ci"]]))
 	ci = as.numeric(inf$compute_ci(procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE)))

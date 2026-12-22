@@ -6,6 +6,10 @@ comprehensive_should_run_test_family <- function(test_family, filter = NA_charac
 	!(!is.na(filter) && !identical(filter, test_family))
 }
 
+comprehensive_custom_rand_ci_response_supported <- function(response_type) {
+	response_type %in% c("continuous", "survival")
+}
+
 # TODO-119 (2026-10-22): the generic randomization CI is refused (and the
 # `randomization_ci` capability removed) for classes whose estimand is on a
 # different scale than the sharp-null shift. Read the roster from the package

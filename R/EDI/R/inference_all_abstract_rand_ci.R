@@ -910,6 +910,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			if (inference_randomization_ci_exact_zero_one_refusal(resp_type, is_glm, private$y)) {
 				inference_stop_rand_ci_exact_zero_one(class(self)[1L])
 			}
+			refusal = zero_augmented_randomization_ci_failure(self, private, alpha)
+			if (!is.null(refusal)) return(refusal)
 			temp_inf = if (resp_type %in% c("count", "proportion", "survival")) self$duplicate() else self
 			transform_arg = "none"
 			# v1.0.6-TODO-207: a class whose statistic is defined on raw survival times

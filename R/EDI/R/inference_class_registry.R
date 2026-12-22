@@ -366,6 +366,9 @@ EDI_INFERENCE_EXCLUDED_CAPABILITIES = local({
 		# weighted-refit hook uses a plain, non-clustered proportional-odds model.
 		# Re-enable only after the v1.1.0 weighted ordinal-GEE plan is complete.
 		InferenceOrdinalKKGEE = "bayesian_bootstrap",
+		# v1.0.7-TODO-232: these links need release-grid validation of their native weighted refits.
+		InferenceOrdinalKKCLMMCauchit = "bayesian_bootstrap",
+		InferenceOrdinalKKCLMMCloglog = "bayesian_bootstrap",
 		# (v1.1.0-TODO-320: InferenceOrdinalStereotypeLogitRegr and InferenceOrdinalAdjCatLogitRegr were here
 		# while their weighted refit was a cumulative-logit surrogate; it now refits their own model with the
 		# native weighted kernels, so they offer the Bayesian bootstrap again. DECISION-v1.1.0-TODO-320c.)
@@ -442,7 +445,12 @@ EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS = local({
 		why = "the BCa acceleration needs a jackknife, which this model does not support")
 	wilcox = list(reason = "wilcox_hl_jackknife_not_supported",
 		why = "the Hodges-Lehmann median of pairwise differences is not smooth enough for a delete-one jackknife")
+	kk_clmm_bayes = list(reason = "kk_clmm_bayesian_bootstrap_link_not_validated",
+		why = "the weighted CLMM refits for this link are still being validated for reliability and runtime",
+		alternative = "Use the class's asymptotic inference or its randomization test instead.")
 	list(
+		InferenceOrdinalKKCLMMCauchit = list(bayesian_bootstrap = kk_clmm_bayes),
+		InferenceOrdinalKKCLMMCloglog = list(bayesian_bootstrap = kk_clmm_bayes),
 		InferenceCountNegBin = list(jackknife = negbin_jackknife),
 		InferenceCountHurdleNegBin = list(jackknife = list(reason = "hurdle_negbin_jackknife_not_supported",
 			why = "delete-one refits of the hurdle negative-binomial likelihood are unstable")),
@@ -578,7 +586,7 @@ edi_stop_unsupported_procedure = function(self, procedure, known_unsupported = F
 		stop(sprintf(paste0("Internal error: %s refused procedure '%s', but the registry ",
 			"(EDI_INFERENCE_EXCLUDED_CAPABILITIES, get_effective_capabilities()) offers it."), cls, procedure), call. = FALSE)
 	}
-	edi_raise_unsupported_procedure(self, procedure, entry$reason, entry$why)
+	edi_raise_unsupported_procedure(self, procedure, entry$reason, entry$why, alternative = entry$alternative)
 }
 
 #' Raise the classed unsupported-procedure error (the condition every static refusal uses)

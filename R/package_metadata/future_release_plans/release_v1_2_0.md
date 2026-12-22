@@ -2270,3 +2270,13 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
   - Decided 2026-12-14 (owner): export `edi_missranger()` / `edi_missranger_predict()` as a documented public imputer; see [DECISION-v1.2.0-TODO-288b](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-288b).
   - Left: regenerate the comprehensive-test / package-test CSV rows built on datasets with missing covariates (they
     drift under the native seeding).
+
+<a id="todo-295"></a>
+
+- [ ] TODO-295 (added 2026-12-22, owner request): **Restore Bayesian bootstrap for the ordinal KK Cauchit and Cloglog links.**
+  - v1.0.7 [TODO-232](release_v1_0_7.md#todo-232) disables public Bayesian-bootstrap procedures for these links.
+    Qualify the existing native CLMM weighted fits under the cluster-level weighting rule in
+    [DECISION-v1.1.0-TODO-321c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321c).
+  - Done when: the original Cauchit and Cloglog release cells finish within the per-call limit with adequate
+    usable draws and the resulting intervals and tests are calibrated. Then restore the registry capability and
+    public procedure documentation.

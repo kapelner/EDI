@@ -43,7 +43,26 @@ design_302 <- function(seed = 302L, n = 200L) {
 	des
 }
 
-test_that("unit-weight Bayesian-bootstrap CLMM refit equals the native estimate on all four links", {
+test_that("public Bayesian bootstrap refuses the Cauchit and Cloglog links", {
+	des <- golden_design()
+	procedure <- edi_bootstrap(weights = "bayesian", B = 19L)
+	for (link in c("cauchit", "cloglog")) {
+		inf <- get(cls[[link]])$new(des, verbose = FALSE)
+		expect_false(isTRUE(inf$supports("bayesian_bootstrap")[[1L]]))
+		expect_true(isTRUE(inf$supports("randomization_test")[[1L]]))
+		for (call in list(inf$compute_pval, inf$compute_ci)) {
+			err <- tryCatch(call(procedure = procedure), edi_unsupported_procedure_error = identity)
+			expect_s3_class(err, "edi_unsupported_procedure_error")
+			expect_identical(err$reason, "kk_clmm_bayesian_bootstrap_link_not_validated")
+		}
+	}
+	for (link in c("logit", "probit")) {
+		inf <- get(cls[[link]])$new(des, verbose = FALSE)
+		expect_true(isTRUE(inf$supports("bayesian_bootstrap")[[1L]]))
+	}
+})
+
+test_that("unit-weight native CLMM refit equals the native estimate on all four links", {
 	designs <- list(golden = list(des = golden_design(), formula = ~ x1 + x2),
 		seed302 = list(des = design_302(), formula = NULL))
 	for (dn in names(designs)) for (link in names(cls)) {
