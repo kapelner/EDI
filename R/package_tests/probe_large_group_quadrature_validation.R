@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # TODO-177. Run from repo root with the existing EDI native build.
 # Optional argument: "colon" or "stress" to run a single suite, or
-# "native" for the installed derivative baselines, or
+# "native" for the installed adaptive likelihood and derivative checks, or
 # "parity" followed by the directory for R outputs consumed by
 # probe_large_group_quadrature_parity.py.
 if (!"package:EDI" %in% search()) library(EDI)
@@ -114,12 +114,12 @@ colon <- function() {
     y <- as.numeric(d$status)
     glmer <- lme4::glmer(status ~ covs + (1 | group), d, binomial, nAGQ = 20L)
     fit <- EDI:::fast_logistic_glmm_cpp(x, y, d$group, 1L, n_gh = 80L)
-    fixed <- c(fit$b, fit$log_sigma)
+    native <- c(fit$b, fit$log_sigma)
     start <- c(unname(lme4::fixef(glmer)), log(as.data.frame(lme4::VarCorr(glmer))$sdcor))
     objective <- likelihood(x, y, d$group, "logistic")
-    cat("colon fixed-80 fit", fit$neg_loglik, "independent NLL at this fit", objective(fixed), "\n")
-    stopifnot(abs(fit$neg_loglik - objective(fixed, "fixed80")) < 1e-6)
     reference <- function(p) objective(p)
+    cat("colon native fit", fit$neg_loglik, "independent NLL at this fit", reference(native), "\n")
+    stopifnot(isTRUE(fit$converged), abs(fit$neg_loglik - reference(native)) < 1e-4)
     adaptive <- function(p) objective(p, "adaptive320")
     cat("colon reference NLL at glmer fit", reference(start), "\n")
     fit_objective <- function(f, initial) optim(initial, f, method = "BFGS",
@@ -132,8 +132,10 @@ colon <- function() {
         "max parameter gap", max(abs(candidate$par - exact$par)), "\n")
     stopifnot(candidate$convergence == 0L, exact$convergence == 0L,
         max(abs(candidate$par - exact$par)) < 1e-3)
+    native_gap <- abs(reference(native) - exact$value)
+    cat("colon native fit objective gap", native_gap, "max parameter gap", max(abs(native - exact$par)), "\n")
+    stopifnot(native_gap < 1e-4, max(abs(native - exact$par)) < 1e-3)
     compare(objective, exact$par, "colon reference fit")
-    cat("colon 320-node objective error at old fixed optimum", abs(adaptive(fixed) - reference(fixed)), "\n")
 }
 
 stress <- function(native_only = FALSE) {
@@ -180,10 +182,8 @@ stress <- function(native_only = FALSE) {
                     exact <- switch(quantity, neg_loglik = reference(theta), score = score, hessian = hessian)
                     max(abs(native - exact))
                 }, numeric(1L))
-                cat(family, "native fixed", n_gh, "errors", format(errors, digits = 6), "\n")
-                if (n_gh == 80L) {
-                    stopifnot(abs(errors[1L] - abs(objective(theta, "fixed80") - reference(theta))) < 1e-6)
-                }
+                cat(family, "native", n_gh, "errors", format(errors, digits = 6), "\n")
+                stopifnot(all(errors < c(1e-6, 2e-5, 3e-4)))
             }
         }
         return(invisible(NULL))

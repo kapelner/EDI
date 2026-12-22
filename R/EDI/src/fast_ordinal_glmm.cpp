@@ -48,11 +48,14 @@ struct OrdinalGLMMData {
 	std::vector<int> m_group_start;
 	std::vector<int> m_group_end;
 	glmm::GHRule m_gh;
+	// v1.0.7-TODO-177: relative-accuracy weights for the adaptive rule used on groups larger than 2.
+	glmm::GHRule m_gh_acc;
 
 	OrdinalGLMMData(const Eigen::Ref<const Eigen::MatrixXd>& X_in, const std::vector<int>& y_in, 
 	                const std::vector<int>& gid_in, int K_in, int n_gh_in, double max_als,
 	                const std::vector<double>* w_in = nullptr)
-		: K(K_in), n_gh(n_gh_in), max_abs_log_sigma(max_als), m_gh(glmm::gauss_hermite_rule(n_gh_in)) {
+		: K(K_in), n_gh(n_gh_in), max_abs_log_sigma(max_als), m_gh(glmm::gauss_hermite_rule(n_gh_in)),
+		  m_gh_acc(glmm::gauss_hermite_rule_accurate(n_gh_in)) {
 		n = (int)y_in.size();
 		p = (int)X_in.cols();
 
@@ -116,6 +119,141 @@ class OrdinalGLMMObjective {
 	VectorXd m_g_minus;
 	// v1.1.0-TODO-294 plan TODO-22: per-group scores, filled by operator() only when set (post-fit).
 	glmm_sandwich::ClusterScoreCapture m_capture;
+	// v1.0.7-TODO-177 (DECISION-v1.0.7-TODO-177): groups larger than 2 use adaptive Gauss-Hermite quadrature
+	// (rule centred at the group's conditional mode, scaled by (-h'')^(-1/2), recentred from u = 0 on every
+	// evaluation), as the Poisson and logistic GLMM kernels. The plain rule drifts there at large sigma. KK designs
+	// form only pairs and singletons, which keep the plain rule below, so their fits are bit-identical. Row
+	// log-probability l(eta) = log(F(A - eta) - F(B - eta)) with its first three eta-derivatives (F logistic).
+	static inline void row_derivs(double A, bool hasA, double B, bool hasB, double eta,
+	                              double& l, double& l1, double& l2, double& l3) {
+		auto F = [](double x) { return plogis_safe(x); };
+		double P = 0.0, P1 = 0.0, P2 = 0.0, P3 = 0.0;
+		auto add = [&](double x, double sgn) {
+			const double Fx = F(x), fx = Fx * (1.0 - Fx);
+			P += sgn * Fx;
+			P1 += sgn * (-fx);
+			P2 += sgn * (fx * (1.0 - 2.0 * Fx));
+			P3 += sgn * (-(fx * (1.0 - 6.0 * Fx + 6.0 * Fx * Fx)));
+		};
+		if (hasA) add(A - eta, 1.0); else P += 1.0;
+		if (hasB) add(B - eta, -1.0);
+		P = std::max(P, 1e-15);
+		l = std::log(P);
+		l1 = P1 / P;
+		const double r2 = P2 / P;
+		l2 = r2 - l1 * l1;
+		l3 = P3 / P - 3.0 * l1 * r2 + 2.0 * l1 * l1 * l1;
+	}
+	inline void cut_bounds(const VectorXd& alpha, int y, double& A, bool& hasA, double& B, bool& hasB) const {
+		const int na = m_dat.K - 1;
+		hasA = (y <= na); A = hasA ? alpha[y - 1] : 0.0;
+		hasB = (y >= 2); B = hasB ? alpha[y - 2] : 0.0;
+	}
+	// Sum over the group's rows of l', l'' at eta_fixed + u for cutpoints alpha (for the threshold
+	// derivatives of the centre, taken by central differences in the threshold parameters).
+	inline void group_l12(int start, int end, const VectorXd& alpha, double u, double& s1, double& s2) const {
+		s1 = 0.0; s2 = 0.0;
+		for (int i = start; i < end; ++i) {
+			double A, B, l, l1, l2, l3; bool hA, hB;
+			cut_bounds(alpha, m_dat.y[i], A, hA, B, hB);
+			row_derivs(A, hA, B, hB, m_eta_fixed[i] + u, l, l1, l2, l3);
+			s1 += l1; s2 += l2;
+		}
+	}
+	static inline void alpha_from_par(const Eigen::Ref<const VectorXd>& par, int n_alpha, VectorXd& alpha) {
+		alpha[0] = par[0];
+		for (int k = 1; k < n_alpha; ++k) alpha[k] = alpha[k - 1] + std::exp(par[k]);
+	}
+
+	// One adaptive group: adds -w_g log I_g to the return value and its exact gradient to grad.
+	double adaptive_group(const Eigen::Ref<const VectorXd>& par, int start, int end, double sigma, double log_sigma,
+	                      bool sigma_inside_boundary, double wg, Eigen::Ref<VectorXd> grad) {
+		const int n_alpha = m_dat.K - 1, p = m_dat.p, total = n_alpha + p + 1;
+		const double inv_s2 = 1.0 / (sigma * sigma);
+		const VectorXd& x = m_dat.m_gh_acc.nodes;
+		const int K = (int)x.size();
+		double mu_g = 0.0, s_g = sigma;
+		glmm::adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
+			h = -0.5 * u * u * inv_s2; d1 = -u * inv_s2; d2 = -inv_s2;
+			for (int i = start; i < end; ++i) {
+				double A, B, l, l1, l2, l3; bool hA, hB;
+				cut_bounds(m_alpha, m_dat.y[i], A, hA, B, hB);
+				row_derivs(A, hA, B, hB, m_eta_fixed[i] + u, l, l1, l2, l3);
+				h += l; d1 += l1; d2 += l2;
+			}
+		}, sigma, mu_g, s_g);
+		const double log_jac = std::log(std::sqrt(2.0) * s_g) - 0.5 * std::log(2.0 * M_PI) - log_sigma;
+		VectorXd lt(K), post(K), gk = VectorXd::Zero(total), dll(total);
+		MatrixXd node_grad(total, K);
+		VectorXd A_k(K);
+		for (int k = 0; k < K; ++k) {
+			const double b = mu_g + std::sqrt(2.0) * s_g * x[k];
+			double ll = m_dat.m_gh_acc.log_norm_weights[k] + 0.5 * std::log(M_PI) + x[k] * x[k] + log_jac - 0.5 * b * b * inv_s2;
+			dll.setZero();
+			double a_k = -b * inv_s2;
+			for (int i = start; i < end; ++i) {
+				const int y = m_dat.y[i];
+				double A, B, l, l1, l2, l3; bool hA, hB;
+				cut_bounds(m_alpha, y, A, hA, B, hB);
+				const double eta = m_eta_fixed[i] + b;
+				row_derivs(A, hA, B, hB, eta, l, l1, l2, l3);
+				ll += l;
+				a_k += l1;
+				dll.segment(n_alpha, p) += l1 * m_dat.X.row(i).transpose();
+				// d l / d alpha_c: F'(A - eta) on the upper cut, -F'(B - eta) on the lower, over P.
+				const double P = std::exp(l);
+				const double fA = hA ? plogis_safe(A - eta) * (1.0 - plogis_safe(A - eta)) / P : 0.0;
+				const double fB = hB ? plogis_safe(B - eta) * (1.0 - plogis_safe(B - eta)) / P : 0.0;
+				for (int j = 0; j < n_alpha; ++j) {
+					const double d_cut = (j == 0) ? 1.0 : std::exp(par[j]);
+					if (hA && j <= y - 1) dll[j] += fA * d_cut;
+					if (hB && j <= y - 2) dll[j] -= fB * d_cut;
+				}
+			}
+			if (sigma_inside_boundary) dll[total - 1] = b * b * inv_s2 - 1.0;
+			lt[k] = ll;
+			node_grad.col(k) = dll;
+			A_k[k] = a_k;
+		}
+		const double ll_g = glmm::log_sum_exp_and_weights(lt, post);
+		if (!std::isfinite(ll_g)) return std::numeric_limits<double>::infinity();
+		double S1 = 0.0, S2 = 0.0;
+		for (int k = 0; k < K; ++k) {
+			gk += post[k] * node_grad.col(k);
+			S1 += post[k] * A_k[k];
+			S2 += post[k] * A_k[k] * std::sqrt(2.0) * x[k];
+		}
+		// Centre terms. h_u = sum l' - u / sigma^2, h_uu = sum l'' - 1 / sigma^2.
+		double H = -inv_s2, h_uuu = 0.0;
+		VectorXd hut = VectorXd::Zero(total), huut = VectorXd::Zero(total);
+		for (int i = start; i < end; ++i) {
+			double A, B, l, l1, l2, l3; bool hA, hB;
+			cut_bounds(m_alpha, m_dat.y[i], A, hA, B, hB);
+			row_derivs(A, hA, B, hB, m_eta_fixed[i] + mu_g, l, l1, l2, l3);
+			H += l2; h_uuu += l3;
+			hut.segment(n_alpha, p) += l2 * m_dat.X.row(i).transpose();
+			huut.segment(n_alpha, p) += l3 * m_dat.X.row(i).transpose();
+		}
+		if (sigma_inside_boundary) { hut[total - 1] = 2.0 * mu_g * inv_s2; huut[total - 1] = 2.0 * inv_s2; }
+		VectorXd alpha_h(n_alpha), par_h = par;
+		for (int j = 0; j < n_alpha; ++j) {
+			const double hstep = 1e-6 * std::max(1.0, std::abs(par[j]));
+			double s1p, s2p, s1m, s2m;
+			par_h[j] = par[j] + hstep; alpha_from_par(par_h, n_alpha, alpha_h); group_l12(start, end, alpha_h, mu_g, s1p, s2p);
+			par_h[j] = par[j] - hstep; alpha_from_par(par_h, n_alpha, alpha_h); group_l12(start, end, alpha_h, mu_g, s1m, s2m);
+			par_h[j] = par[j];
+			hut[j] = (s1p - s1m) / (2.0 * hstep);
+			huut[j] = (s2p - s2m) / (2.0 * hstep);
+		}
+		if (std::isfinite(H) && H < 0.0) {
+			VectorXd dmu(total), ds(total);
+			glmm::adaptive_gh_centre_derivatives(hut, huut, h_uuu, H, s_g, dmu, ds);
+			gk += S1 * dmu + (S2 + 1.0 / s_g) * ds;
+		}
+		grad -= wg * gk;
+		return -wg * ll_g;
+	}
+
 public:
 	// n_groups x P matrix that operator() fills with each group's (weighted) log-likelihood score (the
 	// clamp penalty excluded); nullptr (every optimizer call) turns it off.
@@ -167,6 +305,14 @@ public:
 			m_capture.begin(grad);
 			const int start = m_dat.m_group_start[gi];
 			const int end   = m_dat.m_group_end[gi];
+			if (end - start > 2) {
+				const double wg_a = m_dat.m_group_w.empty() ? 1.0 : m_dat.m_group_w[gi];
+				const double c = adaptive_group(par, start, end, sigma, log_sigma, sigma_inside_boundary, wg_a, grad);
+				if (!std::isfinite(c)) { grad.setZero(); return 1e100; }
+				total_neg_ll += c;
+				m_capture.end(gi, grad);
+				continue;
+			}
 			
 			m_grad_k.setZero();
 

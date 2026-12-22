@@ -20,6 +20,7 @@
 #include <RcppEigen.h>
 #endif
 #include "_glmm_engine.h"
+#include "glmm_cluster_sandwich_parts.h"
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -36,21 +37,6 @@ namespace {
 // GHRule is now the canonical glmm::GHRule from _glmm_engine.h (included
 // above) -- see fast_clogit_plus_glmm.cpp's identical comment for why.
 using GHRule = glmm::GHRule;
-
-GHRule gauss_hermite_rule_log(int n) {
-	Eigen::MatrixXd J = Eigen::MatrixXd::Zero(n, n);
-	for (int i = 0; i < n - 1; ++i) {
-		const double v = std::sqrt((i + 1.0) / 2.0);
-		J(i, i + 1) = v;
-		J(i + 1, i) = v;
-	}
-	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(J);
-	GHRule rule;
-	rule.nodes = es.eigenvalues();
-	rule.log_norm_weights = (std::sqrt(M_PI) * es.eigenvectors().row(0).array().square()).log()
-		                    - 0.5 * std::log(M_PI);
-	return rule;
-}
 
 inline double log_sum_exp_v(const Eigen::Ref<const Eigen::VectorXd>& x) {
 	const double m = x.maxCoeff();
@@ -101,7 +87,7 @@ struct LogisticGLMMData {
 		const Eigen::Ref<const Eigen::VectorXd>& y,
 		const std::vector<int>& group_id,
 		int n_gh
-	) : n((int)X.rows()), p((int)X.cols()), gh(gauss_hermite_rule_log(n_gh)) {
+	) : n((int)X.rows()), p((int)X.cols()), gh(glmm::gauss_hermite_rule_accurate(n_gh)) {
 
 		// Sort by group_id for contiguous group access
 		std::vector<int> ord(n);
@@ -130,264 +116,183 @@ struct LogisticGLMMData {
 	}
 };
 
+// v1.0.7-TODO-177 (DECISION-v1.0.7-TODO-177, 2026-12-18): adaptive Gauss-Hermite quadrature, as the Poisson and
+// hurdle-Poisson GLMM kernels (v1.1.0-TODO-324). The plain rule (nodes sqrt(2) sigma x_k) drifted on groups larger
+// than a pair at large sigma (colon, groups of 6: NLL 198.44 by the 80-node plain rule vs 200.80 by independent
+// integration at glmer's optimum). Each group's integral I_g = int prod_i f(y_gi | u) phi(u; 0, sigma^2) du uses the
+// rule centred at the group's conditional mode mu_g and scaled by s_g = (-h_g''(mu_g))^(-1/2):
+//   u_gk = mu_g + sqrt(2) s_g x_k,   I_g ~ sum_k w_k exp(x_k^2) sqrt(2) s_g phi(u_gk; 0, sigma^2) prod_i f(y_gi | u_gk),
+// with relative-accuracy weights (glmm::gauss_hermite_rule_accurate()). Every evaluation recentres from u = 0
+// (glmm::adaptive_gh_centre()), so results do not depend on the evaluation history. The gradient is the exact
+// gradient of this quadrature, including the centre and scale terms (glmm::adaptive_gh_centre_derivatives(); for the
+// Bernoulli log density y eta - log(1 + e^eta) the eta-derivatives are y - mu, -mu (1 - mu) and
+// -mu (1 - mu) (1 - 2 mu)). The Hessian is central differences of that gradient, as in the Poisson kernel.
 class LogisticGLMMObjective {
 	const LogisticGLMMData& dat;
-	Eigen::VectorXd m_eta_all;
-	Eigen::VectorXd m_group_y_eta0;
-	Eigen::VectorXd m_ll_g_vec;
-	Eigen::MatrixXd m_log_terms_mat;
-	Eigen::MatrixXd m_mu_all_k_mat;
-	Eigen::MatrixXd m_mu_group_sum_mat;
-	Eigen::VectorXd m_weighted_res;
 	const int m_n_nodes;
-	// v1.1.0-TODO-294 plan TODO-22: G x (p + 1) per-group scores, filled by operator() only when set.
-	Eigen::MatrixXd* m_score_g = nullptr;
+	const int m_total;    // p + 1
+	const int m_max_grp;
+	Eigen::VectorXd m_base_log_w;   // log(w_k) + x_k^2, w_k the raw Gauss-Hermite weight
+	Eigen::VectorXd m_eta0;         // max_grp: X_g beta
+	Eigen::MatrixXd m_mu_k;         // max_grp x K: plogis(eta0_i + u_gk)
+	Eigen::VectorXd m_b_vals, m_log_terms, m_post, m_res_w;
+	Eigen::VectorXd m_hut, m_huut, m_dmu, m_ds;
+	// v1.1.0-TODO-294 plan TODO-22: per-group scores, filled by operator() only when set (post-fit).
+	glmm_sandwich::ClusterScoreCapture m_capture;
+
+	static inline double softplus(double eta) { return eta > 0.0 ? eta + std::log1p(std::exp(-eta)) : std::log1p(std::exp(eta)); }
+	static inline double plogis_s(double eta) { return eta >= 0.0 ? 1.0 / (1.0 + std::exp(-eta)) : std::exp(eta) / (1.0 + std::exp(eta)); }
+
+	// h_g(u) up to a constant, with its first two derivatives.
+	inline void group_log_posterior(int s, int sz, double u, double inv_s2, double& h, double& d1, double& d2) const {
+		h = -0.5 * u * u * inv_s2;
+		d1 = -u * inv_s2;
+		d2 = -inv_s2;
+		for (int i = 0; i < sz; ++i) {
+			const double eta = m_eta0[i] + u;
+			const double mu = plogis_s(eta);
+			const double y = dat.y_s[s + i];
+			h += y * eta - softplus(eta);
+			d1 += y - mu;
+			d2 -= mu * (1.0 - mu);
+		}
+	}
 
 public:
 	// Matrix that operator() fills with each group's log-likelihood score (the soft log-sigma penalty
 	// excluded); nullptr (every optimizer call) turns it off.
-	void set_score_capture(Eigen::MatrixXd* score_g) { m_score_g = score_g; }
+	void set_score_capture(Eigen::MatrixXd* score_g) { m_capture.rows = score_g; }
 
 	explicit LogisticGLMMObjective(const LogisticGLMMData& d)
 		: dat(d),
-		  m_eta_all(d.n),
-		  m_group_y_eta0(d.G),
-		  m_ll_g_vec(d.G),
-		  m_log_terms_mat(d.G, (int)d.gh.nodes.size()),
-		  m_mu_all_k_mat(d.n, (int)d.gh.nodes.size()),
-		  m_mu_group_sum_mat(d.G, (int)d.gh.nodes.size()),
-		  m_weighted_res(std::max(1, d.max_group_size)),
-		  m_n_nodes((int)d.gh.nodes.size()) {}
-
-	double value(const Eigen::Ref<const Eigen::VectorXd>& par) const {
-		const double log_sigma = par[dat.p];
-		// Soft barrier for |log_sigma| > 5 (instead of hard cut)
-		const double pen = log_sigma_penalty(log_sigma);
-		const double sigma = std::exp(log_sigma);
-		const Eigen::VectorXd beta = par.head(dat.p);
-		const Eigen::VectorXd b_vals = std::sqrt(2.0) * sigma * dat.gh.nodes;
-		const int n_nodes = (int)b_vals.size();
-
-		const Eigen::Map<const Eigen::VectorXd> y_all(dat.y_s.data(), dat.n);
-		double total_ll = 0.0;
-		Eigen::VectorXd log_terms(n_nodes);
-		for (int gi = 0; gi < dat.G; ++gi) {
-			const int gs = dat.grp_start[gi];
-			const int sz = dat.grp_size[gi];
-			const Eigen::ArrayXd eta0 = (dat.X_s.middleRows(gs, sz) * beta).array();
-			const double y_eta0 = y_all.segment(gs, sz).dot(eta0.matrix());
-			const double y_sum  = dat.grp_y_sum[gi];
-			for (int k = 0; k < n_nodes; ++k) {
-				// vectorized softplus over the group's eta (was a scalar r-loop with log1pexp_s)
-				log_terms[k] = dat.gh.log_norm_weights[k] + y_eta0 + b_vals[k] * y_sum
-				             - log1pexp_array_fast(eta0 + b_vals[k]).sum();
-			}
-			const double ll_g = log_sum_exp_v(log_terms);
-			if (!std::isfinite(ll_g)) return 1e50;
-			total_ll += ll_g;
-		}
-		return -total_ll + pen;
+		  m_n_nodes((int)d.gh.nodes.size()),
+		  m_total(d.p + 1),
+		  m_max_grp(std::max(1, d.max_group_size)) {
+		const int K = m_n_nodes;
+		m_base_log_w = d.gh.log_norm_weights.array() + 0.5 * std::log(M_PI) + d.gh.nodes.array().square();
+		m_eta0.resize(m_max_grp);
+		m_mu_k.resize(m_max_grp, K);
+		m_b_vals.resize(K);
+		m_log_terms.resize(K);
+		m_post.resize(K);
+		m_res_w.resize(m_max_grp);
+		m_hut.resize(m_total);
+		m_huut.resize(m_total);
+		m_dmu.resize(m_total);
+		m_ds.resize(m_total);
 	}
 
 	double operator()(const Eigen::Ref<const Eigen::VectorXd>& par, Eigen::Ref<VectorXd> grad) {
-		const double log_sigma = par[dat.p];
+		const int p = dat.p;
+		const int K = m_n_nodes;
+		const double log_sigma = par[p];
 		const double sigma = std::exp(log_sigma);
-		const Eigen::VectorXd beta = par.head(dat.p);
-		const Eigen::VectorXd b_vals = std::sqrt(2.0) * sigma * dat.gh.nodes;
-		const Eigen::Map<const Eigen::VectorXd> y_all(dat.y_s.data(), dat.n);
-
-		m_eta_all.noalias() = dat.X_s * beta;
-		for (int gi = 0; gi < dat.G; ++gi) {
-			m_group_y_eta0[gi] = y_all.segment(dat.grp_start[gi], dat.grp_size[gi]).dot(
-				m_eta_all.segment(dat.grp_start[gi], dat.grp_size[gi])
-			);
-		}
-
-		for (int k = 0; k < m_n_nodes; ++k) {
-			for (int gi = 0; gi < dat.G; ++gi) {
-				const int warm_start_params = dat.grp_start[gi];
-				const int sz = dat.grp_size[gi];
-				const Eigen::ArrayXd eta_g_k = m_eta_all.segment(warm_start_params, sz).array() + b_vals[k];
-				const Eigen::ArrayXd mu_g_k = plogis_array_safe(eta_g_k);
-				m_mu_all_k_mat.block(warm_start_params, k, sz, 1) = mu_g_k.matrix();
-				m_mu_group_sum_mat(gi, k) = mu_g_k.sum();
-				m_log_terms_mat(gi, k) = dat.gh.log_norm_weights[k]
-					+ m_group_y_eta0[gi]
-					+ b_vals[k] * dat.grp_y_sum[gi]
-					- log1pexp_array_fast(eta_g_k).sum();
-			}
-		}
-
-		double total_nll = log_sigma_penalty(log_sigma);
-		for (int gi = 0; gi < dat.G; ++gi) {
-			m_ll_g_vec[gi] = log_sum_exp_v(m_log_terms_mat.row(gi));
-			if (!std::isfinite(m_ll_g_vec[gi])) { grad.setZero(); return 1e100; }
-			total_nll -= m_ll_g_vec[gi];
-		}
+		const double inv_s2 = 1.0 / (sigma * sigma);
+		const Eigen::VectorXd beta = par.head(p);
 
 		grad.setZero();
-		const double center = 5.0, scale = 10.0;
-		const double d_pen = std::abs(log_sigma) - center;
-		if (d_pen > 0.0) grad[dat.p] += 2.0 * scale * d_pen * (log_sigma > 0 ? 1.0 : -1.0);
-
-		Eigen::VectorXd grad_beta = Eigen::VectorXd::Zero(dat.p);
-		double grad_log_sigma = 0.0;
+		double total_nll = log_sigma_penalty(log_sigma);
+		grad[p] += log_sigma_penalty_grad(log_sigma);
+		m_capture.start(dat.G, m_total);
 
 		for (int gi = 0; gi < dat.G; ++gi) {
-			const int warm_start_params = dat.grp_start[gi];
+			m_capture.begin(grad);
+			const int s = dat.grp_start[gi];
 			const int sz = dat.grp_size[gi];
-			m_weighted_res.head(sz).setZero();
+			const auto Xg = dat.X_s.middleRows(s, sz);
+			m_eta0.head(sz).noalias() = Xg * beta;
 
-			for (int k = 0; k < m_n_nodes; ++k) {
-				const double pk = std::exp(m_log_terms_mat(gi, k) - m_ll_g_vec[gi]);
-				if (pk < 1e-15) continue;
-				m_weighted_res.head(sz).array() += pk * (
-					y_all.segment(warm_start_params, sz).array() -
-					m_mu_all_k_mat.block(warm_start_params, k, sz, 1).array()
-				);
-				const double res_sum = dat.grp_y_sum[gi] - m_mu_group_sum_mat(gi, k);
-				grad_log_sigma -= pk * res_sum * b_vals[k];
-			}
+			double mu_g = 0.0, scale_g = sigma;
+			glmm::adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
+				group_log_posterior(s, sz, u, inv_s2, h, d1, d2);
+			}, sigma, mu_g, scale_g);
 
-			grad_beta.noalias() -= dat.X_s.middleRows(warm_start_params, sz).transpose() * m_weighted_res.head(sz);
-			if (m_score_g) {
-				// The group's own terms, recomputed exactly as summed above.
-				if (gi == 0) m_score_g->setZero(dat.G, dat.p + 1);
-				m_score_g->row(gi).head(dat.p) =
-					(dat.X_s.middleRows(warm_start_params, sz).transpose() * m_weighted_res.head(sz)).transpose();
-				double score_ls = 0.0;
-				for (int k = 0; k < m_n_nodes; ++k) {
-					const double pk = std::exp(m_log_terms_mat(gi, k) - m_ll_g_vec[gi]);
-					if (pk < 1e-15) continue;
-					score_ls += pk * (dat.grp_y_sum[gi] - m_mu_group_sum_mat(gi, k)) * b_vals[k];
+			const double log_jac = std::log(std::sqrt(2.0) * scale_g) - 0.5 * std::log(2.0 * M_PI) - log_sigma;
+			for (int k = 0; k < K; ++k) {
+				const double b = mu_g + std::sqrt(2.0) * scale_g * dat.gh.nodes[k];
+				m_b_vals[k] = b;
+				double ll = m_base_log_w[k] + log_jac - 0.5 * b * b * inv_s2;
+				for (int i = 0; i < sz; ++i) {
+					const double eta = m_eta0[i] + b;
+					m_mu_k(i, k) = plogis_s(eta);
+					ll += dat.y_s[s + i] * eta - softplus(eta);
 				}
-				(*m_score_g)(gi, dat.p) = score_ls;
+				m_log_terms[k] = ll;
 			}
+			const double ll_g = glmm::log_sum_exp_and_weights(m_log_terms, m_post);
+			if (!std::isfinite(ll_g)) { grad.setZero(); return 1e100; }
+			total_nll -= ll_g;
+
+			// Node terms with the centre held fixed, and A_k = d L_k / d u_gk for the centre terms.
+			m_res_w.head(sz).setZero();
+			double w_sigma = 0.0, S1 = 0.0, S2 = 0.0;
+			for (int k = 0; k < K; ++k) {
+				const double pk = m_post[k];
+				if (pk < 1e-15) continue;
+				double res_sum = 0.0;
+				for (int i = 0; i < sz; ++i) {
+					const double r = dat.y_s[s + i] - m_mu_k(i, k);
+					m_res_w[i] += pk * r;
+					res_sum += r;
+				}
+				const double b = m_b_vals[k];
+				w_sigma += pk * (b * b * inv_s2 - 1.0);
+				const double A_k = res_sum - b * inv_s2;
+				S1 += pk * A_k;
+				S2 += pk * A_k * std::sqrt(2.0) * dat.gh.nodes[k];
+			}
+			grad.head(p).noalias() -= Xg.transpose() * m_res_w.head(sz);
+			grad[p] -= w_sigma;
+
+			// Centre and scale terms: S1 dmu/dtheta + (S2 + 1/s_g) ds/dtheta.
+			m_hut.setZero();
+			m_huut.setZero();
+			double sum_d2 = 0.0, sum_d3 = 0.0;
+			for (int i = 0; i < sz; ++i) {
+				const double mu = plogis_s(m_eta0[i] + mu_g);
+				const double d2 = -mu * (1.0 - mu);
+				const double d3 = d2 * (1.0 - 2.0 * mu);
+				m_hut.head(p).noalias() += d2 * Xg.row(i).transpose();
+				m_huut.head(p).noalias() += d3 * Xg.row(i).transpose();
+				sum_d2 += d2;
+				sum_d3 += d3;
+			}
+			const double Hc = sum_d2 - inv_s2;
+			if (std::isfinite(Hc) && Hc < 0.0) {
+				m_hut[p] = 2.0 * mu_g * inv_s2;
+				m_huut[p] = 2.0 * inv_s2;
+				glmm::adaptive_gh_centre_derivatives(m_hut, m_huut, sum_d3, Hc, scale_g, m_dmu, m_ds);
+				grad.noalias() -= S1 * m_dmu + (S2 + 1.0 / scale_g) * m_ds;
+			}
+			m_capture.end(gi, grad);
 		}
-
-		grad.head(dat.p) = grad_beta;
-		grad[dat.p] += grad_log_sigma;
-
 		return total_nll;
 	}
 
+	// Hessian of the penalized negative log-likelihood: central differences of the exact gradient above (step
+	// 6e-6 max(1, |par_j|), symmetrized; the penalty's second derivative, which jumps at |log_sigma| = 5, is
+	// differenced out and added back analytically). NaN when a perturbed evaluation fails.
 	Eigen::MatrixXd hessian(const Eigen::Ref<const Eigen::VectorXd>& par) {
-		const int total = dat.p + 1;
-		const double log_sigma = par[dat.p];
-		const double sigma = std::exp(log_sigma);
-		const Eigen::VectorXd beta = par.head(dat.p);
-		const Eigen::VectorXd b_vals = std::sqrt(2.0) * sigma * dat.gh.nodes;
-		const int n_nodes = (int)b_vals.size();
-
-		const Eigen::VectorXd eta_all = dat.X_s * beta;
-		const Eigen::Map<const Eigen::VectorXd> y_all(dat.y_s.data(), dat.n);
-		Eigen::VectorXd group_y_eta0(dat.G);
-		for (int gi = 0; gi < dat.G; ++gi) {
-			group_y_eta0[gi] = y_all.segment(dat.grp_start[gi], dat.grp_size[gi]).dot(
-				eta_all.segment(dat.grp_start[gi], dat.grp_size[gi])
-			);
-		}
-
-		Eigen::MatrixXd log_terms_mat(dat.G, n_nodes);
-		Eigen::MatrixXd mu_all_k_mat(dat.n, n_nodes);
-		Eigen::MatrixXd w_all_k_mat(dat.n, n_nodes);
-		Eigen::MatrixXd mu_group_sum_mat(dat.G, n_nodes);
-		Eigen::MatrixXd w_group_sum_mat(dat.G, n_nodes);
-		Eigen::MatrixXd res_group_sum_mat(dat.G, n_nodes);
-		for (int k = 0; k < n_nodes; ++k) {
-			const Eigen::ArrayXd eta_all_k = eta_all.array() + b_vals[k];
-			const Eigen::VectorXd mu_all_k = plogis_array_safe(eta_all_k).matrix();
-			mu_all_k_mat.col(k) = mu_all_k;
-			w_all_k_mat.col(k) = (mu_all_k.array() * (1.0 - mu_all_k.array())).matrix();
-			for (int gi = 0; gi < dat.G; ++gi) {
-				const int warm_start_params = dat.grp_start[gi];
-				const int sz = dat.grp_size[gi];
-				const Eigen::ArrayXd eta_g_k = eta_all.segment(warm_start_params, sz).array() + b_vals[k];
-				const double mu_sum = mu_all_k_mat.block(warm_start_params, k, sz, 1).sum();
-				mu_group_sum_mat(gi, k) = mu_sum;
-				w_group_sum_mat(gi, k) = w_all_k_mat.block(warm_start_params, k, sz, 1).sum();
-				res_group_sum_mat(gi, k) = dat.grp_y_sum[gi] - mu_sum;
-				log_terms_mat(gi, k) = dat.gh.log_norm_weights[k] +
-				                       group_y_eta0[gi] +
-				                       b_vals[k] * dat.grp_y_sum[gi] -
-				                       log1pexp_array_fast(eta_g_k).sum();
+		const int total = m_total;
+		const int p = dat.p;
+		Eigen::MatrixXd H(total, total);
+		Eigen::VectorXd x = par, g_plus(total), g_minus(total);
+		for (int j = 0; j < total; ++j) {
+			const double h = 6e-6 * std::max(1.0, std::abs(par[j]));
+			x[j] = par[j] + h;
+			const double f_plus = (*this)(x, g_plus);
+			x[j] = par[j] - h;
+			const double f_minus = (*this)(x, g_minus);
+			x[j] = par[j];
+			if (!(f_plus < 1e99) || !(f_minus < 1e99)) {
+				return Eigen::MatrixXd::Constant(total, total, std::numeric_limits<double>::quiet_NaN());
 			}
+			g_plus[p] -= log_sigma_penalty_grad(x[p] + (j == p ? h : 0.0));
+			g_minus[p] -= log_sigma_penalty_grad(x[p] - (j == p ? h : 0.0));
+			H.col(j) = (g_plus - g_minus) / (2.0 * h);
 		}
-
-		Eigen::VectorXd ll_g_vec(dat.G);
-		for (int gi = 0; gi < dat.G; ++gi) ll_g_vec[gi] = log_sum_exp_v(log_terms_mat.row(gi));
-
-		Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total, total);
-		H(dat.p, dat.p) = log_sigma_penalty_hessian(log_sigma);
-
-		Eigen::MatrixXd E_Hik_sum = Eigen::MatrixXd::Zero(total, total);
-		Eigen::MatrixXd E_GiGiT_sum = Eigen::MatrixXd::Zero(total, total);
-		Eigen::MatrixXd G_avg_outer_sum = Eigen::MatrixXd::Zero(total, total);
-
-		for (int k = 0; k < n_nodes; k++) {
-			Eigen::VectorXd pk_vec(dat.G);
-			for (int gi = 0; gi < dat.G; gi++) pk_vec[gi] = std::exp(log_terms_mat(gi, k) - ll_g_vec[gi]);
-
-			const double node_factor = b_vals[k];
-			for (int gi = 0; gi < dat.G; gi++) {
-				const double pk = pk_vec[gi];
-				if (pk < 1e-15) continue;
-				const int warm_start_params = dat.grp_start[gi];
-				const int sz = dat.grp_size[gi];
-				const auto Xg = dat.X_s.middleRows(warm_start_params, sz);
-				const auto w_seg = w_all_k_mat.col(k).segment(warm_start_params, sz);
-				const double sum_w_k_gi = w_group_sum_mat(gi, k);
-				const double sum_res_k_gi = res_group_sum_mat(gi, k);
-				E_Hik_sum.topLeftCorner(dat.p, dat.p).noalias() -= pk * weighted_crossprod(Xg, w_seg);
-				
-				// node_factor is b_k = sqrt(2) * sigma * z_k.  Its first and
-				// second derivatives with respect to log(sigma) are both b_k;
-				// multiplying by sigma again double-counts that chain rule.
-				E_Hik_sum(dat.p, dat.p) += pk *
-					(-sum_w_k_gi * node_factor * node_factor + sum_res_k_gi * node_factor);
-				
-				Eigen::VectorXd d2L_db_dlogsigma_k_gi =
-					-(Xg.transpose() * w_seg) * node_factor;
-				E_Hik_sum.block(0, dat.p, dat.p, 1).noalias() += pk * d2L_db_dlogsigma_k_gi;
-			}
-		}
-
-			for (int gi = 0; gi < dat.G; gi++) {
-				Eigen::VectorXd beta_avg_gi = Eigen::VectorXd::Zero(dat.p);
-				double sigma_avg_gi = 0.0;
-				Eigen::MatrixXd beta_beta_gi = Eigen::MatrixXd::Zero(dat.p, dat.p);
-				Eigen::VectorXd beta_sigma_gi = Eigen::VectorXd::Zero(dat.p);
-				double sigma_sigma_gi = 0.0;
-				const int warm_start_params = dat.grp_start[gi];
-				const int sz = dat.grp_size[gi];
-				const Eigen::MatrixXd Xg = dat.X_s.middleRows(warm_start_params, sz);
-
-				for (int k = 0; k < n_nodes; k++) {
-					const double pk = std::exp(log_terms_mat(gi, k) - ll_g_vec[gi]);
-					if (pk < 1e-15) continue;
-					const Eigen::VectorXd g_beta = Xg.transpose() * (y_all.segment(warm_start_params, sz) - mu_all_k_mat.col(k).segment(warm_start_params, sz));
-					const double g_sigma = res_group_sum_mat(gi, k) * b_vals[k];
-
-					beta_avg_gi.noalias() += pk * g_beta;
-					sigma_avg_gi += pk * g_sigma;
-					beta_beta_gi.noalias() += pk * (g_beta * g_beta.transpose());
-					beta_sigma_gi.noalias() += pk * (g_beta * g_sigma);
-					sigma_sigma_gi += pk * g_sigma * g_sigma;
-				}
-				E_GiGiT_sum.topLeftCorner(dat.p, dat.p).noalias() += beta_beta_gi;
-				E_GiGiT_sum.block(0, dat.p, dat.p, 1).noalias() += beta_sigma_gi;
-				E_GiGiT_sum.block(dat.p, 0, 1, dat.p).noalias() += beta_sigma_gi.transpose();
-				E_GiGiT_sum(dat.p, dat.p) += sigma_sigma_gi;
-				G_avg_outer_sum.topLeftCorner(dat.p, dat.p).noalias() += beta_avg_gi * beta_avg_gi.transpose();
-				G_avg_outer_sum.block(0, dat.p, dat.p, 1).noalias() += beta_avg_gi * sigma_avg_gi;
-				G_avg_outer_sum.block(dat.p, 0, 1, dat.p).noalias() += (beta_avg_gi * sigma_avg_gi).transpose();
-				G_avg_outer_sum(dat.p, dat.p) += sigma_avg_gi * sigma_avg_gi;
-			}
-
-		for (int r = 0; r < dat.p; r++) for (int c = 0; c < r; c++) E_Hik_sum(r, c) = E_Hik_sum(c, r);
-		E_Hik_sum.block(dat.p, 0, 1, dat.p) = E_Hik_sum.block(0, dat.p, dat.p, 1).transpose();
-
-		H -= (E_Hik_sum + E_GiGiT_sum - G_avg_outer_sum);
+		H = 0.5 * (H + H.transpose());
+		H(p, p) += log_sigma_penalty_hessian(par[p]);
 		return H;
 	}
 };
@@ -435,7 +340,7 @@ Eigen::MatrixXd get_logistic_glmm_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>&
 // Refs: v1.1.0-TODO-294 plan TODO-22
 //' Cluster Sandwich Parts of a Random-Intercept Logistic GLMM (C++)
 //'
-//' The pieces of the cluster (CR0 / CR1) sandwich of the Gauss-Hermite marginal likelihood of
+//' The pieces of the cluster (CR0 / CR1) sandwich of the adaptive Gauss-Hermite marginal likelihood of
 //' \code{fast_logistic_glmm_cpp()} at \code{params}: one score row per group (written by the kernel's
 //' own gradient loop; the soft log-sigma penalty left out), the observed information (the kernel's
 //' analytic Hessian, penalty-free) and its inverse. log sigma is held at its estimate when

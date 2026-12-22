@@ -870,12 +870,10 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				score = function(fit){
 					get_zero_one_inflated_beta_score_cpp(X_fit, X_zero_one, y, as.numeric(fit$params))
 				},
-				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
-				# from the C++ score per unit (no per-unit export takes parameters yet).
+				# v1.1.0-TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
+				# from the C++ per-unit export at the given parameters.
 				score_contributions = function(fit){
-					params = as.numeric(fit$params)
-					edi_score_contributions_by_unit(length(y), function(i)
-						get_zero_one_inflated_beta_score_cpp(X_fit[i, , drop = FALSE], X_zero_one[i, , drop = FALSE], y[i], params))
+					get_zero_one_inflated_beta_score_contributions_cpp(X_fit, X_zero_one, y, as.numeric(fit$params))
 				},
 				observed_information = function(fit){
 					as.matrix(fit$observed_information %||% -get_zero_one_inflated_beta_hessian_cpp(X_fit, X_zero_one, y, as.numeric(fit$params)))

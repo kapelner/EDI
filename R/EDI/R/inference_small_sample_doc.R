@@ -121,14 +121,14 @@ rd_ss_design_text = function(d) {
 #' @keywords internal
 #' @noRd
 rd_ss_measured_table = function() {
-	rel = file.path("inst", "extdata", "calibration_measured.csv.gz")
+	rel = file.path("inst", "extdata", "calibration_measured.csv.xz")
 	cands = c(file.path("EDI", rel), rel, file.path("R", "EDI", rel),
-		system.file("extdata", "calibration_measured.csv.gz", package = "EDI"))
+		system.file("extdata", "calibration_measured.csv.xz", package = "EDI"))
 	path = Find(function(p) nzchar(p) && file.exists(p), cands)
 	if (is.null(path)) return(NULL)
 	tab = tryCatch(utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE), error = function(e) NULL)
 	if (is.null(tab)) return(NULL)
-	meta_path = sub("\\.csv\\.gz$", ".csv.dcf", path)
+	meta_path = sub("\\.csv\\.xz$", ".csv.dcf", path)
 	meta = if (file.exists(meta_path)) tryCatch(read.dcf(meta_path), error = function(e) NULL) else NULL
 	get_meta = function(k) if (!is.null(meta) && k %in% colnames(meta)) unname(meta[1L, k]) else NA_character_
 	attr(tab, "campaign") = get_meta("campaign")

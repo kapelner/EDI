@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-16.
+Last updated 2026-12-22.
 
 ## Summary
 
@@ -183,7 +183,10 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-294al](#DECISION-v1.1.0-TODO-294al) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) quantile cluster sandwich options are `edi_wald(quantile_kernel = , quantile_bandwidth = )` | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294ag](#DECISION-v1.1.0-TODO-294ag) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) native ordinal GEE: refuse the fit (NA with a reason) when the pairs' table is perfectly ordered | 2026-12-16 |
+| [DECISION-v1.1.0-TODO-294ad](#DECISION-v1.1.0-TODO-294ad) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) studentized resampling specs refuse `se = "jackknife"` in v1.1.0; per-replicate jackknife SE deferred to v1.2.0-TODO-294 | 2026-12-22 |
+| [DECISION-v1.1.0-TODO-294ac](#DECISION-v1.1.0-TODO-294ac) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) studentized Bayesian bootstrap refuses a sandwich `se` in v1.1.0; weighted sandwiches deferred to v1.2.0-TODO-293 | 2026-12-22 |
 | [DECISION-v1.1.0-TODO-294ab](#DECISION-v1.1.0-TODO-294ab) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) native ordinal GEE converges tightly; multgee-era goldens refreshed / compared at 1e-4 | 2026-12-16 |
+| [DECISION-v1.1.0-TODO-294aa](#DECISION-v1.1.0-TODO-294aa) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) robust regression: signed-psi' bread by default, sandwich's \|psi'\| bread by an option | 2026-12-22 |
 | [DECISION-v1.1.0-TODO-294z](#DECISION-v1.1.0-TODO-294z) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) quantile cluster sandwich: Gaussian kernel (`quantreg` `se = "ker"`) by default, uniform (`qreg2`) as an option, both documented; Hall-Sheather; interpolated points scored tau | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294y](#DECISION-v1.1.0-TODO-294y) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalKKGEE`: replace `multgee` with an EDI C++ ordinal GEE (not scores computed from multgee's fit) | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294x](#DECISION-v1.1.0-TODO-294x) | [v1.1.0-TODO-294](release_v1_1_0.md) | (c) InferenceSuite: key of resolved se / df under the table, and the se row follows the request's se | 2026-12-12 |
@@ -272,6 +275,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
 | [DECISION-v1.0.7-TODO-275](#DECISION-v1.0.7-TODO-275) | [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | (a): keep the fast-S LDLT reuse in `SWork`; drop the residual and MAD buffers and dismiss their two audit decisions | 2026-12-16 |
 | [DECISION-v1.0.7-TODO-273](#DECISION-v1.0.7-TODO-273) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | (b): share the robust crossprod body via `weighted_crossprod_colmajor_into()`; keep the probit copy under its guard | 2026-12-15 |
+| [DECISION-v1.0.7-TODO-272b](#DECISION-v1.0.7-TODO-272b) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | Steepen the identity-link slope to 0.065 and recompute power calibration | 2026-12-22 |
 | [DECISION-v1.0.7-TODO-272](#DECISION-v1.0.7-TODO-272) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | (c) identity-link calibration data for the identity-binomial class, plus a doc sentence on boundary-MLE anti-conservative tests | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-269](#DECISION-v1.0.7-TODO-269) | [v1.0.7-TODO-269](release_v1_0_7.md#todo-269) | (a): keep the logit Hessian fusion although one `-O2` workload misses 2% on its own | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-268](#DECISION-v1.0.7-TODO-268) | [v1.0.7-TODO-268](release_v1_0_7.md#todo-268) | (a): keep the robust IRLS workspace reuse (never slower; 7-10% on small `"M"` fits, `"MM"` unchanged) | 2026-12-15 |
@@ -280,6 +284,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.7-TODO-259](#DECISION-v1.0.7-TODO-259) | [v1.0.7-TODO-259](release_v1_0_7.md#todo-259) | keep campaign triage and drop per-cell issue automation | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-229](#DECISION-v1.0.7-TODO-229) | [v1.0.7-TODO-229](release_v1_0_7.md#todo-229) | ungate KK21 replay for every class at delta = 0 (observed pairs; replay pairings ignored); delta != 0 and the score CI refuse there; KK21stepwise still refuses | 2026-12-10 |
 | [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21; conditional default `TRUE` kept, not deleted | 2026-12-03 |
+| [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Report non-null Wilcoxon coverage on count and ordinal outcomes outside the gate | 2026-12-22 |
 | [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-254](#DECISION-v1.0.7-TODO-254) | [v1.0.7-TODO-254](release_v1_0_7.md#todo-254) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-252](#DECISION-v1.0.7-TODO-252) | [v1.0.7-TODO-252](release_v1_0_7.md#todo-252) | (b): refuse DepCensTransform up front, with a named reason, when the likelihood provably has no maximum | 2026-11-30 |
@@ -337,6 +342,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-303](#DECISION-v1.0.6-TODO-303) | [v1.0.7-TODO-76](release_v1_0_7.md#todo-76) | (a) allow the plain incidence randomization test at delta = 0 on every design; nonzero delta refused | 2026-12-03 |
 | [DECISION-v1.0.6-TODO-298](#DECISION-v1.0.6-TODO-298) | [v1.0.6-TODO-185](release_v1_0_6.md#todo-185) | (a) n = NULL takes n from nrow(X_all); a disagreeing n keeps the error; assigning before subjects with n unknown errors | 2026-11-23 |
 | [DECISION-v1.0.6-TODO-294](#DECISION-v1.0.6-TODO-294) | [v1.0.6-TODO-181](release_v1_0_6.md#todo-181) | best-of-k reference draws (realized allocations unchanged) | 2026-11-23 |
+| [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | superseded by DECISION-v1.0.6-TODO-241 (a): the Hessian column fix corrects the KK GLMM Wald SE near sigma_b = 0 | 2026-12-18 |
 | [DECISION-v1.0.6-TODO-285](#DECISION-v1.0.6-TODO-285) | [v1.0.6-TODO-206](release_v1_0_6.md#todo-206) | 1.2-1.3x is close enough; no further speedups; allowlist row stays until the v1.0.6 release | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-270](#DECISION-v1.0.6-TODO-270) | [v1.0.7-TODO-122](release_v1_0_7.md#todo-122) | retain the five-block threshold with a narrow SPBR exception and targeted grid | 2026-12-11 |
 | [DECISION-v1.0.6-TODO-270a](#DECISION-v1.0.6-TODO-270a) | [v1.0.7-TODO-122](release_v1_0_7.md#todo-122) | few permuted blocks per stratum: auto unit switches to observation_within_block | 2026-11-20 |
@@ -5305,6 +5311,58 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Rejected:** (a) bounding |log LOR| at 15; (c) falling back to the independence working association.
 
 
+<a id="DECISION-v1.1.0-TODO-294ad"></a>
+### DECISION-v1.1.0-TODO-294ad: `se = "jackknife"` on the studentized resampling specs: refuse it (built) or compute a delete-one jackknife SE inside every replicate?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md), plan
+  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7.
+- **Context:** the class-support entry `wald_se_types` lists `"jackknife"` for classes with a jackknife, and the
+  studentized resampling specs (`edi_bootstrap()`, `edi_rand_bootstrap()`) took their `se` values from it. The
+  validator lets `se = "jackknife"` past its class-support check (for `edi_wald()` it becomes an `edi_jackknife()` spec),
+  and no resampling worker read it, so `edi_bootstrap(type = "studentized", se = "jackknife")` ran the class's own SE
+  while recording `se = "jackknife"` in the result (checked 2026-12-16 on `InferenceContinOLS`: the same interval as
+  `se = "class_default"`). The plan's test 7 says these specs "accept and refuse exactly the values `edi_wald()` does".
+- **Options:**
+  - (a) As built: refuse it on all three studentized specs (`edi_unsupported_procedure`, reason
+    `<family>_jackknife_se_not_supported`, naming `edi_wald(se = "jackknife")` as the jackknife Wald procedure); the
+    other values match `edi_wald()`'s.
+  - (b) Build it: a delete-one jackknife SE (n refits) inside every replicate, so B x n fits per call (about 2,000 x 50 =
+    100,000 fits at the default B for an interval); then the specs accept exactly `edi_wald()`'s values.
+- **Recommendation (agent, 2026-12-16):** (a); (b) is rarely worth its cost, since the sandwich types now cover the robust
+  studentized statistic, and can be added later without changing (a)'s results.
+- **Raised:** 2026-12-16 by the agent implementing plan TODO-7.
+- **Ruling:** (a) for v1.1.0, 2026-12-22, owner (in chat): refuse `se = "jackknife"` on the studentized resampling
+  specs, as built; (b), a delete-one jackknife SE inside every replicate, is deferred to v1.2.0 as
+  [v1.2.0-TODO-294](release_v1_2_0.md).
+- **Why:** No reason recorded.
+- **Rejected:** (b) in v1.1.0 (deferred to v1.2.0-TODO-294, not dropped).
+
+<a id="DECISION-v1.1.0-TODO-294ac"></a>
+### DECISION-v1.1.0-TODO-294ac: Studentized Bayesian bootstrap with a sandwich `se`: refuse it (built) or add a weighted-refit sandwich per class?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md), plan
+  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7, which lists the Bayesian `wald` /
+  `studentized` / `bootstrap-t` types among those that take `se`.
+- **Context:** an ordinary-bootstrap replicate is an unweighted refit on resampled rows, so its sandwich SE is the class's
+  existing sandwich implementation on that fit (built: every tier 1-2 class, all their types). A Bayesian-bootstrap
+  replicate is a weighted refit on all rows (`compute_estimate_with_bootstrap_weights()`, class-specific); its SE today is
+  the class's own SE of the weighted fit (`weighted_refit_se()`). A sandwich SE of a weighted fit needs per-class
+  weighted scores, bread and (for HC2+ / CR2+) the weighted hat matrix, which no class's sandwich parts provide. The
+  Bayesian `wald` type divides by the SD of the draws, not by a model SE, so no `se` value changes it.
+- **Options:**
+  - (a) As built: the Bayesian bootstrap's studentized types take the class's own SE only; a sandwich `se` is refused
+    (reason `bayesian_bootstrap_sandwich_se_not_supported`, pointing to `weights = "multinomial"`); `se = "auto"` there
+    stays `"class_default"` even after the resampling `"auto"` flip.
+  - (b) Add weighted sandwich parts to each tier 1-2 class's weighted refit (C++), then accept the sandwich types on the
+    Bayesian studentized types too.
+- **Recommendation (agent, 2026-12-16):** (a) for v1.1.0; (b) only if a user needs the robust studentized Bayesian bootstrap.
+- **Raised:** 2026-12-16 by the agent implementing plan TODO-7.
+- **Ruling:** (a) for v1.1.0, 2026-12-22, owner (in chat): keep the refusal as built; then (b), weighted sandwich parts
+  per class for the Bayesian bootstrap's studentized types, is added to v1.2.0 as
+  [v1.2.0-TODO-293](release_v1_2_0.md).
+- **Why:** No reason recorded.
+- **Rejected:** (b) in v1.1.0 (deferred to v1.2.0-TODO-293, not dropped).
+
 <a id="DECISION-v1.1.0-TODO-294ab"></a>
 ### DECISION-v1.1.0-TODO-294ab: `InferenceOrdinalKKGEE` native ordinal GEE: converge tightly (new numbers, up to ~2e-5 from multgee's defaults) or mimic multgee's loose stopping rule to keep the old numbers?
 
@@ -5339,6 +5397,42 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Why:** No reason recorded.
 - **Rejected:** (b) mimicking multgee's loose stopping rule to keep the old numbers.
 
+
+<a id="DECISION-v1.1.0-TODO-294aa"></a>
+### DECISION-v1.1.0-TODO-294aa: Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' or with |psi'|?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`, TODO-19 (C++ pieces, done 2026-12-16) feeding
+  TODO-5 / TODO-6 (HC0 / HC1, CR0 / CR1 for `InferenceContinRobustRegr` and `InferenceContinKKRobustRegrOneLik`).
+- **Context:** `fast_robust_regression_cpp()$sandwich_parts` returns the scores x_i psi(r_i / s) (= `sandwich::estfun`
+  on the matching `MASS::rlm` fit) and two breads, both with the scale s held at its estimate:
+  - `bread` = s (X' diag(psi'(r_i / s)) X)^-1, the inverse of minus the Jacobian of the estimating equation, i.e. the
+    textbook Huber (1967) M-estimator sandwich, and the plan's formula (X' diag(psi') X / s)^-1;
+  - `bread_abs_psi_prime` = s (X' diag(|psi'|) X)^-1, what `sandwich::bread.rlm` (sandwich 3.1.1) computes: it builds
+    the bread from rows sqrt(|psi'|) x_i, so it takes |psi'|.
+  For Huber (`method = "M"`) psi' is 0 or 1 and the two are identical. For the bisquare (`"MM"`, the default method of
+  both classes) psi' < 0 for c / sqrt(5) < |r / s| < c (2.10 < |u| < 4.685), so they differ whenever a residual falls
+  there: about 6% on the bread entries in the 60-unit smoke test, and visibly in the 80-unit test data (heavy tails
+  plus outliers). The plan's Tests section says tier-3 HC0 "matches `sandwich::sandwich()`", which for "MM" holds only
+  with `bread_abs_psi_prime`.
+- **Options:**
+  - (a) Signed psi' (`bread`). Correct M-estimator asymptotics; consistent with `summary.rlm`'s use of signed psi' in
+    its mean psi'; parity test against the analytic formula, and against `sandwich` only for Huber.
+  - (b) |psi'| (`bread_abs_psi_prime`). Exact `sandwich::sandwich(rlm)` parity for both methods, but not the
+    M-estimator's Jacobian when residuals sit in the descending zone (it understates the curvature loss there, so
+    gives a smaller bread).
+  - (c) Offer both, (a) by default, (b) by an option.
+- **Evidence:** `tests/testthat/test-robust-regression-sandwich-parts.R` pins both: the engine's HC0 on `bread` equals
+  s^2 (X'DX)^-1 (sum psi^2 x x') (X'DX)^-1 to 1e-10, and on `bread_abs_psi_prime` equals `sandwich::sandwich()` on the
+  rlm object evaluated at EDI's MM solution to 1e-10.
+- **Recommendation (Claude):** (a), with the docs saying it differs from `sandwich::sandwich(rlm)` for the bisquare and
+  why. Both breads are already returned, so either ruling needs no C++ change.
+- **Raised:** 2026-12-16 by Claude (v1.1.0-TODO-294 plan TODO-19 agent).
+- **Ruling:** (c), 2026-12-22, owner (in chat): offer both. The signed-psi' bread (the M-estimator's Jacobian) is the
+  default; the |psi'| bread (`sandwich::sandwich(rlm)`'s) is selectable by an option. The docs say the two differ for
+  the bisquare (`"MM"`) and why, and are identical for Huber (`"M"`).
+- **Why:** No reason recorded.
+- **Rejected:** (a) signed psi' only; (b) |psi'| only.
 
 <a id="DECISION-v1.1.0-TODO-294z"></a>
 ### DECISION-v1.1.0-TODO-294z: Quantile-regression cluster sandwich: which kernel, which bandwidth, and how to score the interpolated points?
@@ -7924,6 +8018,38 @@ a spec object").
   measured code paths exactly as approved.
 - **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-273.
 
+<a id="DECISION-v1.0.7-TODO-272b"></a>
+### DECISION-v1.0.7-TODO-272b: Identity-binomial calibration data: confirm P = 0.3 + 0.05 eta, or use a steeper slope?
+
+- **TODO:** [v1.0.7-TODO-272](release_v1_0_7.md#todo-272): **`InferenceIncidBinomialIdentityRiskDiff`: covariate-adjusted
+  score / LR / gradient oversized at n = 1000.**
+- **Context:** implementing [DECISION-v1.0.7-TODO-272](#DECISION-v1.0.7-TODO-272) (c) needed a
+  choice of intercept and slope for the new `incidence_identity` dgp (`calibration_fast_tier_common.R`,
+  `CAL_INCID_IDENTITY_*`). The study's eta has SD 1 and range about -3.9 to 4.9; the n = 50 power80 risk difference is
+  0.358. Built: P = 0.3 + 0.05 eta, clamped to [0.05, 0.95] only as a guard.
+- **Options:**
+  - (a) Keep 0.3 + 0.05 eta (as built). Null probabilities 0.105-0.547 (mean 0.33), treated at most 0.904: the clamp
+    never binds at any study effect, so every cell is pure identity-link data. Consequence: the covariates are only
+    weakly prognostic (about 0.027 risk per unit covariate), so `~.` and `~1` behave almost alike and the study says
+    little about how much covariate adjustment helps this class.
+  - (b) The probed 0.5 + 0.1 eta (the TODO's triage). Null probabilities 0.11-0.99; the n = 50 power50 / power80 and
+    some n = 200 treated probabilities pass 0.95, so the clamp binds and those cells are not pure identity-link data
+    (as DECISION-v1.0.7-TODO-23b accepted for the log-binomial cap). Stronger covariates.
+  - (c) An intermediate slope, e.g. 0.3 + 0.075 eta (null 0.01-0.67 at the extremes; would need a lower clamp floor or
+    intercept to stay inside [0.05, 0.95]), with the effect scale and truths recomputed.
+- **Evidence (agent, 2026-12-15, option (a) as built):** null size at n = 1000 is nominal (Blocking@0.2:
+  0.057 / 0.057 / 0.057 / 0.051 score / LR / gradient / Wald `~.`; Bernoulli@0.5 pooled over 600 reps 0.044 `~.`); power
+  at n = 200 is 0.18 / 0.46 / 0.73 against 0.20 / 0.50 / 0.80; truths match the risk difference within 0.0053. Full
+  tables in the TODO.
+- **Recommendation (agent):** (a): the point of the ruling is data the model describes everywhere, and (a) is the only
+  option where no subject's probability is clamped.
+- **Raised:** 2026-12-15, by the agent implementing DECISION-v1.0.7-TODO-272.
+- **Ruling (2026-12-22, owner):** use a steeper slope and recompute the power calibration.
+- **Implementation (2026-12-22):** use `P(y = 1) = 0.29 + 0.065 eta` with numerical guards at 0.01 and 0.99.
+  The slope is 30% steeper. On 400,000 study predictors the unconstrained null probabilities ranged from
+  0.0258 to 0.6059, and the largest treated probability on the grid was 0.9707. The guards did not bind
+  on the checked grid. Recomputed the study effect scale (3.263) and the 24 class-specific truths.
+
 <a id="DECISION-v1.0.7-TODO-272"></a>
 ### DECISION-v1.0.7-TODO-272: Identity-binomial `~.` likelihood tests oversized because the study feeds it logistic data: give it identity-link data, or accept the rows?
 
@@ -8117,6 +8243,23 @@ a spec object").
   0.5-1.3 s. Rejected: deleting the conditional path; making exact replay the default. Why: No reason recorded.
 - **Revisit if:** the conditional intervals are found below nominal in some setting, or exact replay gets close to
   the conditional test's run time.
+
+<a id="DECISION-v1.0.7-TODO-218"></a>
+### DECISION-v1.0.7-TODO-218: Wilcoxon non-null coverage on count and ordinal outcomes
+
+- **TODO:** [v1.0.7-TODO-218](release_v1_0_7.md#todo-218).
+- **Ruling:** 2026-12-22, owner: report non-null coverage of the lattice-valued Hodges–Lehmann shift for
+  `InferenceAllSimpleWilcox` on count and ordinal outcomes. Exclude those coverage tests from the screening and
+  confirmation family. Keep the null gate and retain the estimator, tied-data intervals, and lattice truths.
+- **Evidence:** the tied-data interval fix changed the original ordinal power80 check from 0.375 coverage to 1.00.
+  In campaign `2026-12-16-07f89a8a`, wave 22, all 396 completed discrete Wald coverage cells were unflagged.
+  Observed coverage was 0.966–1.000 for count and 0.992–1.000 for ordinal.
+- **Alternatives:** retain the non-null gate with exceptions, or adopt a smooth target and change the class estimator
+  to match.
+- **Implementation:** the planner counts zero gated tests for these non-null units while keeping their replicates.
+  The analyzer exports their observed coverage with `rule_coverage = "report_only"` and omits them from confirmation.
+  Removed 474 coverage acceptance rows. The four pre-push sign exceptions describe the separate closed-interval
+  endpoint convention and continue to apply.
 
 <a id="DECISION-v1.0.7-TODO-213"></a>
 ### DECISION-v1.0.7-TODO-213: One covariate-drop-on-instability helper: API name and place, default drop order and step, may defaults change results, and which release?
@@ -9509,6 +9652,24 @@ existing cost while qualifying the adaptive path.
   unchanged.)
 - **Rejected:** (a) a fixed cutoff at a cached, seeded estimate of the `prop_acceptable` quantile of M(w), used as
   `obj_val_cutoff` for both the realized and the reference draws (would have changed realized allocations).
+
+<a id="DECISION-v1.0.6-TODO-291"></a>
+### DECISION-v1.0.6-TODO-291: `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept?
+
+- **TODO:** [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) (ticked; the parametric-bootstrap fix is done).
+- **Context:** on the F4 repro the Wald CI is [0.585, 1.056] (SE 0.120) against lmer's 0.233. The kernel's `vcov`
+  (inverse full observed information) at log_sigma_b = -4.0 has a negative diagonal for log_sigma_b and a w SE of
+  0.120, so the Wald SE looks wrong when sigma_b is near 0. The finding's run (older build) had Wald SE 0.230. The
+  TODO's "within 25% of the Wald SE" test was written against the OLS SE instead.
+- **Options:** (a) fix the Wald SE near the sigma_b = 0 boundary (new TODO); (b) accept and document.
+- **Raised:** 2026-11-21, by the agent that fixed the TODO ("found, not changed (owner decision)").
+- **Ruling:** superseded by [DECISION-v1.0.6-TODO-241](#DECISION-v1.0.6-TODO-241) (a), 2026-12-18, owner. The too-small
+  Wald SE near sigma_b = 0 is the analytic-Hessian column bug (the beta-log sigma_e term written into the log sigma_b
+  column) that v1.0.6-TODO-242 root-caused; ruling (a) of DECISION-v1.0.6-TODO-241 fixed it in `lmm_analytic_hessian`
+  (`R/EDI/src/fast_gaussian_lmm.cpp`), so option (a) here is done by that fix, under
+  [v1.0.6-TODO-241](release_v1_0_6.md#todo-241) / [v1.0.6-TODO-242](release_v1_0_6.md#todo-242) rather than a new TODO.
+- **Why:** No reason recorded beyond the supersession (the same defect, already ruled on under DECISION-v1.0.6-TODO-241).
+- **Rejected:** (b) accept and document.
 
 <a id="DECISION-v1.0.6-TODO-285"></a>
 ### DECISION-v1.0.6-TODO-285: Zhang hull CI at ~1.2-1.3x the pre-hull time: accept, or pursue further speedups?

@@ -27,10 +27,11 @@
 #'
 #' \strong{Wald standard error.} The model standard error is from the inverse
 #' of the observed information (the negative Hessian of the quadrature
-#' marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling it is then
-#' replaced by the delete-one jackknife standard error (automatic unit) when
-#' that is larger, so the Wald standard error is the larger of the two (on
-#' three simulated n = 60 KK14 fits 9\% to 26\% above the model value). The same
+#' marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling,
+#' the class uses the larger usable model and CR3-type standard errors. The
+#' CR3-type estimate approximates deleting one matched pair or reservoir subject at a time.
+#' Where that calculation is inapplicable, the class uses the refitted jackknife for
+#' the same comparison. The same
 #' standard error is used by every Wald interval and p-value
 #' (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 #' \code{InferenceSuite}'s \code{se} column.
@@ -203,12 +204,14 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = "CR0" / "CR0b" / "CR1") on KK designs, the cluster sandwich of the
 		# Poisson GLMM's marginal likelihood (poisson_glmm_cluster_sandwich_parts_cpp(), plan TODO-22, the class kernel's
 		# adaptive rule); log sigma held at its estimate at its boundary (DECISION-v1.1.0-TODO-294am pending).
-		wald_cluster_parts = function(){
+		# v1.1.0-TODO-25: `params` (default the class fit's) evaluates the parts at another fit, a null fit of the robust
+		# score / LR (the spec's robust_cluster_parts()), so those tests and the Wald CR types share one layout.
+		wald_cluster_parts = function(params = NULL){
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			fit = private$cached_mod
 			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
-			params = as.numeric(c(fit$b, fit$log_sigma))
+			params = as.numeric(params %||% c(fit$b, fit$log_sigma))
 			j = as.integer(ctx$j_treat)
 			sp = tryCatch(poisson_glmm_cluster_sandwich_parts_cpp(as.matrix(ctx$X), as.numeric(ctx$y), as.integer(ctx$group_id), params,
 				KK_POISSON_GLMM_N_GH), error = function(e) NULL)
@@ -408,6 +411,8 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 					params = as.numeric(c(fit$b, fit$log_sigma))
 					as.numeric(get_poisson_glmm_score_cpp(X_fit, y, group_id, params))
 				},
+				# v1.1.0-TODO-25: per-cluster scores for the robust score / LR (edi_robust_cluster_pieces())
+				robust_cluster_parts = function(fit) private$wald_cluster_parts(params = as.numeric(c(fit$b, fit$log_sigma))),
 				observed_information = function(fit){
 					# TODO-121: get_poisson_glmm_hessian_cpp() returns the Hessian of the
 					# LOG-likelihood (negative definite); information is its negation. The

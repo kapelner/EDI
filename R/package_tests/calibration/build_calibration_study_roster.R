@@ -7,7 +7,7 @@
 # the class list is frozen for the campaign and is the one the shards simulate. Nothing is committed.
 #
 #   Rscript R/package_tests/calibration/build_calibration_study_roster.R --out FILE \
-#       [--response-types all] [--designs all] [--n 50] [--prev-stats-dir DIR] [--real-null-units FILE|none]
+#       [--response-types all] [--designs all] [--n 50] [--prev-stats-dir DIR[:DIR...]] [--real-null-units FILE|none]
 #
 # Real-data null wave (v1.1.0-TODO-271, calibration_real_null.R): the roster also gets one row per (real-data unit,
 # class), design = the unit's label "real:<id>:<RedrawDesign>", n_fixed = the unit's n (NA on simulated rows),
@@ -31,9 +31,9 @@
 # it against the runner's at the other n.
 #
 # secs_n50 (used only to pack classes into shards; the planner corrects it with the shards' measured timings after
-# the first wave): sum over the class's rows of fit_secs / reps at the smallest n of --prev-stats-dir's tests.csv.gz
-# (the previous published campaign's statistics, null screening rows) where that (response type, design, class)
-# existed there, else CAL_ROSTER_DEFAULT_SECS_N50 = 2 s, about the 90th percentile of the classes measured in
+# the first wave): sum over the class's rows of fit_secs / reps at the smallest n of a previous campaign's tests.csv.gz
+# (null screening rows). --prev-stats-dir takes several directories, newest first, separated by ":"; each
+# (response type, design, class) takes its cost from the newest one that measured it, else CAL_ROSTER_DEFAULT_SECS_N50 = 2 s, about the 90th percentile of the classes measured in
 # campaign 2026-11-09-8c32d060 (median 0.43 s), i.e. conservative: an over-estimate only makes shards smaller.
 # secs_source says which: "previous" or "default". The planner borrows a default row's cost from the same class on
 # other designs (then other response types), never scales a default by its measured / roster correction, and runs a
@@ -57,6 +57,31 @@ cal_roster_costs <- function(tests) {
 	out <- tests[first, c("response_type", "design_label", "inf_class")]
 	names(out)[2L] <- "design"
 	out$secs_n50 <- round(as.numeric(tapply(tests$spr, factor(key, levels = key[first]), sum)), 4)
+	out
+}
+
+# Costs from several campaigns' statistics directories, newest first: each (response type, design, class) takes its cost
+# from the first directory that measured it. A partial campaign (one or a few waves) has only some classes, so the
+# older, complete campaigns fill in the rest instead of leaving them on the default (and waiting for probe shards).
+# attr "n_by_dir": how many rows each directory supplied (named by directory).
+cal_roster_costs_from_dirs <- function(dirs) {
+	dirs <- dirs[nzchar(dirs) & file.exists(file.path(dirs, "tests.csv.gz"))]
+	out <- NULL
+	n_by_dir <- integer(0)
+	for (d in dirs) {
+		cc <- cal_roster_costs(cal_stats_read(file.path(d, "tests.csv.gz")))
+		if (is.null(cc) || !nrow(cc)) next
+		if (!is.null(out)) {
+			key <- function(x) paste(x$response_type, x$design, x$inf_class, sep = "\r")
+			cc <- cc[!(key(cc) %in% key(out)), , drop = FALSE]
+		}
+		if (!nrow(cc)) next
+		n_by_dir[d] <- nrow(cc)
+		out <- rbind(out, cc)
+	}
+	if (is.null(out)) return(NULL)
+	rownames(out) <- NULL
+	attr(out, "n_by_dir") <- n_by_dir
 	out
 }
 
@@ -126,10 +151,10 @@ if (sys.nframe() == 0L) {
 		sum(grepl("@prob_T=", discovered, fixed = TRUE)), CAL_STUDY_UNEQUAL_PROB_T, paste(names(CAL_STUDY_EXCLUDED_DESIGNS), collapse = ", ")))
 	cal_study_smoke_check_designs(designs)
 	prev <- arg_value("--prev-stats-dir")
-	costs <- NULL
-	if (!is.null(prev) && nzchar(prev) && file.exists(file.path(prev, "tests.csv.gz"))) {
-		costs <- cal_roster_costs(cal_stats_read(file.path(prev, "tests.csv.gz")))
-		cat(sprintf("costs from %s: %d (response type, design, class) rows\n", prev, if (is.null(costs)) 0L else nrow(costs)))
+	costs <- if (is.null(prev)) NULL else cal_roster_costs_from_dirs(strsplit(prev, ":", fixed = TRUE)[[1L]])
+	if (!is.null(costs) && nrow(costs)) {
+		cat(sprintf("costs: %d (response type, design, class) rows, from %s\n", nrow(costs),
+			paste(sprintf("%s (%d)", names(attr(costs, "n_by_dir")), attr(costs, "n_by_dir")), collapse = ", ")))
 	} else cat(sprintf("no previous campaign statistics: every class gets the default %g s per replicate at n = 50\n", CAL_ROSTER_DEFAULT_SECS_N50))
 	roster <- cal_roster_build(rts, designs, as.integer(arg_value("--n", "50")), costs)
 	roster$n_fixed <- NA_integer_

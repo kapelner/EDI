@@ -592,6 +592,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_beta_regression_score_contributions_cpp
+Eigen::MatrixXd get_beta_regression_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params);
+RcppExport SEXP _EDI_get_beta_regression_score_contributions_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_beta_regression_score_contributions_cpp(X, y, params));
+    return rcpp_result_gen;
+END_RCPP
+}
 // get_beta_regression_hessian_cpp
 Eigen::MatrixXd get_beta_regression_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params);
 RcppExport SEXP _EDI_get_beta_regression_hessian_cpp(SEXP XSEXP, SEXP ySEXP, SEXP paramsSEXP) {
@@ -1287,6 +1300,19 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type y_r(y_rSEXP);
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
     rcpp_result_gen = Rcpp::wrap(get_hurdle_negbin_count_score_cpp(X_r, y_r, params));
+    return rcpp_result_gen;
+END_RCPP
+}
+// get_hurdle_negbin_count_score_contributions_cpp
+Eigen::MatrixXd get_hurdle_negbin_count_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXd>& params);
+RcppExport SEXP _EDI_get_hurdle_negbin_count_score_contributions_cpp(SEXP X_rSEXP, SEXP y_rSEXP, SEXP paramsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X_r(X_rSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y_r(y_rSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_hurdle_negbin_count_score_contributions_cpp(X_r, y_r, params));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -4567,6 +4593,20 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// get_zero_one_inflated_beta_score_contributions_cpp
+Eigen::MatrixXd get_zero_one_inflated_beta_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& X_zero_one, SEXP y, const Eigen::Map<Eigen::VectorXd>& params);
+RcppExport SEXP _EDI_get_zero_one_inflated_beta_score_contributions_cpp(SEXP XSEXP, SEXP X_zero_oneSEXP, SEXP ySEXP, SEXP paramsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X_zero_one(X_zero_oneSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    rcpp_result_gen = Rcpp::wrap(get_zero_one_inflated_beta_score_contributions_cpp(X, X_zero_one, y, params));
+    return rcpp_result_gen;
+END_RCPP
+}
 // get_zero_one_inflated_beta_hessian_cpp
 Eigen::MatrixXd get_zero_one_inflated_beta_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& X_zero_one, SEXP y, const Eigen::Map<Eigen::VectorXd>& params);
 RcppExport SEXP _EDI_get_zero_one_inflated_beta_hessian_cpp(SEXP XSEXP, SEXP X_zero_oneSEXP, SEXP ySEXP, SEXP paramsSEXP) {
@@ -4613,6 +4653,22 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
     rcpp_result_gen = Rcpp::wrap(zinb_evaluate_cpp(X, Xzi, y, params, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
+// zinb_score_contributions_cpp
+Eigen::MatrixXd zinb_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, const Eigen::Map<Eigen::VectorXd>& y, const Eigen::Map<Eigen::VectorXd>& params, bool poisson_limit, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_zinb_score_contributions_cpp(SEXP XSEXP, SEXP XziSEXP, SEXP ySEXP, SEXP paramsSEXP, SEXP poisson_limitSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type Xzi(XziSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type params(paramsSEXP);
+    Rcpp::traits::input_parameter< bool >::type poisson_limit(poisson_limitSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(zinb_score_contributions_cpp(X, Xzi, y, params, poisson_limit, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -6999,6 +7055,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_adj_cat_logit_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_adj_cat_logit_distr_parallel_cpp, 5},
     {"_EDI_compute_bai_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_bai_distr_parallel_cpp, 7},
     {"_EDI_get_beta_regression_score_cpp", (DL_FUNC) &_EDI_get_beta_regression_score_cpp, 3},
+    {"_EDI_get_beta_regression_score_contributions_cpp", (DL_FUNC) &_EDI_get_beta_regression_score_contributions_cpp, 3},
     {"_EDI_get_beta_regression_hessian_cpp", (DL_FUNC) &_EDI_get_beta_regression_hessian_cpp, 3},
     {"_EDI_fast_beta_regression_cpp", (DL_FUNC) &_EDI_fast_beta_regression_cpp, 12},
     {"_EDI_fast_beta_regression_weighted_cpp", (DL_FUNC) &_EDI_fast_beta_regression_weighted_cpp, 13},
@@ -7038,6 +7095,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_fast_gehan_wilcox_stats_cpp", (DL_FUNC) &_EDI_fast_gehan_wilcox_stats_cpp, 3},
     {"_EDI_fast_gehan_aft_regression_cpp", (DL_FUNC) &_EDI_fast_gehan_aft_regression_cpp, 13},
     {"_EDI_get_hurdle_negbin_count_score_cpp", (DL_FUNC) &_EDI_get_hurdle_negbin_count_score_cpp, 3},
+    {"_EDI_get_hurdle_negbin_count_score_contributions_cpp", (DL_FUNC) &_EDI_get_hurdle_negbin_count_score_contributions_cpp, 3},
     {"_EDI_get_hurdle_negbin_count_hessian_cpp", (DL_FUNC) &_EDI_get_hurdle_negbin_count_hessian_cpp, 3},
     {"_EDI_fast_hurdle_negbin_cpp", (DL_FUNC) &_EDI_fast_hurdle_negbin_cpp, 14},
     {"_EDI_fast_hurdle_negbin_with_var_cpp", (DL_FUNC) &_EDI_fast_hurdle_negbin_with_var_cpp, 13},
@@ -7241,9 +7299,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_get_zero_augmented_poisson_hessian_cpp", (DL_FUNC) &_EDI_get_zero_augmented_poisson_hessian_cpp, 5},
     {"_EDI_fast_zero_augmented_poisson_cpp", (DL_FUNC) &_EDI_fast_zero_augmented_poisson_cpp, 15},
     {"_EDI_get_zero_one_inflated_beta_score_cpp", (DL_FUNC) &_EDI_get_zero_one_inflated_beta_score_cpp, 4},
+    {"_EDI_get_zero_one_inflated_beta_score_contributions_cpp", (DL_FUNC) &_EDI_get_zero_one_inflated_beta_score_contributions_cpp, 4},
     {"_EDI_get_zero_one_inflated_beta_hessian_cpp", (DL_FUNC) &_EDI_get_zero_one_inflated_beta_hessian_cpp, 4},
     {"_EDI_fast_zero_one_inflated_beta_cpp", (DL_FUNC) &_EDI_fast_zero_one_inflated_beta_cpp, 10},
     {"_EDI_zinb_evaluate_cpp", (DL_FUNC) &_EDI_zinb_evaluate_cpp, 5},
+    {"_EDI_zinb_score_contributions_cpp", (DL_FUNC) &_EDI_zinb_score_contributions_cpp, 6},
     {"_EDI_fast_zinb_cpp", (DL_FUNC) &_EDI_fast_zinb_cpp, 13},
     {"_EDI_fast_zinb_ridge_limit_cpp", (DL_FUNC) &_EDI_fast_zinb_ridge_limit_cpp, 12},
     {"_EDI_gcomp_fractional_logit_point_estimate_cpp", (DL_FUNC) &_EDI_gcomp_fractional_logit_point_estimate_cpp, 3},

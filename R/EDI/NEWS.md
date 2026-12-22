@@ -2,6 +2,10 @@
 
 ## Deprecations
 
+* The exported internal helper `compute_coxph_rand_bootstrap_cpp()` is deprecated.
+  It retains its existing arguments and results. Use `InferenceSurvivalCoxPHRegr`
+  for Cox model inference (v1.0.7-TODO-34).
+
 * `robust_negbinreg()` is deprecated and still available. Use
   `fast_negbin_regression_with_var()` for a matrix-based negative-binomial fit
   (v1.0.7-TODO-30).
@@ -348,6 +352,29 @@
 
 ## Changes that alter results
 
+* The random-intercept logistic GLMM kernel (`fast_logistic_glmm_cpp()`, and
+  `fast_logistic_glmm` in the Python `edi_kernels` module) now uses adaptive
+  Gauss-Hermite quadrature: each group's rule is centred at its conditional
+  mode, as the Poisson, hurdle-Poisson and Weibull frailty kernels already do.
+  The plain rule drifted on groups larger than a pair at large random-effect
+  SD. On groups of 3 to 6 with SD 3, the treatment estimate moved by up to
+  0.19 and now matches `lme4::glmer(nAGQ = 25)` to 5e-5. On pairs and
+  singletons, results change by at most 9e-3, again towards glmer. The
+  score is the exact gradient of the new likelihood, and the Hessian is its
+  central difference. No R inference class uses this kernel
+  (v1.0.7-TODO-177).
+
+* The ordinal GLMM, ordinal CLMM (logit, probit and cloglog links) and
+  conditional-logit + GLMM kernels use the same adaptive quadrature for
+  random-effect groups larger than two (cumulative-link CLMM with the cauchit
+  link keeps the plain rule: its group posterior is not log-concave). On
+  groups of 3 to 6 at random-effect SD 3, the likelihood error against
+  numerical integration fell from 0.24 to 1.4e-5 (ordinal GLMM). Pairs and
+  singletons, the only groups KK designs form, keep the plain rule, so every
+  KK inference class gives the same results as before; only direct kernel
+  calls with larger groups (for example from Python) change
+  (v1.0.7-TODO-177).
+
 * `InferenceCountZeroInflatedNegBin`: the fit no longer depends on where R
   happens to keep the data in memory. When the zero-inflation part is
   separated, the optimizer's path along the flat ridge amplified differences
@@ -362,6 +389,24 @@
   happened to give, and it is not always the fit with the highest likelihood
   along the ridge (see the help page). Fits whose zero part is not separated
   were already reproducible and change at most in the last digits.
+
+* `InferenceCountZeroInflatedNegBin`: the likelihood is now computed accurately
+  when the dispersion parameter theta is very large (past 1e4, the approach
+  to the Poisson limit). It used to subtract huge, nearly equal terms
+  (`lgamma(y + theta) - lgamma(theta)` and its relatives), which by
+  log(theta) of about 25 left only rounding noise and by 35 gave values that
+  were wildly wrong (one fit reported a negative log-likelihood of -8664.5
+  where the true value was 215.85); the optimizer followed that noise, and a
+  fit whose zero-inflation part is separated often never reached a point it
+  could accept, so every test and interval was `NA`. On a simulated design
+  with a separated zero part (148 subjects, 25 zero-part columns) the share
+  of datasets with no fit fell from 21 in 60 to 3 in 60, and fitting is
+  about five times faster there. Where the optimizer's path passes through
+  theta above 1e4, estimates can move (in that study 20 of the 38 datasets
+  fitted before moved, 13 of them by more than 0.01, up to 0.32). Fits that
+  never reach theta = 1e4 are unchanged bit for bit. The likelihood-based
+  tests also no longer call ZINB helper functions that had been removed
+  (DECISION-v1.0.6-TODO-240c (b), v1.0.6-TODO-240).
 
 * `InferenceCountZeroInflatedNegBin`: when the zero-inflation part is
   separated (its coefficients have no finite maximum, so some fitted
@@ -780,7 +825,15 @@
   sandwich variance) now falls back to the model-based p-value, and the result's
   diagnostics report `variance_used = "model"` and why. On these classes
   `variance = "auto"` resolves per class and per test (see below for which ones
-  default to robust).
+  default to robust). `InferenceCountZeroInflatedNegBin` and the random-effects
+  classes `InferenceCountKKGLMM`, `InferenceOrdinalKKGLMM`,
+  `InferenceContinKKGLMM`, `InferencePropKKGLMM`,
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` and
+  `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` offer the robust score and
+  likelihood-ratio tests too, with `variance = "auto"` still model-based. The
+  random-effects classes use per-cluster scores and the same CR1 sandwich as
+  `edi_wald(se = "CR1")`; a ZINB fit whose zero part is on a separation ridge
+  has no robust p-value and reports the model-based one.
 
 * A randomization interval (`compute_ci()` with `edi_randomization()`) now
   needs `2 / (r + 1) < alpha`, that is `r > 2 / alpha - 1` (40 at
@@ -1206,6 +1259,19 @@
   the configured cutoff is accepted. Seeded allocations can change where the
   search encounters near ties (v1.0.7-TODO-26).
 
+* `DesignSeqOneByOneKK21` and `DesignSeqOneByOneKK21stepwise` use the same
+  numerical tie tolerance when they match a new subject. Reservoir distances
+  within the tolerance of the smallest count as tied, and the earliest
+  reservoir subject wins. A smallest distance within the tolerance of the
+  matching cutoff counts as equal to it, so the subject is not matched, as
+  with exact equality. With discrete covariates, many distances are
+  mathematically equal, and rounding used to split them by one unit in the
+  last place, differently on each platform and when the covariate columns
+  were reordered. Those allocations and their randomization draws are now
+  the same everywhere. Seeded allocations on discrete covariates can change.
+  With continuous covariates, the measured gaps are far wider than the
+  tolerance, so allocations do not change (v1.0.7-TODO-28).
+
 * Matched and reservoir means and variances use a fixed summation order.
   Bai adjusted-t results are independent of the input vector's memory
   alignment and can change in their last few bits (v1.0.7-TODO-27).
@@ -1391,6 +1457,17 @@
   and `fast_beta_regression_with_var()` always fail through to OLS on
   `logit(y)`; the fallback now fits, and its `b` holds the mean coefficients
   only (`phi` is reported separately) (v1.0.7-TODO-55).
+* Blocked-cluster jackknife warnings now recommend whole-block deletion only
+  when there are enough blocks and point to cluster-aware alternatives when
+  the requested deletion unit is unavailable (v1.0.7-TODO-37).
+* `InferenceCountQuasiPoisson` and `InferenceCountRobustPoisson` support
+  randomization confidence intervals on their log-rate-ratio scale
+  (v1.0.7-TODO-132).
+* `InferenceSuite` retains valid exact intervals with unbounded endpoints and
+  uses successful p-value calls in Combined Evidence even when the point
+  estimate is unavailable (v1.0.7-TODO-134).
+* `InferencePropBetaRegr` warns with the counts of exact zeros and ones when
+  the recorded data require the Smithson–Verkuilen adjustment (v1.0.7-TODO-151).
 
 * `InferenceOrdinalCloglogRegr`: `compute_param_bootstrap_estimate()` and
   `compute_param_bootstrap_confidence_interval()` returned the negated
@@ -1607,6 +1684,26 @@
   DECISION-v1.1.0-TODO-5a, DECISION-v1.1.0-TODO-5b).
 
 ## Bug fixes
+
+* Subsampling and the m-out-of-n bootstrap with their default size no longer
+  stop with an error such as "b must satisfy 5 <= b <= 4" on a design with
+  too few units for any valid size. They now return `NA` with a warning
+  (reason `subsampling_too_few_units` or `m_out_of_n_too_few_units`) that
+  names procedures that run instead. An explicit out-of-range `b` or `m` is
+  still an error (v1.0.7-TODO-18).
+
+* `InferenceIncidLogBinomial`: the score, likelihood-ratio and gradient
+  p-values are no longer `NA` when the null-restricted fit approaches the
+  `exp(X b) <= 1` boundary slowly. Such a fit used to stop at the iteration
+  cap just short of its optimum, reported unconverged. It now continues from
+  where it stopped. In a calibration study (n = 50, 400 data sets), 14 data
+  sets went from `NA` to a value; the other 386 are unchanged
+  (v1.0.7-TODO-271).
+
+* On a blocking design, the jackknife's refusal of unit = `"observation"`
+  now names a deletion unit that runs. With fewer blocks than the jackknife
+  needs (5), it points to unit = `"observation_within_block"`, not to
+  unit = `"block"`, which fails there too (v1.0.7-TODO-77).
 
 * An infinite covariate value (`Inf` or `-Inf` in a numeric column) is now
   refused when subjects are added, by `add_all_subjects_to_experiment()` and

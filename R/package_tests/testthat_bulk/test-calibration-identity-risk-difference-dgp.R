@@ -1,8 +1,8 @@
 # v1.0.7-TODO-272 (owner ruling DECISION-v1.0.7-TODO-272 (c), 2026-12-15): the calibration study gives
 # InferenceIncidBinomialIdentityRiskDiff identity-link incidence data (CAL_DGP_BY_CLASS, dgp "incidence_identity":
-# P(y = 1) = 0.3 + 0.05 eta) instead of the default logistic data, on which its covariate-adjusted MLE sat on the
+# P(y = 1) = 0.29 + 0.065 eta) instead of the default logistic data, on which its covariate-adjusted MLE sat on the
 # 0 <= X b <= 1 boundary and its score / LR / gradient tests were oversized. The probabilities must stay inside
-# [0.05, 0.95] at every study effect without the clamp binding, the effects must be on the class's own scale, and the
+# [0.01, 0.99] at every study effect without the clamp binding, the effects must be on the class's own scale, and the
 # truths table must hold the class's risk difference.
 
 library(testthat)
@@ -37,12 +37,12 @@ test_that("the identity-link class maps to the identity-link dgp and the other i
 	expect_identical(env$cal_class_dgp("InferenceIncidLogBinomial"), "incidence_log")
 	expect_identical(env$cal_class_dgp(c("InferenceIncidLogRegr", "InferenceIncidModifiedPoisson")), c("default", "default"))
 	# Effects on the class's own scale: the study's power effects are rescaled, the sign check's large effect too.
-	expect_equal(env$cal_dgp_effect(1, "incidence_identity", study = TRUE), 4.158)
-	expect_equal(env$cal_dgp_effect(1, "incidence_identity"), 4)
+	expect_equal(env$cal_dgp_effect(1, "incidence_identity", study = TRUE), 3.263)
+	expect_equal(env$cal_dgp_effect(1, "incidence_identity") * env$CAL_INCID_IDENTITY_SLOPE, 0.20)
 	expect_equal(env$cal_dgp_effect(0, "incidence_identity", study = TRUE), 0)
 })
 
-test_that("identity-link probabilities stay inside [0.05, 0.95] at every study effect, unclamped", {
+test_that("identity-link probabilities stay within the guards at every study effect", {
 	skip_if_not(edi_ok, "EDI not installed")
 	raw_p = function(eta) env$CAL_INCID_IDENTITY_INTERCEPT + env$CAL_INCID_IDENTITY_SLOPE * eta
 	set.seed(272)
@@ -50,17 +50,19 @@ test_that("identity-link probabilities stay inside [0.05, 0.95] at every study e
 	eta = env$cal_study_base_eta(X)
 	effects = env$cal_study_effects_table()
 	p0 = raw_p(eta)
-	expect_true(all(p0 >= 0.05 & p0 <= 0.95))
+	floor = env$CAL_INCID_IDENTITY_FLOOR
+	cap = env$CAL_INCID_IDENTITY_CAP
+	expect_true(all(p0 > floor & p0 < cap))
 	for (n in c(50L, 200L, 1000L)) for (lab in c("power20", "power50", "power80")) {
 		e = env$cal_dgp_effect(env$cal_study_effect("incidence", n, lab, effects), "incidence_identity", study = TRUE)
 		p1 = raw_p(eta + e)
-		expect_true(all(p1 >= 0.05 & p1 <= 0.95), info = paste(n, lab))
+		expect_true(all(p1 > floor & p1 < cap), info = paste(n, lab))
 	}
 	# The fast tier's p = 2 predictor at the sign check's large effect.
 	X2 = env$cal_gen_X(50000L)
 	eta2 = 0.5 * X2$x1 + 0.5 * X2$x2
 	p_sign = raw_p(eta2 + env$cal_dgp_effect(env$CAL_SIGN_EFFECT[["incidence"]], "incidence_identity"))
-	expect_true(all(raw_p(eta2) >= 0.05 & p_sign <= 0.95))
+	expect_true(all(raw_p(eta2) > floor & p_sign < cap))
 })
 
 test_that("the study's potential outcomes follow the identity-link model", {

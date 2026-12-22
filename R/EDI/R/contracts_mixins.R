@@ -1923,6 +1923,7 @@ EDI_COMPONENT_SPECS = list(
 						"compute_wald_confidence_interval_private",
 						"compute_wald_two_sided_pval_private",
 						"is_log_binomial_fit_reasonable",
+						"continue_capped_log_binomial_fit",
 						"get_standard_error",
 						"get_complexity_tier",
 						"create_bootstrap_worker_state",

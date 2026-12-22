@@ -25,7 +25,10 @@ shift <- function(yy, ww, delta) { yy[ww == 1] <- yy[ww == 1] * exp(delta); yy }
 test_that("Cox bootstrap coefficient equals coxph(ties = 'breslow') on each resample, with the multiplicative treated shift", {
 	f <- fx()
 	for (delta in c(0, 0.5, -0.3)) {
-		got <- K("compute_coxph_rand_bootstrap_cpp")(f$y, f$dead, f$i_mat, f$w_mat, delta, 1L)
+		expect_warning(
+			got <- K("compute_coxph_rand_bootstrap_cpp")(f$y, f$dead, f$i_mat, f$w_mat, delta, 1L),
+			class = "deprecatedWarning"
+		)
 		ref <- vapply(seq_len(f$B), function(b) {
 			yy <- shift(f$y[f$i_mat[, b]], f$w_mat[, b], delta); dd <- f$dead[f$i_mat[, b]]; ww <- f$w_mat[, b]
 			unname(coef(survival::coxph(survival::Surv(yy, dd) ~ ww, ties = "breslow")))

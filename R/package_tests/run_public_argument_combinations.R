@@ -117,6 +117,16 @@ capture_call = function(fun, args, timeout_sec) {
 	# limit fired again inside the error handler, escaped, and halted the whole ALL sweep with
 	# no results written. The handler clears the limit first, and this outer guard records a
 	# limit error raised anywhere else in the case as that case's timeout.
+	# 2026-12-18: that was not enough (nightly 50009148987 halted the same way in
+	# fast_neg_bin_cpp). A limit that fires inside compiled code fires in Rcpp::checkUserInterrupt(),
+	# which runs R's check under R_ToplevelExec: the error is printed there, never reaches these
+	# handlers, and Rcpp re-raises it as an `interrupt` condition, which `error =` does not catch,
+	# so Rscript halted. Both layers therefore also catch `interrupt`, recorded as the case's timeout.
+	# An interrupt past the limit is the limit firing in compiled code; one before it is a real
+	# interrupt (e.g. a user's Ctrl-C), still recorded rather than halting the sweep.
+	interrupt_message = function() {
+		if (proc.time()[["elapsed"]] - start >= timeout_sec) "reached elapsed time limit" else "interrupted"
+	}
 	tryCatch(tryCatch({
 		setTimeLimit(elapsed = timeout_sec, transient = TRUE)
 		on.exit(setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE), add = TRUE)
@@ -137,10 +147,18 @@ capture_call = function(fun, args, timeout_sec) {
 		setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
 		status <<- "error"
 		error_message <<- conditionMessage(e)
+	}, interrupt = function(i) {
+		setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
+		status <<- "error"
+		error_message <<- interrupt_message()
 	}), error = function(e) {
 		setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
 		status <<- "error"
 		if (!nzchar(error_message)) error_message <<- conditionMessage(e)
+	}, interrupt = function(i) {
+		setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
+		status <<- "error"
+		if (!nzchar(error_message)) error_message <<- interrupt_message()
 	})
 	setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
 	duration = proc.time()[["elapsed"]] - start

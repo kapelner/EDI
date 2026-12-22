@@ -78,6 +78,11 @@
 #' in contrast to KK14's closed-form F-distribution threshold. As in KK14, an accepted
 #' match receives the opposite treatment of its match; a rejected (or empty-reservoir)
 #' draw is randomized and added to the reservoir.
+#' Reservoir distances within \code{sqrt(.Machine$double.eps)} (relative) of the smallest
+#' count as tied, and the earliest reservoir subject wins; a smallest distance within the same
+#' relative tolerance of the cutoff counts as equal to it (no match). Ties that rounding
+#' would otherwise split by one unit in the last place, common with discrete covariates, are
+#' therefore resolved the same way on every platform.
 #'
 #' \strong{Fallback to KK14.} Before enough responses have accumulated to fit the
 #' weight-estimation regressions reliably (fewer than \code{2 * (ncol(X) + 2)}
@@ -415,8 +420,12 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 													    reservoir_indices,
 													    covariate_weights_for_distance
 													 )
-								#3) find minimum weighted sqd distiance index
-								min_weighted_sqd_dist_index = which(weighted_sqd_distances == min(weighted_sqd_distances))
+								#3) find minimum weighted sqd distiance index. v1.0.7-TODO-28: distances within
+								# EDI_TIE_REL_TOL (relative) of the minimum count as tied and the first reservoir subject
+								# wins, so a one-ulp split of mathematically equal distances (common with discrete
+								# covariates) cannot change the match across platforms. kk21_replay.cpp applies the same rule.
+								min_weighted_sqd_dist = min(weighted_sqd_distances)
+								min_weighted_sqd_dist_index = which(weighted_sqd_distances <= min_weighted_sqd_dist + EDI_TIE_REL_TOL * abs(min_weighted_sqd_dist))
 								#generate a cutoff for the weighted minimum distance squared based on bootstrap
 #						bootstrapped_weighted_sqd_distances = array(NA, private$num_boot)
 #						for (b in 1 : private$num_boot){
@@ -435,8 +444,10 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 								if (length(weighted_sqd_distances[min_weighted_sqd_dist_index]) > 1 || length(min_weighted_dsqd_cutoff_sq) > 1){
 									min_weighted_sqd_dist_index = min_weighted_sqd_dist_index[1] #if there's a tie, just take the first one
 								}
-								#  (a) if it's smaller than the threshold, we're in business: match it
-								if (weighted_sqd_distances[min_weighted_sqd_dist_index] < min_weighted_dsqd_cutoff_sq){
+								#  (a) if it's smaller than the threshold, we're in business: match it. A minimum within
+								#  EDI_TIE_REL_TOL (relative) of the cutoff counts as equal to it, so no match, as `<` gives
+								#  for exact equality (v1.0.7-TODO-28).
+								if (min_weighted_sqd_dist < min_weighted_dsqd_cutoff_sq - EDI_TIE_REL_TOL * abs(min_weighted_dsqd_cutoff_sq)){
 									new_match_id = max(private$m, na.rm = TRUE) + 1 #the ID of a new match
 									private$m[reservoir_indices[min_weighted_sqd_dist_index]] = new_match_id
 									private$m[private$t] = new_match_id

@@ -1,0 +1,328 @@
+# Prompt review for the Claude audits (v1.1.0-TODO-279, owner request 2026-12-01).
+# After a Claude audit run (or by hand), an agent reads that run's outputs and transcripts and the owner's
+# past rulings on the audit's findings, and proposes a new prompt (.github/prompts/audit_<name>.md).
+# The proposal is accepted only if it agrees better with the owner's rulings than the current prompt:
+# both prompts are rerun on the same frozen inputs (past runs' batches, kept on the audit-notes branch
+# by audit_run.py finish, at the commit those runs audited) and scored on rulings the proposing agent was
+# never shown (one batch in three is held out). Scored as in .github/scripts/audit_prompt_review.py,
+# with the rulings of .github/scripts/audit_scores.py (v1.1.0-TODO-278). Accepted: ONE PR (label
+# `audit-prompt-review`) with the old and new agreement scores and the cost of the rerun; the owner
+# merges or closes it (.github/ is CODEOWNERS-protected; the agent never merges). Not accepted: the
+# scores go to the run summary only.
+# Schema changes are out of scope: the proposal may change the prompt only, so both sides answer the
+# same schema. Not for plan-consistency (Messages API stages, not one prompt) or privacy (its inputs are
+# never frozen: the notes branch is public).
+# The automatic trigger spends tokens (one proposal plus two reruns of up to 6 held-out batches), so it
+# runs only while the repository variable EDI_PROMPT_REVIEW is "on"; workflow_dispatch always runs.
+# The file name does not start with `audit-`, so audit_status.py does not list it as an audit.
+
+name: prompt-review
+
+on:
+  workflow_run:
+    workflows:
+      - "audit · weekly · class-architecture"
+      - "audit · weekly · code-duplication"
+      - "audit · monthly · compiled-code"
+      - "audit · monthly · dead-code"
+      - "audit · monthly · dependency-license"
+      - "audit · monthly · docs-claims"
+      - "audit · weekly · news-version"
+      - "audit · monthly · numerical-robustness"
+      - "audit · weekly · rd"
+      - "audit · weekly · readme-drift"
+      - "audit · monthly · reference-check"
+      - "audit · monthly · rpy-parity"
+      - "audit · monthly · source-comment-rot"
+      - "audit · monthly · thread-rng"
+      - "audit · weekly · todo-status"
+      - "audit · weekly · untested-code"
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      audit:
+        description: Audit name (e.g. rd, docs-claims)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prompt-review-${{ github.event.inputs.audit || github.event.workflow_run.path }}
+  cancel-in-progress: false
+
+jobs:
+  select:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.EDI_PROMPT_REVIEW == 'on' && github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.sel.outputs.run }}
+      audit: ${{ steps.name.outputs.audit }}
+      matrix: ${{ steps.sel.outputs.matrix }}
+      schema: ${{ steps.sel.outputs.schema }}
+      tools: ${{ steps.sel.outputs.tools }}
+      turns: ${{ steps.sel.outputs.turns }}
+      effort: ${{ steps.sel.outputs.effort }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Which audit
+        id: name
+        env:
+          INPUT_AUDIT: ${{ github.event.inputs.audit }}
+          WF_PATH: ${{ github.event.workflow_run.path }}
+        run: |
+          if [ -n "$INPUT_AUDIT" ]; then audit="$INPUT_AUDIT"
+          else audit=$(sed -n 's/^[[:space:]]*audit:[[:space:]]*\([a-z0-9-]*\)[[:space:]]*$/\1/p' "$WF_PATH" | head -1); fi
+          case "$audit" in ''|*[!a-z0-9-]*) echo "::error::cannot tell the audit ($audit)"; exit 1;; esac
+          echo "audit=$audit" >> "$GITHUB_OUTPUT"
+      - name: Choose the frozen runs and the held-out batches
+        id: sel
+        env:
+          AUDIT: ${{ steps.name.outputs.audit }}
+        run: |
+          if [ -n "$(gh pr list --head "prompt-review/$AUDIT" --state open --json number --jq '.[0].number // empty')" ]; then
+            echo "A prompt-review PR for $AUDIT is open; the owner rules on it first."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          python3 .github/scripts/audit_prompt_review.py select --audit "$AUDIT" --out "$RUNNER_TEMP/sel"
+      # The latest run's outputs and transcripts, for the proposing agent (kept 30 days).
+      - name: The latest run's outputs and transcripts
+        if: steps.sel.outputs.run == 'true'
+        env:
+          AUDIT: ${{ steps.name.outputs.audit }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ -z "$RUN" ]; then
+            RUN=$(gh run list --workflow "audit-$AUDIT.yml" --branch main --status completed --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          mkdir -p "$RUNNER_TEMP/sel/latest" "$RUNNER_TEMP/sel/transcripts"
+          [ -n "$RUN" ] || exit 0
+          gh run download "$RUN" --pattern "audit-$AUDIT-result-*" --dir "$RUNNER_TEMP/sel/latest" || true
+          gh run download "$RUN" --pattern "audit-$AUDIT-transcript-*" --dir "$RUNNER_TEMP/sel/transcripts" || true
+          echo "$RUN" > "$RUNNER_TEMP/sel/latest_run"
+      - uses: actions/upload-artifact@v7
+        if: steps.sel.outputs.run == 'true'
+        with:
+          name: prompt-review-select
+          path: ${{ runner.temp }}/sel
+          retention-days: 30
+
+  propose:
+    needs: select
+    if: needs.select.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      proposed: ${{ steps.save.outputs.proposed }}
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: prompt-review-select
+          path: .audit-eval
+      - name: No API key
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::error::neither the ANTHROPIC_API_KEY nor the CLAUDE_CODE_OAUTH_TOKEN repository secret is set"
+          exit 1
+      - name: Schema
+        id: schema
+        run: echo "schema=$(python3 -c 'import json; print(json.dumps(json.load(open(".github/prompts/audit_prompt_review.schema.json")), separators=(",", ":")))')" >> "$GITHUB_OUTPUT"
+      - name: Run the proposing agent
+        id: claude
+        timeout-minutes: 30
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Read .github/prompts/audit_prompt_review.md and follow it exactly.
+            Audit: ${{ needs.select.outputs.audit }}. Its current prompt: .audit-eval/prompt_old.md
+            (the agents' output schema: .audit-eval/schema.json). Past rulings to learn from:
+            .audit-eval/examples.md. The latest run: outputs in .audit-eval/latest/, transcripts in
+            .audit-eval/transcripts/ (either may be empty).
+          claude_args: |
+            --allowedTools "Read,Glob,Grep"
+            --disallowedTools "Bash,Agent,Task,Edit,Write,NotebookEdit,WebFetch,WebSearch,Read(//proc/**),Read(//sys/**),Read(//etc/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.claude/.credentials.json)"
+            --model claude-opus-5-5
+            --max-turns 60
+            --json-schema '${{ steps.schema.outputs.schema }}'
+      - name: Save the proposal
+        id: save
+        env:
+          OUT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          mkdir -p proposal
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          out = json.loads(os.environ.get("OUT") or "{}")
+          old = Path(".audit-eval/prompt_old.md").read_text()
+          new = (out.get("prompt") or "").strip()
+          if not new or new == old.strip():
+              Path("proposal/none").write_text(out.get("rationale") or "no change proposed")
+          else:
+              Path("proposal/prompt_new.md").write_text(new + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"proposed={'true' if Path('proposal/prompt_new.md').exists() else 'false'}\n")
+          Path("proposal/rationale.md").write_text((out.get("rationale") or "") + "\n\n" +
+              "\n".join(f"- {c}" for c in out.get("changes") or []) + "\n")
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prompt-review-proposal
+          path: proposal/
+          retention-days: 30
+
+  evaluate:
+    needs: [select, propose]
+    if: needs.propose.outputs.proposed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      # The commit the original run audited: the agent reads the code as it was then.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: prompt-review-select
+          path: ${{ runner.temp }}/sel
+      - uses: actions/download-artifact@v8
+        with:
+          name: prompt-review-proposal
+          path: ${{ runner.temp }}/proposal
+      - name: Inputs
+        id: inputs
+        env:
+          ITEM: ${{ matrix.item }}
+          SIDE: ${{ matrix.side }}
+        run: |
+          if [ "$SIDE" = new ] && [ ! -f "$RUNNER_TEMP/proposal/prompt_new.md" ]; then echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          mkdir -p .audit-work results
+          cp -r "$RUNNER_TEMP/sel/items/$ITEM/." .audit-work/
+          if [ "$SIDE" = new ]; then cp "$RUNNER_TEMP/proposal/prompt_new.md" .audit-prompt.md
+          else cp "$RUNNER_TEMP/sel/prompt_old.md" .audit-prompt.md; fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+      - name: Run the audit agent with this prompt
+        id: claude
+        if: steps.inputs.outputs.go == 'true'
+        continue-on-error: true
+        timeout-minutes: 25
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Read .audit-prompt.md and follow it exactly.
+            Your batch: .audit-work/batches/${{ matrix.batch }}.json. Settled decisions you must
+            respect: .audit-work/decisions.md. Mechanical findings already reported (do not repeat
+            them): .audit-work/mechanical.json.
+            Repository: ${{ github.repository }}, commit ${{ matrix.sha }}.
+          claude_args: |
+            --allowedTools "${{ needs.select.outputs.tools }}"
+            --disallowedTools "Bash,Agent,Task,Edit,Write,NotebookEdit,Read(//proc/**),Read(//sys/**),Read(//etc/**),Read(~/.config/**),Read(~/.ssh/**),Read(~/.claude/.credentials.json)"
+            --model ${{ matrix.model }}
+            ${{ needs.select.outputs.effort }}
+            --max-turns ${{ needs.select.outputs.turns }}
+            --json-schema '${{ needs.select.outputs.schema }}'
+      - name: Save the output and its cost
+        if: always() && steps.inputs.outputs.go == 'true'
+        env:
+          OUT: ${{ steps.claude.outputs.structured_output }}
+          TRANSCRIPT: ${{ steps.claude.outputs.execution_file }}
+          ITEM: ${{ matrix.item }}
+        run: |
+          [ -n "$OUT" ] && printf '%s' "$OUT" > "results/$ITEM.json"
+          if [ -n "$TRANSCRIPT" ] && [ -f "$TRANSCRIPT" ]; then
+            grep -o '"total_cost_usd": *[0-9.eE+-]*' "$TRANSCRIPT" | tail -1 | sed 's/.*: *//' > "results/$ITEM.cost" || true
+          fi
+          ls -l results
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.inputs.outputs.go == 'true'
+        with:
+          name: prompt-review-result-${{ matrix.side }}-${{ matrix.item }}
+          path: results/
+          retention-days: 30
+
+  score:
+    needs: [select, propose, evaluate]
+    if: ${{ !cancelled() && needs.select.outputs.run == 'true' && needs.propose.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AUDIT: ${{ needs.select.outputs.audit }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: prompt-review-select
+          path: ${{ runner.temp }}/sel
+      - uses: actions/download-artifact@v8
+        with:
+          name: prompt-review-proposal
+          path: ${{ runner.temp }}/proposal
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: prompt-review-result-old-*
+          path: ${{ runner.temp }}/results/old
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: prompt-review-result-new-*
+          path: ${{ runner.temp }}/results/new
+          merge-multiple: true
+      - name: Score
+        id: score
+        run: |
+          if [ ! -f "$RUNNER_TEMP/proposal/prompt_new.md" ]; then
+            { echo "## Prompt review: \`$AUDIT\`"; echo; echo "No change proposed:"; cat "$RUNNER_TEMP/proposal/none"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "accepted=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          python3 .github/scripts/audit_prompt_review.py score --select "$RUNNER_TEMP/sel" \
+            --results "$RUNNER_TEMP/results" --out "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open the PR
+        if: steps.score.outputs.accepted == 'true'
+        run: |
+          prompt=$(python3 -c 'import json; print(json.load(open("'"$RUNNER_TEMP"'/sel/settings.json"))["prompt_path"])')
+          cp "$RUNNER_TEMP/proposal/prompt_new.md" "$prompt"
+          { cat "$RUNNER_TEMP/body.md"; echo "### The proposing agent's reasons"; echo; cat "$RUNNER_TEMP/proposal/rationale.md";
+            echo; echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"; } > "$RUNNER_TEMP/pr.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "prompt-review/$AUDIT"
+          git add -- "$prompt"
+          git commit -qm "Prompt review: $AUDIT audit prompt (agrees better with past rulings)"
+          git push --force origin "prompt-review/$AUDIT"
+          gh label create audit-prompt-review --color 5319E7 --description "Prompt changes for the audits, scored on past rulings" 2>/dev/null || true
+          gh pr create --base main --head "prompt-review/$AUDIT" --label audit-prompt-review \
+            --title "Prompt review: $AUDIT audit" --body-file "$RUNNER_TEMP/pr.md"

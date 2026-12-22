@@ -27,7 +27,8 @@ inference_model_scale_randomization_transform_for = function(classes, capabiliti
 		"kk_passthrough"
 	)
 	any(model_scale_capabilities %in% capabilities) ||
-		any(c("InferencePropQuantileRegr", "InferencePropGCompMeanDiff", "InferenceCountHurdleNegBin") %in% classes)
+		any(c("InferencePropQuantileRegr", "InferencePropGCompMeanDiff", "InferenceCountHurdleNegBin",
+			"InferenceCountQuasiPoisson", "InferenceCountRobustPoisson") %in% classes)
 }
 
 # The Wald / asymptotic seed intervals that bracket the randomization CI search (and decide whether a Wald fallback

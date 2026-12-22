@@ -587,7 +587,16 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     criteria in [calibration_gates.md](../new_feature_plans/v1_0_5/calibration_gates.md#two-look-null-screening-prototype).
     It emits replicate counts and stopped flags for a synthetic campaign. TODO remains open for validation with
     campaign-like dependence and finite-result yields, planner/reporting integration and a completed campaign.
-
+  - Status 2026-12-18 (agent): everything but the campaign is done. The `--campaign-like` validation (shared
+    within-unit draws, finite-result loss, 1,000- and 5,000-replicate confirmation tiers) is in
+    `simulate_calibration_two_look.R` and written up in `calibration_gates.md`. The largest-n pilot is wired into
+    `plan_calibration_study.R` (`--early-stop-largest-null` / `EARLY_STOP_LARGEST_NULL=1`, `cal_plan_early_stop()`),
+    `analyze_calibration_study.R` (stopped tests get p = 1, README line) and `convergence_calibration_study.R`
+    (`early_stopped`, `includes_early_stop`), and tested in `test-calibration-slow-unit-replicate-cap.R`. No campaign on
+    `calibration-results` has run with the pilot yet (the three running ones do not set it). Left: start one campaign
+    with `EARLY_STOP_LARGEST_NULL=1` and tick when it completes. Agents do not launch campaigns.
+  - Rechecked 2026-12-22: the synthetic planner and analyzer tests pass. The three December campaign
+    plans in the local `origin/calibration-results` archive carry no early-stop column.
 
 <a id="todo-15"></a>
 <!-- pre-split-id: 1.0.6/18; 2026-11-25 -->
@@ -690,7 +699,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-17"></a>
 <!-- pre-split-id: 1.0.6/20; 2026-11-25 -->
 
-- [ ] TODO-17 (moved 2026-11-12 from `release_v1_0_5.md → TODO-202`, owner decision, so v1.0.5 does not wait on the
+- [x] TODO-17 (moved 2026-11-12 from `release_v1_0_5.md → TODO-202`, owner decision, so v1.0.5 does not wait on the
   calibration campaign; originally added 2026-11-10, from the calibration study; enters under the entry rule as a
   bounded investigation of possible wrong output, confirmed or closed by the campaign's confirmation stage):
   **`InferenceContinKKGLMM`'s randomization test is oversized on the KK and matching designs.** A randomization test
@@ -731,6 +740,11 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     build with the revised statistic, which agents do not launch. Owner to run, e.g.
     `run_calibration_study.R --response-type continuous --design DesignSeqOneByOneKK21 --n 50 --effect null --only InferenceContinKKGLMM`
     per design. Tick when the pooled size is within its Monte Carlo interval of 0.05.
+  - Closed 2026-12-22 on the revised statistic in campaign `2026-12-16-07f89a8a`, wave 20
+    (results commit `2d95db5`). All eight n = 50 cells completed 1,000 reps apiece and passed without an
+    acceptance. Size ranged from 0.043 to 0.054, pooled 392/8,000 (0.049), and each cell's exact 95% interval
+    contains 0.05. The mixed-group GLS regression now also checks a finite public p-value with enough draws
+    to meet the current minimum.
 
 <a id="todo-18"></a>
 <!-- pre-split-id: 1.0.6/23; 2026-11-25 -->
@@ -786,6 +800,39 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     smoke tests: 16/16 pass. The `nightly.yml` summary step now says when the sweep step failed that
     its counts may be the gate step's. Everything in "Still open" above remains; the next
     scheduled ALL sweep after a push to `main` will show whether it now runs to the end.
+  - Status 2026-12-18 (agent): it did not. Nightly 50009148987 (2026-12-17, `07f89a8a`) halted the ALL sweep the
+    same way, this time in `fast_neg_bin_cpp` after 2 h: 28,172 cases planned, only the gate step's 274 results
+    written, and the summary again showed 0 / 0. Root cause, reproduced with a standalone Rcpp loop: a limit
+    that expires in compiled code fires inside `Rcpp::checkUserInterrupt()`, which runs R's check under
+    `R_ToplevelExec`. The error is printed there (the `Error in .Call(...)` line in the log) and never reaches any
+    `tryCatch(error =)`. Rcpp then re-raises it as an `interrupt` condition, which only an `interrupt =` handler
+    catches, so Rscript halts. `capture_call()` now catches `interrupt` in both layers and records it as the case's
+    error ("reached elapsed time limit" when past the limit, else "interrupted"). Verified with the same Rcpp loop:
+    the case is recorded and the script carries on. Harness smoke tests: 16/16 pass. The same escape
+    probably explains the comprehensive watchdog's note that the limit error "can escape every tryCatch".
+    Everything in "Still open" remains; the next scheduled ALL sweep should run to the end.
+  - Status 2026-12-18 (agent, one-class sweep run locally): `InferenceAllSimpleAverageDiff`, nightly tier, scratch
+    outputs, against the owner's 15:52 build. 671 cases ran to the end: 404 ok, 146 unsupported, 121 errors and
+    **0 invariant failures**. The 2026-11-15 "Still open" categories are gone: no incidence randomization-CI errors,
+    no `pval_in_0_1` / `ci_ordered` / `distribution_length_valid` failures. The 121 errors were three groups:
+    - 110 x "b must satisfy 5 <= b <= 4": `edi_subsampling()` at its default size on the 8-subject smoke fixtures, where
+      `max(5, p + 2) <= b <= n_units / 2` is empty. A real EDI bug (a data-dependent failure raised as an error).
+      Fixed in `resampling_centered_pivot_for_inference()` (`inference_ext_exchangeable_resampling_units.R`): with the
+      default size and an empty range, the result is NA with reason `subsampling_too_few_units` /
+      `m_out_of_n_too_few_units` and a warning pointing to the Wald and randomization tests. The bootstrap is not
+      named, because at n = 8 it is NA too: some resamples leave an arm empty. An explicit out-of-range size is still
+      an error. Test `tests/testthat/test-subsampling-default-size-too-few-units-is-classed-na.R` (8 pass); NEWS: Bug
+      fixes.
+    - 7 x the documented refusal of `edi_rand_bootstrap()` at a nonzero delta on incidence. New harness constraint
+      `constraint_rand_bootstrap_incidence_nonzero_delta` marks these `unsupported`.
+    - 4 x `initialize` generated without `des_obj`. New constraint `constraint_initialize_requires_des_obj` marks them
+      `invalid_registry`.
+    Regenerating the cases confirms the 11 are now classified, with no other status changes. Harness smoke tests
+    16/16. Left: an ALL sweep on `main` that runs to the end (the `capture_call()` interrupt fix above), then triage
+    of the other targets the same way; the Done-when is unchanged.
+  - Rechecked 2026-12-22: all 16 harness smoke tests pass. Scheduled run 50763270606 skipped this job because
+    the relevant code was unchanged. The nightly now starts with fresh results and separates the curated
+    summary from the ALL summary so an interrupted ALL sweep cannot report the curated counts.
 
 <a id="todo-19"></a>
 <!-- pre-split-id: 1.0.6/24; 2026-11-25 -->
@@ -828,6 +875,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     (`COMPREHENSIVE_FORCE_SLOW_PATHS=1` for the bartlett / bootstrap / rand slices; `rand_custom` for the Cox
     classes) and a merge into the canonical CSVs. Agents may not launch those runs, so this waits for an owner
     or CI run.
+  - Rechecked 2026-12-22: removed the obsolete broad ordinal resampling exception that reappeared in the
+    2026-12-07 merge (353d7f3d). The two class-specific entries still name the exact timing-gated procedures.
+    Four exact rules now also recognize their legacy method names. Against the pre-regeneration defaults
+    at `0c7cb355^`, this accounts for 12 already-explained removals and leaves 31 other worsenings visible.
 
 <a id="todo-20"></a>
 <!-- pre-split-id: 1.0.6/25; 2026-11-25 -->
@@ -883,11 +934,17 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Status 2026-12-03 (agent, second pass): no change. Every remaining step is a case-matched comprehensive_tests
     rerun of the named slices, which agents may not launch. It waits for an owner or CI run, then the baseline
     rows are re-justified or removed.
+  - Rechecked 2026-12-22: 66 of the original 90 exact finding keys remain in the committed acceptance
+    ledger (33 interval coverage, 33 p-value calibration). Replaying the audit against the six current local
+    canonical files produced 3,070 findings, none sharing an exact key with the 3,842 ledger entries.
+    The result files now use unified procedure labels, e.g. `compute_pval:wald` where the ledger uses
+    `compute_wald_two_sided_pval`. Match procedure labels and case provenance before concluding that an
+    original finding disappeared. The accepted ledger has not been regenerated.
 
 <a id="todo-21"></a>
 <!-- pre-split-id: 1.0.6/27; 2026-11-25 -->
 
-- [ ] TODO-21 (added 2026-11-16, agent, owner request; found by calibration campaign 2026-11-15-e36c7710, confirmation
+- [x] TODO-21 (added 2026-11-16, agent, owner request; found by calibration campaign 2026-11-15-e36c7710, confirmation
   pending): **`InferenceIncidKKCondLogitGLMMOneLik`: likelihood-ratio and score tests oversized at n = 50 on matched
   designs, and the LR test disagrees with its own CI.** Null, `~.`, n = 50: LR size 0.188 (BinaryMatch), 0.198 (KK21),
   0.180 (KK21stepwise), against a 0.10 cap, while LR CI coverage is 0.99-1.00; score size 0.286 (BinaryMatch).
@@ -933,6 +990,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     since only fits away from separation survive.
   - Decided 2026-12-11 (owner): removed the four acceptance rows so the next campaign uses the standard thresholds.
     Keep this TODO open until that campaign confirms the affected cells. See [DECISION-v1.0.7-TODO-21](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-21).
+  - Closed 2026-12-22. In campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`), all four
+    previously accepted n = 50 cells completed 1,000 reps and passed the standard gate without an acceptance.
+    LR size was 0.060 / 0.091 / 0.075 on BinaryMatch / KK21 / KK21stepwise, and BinaryMatch score size was
+    0.035. Coverage was 0.933–0.968. The null-refit divergence regression also passed on checkout sources.
 
 <a id="todo-22"></a>
 <!-- pre-split-id: 1.0.6/28; 2026-11-25 -->
@@ -957,7 +1018,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-23"></a>
 <!-- pre-split-id: 1.0.6/29; 2026-11-25 -->
 
-- [ ] TODO-23 (added 2026-11-16, agent, owner request; found by calibration campaign 2026-11-15-e36c7710, confirmation
+- [x] TODO-23 (added 2026-11-16, agent, owner request; found by calibration campaign 2026-11-15-e36c7710, confirmation
   pending): **`InferenceIncidLogBinomial`: score test oversized at n = 1000**, not only at n = 50 (`release_v1_1_0.md`
   TODO-178 and this file's TODO-9 cover n = 50). Null, `~.`, n = 1000: size 0.086-0.091 and coverage 0.911-0.916 on
   `DesignFixedBlocking` (prob_T 0.2), `DesignFixedRerandomization` (0.2), `DesignSeqOneByOneBernoulli` (0.5) and
@@ -1076,6 +1137,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
       returns unconverged, so LR, gradient and score are all NA. That is the 2-4% missing p-values in both
       campaigns. None of the 14 would reject (reference p 0.06-0.89), so dropping them raises the LR size from
       0.080 to 0.083.
+  - Closed 2026-12-22. In campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`), the four
+    original n = 1000 adjusted score cells completed and passed without an acceptance (size 0.046–0.058,
+    coverage 0.942–0.954). Across n = 200 and 1000, all 528 planned score, LR, gradient and Wald cells
+    completed without a size or coverage flag on the log-link data.
 
 <a id="todo-24"></a>
 <!-- pre-split-id: 1.0.6/31; 2026-11-25 -->
@@ -1151,7 +1216,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-26"></a>
 <!-- pre-split-id: 1.0.6/33; 2026-11-25 -->
 
-- [ ] TODO-26 (added 2026-11-16, agent, owner request; carries out `new_feature_plans/v1_1_0/cross_platform_reproducibility.md`
+- [x] TODO-26 (added 2026-11-16, agent, owner request; carries out `new_feature_plans/v1_1_0/cross_platform_reproducibility.md`
   TODO-6): **Optimizer design draws change when the columns of X are reordered, because near-ties are broken by
   rounding and an unstable sort.**
   - Measured 2026-11-15 (1,000 seeded draws each, X vs `X[, perm]`, no code change). Continuous X: 0 draws changed
@@ -1207,11 +1272,16 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     twice (exact ties), one covariate moved by one ulp, and Greedy, GreedyDOptimal and pair-switching draws are
     identical; a large change to the same covariate does move them. Not shown failing on a pre-change build (none is
     installed). Left: (b).
+  - Done 2026-12-18 (agent): (b) passed. The nightly reproducibility legs ran the cross-platform digest test on
+    a9242ad5 (run 49807297159, 2026-12-16) and 07f89a8a (run 50009148987, 2026-12-17). Both commits include the tie
+    change and its tests (4801d85d). The digests include DesignFixedGreedy, DesignFixedGreedyDOptimal and
+    DesignFixedMatchingGreedyPairSwitching. In both runs, the comparison job reported 5 of 5 legs (macOS, macOS
+    OpenMP, Ubuntu, Ubuntu native, Windows) and "All legs agree".
 
 <a id="todo-27"></a>
 <!-- pre-split-id: 1.0.6/34; 2026-11-25 -->
 
-- [ ] TODO-27 (added 2026-11-16, agent, owner request; found by `test-same-binary-determinism-registry.R`,
+- [x] TODO-27 (added 2026-11-16, agent, owner request; found by `test-same-binary-determinism-registry.R`,
   cross-platform TODO-2): **`InferenceBaiAdjustedTKK14` / `KK21` give last-bit different results on the same binary,
   depending on memory alignment.**
   - Cause, verified: the estimate is `d_bar = mean_cpp(y_matched_diffs)`, and `mean_cpp` (`_helper_functions.cpp:65`)
@@ -1245,6 +1315,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     2-core results, and the three processes agreed with each other. Left: three full
     `test-same-binary-determinism-registry.R` runs (1 vs 4 cores, `NOT_CRAN=true`) by the owner or CI. Tick when
     they pass.
+  - Done 2026-12-18 (agent): CI ran the full `test-same-binary-determinism-registry.R` four times, all passing:
+    the `ubuntu-latest-release` and `ubuntu-latest-release-native` reproducibility legs of nightly runs 49807297159
+    (2026-12-16) and 50009148987 (2026-12-17). Each runner has 4 cores and the test passed every expectation, so
+    the 1-vs-4-core comparison was not skipped. The macOS and Windows legs skip it by design (Linux only).
 
 <a id="todo-28"></a>
 <!-- pre-split-id: 1.0.6/36; 2026-11-25 -->
@@ -1304,6 +1378,38 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
       then needs a discrete-X digest row for KK21 / KK21stepwise, NEWS (draws move on discrete covariates) and
       an owner build. Measurement script: `margins.R` in this session's scratchpad (wraps
       `compute_weighted_sqd_distances_cpp` / `compute_bootstrapped_weighted_sqd_distances_cpp`).
+  - Fix applied 2026-12-18 (agent, uncommitted until the owner's build): both paths changed together.
+    `assign_wt()` (`design_seq_one_by_one_KK21.R`, also used by KK21stepwise and the `engine = "r"` replay) and
+    `kk21_replay_draws_cpp()` (`src/kk21_replay.cpp`, via `edi_search::objective_relative_tolerance` from
+    `design_objective_tolerance.h`) treat reservoir distances within `EDI_TIE_REL_TOL * d_min` of the minimum as tied
+    (the first reservoir subject wins). They match only if `d_min < cutoff - EDI_TIE_REL_TOL * cutoff`. The tolerance is
+    relative, not `tol * max(1, d)`: nearest-neighbour squared distances are often well below 1, and an absolute
+    1.5e-8 window there could merge genuinely different continuous distances. Roxygen, the Rd and NEWS (Changes that
+    alter results) describe it.
+    - Verified without a relink: `load_all(compile = FALSE)` on the owner's 15:52 `EDI.so`, with the edited replay
+      `sourceCpp`'d against that `EDI.so` and assigned into the namespace. `engine = "r"` and `"cpp"` give identical
+      draws on discrete and continuous X for both designs. `test-kk21-stepwise-replay-randomization-uses-replay-pairs.R`
+      (all 7 tests, including both C++-vs-R identity tests) passes, as does
+      `test-kk21-replay-pairs-depend-only-on-responses-and-cutoff.R`. The same harness on HEAD's R and C++ also passes,
+      so the harness is sound. (A first harness that compiled the distance kernels itself disagreed at HEAD too,
+      because of FMA contraction; see learning l-0c9ad0f2.)
+    - New regression: 4 discrete columns, response depending on them, n = 40. On the old code, reordering the
+      columns changed the allocation at 4 of the first 12 seeds (KK21 at 7 and 12, stepwise at 9 and 11). On the new
+      code it changed none in 150 seeds x 2 designs. `test-cross-platform-reproducibility-digests.R` gained "KK21
+      allocations and draws are invariant to reordering discrete covariate columns" (seeds 7 and 9: fails 2/4 on the
+      old code, passes on the new) and `DesignSeqOneByOneKK21.discrete` / `KK21stepwise.discrete` cases (`w_seq_md5`,
+      `w_md5`; 4 fixture rows added, no existing row changed, so the continuous-X KK21 digests are unchanged).
+      All 5 tests of that file pass (147 expectations in the digest test).
+    - Left: the owner's build with the new `kk21_replay.cpp`, then the five nightly reproducibility legs agreeing with
+      the new fixture rows (Done when). The KK21 comprehensive / calibration slices (gate G4) only move on discrete
+      covariates.
+  - Rechecked 2026-12-21: the digest suite passes with checkout R sources and the existing library
+    (`pkgload::load_all(compile = FALSE)`). The installed library predates the edited replay kernel,
+    so this confirms the local allocation fixture and leaves native replay and cross-platform CI verification open.
+  - Rechecked 2026-12-22: the owner's 11:14 build includes the native tie tolerance. The digest suite and
+    both replay regressions pass, including a new discrete-covariate parity check for KK21 and KK21stepwise
+    with observed and shifted-null outcomes. Bounded the native tie scan by the minimum's index and moved it
+    into the match branch. That final scan change needs a build, followed by cross-platform CI.
 
 <a id="todo-29"></a>
 <!-- pre-split-id: 1.0.6/37; 2026-11-25 -->
@@ -1484,7 +1590,20 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     tests pass: proportion-interval kernels 28, Cox/JT/KM rand-bootstrap kernels 9, hurdle-NB pscl agreement 29 and
     boundary rescue 7, KK Newcombe golden 34 and IVWC compound 19. `test-incid-newcombe-hybrid-wilson-score-reference.R`
     fails 1 (line 149 expects the old "contains missing values" message; the unified API now says "invalid `delta` =
-    NA"), unrelated to this removal. Left: the Cox decision and the registry/inventory refresh.
+    NA"), unrelated to this removal.
+  - Rechecked 2026-12-21: the current KK Newcombe MOVER implementation uses
+    `newcombe_paired_ci_at_z` for the matched component. The restored
+    `newcombe_paired_ci_cpp` wrapper is documented and tested against an R reference in
+    `test-kk-newcombe-risk-diff-mover-interval.R`. The current registry entries for
+    that test refer to live coverage. Hurdle-NB now also calls its expected
+    Hessian directly to return expected information. The exported Cox helper
+    is still used by the reference tests and the subprocess time-limit test
+    `test-openmp-region-time-limit.R`. If the owner chooses removal, migrate
+    that subprocess test to a supported kernel that exercises the same path.
+  - 2026-12-22: staged the compatibility-preserving deprecation. The exported R wrapper raises a
+    `deprecatedWarning` and delegates to the same registered native routine. Cox, Jonckheere–Terpstra,
+    and KM reference checks pass against the existing library. NEWS and the help page are updated.
+    The eventual removal and migration of the subprocess test remain open.
 
 <a id="todo-35"></a>
 <!-- pre-split-id: 1.0.6/52; 2026-11-25 -->
@@ -1550,6 +1669,9 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   every unit except block / permuted_block / observation_within_block / pair / matched_set, so `unit = "cluster"`
   (and `"auto"`) on `DesignFixedBlockedCluster` is refused before any layout is built.
   - Owner decision pending: [DECISION-v1.0.6-TODO-74](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-74) (implement a stratified delete-one-cluster jackknife, change the advice, or both?).
+  - 2026-12-22: corrected the warning chain for blocked-cluster designs. The independence warning recommends the block
+    jackknife only when enough blocks exist. Refusal and small-sample warnings now suggest cluster-aware procedures.
+    Tests cover four and six blocks and the auto, cluster, observation, and block units.
 
 <a id="todo-38"></a>
 <!-- pre-split-id: 1.0.6/80; 2026-11-25 -->
@@ -1622,6 +1744,11 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     information and the raw OLS normal equations need distinct keys.
   - Owner decision pending: [DECISION-v1.0.7-TODO-40a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-40a) (select the Python index migration and minor release).
   - Owner decision pending: [DECISION-v1.0.7-TODO-40b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-40b) (confirm the canonical result keys).
+  - 2026-12-22: staged the opt-in transition with `api = "canonical"`. Explicit `fixed_idx`, `j`, and
+    `j_treat` are converted before validation and variance post-processing. Canonical results distinguish
+    coefficients, covariance, information, and the raw OLS crossproduct. Legacy calls keep their old
+    semantics with a deprecation warning. Public type stubs, documentation and focused parity tests are in.
+    The default switch and its minor release are still open.
 
 ### Test dimensions the v1.0.6 vignettes exposed
 The agents writing the new pkgdown articles found 22 bugs (v1.0.6-TODO-36 / v1.0.7-TODO-37 / v1.0.6-TODO-37 / v1.0.6-TODO-38 / v1.0.6-TODO-39 / v1.0.6-TODO-40 / v1.0.6-TODO-41 / v1.0.7-TODO-38 / v1.0.6-TODO-42 / v1.0.6-TODO-43 / v1.0.6-TODO-44 / v1.0.6-TODO-45 / v1.0.6-TODO-46 / v1.0.6-TODO-47 / v1.0.6-TODO-48 / v1.0.7-TODO-39 / v1.0.7-TODO-40 / v1.0.6-TODO-49 / v1.0.6-TODO-50 / v1.0.6-TODO-51 / v1.0.6-TODO-52 / v1.0.6-TODO-53) that the testthat suite, the
@@ -1680,6 +1807,10 @@ TODOs add the missing dimensions.
     (IncidLogRegr Wald on blocking, PropOdds randomization on blocked-cluster) and a 10-cluster exact test
     (ContinLin randomization on cluster). Numbers in DECISION-v1.0.7-TODO-41. Left: that ruling, then gating.
   - Owner decision pending: [DECISION-v1.0.7-TODO-41](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-41) (change the fixture, skip the check on separated fits, or accept the three cells?).
+  - Rechecked 2026-12-22: a fresh 28-case run of the four fixture IDs with checkout R sources reproduced
+    one failure, the blocked-cluster jackknife refusal already tracked by TODO-37. None of the four
+    strong-effect invariant failures recurred. The nightly previously reused checked-in result rows by
+    case ID; it now clears its data-shape CSVs before running, so the next full report will reflect fresh calls.
 
 ### Silent fallbacks and out-of-bounds reads in the C++ kernels
 Found 2026-11-18 by the v1.0.6-TODO-59 agent while writing the Python input checks. The Python wrappers now block
@@ -2159,6 +2290,10 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
     Phase 0 bench spec for `beta-regression-mle#43925959437.1` (CI).
   - Owner decision pending: [DECISION-v1.0.7-TODO-55](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-55) (drop `start` as built, or a complete start; `b` without `(phi)`?).
   - Decided 2026-12-14 (owner): delete the unused ZOIB wrapper (done in a0609284); see [DECISION-v1.0.6-TODO-197](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-197).
+  - 2026-12-22: updated Phase 0 spec `beta-regression-mle--43925959437-1.json` to match the fallback that
+    uses betareg’s default start. The local eight-block ABBA rerun matched the coefficients within 6.16e-11
+    and measured a candidate/current median time ratio of 0.0250 (95% interval 0.0230–0.0274). The fallback
+    regression passed on checkout R sources.
 
 <a id="todo-56"></a>
 <!-- pre-split-id: 1.0.6/198; 2026-11-25 -->
@@ -2583,7 +2718,7 @@ were found by reading, not by running a fix.
 <a id="todo-77"></a>
 <!-- pre-split-id: 1.0.6/304; 2026-11-25 -->
 
-- [ ] TODO-77 (added 2026-11-20, coordinator, owner request; ds-factorial-44358267779-f3): **On the 2 x 2 main-effect
+- [x] TODO-77 (added 2026-11-20, coordinator, owner request; ds-factorial-44358267779-f3): **On the 2 x 2 main-effect
   design (`DesignFixedBlocking` with 2 blocks) the default BCa bootstrap CI and p-value and every jackknife unit return
   NA, and the warnings recommend a randomization test that errors for incidence.** BCa gives NA with
   "bootstrap_bca_jackknife_too_few_deletion_units" (only 2 blocks); its message also says "the bootstrap itself
@@ -2627,6 +2762,18 @@ were found by reading, not by running a fix.
     The common-event null rejected 127, 107 and 114 times, respectively, at the 5% level. The sparse n = 24
     and n = 80 cases had 63.5% and 90.2% coverage even among available BCa intervals. Keep the refusal in
     place. The separately selectable percentile bootstrap also undercovered on these sparse fixtures.
+  - Done 2026-12-18 (agent): the remaining parts.
+    - (2) The "the bootstrap itself resamples only those units" sentence is gone from the package. (4) The help no
+      longer says "the jackknife (resample within blocks)" anywhere.
+    - (3) The unit = "observation" refusal on a blocking design (`mark_jackknife_nonestimable_if_block_unsupported()`,
+      `inference_all_abstract_non_param_boot.R`) sent the user to unit = "block", which also fails on 2 blocks (fewer
+      than `EDI_JACKKNIFE_MIN_DELETION_UNITS` = 5). It now names unit = "observation_within_block" there (with the
+      block count and the minimum), and offers both units only when there are enough blocks. On a 2-block OLS fixture,
+      within-block gave SE 0.256 / p 0.0015 while "block" gave NA. New test
+      `test-jackknife-observation-refusal-names-a-unit-that-runs.R` (10 expectations) checks that the named units run
+      at 2 and 5 blocks. The randomization test that the jackknife and BCa messages recommend now runs for
+      incidence on a 2-block design (v1.0.7-TODO-76: p = 0.02 for the mean difference, 0.01 for the risk
+      difference). The BCa refusal points to the percentile bootstrap per DECISION-v1.0.6-TODO-304.
 
 <a id="todo-78"></a>
 <!-- pre-split-id: 1.0.6/308; 2026-11-25 -->
@@ -2905,6 +3052,11 @@ Found by the 2026-11-22 sweep of every audit report for items written outside th
   read. 17 such tests sat untracked until v1.0.7-TODO-87 / v1.0.7-TODO-88 / v1.0.7-TODO-89 / v1.0.7-TODO-90 / v1.0.6-TODO-197 / v1.0.7-TODO-91 / v1.0.7-TODO-92 / v1.0.7-TODO-93 / v1.0.6-TODO-198 / v1.0.6-TODO-199 / v1.0.6-TODO-200 / v1.0.6-TODO-201 / v1.0.7-TODO-94 / v1.0.7-TODO-95 / v1.0.7-TODO-96 / v1.0.7-TODO-97 / v1.0.7-TODO-98 (2026-11-22).
   - Owner decision pending: [DECISION-v1.0.6-TODO-402](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-402) (how should
     skipped audit tests without a TODO be surfaced?).
+  - Rechecked 2026-12-22: all eight placeholder skips have been triaged. The annealing and robust Cox tests
+    pass and are enabled (TODO-35 and TODO-24). The two SimulationFramework checks now select the four
+    estimate rows in the long-format result and pass with one and two cores (v1.0.6-TODO-221).
+    The Zhang min-p test still fails and cites v1.1.0-TODO-211.
+    Three additional failures are tracked by [TODO-277](#todo-277), [TODO-278](#todo-278) and [TODO-279](#todo-279).
 
 <a id="todo-100"></a>
 <!-- pre-split-id: 1.0.6/403; 2026-11-25 -->
@@ -2915,6 +3067,13 @@ Found by the 2026-11-22 sweep of every audit report for items written outside th
   under a newer installed EDI, silently. `?Design` and the reproducibility vignette say nothing about it.
   - Owner decision pending: [DECISION-v1.0.6-TODO-403](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-403) (what should
     happen when an object saved under another EDI version is loaded?).
+  - Documentation added to `?Design` and the reproducibility vignette: an RDS
+    retains the object's R6 method bodies, while package helpers and native
+    code can come from the installed version. Use the design's creation version
+    to reproduce a saved analysis, or construct new objects to use current
+    methods. The load behavior decision is still pending.
+  - 2026-12-22: the save/load suite now creates two revisions of a design subclass and verifies that
+    restoration retains the first revision's method body and version stamp after the generator changes.
 
 <a id="todo-101"></a>
 <!-- pre-split-id: 1.0.6/406; 2026-11-25 -->
@@ -2976,6 +3135,27 @@ Found by the 2026-11-22 sweep of every audit report for items written outside th
     (`gh run list --workflow real-data-crash-corpus.yml`: 404); it registers when it reaches `main`. Left: the
     first push / dispatch run on `main`, review of its improvements and regressions against the 1.0.5-based
     baseline, a baseline refresh with `--from-results`, then tick.
+  - Status 2026-12-18 (agent): the workflow runs on every push to `main` (8 runs 2026-12-14 to 12-16; 07f89a8a's
+    run 49926957500 green, 7 shards). Comparing that run's 7 results files with `--from-results --compare` gave
+    0 regressions, 0 uncited baseline rows and 35 improved calls. The baseline was refreshed with `--write-baseline`
+    (11,809 rows: 10,149 ok, 573 warning, 980 nonestimable, 107 timeout; TODO citations kept).
+    - The gate does not count value -> refusal, so the transitions were reviewed by hand: 389 calls went from ok /
+      warning to nonestimable (and 237 the other way). By reason: `leverage_one` 90 (the new HC2 default, below),
+      `ordinal_cumulative_separation` 64 (separation classified before convergence, DECISION-v1.1.0-TODO-325c),
+      dependent-censoring clamps 36 (`InferenceSurvivalDepCensTransformRegr`, v1.0.7-TODO-236),
+      `rand_score_null_fit_unavailable` 33 (randomization score plan), `wald_mle_on_parameter_space_boundary` 28,
+      model fit / SE unavailable 46, sandwich parts 32, and smaller groups. All are classed refusals with
+      explaining warnings, none silent.
+    - The `leverage_one` group is a judgment call for the owner: OLS and Lin Wald results are now NA on all of
+      Project STAR's 8 outcomes and on 15 outcomes of 11 other trials, because one subject with leverage 1 (a singleton factor level)
+      makes HC2 undefined.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-102](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-102) (HC2-HC5 with a
+    unit at leverage 1: NA, a zero contribution from that unit, or HC1?).
+  - Rechecked 2026-12-22: run 49926957500's seven shard artifacts match the refreshed baseline exactly by
+    key and status (11,763 calls across 2,371 cases and 164 trials, 0 regressions, 0 uncited rows).
+    The gate now detects transitions between errors and timeouts, and fails on unexpected catalog load or
+    resolution errors rather than passing a partial corpus. A 20-call smoke run on `cgd` and `veteran` passes.
+    GitHub lists successful push runs. Manual-dispatch verification and the leverage-1 decision remain open.
 
 <a id="todo-103"></a>
 <!-- pre-split-id: 1.0.6/432; 2026-11-25 -->
@@ -3007,6 +3187,18 @@ Found by the 2026-11-22 sweep of every audit report for items written outside th
   - Status 2026-12-03 (agent): no change. `design-balance-real-data.yml` is committed but not yet on `main`
     (`gh run list`: 404), so it has never run. Left: a `force` dispatch on `main`, a check that the next week with
     no Design change skips, the published report and the README link.
+  - Status 2026-12-18 (agent): it reached `main` and ran once, on schedule (run 49211979236, 2026-12-14, f0bc7378),
+    and failed three ways. (1) `check_design_balance_kernels.py` found `kk21_replay.cpp` (v1.0.7-TODO-226) missing
+    from the kernel list. (2) Shard 12's R install failed in apt, a transient runner error. (3) The report job
+    stopped on a shard CSV with no rows ("first five rows are empty"). (1) and (3) were fixed the same day in 3398026d:
+    the list now has 24 kernels (the checker passes locally), and `db_main()` skips row-less shard files. No run
+    since. Left: the next scheduled run (Sunday 2026-12-20) or a `force` dispatch by the owner, then the skip check,
+    the published report and the README link.
+  - Rechecked 2026-12-22: [scheduled run 50658488382](https://github.com/kapelner/EDI/actions/runs/50658488382)
+    passed all 16 shards and published the [report](https://kapelner.github.io/EDI/benchmarks/design-balance/)
+    for 164 trials. Added the README link. The publication step now fails after three unsuccessful pushes,
+    and its success, unchanged-report, and failed-push paths pass against a temporary local Git remote.
+    The no-change gate skipped in a local replay; the first scheduled skip on GitHub remains to be observed.
 
 ## Drafted from calibration campaign 2026-11-15-e36c7710 (review)
 
@@ -3015,7 +3207,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
 <a id="todo-104"></a>
 <!-- pre-split-id: 1.0.6/250; 2026-11-25 -->
 
-- [ ] TODO-104 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountZeroInflatedPoisson`'s `rand` fails its null size gate; small n only: passes at the largest n.** 25 failing cell(s) (0 confirmed, 25 awaiting confirmation (campaign still running when drafted)) on 13 design(s): SeqOneByOne:KK14, Fixed:Bernoulli@0.2, Fixed:Blocking@0.2, Fixed:Greedy@0.2, Fixed:GreedyDOptimal@0.2, Fixed:iBCRD@0.2, Fixed:OptimalBlocks@0.2, Fixed:Rerandomization@0.2, SeqOneByOne:Bernoulli@0.2, SeqOneByOne:iBCRD@0.2, SeqOneByOne:RandomBlockSize@0.2, SeqOneByOne:SPBR@0.2, Fixed:OptimalBlocks; formulas ~., ~1; failing at n = 50, 200 (tested at n = 50, 200, 1000); effects null. Worst cell: Fixed:Greedy@0.2, ~1, n = 50, null: size 0.185 vs level 0.05 (1000 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignFixedGreedy@prob_T=0.2' --n 50 --effect null --only InferenceCountZeroInflatedPoisson --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountZeroInflatedPoisson/rand/size -->
+- [x] TODO-104 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountZeroInflatedPoisson`'s `rand` fails its null size gate; small n only: passes at the largest n.** 25 failing cell(s) (0 confirmed, 25 awaiting confirmation (campaign still running when drafted)) on 13 design(s): SeqOneByOne:KK14, Fixed:Bernoulli@0.2, Fixed:Blocking@0.2, Fixed:Greedy@0.2, Fixed:GreedyDOptimal@0.2, Fixed:iBCRD@0.2, Fixed:OptimalBlocks@0.2, Fixed:Rerandomization@0.2, SeqOneByOne:Bernoulli@0.2, SeqOneByOne:iBCRD@0.2, SeqOneByOne:RandomBlockSize@0.2, SeqOneByOne:SPBR@0.2, Fixed:OptimalBlocks; formulas ~., ~1; failing at n = 50, 200 (tested at n = 50, 200, 1000); effects null. Worst cell: Fixed:Greedy@0.2, ~1, n = 50, null: size 0.185 vs level 0.05 (1000 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignFixedGreedy@prob_T=0.2' --n 50 --effect null --only InferenceCountZeroInflatedPoisson --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountZeroInflatedPoisson/rand/size -->
   - **Status 2026-11-27 (agent; not reproduced on the current tree):** run with `pkgload::load_all(compile = FALSE)`, the
     campaign's own data (`cal_study_run_rep()`, campaign seeds), rand only, r = 501: Fixed:Greedy@0.2 `~1` n = 50, reps
     1-200: size 0.060 [0.031, 0.102] (campaign 0.185); Fixed:Bernoulli@0.2 `~.` n = 200, reps 1-300: 0.040 [0.021, 0.069]
@@ -3029,11 +3221,15 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Status 2026-12-03 (agent): no change. Waiting for a new calibration campaign: `calibration-results` has none after
     `2026-11-15-e36c7710` (complete, simulated at e36c7710, before the fixes above), so these cells have no fresh
     confirmation yet. Agents do not launch campaigns.
+  - Rechecked 2026-12-22. The finished original campaign confirmed 22 of 27 randomization size flags.
+    All 27 corresponding cells appear in campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`),
+    where all 186 ZIP null randomization cells completed with no size flags (size range 0.030–0.063).
+    Closed with owner approval on 2026-12-22.
 
 <a id="todo-105"></a>
 <!-- pre-split-id: 1.0.6/251; 2026-11-25 -->
 
-- [ ] TODO-105 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountZeroInflatedNegBin`'s `rand` fails its null size gate; persistent: fails at the largest n.** 95 failing cell(s) (8 confirmed, 87 awaiting confirmation (campaign still running when drafted)) on 31 design(s): Fixed:Bernoulli@0.2, Fixed:Bernoulli, Fixed:BinaryMatch, Fixed:Blocking, Fixed:Blocking@0.2, Fixed:Greedy, Fixed:Greedy@0.2, Fixed:GreedyDOptimal, Fixed:GreedyDOptimal@0.2, Fixed:iBCRD, Fixed:iBCRD@0.2, Fixed:OptimalBlocks, Fixed:OptimalBlocks@0.2, Fixed:Rerandomization, Fixed:Rerandomization@0.2, SeqOneByOne:Atkinson, SeqOneByOne:Bernoulli@0.2, SeqOneByOne:Bernoulli, SeqOneByOne:Efron, SeqOneByOne:iBCRD, SeqOneByOne:KK21, SeqOneByOne:KK21stepwise, SeqOneByOne:RandomBlockSize@0.2, SeqOneByOne:RandomBlockSize, SeqOneByOne:SPBR, SeqOneByOne:SPBR@0.2, SeqOneByOne:Urn, Fixed:MatchingGreedyPairSwitching, SeqOneByOne:iBCRD@0.2, SeqOneByOne:PocockSimon, SeqOneByOne:KK14; formulas ~., ~1; failing at n = 50, 200, 1000 (tested at n = 50, 200, 1000); effects null. Worst cell: SeqOneByOne:RandomBlockSize@0.2, ~., n = 50, null: size 0.109 vs level 0.05 (964 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignSeqOneByOneRandomBlockSize@prob_T=0.2' --n 50 --effect null --only InferenceCountZeroInflatedNegBin --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountZeroInflatedNegBin/rand/size -->
+- [x] TODO-105 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountZeroInflatedNegBin`'s `rand` fails its null size gate; persistent: fails at the largest n.** 95 failing cell(s) (8 confirmed, 87 awaiting confirmation (campaign still running when drafted)) on 31 design(s): Fixed:Bernoulli@0.2, Fixed:Bernoulli, Fixed:BinaryMatch, Fixed:Blocking, Fixed:Blocking@0.2, Fixed:Greedy, Fixed:Greedy@0.2, Fixed:GreedyDOptimal, Fixed:GreedyDOptimal@0.2, Fixed:iBCRD, Fixed:iBCRD@0.2, Fixed:OptimalBlocks, Fixed:OptimalBlocks@0.2, Fixed:Rerandomization, Fixed:Rerandomization@0.2, SeqOneByOne:Atkinson, SeqOneByOne:Bernoulli@0.2, SeqOneByOne:Bernoulli, SeqOneByOne:Efron, SeqOneByOne:iBCRD, SeqOneByOne:KK21, SeqOneByOne:KK21stepwise, SeqOneByOne:RandomBlockSize@0.2, SeqOneByOne:RandomBlockSize, SeqOneByOne:SPBR, SeqOneByOne:SPBR@0.2, SeqOneByOne:Urn, Fixed:MatchingGreedyPairSwitching, SeqOneByOne:iBCRD@0.2, SeqOneByOne:PocockSimon, SeqOneByOne:KK14; formulas ~., ~1; failing at n = 50, 200, 1000 (tested at n = 50, 200, 1000); effects null. Worst cell: SeqOneByOne:RandomBlockSize@0.2, ~., n = 50, null: size 0.109 vs level 0.05 (964 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignSeqOneByOneRandomBlockSize@prob_T=0.2' --n 50 --effect null --only InferenceCountZeroInflatedNegBin --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountZeroInflatedNegBin/rand/size -->
   - **Status 2026-11-26 (agent; partial, not done):** the persistent n = 1000 `~1` flags are fixed on the current
     tree. Run with `pkgload::load_all(compile = FALSE)` (uncommitted tree of 2026-11-25), the campaign's own data
     (`cal_study_run_rep()`, confirmation seeds, reps 10001-10400), rand only, r = 501. Size with Clopper-Pearson 95%:
@@ -3074,11 +3270,15 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Status 2026-12-03 (agent): no change. Waiting for a new calibration campaign: `calibration-results` has none after
     `2026-11-15-e36c7710` (complete, simulated at e36c7710, before the fixes above), so these cells have no fresh
     confirmation yet. Agents do not launch campaigns.
+  - Rechecked 2026-12-22. The finished original campaign confirmed 94 of 103 randomization size flags.
+    All 103 corresponding cells appear in campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`),
+    where all 186 ZINB null randomization cells completed with no size flags (size range 0.030–0.069).
+    Closed with owner approval on 2026-12-22.
 
 <a id="todo-106"></a>
 <!-- pre-split-id: 1.0.6/252; 2026-11-25 -->
 
-- [ ] TODO-106 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountRobustPoisson`'s `rand` fails its null size gate; persistent: fails at the largest n.** 2 failing cell(s) (0 confirmed, 2 awaiting confirmation (campaign still running when drafted)) on 2 design(s): SeqOneByOne:Atkinson, SeqOneByOne:Bernoulli@0.2; formulas ~1; failing at n = 200, 1000 (tested at n = 50, 200, 1000); effects null. Worst cell: SeqOneByOne:Bernoulli@0.2, ~1, n = 1000, null: size 0.076 vs level 0.05 (1000 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignSeqOneByOneBernoulli@prob_T=0.2' --n 1000 --effect null --only InferenceCountRobustPoisson --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountRobustPoisson/rand/size -->
+- [x] TODO-106 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountRobustPoisson`'s `rand` fails its null size gate; persistent: fails at the largest n.** 2 failing cell(s) (0 confirmed, 2 awaiting confirmation (campaign still running when drafted)) on 2 design(s): SeqOneByOne:Atkinson, SeqOneByOne:Bernoulli@0.2; formulas ~1; failing at n = 200, 1000 (tested at n = 50, 200, 1000); effects null. Worst cell: SeqOneByOne:Bernoulli@0.2, ~1, n = 1000, null: size 0.076 vs level 0.05 (1000 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignSeqOneByOneBernoulli@prob_T=0.2' --n 1000 --effect null --only InferenceCountRobustPoisson --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountRobustPoisson/rand/size -->
   - **Status 2026-11-27 (agent; no defect found, most likely chance across many cells):** the campaign's final report gives
     both cells the verdict `ok` (this TODO was drafted before confirmation). `InferenceCountPoisson`, `QuasiPoisson`,
     `RobustPoisson` and `NegBin` share the same rand statistic and data, and show the same 0.075 / 0.076 in these cells. Across 186
@@ -3090,6 +3290,10 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Status 2026-12-03 (agent): no change. Waiting for a new calibration campaign: `calibration-results` has none after
     `2026-11-15-e36c7710` (complete, simulated at e36c7710, before the fixes above), so these cells have no fresh
     confirmation yet. Agents do not launch campaigns.
+  - Rechecked 2026-12-22. Both original flags cleared on confirmation and both cells appear in campaign
+    `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`). All 186 robust-Poisson null randomization cells
+    completed without a size flag (size range 0.028–0.068). Closed with owner approval on 2026-12-22.
+    The evidence supports retaining the existing robust-Poisson implementation.
 
 <a id="todo-107"></a>
 <!-- pre-split-id: 1.0.6/253; 2026-11-25 -->
@@ -3644,6 +3848,9 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   v1.0.5-TODO-119's note). Done when: a test asserts every count class's tag agrees with `get_estimand()`, the Quasi
   rand CI is finite, and no user-facing message contains "package_metadata".
   - Owner decision pending: [DECISION-v1.0.6-TODO-340](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-340) (retag the GLM / count-part coefficients `log_rate_ratio_conditional`, or keep the current tags?).
+  - 2026-12-22: QuasiPoisson and RobustPoisson now invert their randomization tests on the model’s log-rate scale
+    and advertise the count CI. Both returned finite intervals containing the observed log rate ratio on a
+    seeded count fixture. The current scale-refusal text already has no internal file path.
 
 <a id="todo-133"></a>
 <!-- pre-split-id: 1.0.6/341; 2026-11-25 -->
@@ -3689,6 +3896,9 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   that raised a separation/boundary warning as the owner decides (below). Done when: on the incidence F9
   repro the Fisher row carries its p and CI and the separated rows do not enter the combination at full weight.
   - Owner decision pending: [DECISION-v1.0.6-TODO-342](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-342) (down-weight or exclude suite rows that raised a separation / boundary warning?).
+  - 2026-12-22: Combined Evidence uses the status of the p-value call, so a valid Fisher p-value contributes
+    when the estimate is unavailable. The exact CI accepts a valid infinite endpoint. A zero-cell test compares
+    both with `stats::fisher.test()` and verifies the Fisher row receives weight.
 
 <a id="todo-135"></a>
 <!-- pre-split-id: 1.0.6/343; 2026-11-25 -->
@@ -4075,6 +4285,9 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   text and drop the clipping from the fractional-logit chunk. Done when: the F1 and F2 repros warn (no silent +/-34),
   and cookbook and help agree.
   - Owner decision pending: [DECISION-v1.0.6-TODO-367](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-367) (`InferencePropQuantileRegr` on exact 0/1: Smithson-Verkuilen squeeze, or warn / error?).
+  - 2026-12-22: beta regression warns at construction with counts of exact zeros and ones and points to
+    endpoint-compatible models. An independent reference fit checks the Smithson–Verkuilen transformation.
+    Updated the beta help and removed the fractional-logit cookbook’s unnecessary simulated response clipping.
 
 <a id="todo-152"></a>
 <!-- pre-split-id: 1.0.6/368; 2026-11-25 -->
@@ -4207,6 +4420,24 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     `test-stereotype-logit-hessian-allocs.R` 18/18, `test-gaussian-lmm-hessian-prealloc.R` 19/19, and the three other
     files from the run 44749244495 failures pass. Still to confirm on CI after a push: R-CMD-check green on every leg, and
     the v1.0.7-TODO-125 (2) probes of the other kernels that share the finish.
+  - Status 2026-12-18 (agent): cannot be confirmed yet. R-CMD-check has failed on every push to `main` since
+    2026-12-14 (run 49926957723 on 07f89a8a: ubuntu release `[ FAIL 169 | ... | PASS 57502 ]` plus a "node stack
+    overflow"). Nearly all failures are in the robust-SE / likelihood work in progress (e.g. 94 in
+    `test-glm-fitters-sandwich-parts.R`, 24 in `test-information-inverse-inference-typed-guards.R`). Two of this TODO's
+    own test files fail there:
+    - `test-gaussian-lmm-hessian-prealloc.R:87` (warm vs cold start on a sigma_b = 0 boundary fit) already has an
+      uncommitted fix in the working tree from another session.
+    - `test-stereotype-logit-hessian-allocs.R:82` ("intercept-only model converges (K=4)") reproduces locally on the
+      owner's 15:52 build: `converged = FALSE` with gradient norm 3.5e-14, 0 iterations and an information matrix with
+      3 zero eigenvalues (`min_eigenvalue_information` NaN). With only a constant column, the loadings are aliased with
+      the intercepts, so the fit is not identified. Under DECISION-v1.1.0-TODO-325 (information not positive definite
+      means not converged), FALSE is the correct verdict and the test's expectation is stale. Left for the session
+      fixing the CI failures, which is editing the neighbouring tests.
+    Left: R-CMD-check green on every leg, then the v1.0.7-TODO-125 (2) probes.
+  - 2026-12-22: updated the intercept-only stereotype test to require nonconvergence and singular information
+    because the intercept aliases the thresholds. It passes with the Gaussian LMM boundary regression on the
+    local native build. The latest main R-CMD-check run (50473438813) failed and the successful docs-only
+    run (50175117293) skipped the test matrix. All-leg confirmation remains open.
 
 <a id="todo-159"></a>
 <!-- pre-split-id: 1.0.6/375; 2026-11-25 -->
@@ -4347,6 +4578,9 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   - Decided 2026-11-27 (owner): accept the cell (shared ruling with v1.0.7-TODO-180), quantreg "nid" SE unchanged; see [DECISION-v1.0.7-TODO-180](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-180).
   - Status 2026-11-27 (agent): two rows in `calibration_study_accepted.csv` cite this TODO (FixedBernoulli@0.2, wald,
     `~.`, n = 1000, null: size 0.105, coverage 0.895). Stays open while those rows cite it.
+  - Rechecked 2026-12-22 in campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`): the target
+    cell completed 1,000 reps with size 0.076 and coverage 0.924, within its two owner-approved thresholds.
+    Wave 22 (results commit `9897d0a`) reports the same 1,000 reps. Both acceptance rows remain active.
 
 <a id="todo-164"></a>
 <!-- pre-split-id: 1.0.6/381; 2026-11-25 -->
@@ -4366,6 +4600,14 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     405 s (+38%); the other legs' `tests_s` are back within budget. The source tarball grew to 3.07 MB (3.09 MB on
     Windows) from 2.80 MB at `01ee435d` (8-week median 2.75 MB): under the 4 MB warning, but find what added ~0.3 MB
     when looking at this TODO.
+  - Status 2026-12-18 (agent): worse. Budget job of R-CMD-check run 49926957723 (07f89a8a): tarball 4.88 MB (CRAN limit
+    5 MB), macOS `tests_s` 38.0 min (median 15.0), `check_s` 95.5 min. Growth since late November is spread over tests
+    (+174 files, mostly robust-SE goldens), R, src, man and the v1.0.7-TODO-16 table (details in the decision). Done:
+    the table now ships as `inst/extdata/calibration_measured.csv.xz` (xz -9e, 231 kB instead of 358 kB, same CSV
+    text). The exporter writes xz, both readers use the new name, and `release.md` is updated. Both bulk tests that
+    read it pass (65 + 62 expectations).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-164](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-164) (which test suites
+    leave the shipped tests to get the tarball and check time back within budget).
 
 <a id="todo-165"></a>
 <!-- pre-split-id: 1.0.6/382; 2026-11-25 -->
@@ -4470,7 +4712,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-169"></a>
 <!-- pre-split-id: 1.0.6/412; 2026-11-25 -->
 
-- [ ] TODO-169 (added 2026-11-23, coordinator, owner request; found by calibration campaign 2026-11-15-e36c7710 (simulated at e36c7710), wave 29): **`InferenceOrdinalCauchitRegr`: score / LR / gradient oversized, confirmed at n = 50, 200 and 1000.**
+- [x] TODO-169 (added 2026-11-23, coordinator, owner request; found by calibration campaign 2026-11-15-e36c7710 (simulated at e36c7710), wave 29): **`InferenceOrdinalCauchitRegr`: score / LR / gradient oversized, confirmed at n = 50, 200 and 1000.**
   - Wave 29: 28 cells confirmed failing (18 at n = 50, 10 at n = 1000), 10 cleared, 87 pending, across many designs
     and both allocations.
   - Worst confirmed: score at n = 50, size 0.170 / 0.167 / 0.166 (level 0.1) on FixedGreedy@0.2, FixedRerandomization@0.2,
@@ -4575,6 +4817,10 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 
 ### Audit triage sweep, 2026-11-23
 Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 22:30 UTC.
+  - Closed 2026-12-22. On correctly specified latent-Cauchy data in campaign `2026-12-16-07f89a8a`,
+    wave 20 (results commit `2d95db5`), all 396 n = 200 and 1000 Cauchit score / LR / gradient cells
+    completed with no size or coverage flags. The 48 available KKCLMMCauchit cells at those sizes also
+    completed without flags. None of the 198 n = 50 Cauchit score / LR / gradient cells were flagged.
 
 <a id="todo-170"></a>
 <!-- pre-split-id: 1.0.6/414; 2026-11-25 -->
@@ -4696,7 +4942,7 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
 <a id="todo-175"></a>
 <!-- pre-split-id: 1.0.6/420; 2026-11-25 -->
 
-- [ ] TODO-175 (added 2026-11-23, agent, from the v1.0.6-TODO-228 measurement): **The ZINB NaN rescue spends 12 Newton
+- [x] TODO-175 (added 2026-11-23, agent, from the v1.0.6-TODO-228 measurement): **The ZINB NaN rescue spends 12 Newton
   steps on a fit that is thrown away.** On the benchmark `InferenceCountZeroInflatedNegBin` fixture (Poisson data, so
   theta goes to its boundary) the full ZINB L-BFGS run ends non-finite, `optimize_likelihood_lbfgs` retries the
   damped-Newton finish from the start (gradient norm 669, 13 numerical Hessians, 12 steps), the rescue fails the rule,
@@ -4709,6 +4955,23 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     dropping the known scaled NegBin successes. A ZINB-specific budget needs
     comparison of full and reduced fits on the Poisson fixture and finite full-fit
     controls on an approved native build; no cutoff applied.
+  - Status 2026-12-18 (agent): unchanged. The rescue lives in the shared `optimize_likelihood_lbfgs()`
+    (`_helper_functions_core.h`, the "non-finite L-BFGS run" branch), which every L-BFGS kernel inlines. A ZINB-only
+    budget needs a caller flag threaded through ZINB's three `optimize_likelihood` calls (`fast_zinb.cpp`). Deciding
+    it needs the rescue's success rate on ZINB, which only an instrumented native build can count: a kernel swap
+    of `fast_zinb.cpp` would still link the installed `EDI.so`'s inline copy of the optimizer.
+  - Closed 2026-12-18 (agent): measured, and not needed. The status above was wrong about the swap: `optimize_likelihood_lbfgs()`
+    is a template, so a `sourceCpp` copy of `fast_zinb.cpp` built against an instrumented copy of
+    `_helper_functions_core.h` (linked to the owner's 15:52 `EDI.so`) runs its own instance. Counters on the
+    non-finite-run rescue (attempts, Newton steps, successes):
+    - The benchmark's own fixture (`generate_data(family = "poisson")`, `seed_for_class("InferenceCountZeroInflatedNegBin")`,
+      `fast_zinb_cpp(X_bm, X_bm, y_bm, estimate_only = TRUE)` at n = 200 / 500 / 1000): the rescue is never entered.
+      The 12-step rescue measured on 2026-11-23 no longer happens on this code.
+    - 160 simulated datasets (Poisson, NB, ZINB at n = 200, Poisson at n = 50; 40 each). The kernel alone: 0 attempts.
+      Through the class (estimate, Wald and LR p-values): 23 attempts costing 4 Newton steps in total, and 4 of them
+      succeeded (all on Poisson data), turning a failed fit into a converged one.
+    So the rescue costs almost nothing where it fails and is sometimes what makes a fit succeed. A ZINB cap would
+    only lose those successes. No code change; the TODO-169 NegBin rescue cases are untouched.
 
 <a id="todo-176"></a>
 <!-- pre-split-id: 1.0.6/421; 2026-11-25 -->
@@ -4767,7 +5030,78 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     80 nodes. Maximum gaps over the 18 comparisons were 3.2e-13 in parameters and 5.7e-13 in NLL.
     This establishes the comparison baseline. Implement the adaptive path and validate its native
     derivatives, fitted parameters, and singleton/pair parity in both bindings before enabling it.
-
+  - Status 2026-12-18 (agent): partly overtaken. v1.1.0-TODO-324 (2026-12-15) added mode-centred adaptive
+    Gauss-Hermite with exact centre / scale gradients as shared helpers (`adaptive_gh_centre()`,
+    `adaptive_gh_centre_derivatives()` in `src/_glmm_engine.h`). Under DECISION-v1.1.0-TODO-324a (a), the hurdle-Poisson
+    GLMM, Poisson GLMM and Weibull frailty kernels now use it (`fast_hurdle_poisson_glmm.cpp`, `fast_poisson_glmm.cpp`,
+    `fast_weibull_frailty.cpp`, plus `kk_cluster_sandwich.cpp` and `rand_score_kk_mixed.cpp`). Not yet adaptive: the
+    logistic GLMM (`fast_logistic_glmm.cpp`, this TODO's colon fixture, 80-node error 0.0227 in NLL), the ordinal CLMM /
+    GLMM (`fast_ordinal_clmm.cpp`, `fast_ordinal_glmm.cpp`; stressed-fixture errors 0.304 / 0.772) and the clogit +
+    GLMM kernel (`fast_clogit_plus_glmm.cpp`, 20 hard-coded plain nodes). Left: port the `_glmm_engine.h` adaptive path
+    to those three, then the validation above (native derivatives, fitted parameters, singleton / pair parity in R and
+    Python), re-pin per DECISION-v1.1.0-TODO-321h, and NEWS.
+  - Logistic GLMM done 2026-12-18 (agent; source changed, needs the owner's build). `fast_logistic_glmm.cpp`'s
+    objective was rewritten on the Poisson kernel's pattern: mode-centred adaptive rule with relative-accuracy weights
+    (`glmm::gauss_hermite_rule_accurate()`), recentred from u = 0 on every evaluation; exact gradient including the
+    centre and scale terms (Bernoulli eta-derivatives y - mu, -mu (1 - mu), -mu (1 - mu) (1 - 2 mu)); Hessian by
+    central differences of that gradient; per-group score capture through `glmm_sandwich::ClusterScoreCapture`.
+    The unused plain-rule `gauss_hermite_rule_log()` was removed. Verified by kernel swap against the 15:52 `EDI.so`:
+    - Gradient vs central differences of the new NLL: max error 2.5e-9 (gradient norm 3-8), sigma 0.5-3, 20 and
+      80 nodes.
+    - NLL vs independent `integrate()` per group (40 groups of 3-6): at the default 20 nodes the error is 7.8e-7
+      (sigma 2) and 9.4e-5 (sigma 3), against 5.9e-3 and 1.2e-2 for the old plain rule; at 80 nodes it is at rounding.
+    - Fits vs `lme4::glmer(nAGQ = 25)`: groups of 3-6 (sigma 1-3, 6 fits), treatment estimate within 5e-5 (old
+      rule off by up to 0.19 at sigma 3); pairs and singletons (12 fits), all coefficients within 6e-5 of glmer (old
+      rule off by up to 9e-3 at sigma 2).
+    - 7 existing test files (598 expectations: glmer agreement, NLL / score / Hessian references, cluster-sandwich
+      parts, warm-start and input guards) pass with the swapped kernel.
+    No R inference class calls this kernel (only Python's `edi_kernels.fast_logistic_glmm` and tests), so no R
+    result changes. NEWS (Changes that alter results) and the `_core.pyi` docstring updated.
+  - Left:
+    - The owner's build, then the Python parity check (`probe_large_group_quadrature_parity.py`) on the rebuilt
+      wheel.
+    - The ordinal CLMM / GLMM and clogit + GLMM kernels. Suggested design: use the adaptive rule only for groups
+      larger than 2. KK designs never form those, so the R KK CLMM / clogit results stay bit-identical (the plain
+      rule is converged on pairs, 1e-5 SE at SD 1 per the DECISION-v1.1.0-TODO-324a table), while Python and
+      direct-kernel callers with larger groups get the corrected integral. That needs, per link (logit, probit,
+      cloglog, cauchit), the second and third eta-derivatives of the log category probability and its mixed
+      derivatives in the thresholds, for the exact centre-term gradient. The generic `glmm::GLMMObjective` has none
+      of these today (its Hessian is numerical).
+  - Ordinal GLMM, ordinal CLMM and clogit + GLMM done 2026-12-18 (agent; source changed, needs the owner's build), on
+    the suggested design: groups larger than 2 use the adaptive rule, pairs and singletons keep the plain rule.
+    - `fast_ordinal_glmm.cpp`: `adaptive_group()`, with analytic row derivatives of the cumulative-logit log
+      probability up to third order in eta (`row_derivs()`), and threshold derivatives of the centre by central
+      differences at the fixed centre.
+    - `fast_ordinal_clmm.cpp` + `_glmm_engine.h`: `OrdinalLikelihood::adaptive_row()` (l, l', l'', l''' in eta and the
+      threshold derivatives of l, l', l'' from F, f, f' of the link, with f'' by central difference), and
+      `GLMMObjective::adaptive_group_ll()` used by `value()` and `operator()`. `GLMMData` gained the
+      relative-accuracy rule `gh_acc`. `adaptive_ok()` keeps cauchit on the plain rule: its group posterior is not
+      log-concave, and the adaptive gradient was off by up to 3.6 against central differences.
+    - `fast_clogit_plus_glmm.cpp`: `adaptive_group_ll()` for concordant groups larger than 2. They skip the Louis
+      Hessian loops, and their Hessian block is central differences of their exact gradient.
+    Verified by kernel swap against the 15:52 `EDI.so` (groups of 3-6, sigma 1-3):
+    - gradient vs central differences 5e-9 or better for every kernel and adaptive link;
+    - clogit Hessian vs differenced gradient 2.4e-10;
+    - NLL vs `integrate()` at 20 nodes: ordinal GLMM 1.4e-5 at sigma 3 (plain rule 0.236); CLMM logit 1.1e-5,
+      probit 3.0e-4, cloglog 1.1e-3 at sigma 3; clogit + GLMM 6.7e-5.
+    - On pairs and singletons, likelihood, score, Hessian and fitted coefficients are bit-identical to the current
+      build (ordinal GLMM, clogit), and the CLMM objective reproduces the old fits' reported neg_loglik exactly
+      for all four links.
+    - Tests with the swapped kernels, 0 failures:
+      - ordinal GLMM: 5 files, 571 expectations;
+      - CLMM: 10 files, 960 expectations, including the all-links clmm agreement (176) and stationary-fit KKT (327);
+      - clogit: 14 files, 530 expectations.
+      `test-incid-kk-cond-logit-glmm-migration-golden.R` errors identically with and without the swap (an R-side
+      `fit_clogit_reservoir_logit` "attempt to apply non-function" from work in progress elsewhere).
+    NEWS (Changes that alter results) records both entries.
+  - Left: the owner's build, then the R and Python parity checks on the rebuilt package / wheel
+    (`probe_large_group_quadrature_parity.py`), then tick. The cauchit CLMM's large-group accuracy is unchanged:
+    a log-concavity-free rule (e.g. multi-mode adaptive or a finer plain rule) would be a separate item.
+  - 2026-12-22: the rebuilt R logistic kernel agrees with independent integration on the original six-row-group
+    colon fixture (NLL gap 3.54e-10, maximum parameter gap 1.04e-5). The probe checks the adaptive fit against
+    the independently integrated optimum. For stressed ordinal, hurdle, and Weibull groups, the rebuilt native
+    likelihood, score, and Hessian match the independent reference within 2.81e-7, 6.93e-6, and 1.80e-4. The local Python extension predates these changes. It
+    missed the cross-binding NLL tolerance on the Poisson paired fixture by 4.47e-5, so a rebuilt wheel is needed.
 
 <a id="todo-178"></a>
 <!-- pre-split-id: 1.0.6/423; 2026-11-25 -->
@@ -4815,6 +5149,21 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     difference between a cached and a fresh fit would explain a history-dependent failure. Next: run
     `worker_invariance_sweep("fork")` outside `test_that()` and print the stereotype rows, and look for a
     process-level cache in the stereotype multistart path.
+  - Checked 2026-12-18 (agent; owner's 15:52 build, `load_all(compile = FALSE)`): still not reproduced.
+    `worker_invariance_run_once()` for estimate / `asymp_ci` / `asymp_pval`, at cores 1, 2, 1, 2 in one process, gives
+    bit-identical values every time (CI -1.8251623612870411 / 3.2037095352325506, p 0.591075520350689). The slow
+    first call (0.41 s, then 0.02 s) is the one-time lazy-component load. Every run builds a fresh design and object,
+    and `inference_ordinal_stereotype_logit.R` keeps no process-level cache (its only `<<-` fills a local candidate
+    list). So the cached-result lead does not hold. The nightly log cannot say whether the known keys still differ,
+    because testthat swallows the report. `worker_invariance_sweep()` (`helper-worker-count-invariance.R`) now prints
+    `[worker-sweep] known failure <key> ...: identical | differs [all.equal at tolerance 0] serial <17 digits> vs
+    <17 digits> (dispatched cores: ...)` to stderr for each known-failure comparison (checked locally). Next: read that
+    line in the next nightly `reproducibility (ubuntu-latest-release)` log. If both keys are identical on several
+    nightlies, remove them from `worker_invariance_known_failures` and tick. If they differ, the digits show which
+    component moved.
+  - 2026-12-22: the focused registry fixture returned bit-identical CIs and p-values at 1, 2 and 4 cores
+    on fork and mirai on the local build. Scheduled nightly run 51014314432 skipped the reproducibility matrix
+    at its codebase change gate. The known failures remain until the affected Ubuntu leg provides evidence.
 
 <a id="todo-180"></a>
 <!-- pre-split-id: 1.0.6/430; 2026-11-25 -->
@@ -4845,6 +5194,13 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     `~.`, n = 200: FixediBCRD@0.2 at 0.86, FixedGreedy@0.2, FixedGreedyDOptimal@0.2 and SeqOneByOneiBCRD@0.2 at 0.87).
     `analyze_calibration_study.R` now honours accepted rows on power cells (new `effect` column after `n`, default
     "null"; existing verdicts unchanged on campaign 2026-11-15-e36c7710). Stays open while those rows cite it.
+  - Rechecked 2026-12-22 in campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`): all four
+    original power20 coverage cells completed 500 reps and passed at their approved thresholds. Coverage is
+    0.902 for FixediBCRD and 0.912 for the other three. By wave 22 (results commit `9897d0a`), all six
+    accepted power50 cells also completed 500 replicates, with coverage 0.902–0.914 and no flags.
+    The five accepted power80 cells had yet to report. In 200 fresh local replicates per cell
+    (seeds 16501–16700), coverage was 0.910–0.940 across the four continuous cells and 0.920
+    for the proportion cell. All 15 ledger rows remain in place.
 
 ### Real-data CI jobs (v1.0.7-TODO-102, v1.0.7-TODO-103), first runs, 2026-11-26
 
@@ -5108,6 +5464,26 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `InferenceSurvivalDepCensTransformRegr` (ok -> model_fit_unavailable): v1.0.7-TODO-252. `--compare` of the shard
     results against the new baseline passes (0 regressions, 0 uncited rows). Not ticked: 40 timeout rows (8 cases)
     cite only this TODO.
+  - Status 2026-12-18 (agent): the baseline was refreshed from CI run 49926957500 (v1.0.7-TODO-102). 46 stale rows
+    were dropped: calls the merge kept from older runs that the current code no longer makes (e.g. `rand_pval` after
+    a refused estimate). Two of those were the `asaur::pharmacoSmoking` and `liver_cirrhosis_prednisone_df`
+    timeouts, which now refuse at once with `dep_cens_censoring_times_fit_exactly` (0.8 s for the whole case). The
+    compare still passes. 25 timeout rows (5 cases) cite only this TODO: `InferenceSurvivalDepCensTransformRegr` on
+    `pbc`, `Gbsg_df`, `LongCART::ACTG175` and `quantreg::uis`, and `ResumeNames` `InferenceIncidLogBinomial`.
+    - `pbc` (n = 312, 20 model columns), the one small trial left: a single estimate takes 13.5 s on one core, 90%
+      of it in `dep_cens_multistart_fit` (the multistart search over the copula parameter's starts), all in
+      `fast_dep_cens_transform_optim_cpp`. The case's 49 randomization and 49 bootstrap refits therefore need about
+      22 min. Over 800 s locally, so a slow class, not a hang. (The timeout row's `secs` sits on `estimate` only
+      because the runner charges the whole case to its first call.)
+    - Left (owner's choice, the "Done when"): make these deliberate. Either cite them as known slow fits, or give the
+      corpus a per-class resampling budget (e.g. r = B = 9 for classes whose single fit takes over 5 s), or speed
+      up the dep-cens multistart (fewer starts when the profile is flat).
+  - Rechecked 2026-12-22: the verified CI baseline has 105 timeout rows for 21 cases, including the five
+    cases that cite only this TODO. With ten resamples on the local installed EDI and two workers, all
+    four dependent-censoring cases still exceeded 120 s. `ResumeNames` finished just within the cap
+    (119.9 s wall, including 110.4 s for its bootstrap CI). A five-resample diagnostic failed the
+    minimum usable draw checks, and `LongCART::ACTG175` still timed out even at five.
+    Reducing the resampling budget alone does not resolve the four dependent-censoring timeouts.
 
 <a id="todo-237"></a>
 
@@ -5396,6 +5772,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     and 2.844 with the jackknife floor. This evidence supports keeping the ordinal default in v1.0.7.
     No model-variance-only failure was rescued in these fixtures.
   - Owner decision pending: [DECISION-v1.0.7-TODO-244](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-244) (extend the count Wald rule to ordinal, and how to handle missing variance?).
+  - 2026-12-22: updated the count GLMM’s Wald help to describe its current one-step CR3 approximation and
+    the refitted-jackknife fallback. The earlier size experiment remains the evidence for the ordinal decision.
 
 <a id="todo-245"></a>
 
@@ -5756,7 +6134,9 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     already exists in the checkout. The native tolerance and removal of the R prune still need a
     compatible build.
   - Owner decision pending: [DECISION-v1.0.7-TODO-253](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-253) (scope of the native QR tolerance change).
-
+  - 2026-12-22: redirected the native Cox surrogate’s R-side rank check through the shared scaled reducer
+    after centering within strata. The design-side KK21stepwise source survey records its intentional use
+    of the existing least-squares pivot. The native tolerance and removal of the R prune remain open.
 
 <a id="todo-254"></a>
 
@@ -5949,6 +6329,14 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     pre-5927ab99 test versions run against today's build stop on the unified-API move (the IVWC legacy generator read
     `approximate_bootstrap_distribution_beta_hat_T` from the mixin's public list, now private), not on the original
     failures. Reproducing them needs a build of the 2026-11-29 tree.
+  - Checked 2026-12-18 (agent; owner's 15:52 build, `load_all(compile = FALSE)`): both goldens pass again (IVWC 36,
+    OneLik 45 assertions, 0 failures). They have now passed on three builds (2026-12-06, 12-07, 12-18). The cause of the
+    2026-11-29 failures can only be found by building that tree, which agents may not do (CLAUDE.md, no full builds).
+    Proposal for the owner: close as not reproducible, with the goldens unchanged.
+  - 2026-12-22: both migration tests again passed their assertions. The IVWC fixture still used an obsolete
+    `rand_pval` label, leaving the randomization call at nine draws. It now overrides `randomization_pval`
+    to 19 draws and verifies a finite p-value. This explains the current warning, while the cause of the
+    three historical failures is unconfirmed.
 
 <a id="todo-211"></a>
 
@@ -6091,6 +6479,15 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       the next campaign. The other cause is recorded here, as the Done-when allows.
     - Left: the next campaign (pinned after this is committed) must show the n = 50 prob_T 0.5 RMST non-null cells
       passing.
+  - Rechecked 2026-12-22 in campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`): all 66
+    available n = 50 Wald power20 coverage cells passed. Bernoulli coverage was 0.954 at equal allocation
+    and 0.934 at prob_T 0.2, with 500 finite intervals per formula. The original power50 cells have not yet
+    appeared in that snapshot. A local equal-allocation check on fresh seeds 16001–16200 gave 195/200
+    coverage at power50 and 192/200 at power80 for each formula. The horizon-dependent truth tests passed.
+  - Wave 22 (results commit `9897d0a`) added 66 completed n = 50 Wald power50 cells, all unflagged,
+    bringing the n = 50 total to 132 at power20 and power50. The original Bernoulli power50 cells
+    covered in 477/500 reps per formula at equal allocation and 458/500 at prob_T 0.2. The campaign
+    had yet to publish the n = 50 power80 cells.
 
 <a id="todo-216"></a>
 
@@ -6195,7 +6592,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-218"></a>
 
-- [ ] TODO-218 (added 2026-12-01, agent, owner request; from calibration campaign 2026-11-15-e36c7710): **`InferenceAllSimpleWilcox`
+- [x] TODO-218 (added 2026-12-01, agent, owner request; from calibration campaign 2026-11-15-e36c7710): **`InferenceAllSimpleWilcox`
   on discrete responses (count, ordinal): the Wald CI often excludes its own Hodges-Lehmann estimate (sometimes lower > upper),
   and the study's truth is a lattice value, so 474 non-null coverage cells fail.**
   - Symptom (campaign, power cells only; the null cells pass): Wald coverage of the true estimand, averaged over designs,
@@ -6236,20 +6633,22 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     (ordinal at every power effect; count at power20 / power50) or 1 (count power80), while the n = 50 mean estimate is
     0.16-0.47 (ordinal) and 0.12-1.43 (count). The finite-n estimator does not converge smoothly to an interior target, so
     even a correct CI is held to a degenerate truth.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-218](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-218) (how the study should
-    treat the HL shift on discrete responses once the CI is fixed).
-  - Accepted rows: 474 coverage rows in `R/package_tests/calibration/calibration_study_accepted.csv` cite this TODO (level =
-    the worse of the screening and confirmation values - 3 SE).
+  - Decided 2026-12-22 (owner): report coverage of the lattice truth for count and ordinal non-null cells without
+    including them in the gate. See [DECISION-v1.0.7-TODO-218](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-218).
   - Pre-push sign check (2026-12-02, agent): the part (a) step interval is closed at lattice points the class's own
     test rejects. Ordinal large-effect replicate (Fixed:Bernoulli, prob_T 0.5 and 0.2, both formulas): HL estimate 1,
     CI `[0, 1]`, but p at 0 is 4.5e-06 (1.1e-05 at prob_T 0.2) and p at 1 is 0.047 (0.054). The test accepts only the
     open step (0, 1), so no closed interval can both contain the estimate and leave out every rejected point; stats'
     `[2e-05, 0.99997]` passed the sign check only because it left out the estimate. The four `sign` rows are listed in
-    `R/package_tests/calibration/prepush_calibration_known_failures.csv` citing this TODO; delete them when (b) settles
-    how lattice endpoints are reported.
-  - Done when: on tied data every Wilcox CI contains its HL estimate and has lower <= upper (regression test on an ordinal
-    fixture), the study's handling of the discrete-response truth is decided and implemented, and the next campaign's
-    Wilcox count / ordinal coverage cells pass; then prune the accepted rows.
+    `R/package_tests/calibration/prepush_calibration_known_failures.csv` and still apply at the closed lattice endpoints.
+  - Closed 2026-12-22. The tied-data interval regression passed on checkout sources. The planner keeps the non-null
+    count and ordinal replicates and excludes their Wilcoxon coverage tests from the gate's family size. The
+    analyzer retains observed coverage in the summary and labels those cells report-only. Removed all 474 obsolete
+    coverage exceptions. A synthetic gate regression verifies that undercoverage is still flagged for the Wilcoxon
+    null, continuous non-null Wilcoxon, and other ordinal methods.
+  - Campaign `2026-12-16-07f89a8a`, wave 22 (results commit `9897d0a`), reported 396 discrete non-null Wald
+    cells without flags under its original gate: count power20 and power50 (0.966–1.000 overall), and ordinal
+    power20 (0.992–1.000). The remaining effect levels are descriptive under the new rule.
 
 <a id="todo-219"></a>
 
@@ -6334,10 +6733,14 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     campaign still has to verify the updated roster and published yield report.
   - Owner decision pending: [DECISION-v1.0.7-TODO-219](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-219) (should low-yield
     cells fail the gate, and at what floor?).
+  - Rechecked 2026-12-22: the focused yield and unsupported-procedure suite and the roster-order suite pass.
+    All three December campaigns in the local `origin/calibration-results` archive publish low-yield reports,
+    and none of their 35,119 observed stats rows match the four unsupported class/procedure groups above.
+    The 2026-12-16-07f89a8a wave-5 report lists 221 cells below 0.5. The campaign is still provisional.
 
 <a id="todo-220"></a>
 
-- [ ] TODO-220 (added 2026-12-02, agent; from v1.0.7-TODO-219): **`InferenceOrdinalKKCondAdjCatLogitRegr`: every
+- [x] TODO-220 (added 2026-12-02, agent; from v1.0.7-TODO-219): **`InferenceOrdinalKKCondAdjCatLogitRegr`: every
   treatment-only fit (`~1`) is NA, and `~.` loses fits at n = 50, because `clogit_helper()` hands C++ a logical
   zero-column matrix.** A package bug.
   - Cause: `clogit_helper()` (`R/EDI/R/helper_glm_fit.R`, the `X_mat` line) builds the no-covariate matrix as
@@ -6412,6 +6815,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     v1.0.7-TODO-222. Not run (time): KK14 and KK21stepwise, BinaryMatch n = 200. Stays open for the campaign item.
   - Decided 2026-12-11 (owner): keep this TODO open until the next campaign confirms the affected cells.
     See [DECISION-v1.0.7-TODO-21](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-21).
+  - Closed 2026-12-22. In campaign `2026-12-16-07f89a8a`, wave 22 (results commit `9897d0a`), all 48
+    null Wald and randomization cells completed, with no low-yield flags. The smallest finite Wald share was
+    0.758 for `~1` and 0.752 for `~.`; every randomization cell had yield 1. The focused treatment-only
+    fit regression passed on checkout sources.
 
 <a id="todo-221"></a>
 
@@ -6681,6 +7088,15 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       scale. The harness comment that KKCLMMCloglog "converges cleanly to the true 0.6" does not hold here. Next: add
       MC truths for KKCLMMProbit and KKCLMMCloglog (and check logit) through the R7 convergence runbook, then re-grade;
       the studentized 0.000 cells need their own look (likely a degenerate studentized interval).
+  - Status 2026-12-18 (agent): the "wrong scale" lead does not apply. Since the owner's 2026-11-11 ruling,
+    `get_coverage_truth()` grades coverage at beta_T = 0 only, where every link's truth is 0. So the
+    probit / cloglog MC truths are not what graded these rows, and the under-coverage was measured at the null. A null
+    study on the current code (owner's 15:52 build, `load_all(compile = FALSE)`): `InferenceOrdinalKKCLMMProbit`,
+    DesignFixedBinaryMatch, n = 60, ordinal y from x1 + logistic noise (4 levels), 30 replicates, B = 99. Wald covers
+    30/30 (median width 1.35), the Bayesian-bootstrap percentile CI 29/30 (1.28) and the Bayesian-bootstrap
+    studentized CI 29/30 (1.23), all 30 finite. The release cut's 0.000 for the studentized Bayesian bootstrap and the
+    0.49-0.81 for the percentile do not reproduce on this tree. "`.staticInstance`" was not seen. Left: a rerun of the
+    release grid's KK CLMM cells (owner) to confirm on its datasets, then drop or re-triage the 59 rows.
 
 <a id="todo-184"></a>
 
@@ -6741,6 +7157,9 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Allowlisted in `R/benchmark/benchmark_regression_allowlist.csv` (the two rows citing this TODO) so the v1.0.5 step 5 compare passes.
   - The KK CLMM / GLMM slowdowns (InferenceOrdinalCLMM 3.4-4x, KKCondLogitGLMM 3x) are not here: v1.0.6-TODO-410 already covers them (owner accepted 2026-11-23, the v1.0.6-TODO-169 Newton-decrement finish).
   - Done when: each row is bisected between edd40b27 and f4eb9cd2 and either fixed or accepted with its cause in the allowlist reason; then drop the two rows.
+  - Status 2026-12-18 (agent): not started by an agent. Each bisect step needs an EDI build (R) or wheel build (Python) of an
+    old commit, which CLAUDE.md does not allow agents to run, even in a scratch copy. Owner to run, or to authorize
+    per-commit builds for this bisect.
 
 <a id="todo-189"></a>
 
@@ -7359,6 +7778,9 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
   - A temporary `EDI_CORE_ONLY` harness compared old and new on 445 fixtures, with both portable `-O2` and the owner's native `-O3 -march=native` flags. All result fields matched bit-for-bit in both builds. The fixtures covered 6 sample sizes and 5 widths, weights with zeros, warm starts, absurd warm starts, warm Fisher information, fixed coefficients, iteration caps of 1 to 3, estimate-only fits, separation, a large-offset covariate, collinear and NaN columns, constant outcomes and L-BFGS. The 27 all-fixed fixtures threw the same error in both versions.
   - Five single-core runs of 20 ABBA blocks per workload timed full fits. With native flags, the pooled median speedups at 40×2, 200×5, 1,000×5 and 5,000×10 were 10.18%, 8.59%, 8.01% and 1.42%. The lower ends of the 95% intervals were 9.44%, 6.41%, 6.29% and 0.74%, so the first three workloads meet the 2% rule. With portable `-O2`, the medians were 2.08%, 2.73%, 3.10% and 2.13%, but the lower ends were 1.18%, −0.11%, 1.55% and 0.31%. No `-O2` workload meets the rule, and none is slower. The machine was heavily loaded (load average about 20). The audit's verify job builds with the runner's default flags, so it may not keep this change. Integration and a follow-up compiled-code audit are pending.
   - Decided 2026-12-15 (owner): keep the change on the native-flag evidence; see [DECISION-v1.0.7-TODO-262](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262).
+  - Status 2026-12-18 (agent): the change is committed (by ea8c6292, 2026-12-16). The only audit run since the TODO was
+    filed (49467380376) ran on b0c41456, before it. Left: the next compiled-code audit (scheduled for the fourth Saturday,
+    2026-12-26, or a `workflow_dispatch` of `audit-compiled-code.yml` on `main`) not reporting this TODO's finding.
 
 <a id="todo-263"></a>
 
@@ -7426,6 +7848,9 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
     | logit objective, 9 levels | 27.88% (27.51%) | 27.20% (26.76%) |
 
   - Measured alone, this change gave pooled logit fit speedups of 15.5% to 20.9% with native flags and 15.9% to 19.5% with `-O2`, with lower ends of at least 11.7%. The level map alone gave 7% to 13% on probit, cloglog and cauchit fits in both builds, but only 3% to 7% on logit fits. Every full-fit workload meets the 2% rule in both builds. Integration and a follow-up compiled-code audit are pending.
+  - Status 2026-12-18 (agent): the change is committed (by ea8c6292, 2026-12-16). The only audit run since the TODO was
+    filed (49467380376) ran on b0c41456, before it. Left: the next compiled-code audit (scheduled for the fourth Saturday,
+    2026-12-26, or a `workflow_dispatch` of `audit-compiled-code.yml` on `main`) not reporting this TODO's finding.
 
 <a id="todo-267"></a>
 
@@ -7467,6 +7892,9 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
   - The 2% rule is met at 40×2 in both builds and at 1,000×5 with native flags, and nowhere else. No workload is slower. The default `"MM"` spends nearly all its time in the fast-S search, which this change does not touch, so its fits did not change. The audited 2.69% came from the build of 2026-11-28, before the fast-S start existed, when `"MM"` fits were IRLS only. Integration and a follow-up compiled-code audit are pending.
   - Decided 2026-12-15 (owner): keep the change; see [DECISION-v1.0.7-TODO-268](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-268).
+  - Status 2026-12-18 (agent): the change is committed (by ea8c6292, 2026-12-16). The only audit run since the TODO was
+    filed (49467380376) ran on b0c41456, before it. Left: the next compiled-code audit (scheduled for the fourth Saturday,
+    2026-12-26, or a `workflow_dispatch` of `audit-compiled-code.yml` on `main`) not reporting this TODO's finding.
 
 <a id="todo-269"></a>
 
@@ -7491,6 +7919,9 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
   - Probit, cloglog and cauchit fits did not change: every median was within 1.5%. Five of the six logit fit workloads meet the 2% rule; the exception is the 5,000-row fit with `-O2`. With v1.0.7-TODO-266 in the same header, every workload meets it in both builds (timings in that entry). Integration and a follow-up compiled-code audit are pending.
   - Decided 2026-12-15 (owner): keep the logit Hessian fusion; see [DECISION-v1.0.7-TODO-269](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-269).
+  - Status 2026-12-18 (agent): the change is committed (by ea8c6292, 2026-12-16). The only audit run since the TODO was
+    filed (49467380376) ran on b0c41456, before it. Left: the next compiled-code audit (scheduled for the fourth Saturday,
+    2026-12-26, or a `workflow_dispatch` of `audit-compiled-code.yml` on `main`) not reporting this TODO's finding.
 
 <a id="todo-270"></a>
 
@@ -7507,7 +7938,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
 <a id="todo-271"></a>
 
-- [ ] TODO-271 (added 2026-12-15, agent; found while triaging the campaign 2026-12-14-b0c41456 log-binomial n = 50 cells
+- [x] TODO-271 (added 2026-12-15, agent; found while triaging the campaign 2026-12-14-b0c41456 log-binomial n = 50 cells
   under [v1.0.7-TODO-23](#todo-23)): **`InferenceIncidLogBinomial`: the null fit at delta = 0 can return unconverged at the
   right optimum, so the score, LR and gradient p-values are all NA.**
   - Entry rule: an NA where a value is defined.
@@ -7533,6 +7964,20 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
     must stay bit-identical, and no rep may lose convergence. Stop when that holds or when a rep shows it cannot hold.
   - Done when: the 14 reps return finite score / LR / gradient p-values on a rebuilt EDI, with a regression test, and a
     NEWS entry says the affected p-values moved from NA to a value.
+  - Done 2026-12-18 (agent; owner's 15:52 build, `load_all(compile = FALSE)`). The cause is slower than the face
+    check suggested: from the cold start the kernel needs 103-149 iterations, and the cap is 100. With `maxit = 2000`,
+    reps 82, 32 and 300 converge at 149, 131 and 103 iterations. So the fix is in R, not the kernel:
+    `continue_capped_log_binomial_fit()` (`inference_incidence_log_binomial.R`, listed in `contracts_mixins.R`)
+    continues a null fit that hit the cap unconverged from its own point with `maxit = 1000`. Both null fits use it:
+    the likelihood-test spec and the parametric-bootstrap spec. All 14 reps then converge (3 to 388 more iterations),
+    pass `is_log_binomial_fit_reasonable()`, and sit within 4.3e-6 in negative log-likelihood of a BOBYQA polish
+    started from them (11 of 14 within 1e-6).
+    - Old vs new over reps 1:400 (same seeds): failing null fits 14 -> 0, and the other 386 reps have bit-identical
+      LR and score p-values. LR p-values for the 14 are 0.06-0.89 (none rejects); LR size 0.083 over 386 -> 0.080
+      over 400. The score test rejects in 3 of them (p 0.004, 0.007, 0.010), the boundary behavior of
+      v1.0.7-TODO-23 (a).
+    - Test: `testthat_bulk/test-log-binomial-capped-null-fit-continues-to-boundary-optimum.R` rebuilds reps 82 and 300
+      from the calibration harness (16 expectations). NEWS: Bug fixes.
 
 <a id="todo-272"></a>
 
@@ -7589,8 +8034,8 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
     probabilities reach at most 0.904 (n = 50 power80), so the clamp never binds at any study effect (fast tier p = 2
     data: 0.19-0.43 null, at most 0.73 at the sign check). The probed 0.5 + 0.1 eta was not used: its null range is
     0.11-0.99 and n = 50 power80 would push treated probabilities past 1.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-272b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-272b) (confirm the
-    identity-link calibration coefficients P = 0.3 + 0.05 eta, or use a steeper slope?).
+  - Decided 2026-12-22 (owner): use a steeper identity-link slope and recompute the power calibration.
+    See [DECISION-v1.0.7-TODO-272b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-272b).
     - Effects: `CAL_DGP_STUDY_EFFECT_SCALE["incidence_identity"] = 4.158` = 0.9028 / (0.05 x 4.343); the class's `~.`
       null SD x sqrt(n) on these data is 0.9028 (FixedBernoulli@0.5, n = 1000, 300 reps; `~1` 0.8999). Risk
       differences 0.143 / 0.250 / 0.358 at n = 50, 0.072 / 0.125 / 0.179 at n = 200. Sign-check scale 4 (risk
@@ -7630,6 +8075,20 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
       equal-block, horizon-truth, shared-randomization-draws and fit-warnings calibration tests (36 / 58 / 10 / 49).
     - Stays open until a campaign on the new data confirms the n = 200 / 1000 cells (as v1.0.7-TODO-23); the next
       campaign's rows for this class are not comparable with earlier ones (dgp changed).
+  - Rechecked 2026-12-22. In campaign `2026-12-16-07f89a8a`, wave 20 (results commit `2d95db5`), all
+    396 n = 200 and 1000 score / LR / gradient cells completed on the implemented identity-link DGP
+    without size or coverage flags. The wave used the original 0.05 slope. The model-misspecification warning
+    is in both roxygen and the Rd help.
+  - Implemented 2026-12-22: `P(y = 1) = 0.29 + 0.065 eta` with guards at 0.01 and 0.99.
+    Recomputed the power-effect scale (3.263) from the adjusted null information and regenerated the 24
+    identity-link truth rows using eight fits of 20,000 observations apiece. In 200 fresh Bernoulli
+    replicates (seeds 16001–16200), adjusted score / LR / gradient null size at n = 1000 was 0.050–0.055.
+    At n = 200 their power ranges were 0.190–0.200, 0.492–0.497 and 0.760–0.770, against targets
+    0.20, 0.50 and 0.80. Adjusted Wald had finite p-values in 157–168 of 200 replicates per power effect.
+    The identity-link DGP and boundary-optimum regressions pass. In the original FixedBlocking@0.2 n = 1000
+    null cell, 200 fresh replicates (16501–16700) gave adjusted score / LR / gradient rejection rates of
+    8/199, 9/200, and 9/199, respectively. Each unadjusted method rejected 9/200. Wave 22 still uses the
+    original slope. The next pinned campaign must verify the steeper DGP.
 
 <a id="todo-273"></a>
 
@@ -7682,6 +8141,9 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
     | 5,000×10 | 19.72% (12.69% to 27.69%) | 10.70% (3.54% to 14.42%) |
 
   - Every native workload meets the 2% rule. With `-O2`, five of the six do; the 2,000×20 interval is wide because the per-run medians ranged from −22% to +23% under the load, and its median is a 10% speedup. The change is kept in the working tree. Integration and a follow-up compiled-code audit are pending.
+  - Status 2026-12-18 (agent): the change is committed (by ea8c6292, 2026-12-16). The only audit run since the TODO was
+    filed (49467380376) ran on b0c41456, before it. Left: the next compiled-code audit (scheduled for the fourth Saturday,
+    2026-12-26, or a `workflow_dispatch` of `audit-compiled-code.yml` on `main`) not reporting this TODO's finding.
 
 <a id="todo-275"></a>
 
@@ -7711,6 +8173,9 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
   - The residual and MAD buffers meet the 2% rule nowhere, so both were dropped (they were never applied to the source). The LDLT reuse met it only at the `-O2` `"MM"` fit at 40×2. Three more runs of LDLT at 40×2 and 1,000×5 did not reproduce that alone: 3.65% (−2.43% to 11.46%). Pooled over all six runs it was 5.24% (2.22% to 9.28%), while the `-O2` `"MM"` fit at 1,000×5 was 3.08% slower (−4.25% to −0.09%). With native flags, the six-run pools were 7.16% (−0.58%) for the `"MM"` fit at 40×2 and 0.49% (−2.92%) at 1,000×5; no native workload meets the rule. The arithmetic agrees: about 5,000 fewer allocations in a 500-start fit, at tens of nanoseconds each, is well under 1% of a 110 ms fit at 200×5. That matches v1.0.7-TODO-270, where LDLT reuse alone was not faster.
   - The LDLT reuse is in the working tree pending the owner's ruling. It is bit-identical (above), and its `-O2 -g` object no longer calls the `LDLT` constructor in `i_step`. The detector would still count 7 `malloc` sites there, all same-size resize paths, so the next audit may report the finding again.
   - Decided 2026-12-16 (owner): keep the LDLT reuse, drop the residual and MAD buffers; see [DECISION-v1.0.7-TODO-275](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-275). Open until the next compiled-code run: it should no longer report `compiled-code-df303568a` for `i_step`, or, if it reports only the same-size resize `malloc` sites, that decision gets dismissed with that reason.
+  - Status 2026-12-18 (agent): the change is committed (by ea8c6292, 2026-12-16). The only audit run since the TODO was
+    filed (49467380376) ran on b0c41456, before it. Left: the next compiled-code audit (scheduled for the fourth Saturday,
+    2026-12-26, or a `workflow_dispatch` of `audit-compiled-code.yml` on `main`) not reporting this TODO's finding.
 
 <a id="todo-276"></a>
 
@@ -7752,3 +8217,31 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
 
     No workload meets the rule in either build, and no candidate median is above 1.7%. The dismissal stands.
   - Result: all four dismissals stand, and no owner decision is needed. With varied inputs none of the three timed candidates comes near the 2% rule, so the repeated-input artifact of v1.0.7-TODO-268 did not hide a real gain in these kernels. The harness, the raw block files and the progress notes stayed in `$TMPDIR/retime_dismissed/` and were not committed. That includes the first wall-clock runs, set aside for contention.
+
+### Audit regressions recovered from untracked skips, 2026-12-22
+
+<a id="todo-277"></a>
+
+- [ ] TODO-277 (added 2026-12-22, from TODO-99): **Combined conditional-Poisson Newton reports nonconvergence with large reservoir counts.**
+  - The unrestricted fit reaches the optimum with reservoir counts around 1e8, but a one-ulp coefficient change can
+    move the absolute score by about 1e-6. This reproduces on the installed EDI. It is distinct from TODO-90, which
+    concerned counting fixed-parameter gradients in the restricted fit.
+  - Test: `R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R`.
+    Done when the convergence flag and estimates pass the regression without loosening the fit enough to accept
+    materially nonstationary solutions.
+
+<a id="todo-278"></a>
+
+- [ ] TODO-278 (added 2026-12-22, from TODO-99): **Negative-binomial log density loses precision near the Poisson limit.**
+  - At size 1e15 and mean 3, all five native log-density results for counts 0 through 4 differ from
+    `stats::dnbinom`. The zero-count result is about -7.11, versus -3 in the reference.
+  - Test: `R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R`.
+    Done when the native kernel agrees with the R reference in the near-Poisson and ordinary regimes.
+
+<a id="todo-279"></a>
+
+- [ ] TODO-279 (added 2026-12-22, from TODO-99): **KK Wilcoxon reservoir rank variance overflows for large arms.**
+  - Both reservoir expressions in `fast_kk_wilcox_parallel.cpp` multiply the arm counts as integers. In the
+    50,000-per-arm regression the statistic is NaN instead of the reference value of approximately 1.59.
+  - Test: `R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R`.
+    Done when both paths promote the counts before multiplication and the native regression passes.

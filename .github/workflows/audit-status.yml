@@ -21,6 +21,7 @@ on:
       - "audit · monthly · numerical-robustness"
       - "audit · monthly · reference-check"
       - "audit · monthly · rpy-parity"
+      - "audit · monthly · scores"
       - "audit · monthly · source-comment-rot"
       - "audit · monthly · thread-rng"
       - "audit · weekly · allowlist-hygiene"

@@ -776,9 +776,10 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	# inverted_ci_wald_fallback_withheld (1).
 	baseline <- reviewed_gain(baseline, c("wald_glm_parts", "wald_linear_parts", "wald_class_default_se"), 25L, "v1.1.0-TODO-294")
 	baseline <- reviewed_gain(baseline, "inverted_ci_wald_fallback_withheld", 1L, "DECISION-v1.1.0-TODO-294l")
-	# v1.1.0-TODO-314: InferenceIncidLogRegr's marginal-estimand sandwich parts (the C++ g-computation gradient as the
-	# sandwich contrast under estimand = "marginal_mean_diff" / "marginal_ratio"). 1 row.
-	baseline <- reviewed_gain(baseline, "wald_glm_marginal_parts", 1L, "v1.1.0-TODO-314")
+	# v1.1.0-TODO-314: the marginal-estimand sandwich parts (the C++ g-computation gradient as the sandwich contrast
+	# under estimand = "marginal_mean_diff" / "marginal_ratio"): InferenceIncidLogRegr, then (DECISION-v1.1.0-TODO-314,
+	# cdcd1c1b) InferenceCountPoisson and InferenceCountQuasiPoisson. 3 rows, each on its own host.
+	baseline <- reviewed_gain(baseline, "wald_glm_marginal_parts", 3L, "v1.1.0-TODO-314")
 	# Same plan, TODO-13 (fc14c6d9): the sandwich machinery moved to C++ (robust_sandwich_engine.cpp), so the
 	# RobustSandwich component's R helpers robust_sandwich_vcov() / robust_sandwich_variance(), uncalled after
 	# the port, left InferenceCountRobustPoisson. Reviewed removal, those 2 rows only.
@@ -895,6 +896,74 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		paste(x[!drop], collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
 	expect_identical(todo321b_n, 17L, info = "v1.1.0-TODO-321 KK GLMM glmmTMB helpers")
+	# Reviewed deltas of 2026-12-13..16 (checked 2026-12-18 against each commit and its TODO; each count pinned):
+	# (1) DECISION-v1.1.0-TODO-325 (352478dc): the per-object optimizer tolerance. Inference gained the public
+	#     get_convergence_tol() / set_convergence_tol() and the private clear_convergence_dependent_state(), so every
+	#     concrete class has them on the Inference host: 2 x 106 public rows, 106 private rows.
+	reviewed_public_gain <- function(baseline, names, rows, label) {
+		live_by_class <- stats::setNames(strsplit(actual$public_methods, "|", fixed = TRUE), actual$class)
+		n <- 0L
+		baseline$public_methods <- vapply(seq_len(nrow(baseline)), function(i) {
+			x <- strsplit(baseline$public_methods[[i]], "|", fixed = TRUE)[[1L]]
+			live <- live_by_class[[baseline$class[[i]]]] %||% character()
+			gained <- setdiff(live[sub("@.*$", "", live) %in% names], x)
+			n <<- n + length(gained)
+			paste(sort(unique(c(x, gained))), collapse = "|")
+		}, character(1L))
+		expect_identical(n, as.integer(rows), info = label)
+		baseline
+	}
+	# A reviewed removal: the listed private names leave every class that had them, on whatever host; count pinned.
+	reviewed_loss <- function(baseline, names, rows, label) {
+		n <- 0L
+		baseline$private_methods <- vapply(baseline$private_methods, function(p) {
+			x <- strsplit(p, "|", fixed = TRUE)[[1L]]
+			drop <- sub("@.*$", "", x) %in% names
+			n <<- n + sum(drop)
+			paste(x[!drop], collapse = "|")
+		}, character(1L), USE.NAMES = FALSE)
+		expect_identical(n, as.integer(rows), info = label)
+		baseline
+	}
+	baseline <- reviewed_public_gain(baseline, c("get_convergence_tol", "set_convergence_tol"), 212L, "DECISION-v1.1.0-TODO-325")
+	baseline <- reviewed_gain(baseline, "clear_convergence_dependent_state", 106L, "DECISION-v1.1.0-TODO-325")
+	# (2) v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md TODO-5 / TODO-10..12; 825003a9, 061fcf7b, cdcd1c1b):
+	#     the HC / CR Wald parts of the cluster (31) and likelihood (20) tiers, the default-availability hook of the
+	#     zero-augmented, partial proportional odds and Cox classes (5) and InferenceCountRobustPoisson's sandwich
+	#     call notices (DECISION-v1.0.7-TODO-235; 1). 57 rows.
+	baseline <- reviewed_gain(baseline, c("wald_cluster_parts", "wald_likelihood_parts", "wald_sandwich_default_unavailable",
+		"wald_sandwich_call_notices"), 57L, "v1.1.0-TODO-294 tiers 3-4")
+	# (3) v1.0.7-TODO-21 (f0bc7378 / 7d90b3a9): the KK conditional-logit GLMM reservoir logit is solved natively,
+	#     polished and checked for stationarity (3 names x 3 classes), and DECISION-v1.1.0-TODO-325c (061fcf7b): its
+	#     joint-likelihood divergence check (3 classes). 12 rows, on InferenceAbstractKKCondLogitGLMM.
+	baseline <- reviewed_gain(baseline, c("clogit_reservoir_logit_is_stationary", "polish_clogit_reservoir_logit",
+		"solve_clogit_reservoir_logit_native", "joint_likelihood_treatment_diverged"), 12L, "v1.0.7-TODO-21 + DECISION-v1.1.0-TODO-325c")
+	# (4) v1.0.6-TODO-238 (DECISION-v1.0.6-TODO-238 (b); 352478dc): the sigma_b = 0 kernel arguments for a design with
+	#     no matched pair: clmm_sigma_zero_args (4 KK CLMM classes) and glmm_sigma_zero_args (InferenceOrdinalKKGLMM). 5 rows.
+	baseline <- reviewed_gain(baseline, c("clmm_sigma_zero_args", "glmm_sigma_zero_args"), 5L, "v1.0.6-TODO-238")
+	# (5) v1.1.0-TODO-321 (DECISION-v1.1.0-TODO-321c; 239dc517, a0609284): native replacements of the R-package fits:
+	#     the zero-augmented weighted refit (3), the ordinal KK GLMM weighted refit (1), the native ordinal GEE's summary
+	#     table (DECISION-v1.1.0-TODO-294y; 1) and the native Kaplan-Meier median limits of InferenceSurvivalKMDiff (1).
+	#     6 rows. The R helpers they replace go below.
+	baseline <- reviewed_gain(baseline, c("fit_zero_augmented_weighted_native", "weighted_ordinal_glmm_fit",
+		"ordinal_gee_summary_table", "km_median_bc_arms"), 6L, "v1.1.0-TODO-321 native fits")
+	# (6) v1.1.0-TODO-303 (cdcd1c1b): InferenceIncidKKNewcombeRiskDiff combines the Newcombe intervals by MOVER
+	#     (newcombe_counts, newcombe_mover, newcombe_mover_pval; 3 rows) instead of its IVWC pooling (pool_estimates_ivwc
+	#     removed below).
+	baseline <- reviewed_gain(baseline, c("newcombe_counts", "newcombe_mover", "newcombe_mover_pval"), 3L, "v1.1.0-TODO-303")
+	baseline <- reviewed_loss(baseline, "pool_estimates_ivwc", 1L, "v1.1.0-TODO-303")
+	# (7) v1.1.0-TODO-321 removals (239dc517, a0609284): the pscl / glmmTMB model-frame and fit helpers of the
+	#     zero-augmented count classes (za_family 6, build_formula_from_matrix 4, build_component_frame 3,
+	#     fit_zero_augmented_model 3, build_hurdle_frame 1), the R conditional-Poisson likelihood pieces of
+	#     InferenceCountKKCondPoissonOneLik (2) and the survival::survreg fallback of InferenceSurvivalKKWeibullMarginal (1).
+	#     20 rows.
+	baseline <- reviewed_loss(baseline, c("za_family", "build_formula_from_matrix", "build_component_frame", "fit_zero_augmented_model",
+		"build_hurdle_frame", "weighted_cpoisson_neg_loglik", "weighted_cpoisson_score", "fit_weibull_marginal_survreg"), 20L,
+		"v1.1.0-TODO-321 R helpers removed")
+	# (8) a0609284: InferenceAsymp's invert_ci_to_find_two_sided_pval_for_treatment_effect() (a root search for the alpha
+	#     whose Wald interval ends at delta) was removed; its one caller, InferenceSurvivalLogRank, now computes that
+	#     p-value in closed form (compute_z_or_t_two_sided_pval_from_s_and_df()). 95 rows.
+	baseline <- reviewed_loss(baseline, "invert_ci_to_find_two_sided_pval_for_treatment_effect", 95L, "a0609284 closed-form Wald p-value")
 	# v1.2.0-TODO-281 (2026-12-14): the KK rank regression moved from aftgee::aftsrr() to EDI's native Gehan kernel.
 	# (1) InferenceSurvivalKKRankRegrIVWC: aftsrr_for_matched_pairs() / aftsrr_for_reservoir() became
 	#     rank_fit_for_matched_pairs() / rank_fit_for_reservoir() over a shared rank_fit_part(), on the class's own

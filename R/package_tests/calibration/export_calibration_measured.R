@@ -10,7 +10,8 @@
 #   mkdir -p $TMPDIR/c && for f in campaign.env status.txt stats/tests.csv.gz stats/est.csv.gz; do
 #     mkdir -p "$TMPDIR/c/$(dirname $f)"; git show origin/calibration-results:campaigns/<id>/$f > "$TMPDIR/c/$f"; done
 #
-# The default --out is R/EDI/inst/extdata/calibration_measured.csv. The script refuses a campaign whose
+# The default --out is R/EDI/inst/extdata/calibration_measured.csv.xz (xz -9e: about 36% smaller than gzip, which
+# matters because the source tarball is near CRAN's 5 MB limit; v1.0.7-TODO-164). The script refuses a campaign whose
 # status.txt is not "complete" unless --allow-incomplete is given (for dry runs; never ship that output).
 #
 # One row per (response type, design label, class, procedure, formula, n, effect); by default only the
@@ -38,7 +39,7 @@ script_dir <- local({
 	f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 	if (length(f)) dirname(normalizePath(f[[1L]])) else getwd()
 })
-out <- arg_value("--out", file.path(script_dir, "..", "..", "EDI", "inst", "extdata", "calibration_measured.csv.gz"))
+out <- arg_value("--out", file.path(script_dir, "..", "..", "EDI", "inst", "extdata", "calibration_measured.csv.xz"))
 effects <- strsplit(arg_value("--effects", "null"), ",", fixed = TRUE)[[1L]]
 allow_incomplete <- "--allow-incomplete" %in% args
 
@@ -86,10 +87,17 @@ res <- res[, ..cols]
 setorderv(res, c("response_type", "design", "class", "procedure", "formula", "n", "effect"))
 res[, `:=`(bias = signif(bias, 4L), sd = signif(sd, 4L))]
 dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
-fwrite(res, out)
+if (grepl("\\.xz$", out)) {
+	tmp <- tempfile(fileext = ".csv")
+	fwrite(res, tmp)
+	con <- xzfile(out, "wb", compression = -9L)
+	writeBin(readBin(tmp, "raw", file.size(tmp)), con)
+	close(con)
+	unlink(tmp)
+} else fwrite(res, out)
 meta <- data.frame(campaign = campaign_id, edi_commit = sha, status = status, started = unname(env[["STARTED"]]),
 	analysis_commit = unname(env[["ANALYSIS_SHA"]] %||% NA_character_), effects = paste(effects, collapse = ","),
 	exported = format(Sys.time(), "%Y-%m-%dT%H:%MZ", tz = "UTC"))
-write.dcf(meta, paste0(sub("\\.gz$", "", out), ".dcf"))
+write.dcf(meta, paste0(sub("\\.(gz|xz)$", "", out), ".dcf"))
 cat(sprintf("export_calibration_measured: %d rows from campaign %s (status %s, EDI %s) -> %s (%.1f MB)\n",
 	nrow(res), campaign_id, status, substr(sha, 1L, 8L), out, file.size(out) / 2^20))

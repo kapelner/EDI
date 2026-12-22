@@ -40,6 +40,13 @@ CAL_PLAN_EFFECTS <- c("real_null", "null", "power20", "power50", "power80")
 # Effects under which the sharp null holds: size and coverage of the null value are gated (analyze_calibration_study.R).
 CAL_PLAN_NULL_EFFECTS <- c("real_null", "null")
 
+# The discrete Hodges–Lehmann shift is a lattice target. Its non-null coverage
+# is descriptive (v1.0.7-TODO-218). Keep running the full set of replicates.
+cal_plan_coverage_report_only <- function(response_type, inf_class, effect) {
+	!effect %in% CAL_PLAN_NULL_EFFECTS & inf_class == "InferenceAllSimpleWilcox" &
+		response_type %in% c("count", "ordinal")
+}
+
 # ---- Real-data null wave (v1.1.0-TODO-271) --------------------------------------------------------------------------
 # A real-data unit's design label is "real:<id>:<RedrawDesign>": <id> is a row of calibration_real_null_units.csv (one
 # outcome of one catalog trial), <RedrawDesign> the EDI design the assignment is redrawn from. It stands where a
@@ -136,6 +143,7 @@ cal_plan_units <- function(roster, rts = CAL_PLAN_RESPONSE_TYPES, designs = uniq
 	u$reps[slow & u$effect == "null" & u$n >= slow_reduced_n] <- as.integer(min(null_reps, slow_null_reps))
 	u$rep_from <- 1L
 	u$n_tests <- ifelse(u$effect %in% CAL_PLAN_NULL_EFFECTS, u$n_size + u$n_cov, u$n_cov)
+	u$n_tests[cal_plan_coverage_report_only(u$response_type, u$inf_class, u$effect)] <- 0L
 	# v1.1.0-TODO-323: null bias tests (simulated null only; the real-data null's bias is not gated).
 	u$n_bias <- if (isTRUE(gate_bias)) ifelse(u$effect == "null", as.integer(u$n_est_tests), 0L) else rep(0L, nrow(u))
 	u$n_tests <- u$n_tests + u$n_bias
@@ -170,6 +178,7 @@ cal_plan_units_from_file <- function(path, roster, gate_bias = FALSE) {
 		rep_from = if ("rep_from" %in% names(f)) as.integer(f$rep_from) else 1L, stringsAsFactors = FALSE)
 	u$n_bias <- if (isTRUE(gate_bias)) ifelse(u$effect == "null", cal_plan_n_est(r), 0L) else rep(0L, nrow(u))
 	u$n_tests <- ifelse(u$effect %in% CAL_PLAN_NULL_EFFECTS, r$n_size + r$n_cov, r$n_cov) + u$n_bias
+	u$n_tests[cal_plan_coverage_report_only(u$response_type, u$inf_class, u$effect)] <- 0L
 	u$secs_n50 <- r$secs_n50
 	if ("secs_source" %in% names(r)) u$secs_source <- r$secs_source
 	if ("cost_est" %in% names(f)) u$cost_est <- as.numeric(f$cost_est)

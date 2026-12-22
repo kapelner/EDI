@@ -167,10 +167,13 @@ Not a required check.
   refused or explained its NA), `error`, `timeout` (the case exceeded the
   `--timeout` limit, 120 s by default).
 - Gate: `real_data_crash_corpus_baseline.csv`, one row per (dataset, outcome,
-  class, call). A shard fails on a new `error` or `timeout`, on a new `na` where the
-  baseline had a value, or on a baseline `error` / `na` / `timeout` row whose `todo`
-  column does not cite an open release TODO (`v1.0.7-TODO-181`; several may be
-  separated by `;`).
+  class, call). A shard fails on a new `error` or `timeout` status, including a
+  switch from one to the other, or on a silent NA where the baseline had a value.
+  Baseline `error`, `na`, and `timeout` rows must cite an open release TODO
+  (`v1.0.7-TODO-181`; separate multiple citations with `;`).
+  Errors while loading or preparing a catalog trial also fail the gate, with the
+  reason in the skipped-rows artifact. Catalog rows with unsupported layouts
+  continue to be skipped.
 
 Run locally (against the installed EDI; the first run fetches the trials into the
 gitignored `R/package_metadata/randomized_experiment_datasets/real_data_rds/`):

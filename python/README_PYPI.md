@@ -163,6 +163,12 @@ number to show:
 
 ## Usage
 
+Public kernels accept `api="canonical"` for zero-based `fixed_idx`, `j`, and
+`j_treat` and common result keys. Canonical results use `coefficients`,
+`covariance`, and `information` where available. OLS returns its unscaled
+crossproduct as `design_crossproduct`. During the transition, existing calls
+retain their legacy index and result conventions with a `DeprecationWarning`.
+
 Every bound kernel returns a `dict` mirroring the R package's own
 `edi::ResultMap` -> list conversion field for field. Most kernels take an
 `estimate_only` flag: `True` skips the variance/vcov computation for the

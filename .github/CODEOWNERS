@@ -1,0 +1,53 @@
+# Paths only the owner may approve (v1.1.0-TODO-286 and v1.1.0-TODO-287).
+#
+# Agents must not be able to change what checks them: an agent that can edit a test,
+# a reference output, the exact-match harness or a workflow can pass a check by
+# editing the check. With "Require review from Code Owners" on in the `main` branch
+# protection, a PR touching any path below waits for the owner's review, and
+# .github/workflows/agent-auto-merge.yml never merges it on its own
+# (scripts/agent_merge_route.py routes it to the owner).
+#
+# Machinery (v1.1.0-TODO-287) is listed too: everything under .github/ and
+# scripts/, CLAUDE.md and AGENTS.md. It is not package code, but one agent edit to
+# scripts/significant_changes.py could make the change gates call every change
+# "not code".
+#
+# This file is the single list of protected paths: scripts/agent_merge_route.py
+# reads it, so a path added here is protected in both places. Keep to the patterns
+# that script understands (see its docstring): a leading / anchors at the repo root,
+# a trailing / means a directory and everything in it, * matches within one path
+# segment, ** across segments, and a pattern without a / matches that name at any
+# depth. Every line names the owner; no line may remove an owner.
+#
+# The owner keeps direct-push-to-main (branch protection has enforce_admins: false),
+# so none of this slows the owner's own pushes.
+
+# Tests, fixtures and reference outputs.
+/R/EDI/tests/ @kapelner
+/R/package_tests/ @kapelner
+/cpp_tests/ @kapelner
+/python/tests/ @kapelner
+/python/benchmarks/baselines.py @kapelner
+/R/benchmark/benchmark_regression_allowlist.csv @kapelner
+
+# The exact-match harness and its dataset set (v1.1.0-TODO-284) live in
+# R/package_tests/exact_match/, covered above.
+
+# Audit rules, allowlists and the owner's rulings, which decide what the audits report.
+/R/package_metadata/audits/DISMISSED_DECISIONS.md @kapelner
+/R/package_metadata/audits/class_architecture_rules.json @kapelner
+/R/package_metadata/audits/research_triage.csv @kapelner
+/R/package_metadata/audits/*allowlist* @kapelner
+/R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md @kapelner
+
+# Dependencies and the version.
+/R/EDI/DESCRIPTION @kapelner
+
+# Machinery: workflows, their scripts and prompts, this file, the hooks and gates.
+/.github/ @kapelner
+/scripts/ @kapelner
+
+# Agent instructions, every copy.
+CLAUDE.md @kapelner
+AGENTS.md @kapelner
+/.claude/ @kapelner

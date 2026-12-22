@@ -2343,9 +2343,11 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 			record(i, call, function(res) {
 				val = suppressWarnings(as.numeric(res))
 				if (ci_side) {
+					usable = length(val) == 2L && !anyNA(val) && val[[1L]] <= val[[2L]] &&
+						(all(is.finite(val)) || (identical(spec$family, "exact") && val[[1L]] < Inf && val[[2L]] > -Inf))
 					list(alpha = as.numeric(attr(res, "alpha", exact = TRUE) %||% alpha),
 						lower = if (length(val) == 2L) val[[1L]] else NA_real_, upper = if (length(val) == 2L) val[[2L]] else NA_real_,
-						.usable = length(val) == 2L && all(is.finite(val)))
+						.usable = usable)
 				} else {
 					list(alternative = as.character(attr(res, "alternative", exact = TRUE) %||% "two.sided"),
 						delta = as.numeric(attr(res, "delta", exact = TRUE) %||% 0),
@@ -4105,11 +4107,10 @@ run_all_inference_plot_to_base64_png = function(plot, width = NULL, height = 6) 
 #'
 #' Per-row weight under the `"estimand_grouped"` Combined Evidence policy:
 #' equal weight across `estimand` groups, split evenly within each group --
-#' `w_i = 1 / (G * m_i)` for usable rows (`status == "ok"` and a finite
+#' `w_i = 1 / (G * m_i)` for usable rows (a successful p-value call and a finite
 #' `pval`), where `G` is the number of distinct `estimand` values among
 #' usable rows and `m_i` is the size of row `i`'s own group. `NA_real_` for
-#' any non-usable row (nonestimable/error/timeout, or `status == "ok"` with
-#' no finite `pval`), since it contributes nothing to the combined p-value.
+#' a row without a usable p-value, since it contributes nothing to the combined p-value.
 #' Feeds `cct_combine_pvalues()`/`run_all_inference_combine_pvalues()` as the
 #' `weights` argument. Returns all-`NA_real_` if there are no usable rows.
 #'
@@ -4973,8 +4974,13 @@ run_all_inference_long_for_export = function(long) {
 
 #' @keywords internal
 #' @noRd
+run_all_inference_usable_pvalues = function(results_table) {
+	status = results_table$pval_status %||% results_table$status
+	status %in% "ok" & is.finite(results_table$pval)
+}
+
 run_all_inference_estimand_grouped_weights = function(results_table) {
-	usable = results_table$status == "ok" & is.finite(results_table$pval)
+	usable = run_all_inference_usable_pvalues(results_table)
 	w = rep(NA_real_, nrow(results_table))
 	if (!any(usable)) return(w)
 	estimands = results_table$estimand[usable]
@@ -4988,7 +4994,7 @@ run_all_inference_estimand_grouped_weights = function(results_table) {
 # user-selectable `combined_evidence_weighting` policy
 # (`inference_suite_inspect.md`'s TODO-15: "the user decides, the package
 # does not silently pick a policy"). A row is `"usable"` -- eligible for a
-# nonzero weight -- when `status == "ok"`, its `pval` is finite, and
+# nonzero weight -- when its p-value call succeeded, its `pval` is finite, and
 # (when `estimands` is non-`NULL`) its `estimand` is in `estimands`; every
 # non-usable row gets `NA_real_` regardless of policy.
 #
@@ -5004,7 +5010,7 @@ run_all_inference_estimand_grouped_weights = function(results_table) {
 #' @keywords internal
 #' @noRd
 run_all_inference_compute_combined_evidence_weights = function(results_table, weighting, estimands = NULL, custom_weights = NULL) {
-	usable = results_table$status == "ok" & is.finite(results_table$pval)
+	usable = run_all_inference_usable_pvalues(results_table)
 	if (!is.null(estimands)) {
 		usable = usable & results_table$estimand %in% estimands
 	}
@@ -5172,7 +5178,7 @@ run_all_inference_combined_evidence_summary_line = function(combined_evidence) {
 }
 
 # Compact per-`estimand` breakdown lines (TODO-16a): one line per distinct
-# `estimand` among usable (`status == "ok"`, finite `pval`, non-`NA`
+# `estimand` among usable (successful p-value call, finite `pval`, non-`NA`
 # `estimand`) rows, showing that group's own within-group CCT
 # sub-combination p-value (equal weighting within the group -- a
 # generically meaningful summary regardless of the overall
@@ -5193,7 +5199,7 @@ run_all_inference_combined_evidence_summary_line = function(combined_evidence) {
 #' @keywords internal
 #' @noRd
 run_all_inference_per_estimand_breakdown_lines = function(results_table) {
-	usable = results_table$status == "ok" & is.finite(results_table$pval) & !is.na(results_table$estimand)
+	usable = run_all_inference_usable_pvalues(results_table) & !is.na(results_table$estimand)
 	if (!any(usable)) return(character(0))
 	est = results_table$estimand[usable]
 	pv = results_table$pval[usable]

@@ -8,11 +8,9 @@
 # Where: R/EDI/src/fast_coxph_regression.cpp:582 (kind: other_numerical).
 # On commit 50b927ec8608 this test failed with: Expected `v` to equal `ref`. Differences: 1/1
 # mismatches [1] 5.23e+294 - 0.0959 == 5.23e+294
-# Remove the skip() once a release TODO covers this finding, and cite that TODO here
-# (v<version>-TODO-<n>).
+# Fixed by v1.0.7-TODO-24.
 
 test_that("cluster-robust Cox vcov stays accurate when one early event dominates the risk score", {
-	skip("open a release TODO for this")
 		set.seed(1)
 		n0 = 30
 		x0 = rnorm(n0)

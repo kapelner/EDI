@@ -4,6 +4,13 @@ library(EDI)
 wrap_likelihood_spec_with_counters <- function(inf){
 	priv <- inf$.__enclos_env__$private
 	orig_get_spec <- priv$get_likelihood_test_spec
+	# A lazily installed component leaves a forwarding stub here until its first call; the stub installs the
+	# real method and then calls private[["get_likelihood_test_spec"]], which after the replacement below would
+	# be this wrapper again (infinite recursion). Call the stub once so the real method is installed, and wrap that.
+	if (!is.null(attr(orig_get_spec, "inference_lazy_component_stub", exact = TRUE))) {
+		orig_get_spec()
+		orig_get_spec <- priv$get_likelihood_test_spec
+	}
 	counts <- new.env(parent = emptyenv())
 	counts$fit_null <- 0L
 	counts$score <- 0L

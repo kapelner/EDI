@@ -447,6 +447,19 @@ Eigen::VectorXd get_beta_regression_score_cpp(const Eigen::Map<Eigen::MatrixXd>&
     return -grad; // Return the actual score (gradient of log-likelihood)
 }
 
+// Per-unit beta regression scores (v1.1.0-TODO-25 of the HC sandwich plan): the
+// n x (p+1) matrix whose row i is d log f_i / d [beta, log_phi] at `params`, so its
+// column sums equal get_beta_regression_score_cpp(). Feeds the robust (Boos / Kent)
+// score and LR tests at a null-restricted fit. Internal (no R documentation).
+// [[Rcpp::export]]
+Eigen::MatrixXd get_beta_regression_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params) {
+	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+	if (X.rows() != y_vec_coerced.size()) Rcpp::stop("y must have one entry per row of X.");
+	if (params.size() != X.cols() + 1) Rcpp::stop("params must have length ncol(X) + 1 ([beta, log_phi]).");
+	BetaRegression fun(y_vec_coerced, X);
+	return fun.score_contributions(params);
+}
+
 //' Beta Regression Hessian, Standalone (C++)
 //'
 //' Computes the Hessian matrix (second derivatives with respect to

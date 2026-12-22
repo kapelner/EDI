@@ -2224,6 +2224,35 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
   - Done when: on that DGP the class fit is NA only where the count-part treatment effect is not identified in the ridge
     limit, coverage of Wald / LR / score / gradient on the newly fitted replicates is recorded, and NEWS lists it.
 
+- [ ] TODO-293 (added 2026-12-22, Claude, owner request; follow-up of v1.1.0-TODO-294, ruling
+  [DECISION-v1.1.0-TODO-294ac](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ac) (a) now, (b) here): **Sandwich `se`
+  on the Bayesian bootstrap's studentized types.**
+  - In v1.1.0 a Bayesian-bootstrap replicate (a weighted refit on all rows, `compute_estimate_with_bootstrap_weights()`)
+    is studentized by the class's own SE of the weighted fit (`weighted_refit_se()`), and a sandwich `se` there is
+    refused (`bayesian_bootstrap_sandwich_se_not_supported`, pointing to `weights = "multinomial"`); `se = "auto"`
+    stays `"class_default"`. Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7.
+  - Design: each tier 1-2 class's weighted refit returns weighted sandwich parts in C++ (weighted scores, bread and,
+    for HC2+ / CR2+, the weighted hat matrix), fed to `hc_meat_cpp()`; then the Bayesian `studentized` /
+    `bootstrap-t` types accept the sandwich `se` values the ordinary bootstrap does, and `se = "auto"` follows the
+    resampling `"auto"` resolution. The Bayesian `wald` type (SD of the draws) is unaffected.
+  - Done when: per class, the weighted sandwich SE equals a reference computed from the weighted fit's scores and
+    bread (and, for HC0 / HC1 on OLS / GLM, `sandwich::vcovHC` on the weighted `lm` / `glm`) to 1e-8; the refusal is
+    lifted; a calibration cell for the studentized Bayesian bootstrap with HC2 / CR2 passes; NEWS lists it.
+
+- [ ] TODO-294 (added 2026-12-22, Claude, owner request; follow-up of v1.1.0-TODO-294, ruling
+  [DECISION-v1.1.0-TODO-294ad](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ad) (a) now, (b) here): **`se =
+  "jackknife"` on the studentized resampling specs.**
+  - In v1.1.0 `edi_bootstrap(type = "studentized")`, `edi_bootstrap(type = "bootstrap-t")` and the studentized
+    `edi_rand_bootstrap()` refuse `se = "jackknife"` (`<family>_jackknife_se_not_supported`, naming
+    `edi_wald(se = "jackknife")`); before v1.1.0 it was accepted and ignored. Plan:
+    `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7.
+  - Design: a delete-one jackknife SE of each replicate's fit (n refits per replicate, B x n per call, about 100,000
+    fits for an interval at the default B and n = 50), reusing the class's jackknife machinery and warm starts, with
+    the inner loop in C++ where the class's refit is native; then the specs accept exactly `edi_wald()`'s `se` values.
+  - Done when: the replicate SE equals the class's `edi_wald(se = "jackknife")` SE on that replicate's data to 1e-10,
+    the refusal is lifted, run time per call is recorded for OLS, a GLM and a likelihood class at n = 50 / 200, and NEWS
+    lists it.
+
 - [x] TODO-288 (added 2026-12-14, Claude, owner request; done the same day): **Native random-forest covariate imputation:
   vendored ranger core plus a port of missRanger's loop, replacing `missRanger` / `missForest`.**
   - The ranger 0.18.0 C++ core (MIT, Marvin N. Wright) is vendored under `R/EDI/src/ranger/`, pruned to bare bones per

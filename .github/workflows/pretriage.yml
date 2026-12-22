@@ -1,0 +1,71 @@
+# Pre-triage the owner's queue (v1.1.0-TODO-282, owner request 2026-12-01). Weekly, Monday 07:17 UTC, after
+# the weekend's audits.
+# Drafts a decision for each item the owner works through (open audit decisions and mechanical findings,
+# docs-scenario findings, PENDING_DECISIONS.md, calibration TODOs awaiting review) from the owner's past
+# rulings (COMPLETED_DECISIONS.md, DISMISSED_DECISIONS.md, audit ids cited by release TODOs,
+# research_triage.csv, calibration_study_accepted.csv): the most similar rulings (TF-IDF) go to Sonnet
+# (Messages API) with each item, which drafts the option, a one-line reason, the rulings it follows and its
+# confidence. Drafts never rule: the owner decides each item as before. At most 150 items a run (pending
+# decisions and calibration first, then the audits round-robin); an item is redrafted only when its text
+# changes or its draft is 60 days old.
+# Output: ONE pinned issue (label `pretriage`), edited in place, which also reports how the drafts are doing:
+# the share the owner took unchanged and the median days to a ruling with and without a draft. Every draft
+# is logged on the audit-notes branch (pretriage/drafts.jsonl) so it can be scored once the owner rules.
+# The schedule spends tokens, so it runs only while the repository variable EDI_PRETRIAGE is "on";
+# workflow_dispatch always runs. Needs the ANTHROPIC_API_KEY secret (Messages API, not Claude Code).
+# Script: .github/scripts/pretriage.py.
+
+name: pretriage
+
+on:
+  schedule:
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Draft at most this many items (0 = every item due)
+        default: "150"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pretriage
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.event_name == 'workflow_dispatch' || vars.EDI_PRETRIAGE == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write     # save the draft log on the audit-notes branch
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Read the audit notes
+        run: |
+          git clone -q --branch audit-notes "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/notes"
+          mkdir -p "$RUNNER_TEMP/notes/pretriage"
+      - name: Draft
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LIMIT: ${{ github.event.inputs.limit || '150' }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::the ANTHROPIC_API_KEY repository secret is not set"; exit 1; fi
+          python3 -m pip install --quiet "anthropic>=1,<2"
+          python3 .github/scripts/pretriage.py --notes "$RUNNER_TEMP/notes" --limit "$LIMIT" \
+            --out "$RUNNER_TEMP/pretriage.md" --publish
+          cat "$RUNNER_TEMP/pretriage.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the draft log
+        if: always()
+        run: |
+          python3 .github/scripts/audit_run.py save-notes --notes "$RUNNER_TEMP/notes" \
+            --message "pretriage: run ${GITHUB_RUN_ID} at ${GITHUB_SHA::8}"

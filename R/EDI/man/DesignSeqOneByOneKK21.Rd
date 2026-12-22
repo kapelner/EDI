@@ -81,6 +81,11 @@ subjects enrolled so far (\code{compute_bootstrapped_weighted_sqd_distances_cpp(
 in contrast to KK14's closed-form F-distribution threshold. As in KK14, an accepted
 match receives the opposite treatment of its match; a rejected (or empty-reservoir)
 draw is randomized and added to the reservoir.
+Reservoir distances within \code{sqrt(.Machine$double.eps)} (relative) of the smallest
+count as tied, and the earliest reservoir subject wins; a smallest distance within the same
+relative tolerance of the cutoff counts as equal to it (no match). Ties that rounding
+would otherwise split by one unit in the last place, common with discrete covariates, are
+therefore resolved the same way on every platform.
 
 \strong{Fallback to KK14.} Before enough responses have accumulated to fit the
 weight-estimation regressions reliably (fewer than \code{2 * (ncol(X) + 2)}

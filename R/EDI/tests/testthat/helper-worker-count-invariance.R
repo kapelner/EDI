@@ -291,6 +291,15 @@ worker_invariance_sweep = function(backend, core_counts = worker_invariance_core
 					value_info = paste0(label, " [", diff_text, "]")
 				}
 				testthat::expect_identical(run$value, reference$value, info = value_info)
+			} else {
+				# v1.0.7-TODO-179: testthat swallows the report, so the nightly log never showed whether a
+				# known failure still differs. Say so on stderr, with what moved and the full digits.
+				detail = if (same) "identical" else paste0("differs [", tryCatch(paste(all.equal(reference$value, run$value,
+					tolerance = 0), collapse = "; "), error = function(e) conditionMessage(e)), "] serial ",
+					paste(sprintf("%.17g", unlist(reference$value)), collapse = " "), " vs ",
+					paste(sprintf("%.17g", unlist(run$value)), collapse = " "))
+				cat(sprintf("[worker-sweep] known failure %s: %s (dispatched cores: %s)\n", label, detail,
+					if (length(run$used)) paste(unique(run$used), collapse = ",") else "none"), file = stderr())
 			}
 			rows[[length(rows) + 1L]] = data.frame(
 				backend = backend, class = parts[1], response_type = parts[2], procedure = parts[3],

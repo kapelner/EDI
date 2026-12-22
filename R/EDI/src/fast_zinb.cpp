@@ -1945,6 +1945,34 @@ List zinb_evaluate_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Ei
     const Eigen::MatrixXd H = obj.hessian(par);
     return make_uniform_likelihood_fit_result(par, nll, true, Eigen::VectorXd(-grad), H, false);
 }
+
+// v1.1.0-TODO-25 (HC sandwich plan): the per-unit ZINB log-likelihood scores at given parameters,
+// n x (ncol(X) + ncol(Xzi) + 1) in fast_zinb_cpp()'s order (beta_count, beta_zero, log_theta), times
+// the case weight; row i is d log f_i / d params, so the column sums equal zinb_evaluate_cpp()'s
+// score. poisson_limit = TRUE gives the scores of the theta -> infinity (ZIP) limit (log theta column
+// zero), as the fit's sandwich_parts use for a reduced ZIP fit. Unlike sandwich_parts these cover
+// every parameter, a fixed (tested) one included, so the robust (Boos / Kent) score and LR tests can
+// use them at a null-restricted fit. Internal, not exported. Runs on aligned copies (v1.0.6-TODO-243).
+// [[Rcpp::export]]
+Eigen::MatrixXd zinb_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi,
+                                             const Eigen::Map<Eigen::VectorXd>& y, const Eigen::Map<Eigen::VectorXd>& params,
+                                             bool poisson_limit = false,
+                                             Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue) {
+    const int n_par = static_cast<int>(X.cols() + Xzi.cols() + 1);
+    if (params.size() != n_par)
+        Rcpp::stop("zinb_score_contributions_cpp: params must have ncol(X) + ncol(Xzi) + 1 entries");
+    if (X.rows() != y.size() || Xzi.rows() != y.size())
+        Rcpp::stop("zinb_score_contributions_cpp: X, Xzi and y must have the same number of rows");
+    std::optional<Eigen::VectorXd> weights_opt = nullable_to_optional<Eigen::VectorXd>(weights);
+    if (weights_opt.has_value() && weights_opt->size() != y.size())
+        Rcpp::stop("zinb_score_contributions_cpp: weights must have one entry per element of y");
+    const Eigen::MatrixXd Xc = zinb_aligned_copy(X);
+    const Eigen::MatrixXd Xz = zinb_aligned_copy(Xzi);
+    const Eigen::VectorXd yv = zinb_aligned_copy(y);
+    const Eigen::VectorXd par = zinb_aligned_copy(params);
+    const ZeroInflatedNegBin obj(yv, Xc, Xz, weights_opt.has_value() ? &(*weights_opt) : nullptr);
+    return obj.score_contributions(par, poisson_limit);
+}
 #endif // EDI_CORE_ONLY
 
 #ifndef EDI_CORE_ONLY

@@ -291,6 +291,13 @@ jobs:
             --output-format stream-json --verbose \
             > "$RUNNER_TEMP/transcript/$AREA.jsonl" 2> "$RUNNER_TEMP/transcript/$AREA.stderr"
 
+      # The cost into the log (kept 90 days; the transcript artifact only 30), for the audit scores of
+      # .github/scripts/audit_scores.py (v1.1.0-TODO-278).
+      - name: Report the agent's cost
+        if: always()
+        run: |
+          grep -o '"total_cost_usd":[0-9.eE+-]*' "$RUNNER_TEMP/transcript/$AREA.jsonl" 2>/dev/null | tail -1 \
+            | sed 's/:/: /' || true
       - name: Collect the agent's files
         if: always()
         env:

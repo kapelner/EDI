@@ -1,5 +1,5 @@
 # v1.0.7-TODO-16 item 3: the measured null size / coverage from the shipped
-# calibration campaign table (R/EDI/inst/extdata/calibration_measured.csv.gz)
+# calibration campaign table (R/EDI/inst/extdata/calibration_measured.csv.xz)
 # is shown next to the expected rate: as `measured_*` columns of
 # run_all_inference() results, and as a summary table in each inference class's
 # "Small-sample behaviour" help section (rd_ss_measured_lines()).

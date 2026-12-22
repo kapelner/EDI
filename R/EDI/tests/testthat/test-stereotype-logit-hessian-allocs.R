@@ -73,13 +73,14 @@ test_that("K=5 fit converges and fisher info PSD", {
     expect_true(all(ev > -1e-3))
 })
 
-# Test 7: intercept-only model (p=1 → just thresholds + gammas)
-test_that("intercept-only model converges (K=4)", {
+# The thresholds absorb the intercept, so the loadings are unidentified.
+test_that("an intercept-only model is reported as unidentified (K=4)", {
     set.seed(7)
     X <- matrix(1, nrow = 300, ncol = 1)
     y <- sample(1:4, 300, replace = TRUE, prob = c(0.2, 0.3, 0.3, 0.2))
     fit <- EDI:::fast_stereotype_logit_with_var_cpp(X, y)
-    expect_true(fit$converged)
+    expect_false(fit$converged)
+    expect_lt(min(abs(eigen(fit$fisher_information, symmetric = TRUE, only.values = TRUE)$values)), 1e-8)
     expect_length(fit$b, 1)
 })
 

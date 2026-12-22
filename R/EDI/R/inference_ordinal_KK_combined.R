@@ -713,12 +713,14 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		# cumulative-logit GLMM's marginal likelihood (ordinal_glmm_cluster_sandwich_parts_cpp(), plan TODO-22, the fit's
 		# rule: 20 nodes, or the one-node sigma_b = 0 rule without pairs); params [K - 1 thresholds, beta, log sigma], log
 		# sigma held at its estimate at its boundary (DECISION-v1.1.0-TODO-294am pending).
-		wald_cluster_parts = function(){
+		# v1.1.0-TODO-25: `params` (default the class fit's) evaluates the parts at another fit, a null fit of the robust
+		# score / LR (the spec's robust_cluster_parts()), so those tests and the Wald CR types share one layout.
+		wald_cluster_parts = function(params = NULL){
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			fit = private$cached_mod
 			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
-			params = as.numeric(fit$params %||% ctx$start)
+			params = as.numeric(params %||% fit$params %||% ctx$start)
 			j = as.integer(ctx$j_treat)
 			if (length(params) != as.integer(ctx$K) - 1L + ncol(ctx$X) + 1L) return(edi_wald_cluster_parts(private, NULL))
 			sp = tryCatch(ordinal_glmm_cluster_sandwich_parts_cpp(as.matrix(ctx$X), as.numeric(ctx$y), as.integer(ctx$group_id), params,
@@ -920,6 +922,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				score = function(fit){
 					as.numeric(fit$score)
 				},
+				# v1.1.0-TODO-25: per-cluster scores for the robust score / LR (edi_robust_cluster_pieces())
+				robust_cluster_parts = function(fit) private$wald_cluster_parts(params = as.numeric(fit$params %||% c(fit$alpha, fit$b, fit$log_sigma))),
 				observed_information = function(fit){
 					as.matrix(fit$fisher_information %||% fit$information %||% fit$observed_information)
 				},

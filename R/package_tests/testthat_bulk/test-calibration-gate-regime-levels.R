@@ -122,6 +122,25 @@ failing = function(g) {
 	stats::setNames(s$fail_size | s$fail_coverage, paste(s$inf_procedure, s$n))
 }
 
+test_that("discrete Wilcoxon non-null coverage remains visible outside the gate", {
+	spec = data.frame(response_type = c("count", "ordinal", "continuous", "count", "ordinal"),
+		inf_class = c(rep("InferenceAllSimpleWilcox", 4), "InferenceOrdinalCauchitRegr"),
+		effect_label = c(rep("power50", 3), "null", "power50"), inf_procedure = "wald",
+		n = 200L, rej = 300L, cov_miss = 600L)
+	g = synthetic_gate(spec)
+	expect_null(g$status, info = paste(g$res, collapse = "\n"))
+	expect_true(summary_of(g)$fail_coverage)
+	power = read_csv_fast(file.path(g$out, "power_summary.csv"), stringsAsFactors = FALSE)
+	reported = power$rule_coverage == "report_only"
+	expect_setequal(power$response_type[reported], c("count", "ordinal"))
+	expect_equal(power$coverage[reported], rep(0.4, 2))
+	expect_true(all(is.na(power$q_coverage[reported])))
+	expect_false(any(power$fail_coverage[reported]))
+	expect_true(all(power$fail_coverage[!reported]))
+	flags = read_csv_fast(file.path(g$out, "confirm_cells.csv"), stringsAsFactors = FALSE)
+	expect_equal(sum(flags$effect_label == "power50"), 2L)
+})
+
 test_that("size 0.07 passes for an asymptotic procedure at n = 50, fails at n = 1000 and for a finite-sample one", {
 	spec = data.frame(inf_procedure = rep(c("wald", "rand"), each = 2), n = rep(c(50, 1000), 2), rej = 210L, reps = 3000L)
 	g = synthetic_gate(spec)

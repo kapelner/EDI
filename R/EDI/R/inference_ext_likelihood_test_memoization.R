@@ -385,7 +385,7 @@ edi_note_lik_variance_fallback = function(private, testing_type, reason) {
 # (v1.1.0-TODO-174), else the `scores` of spec$sandwich_parts(fit) (the ordinal C++ exports, plan TODO-18). NULL
 # when the spec has neither or the parts say they are unavailable.
 edi_spec_has_score_contributions = function(spec) {
-	is.function(spec$score_contributions) || is.function(spec$sandwich_parts)
+	is.function(spec$score_contributions) || is.function(spec$sandwich_parts) || is.function(spec$robust_cluster_parts)
 }
 edi_spec_score_contributions = function(spec, fit) {
 	S = if (is.function(spec$score_contributions)) spec$score_contributions(fit) else if (is.function(spec$sandwich_parts)) {
@@ -405,15 +405,33 @@ edi_robust_likelihood_default_meat_scale = function(S) {
 	if (n > k) n / (n - k) else NA_real_
 }
 
-# v1.1.0-TODO-294 plan TODO-25: per-unit score contributions from a C++ total-score function, for a likelihood
-# whose C++ code exposes the score at given parameters but no per-unit export: the log-likelihood is a sum over
-# units, so unit i's contribution is the total score on unit i alone. `score_rows(i)` returns the total score of
-# the rows `i`. Dispatch only; every number comes from the C++ score.
-edi_score_contributions_by_unit = function(n, score_rows) {
-	rows = lapply(seq_len(n), function(i) as.numeric(score_rows(i)))
-	k = unique(lengths(rows))
-	if (length(k) != 1L) return(NULL)
-	matrix(unlist(rows, use.names = FALSE), nrow = n, ncol = k, byrow = TRUE)
+# v1.1.0-TODO-25: the robust likelihood tests of the random-effects classes take their per-cluster scores from the
+# class's Wald cluster-sandwich parts at the null fit (spec$robust_cluster_parts(fit), the class's wald_cluster_parts()
+# at that fit's parameters, as edi_wald_random_effect_parts() / edi_wald_lmm_gls_parts() lay them out), so the two
+# share every rule: which parameters the sandwich keeps (the variance-component row the exports drop,
+# DECISION-v1.1.0-TODO-294am pending) and CR1's G / (G - 1) (n - 1) / (n - k) with n the score rows of the layout
+# (DECISION-v1.1.0-TODO-294aq pending). The scale is read off hc_meat_cpp()'s CR1 meat over its CR0a meat on the same
+# rows, so a later ruling changes the Wald CR1 and the robust tests together. Returns list(S = the G x k cluster score
+# sums over the k = `k` spec parameters (zero outside the kept ones), idx = the kept parameters, meat_scale); NULL when
+# the parts are unavailable (the robust p-value is then NA and falls back to the model-based one with a reason).
+edi_robust_cluster_pieces = function(parts, k) {
+	if (is.null(parts) || !is.null(parts$na_reason)) return(NULL)
+	sp = parts$sandwich_parts
+	if (is.null(sp) || is.null(sp$scores) || is.null(parts$cluster_ids)) return(NULL)
+	S = as.matrix(sp$scores)
+	idx = as.integer(sp$param_idx %||% seq_len(ncol(S)))
+	ids = parts$cluster_ids
+	if (length(ids) != nrow(S) || ncol(S) != length(idx) || anyNA(idx) || any(idx < 1L | idx > k) || any(!is.finite(S))) return(NULL)
+	kb = length(idx)
+	meat = function(type) hc_meat_cpp(S, NULL, NULL, diag(kb), type, cluster_ids = ids, warn = FALSE)$meat
+	m0 = meat("CR0a")
+	m1 = meat("CR1")
+	den = sum(m0 * m0)
+	if (!(is.finite(den) && den > 0)) return(NULL)
+	U = rowsum(S, as.character(ids), reorder = FALSE)
+	S_full = matrix(0, nrow(U), k)
+	S_full[, idx] = U
+	list(S = S_full, idx = idx, meat_scale = sum(m1 * m0) / den)
 }
 
 # v1.1.0-TODO-299: the robust statistic and its signed root, list(statistic, signed_root)
@@ -428,10 +446,12 @@ edi_robust_likelihood_test_statistic = function(self, private, spec, entry, delt
 	# other block out of the inverse.
 	adj = tryCatch({
 		U = as.numeric(entry$score %||% spec$score(entry$null_fit))
-		idx = as.integer(spec$robust_parameter_block %||% seq_along(U))
+		# v1.1.0-TODO-25: a random-effects spec's per-cluster scores, kept parameters and CR1 scale (edi_robust_cluster_pieces())
+		cl = if (is.function(spec$robust_cluster_parts)) edi_robust_cluster_pieces(spec$robust_cluster_parts(entry$null_fit), length(U)) else NULL
+		idx = as.integer(cl$idx %||% spec$robust_parameter_block %||% seq_along(U))
 		A = as.matrix(entry$information)
-		S = edi_spec_score_contributions(spec, entry$null_fit)
-		if (is.null(S) || nrow(S) < 1L || ncol(S) != length(U)) NULL else
+		S = if (is.function(spec$robust_cluster_parts)) cl$S else edi_spec_score_contributions(spec, entry$null_fit)
+		if (is.null(S) || nrow(S) < 1L || ncol(S) != length(U) || !(entry$j %in% idx)) NULL else
 		edi_robust_likelihood_adjustment(
 			score = U[idx],
 			information = A[idx, idx, drop = FALSE],
@@ -439,7 +459,7 @@ edi_robust_likelihood_test_statistic = function(self, private, spec, entry, delt
 			j = match(entry$j, idx),
 			# v1.1.0-TODO-294 plan TODO-25: a spec without its own meat scale gets the HC1-type n / (n - k) of the
 			# score rows and the parameters of the block, as the hurdle / ZIP specs (v1.1.0-TODO-174) define theirs
-			meat_scale = if (is.function(spec$robust_meat_scale)) spec$robust_meat_scale(entry$null_fit) else
+			meat_scale = if (!is.null(cl)) cl$meat_scale else if (is.function(spec$robust_meat_scale)) spec$robust_meat_scale(entry$null_fit) else
 				edi_robust_likelihood_default_meat_scale(S[, idx, drop = FALSE])
 		)},
 		error = function(e) { edi_note_lik_test_failure(private, testing_type, paste0("robust variance failed: ", conditionMessage(e))); NULL }

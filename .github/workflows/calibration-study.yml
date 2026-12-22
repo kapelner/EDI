@@ -424,7 +424,9 @@ jobs:
             echo "Follow-up of $FOLLOWUP_OF: its roster"
             cp "results/campaigns/$FOLLOWUP_OF/roster.csv" roster.csv
           else
-            # Costs: the latest other campaign on the branch that has statistics.
+            # Costs: every other campaign on the branch that has statistics, newest first; each class takes its cost
+            # from the newest one that measured it, so a partial campaign's few classes don't leave the rest on the
+            # default (run 49927283790 drew 807 of 2,277 rows from a one-wave campaign and held 10,041 units for probes).
             prev=""
             # Campaign ids start with their date, so the glob (sorted) is oldest first: walk it backwards.
             cands=(results/campaigns/*/)
@@ -433,7 +435,7 @@ jobs:
               [ "$(basename "$p")" = "$C" ] && continue
               # A follow-up's stats hold only a few classes at unusual sizes: not a cost source (v1.1.0-TODO-323).
               grep -q '^FOLLOWUP_OF=' "$p/campaign.env" 2>/dev/null && continue
-              if [ -f "$p/stats/tests.csv.gz" ]; then prev="$p/stats"; break; fi
+              if [ -f "$p/stats/tests.csv.gz" ]; then prev="${prev:+$prev:}$p/stats"; fi
             done
             Rscript R/package_tests/calibration/build_calibration_study_roster.R --out roster.csv \
               --response-types "$RESPONSE_TYPES" --designs "$DESIGNS" --prev-stats-dir "$prev"

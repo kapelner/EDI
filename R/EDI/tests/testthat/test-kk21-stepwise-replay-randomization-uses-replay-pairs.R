@@ -9,9 +9,14 @@
 # - The replay runs in C++ (kk21_replay_draws_cpp); replay_sequential_draws_r() is the R
 #   reference, and the two give identical draws.
 
-make_kk21_replay_design = function(gen = DesignSeqOneByOneKK21stepwise, n = 50L, seed = 11L, cond = FALSE) {
+make_kk21_replay_design = function(gen = DesignSeqOneByOneKK21stepwise, n = 50L, seed = 11L, cond = FALSE,
+		discrete = FALSE) {
 	set.seed(seed)
-	X = data.frame(x1 = rnorm(n), x2 = rnorm(n), x3 = rnorm(n))
+	X = if (discrete) {
+		data.frame(x1 = sample(0:2, n, TRUE), x2 = sample(0:1, n, TRUE), x3 = sample(1:4, n, TRUE))
+	} else {
+		data.frame(x1 = rnorm(n), x2 = rnorm(n), x3 = rnorm(n))
+	}
 	d = gen$new(n = n, response_type = "continuous", verbose = FALSE, condition_on_ws_for_rand_tests = cond)
 	for (i in seq_len(n)) {
 		d$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
@@ -114,15 +119,17 @@ test_that("the state-based worker path uses each replay draw's pairs", {
 
 test_that("the C++ replay gives exactly the R reference replay's draws", {
 	for (gen in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) {
-		d = make_kk21_replay_design(gen, n = 60L)
-		dp = d$duplicate()$.__enclos_env__$private
-		y = dp$y; w = dp$w
-		null_responses = list(control = y - 0.8 * w, treated = y - 0.8 * w + 0.8)
-		for (nr in list(NULL, null_responses)) {
-			a = dp$replay_sequential_draws(draw_seeds = 1:8, null_responses = nr, engine = "r")
-			b = dp$replay_sequential_draws(draw_seeds = 1:8, null_responses = nr, engine = "cpp")
-			expect_identical(unname(b[, ]), unname(a[, ]))
-			expect_identical(attr(b, "m_mat"), attr(a, "m_mat"))
+		for (discrete in c(FALSE, TRUE)) {
+			d = make_kk21_replay_design(gen, n = 60L, discrete = discrete)
+			dp = d$duplicate()$.__enclos_env__$private
+			y = dp$y; w = dp$w
+			null_responses = list(control = y - 0.8 * w, treated = y - 0.8 * w + 0.8)
+			for (nr in list(NULL, null_responses)) {
+				a = dp$replay_sequential_draws(draw_seeds = 1:8, null_responses = nr, engine = "r")
+				b = dp$replay_sequential_draws(draw_seeds = 1:8, null_responses = nr, engine = "cpp")
+				expect_identical(unname(b[, ]), unname(a[, ]))
+				expect_identical(attr(b, "m_mat"), attr(a, "m_mat"))
+			}
 		}
 	}
 })

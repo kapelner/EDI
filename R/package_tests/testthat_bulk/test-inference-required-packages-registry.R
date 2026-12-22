@@ -84,8 +84,10 @@ test_that("every Suggests package an inference guard checks is a required or an 
 	suggests = edi_desc_field_packages("Suggests")
 	found = intersect(found, suggests)
 	# the scan sees the guards it is meant to see
-	# (multgee left this list in v1.1.0: InferenceOrdinalKKGEE now fits natively, DECISION-v1.1.0-TODO-294y.)
-	expect_true(all(c("quantreg", "geepack", "glmmTMB") %in% found))
+	# (multgee left this list in v1.1.0: InferenceOrdinalKKGEE now fits natively, DECISION-v1.1.0-TODO-294y;
+	# geepack and glmmTMB left it when their fallbacks were removed (v1.1.0-TODO-302, commits a0609284 and b30ad115):
+	# no code guards them now.)
+	expect_true(all(c("quantreg", "VGAM") %in% found), info = paste(found, collapse = ", "))
 	design_pkgs = unique(unlist(EDI:::EDI_DESIGN_REQUIRED_PACKAGES_BY_NAME))
 	# Checked outside inference classes: designs, InferenceSuite reporting and
 	# parallel setup, and user-compiled objectives. None gates an inference fit.

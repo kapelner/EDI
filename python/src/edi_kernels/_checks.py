@@ -20,6 +20,7 @@ this because checkmate runs first. This module is the Python counterpart:
 from __future__ import annotations
 
 import functools
+import warnings
 from typing import Any, Callable, Mapping, NamedTuple, Optional, Sequence, TypeVar
 
 import numpy as np
@@ -480,21 +481,46 @@ def wrap_kernel(fn: _F) -> _F:
     from the returned information matrix after the call (v1.0.6-TODO-48).
     """
     from ._variance import POST
+    from ._conventions import INPUT_INDICES, OUTPUT_INDICES, RESULT_NAMES, canonical_result, to_native_index
 
     name = fn.__name__
     if name not in KERNELS:
         raise KeyError(f"{name} has no entry in edi_kernels._checks.KERNELS")
     post = POST.get(name)
+    params = KERNELS[name].params
+    index_positions = tuple((i, arg) for i, arg in enumerate(params) if arg in INPUT_INDICES)
 
     @functools.wraps(fn)
-    def wrapper(*args: Any, **kwargs: Any) -> Any:
+    def wrapper(*args: Any, api: str = "legacy", **kwargs: Any) -> Any:
+        if not isinstance(api, str) or api not in ("legacy", "canonical"):
+            raise ValueError("api must be 'legacy' or 'canonical'")
+        if api == "canonical" and index_positions:
+            positional = list(args)
+            for i, arg in index_positions:
+                if i < len(positional):
+                    positional[i] = to_native_index(arg, positional[i])
+                if arg in kwargs:
+                    kwargs[arg] = to_native_index(arg, kwargs[arg])
+            args = tuple(positional)
         check_call(name, args, kwargs)
         out = fn(*args, **kwargs)
-        if post is None:
-            return out
-        bound = dict(zip(KERNELS[name].params, args))
-        bound.update(kwargs)
-        return post(out, bound)
+        if post is not None:
+            bound = dict(zip(params, args))
+            bound.update(kwargs)
+            out = post(out, bound)
+        if api == "canonical":
+            return canonical_result(name, out)
+        uses_legacy_index = any(
+            (i < len(args) and args[i] is not None) or kwargs.get(arg) is not None
+            for i, arg in index_positions
+        )
+        if uses_legacy_index or (isinstance(out, dict) and any(k in RESULT_NAMES or k in OUTPUT_INDICES for k in out)):
+            warnings.warn(
+                f"edi_kernels.{name}() uses legacy API conventions. Pass api='canonical' "
+                "for zero-based indices and canonical result keys.",
+                DeprecationWarning, stacklevel=2,
+            )
+        return out
 
     # Pickle and help() look the function up by module + qualname: point them at the wrapper.
     wrapper.__module__ = "edi_kernels"

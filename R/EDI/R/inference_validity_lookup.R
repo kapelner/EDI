@@ -19,7 +19,7 @@ EDI_PROCEDURE_VALIDITY_MEASURED_NOTE = paste(
 	"table is missing). Only the registry expectation is reported."
 )
 
-# Shipped measured table (inst/extdata/calibration_measured.csv.gz, written by
+# Shipped measured table (inst/extdata/calibration_measured.csv.xz, written by
 # R/package_tests/calibration/export_calibration_measured.R) and its sidecar
 # (campaign id, EDI commit), read once per session. NULL when not installed.
 edi_procedure_validity_measured_cache = new.env(parent = emptyenv())
@@ -30,7 +30,7 @@ edi_procedure_validity_measured_table = function() {
 	if (exists("table", envir = edi_procedure_validity_measured_cache, inherits = FALSE)) {
 		return(get("table", envir = edi_procedure_validity_measured_cache))
 	}
-	path = system.file("extdata", "calibration_measured.csv.gz", package = "EDI")
+	path = system.file("extdata", "calibration_measured.csv.xz", package = "EDI")
 	meta_path = system.file("extdata", "calibration_measured.csv.dcf", package = "EDI")
 	tab = NULL
 	if (nzchar(path) && file.exists(path)) {

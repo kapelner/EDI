@@ -322,10 +322,12 @@ if (is.null(cstat)) {
 		px <- if (is.null(pw_all)) NULL else pw_all[pw_all$response_type == rt & pw_all$inf_class == cl, ]
 		if (!is.null(px) && nrow(px)) {
 			px <- px[order(cdesign(px$design, px$prob_T), px$formula, px$inf_procedure, px$effect_label, px$n), ]
+			verdict <- ifelse(px$fail_coverage %in% TRUE, "**FAIL**", "ok")
+			if ("rule_coverage" %in% names(px)) verdict[px$rule_coverage %in% "report_only"] <- "reported only"
 			body <- c(body, sprintf("Power effects: %d cells (%d failing coverage).", nrow(px), sum(px$fail_coverage %in% TRUE)), "",
 				"| design | n | effect | formula | procedure | power | coverage of the true estimand | coverage level | verdict |", "|---|---|---|---|---|---|---|---|---|",
 				sprintf("| %s | %d | %s | `%s` | %s | %s | %s | %s | %s |", cdesign(px$design, px$prob_T), as.integer(px$n_nominal), px$effect_label, px$formula,
-					px$inf_procedure, cfmt(px$power), cfmt(px$coverage), cfmt(px$coverage_null), ifelse(px$fail_coverage %in% TRUE, "**FAIL**", "ok")), "")
+					px$inf_procedure, cfmt(px$power), cfmt(px$coverage), cfmt(px$coverage_null), verdict), "")
 		}
 		# Fit warnings (v1.1.0-TODO-327): the class's cells where a model-changing warning kind passed the summary's share.
 		wx <- if (is.null(ws_all) || !("warn_flags" %in% names(ws_all))) NULL else
@@ -405,7 +407,7 @@ toc <- c("| Page | Contents |", "|---|---|",
 	"| [Low-yield cells](low-yield.md) | cells whose p-values or CIs are NA in most replicates, so mostly untested |",
 	"| [Fit warnings](warnings.md) | cells whose fits raised warnings; model-changing ones (dropped covariates, boundary, non-convergence) listed |",
 	"| [Null bias](null-bias.md) | bias at beta_T = 0, `bias_sd_large_n` flag (reported, not gated) |",
-	"| [Coverage and bias away from the null](nonnull.md) | gated coverage of the true estimand, bias at beta_T != 0 |",
+	"| [Coverage and bias away from the null](nonnull.md) | coverage of the true estimand and bias at beta_T != 0 |",
 	"| [Design comparison and power](designs.md) | paired power tests between designs |",
 	"| [Covariate balance](balance.md) | each design's covariate imbalance: Mahalanobis, SMD, variance ratio, KS, energy |",
 	"| [Classes](classes.md) | every class: status, verdict and its own page (figure, cells) |",

@@ -288,6 +288,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 						),
 						error = function(e) NULL
 					)
+					res = private$continue_capped_log_binomial_fit(res, X_fit, y_sim, j, d)
 					if (!isTRUE(private$is_log_binomial_fit_reasonable(res, X_fit, j))) return(NULL)
 					res
 				},
@@ -297,6 +298,24 @@ IncidenceLogBinomialLikelihoodSource = list(
 					-sum(y_sim * log(pmax(mu_fit, 1e-15)) + (1 - y_sim) * log(pmax(1 - mu_fit, 1e-15)))
 				}
 			)
+		},
+		# v1.0.7-TODO-271: a null (fixed-coefficient) fit whose optimum puts rows on exp(X b) = 1 can
+		# approach that face slowly and stop at the kernel's iteration cap (100) just short of the
+		# optimum, reported unconverged, so the score, LR and gradient p-values were all NA (14 of 400
+		# calibration replicates at n = 50, `~.`). Continue such a fit from where it stopped with a
+		# larger budget: all 14 then converge (3 to 388 more iterations) to within 4.3e-6 of a
+		# BOBYQA polish in negative log-likelihood. Fits that converge or fail otherwise are returned
+		# unchanged, so every result that was finite before is identical.
+		continue_capped_log_binomial_fit = function(res, X_fit, y, fixed_idx, fixed_values){
+			if (is.null(res) || isTRUE(res$converged) || !isTRUE(res$hit_iteration_cap)) return(res)
+			b = as.numeric(res$b)
+			if (length(b) != ncol(X_fit) || !all(is.finite(b))) return(res)
+			more = tryCatch(
+				fast_log_binomial_regression_cpp(X_fit, y, maxit = 1000L, warm_start_beta = b,
+					fixed_idx = fixed_idx, fixed_values = fixed_values, smart_cold_start = private$smart_cold_start_default),
+				error = function(e) NULL
+			)
+			if (is.null(more) || !isTRUE(more$converged)) res else more
 		},
 		get_likelihood_test_spec = function(){
 			private$shared(estimate_only = FALSE)
@@ -322,6 +341,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 							),
 							error = function(e) NULL
 						)
+						res = private$continue_capped_log_binomial_fit(res, X_fit, y, j_treat, delta)
 						if (!isTRUE(private$is_log_binomial_fit_reasonable(res, X_fit, j_treat))) NULL else res
 					}
 					# The original call first: identical result whenever it succeeds.

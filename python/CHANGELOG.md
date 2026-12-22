@@ -8,6 +8,13 @@ Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
 
 ## [Unreleased]
 
+### Added
+
+- Public kernels accept `api="canonical"` to use zero-based coefficient
+  indices and common result keys. Existing calls keep legacy indexing and
+  result keys during the transition and emit a `DeprecationWarning` when they
+  use the legacy conventions.
+
 ### Changed
 
 - Renamed `pnorm_fast` / `dnorm_fast` to `fast_pnorm` / `fast_dnorm`, matching every other

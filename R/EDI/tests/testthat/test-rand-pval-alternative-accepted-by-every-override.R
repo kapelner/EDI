@@ -60,6 +60,13 @@ test_that("every exported class's compute_rand_two_sided_pval() has an `alternat
 		if (is.null(inf)) next
 		f = tryCatch(edi_test_removed_method(inf, "compute_rand_two_sided_pval"), error = function(e) NULL)
 		if (!is.function(f)) next
+		# A lazily installed component leaves a `function(...)` forwarding stub until its first call; judge the
+		# component's real method, which the stub installs and forwards to.
+		comp = attr(f, "inference_lazy_component_stub", exact = TRUE)
+		if (!is.null(comp)) {
+			impl = EDI:::load_inference_component(comp, class_name = cn)
+			f = impl$private[["compute_rand_two_sided_pval_private"]] %||% f
+		}
 		n_checked = n_checked + 1L
 		expect_true("alternative" %in% names(formals(f)), info = cn)
 		expect_identical(eval(formals(f)$alternative), "two.sided", info = cn)

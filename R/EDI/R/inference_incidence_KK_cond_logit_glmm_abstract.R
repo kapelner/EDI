@@ -236,14 +236,19 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		# (InferenceIncidKKCondLogitGLMMOneLik, no random effect): a logistic regression on independent rows, so the C++
 		# sandwich_parts of fast_logistic_regression_with_var_cpp() at the class's coefficients, each row its own cluster,
 		# CR0-CR3 (as InferenceIncidKKCondLogitOneLik). A weighted fit (bootstrap case weights) has no sandwich here.
-		wald_cluster_parts = function(){
+		# v1.1.0-TODO-25: `params` (default the class fit's) evaluates the parts at another fit, a null fit of the robust
+		# score / LR (the spec's robust_cluster_parts()), so those tests and the Wald CR types share one layout.
+		# The reservoir-logit fit refits its logistic below, so it takes no `params` (no robust tests there).
+		wald_cluster_parts = function(params = NULL){
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			fit = private$cached_mod
 			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
-			params = as.numeric(fit$params)
+			at_given_params = !is.null(params)
+			params = as.numeric(params %||% fit$params)
 			j = as.integer(ctx$j_T)
 			if (private$uses_reservoir_logit()) {
+				if (at_given_params) return(list(na_reason = "sandwich_parts_at_given_params_unavailable"))
 				a = ctx$a
 				if (is.null(a)) return(edi_wald_cluster_parts(private, NULL))
 				if (any(a$wt != 1)) return(list(na_reason = "sandwich_weighted_fit_unsupported"))
@@ -909,6 +914,9 @@ clogit_plus_glmm_likelihood_spec = function(private, ctx, include_d = FALSE) {
 			observed_information = information_fn,
 			fisher_information = information_fn,
 			information = information_fn,
+			# v1.1.0-TODO-25: per-cluster scores (discordant pairs, concordant groups) for the robust score / LR
+			# (edi_robust_cluster_pieces()), from the class's Wald cluster-sandwich parts at the fit
+			robust_cluster_parts = function(fit) private$wald_cluster_parts(params = as.numeric(fit$params)),
 			neg_loglik = function(fit){
 				as.numeric(fit$neg_loglik %||% fit$neg_ll)
 			}

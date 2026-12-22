@@ -203,6 +203,18 @@ test_that("the negative-binomial wrappers drop covariates aliased with the inter
 	expect_equal(res$value$b, ref$b, tolerance = 1e-8)
 })
 
+test_that("Cox rank reduction preserves covariates across scale and stratum offsets", {
+	strata = rep(1:2, each = 4L)
+	w = rep(c(0, 0, 1, 1), 2L)
+	x = rep(c(-1, 1), 4L) + strata
+	X = cbind(w, x, 3 * x, level = strata)
+	ref = c(1L, 2L)
+	expect_identical(cox_surrogate_estimable_columns(X, strata), ref)
+	X[, 2L] = X[, 2L] * 1000 + 1e5 * strata
+	expect_identical(cox_surrogate_estimable_columns(X, strata), ref)
+	expect_null(cox_surrogate_estimable_columns(cbind(strata, X), strata))
+})
+
 # Source scan: R-level code that picks columns from a QR pivot is a rank reduction and must
 # go through edi_reduce_preserve_cols(). Each allowlisted file says why it may keep one.
 rank_pivot_allowlist = c(
@@ -213,6 +225,7 @@ rank_pivot_allowlist = c(
 	"inference_incidence_KK_cond_logit.R" = "locates the treatment coefficient in a glm's pivoted QR for its variance, drops nothing",
 	"inference_ext_prw_subsampling.R" = "a subsampling pivot statistic, not a QR",
 	"inference_ext_m_out_of_n_bootstrap.R" = "a bootstrap pivot statistic, not a QR",
+	"design_seq_one_by_one_KK21_stepwise.R" = "reads the first estimable covariate's t-statistic in the design's existing least-squares fallback",
 	# added with 4afef59c (rerand_mahal_columns()); flagged for owner review in the 2026-12-11 full-suite run
 	"design_fixed_rerandomization.R" = "rerandomization Mahalanobis columns: design-side covariates only (no treatment or intercept to keep), and the pseudo-inverse distance is the same whichever of a collinear set is kept"
 )

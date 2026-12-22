@@ -440,19 +440,19 @@ this article does.
   R records `(y_L, y_R]` intervals, as in Task 4.
 * **Indexing.** Python arrays index from 0, so the treatment coefficient after an
   intercept is `b[1]`, where R's would be `b[2]`. The kernel arguments that name a
-  position are not consistent: `j_T` in the GLMM kernels and the pair indices in
-  `fast_clayton_weibull_aft_optim` are 0-based, but `fixed_idx`, `j` in
-  `fast_robust_regression` and `j_treat` in `ols_hc2_post_fit` are 1-based, as in R.
-  Check the docstring of the argument you are passing.
+  position in the legacy Python interface use the documented base: `j_T` and the
+  Clayton pair indices start at 0, while `fixed_idx`, `j`, and `j_treat` start at 1.
+  Pass `api="canonical"` to use zero-based positions throughout.
 * **Design matrices.** R inference classes build `X` from your covariate data frame,
   including the intercept and dummy columns for factors. Python kernels take a
   numeric matrix as given. Whether to include an intercept column depends on the
   model: yes for OLS, GLMs and `fast_gaussian_lmm`, no for Cox. Expand factors to
   dummy columns yourself.
 * **Return values.** R inference classes return an estimate, interval and p-value.
-  Python kernels return a `dict` whose keys follow the R kernel's list: `b`/`XtWX`
-  for the GLMs, `coefficients`/`vcov` for Cox, and so on. Check `fit.keys()` and
-  `fit["converged"]` before using a fit.
+  Python kernels return a `dict`. Existing calls retain the documented kernel
+  keys. With `api="canonical"`, the common keys are `coefficients`, `covariance`,
+  and `information` where available. OLS uses `design_crossproduct` for its
+  unscaled crossproduct. Check `fit.keys()` and `fit["converged"]` before using a fit.
 * **Missing values.** R designs and inference classes handle missing covariates and
   responses. Python kernels expect complete numeric arrays; drop or impute first.
 

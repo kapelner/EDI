@@ -126,7 +126,7 @@ cal_gen_y <- function(response_type, X, w, effect = 0, dgp = "default", base_eta
 # InferenceIncidBinomialIdentityRiskDiff (identity link, mapped below).
 #
 # InferenceIncidBinomialIdentityRiskDiff gets IDENTITY-LINK incidence data
-# ("incidence_identity": P(y = 1) = 0.3 + 0.05 eta, see CAL_INCID_IDENTITY_*). On
+# ("incidence_identity": P(y = 1) = 0.29 + 0.065 eta, see CAL_INCID_IDENTITY_*). On
 # the default logistic data its `~ .` MLE sits on the 0 <= X b <= 1 boundary in
 # ~98% of n = 1000 fits: score / LR / gradient rejected 0.117 / 0.107 / 0.087 at
 # FixedBernoulli n = 1000 (owner ruling DECISION-v1.0.7-TODO-272 (c), 2026-12-15,
@@ -139,6 +139,12 @@ CAL_DGP_BY_CLASS <- c(
 	InferenceIncidLogBinomial = "incidence_log",
 	InferenceIncidBinomialIdentityRiskDiff = "incidence_identity"
 )
+
+# Guard extreme predictors while retaining the identity link on the calibration grid.
+CAL_INCID_IDENTITY_INTERCEPT <- 0.29
+CAL_INCID_IDENTITY_SLOPE <- 0.065
+CAL_INCID_IDENTITY_FLOOR <- 0.01
+CAL_INCID_IDENTITY_CAP <- 0.99
 
 # Large-effect (sign-check) multiplier per dgp. CAL_SIGN_EFFECT is sized for the
 # default data. Under count_zip/count_zinb about 28% of subjects are structural
@@ -167,15 +173,13 @@ CAL_DGP_BY_CLASS <- c(
 # probabilities reach the cap, and the log-binomial gradient test inverted at the
 # upper CI endpoint (RR 4.3) sat on the boundary (pre-push endpoint check p 0.001
 # instead of 0.05, 2026-11-27).
-# incidence_identity: the risk difference moves CAL_INCID_IDENTITY_SLOPE = 0.05 per
-# unit effect, so the study's power effects are rescaled by
-# 4.158 = 0.9028 / (0.05 x 4.343): InferenceIncidBinomialIdentityRiskDiff's `~ .` null SD x sqrt(n) on these data
-# is 0.9028 (n = 1000, 300 reps, 2026-12-15) against InferenceIncidLogRegr's 4.343 on the logit scale. Risk
-# differences: 0.143 / 0.250 / 0.358 at n = 50, 0.072 / 0.125 / 0.179 at n = 200 (power20 / 50 / 80).
-# The sign check's large effect (1.5 on the logit scale, risk difference about 0.33 on the default data at
-# prob_T 0.5) uses 4, a risk difference of 0.05 x 1.5 x 4 = 0.30.
-CAL_DGP_SIGN_EFFECT_SCALE <- c(count_zip = 1.25, count_zinb = 1.25, incidence_log = 2.3, incidence_identity = 4)
-CAL_DGP_STUDY_EFFECT_SCALE <- c(incidence_log = 3.114, incidence_identity = 4.158)
+# incidence_identity: at prob_T = 0.5 the adjusted null SD times sqrt(n) is
+# 2 / sqrt(E[1 / (p * (1 - p))]) = 0.9210 on 400,000 study covariate draws.
+# Divide by the identity slope and the default logit SD (4.343) to get 3.263.
+# The sign check's effect of 1.5 still produces a risk difference of 0.30.
+CAL_DGP_SIGN_EFFECT_SCALE <- c(count_zip = 1.25, count_zinb = 1.25, incidence_log = 2.3,
+	incidence_identity = 0.20 / CAL_INCID_IDENTITY_SLOPE)
+CAL_DGP_STUDY_EFFECT_SCALE <- c(incidence_log = 3.114, incidence_identity = 3.263)
 
 # incidence_log: P(y = 1) = min(exp(CAL_INCID_LOG_INTERCEPT + CAL_INCID_LOG_SLOPE * eta), CAL_INCID_LOG_CAP).
 # Intercept and slope keep the null probabilities well inside (0, 1): mean 0.34, 99.9th percentile 0.62 and
@@ -187,18 +191,6 @@ CAL_DGP_STUDY_EFFECT_SCALE <- c(incidence_log = 3.114, incidence_identity = 4.15
 CAL_INCID_LOG_INTERCEPT <- -1.2
 CAL_INCID_LOG_SLOPE <- 0.2
 CAL_INCID_LOG_CAP <- 0.9
-
-# incidence_identity: P(y = 1) = clamp(CAL_INCID_IDENTITY_INTERCEPT + CAL_INCID_IDENTITY_SLOPE * eta,
-# CAL_INCID_IDENTITY_FLOOR, CAL_INCID_IDENTITY_CAP). The slope is small so every probability stays inside
-# [0.05, 0.95] at every study effect and the clamp never binds: over 200,000 study subjects (p = 5 eta, SD 1) the
-# null probabilities have mean 0.33, range 0.105-0.547, and the treated ones reach at most 0.904 (n = 50 power80);
-# the fast tier's p = 2 eta gives 0.19-0.43 under the null and at most 0.73 at the sign check's effect. The clamp is
-# only a guard for effects outside the study's. A steeper slope (0.1, as probed for v1.0.7-TODO-272) makes the
-# covariates more prognostic but would push n = 50 power80 treated probabilities past 1.
-CAL_INCID_IDENTITY_INTERCEPT <- 0.3
-CAL_INCID_IDENTITY_SLOPE <- 0.05
-CAL_INCID_IDENTITY_FLOOR <- 0.05
-CAL_INCID_IDENTITY_CAP <- 0.95
 
 cal_dgp_effect <- function(effect, dgp, study = FALSE) {
 	s <- if (isTRUE(study) && dgp %in% names(CAL_DGP_STUDY_EFFECT_SCALE)) unname(CAL_DGP_STUDY_EFFECT_SCALE[dgp]) else

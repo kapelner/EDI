@@ -271,8 +271,8 @@ if (have_plan && "early_stopped" %in% names(plan)) {
 	s$p_size[s$early_stopped & !is.na(s$p_size)] <- 1
 	s$p_coverage[s$early_stopped & !is.na(s$p_coverage)] <- 1
 }
-# Power cells: power, and coverage of the class's true estimand (estimand_true,
-# calibrate_study_truths.R), gated with the null tests in the two-stage gate below.
+# Power cells: power and coverage of the class's true estimand (estimand_true,
+# calibrate_study_truths.R). The coverage gate excludes report-only cells.
 # A cell with no truth (KK classes; see that script) has n_ci = 0: no coverage.
 pw <- tests[!tests$effect_label %in% CAL_PLAN_NULL_EFFECTS, ]
 pw$power <- ifelse(pw$n_p > 0, pw$rej / pw$n_p, NA_real_)
@@ -294,7 +294,11 @@ if (!is.null(acc)) for (i in which(!acc$effect %in% CAL_PLAN_NULL_EFFECTS & acc$
 	pw$rule_coverage[hit] <- "accepted"
 }
 pw <- apply_rate_check(pw, "coverage", pw$coverage, "rule_coverage", "coverage_null", CAL_GATE_NOMINAL[["coverage"]], function(v, nom) v < nom)
-pw$p_coverage <- ifelse(pw$n_ci >= MIN_FINITE, stats::pbinom(pw$cov, pw$n_ci, pw$coverage_null), NA_real_)
+coverage_report_only <- cal_plan_coverage_report_only(pw$response_type, pw$inf_class, pw$effect_label)
+pw$coverage_null[coverage_report_only] <- NA_real_
+pw$rule_coverage[coverage_report_only] <- "report_only"
+pw$p_coverage <- ifelse(!coverage_report_only & pw$n_ci >= MIN_FINITE,
+	stats::pbinom(pw$cov, pw$n_ci, pw$coverage_null), NA_real_)
 # Null bias (computed before the gate: with --gate-bias its tests join the family, v1.1.0-TODO-323).
 b <- est[est$effect_label == "null", ]
 b$nonfinite_share <- 1 - b$n_est / b$reps
@@ -433,6 +437,7 @@ s$note[cons_s & !s$fail_size & !s$fail_coverage] <- "conservative (expected: mod
 pw$note <- ifelse(pw$fail_coverage & pw$rule_coverage == "unknown", "rate unknown: open a TODO to establish it", "")
 cons_p <- pw$rule_coverage == "mismatch" & !is.na(pw$coverage) & pw$coverage > CAL_GATE_NOMINAL[["coverage"]] + 2 * mc_se(CAL_GATE_NOMINAL[["coverage"]], pw$n_ci)
 pw$note[cons_p & !pw$fail_coverage] <- "conservative (expected: model SE ignores the design)"
+pw$note[coverage_report_only] <- "report only (discrete Hodges–Lehmann shift)"
 ucols <- cal_stats_u_cols()
 # Real-data null (v1.1.0-TODO-271): split off, with the exactness check of its randomization tests. Every simulated table
 # and figure below is about the simulated cells only.
@@ -672,10 +677,13 @@ pw_fails <- pw[pw$fail_coverage, ]
 nb_flagged <- nb_est[nb_est$flag_bias, ]
 if (nrow(pw)) {
 	n_truth <- sum(pw$truth_available & pw$reps > 0)
-	md <- c(md, "### Coverage at beta_T != 0 (gated)", "",
+	md <- c(md, "### Coverage at beta_T != 0", "",
 		sprintf(paste("%d power cells, %d with a true estimand value (calibrate_study_truths.R; none for classes that apply only to matched designs, or whose large-sample fits failed);",
 			"%d with enough results tested. Failing cells: **%d**."), nrow(pw), n_truth, sum(!is.na(pw$p_coverage)),
 			nrow(pw_fails)), "")
+	if (any(coverage_report_only)) md <- c(md,
+		sprintf("Coverage for %d Wilcoxon cells on count and ordinal outcomes is reported outside the gate.",
+			sum(coverage_report_only)), "")
 	if (nrow(pw_fails)) md <- c(md,
 		"| response | design | class | procedure | formula | n | n_eff | order (basis) | effect | coverage | finite | note |",
 		"|---|---|---|---|---|---|---|---|---|---|---|---|",

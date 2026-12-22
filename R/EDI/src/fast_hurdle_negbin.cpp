@@ -1208,6 +1208,40 @@ Eigen::VectorXd get_hurdle_negbin_count_score_cpp(const Eigen::Map<Eigen::Matrix
 	return -grad;
 }
 
+// Per-unit scores of the hurdle NegBin count part (v1.1.0-TODO-25 of the HC sandwich plan):
+// the n x (p+1) matrix whose row i is d log f_i / d [beta, log_theta] of the zero-truncated
+// NB count likelihood at `params`; zero counts contribute nothing (zero rows), so the column
+// sums equal get_hurdle_negbin_count_score_cpp(). Feeds the robust (Boos / Kent) score and
+// LR tests at a null-restricted fit. Internal (no R documentation).
+// [[Rcpp::export]]
+Eigen::MatrixXd get_hurdle_negbin_count_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXd>& params) {
+	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());
+	if (X_r.rows() != y_r_vec_coerced.size()) {
+		Rcpp::stop("Dimension mismatch: X_r has %d rows, y_r has %d elements",
+		           (int)X_r.rows(), (int)y_r_vec_coerced.size());
+	}
+	if (params.size() != X_r.cols() + 1) {
+		Rcpp::stop("params must have length ncol(X_r) + 1 (got %d, expected %d)",
+		           (int)params.size(), (int)X_r.cols() + 1);
+	}
+	const int n = (int)X_r.rows();
+	const int p = (int)X_r.cols();
+	std::vector<int> pos_rows;
+	for (int i = 0; i < n; ++i) if (y_r_vec_coerced[i] > 0.0) pos_rows.push_back(i);
+	MatrixXd S = MatrixXd::Zero(n, p + 1);
+	if (pos_rows.empty()) return S;
+	MatrixXd X_pos((int)pos_rows.size(), p);
+	VectorXi y_pos((int)pos_rows.size());
+	for (size_t k = 0; k < pos_rows.size(); ++k) {
+		X_pos.row(k) = X_r.row(pos_rows[k]);
+		y_pos[k] = static_cast<int>(y_r_vec_coerced[pos_rows[k]]);
+	}
+	const TruncatedNegBinCount fun(X_pos, y_pos);
+	const MatrixXd S_pos = fun.score_contributions(params);
+	for (size_t k = 0; k < pos_rows.size(); ++k) S.row(pos_rows[k]) = S_pos.row(k);
+	return S;
+}
+
 // [[Rcpp::export]]
 Eigen::MatrixXd get_hurdle_negbin_count_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXd>& params) {
 	NumericVector y_r_r_coerced(y_r); Eigen::Map<const Eigen::VectorXd> y_r_vec_coerced(y_r_r_coerced.begin(), y_r_r_coerced.size());

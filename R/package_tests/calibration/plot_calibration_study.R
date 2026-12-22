@@ -76,7 +76,8 @@ THEMES <- list(
 STATUS <- c(pass = "#0ca30c", accepted = "#fab219", fail = "#d03b3b", `too few results` = "#898781")
 # Away from the null a cell can also have no true estimand value (matched-only
 # classes; failed large-sample fits): a light neutral, distinct from "too few".
-STATUS_NONNULL <- c(pass = "#0ca30c", fail = "#d03b3b", `too few results` = "#898781", `no true value` = "#dcdbd5")
+STATUS_NONNULL <- c(pass = "#0ca30c", fail = "#d03b3b", `reported only` = "#3978a8",
+	`too few results` = "#898781", `no true value` = "#dcdbd5")
 # Overview grids: a class not run on a design (the design is not applicable to it,
 # e.g. a KK class off the KK / matching designs) gets an explicit level drawn in the
 # page's surface colour, so the blank square has a legend entry.
@@ -447,8 +448,12 @@ for (rt in c(intersect(RT_ORDER, rts), sort(setdiff(rts, RT_ORDER)))) {
 		x <- pw[pw$response_type == rt, ]
 		x$status <- ifelse(!x$truth_available, "no true value", ifelse(x$fail_coverage %in% TRUE, "fail",
 			ifelse(is.na(x$p_coverage), "too few results", "pass")))
+		if ("rule_coverage" %in% names(x)) {
+			reported <- x$rule_coverage %in% "report_only" & is.finite(x$coverage)
+			x$status[reported] <- "reported only"
+		}
 		if (nrow(x)) {
-			rank <- c(`no true value` = 0L, `too few results` = 1L, pass = 2L, fail = 3L)
+			rank <- c(`no true value` = 0L, `too few results` = 1L, `reported only` = 2L, pass = 3L, fail = 4L)
 			ov <- aggregate(status ~ cls + design_label, x, function(v) v[[which.max(rank[v])]])
 			ov <- complete_overview(ov, names(STATUS_NONNULL))
 			save_both(function(th) ggplot(ov, aes(design_label, cls, fill = status)) +

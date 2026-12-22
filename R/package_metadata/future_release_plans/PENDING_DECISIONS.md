@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-16.
+Last updated 2026-12-22.
 
 ## Summary
 
@@ -45,6 +45,7 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
+| [DECISION-v1.1.0-TODO-294au](#DECISION-v1.1.0-TODO-294au) | [v1.1.0-TODO-294](release_v1_1_0.md) | ZINB robust score / LR at a null fit on the zero-inflation-off or Poisson boundary: hold the pinned parameters (zero their score columns, as built, mirroring the model-based information), or give no robust p-value there (NA, model-based fallback)? |
 | [DECISION-v1.1.0-TODO-294at](#DECISION-v1.1.0-TODO-294at) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalCauchitRegr` and `InferenceContinRobustRegr` fail the tier-3 HC1 weak-null size gate (studentized plan TODO-7d): keep `"estimate"` as their randomization default (the plan's rule), add a minimum-n rule, or try another SE first? |
 | [DECISION-v1.1.0-TODO-294as](#DECISION-v1.1.0-TODO-294as) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceSuite` `se` row of a Wald request the class does not offer (its p-value / CI rows refused): keep the class's default SE (built), or refuse the `se` row too? |
 | [DECISION-v1.1.0-TODO-294ar](#DECISION-v1.1.0-TODO-294ar) | [v1.1.0-TODO-294](release_v1_1_0.md) | Resampling studentized `se = "auto"` flip (Phase 5 flip 2, DECISION-v1.1.0-TODO-299ar): the calibration harness has no studentized resampling procedure, so the ruled calibration subset cannot measure it; apply the prepared patch as its own commit now, or first add a studentized-bootstrap cell to the calibration harness? |
@@ -59,13 +60,16 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-294ah](#DECISION-v1.1.0-TODO-294ah) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 fits on differenced / per-unit rows (conditional logit, conditional adjacent-category logit, conditional Poisson, KK hurdle, KK robust regression): G = the units that enter the likelihood (built), or every KK unit including pairs with no information (the class's own jackknife / CR3 convention)? |
 | [DECISION-v1.1.0-TODO-294af](#DECISION-v1.1.0-TODO-294af) | [v1.1.0-TODO-294](release_v1_1_0.md) | ZINB HC0 / HC1 when the zero part is on a separation ridge or the information is singular: no sandwich (fall back to the model-based SE with a recorded reason, as built), or a ridge-limit / pseudo-inverse sandwich? |
 | [DECISION-v1.1.0-TODO-294ae](#DECISION-v1.1.0-TODO-294ae) | [v1.1.0-TODO-294](release_v1_1_0.md) | Studentized bootstrap-randomization with a named sandwich `se` whose observed SE is NA: return NA (built) or fall back to the percentile test as the class's own SE does? |
-| [DECISION-v1.1.0-TODO-294ad](#DECISION-v1.1.0-TODO-294ad) | [v1.1.0-TODO-294](release_v1_1_0.md) | `se = "jackknife"` on the studentized resampling specs (was accepted and silently ignored): refuse it (built) or compute a delete-one jackknife SE inside every replicate? |
-| [DECISION-v1.1.0-TODO-294ac](#DECISION-v1.1.0-TODO-294ac) | [v1.1.0-TODO-294](release_v1_1_0.md) | Studentized Bayesian bootstrap with a sandwich `se`: refuse it (built) or add a weighted-refit sandwich per class? |
-| [DECISION-v1.1.0-TODO-294aa](#DECISION-v1.1.0-TODO-294aa) | [v1.1.0-TODO-294](release_v1_1_0.md) | Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' (M-estimator theory) or with |psi'| (`sandwich::sandwich(rlm)` parity)? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
 | [DECISION-v1.1.0-TODO-288d](#DECISION-v1.1.0-TODO-288d) | [v1.1.0-TODO-288](release_v1_1_0.md) | Stress campaign after the fallback removal (~300,000 core-hours at 10,000 reps): tier now (sequential 1,000 then 10,000), or first finish v1.1.0-TODO-304 (Weibull frailty, ordinal KK rand)? |
+| [DECISION-v1.1.0-TODO-287](#DECISION-v1.1.0-TODO-287) | [v1.1.0-TODO-287](release_v1_1_0.md) | Auto-merge routes: count all of `R/EDI/` and `python/` as package code, and send every `python/` change to the owner? |
+| [DECISION-v1.1.0-TODO-286](#DECISION-v1.1.0-TODO-286) | [v1.1.0-TODO-286](release_v1_1_0.md) | CODEOWNERS: also protect the owner's rulings and the audits' rules and allowlists; merge identity = Actions approves, a no-admin bot token merges? |
+| [DECISION-v1.1.0-TODO-284](#DECISION-v1.1.0-TODO-284) | [v1.1.0-TODO-284](release_v1_1_0.md) | Exact-match gate: confirm what counts as an output (warnings included), the resampling sizes, and that a timeout or a moved main never auto-merges |
+| [DECISION-v1.1.0-TODO-282](#DECISION-v1.1.0-TODO-282) | [v1.1.0-TODO-282](release_v1_1_0.md) | Pre-triage drafts: Sonnet via the Messages API, 150 items a run, one pinned issue, off until `EDI_PRETRIAGE=on`; days to ruling as the proxy for owner time? |
+| [DECISION-v1.1.0-TODO-279](#DECISION-v1.1.0-TODO-279) | [v1.1.0-TODO-279](release_v1_1_0.md) | Prompt review: acceptance rule (never trade a dismissed finding for an accepted one), hold-out one batch in three, prompt only, frozen inputs on the public notes branch, off until `EDI_PROMPT_REVIEW=on`? |
+| [DECISION-v1.1.0-TODO-278](#DECISION-v1.1.0-TODO-278) | [v1.1.0-TODO-278](release_v1_1_0.md) | Audit scores: what counts as accepted (a finding that just stops being found does not), which runs are scored, and Claude Code's list-price cost as the dollar figure? |
 | [DECISION-v1.1.0-TODO-272b](#DECISION-v1.1.0-TODO-272b) | [v1.1.0-TODO-272](release_v1_1_0.md) | Class-architecture audit: keep the provisional thresholds, or retune before the first scheduled run? |
 | [DECISION-v1.1.0-TODO-271d](#DECISION-v1.1.0-TODO-271d) | [v1.1.0-TODO-271](release_v1_1_0.md) | Real-data null exactness check: does a conservative randomization test (size below the binomial band) pass? |
 | [DECISION-v1.1.0-TODO-271c](#DECISION-v1.1.0-TODO-271c) | [v1.1.0-TODO-271](release_v1_1_0.md) | Real-data null wave: 500 screening replicates per (outcome, class), gated like the simulated cells? |
@@ -80,14 +84,14 @@ Last updated 2026-12-16.
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
-| [DECISION-v1.0.7-TODO-272b](#DECISION-v1.0.7-TODO-272b) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | Identity-binomial calibration data: confirm P = 0.3 + 0.05 eta (covariates weakly prognostic, never near 0 or 1), or use a steeper slope? |
 | [DECISION-v1.0.7-TODO-233](#DECISION-v1.0.7-TODO-233) | [v1.0.7-TODO-233](release_v1_0_7.md#todo-233) | ZIP with no count above 1 is not identified: refuse the estimate with a classed warning (as the hurdle classes do), or keep it? |
 | [DECISION-v1.0.7-TODO-232](#DECISION-v1.0.7-TODO-232) | [v1.0.7-TODO-232](release_v1_0_7.md#todo-232) | KK CLMM Bayesian bootstrap too slow on Cauchit / Cloglog: add weights to the native CLMM kernel, or refuse it for these links? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
-| [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
 | [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Add a model-plus-jackknife floor to ordinal Wald, including missing-SE cases? |
+| [DECISION-v1.0.7-TODO-164](#DECISION-v1.0.7-TODO-164) | [v1.0.7-TODO-164](release_v1_0_7.md#todo-164) | Source tarball at 4.88 MB (CRAN limit 5 MB) and macOS tests at 38 min: what leaves the shipped tests? |
 | [DECISION-v1.0.7-TODO-148c](#DECISION-v1.0.7-TODO-148c) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | Confirm the two test expectations changed with the ordinal L-BFGS tolerance (polr reference now `y ~ w + x`; pass-through test at the ordinal tolerance)? |
+| [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | HC2-HC5 with a unit at leverage 1: NA for the whole Wald result (today), a zero contribution from that unit, or HC1? |
 | [DECISION-v1.0.7-TODO-55](#DECISION-v1.0.7-TODO-55) | [v1.0.7-TODO-55](release_v1_0_7.md#todo-55) | `betareg` calls: drop `start` (as built) or pass a complete start; and may the fallbacks' `b` drop `(phi)` (as built)? |
 | [DECISION-v1.0.7-TODO-41](#DECISION-v1.0.7-TODO-41) | [v1.0.7-TODO-41](release_v1_0_7.md#todo-41) | Option matrix: three strong-effect cells fail for fixture reasons (separation, 10 clusters): change the fixture, skip on separated fits, or accept? |
 | [DECISION-v1.0.7-TODO-40b](#DECISION-v1.0.7-TODO-40b) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | Which Python result keys should be standardized, and how should distinct matrices be named? |
@@ -102,7 +106,6 @@ Last updated 2026-12-16.
 | [DECISION-v1.0.6-TODO-342](#DECISION-v1.0.6-TODO-342) | [v1.0.7-TODO-134](release_v1_0_7.md#todo-134) | `InferenceSuite`: down-weight or exclude rows that raised a separation / boundary warning? |
 | [DECISION-v1.0.6-TODO-340](#DECISION-v1.0.6-TODO-340) | [v1.0.7-TODO-132](release_v1_0_7.md#todo-132) | Retag the GLM / count-part coefficients `log_rate_ratio_conditional`? |
 | [DECISION-v1.0.6-TODO-305](#DECISION-v1.0.6-TODO-305) | [v1.0.6-TODO-190](release_v1_0_6.md#todo-190) | Confirm that a one-level factor next to a two-level one (`list(dose = 1, arm = 2)`) now errors |
-| [DECISION-v1.0.6-TODO-291](#DECISION-v1.0.6-TODO-291) | [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) | `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept? |
 | [DECISION-v1.0.6-TODO-290](#DECISION-v1.0.6-TODO-290) | [v1.0.6-TODO-177](release_v1_0_6.md#todo-177) | Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1] |
 | [DECISION-v1.0.6-TODO-238a](#DECISION-v1.0.6-TODO-238a) | [v1.0.6-TODO-238](release_v1_0_6.md#todo-238) | KK ordinal no-pair rule: decide from the observed design for every refit, or per redraw? |
 | [DECISION-v1.0.6-TODO-158](#DECISION-v1.0.6-TODO-158) | [v1.0.6-TODO-108](release_v1_0_6.md#todo-108) | Confirm the perfect-predictor detection's three judgment calls |
@@ -571,6 +574,17 @@ Last updated 2026-12-16.
   d loglik / d log(theta) > 0 at each (the likelihood still rises toward the Poisson limit, so the boundary is the
   maximum). The coefficients at log(1e4) differ from the Poisson-limit (truncated Poisson) MLE by about 9e-5 in the
   intercept (about 1e-4 SE); at log(theta) = 15 by 4e-6.
+- **More evidence (2026-12-18, Claude, triaging the v1.1.0-TODO-25 calibration finding):** this is also the cause of
+  the "hurdle NegBin `~.` gives NA model-based score / LR p-values in about 51% of replicates" note in
+  `hc_sandwich_standard_errors_all_classes.md` (TODO-25). On the calibration-study count data (plain Poisson counts,
+  p = 5, DesignFixedBernoulli) the full fit, not the null refit, is NA (`hurdle_negbin_not_converged`): 15 of 40
+  replicates at n = 50 and 20 of 40 at n = 200 with `~.`, 0 of 40 with `~1` (EDI.so of 2026-12-18 15:52). In the
+  failing fits L-BFGS runs log(theta) to 30-37 (theta 1e13-1e16), where the exported count score is noise (norm up to
+  1e14) and the Hessian gives NaN eigenvalues, so neither certification test can pass; one fit is derailed after 2
+  iterations (coefficient score norm 605 at every log(theta)). At log(theta) = log(1e8) the coefficient-block decrement
+  of the same fits is 7e-6 to 6e-4 (coefficients not re-optimized), so option (a) or (b) must refit the coefficients
+  with log(theta) held, not just re-test the returned point. ZOIB, hurdle Poisson, ZIP and ZINB had no NA estimate on
+  the same data (40 replicates per cell, both n, both formulas).
 - **Options:**
   - (a) Hold log(theta) at log(1e4) (`kNegBinPoissonBoundaryLogTheta`, as ZINB reports) when it is past that value,
     refit the coefficients, and certify that block by lambda <= convergence_tol plus the sign of the log(theta)
@@ -785,6 +799,33 @@ Last updated 2026-12-16.
 - **Recommendation (Claude):** (a). The old path was fast only because it skipped the step that makes it MM, and the
   new one is still faster than `MASS::rlm`.
 - **Raised:** 2026-12-14 by Claude (the MM fix agent's report).
+
+<a id="DECISION-v1.1.0-TODO-294au"></a>
+### DECISION-v1.1.0-TODO-294au: ZINB robust score / LR at a boundary null fit: hold the pinned parameters, or no robust p-value?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-25 (robust likelihood tests).
+- **Raised:** 2026-12-18 by Claude (the agent adding ZINB to the robust score / LR).
+- **Context:** `InferenceCountZeroInflatedNegBin` now offers `edi_asymp(variance = "robust")` for the score and LR
+  tests, with per-unit scores from `zinb_score_contributions_cpp()` at the null fit. A ZINB fit can stop at two
+  boundaries: the zero-inflation-off boundary (`zero_inflation_at_boundary`, reduced model NB without zero
+  inflation) and the Poisson boundary (`dispersion_at_poisson_boundary`, theta -> infinity, reduced model ZIP). The
+  model-based tests already treat those parameters as pinned: `boundary_information()` replaces their rows and columns
+  of the information by unit diagonal entries. As built, the robust tests do the same: the per-unit score columns of
+  the pinned parameters are set to zero (the Poisson-limit scores for a reduced ZIP fit), and the HC1 factor
+  n / (n - k) counts only the unpinned parameters. That is what the fit's own `sandwich_parts` do for the Wald HC0 /
+  HC1 SEs (the pinned parameters leave `param_idx`), and what hurdle NegBin's robust tests do at its Poisson boundary.
+  The zero-part separation ridge is a different case (DECISION-v1.1.0-TODO-294af): there the spec gives no per-unit
+  scores, so the robust p-value is NA and falls back to the model-based one with a recorded reason. How often a
+  boundary null fit occurs in the calibration cells was not measured.
+- **Options:**
+  - (a) Keep as built: pinned parameters are held at their boundary values in the robust tests, as in the
+    model-based information and the Wald sandwich.
+  - (b) No robust p-value at a boundary null fit: NA, so the result reports the model-based p-value with
+    `variance_used = "model"` and the reason. Fewer robust results, but no robust variance that conditions on a
+    boundary the data put the fit on.
+- **Recommendation (Claude):** (a). It is the same rule the Wald HC sandwich and hurdle NegBin already use, so the
+  robust tests and the robust SEs agree on which parameters are estimated.
 
 <a id="DECISION-v1.1.0-TODO-294at"></a>
 ### DECISION-v1.1.0-TODO-294at: Cauchit and robust regression fail the tier-3 HC1 size gate: keep `"estimate"`, add a minimum-n rule, or try another SE?
@@ -1143,79 +1184,6 @@ Last updated 2026-12-16.
   DECISION-v1.0.7-TODO-234 ruled for the Wald SE), but it changes released numbers, so it is the owner's call.
 - **Raised:** 2026-12-16 by the agent implementing plan TODO-7.
 
-<a id="DECISION-v1.1.0-TODO-294ad"></a>
-### DECISION-v1.1.0-TODO-294ad: `se = "jackknife"` on the studentized resampling specs: refuse it (built) or compute a delete-one jackknife SE inside every replicate?
-
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md), plan
-  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7.
-- **Context:** the class-support entry `wald_se_types` lists `"jackknife"` for classes with a jackknife, and the
-  studentized resampling specs (`edi_bootstrap()`, `edi_rand_bootstrap()`) took their `se` values from it. The
-  validator lets `se = "jackknife"` past its class-support check (for `edi_wald()` it becomes an `edi_jackknife()` spec),
-  and no resampling worker read it, so `edi_bootstrap(type = "studentized", se = "jackknife")` ran the class's own SE
-  while recording `se = "jackknife"` in the result (checked 2026-12-16 on `InferenceContinOLS`: the same interval as
-  `se = "class_default"`). The plan's test 7 says these specs "accept and refuse exactly the values `edi_wald()` does".
-- **Options:**
-  - (a) As built: refuse it on all three studentized specs (`edi_unsupported_procedure`, reason
-    `<family>_jackknife_se_not_supported`, naming `edi_wald(se = "jackknife")` as the jackknife Wald procedure); the
-    other values match `edi_wald()`'s.
-  - (b) Build it: a delete-one jackknife SE (n refits) inside every replicate, so B x n fits per call (about 2,000 x 50 =
-    100,000 fits at the default B for an interval); then the specs accept exactly `edi_wald()`'s values.
-- **Recommendation (agent, 2026-12-16):** (a); (b) is rarely worth its cost, since the sandwich types now cover the robust
-  studentized statistic, and can be added later without changing (a)'s results.
-- **Raised:** 2026-12-16 by the agent implementing plan TODO-7.
-
-<a id="DECISION-v1.1.0-TODO-294ac"></a>
-### DECISION-v1.1.0-TODO-294ac: Studentized Bayesian bootstrap with a sandwich `se`: refuse it (built) or add a weighted-refit sandwich per class?
-
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md), plan
-  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7, which lists the Bayesian `wald` /
-  `studentized` / `bootstrap-t` types among those that take `se`.
-- **Context:** an ordinary-bootstrap replicate is an unweighted refit on resampled rows, so its sandwich SE is the class's
-  existing sandwich implementation on that fit (built: every tier 1-2 class, all their types). A Bayesian-bootstrap
-  replicate is a weighted refit on all rows (`compute_estimate_with_bootstrap_weights()`, class-specific); its SE today is
-  the class's own SE of the weighted fit (`weighted_refit_se()`). A sandwich SE of a weighted fit needs per-class
-  weighted scores, bread and (for HC2+ / CR2+) the weighted hat matrix, which no class's sandwich parts provide. The
-  Bayesian `wald` type divides by the SD of the draws, not by a model SE, so no `se` value changes it.
-- **Options:**
-  - (a) As built: the Bayesian bootstrap's studentized types take the class's own SE only; a sandwich `se` is refused
-    (reason `bayesian_bootstrap_sandwich_se_not_supported`, pointing to `weights = "multinomial"`); `se = "auto"` there
-    stays `"class_default"` even after the resampling `"auto"` flip.
-  - (b) Add weighted sandwich parts to each tier 1-2 class's weighted refit (C++), then accept the sandwich types on the
-    Bayesian studentized types too.
-- **Recommendation (agent, 2026-12-16):** (a) for v1.1.0; (b) only if a user needs the robust studentized Bayesian bootstrap.
-- **Raised:** 2026-12-16 by the agent implementing plan TODO-7.
-
-<a id="DECISION-v1.1.0-TODO-294aa"></a>
-### DECISION-v1.1.0-TODO-294aa: Robust regression (bisquare / `"MM"`) HC0: bread with the signed psi' or with |psi'|?
-
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
-  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`, TODO-19 (C++ pieces, done 2026-12-16) feeding
-  TODO-5 / TODO-6 (HC0 / HC1, CR0 / CR1 for `InferenceContinRobustRegr` and `InferenceContinKKRobustRegrOneLik`).
-- **Context:** `fast_robust_regression_cpp()$sandwich_parts` returns the scores x_i psi(r_i / s) (= `sandwich::estfun`
-  on the matching `MASS::rlm` fit) and two breads, both with the scale s held at its estimate:
-  - `bread` = s (X' diag(psi'(r_i / s)) X)^-1, the inverse of minus the Jacobian of the estimating equation, i.e. the
-    textbook Huber (1967) M-estimator sandwich, and the plan's formula (X' diag(psi') X / s)^-1;
-  - `bread_abs_psi_prime` = s (X' diag(|psi'|) X)^-1, what `sandwich::bread.rlm` (sandwich 3.1.1) computes: it builds
-    the bread from rows sqrt(|psi'|) x_i, so it takes |psi'|.
-  For Huber (`method = "M"`) psi' is 0 or 1 and the two are identical. For the bisquare (`"MM"`, the default method of
-  both classes) psi' < 0 for c / sqrt(5) < |r / s| < c (2.10 < |u| < 4.685), so they differ whenever a residual falls
-  there: about 6% on the bread entries in the 60-unit smoke test, and visibly in the 80-unit test data (heavy tails
-  plus outliers). The plan's Tests section says tier-3 HC0 "matches `sandwich::sandwich()`", which for "MM" holds only
-  with `bread_abs_psi_prime`.
-- **Options:**
-  - (a) Signed psi' (`bread`). Correct M-estimator asymptotics; consistent with `summary.rlm`'s use of signed psi' in
-    its mean psi'; parity test against the analytic formula, and against `sandwich` only for Huber.
-  - (b) |psi'| (`bread_abs_psi_prime`). Exact `sandwich::sandwich(rlm)` parity for both methods, but not the
-    M-estimator's Jacobian when residuals sit in the descending zone (it understates the curvature loss there, so
-    gives a smaller bread).
-  - (c) Offer both, (a) by default, (b) by an option.
-- **Evidence:** `tests/testthat/test-robust-regression-sandwich-parts.R` pins both: the engine's HC0 on `bread` equals
-  s^2 (X'DX)^-1 (sum psi^2 x x') (X'DX)^-1 to 1e-10, and on `bread_abs_psi_prime` equals `sandwich::sandwich()` on the
-  rlm object evaluated at EDI's MM solution to 1e-10.
-- **Recommendation (Claude):** (a), with the docs saying it differs from `sandwich::sandwich(rlm)` for the bisquare and
-  why. Both breads are already returned, so either ruling needs no C++ change.
-- **Raised:** 2026-12-16 by Claude (v1.1.0-TODO-294 plan TODO-19 agent).
-
 <a id="DECISION-v1.1.0-TODO-290j"></a>
 ### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?
 
@@ -1304,6 +1272,193 @@ Last updated 2026-12-16.
   - (d) Shrink the grid (designs or scenarios) instead, per 288c's revisit-if.
 - **Recommendation (Claude):** (a). Even after v1.1.0-TODO-304 the flat 10,000-rep campaign stays above ~150,000
   core-hours; only the sequential rule brings it into budget, and it does not need to wait for the speedups.
+
+<a id="DECISION-v1.1.0-TODO-287"></a>
+### DECISION-v1.1.0-TODO-287: Auto-merge routes: count all of `R/EDI/` and `python/` as package code, and send every `python/` change to the owner?
+
+- **TODO:** [v1.1.0-TODO-287](release_v1_1_0.md): **Auto-merge rule by what the PR touches**
+- **Context:** The TODO lists package code as `R/EDI/R/`, `src/`, `tests/`, `DESCRIPTION`, `NAMESPACE` and `man/`.
+  Read literally, a PR that changes only `R/EDI/configure`, `src/Makevars` (inside `src/`, so covered), `inst/`,
+  `vignettes/` or `python/src/` would count as "package code byte-identical" and merge with no CI.
+  `scripts/agent_merge_route.py` (2026-12-18) uses the wider set instead: everything under `R/EDI/` and `python/`.
+  The exact-match harness runs the R package only, so a `python/` change has no bit-for-bit check.
+- **Options:**
+  - (a) As built: all of `R/EDI/` and `python/` is package code; `R/EDI/` changes beyond help text go to the
+    exact-match check; any `python/` change (even a README there) goes to the owner. Safest; Python PRs from agents
+    always wait for the owner.
+  - (b) The TODO's literal list. `configure`, `inst/`, `vignettes/` and `python/` changes could merge with no CI.
+  - (c) As (a), but run the Python tests (`python/tests`) as the check for `python/` changes and auto-merge when they
+    pass. Needs a Python leg in the gate, and tests are a weaker bar than bit-identical outputs.
+- **Evidence:** `scripts/test_agent_merge_route.py` (30 tests): `R/EDI/inst/CITATION` → exact-match; `python/src` →
+  owner; a README typo at the repo root → no-ci.
+- **Recommendation (Claude):** (a); revisit (c) if agents start opening Python PRs often.
+- **Raised:** 2026-12-18 by Claude, while building v1.1.0-TODO-287.
+
+<a id="DECISION-v1.1.0-TODO-286"></a>
+### DECISION-v1.1.0-TODO-286: CODEOWNERS: also protect the owner's rulings and the audits' rules and allowlists; merge identity = Actions approves, a no-admin bot token merges?
+
+- **TODO:** [v1.1.0-TODO-286](release_v1_1_0.md): **Agents must not be able to change what checks them: CODEOWNERS plus branch protection**
+- **Context:** `.github/CODEOWNERS` (2026-12-18) protects the TODO's list (tests, fixtures, the harness and its
+  datasets, `.github/`, `scripts/`, `CLAUDE.md` and `AGENTS.md` at any depth, `.claude/`, `R/EDI/DESCRIPTION`)
+  plus five paths the TODO does not name, because each one decides what a check reports:
+  `R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md` (the owner's rulings),
+  `R/package_metadata/audits/DISMISSED_DECISIONS.md` (an id listed there disappears from the audits),
+  `R/package_metadata/audits/class_architecture_rules.json` (the class-architecture audit's rules),
+  `R/package_metadata/audits/research_triage.csv` (the owner's triage of research findings),
+  `R/package_metadata/audits/*allowlist*`, `R/benchmark/benchmark_regression_allowlist.csv` and
+  `python/benchmarks/baselines.py`. `PENDING_DECISIONS.md` and the release files stay unprotected, so an agent PR
+  that only adds a pending decision or a TODO note merges without CI.
+  For the merge itself: branch protection wants one approving review, and the author (an agent identity) cannot
+  approve its own PR. `agent-auto-merge.yml` approves as `github-actions[bot]` (the repo already allows Actions to
+  approve PRs) and merges with `EDI_AUTOMERGE_TOKEN`, a token of a bot identity with no admin rights. A merge with
+  `GITHUB_TOKEN` would not start main's push workflows.
+- **Options:**
+  - (a) As built: the wider list; Actions approves, the bot token merges.
+  - (b) Only the TODO's list; the rulings and audit rules stay editable by agent PRs that auto-merge.
+  - (c) As (a), but use a repository ruleset with the bot App on the bypass list instead of the Actions approval.
+    No approval needed, but the bot then bypasses every other rule in that ruleset too.
+- **Recommendation (Claude):** (a).
+- **Raised:** 2026-12-18 by Claude, while building v1.1.0-TODO-286.
+
+<a id="DECISION-v1.1.0-TODO-284"></a>
+### DECISION-v1.1.0-TODO-284: Exact-match gate: confirm what counts as an output (warnings included), the resampling sizes, and that a timeout or a moved main never auto-merges
+
+- **TODO:** [v1.1.0-TODO-284](release_v1_1_0.md): **Auto-merge an agent's PR only when every output matches to the bit**
+- **Context:** `R/package_tests/exact_match/` (2026-12-18) records, for 23 committed datasets (19 inference
+  datasets over the six response types, each with an ordinary sibling, plus 4 covariate sets for design draws), every
+  exported concrete Inference class on every dataset of a response type it supports, and all 24 designs: 468 units,
+  11,558 outputs at 1 and 2 threads (one more thread count, the runner's 4, in CI). Choices made while building it:
+  1. An output is the whole returned object (value, attributes, diagnostics, draws) plus the warnings it raised;
+     errors count as outputs (class and message). Messages are ignored. So a PR that only rewords a warning or an
+     error message is not an exact match and goes to the owner.
+  2. Default-procedure estimate, SE, p-value and CI at seeds 1 and 2; a randomization p-value (r = 19) and a
+     percentile bootstrap CI (B = 19) at seed 1 only; neither for the classes in `EDI_COMPREHENSIVE_SLOW_PATHS$rand`
+     / `$bootstrap`. Keeps a full run near 6 minutes on 2 cores locally.
+  3. A call that runs past 300 s is a timeout and never a match, even on both sides.
+  4. A PR is compared with the base its gate run saw. If main's `R/EDI/` or `python/` changed since, the auto-merge
+     waits until the branch is updated and the gate reruns.
+  5. A unit whose output differs is rerun on the base; if the base does not reproduce itself, the report says so,
+     but it is still not an exact match.
+  6. The thread-count part does not depend on v1.1.0-TODO-48: the gate compares base and PR at the same thread
+     count, so it needs each build to be deterministic, not thread-count invariant.
+- **Options:**
+  - (a) As built.
+  - (b) Compare values only, not warnings: rewording a warning could auto-merge.
+  - (c) Larger resampling sizes (r, B = 99) or all seeds: the run takes several times longer. That catches more
+    draw-order changes, though r = 19 already changes on any change to a draw.
+- **Evidence:** a one-ulp change to the OLS kernel's coefficients (`fast_ols_cpp`, `fast_ols_with_var_cpp`,
+  patched in the namespace) made 42 outputs differ: needs-owner-review, exit 1, hard-case datasets listed first.
+  Two full runs of the installed EDI (1.0.6) compared: all 11,558 outputs bit-identical, so the base reproduces
+  itself at 1 and 2 threads.
+  `test_compare_exact_match_outputs.R` checks each verdict rule.
+- **Recommendation (Claude):** (a).
+- **Raised:** 2026-12-18 by Claude, while building v1.1.0-TODO-284.
+
+<a id="DECISION-v1.1.0-TODO-282"></a>
+### DECISION-v1.1.0-TODO-282: Pre-triage drafts: Sonnet via the Messages API, 150 items a run, one pinned issue, off until `EDI_PRETRIAGE=on`; days to ruling as the proxy for owner time?
+
+- **TODO:** [v1.1.0-TODO-282](release_v1_1_0.md): **Pre-triage the owner's queue: draft each pending decision from the
+  owner's past rulings, so the owner confirms instead of reading cold.**
+- **Context:** `.github/scripts/pretriage.py` and `.github/workflows/pretriage.yml` (2026-12-22). The queue is every
+  open audit decision and mechanical finding, every open docs-scenario finding, every `PENDING_DECISIONS.md` section
+  and every calibration TODO still under a "(review)" heading: 2,501 items today, 1,943 of them mechanical findings
+  of two audits (allowlist-hygiene 1,433, results-freshness 510). The past rulings are the 487 completed decisions,
+  the dismissed ids, the audit ids cited by release TODOs, `research_triage.csv` and `calibration_study_accepted.csv`:
+  2,269 in all. For each item the 6 most similar rulings (TF-IDF) go to the model with it. Choices made:
+  1. Sonnet through the Messages API (as plan-consistency does), 6 items a call, not Claude Code: no repository
+     reading, so drafts follow the rulings, not a fresh investigation.
+  2. At most 150 items a run: pending decisions and calibration drafts first, then audit decisions, docs-scenario
+     findings and mechanical findings, round-robin over the audits so the two big audits do not crowd out the
+     rest. An item is redrafted only when its text changes or its draft is 60 days old.
+  3. Output: one pinned issue (label `pretriage`), edited in place, like the open-decisions issue. Each draft is
+     logged on the audit-notes branch (`pretriage/drafts.jsonl`) so it can be scored once you rule.
+  4. Measured: a draft counts as accepted unchanged when your ruling is its option (the same option letter for a
+     pending decision; filed / dismissed / fixed for an audit item; kept / accepted / dropped for a calibration
+     draft). Your time per item cannot be observed; the proxy is the median days from an item's first appearance
+     to your ruling, for drafted items against items ruled before the first draft (1.3 days today, audit items).
+  5. The weekly schedule spends tokens, so it runs only while the repository variable `EDI_PRETRIAGE` is `on`;
+     `workflow_dispatch` always runs.
+- **Options:**
+  - (a) As built.
+  - (b) Opus instead of Sonnet: better drafts on the design questions, about twice the cost.
+  - (c) Leave mechanical findings out of the queue: most are fixed by the next run anyway, and drafting them adds
+    little.
+  - (d) Write the drafts into the files themselves (a "Draft (Claude)" line in each pending section) instead of an
+    issue: closer to where you rule, but every run then edits `PENDING_DECISIONS.md`.
+- **Evidence:** dry run (`--no-api`) on 2026-12-22: queue, retrieval and report built; the first batch's prompt
+  carries each item's own options and its 6 nearest rulings. No model call was made (no key locally).
+  `test_pretriage.py`: 11 tests.
+- **Recommendation (Claude):** (a), with (c) worth considering once the first drafts are scored.
+- **Raised:** 2026-12-22 by Claude, while building v1.1.0-TODO-282.
+
+<a id="DECISION-v1.1.0-TODO-279"></a>
+### DECISION-v1.1.0-TODO-279: Prompt review: acceptance rule (never trade a dismissed finding for an accepted one), hold-out one batch in three, prompt only, frozen inputs on the public notes branch, off until `EDI_PROMPT_REVIEW=on`?
+
+- **TODO:** [v1.1.0-TODO-279](release_v1_1_0.md): **A review agent that proposes prompt changes to the audits,
+  accepted only when they agree better with the owner's past rulings.**
+- **Context:** `.github/workflows/prompt-review.yml` and `.github/scripts/audit_prompt_review.py` (2026-12-22).
+  Choices made:
+  1. Frozen inputs: the finish stage of every Claude audit now copies the run's batches, settled decisions and
+     mechanical findings to `<audit>/eval/<run>/` on the audit-notes branch (the last 20 runs, at most 3 MB a
+     run). The work artifact is gone after 30 days and rulings take longer. That branch is public: the inputs
+     are text from the public repo. The privacy audit is never frozen (its inputs can hold the words its scrub
+     removes), and neither is plan-consistency (Messages API stages, not one prompt).
+  2. Each agent transcript is now uploaded as a 30-day artifact (not for privacy), for the proposing agent.
+  3. Hold-out: items are the frozen batches holding a ruled finding; one in three (by a hash of run and batch,
+     so the split never changes) is held out and never shown to the proposing agent. A review needs at least 4
+     ruled findings held out and 3 to show; at most 6 held-out batches are rerun, each with both prompts.
+  4. Scoring: a ruled finding counts as raised when an output finding names the same unit (and kind, when both
+     have one). The new prompt is accepted only if it keeps at least as many accepted findings and raises at
+     most as many dismissed ones, strictly better on one, with every batch run on both sides. It never trades
+     a dismissed finding for an accepted one.
+  5. The proposal may change the prompt only, never the schema, so both sides answer the same schema.
+  6. Accepted: one PR (label `audit-prompt-review`, branch `prompt-review/<audit>`) with both scores and the
+     rerun's cost; you merge or close it. Not accepted: the scores go to the run summary only.
+  7. The automatic trigger (after each Claude audit run) spends tokens, so it runs only while the repository
+     variable `EDI_PROMPT_REVIEW` is `on`; `workflow_dispatch` always runs.
+- **Options:**
+  - (a) As built.
+  - (b) Allow a trade (e.g. accept when accepted kept minus dismissed raised improves): finds more improvements,
+    but can raise noise you already dismissed.
+  - (c) Keep the frozen inputs out of the public branch (a private store, or 90-day artifacts only): needs a store
+    the workflows can reach, or limits the eval set to the last 90 days.
+- **Evidence:** no review can run yet: nothing is frozen until the first Claude audit run with this change, and
+  the eval set grows as you rule on those runs' findings. `test_audit_prompt_review.py`: 10 tests (freeze and
+  prune, the split, scoring, the verdict, the score command).
+- **Recommendation (Claude):** (a).
+- **Raised:** 2026-12-22 by Claude, while building v1.1.0-TODO-279.
+
+<a id="DECISION-v1.1.0-TODO-278"></a>
+### DECISION-v1.1.0-TODO-278: Audit scores: what counts as accepted (a finding that just stops being found does not), which runs are scored, and Claude Code's list-price cost as the dollar figure?
+
+- **TODO:** [v1.1.0-TODO-278](release_v1_1_0.md): **Score every audit: accepted findings, cost per accepted finding,
+  time to merge.**
+- **Context:** `.github/scripts/audit_scores.py`, run monthly (first Monday) by `.github/workflows/audit-scores.yml`
+  (an audit on the audit.yml framework, module `audits/scores.py`), writes
+  `R/package_metadata/audits/audit_scores.csv` (one row per run) and `audit_scores.md` in one PR. Choices made:
+  1. **Accepted:** applied by a merged audit PR and still on main; an id cited by a release TODO or
+     `COMPLETED_DECISIONS.md`; research triaged adopt or investigate. **Dismissed:** rejected in its PR, listed
+     in `DISMISSED_DECISIONS.md`, triaged reject. **Deferred:** research triaged defer. **Resolved:** a finding a
+     later run no longer finds with no ruling naming it, counted apart and **not** as accepted (code changed, or
+     the agent reworded it); this is most mechanical findings.
+  2. A finding counts for the run that first raised it. Decisions come from replaying each audit's
+     `decisions_open.json` / `mechanical_open.json` history on audit-notes (one commit per run).
+  3. Scored: every `audit-*.yml` except `audit-status.yml` (the status table raises nothing), plus
+     `algorithm-audit-drift.yml` as `algorithm-research`.
+  4. Cost: Claude Code's `total_cost_usd` from each agent job's log (list prices, also on the subscription token);
+     plan-consistency's own "cost about $X"; docs-scenarios from its transcript artifact (30 days), and from now
+     on from a log line added to that workflow. GitHub keeps logs 90 days, so the CSV keeps every cost it has read.
+  5. Time to ruling: per run, the median days from a finding's first appearance to its ruling. Time to merge: the
+     run's audit PR, from opening to merge.
+  6. The report ranks audits with a model cost by accepted findings per dollar, and lists the mechanical-only
+     audits apart, by accepted findings.
+- **Options:**
+  - (a) As built.
+  - (b) Count "resolved" as accepted: mechanical audits then score far higher, though no one ruled on most of it.
+  - (c) Score the prompt-review and pre-triage workflows too (their cost belongs to improving the audits).
+- **Evidence:** first real run, 2026-12-22 (read-only GitHub API, 4.5 min with the cache): 365 runs of 28 audits since 2026-09-22, every one with a row; $920 of model cost read from the logs, 10 runs with an agent job whose cost was not found (expired or a job stopped early). Top by accepted findings per dollar: dead-code (14.5), code-duplication (7.3; its 142 accepted are the 142 ids cited by release TODOs), source-comment-rot (2.8); algorithm-research costs most ($381, 0.22 per dollar). Five Claude audits have no accepted finding in the window (class-architecture, news-version, privacy, readme-drift, reference-check). Under option (b), results-freshness alone would gain 1,871 "accepted" findings nobody ruled on. `test_audit_scores.py`: 12 tests.
+- **Recommendation (Claude):** (a).
+- **Raised:** 2026-12-22 by Claude, while building v1.1.0-TODO-278.
 
 <a id="DECISION-v1.1.0-TODO-272b"></a>
 ### DECISION-v1.1.0-TODO-272b: Class-architecture audit: keep the provisional thresholds, or retune before the first scheduled run?
@@ -1694,33 +1849,6 @@ Last updated 2026-12-16.
   non-finite weights. No fitted value, SE or finite entry changed in any check.
 - **Raised:** 2026-12-15, by the agent verifying the DECISION-v1.0.7-TODO-273 (b) implementation.
 
-<a id="DECISION-v1.0.7-TODO-272b"></a>
-### DECISION-v1.0.7-TODO-272b: Identity-binomial calibration data: confirm P = 0.3 + 0.05 eta, or use a steeper slope?
-
-- **TODO:** [v1.0.7-TODO-272](release_v1_0_7.md#todo-272): **`InferenceIncidBinomialIdentityRiskDiff`: covariate-adjusted
-  score / LR / gradient oversized at n = 1000.**
-- **Context:** implementing [DECISION-v1.0.7-TODO-272](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-272) (c) needed a
-  choice of intercept and slope for the new `incidence_identity` dgp (`calibration_fast_tier_common.R`,
-  `CAL_INCID_IDENTITY_*`). The study's eta has SD 1 and range about -3.9 to 4.9; the n = 50 power80 risk difference is
-  0.358. Built: P = 0.3 + 0.05 eta, clamped to [0.05, 0.95] only as a guard.
-- **Options:**
-  - (a) Keep 0.3 + 0.05 eta (as built). Null probabilities 0.105-0.547 (mean 0.33), treated at most 0.904: the clamp
-    never binds at any study effect, so every cell is pure identity-link data. Consequence: the covariates are only
-    weakly prognostic (about 0.027 risk per unit covariate), so `~.` and `~1` behave almost alike and the study says
-    little about how much covariate adjustment helps this class.
-  - (b) The probed 0.5 + 0.1 eta (the TODO's triage). Null probabilities 0.11-0.99; the n = 50 power50 / power80 and
-    some n = 200 treated probabilities pass 0.95, so the clamp binds and those cells are not pure identity-link data
-    (as DECISION-v1.0.7-TODO-23b accepted for the log-binomial cap). Stronger covariates.
-  - (c) An intermediate slope, e.g. 0.3 + 0.075 eta (null 0.01-0.67 at the extremes; would need a lower clamp floor or
-    intercept to stay inside [0.05, 0.95]), with the effect scale and truths recomputed.
-- **Evidence (agent, 2026-12-15, option (a) as built):** null size at n = 1000 is nominal (Blocking@0.2:
-  0.057 / 0.057 / 0.057 / 0.051 score / LR / gradient / Wald `~.`; Bernoulli@0.5 pooled over 600 reps 0.044 `~.`); power
-  at n = 200 is 0.18 / 0.46 / 0.73 against 0.20 / 0.50 / 0.80; truths match the risk difference within 0.0053. Full
-  tables in the TODO.
-- **Recommendation (agent):** (a): the point of the ruling is data the model describes everywhere, and (a) is the only
-  option where no subject's probability is clamped.
-- **Raised:** 2026-12-15, by the agent implementing DECISION-v1.0.7-TODO-272.
-
 <a id="DECISION-v1.0.7-TODO-233"></a>
 ### DECISION-v1.0.7-TODO-233: Zero-inflated Poisson with no count above 1 is not identified: refuse the estimate (as the hurdle classes do), or keep returning it?
 
@@ -1814,33 +1942,6 @@ Last updated 2026-12-16.
   for unexpected low yield and quantify the cells with documented data-dependent behavior before adopting a gate.
 - **Raised:** 2026-12-02, by the agent implementing v1.0.7-TODO-219.
 
-<a id="DECISION-v1.0.7-TODO-218"></a>
-### DECISION-v1.0.7-TODO-218: Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth?
-
-- **TODO:** [v1.0.7-TODO-218](release_v1_0_7.md#todo-218): **`InferenceAllSimpleWilcox` on discrete responses: the Wald CI
-  often excludes its own Hodges-Lehmann estimate, and the study's truth is a lattice value, so 474 non-null coverage cells
-  fail.**
-- **Context:** the CI bug (part (a): 62.5% of ordinal CIs exclude the estimate, 2.5% inverted) is a package fix either
-  way. Part (b) is a choice: on count / ordinal data the HL shift is an integer-valued step function, so the n = 20000
-  "truth" is exactly 0 or 1 while finite-n estimates average 0.12-1.43. Even a correct CI is then held to a degenerate
-  target, and the study cannot say whether the class is calibrated away from the null.
-- **Options:**
-  (a) Stop gating non-null coverage of `InferenceAllSimpleWilcox` on count and ordinal responses (keep the null cells,
-  which pass); report the cells only. Simplest; the HL estimand on lattice data is left untested.
-  (b) Give the study a smooth target for discrete y: e.g. the HL shift of the jittered / mid-rank-interpolated outcome,
-  computed in `calibrate_study_truths.R`, and make the class report the matching interpolated estimate. Changes the
-  class's estimate on tied data (a documented default change).
-  (c) Keep the lattice truth, fix only the CI, and accept whatever coverage results as a documented property of HL on
-  tied data (rows keep citing v1.0.7-TODO-218 with an "inherent" reason).
-- **Evidence:** campaign 2026-11-15-e36c7710 `nonnull_bias_summary.csv` (truth 0 / 1, mean estimates above); local check
-  2026-12-01 in the TODO (ordinal, Fixed:Bernoulli n = 200 power80, 40 reps: estimate 0 in 37, coverage 0.375).
-  After the part (a) CI fix (2026-12-02, agent, uncommitted), the same cell gives coverage 1.00 of the truth 0, with
-  30% of the 80 intervals degenerate `[0, 0]`: on lattice data the fixed interval over-covers a lattice truth rather
-  than under-covering it, so option (c) would now pass this cell for a reason that says little about the class.
-- **Recommendation (agent):** fix the CI first, then (a) unless the owner wants the interpolated estimator for its own
-  sake; (c) would accept coverage that says nothing about the class.
-- **Raised:** 2026-12-01, by the agent triaging campaign 2026-11-15-e36c7710.
-
 <a id="DECISION-v1.0.7-TODO-253"></a>
 ### DECISION-v1.0.7-TODO-253: Scope of the native QR tolerance change
 
@@ -1881,6 +1982,34 @@ floor reduced null rejection from 18/400 to 8/400 in the fully paired design and
 10/399 on KK14. Ordinal Wald availability was identical under both rules. The study observed no case
 where a usable jackknife SE could rescue a missing model SE. See the [simulation results](release_v1_0_7.md#todo-244).
 
+<a id="DECISION-v1.0.7-TODO-164"></a>
+### DECISION-v1.0.7-TODO-164: Source tarball at 4.88 MB (CRAN limit 5 MB) and macOS tests at 38 min: what leaves the shipped tests?
+
+- **TODO:** [v1.0.7-TODO-164](release_v1_0_7.md#todo-164): **R CMD check time and package size budgets.**
+- **Context:** the budget job of R-CMD-check run 49926957723 (07f89a8a, 2026-12-16) measured the source tarball at
+  4.88 MB on macOS (4.87 MB ubuntu-devel), against a CRAN hard limit of 5 MB and an 8-week median of 3.02 MB. macOS
+  `tests_s` was 38.0 min (median 15.0), `examples_s` 306 s (median 55) and `check_s` 95.5 min (median 48.3).
+  Estimated from the tracked files with `.Rbuildignore` applied (per-file zlib, about 1.25x the real tarball), growth
+  since late November (b5a75770): `tests/testthat` +0.58, `R/` +0.50, `src/` +0.37, `inst/extdata` +0.36 (the
+  v1.0.7-TODO-16 table), `man/` +0.16. `tests/testthat` went from 413 to 587 files, mostly the robust-SE work: golden
+  fixtures `glm_sandwich_parts_golden.R` (30 kB compressed), `robust_se_df_goldens_*.R` (6 files, 95 kB) and
+  `unified_api_class_support_frozen.R` (22 kB).
+- **Already done (agent, 2026-12-18):** `calibration_measured` is now shipped as `.csv.xz` (xz -9e). Same CSV text,
+  231 kB instead of 358 kB, so the tarball shrinks by about 0.13 MB, to roughly 4.75 MB. That is still within 0.25 MB
+  of the limit.
+- **Options:**
+  - (a) Move the robust-SE golden / parity suites (`test-robust-se-df-parity-*`, `test-glm-fitters-sandwich-parts.R`,
+    their `helper-*` and `fixtures/`) to `R/package_tests/testthat_bulk/` (not shipped; still run in the bulk CI
+    shards). Saves roughly 0.2-0.3 MB and part of the test time. The shipped suite keeps a smaller smoke check of each
+    tier.
+  - (b) Option (a) plus a per-file test-time cap for the shipped suite (e.g. move any file over 30 s on the macOS leg
+    to the bulk suite). This also addresses `tests_s` and `check_s`.
+  - (c) Accept the new baselines and record the reason. The tarball stays near the limit, and the next large feature
+    could push it over.
+- **Recommendation (agent):** (b). The size and time growth share a cause, and the bulk suite already exists for
+  exactly this purpose.
+- **Raised:** 2026-12-18 by Claude, from the budget job of run 49926957723.
+
 <a id="DECISION-v1.0.7-TODO-148c"></a>
 ### DECISION-v1.0.7-TODO-148c: Confirm the two test expectations changed with the ordinal L-BFGS tolerance
 
@@ -1901,6 +2030,37 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   by chance. (2) test mechanics, not results. Both pass with the changes.
 - **Recommendation (agent):** (a).
 - **Raised:** 2026-12-07, by the agent implementing v1.0.7-TODO-148.
+
+<a id="DECISION-v1.0.7-TODO-102"></a>
+### DECISION-v1.0.7-TODO-102: HC2-HC5 with a unit at leverage 1: NA for the whole Wald result (today), a zero contribution from that unit, or HC1?
+
+- **TODO:** [v1.0.7-TODO-102](release_v1_0_7.md#todo-102): **Real-data crash corpus.**
+- **Context:** the robust-SE default (DECISION-v1.1.0-TODO-294) made HC2 the Wald SE of the linear and GLM classes.
+  The plan (`hc_sandwich_standard_errors_all_classes.md`, "Leverage of 1") says HC2-HC5 return NA with reason
+  `"leverage_one"` when any unit has h_ii = 1, and `robust_sandwich_engine.cpp` does that. On real trials this is
+  common: a factor level or missingness indicator held by one subject gives that subject leverage 1. Reviewing CI
+  run 49926957500 (07f89a8a) against the 1.0.5-based baseline, 90 calls (asymptotic p-value and CI) that used to
+  return a value now return NA for `leverage_one`. Affected: `InferenceContinOLS` (28), `InferenceContinLin` (26),
+  `InferenceIncidRiskDiff` (8), `InferenceIncidLogRegr` (6), and the G-computation, Poisson-family, probit and
+  negative-binomial classes (2-4 each). Trials: all 8 outcomes of `STAR`, three outcomes of `laryngoscope`,
+  `mosaicData::HELPrct`, `hamlet::orxwide`, `opt`, `indo_rct`, `strep_tb`, `tanf` and 4 more (23 outcomes of 12 trials).
+- **Options:**
+  - (a) Keep NA (the plan's rule, today's behavior). The user must pick `se_type = "HC1"` or `"classical"`, or drop
+    the covariate. Consequence: OLS and Lin Wald results stay NA on Project STAR and the other trials above.
+  - (b) A unit at leverage 1 contributes zero to the meat. Its OLS residual is exactly 0, so HC0 and HC1 already give
+    it zero contribution; HC2-HC5 have 0/0 there. This is the unit-level version of the CR2 / CR3 rule ruled in
+    [DECISION-v1.1.0-TODO-294c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294c) (an all-zero I - H_gg block
+    contributes zero, as in `clubSandwich`), and `leverage_one_units` is still reported. Consequence: the 90 calls get
+    values again. The SE ignores the unidentified unit, which only informs its own dummy.
+  - (c) Fall back to HC1 for the whole SE with a classed warning naming the units. Consequence: values return, but
+    the SE type depends on the data.
+- **Evidence:** status transitions from the refreshed baseline (`R/package_tests/ci/real_data_crash_corpus_baseline.csv`)
+  against HEAD's. The engine (`edi_sandwich::compute_robust_sandwich`) sets the whole meat to NaN when
+  `leverage_one_units` is non-empty and no `one_minus_h_floor` is given.
+- **Recommendation (agent):** (b). It matches the owner's cluster-level ruling 294c and the exact residual at h = 1,
+  and gives values where HC0 / HC1 already do. If chosen, the plan's "Leverage of 1" paragraph, the engine and the
+  classed-reason tests change together, and NEWS says the 90 real-data calls return values.
+- **Raised:** 2026-12-18 by Claude, from the v1.0.7-TODO-102 review of the first runs on `main`.
 
 <a id="DECISION-v1.0.7-TODO-55"></a>
 ### DECISION-v1.0.7-TODO-55: `betareg` calls: how to start, and what the fallbacks return
@@ -2110,17 +2270,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   errors, and that assertion was changed to expect the error.
 - **Options:** (a) confirm (one-level factors error); (b) allow one-level factors again.
 - **Raised:** 2026-11-21, by the agent that fixed the TODO (judgment call beyond the finding).
-
-<a id="DECISION-v1.0.6-TODO-291"></a>
-### DECISION-v1.0.6-TODO-291: `InferenceContinKKGLMM` Wald SE near sigma_b = 0: fix the kernel's `vcov`, or accept?
-
-- **TODO:** [v1.0.6-TODO-178](release_v1_0_6.md#todo-178) (ticked; the parametric-bootstrap fix is done).
-- **Context:** on the F4 repro the Wald CI is [0.585, 1.056] (SE 0.120) against lmer's 0.233. The kernel's `vcov`
-  (inverse full observed information) at log_sigma_b = -4.0 has a negative diagonal for log_sigma_b and a w SE of
-  0.120, so the Wald SE looks wrong when sigma_b is near 0. The finding's run (older build) had Wald SE 0.230. The
-  TODO's "within 25% of the Wald SE" test was written against the OLS SE instead.
-- **Options:** (a) fix the Wald SE near the sigma_b = 0 boundary (new TODO); (b) accept and document.
-- **Raised:** 2026-11-21, by the agent that fixed the TODO ("found, not changed (owner decision)").
 
 <a id="DECISION-v1.0.6-TODO-290"></a>
 ### DECISION-v1.0.6-TODO-290: Confirm KK `lambda` and `t_0_pct` allowed in the closed [0, 1]

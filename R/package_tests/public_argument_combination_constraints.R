@@ -274,6 +274,30 @@ constraint_known_slow_paths = function(args, fixture, tier, registry_entry) {
 	constraint_result(FALSE, "skipped_slow", reason, "constraint_known_slow_paths")
 }
 
+# v1.0.7-TODO-18 (2026-12-18 one-class sweep): the randomization bootstrap shifts responses by delta under a
+# sharp null, which a 0/1 response cannot take, so EDI refuses it at a nonzero delta on incidence data. That is a
+# documented refusal, not an unexpected error.
+constraint_rand_bootstrap_incidence_nonzero_delta = function(args, fixture, tier, registry_entry) {
+	# Unified verbs carry their procedure constructor in the registry entry, not in the arguments.
+	constructor = as.character(registry_entry$unified_constructor %||% "")
+	delta = as_numberish(arg_value(args, "delta"))
+	if (!identical(constructor, "edi_rand_bootstrap") || is.na(delta) || delta == 0 ||
+			!identical(fixture_value(fixture, "response_type"), "incidence")) {
+		return(valid_result("constraint_rand_bootstrap_incidence_nonzero_delta"))
+	}
+	constraint_result(FALSE, "unsupported", "the randomization bootstrap is refused at a nonzero delta for a 0/1 response",
+		"constraint_rand_bootstrap_incidence_nonzero_delta")
+}
+
+# v1.0.7-TODO-18: `des_obj` is required by every Inference initialize(); a generated initialize case without it
+# is a generation defect, not an EDI error.
+constraint_initialize_requires_des_obj = function(args, fixture, tier, registry_entry) {
+	if (!identical(registry_entry$method_name %||% "", "initialize") || "des_obj" %in% names(args)) {
+		return(valid_result("constraint_initialize_requires_des_obj"))
+	}
+	constraint_result(FALSE, "invalid_registry", "initialize() requires des_obj", "constraint_initialize_requires_des_obj")
+}
+
 public_argument_combination_constraints = list(
 	constraint_min_usable_samples_le_B,
 	constraint_bca_requires_jackknife,
@@ -287,7 +311,9 @@ public_argument_combination_constraints = list(
 	constraint_fixed_blocking_n_compatible,
 	constraint_survival_censoring_supported,
 	constraint_optional_dependency_paths,
-	constraint_known_slow_paths
+	constraint_known_slow_paths,
+	constraint_rand_bootstrap_incidence_nonzero_delta,
+	constraint_initialize_requires_des_obj
 )
 
 evaluate_public_argument_constraints = function(args = list(), fixture = list(), tier = "ci", registry_entry = list()) {

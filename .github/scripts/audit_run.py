@@ -378,6 +378,15 @@ def cmd_finish(a):
         report = not_run_banner(notrun, len(plan.get("batches") or [])) + report
     (work / "report.md").write_text(report)
     (work / "proposed.json").write_text(json.dumps([f["id"] for f in proposed if f.get("applied_file")]))
+    # Keep a Claude run's inputs on the notes branch so a prompt change can be rerun on them once the
+    # owner has ruled (v1.1.0-TODO-279, audit_prompt_review.py). Not for an audit that scrubs its output
+    # (privacy): its inputs can hold the words it must never store, and the notes branch is public.
+    if spec["claude"] and plan.get("batches") and not hasattr(module, "scrub_output"):
+        import audit_prompt_review
+        prompt = Path(a.repo) / ".github/prompts" / f"audit_{spec['name'].replace('-', '_')}.md"
+        audit_prompt_review.freeze(spec["name"], a.notes, work, os.environ.get("GITHUB_RUN_ID", ""),
+                                   os.environ.get("GITHUB_SHA", ""),
+                                   prompt.read_text() if prompt.is_file() else "")
     changed = tidy.get("committed", False) or subprocess.run(
         ["git", "status", "--porcelain"], capture_output=True, text=True, cwd=a.repo).stdout.strip() != ""
     findings = ac.has_findings(parts)

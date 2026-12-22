@@ -84,7 +84,13 @@ test_that("gaussian_lmm: warm start matches cold start", {
   cold <- EDI:::fast_gaussian_lmm_cpp(d$X, d$y, d$group_id, estimate_only = FALSE)
   warm <- EDI:::fast_gaussian_lmm_cpp(d$X, d$y, d$group_id,
            warm_start_params = cold$b, estimate_only = FALSE)
-  expect_equal(cold$b, warm$b, tolerance = 1e-4)
+  # This seed's fit is on the sigma_b = 0 boundary (lme4::lmer() reports a singular fit with the random-intercept
+  # SD 0 too), where the likelihood is flat in log sigma_b: cold and warm fits both converge there, but at different
+  # points of that flat direction (log sigma_b about -10.6 vs -11.1). Compare log sigma_b on the SD scale, where
+  # both are 0 to within 1e-4, and every other parameter as before.
+  p <- ncol(d$X)
+  expect_equal(cold$b[seq_len(p + 1L)], warm$b[seq_len(p + 1L)], tolerance = 1e-4)
+  expect_lt(abs(exp(cold$b[p + 2L]) - exp(warm$b[p + 2L])), 1e-4)
   expect_equal(cold$neg_loglik, warm$neg_loglik, tolerance = 1e-4)
 })
 

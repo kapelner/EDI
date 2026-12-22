@@ -126,6 +126,21 @@ test_that("version-mismatch check warns once on a major-version difference and i
 	expect_silent(des4$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1))))
 })
 
+test_that("a saved design retains its original R6 method body", {
+	generator = R6::R6Class("VersionedBernoulliForSaveTest", inherit = DesignSeqOneByOneBernoulli,
+		public = list(method_revision = function() "original"))
+	original = generator$new(n = 4L, response_type = "continuous", seed = 27L)
+	snapshot = serialize(original, NULL)
+
+	generator$set("public", "method_revision", function() "current", overwrite = TRUE)
+	current = generator$new(n = 4L, response_type = "continuous", seed = 27L)
+	restored = unserialize(snapshot)
+
+	expect_identical(restored$method_revision(), "original")
+	expect_identical(current$method_revision(), "current")
+	expect_identical(restored$get_edi_version_created(), original$get_edi_version_created())
+})
+
 test_that("duplicate() carries the version stamp and mismatch-checked flag over via R6's default clone()", {
 	des = DesignFixedBernoulli$new(n = 6L, response_type = "continuous", seed = 7L, verbose = FALSE)
 	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(6)))

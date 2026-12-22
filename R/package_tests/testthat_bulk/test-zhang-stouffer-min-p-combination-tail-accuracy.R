@@ -6,11 +6,9 @@
 # Where: R/EDI/R/inference_helpers_zhang.R:26 (kind: other_numerical).
 # On commit 48765322fe90 this test failed with: Expected `p_st/ref_st` to equal 1. Differences: 1/1
 # mismatches [1] 0 - 1 == -1
-# Remove the skip() once a release TODO covers this finding, and cite that TODO here
-# (v<version>-TODO-<n>).
 
 test_that("Zhang Stouffer and min-p combinations keep tiny p-values positive and accurate", {
-	skip("open a release TODO for this")
+	skip("v1.1.0-TODO-211: min-p tail cancellation")
 		p_M = 1e-20
 		p_R = 1
 		p_st = EDI:::zhang_combine_exact_pvals(p_M, p_R, 50L, 5L, 5L, "Stouffer")

@@ -1,0 +1,63 @@
+# Agent auto-merge (v1.1.0-TODO-284..287): merges an agent's PR only when the agent
+# PR gate cleared it. Every rule is in .github/scripts/agent_auto_merge.py; this
+# workflow only runs it. It runs from the default branch (workflow_run, schedule,
+# dispatch), so the rules are always main's, never a PR's.
+#
+# OFF until the owner turns it on, and v1.1.0-TODO-286 says it must stay off until:
+#   1. .github/CODEOWNERS is on main and the `main` branch protection has
+#      "Require review from Code Owners" on (enforce_admins stays false);
+#   2. the agents open their PRs as their own bot identity (a GitHub App with no
+#      admin rights), listed in the repository variable EDI_AGENT_PR_AUTHORS. A
+#      local Claude Code session pushing with the owner's credentials is the
+#      owner as far as GitHub knows, and is never auto-merged;
+#   3. the secret EDI_AUTOMERGE_TOKEN holds a token of a bot identity with no
+#      admin rights (it does the merge, so the merge still meets branch
+#      protection, and its push to main starts main's own workflows, which a
+#      GITHUB_TOKEN merge would not);
+#   4. the repository variable EDI_AGENT_AUTOMERGE is "on".
+# Until then every run is a dry run that writes, in the job summary, what it would
+# merge and why.
+name: Agent auto-merge
+
+on:
+  workflow_run:
+    workflows: ["Agent PR gate", "R-CMD-check"]
+    types: [completed]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Only this PR number (default every open agent PR)
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: agent-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Merge the agent PRs the gate cleared
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDI_AUTOMERGE_TOKEN: ${{ vars.EDI_AGENT_AUTOMERGE == 'on' && secrets.EDI_AUTOMERGE_TOKEN || '' }}
+          AGENTS: ${{ vars.EDI_AGENT_PR_AUTHORS }}
+          PR: ${{ github.event.inputs.pr }}
+        run: |
+          python3 .github/scripts/test_agent_auto_merge.py
+          args=(--repo "$GITHUB_REPOSITORY" --agents "$AGENTS" --summary "$GITHUB_STEP_SUMMARY")
+          [ -n "$PR" ] && args+=(--pr "$PR")
+          [ -n "$EDI_AUTOMERGE_TOKEN" ] && args+=(--apply)
+          python3 .github/scripts/agent_auto_merge.py "${args[@]}"

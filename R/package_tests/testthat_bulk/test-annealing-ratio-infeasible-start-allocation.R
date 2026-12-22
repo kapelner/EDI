@@ -8,11 +8,9 @@
 # Where: R/EDI/src/design_optimal_annealing_search.cpp:178 (kind: near_zero_division).
 # On commit 50b927ec8608 this test failed with: Expected `den > 0` to be TRUE. Differences: `actual`:
 # FALSE `expected`: TRUE
-# Remove the skip() once a release TODO covers this finding, and cite that TODO here
-# (v<version>-TODO-<n>).
+# Fixed by v1.0.7-TODO-35.
 
 test_that("annealing ratio objective never returns an infeasible start allocation with a negative objective", {
-	skip("open a release TODO for this")
 		set.seed(11)
 		P = diag(c(3, 3, 0, 0))
 		H = diag(4)

@@ -620,6 +620,9 @@ edi_warn_jackknife_na = function(self, private, method, fallback_reason = "jackk
 	} else if (!why %in% c("jackknife_estimate_unavailable", "jackknife_standard_error_unavailable")) {
 		private$cached_values$jackknife_na_specific_reason = why
 	}
+	few_units_advice = if (isTRUE(private$des_obj$is_a_cluster_capable()))
+		"Use a cluster-aware procedure such as a randomization test (compute_pval(procedure = edi_randomization()))."
+	else "Use a randomization test (compute_pval(procedure = edi_randomization())) or the model-based standard error."
 	detail = switch(why,
 		# v1.0.7-TODO-156: separation is one possible cause, not the only one.
 		jackknife_extreme_summary = paste0("The jackknife bias exceeds twice its standard error, or the jackknife ",
@@ -639,13 +642,13 @@ edi_warn_jackknife_na = function(self, private, method, fallback_reason = "jackk
 			private$cached_values$jackknife_n_deletion_units$unit, "\") but only sum_h (n_h - 1) = ",
 			as.integer(private$cached_values$jackknife_n_deletion_units$df), " degrees of freedom within strata; at least ",
 			EDI_JACKKNIFE_MIN_DELETION_UNITS - 1L, " are needed, so the standard error is too unstable for a normal-reference ",
-			"Wald test or interval. Use a randomization test (compute_pval(procedure = edi_randomization())) or the model-based standard error.")
+			"Wald test or interval. ", few_units_advice)
 		else paste0("The jackknife has only ",
 			as.integer(private$cached_values$jackknife_n_deletion_units$n %||% NA_integer_), " deletion units (unit = \"",
 			private$cached_values$jackknife_n_deletion_units$unit %||% "auto", "\"); at least ",
 			EDI_JACKKNIFE_MIN_DELETION_UNITS, " are needed. With G units the jackknife variance has only G - 1 degrees ",
 			"of freedom, so the standard error is too unstable for a normal-reference Wald test or interval. ",
-			"Use a randomization test (compute_pval(procedure = edi_randomization())) or the model-based standard error."),
+			few_units_advice),
 		jackknife_original_estimate_unavailable = "The full-data estimate is not available.",
 		jackknife_original_risk_ratio_unavailable = paste0("The full-data risk-ratio estimate is not finite and ",
 			"positive, so its log (the scale of the jackknife-Wald test and interval) is undefined."),

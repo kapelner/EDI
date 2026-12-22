@@ -224,12 +224,14 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = <CR type>) on KK designs. The GLS cluster sandwich of the fixed
 		# effects at the fit's variance components (gaussian_lmm_cluster_sandwich_parts_cpp(), plan TODO-22), which is
 		# clubSandwich::vcovCR() on lme4::lmer(REML = FALSE): CR0a-CR3, CR2b with the fitted exchangeable covariance.
-		wald_cluster_parts = function(){
+		# v1.1.0-TODO-25: `params` (default the class fit's) evaluates the parts at another fit, a null fit of the robust
+		# score / LR (the spec's robust_cluster_parts()), so those tests and the Wald CR types share one layout.
+		wald_cluster_parts = function(params = NULL){
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			fit = private$cached_mod
 			if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private, NULL))
-			params = as.numeric(fit$params %||% fit$b)
+			params = as.numeric(params %||% fit$params %||% fit$b)
 			j = as.integer(ctx$j_treat)
 			if (length(params) != ncol(ctx$X) + 2L) return(edi_wald_cluster_parts(private, NULL))
 			sp = tryCatch(gaussian_lmm_cluster_sandwich_parts_cpp(as.matrix(ctx$X), as.numeric(ctx$y), as.integer(ctx$group_id), params),
@@ -446,6 +448,9 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				score = function(fit){
 					as.numeric(get_gaussian_lmm_score_cpp(X_fit, y, group_id, as.numeric(fit$b)))
 				},
+				# v1.1.0-TODO-25: per-cluster GLS scores of the fixed effects (both variance components held at the fit's,
+				# as the Wald CR types) for the robust score / LR (edi_robust_cluster_pieces())
+				robust_cluster_parts = function(fit) private$wald_cluster_parts(params = as.numeric(fit$b)),
 				observed_information = function(fit){
 					block_diag_information(fit)
 				},

@@ -1422,17 +1422,13 @@ EDI_INFERENCE_REQUIRED_PACKAGES = list(
 # the class constructs and fits without them and errors (or falls back) only
 # when that path is asked for. Each entry says which path.
 EDI_INFERENCE_OPTIONAL_PATH_PACKAGES = list(
-	glmmTMB = paste(
-		"weighted (bootstrap) refits of the KK GLMM, KK hurdle-Poisson and zero-augmented",
-		"count models (after a failed native weighted fit where one exists)"
-	),
 	ordinal = paste(
 		"weighted ordinal mixed-model refits;",
 		"alternative fits in InferenceOrdinalPartialProportionalOdds"
 	),
-	VGAM = "alternative fits in InferenceOrdinalPartialProportionalOdds",
-	betareg = "fallback after the Rcpp beta-regression kernel fails (beta and zero-one-inflated beta regression)",
-	interval = "interval-censored responses in the log-rank, KM-difference, RMST and Turnbull-based paths"
+	VGAM = "alternative fits in InferenceOrdinalPartialProportionalOdds"
+	# glmmTMB, betareg and interval left this list when their paths became native (commits a0609284 and b30ad115,
+	# 2026-12-14): no inference code checks for them any more. glmmTMB and betareg stay in Suggests as test references.
 )
 
 infer_inference_required_packages = function(name) {
@@ -5337,6 +5333,20 @@ EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
 		props[[cl]]$likelihood_variance_default[c("score", "lik_ratio")] = "robust"
 		props[[cl]]$variance_default_reason[c("score", "lik_ratio")] = passed
 	}
+	# v1.1.0-TODO-25 (2026-12-18): ZINB gains the robust score / LR (zinb_score_contributions_cpp()), added after
+	# the step-B loop so that "auto" stays "model" until its own default flip; NA (ridge-limit or degenerate) robust
+	# p-values fall back to the model-based ones (DECISION-v1.1.0-TODO-294af still open).
+	props$InferenceCountZeroInflatedNegBin = edi_lik_variance_props(sl, reason = c(score =
+		"the robust form exists (edi_asymp(variance = \"robust\")); its default awaits the small-n calibration gate",
+		lik_ratio = "the robust form exists (edi_asymp(variance = \"robust\")); its default awaits the small-n calibration gate",
+		gradient = grad))
+	# v1.1.0-TODO-25 (2026-12-18): the random-effects classes gain the robust score / LR from per-cluster scores (the
+	# Wald CR sandwich's parts at the null fit, edi_robust_cluster_pieces()); "auto" stays "model": their rules for the
+	# variance-component row and CR1's n are DECISION-v1.1.0-TODO-294am / -294aq (pending), and no calibration gate ran.
+	re_reason = "the robust form exists (edi_asymp(variance = \"robust\"), per-cluster scores); its default awaits the small-n calibration gate"
+	for (cl in c("InferenceCountKKGLMM", "InferenceOrdinalKKGLMM", "InferenceContinKKGLMM", "InferencePropKKGLMM",
+		"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik"))
+		props[[cl]] = edi_lik_variance_props(sl, reason = c(score = re_reason, lik_ratio = re_reason, gradient = grad))
 	props
 })
 

@@ -2698,10 +2698,30 @@ ticked in their **owning plans**; this list is the release index.
   - The labels already exist: `R/package_metadata/audits/research_triage.csv` (decision, status, reason per finding), `R/package_metadata/audits/DISMISSED_DECISIONS.md` (ids the owner let go), the `PENDING_DECISIONS.md` / `COMPLETED_DECISIONS.md` rulings, and which audit PRs and issues were merged or closed.
   - Build: a script (and a monthly job on the `audit.yml` framework) that, per audit workflow and per run, counts findings raised, accepted (became a TODO, fix or merged PR), dismissed and still open; the run's model cost (tokens x rate) and wall time; and the median time from finding to ruling and to merge. Output one committed CSV (one row per audit per run) plus a short report.
   - Done when: every `audit-*.yml` run of the last 90 days has a row, and the report ranks the audits by accepted findings per dollar.
+  - Progress 2026-12-22 (Claude): built and run. `.github/scripts/audit_scores.py` wrote the first
+    `R/package_metadata/audits/audit_scores.csv` (365 rows: every run since 2026-09-22 of every `audit-*.yml` except
+    `audit-status.yml`, plus the algorithm research runs) and `audit_scores.md` (ranked by accepted findings per
+    dollar; mechanical audits apart). Costs are Claude Code's `total_cost_usd` from each agent job's log ($920 in
+    all; 10 runs with a cost not found). The monthly job is `.github/workflows/audit-scores.yml` (first Monday;
+    module `audits/scores.py`), which opens one PR with both files; it has not run on GitHub yet.
+    `audit-docs-scenarios.yml` now prints its agent's cost into the log, since the transcript artifact is kept only
+    30 days. `test_audit_scores.py`: 12 tests. Left to tick: the first scheduled run of `audit-scores.yml`.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-278](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-278) (what counts as accepted, which runs are scored, Claude Code's list-price cost as the dollar figure?).
 - [ ] TODO-279 (added 2026-12-01, agent, owner request; needs v1.1.0-TODO-278): **A review agent that proposes prompt changes to the audits, accepted only when they agree better with the owner's past rulings.**
   - After each audit run, an agent reads the run's transcripts and the owner's triage reasons (`research_triage.csv`, `DISMISSED_DECISIONS.md`, `COMPLETED_DECISIONS.md`) and opens a PR against `.github/prompts/` (prompt and, if needed, schema).
   - Acceptance gate: rerun the old and new prompt on the same frozen inputs (past runs whose findings the owner has already ruled on) and accept the new one only if it agrees better with those rulings (more accepted findings kept, fewer dismissed ones raised), scored as in v1.1.0-TODO-278. Hold out part of the past rulings so the prompt is not tuned to the examples it was shown.
   - The PR states the old and new agreement scores and the cost of the rerun. The owner merges; the agent never does.
+  - Progress 2026-12-22 (Claude): built, not run yet. `.github/workflows/prompt-review.yml` (after each Claude audit
+    run while the repository variable `EDI_PROMPT_REVIEW` is `on`, or by hand) and
+    `.github/scripts/audit_prompt_review.py`. The finish stage of every Claude audit now freezes the run's inputs on
+    the audit-notes branch (`<audit>/eval/<run>/`, last 20 runs; not privacy, not plan-consistency) and each agent's
+    transcript is kept 30 days. One batch in three (by hash) is held out from the proposing agent; both prompts are
+    rerun on at most 6 held-out batches at the commit those batches audited, and the new prompt is accepted only if
+    it keeps at least as many accepted findings and raises at most as many dismissed ones, strictly better on one.
+    Accepted: one PR (label `audit-prompt-review`) with both scores and the rerun's cost. Prompt only, never the
+    schema. `test_audit_prompt_review.py`: 10 tests. Not done until a first review has run on real rulings: the eval
+    set starts filling with the next Claude audit run.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-279](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-279) (acceptance rule, hold-out, prompt only, frozen inputs on the public notes branch, off until `EDI_PROMPT_REVIEW=on`?).
 - [ ] TODO-280 (added 2026-12-01, agent, owner request): **Turn speed findings into code PRs: benchmark each one automatically, and open a PR only when it holds up.**
   - Partly exists: `.github/workflows/algorithm-research-bench.yml` and `.github/scripts/algorithm_audit_bench.py` benchmark a finding once it is approved (e.g. the Phase 0 ABBA bench behind the `adjacent-cat-cr-logit-mle#43925959437.2` reject). Today the bench is started by hand and no code comes out of it.
   - Change: start the bench for each new speed finding without waiting for triage. When it shows a speedup, a sandboxed agent writes the change and opens a code PR only if all of these hold: the speedup holds with its interval excluding 1, results match the current code within the class's tolerance, and the exactness, determinism (thread count included) and calibration tests for the touched classes pass. Otherwise it records the numbers in the finding's `research_triage.csv` row and stops.
@@ -2714,6 +2734,17 @@ ticked in their **owning plans**; this list is the release index.
   - Partly exists: `R/package_metadata/audits/research_triage_drafts.md` is a first-pass triage for the algorithm-research audit only (run 43925959437, 27 drafts approved 2026-11-17).
   - Extend to every queue the owner works through: all `audit-*` issue findings, `PENDING_DECISIONS.md` entries and calibration drafts (`triage_calibration_study.R`). For each item, an agent shown similar past rulings and their reasons drafts the decision (option, one-line reason, the past rulings it follows) and its confidence.
   - Measure it: the share of drafts the owner accepts unchanged, and owner time per item before and after. Drafts never rule on their own; the owner still decides each one.
+  - Progress 2026-12-22 (Claude): built, not run yet. `.github/scripts/pretriage.py` and
+    `.github/workflows/pretriage.yml` (weekly while the repository variable `EDI_PRETRIAGE` is `on`, or by hand).
+    Queue: open audit decisions and mechanical findings, docs-scenario findings, `PENDING_DECISIONS.md`, calibration
+    TODOs under a "(review)" heading (2,501 items today). For each, the 6 most similar of 2,269 past rulings
+    (completed decisions, dismissed and cited audit ids, research triage, accepted calibration rows) go to Sonnet,
+    which drafts the option, a one-line reason, the rulings it follows and its confidence; at most 150 items a run,
+    pending decisions first. Output: one pinned issue (label `pretriage`) that also reports the share of drafts taken
+    unchanged and the median days to a ruling with and without a draft (1.3 days before any draft); drafts are
+    logged on audit-notes (`pretriage/drafts.jsonl`). `test_pretriage.py`: 11 tests; dry run (`--no-api`) clean.
+    Not done until drafts exist and you have ruled on some (needs `ANTHROPIC_API_KEY`).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-282](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-282) (Sonnet via the Messages API, 150 items a run, one pinned issue, off until `EDI_PRETRIAGE=on`; days to ruling as the proxy for owner time?).
 - [ ] TODO-283 (added 2026-12-01, agent, owner request): **Periodic cleanup of the agents' learnings: merge duplicates, drop stale ones, keep them short.**
   - `.trail/learnings/` (157 local files as of 2026-12-01, gitignored and never committed, per CLAUDE.md) and the memory files only grow. Duplicates, superseded rulings and notes about code that has since changed make them slower to read and can mislead.
   - A monthly local job (not a GitHub workflow: `.trail/` is not in git) proposes merges, replacements (`trail note --replaces <id>`) and deletions, each with the reason (superseded by which ruling, or the code it names no longer exists). The owner approves the list before anything is changed.
@@ -2724,14 +2755,53 @@ ticked in their **owning plans**; this list is the release index.
   - Reachable because EDI already promises the same results for any seed and thread count (thread-count draws fixed in v1.0.5-TODO-95; the package-wide guarantee is still open as v1.1.0-TODO-48, so build this after it or alongside it). It covers refactors, faster versions of the same algorithm, and docs or dead-code changes.
   - Build: the dataset set (committed, versioned), a harness that runs it on the base and the PR and compares with `identical()` (no tolerance), and a required check that labels the PR `exact-match` when every comparison passes. Only a PR with that label, from an agent, and with all other required checks green may be auto-merged.
   - Done when: the harness runs in CI on agent PRs, and a deliberately changed last bit in one kernel makes it fail.
+  - Progress 2026-12-18 (Claude): built, not yet run in CI.
+    - Dataset set (committed, versioned): `R/package_tests/exact_match/datasets/` (set version 1, `MANIFEST.csv` with
+      md5s), from `build_exact_match_datasets.R`. 19 inference datasets with potential outcomes (y0, y1, and a
+      censoring time for survival), for the six response types: boundary (proportions at 0 and 1, zero-heavy
+      overdispersed counts, an empty ordinal category), separation, rare events, ties, heavy censoring (55-70%),
+      tiny n (12-14), near-singular covariates and heavy tails, each type with an ordinary sibling. Plus 4 covariate
+      sets for the design draws (ordinary, discrete ties, near-singular, 15 strata / 30 clusters).
+    - Harness: `run_exact_match_outputs.R` records every exported concrete Inference class on every dataset of a
+      type it supports (default-procedure estimate, SE, p-value, CI; randomization p and bootstrap CI at the first
+      seed) and every design's draws, at seeds 1 and 2 and thread counts 1, 2 and the runner's maximum: 468 units,
+      11,558 outputs, about 6 minutes on 2 cores. `compare_exact_match_outputs.R` compares with `identical()`, no
+      tolerance. `test_compare_exact_match_outputs.R` tests the verdict rules.
+    - CI: `.github/workflows/agent-pr-gate.yml` builds the base and the PR, runs both harness runs of each shard on
+      one runner with the BASE commit's harness and datasets, and its `exact match` job labels the PR `exact-match`
+      or `needs-owner-review`. `.github/workflows/agent-auto-merge.yml` (+ `.github/scripts/agent_auto_merge.py`)
+      merges only PRs from an agent identity whose gate jobs passed on the exact head commit, never on the label.
+      It is a dry run until the owner turns it on (see v1.1.0-TODO-286).
+    - "Last bit" check, done locally: patching `fast_ols_cpp` / `fast_ols_with_var_cpp` in the namespace to move the
+      coefficients by one ulp made 42 outputs differ (verdict needs-owner-review, exit 1). Two full runs of the
+      installed EDI were bit-identical on all 11,558 outputs (no nondeterminism at 1 and 2 threads). Left for "Done when": the
+      same in CI, on a test PR from the agent identity.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-284](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-284) (what counts as an output, resampling sizes, timeouts and a moved main never auto-merge?).
 - [ ] TODO-285 (added 2026-12-01, agent, owner request; with v1.1.0-TODO-284): **Anything that matches only within tolerance goes to the owner for review, never auto-merge.**
   - Examples: a new solver or optimizer, a different quadrature or number of nodes, a change of starting values, a reordered floating-point sum. Tolerance differences pile up exactly in the hard cases, so "close on the usual data" is not enough.
   - When the exact-match check of v1.1.0-TODO-284 fails, the harness reports, per output and per dataset, the largest absolute and relative difference, with the hard-case datasets listed first, and the PR is labelled `needs-owner-review`. The owner merges or closes.
+  - Progress 2026-12-18 (Claude): built with v1.1.0-TODO-284. On any difference the `exact match` job fails, labels
+    the PR `needs-owner-review`, and writes per output and per dataset the number of differing calls and the largest
+    absolute and relative difference over every number in the returned objects, hard-case datasets first (job
+    summary, plus the full CSV in the `agent-gate-exact-match-report` artifact). Errors on one side, changed
+    lengths or NA patterns, and changed warnings are reported as such; timeouts never match; a differing unit is
+    rerun on the base, and a base that does not reproduce itself is marked. Tested in
+    `test_compare_exact_match_outputs.R`.
 - [ ] TODO-286 (added 2026-12-01, agent, owner request; before any auto-merge of v1.1.0-TODO-284 is turned on): **Agents must not be able to change what checks them: CODEOWNERS plus branch protection.**
   - Protected paths (owner review required): the tests (`R/EDI/tests/`, `R/package_tests/`, `cpp_tests/`, `python/tests/`), reference outputs and golden files, the comparison harness and dataset set of v1.1.0-TODO-284, `.github/workflows/`, `.github/scripts/`, `.github/prompts/`, `CLAUDE.md` (all copies), `.claude/`, `R/EDI/DESCRIPTION` (dependencies) and `.github/CODEOWNERS` itself. Otherwise an agent can pass a check by editing the check.
   - Build: add `.github/CODEOWNERS` (none exists as of 2026-12-01) naming the owner on those paths, and turn on "Require review from Code Owners" in the `main` branch protection. Keep `enforce_admins: false` so the owner can still push directly (memory: owner keeps direct-push-to-main).
   - Watch out: branch protection only binds identities other than the owner. Agents that push with the owner's own credentials (local Claude Code sessions) bypass it, so the auto-merge path of v1.1.0-TODO-284 must run under a separate bot or GitHub App identity with no admin rights, and the auto-merge job must also refuse any PR whose diff touches a protected path.
   - Done when: a test PR from the bot identity that edits a test file cannot be merged without the owner's review, and the auto-merge job rejects it.
+  - Progress 2026-12-18 (Claude): `.github/CODEOWNERS` added (the TODO's paths plus the owner's rulings and the
+    audits' rules and allowlists). `scripts/agent_merge_route.py` reads it from the BASE commit, so a PR cannot
+    unprotect a path, and routes any PR touching a protected path to the owner; `agent-auto-merge.yml` recomputes
+    the route from main and refuses those PRs. Its merge runs with `EDI_AUTOMERGE_TOKEN` (a no-admin bot identity),
+    after an approval by `github-actions[bot]`.
+  - Left for the owner: turn on "Require review from Code Owners" on `main` (keep `enforce_admins: false`); create the
+    agents' GitHub App identity and list it in the repository variable `EDI_AGENT_PR_AUTHORS`; set the secret
+    `EDI_AUTOMERGE_TOKEN` and the variable `EDI_AGENT_AUTOMERGE=on`. Then "Done when": a test PR from the bot that
+    edits a test file cannot merge without the owner, and the auto-merge job rejects it.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-286](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-286) (protect the rulings and audit rules too; Actions approves, a no-admin bot token merges?).
 
 - [ ] TODO-287 (added 2026-12-01, agent, owner request; extends v1.1.0-TODO-284..286): **Auto-merge rule by what the PR touches: PRs that leave package code byte-identical merge without CI, help-page PRs get a cheap check, machinery PRs stay with the owner.**
   - **Merge without CI** only when both hold: every package-code file (`R/EDI/R/`, `R/EDI/src/`, `R/EDI/tests/`, `R/EDI/DESCRIPTION`, `R/EDI/NAMESPACE`, `R/EDI/man/`) is byte-identical between the base and the PR (an exact comparison: `git diff --quiet <base> <head> -- <those paths>`, no exception for comments or whitespace), and the PR touches no protected path (v1.1.0-TODO-286 plus the machinery list below). Anything else goes to CI (exact-match rule, v1.1.0-TODO-284) or to the owner (v1.1.0-TODO-285).
@@ -2739,6 +2809,14 @@ ticked in their **owning plans**; this list is the release index.
   - **Help-page PRs get a cheap check, not a bypass.** `significant_changes.py` counts roxygen edits as comments, because they reach the checks only through the regenerated `man/*.Rd` and `NAMESPACE`. But `@examples` become code that `R CMD check` runs, an Rd syntax error fails CRAN, and a `NAMESPACE` change alters the exports. So any PR whose diff changes roxygen text, `man/` or `NAMESPACE` (the `audit-rd` PRs always do) runs `tools::checkRd` on the changed pages, `scripts/check_rd_usage_for_cran.R` and `scripts/check_examples_for_cran.R` (minutes, not the full test suite), and a `NAMESPACE` diff must have no change to the export list unless the owner approves it. Pass = merge; fail = back to the agent.
   - **Machinery PRs stay with the owner, never auto-merged**, though they are not package code: everything under `.github/` (workflows, scripts, prompts), `scripts/` (including `significant_changes.py` itself and its test `scripts/test_significant_changes.py`), `CLAUDE.md` and `AGENTS.md`. They are the riskiest to auto-merge: one agent edit to `significant_changes.py` could make the gate call every change "not code". Add them to the CODEOWNERS list of v1.1.0-TODO-286.
   - Done when: the three routes are wired, and test PRs show each one: a README typo merges without CI, an `@examples` edit with a broken example is stopped by the cheap check, and a one-line edit to `significant_changes.py` waits for the owner.
+  - Progress 2026-12-18 (Claude): `scripts/agent_merge_route.py` decides the route (owner / no-ci / help-pages /
+    exact-match) with `git diff`, never `significant_changes.py`; a roxygen-only edit counts as help text only when
+    every changed line of the file is a `#'` line. The `help pages check` job of `agent-pr-gate.yml` runs
+    `tools::checkRd`, `check_rd_usage_for_cran.R` and `check_examples_for_cran.R` (the base commit's copies). A
+    NAMESPACE export-list change goes to the owner. `scripts/test_agent_merge_route.py` (30 tests) covers the three
+    test PRs of "Done when" on throwaway repos: README typo → no-ci, `@examples` edit → help-pages,
+    `significant_changes.py` edit → owner. Left: the same three as real PRs from the agent identity.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-287](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-287) (all of `R/EDI/` and `python/` count as package code; `python/` changes go to the owner?).
 
 - [ ] TODO-288 (added 2026-12-01, agent, owner request): **Calibration stress study: small n, rare events, odd errors and odd covariates, under the sharp null.**
   - Plan: `../new_feature_plans/v1_1_0/calibration_stress_study.md`.

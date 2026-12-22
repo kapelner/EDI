@@ -384,8 +384,8 @@ kk_ivwc_row_weights = function(w_info, n) {
 # `cluster` is given, else model-based), naive.var (model-based), loglik,
 # converged and iter.
 # Indices of the columns of a Cox design the partial likelihood can estimate
-# (v1.1.0-TODO-320): columns centred (within strata when given) and kept by a
-# pivoted QR in their original order, so a column linearly dependent on earlier
+# (v1.1.0-TODO-320): columns centred (within strata when given) and checked
+# by the common rank reducer in design order, so a column dependent on earlier
 # ones is dropped. NULL when the treatment column itself is not estimable.
 cox_surrogate_estimable_columns = function(X, strata = NULL, treatment_col = 1L, tol = 1e-7) {
   if (ncol(X) == 0L || is.na(treatment_col)) return(NULL)
@@ -394,8 +394,7 @@ cox_surrogate_estimable_columns = function(X, strata = NULL, treatment_col = 1L,
   } else {
     X - apply(X, 2L, function(col) edi_ave(col, strata))
   }
-  qr_x = qr(Xc, tol = tol)
-  keep = sort(qr_x$pivot[seq_len(qr_x$rank)])
+  keep = edi_reduce_preserve_cols(Xc, tol = tol)$keep
   if (!(treatment_col %in% keep)) return(NULL)
   keep
 }

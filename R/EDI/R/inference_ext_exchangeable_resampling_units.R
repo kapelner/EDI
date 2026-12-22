@@ -498,6 +498,23 @@ InferenceExtExchangeableResamplingUnits = list(
 			# "resample_blocks" finds no units and used to fail as "m must satisfy 5 <= m <= 0."
 			private$assert_valid_bootstrap_type(resampling_type)
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = resampling_type)
+			# v1.0.7-TODO-18: with the default size on too few units the valid range is empty and the
+			# check below stopped with "b must satisfy 5 <= b <= 4", a data-dependent failure surfacing as
+			# an error. Like the jackknife's too-few-deletion-units case, it is now NA with a classed reason
+			# and a warning. An explicit size the user chose out of range is still an argument error.
+			if (is.null(size)) {
+				min_size = max(5L, private$resampling_effective_p() + 2L)
+				max_size = floor(as.integer(unit_info$n_units) / 2L)
+				if (min_size > max_size) {
+					size_label = if (m_out_of_n) "m" else "b"
+					return(fail(paste0(family, "_too_few_units"), harden_only = FALSE, detail = sprintf(paste0(
+						"The design has %d resampling units; %s needs %s between max(5, number of covariate columns + 2) = %d ",
+						"and half the units (%d), which is impossible, so there is no valid default %s. ",
+						"Use an asymptotic procedure (procedure = edi_wald()) or, for a p-value, a randomization test (procedure = edi_randomization()) instead."),
+						as.integer(unit_info$n_units), if (m_out_of_n) "the m-out-of-n bootstrap" else "subsampling",
+						size_label, min_size, max_size, size_label)))
+				}
+			}
 			size = private$resolve_resampling_size(size, unit_info$n_units, if (m_out_of_n) "m" else "b")
 			pivot = if (m_out_of_n) {
 				private$m_out_of_n_bootstrap_centered_pivot(B = B, m = size, unit_info = unit_info, show_progress = show_progress, bootstrap_type = resampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)

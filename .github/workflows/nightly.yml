@@ -297,7 +297,11 @@ jobs:
       # The gate: the curated smoke targets, which must pass.
       - name: Run public argument-combination nightly (curated targets, gating)
         working-directory: R
-        run: Rscript package_tests/run_public_argument_combination_nightly.R ""
+        run: |
+          # The runner resumes by case ID. Start this CI run with fresh results.
+          rm -f package_tests/public_argument_combination_results.csv \
+                package_tests/public_argument_combination_data_shape_results.csv
+          Rscript package_tests/run_public_argument_combination_nightly.R ""
 
       # Every registry target (or a dispatch's regex). Report-only while the harness is
       # unfinished for most targets (release_v1_0_7.md TODO-18): its failures are mostly
@@ -309,23 +313,34 @@ jobs:
         continue-on-error: ${{ (github.event_name == 'workflow_dispatch' && inputs.argument_targets || 'ALL') == 'ALL' }}
         env:
           TARGETS: ${{ github.event_name == 'workflow_dispatch' && inputs.argument_targets || 'ALL' }}
-        run: Rscript package_tests/run_public_argument_combination_nightly.R "$TARGETS"
+        run: |
+          mv package_tests/public_argument_combination_ci_failure_summary.csv \
+             package_tests/public_argument_combination_curated_ci_failure_summary.csv
+          Rscript package_tests/run_public_argument_combination_nightly.R "$TARGETS"
 
       - name: Summarize the argument-combination sweep
         if: ${{ !cancelled() }}
         working-directory: R/package_tests
         run: |
           f=public_argument_combination_ci_failure_summary.csv
-          [ -f "$f" ] || exit 0
+          outcome="${{ steps.argsweep.outcome }}"
+          if [ "$outcome" = "skipped" ] || [ -z "$outcome" ]; then
+            echo "### Public argument combinations" >> "$GITHUB_STEP_SUMMARY"
+            echo "Sweep did not run (outcome: ${outcome:-unavailable})." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ ! -f "$f" ]; then
+            echo "::warning title=Argument combinations::The sweep exited before producing a summary."
+            echo "### Public argument combinations" >> "$GITHUB_STEP_SUMMARY"
+            echo "Sweep exited before producing a summary (outcome: $outcome)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           IFS=, read -r errors invariants should_fail < <(tail -n 1 "$f")
           { echo "### Public argument combinations"; echo
-            echo "Unexpected errors: $errors; invariant failures: $invariants (sweep outcome: ${{ steps.argsweep.outcome }})."
+            echo "Unexpected errors: $errors; invariant failures: $invariants (sweep outcome: $outcome)."
             echo; echo "Failures by target: see public_argument_combination_failures.csv in the artifact."; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ steps.argsweep.outcome }}" = "failure" ]; then
-            # v1.0.7-TODO-18: a sweep that halted (run 45985043096 died on an elapsed-time limit)
-            # leaves the gate step's summary in place, so "0 / 0" would read as a clean sweep.
-            echo "::warning title=Argument combinations (report-only)::the sweep step failed; if it halted before writing results, the counts below are from the gate step, not the ALL sweep. $errors unexpected error(s), $invariants invariant failure(s); mostly harness gaps (release_v1_0_7.md TODO-18)"
-            echo; echo "**The sweep step failed.** If its log ends in \`Execution halted\`, these counts are the gate step's, not the ALL sweep's." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$outcome" = "failure" ]; then
+            echo "::warning title=Argument combinations::The sweep failed with $errors unexpected error(s) and $invariants invariant failure(s)."
           fi
 
       # Data-shape option matrix (v1.0.7-TODO-41): n = NULL, unequal block / cluster sizes, censoring
@@ -337,6 +352,7 @@ jobs:
         working-directory: R
         continue-on-error: true
         run: |
+          rm -f package_tests/public_argument_combination_data_shape_{cases,results,failures,summary}.csv
           Rscript package_tests/run_public_argument_data_shape_matrix.R package_tests "" "" 60
           f=package_tests/public_argument_combination_data_shape_failures.csv
           if [ -f "$f" ]; then
@@ -359,6 +375,8 @@ jobs:
             R/package_tests/public_argument_combination_results.csv
             R/package_tests/public_argument_combination_coverage.csv
             R/package_tests/public_argument_combination_failures.csv
+            R/package_tests/public_argument_combination_ci_failure_summary.csv
+            R/package_tests/public_argument_combination_curated_ci_failure_summary.csv
             R/package_tests/public_argument_combination_cases_integrated.csv
             R/package_tests/public_argument_combination_results_integrated.csv
             R/package_tests/public_argument_combination_coverage_integrated.csv

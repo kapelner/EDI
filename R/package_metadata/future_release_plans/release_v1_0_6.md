@@ -5001,7 +5001,7 @@ were found by reading, not by running a fix.
   `vcov` (inverse full observed information) at log_sigma_b = -4.0 has a negative diagonal for log_sigma_b and a w SE
   of 0.120, so the Wald SE looks wrong when sigma_b is near 0. The finding's run (older build) had Wald SE 0.230. The
   TODO's "within 25% of the Wald SE" test was therefore written against the OLS SE instead.
-  - Owner decision pending: [DECISION-v1.0.6-TODO-291](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-291) (fix the KK GLMM Wald SE near sigma_b = 0, or accept it?).
+  - Decided 2026-12-18 (owner): superseded by DECISION-v1.0.6-TODO-241 (a), the Hessian column fix (v1.0.6-TODO-242); see [DECISION-v1.0.6-TODO-291](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-291).
 
 <a id="todo-179"></a>
 <!-- pre-split-id: 1.0.6/292; 2026-11-25 -->
@@ -6306,7 +6306,7 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
 - [x] TODO-233 (added 2026-11-24, agent; done 2026-11-25, confirmed by the full run 45403920576 on 4e83509a, all 21 jobs green): **Full R-CMD-check run 45295584606: CRAN-extra nold, gcc16 and devel-devdeps
   failures.** All three legs failed the same way in every earlier full run since they were added (44358518303 on
   2026-11-18, 44903905332 on 2026-11-21); none has passed yet. None is a long-double or results problem.
-  - [ ] **nold** (workflow; fixed, confirm on the next dispatch): the tests never ran. Loading `digest` failed with
+  - [x] **nold** (workflow; fixed, confirmed by the full run 45403920576 on 4e83509a, all 21 jobs green): the tests never ran. Loading `digest` failed with
     `unable to load shared object '.../digest/libs/digest.so': libc++.so.1: cannot open shared object file`. The leg
     restored the package cache that the clang23 leg saved: both are Ubuntu 26.04 R-devel 4.7.0, r-hub/actions/setup-deps
     gave both cache version "1" (the images' RHUB repo option was unset at run time), so their keys share a prefix and
@@ -6486,6 +6486,36 @@ Owner ruling 2026-12-07 at release-cut step 8: these v1.0.5 TODOs could not be t
     not. Left: the owner decision; with the current code the Done-when coverage is met on fitted replicates, at a
     35% NA rate.
   - Decided 2026-12-17 (owner): (d) stable large-theta NegBin likelihood now; certifying the ridge-limit fit when the ordinary fit fails deferred to v1.2.0-TODO-292; see [DECISION-v1.0.6-TODO-240c](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-240c).
+  - Status 2026-12-17 (Claude; ruling (d) part (b) implemented, uncommitted, needs the owner's rebuild): **Stable
+    large-theta NegBin likelihood.** `R/EDI/src/fast_zinb.cpp`: past theta = 1e4 (`nb_use_large_theta_forms()`, the
+    `kNegBinPoissonBoundaryLogTheta` threshold) the four NB likelihoods (`ZeroInflatedNegBin::operator()` and
+    `score_contributions()`, `NegBinNoZiLikelihood`, `ZinbRidgeLimitLikelihood`) branch once, at their top, into
+    never-inlined `*_large_theta` versions using `sum_j log1p(j / theta)`, `-(theta + y) log1p(mu / theta)`,
+    `-sum_j j / (theta + j)` and an accurate `x - log1p(x)`, so nothing cancels. The small-theta code is textually
+    unchanged: a first version that branched inside the loops changed the compiler's floating-point contraction and moved
+    small-theta fits in the last bits (that draft went into 774ed497 and is superseded here). Checks (kernel swap,
+    `sourceCpp` under `load_all(compile = FALSE)`, baseline = the 321b5da9 file compiled the same way): objective
+    against the exact ZIP limit and `dnbinom` at log(theta) 0.5 to 200 (R's own `dnbinom` wobbles by 1e-7 at 20; the
+    C++ value follows the smooth O(1 / theta) approach); 20 of 20 overdispersed fits (log theta -0.9 to 2.2)
+    bit-identical. **Diamonds-type DGP** (n = 148, Bernoulli, `~.`, beta = 0, seeds 1-60): class fit NA 21 -> 3 (19
+    rescued, seed 14 lost); of the 38 fitted under both, 18 unchanged (within 1e-6), 7 moved by at most 0.01, 13 by
+    more (max 0.32), and among the 20 that moved the negative log-likelihood is better in 12 and worse in 8 (the paths
+    cross theta = 1e4; on this DGP 5 of the 8 fits that end below it also moved). Wald coverage 0.974 (39 fits) ->
+    0.982 (57); the 19 rescued all cover. On the 19 rescued replicates the LR, score and gradient intervals all exist
+    and all cover 0 (19 of 19 each; small sample, possibly conservative). This differs from the 2026-12-16 agent's
+    scratch kernel (0.81-0.88 on its rescued replicates), which branched inside the loops and was not bit-identical
+    below the threshold. Median time for estimate + Wald CI per object 12.8 s -> 2.6 s.
+  - Also (owner request 2026-12-17): the likelihood specs' ZINB fallbacks (`get_likelihood_test_spec()` score /
+    information / neg_loglik and the parametric-bootstrap spec's neg_loglik in
+    `inference_count_zero_augmented_poisson_abstract.R`) called `get_zinb_score_cpp()`, `get_zinb_hessian_cpp()` and
+    `get_zinb_neg_loglik_cpp()`, which no longer exist. They now call the new internal `zinb_evaluate_cpp()`
+    (`fast_zinb.cpp`: negative log-likelihood, score and observed information at given params, in `fast_zinb_cpp()`'s
+    conventions; RcppExports regenerated). The R change and a first version of the kernel are already in 774ed497.
+  - Tests: new `R/package_tests/testthat_bulk/test-zinb-large-theta-likelihood-and-spec-fallback-evaluator.R`
+    (registered in `R/package_tests/ci/test_runtimes.csv`): 26 of 26 pass with the kernel swap (needs the rebuilt
+    `EDI.so` to run against the installed package). The 58 ZINB / zero-augmented / NB test files (2,156 expectations,
+    bulk and `R/EDI/tests/testthat`) give the same 26 failures and errors in the same 11 files under the old and the
+    new kernel, so none comes from this change. NEWS entry under "Changes that alter results".
 
 <a id="todo-241"></a>
 

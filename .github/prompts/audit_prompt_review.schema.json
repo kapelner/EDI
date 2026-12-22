@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "required": ["prompt", "rationale", "changes"],
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "the complete new prompt (Markdown); the current prompt unchanged when no change is warranted"
+    },
+    "rationale": {
+      "type": "string",
+      "description": "the patterns in the rulings of the owner and how the change addresses them"
+    },
+    "changes": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "one line per change to the prompt"
+    }
+  }
+}

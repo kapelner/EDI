@@ -8,11 +8,9 @@
 # On commit 50b927ec8608 this test failed with: Expected `got` to equal `ref`. Differences: 5/5
 # mismatches (average diff: 4.49) [1] -7.11 - -3.00 == -4.105 [2] -8.55 - -1.90 == -6.644 [3] -10.68
 # - -1.50 == -9.183 [4] -1.22 - -1.50 == 0.278 [5] -4.04 - -1.78 == -2.261
-# Remove the skip() once a release TODO covers this finding, and cite that TODO here
-# (v<version>-TODO-<n>).
 
 test_that("fast_dnbinom_mu_vec_cpp matches dnbinom in the large-size (near-Poisson) limit", {
-	skip("open a release TODO for this")
+	skip("v1.0.7-TODO-278: loss of precision near the Poisson limit")
 		set.seed(1)
 		size = 1e15
 		mu = 3

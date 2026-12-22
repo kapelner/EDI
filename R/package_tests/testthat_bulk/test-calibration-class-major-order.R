@@ -63,6 +63,23 @@ test_that("the plan is class-major: null before power, then response type, class
 	expect_identical(r$n_tests, 6L)
 })
 
+test_that("the Wilcoxon reporting rule changes the family size without dropping replicates", {
+	roster = data.frame(response_type = c("count", "ordinal", "continuous", "ordinal"),
+		design = "DesignFixedBernoulli", design_rank = 1L, matched = FALSE,
+		inf_class = c(rep("InferenceAllSimpleWilcox", 3), "InferenceOrdinalCauchitRegr"),
+		n_size = 2L, n_cov = 2L, secs_n50 = 1)
+	units = env$cal_plan_units(roster, ns = 50L, effects = c("null", "power50"),
+		null_reps = 100L, power_reps = 50L)
+	expect_equal(nrow(units), 8L)
+	expect_equal(units$n_tests, c(rep(4L, 4), 2L, 0L, 0L, 2L))
+	expect_equal(units$reps, rep(c(100L, 50L), each = 4))
+	unit_file = tempfile(fileext = ".csv")
+	utils::write.csv(units, unit_file, row.names = FALSE)
+	followup = env$cal_plan_units_from_file(unit_file, roster)
+	expect_identical(followup$n_tests, units$n_tests)
+	expect_identical(followup$reps, units$reps)
+})
+
 # The roster comes from the installed package (the workflow's `roster` job does the same at the pinned commit).
 edi_ok = requireNamespace("EDI", quietly = TRUE)
 roster_env = NULL

@@ -64,7 +64,7 @@ prop_beta_family_get_supported_estimands_impl = function(){
 #' Wald tests are all available when the model converges, plus
 #' parametric-likelihood-bootstrap calibration of the likelihood-ratio test.
 #'
-#' \strong{Responses of exactly 0 or 1.} The beta density is zero at 0 and 1.
+#' \strong{Responses of exactly 0 or 1.} The standard beta likelihood uses responses in the open interval.
 #' When at least one recorded \eqn{Y_i} is exactly 0 or 1, the class replaces
 #' \emph{every} response, the interior ones too, by the Smithson-Verkuilen
 #' (2006) squeeze \eqn{Y_i' = \{Y_i (n - 1) + 1/2\} / n}, where \eqn{n} is the
@@ -73,8 +73,8 @@ prop_beta_family_get_supported_estimands_impl = function(){
 #' \eqn{Y_i} lies strictly inside \eqn{(0, 1)}, the responses are used unchanged.
 #' The same rule is applied each time the class fits the model to recorded
 #' responses: the estimate, the Wald and likelihood tests, and the bootstrap and
-#' randomization refits (each on the responses that refit uses). It is applied
-#' with no warning or message. With many boundary values it can move the estimate far from a
+#' randomization refits (each on the responses that refit uses). The constructor
+#' warns when the recorded responses contain exact endpoints. With many boundary values it can move the estimate far from a
 #' fit to the interior responses alone, and even change its sign, because the
 #' 0s and 1s become extreme but finite observations of the beta mean. For data
 #' with exact 0s or 1s, prefer
@@ -222,6 +222,14 @@ InferencePropBetaRegr = define_inference_class(
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			self$set_convergence_tol(convergence_tol)
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+			n_zero = sum(private$y == 0, na.rm = TRUE)
+			n_one = sum(private$y == 1, na.rm = TRUE)
+			if (n_zero + n_one > 0L) {
+				warning(sprintf(paste0("Beta regression found %d exact 0 responses and %d exact 1 responses. ",
+					"The Smithson–Verkuilen adjustment moves all responses into (0, 1). ",
+					"Consider InferencePropFractionalLogit or InferencePropZeroOneInflatedBetaRegr for endpoint data."),
+					n_zero, n_one), call. = FALSE)
+			}
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -562,11 +570,11 @@ InferencePropBetaRegr = define_inference_class(
 					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
 					get_beta_regression_score_cpp(X_fit, y, params)
 				},
-				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
-				# from the C++ score per unit (no per-unit export takes parameters yet).
+				# v1.1.0-TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
+				# from the C++ per-unit export at the given parameters.
 				score_contributions = function(fit){
 					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))
-					edi_score_contributions_by_unit(length(y), function(i) get_beta_regression_score_cpp(X_fit[i, , drop = FALSE], y[i], params))
+					get_beta_regression_score_contributions_cpp(X_fit, y, params)
 				},
 				observed_information = function(fit){
 					params = c(as.numeric(fit[["b"]]), log(as.numeric(fit[["phi"]])))

@@ -70,6 +70,13 @@
 #' it to the currently loaded version the first time it is read, rather than
 #' erroring on the missing field.
 #'
+#' \strong{Method code in saved objects.} R6 method bodies are stored in the
+#' RDS file. Reloading a design under a different EDI version can therefore
+#' run its original methods with package helpers and compiled code from the
+#' installed version. For exact reproduction, use the EDI version that created
+#' the object. To use the current methods, construct a fresh design from
+#' the trial inputs and create a fresh inference object.
+#'
 #' \strong{What \code{seed} guarantees.} A fixed design applies the seed with
 #' \code{set.seed()} on the global RNG at the start of every draw
 #' (\code{assign_w_to_all_subjects()}, \code{draw_ws_according_to_design()}),

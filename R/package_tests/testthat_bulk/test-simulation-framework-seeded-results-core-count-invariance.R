@@ -12,11 +12,9 @@
 # On commit 6c326a75c09c this test failed with: Expected `est_2` to equal `est_1`. Differences: 4/4
 # mismatches (average diff: 0.869) [1] 0.1475 - 0.713 == -0.5658 [2] -0.0639 - 1.688 == -1.7522 [3]
 # 0.3585 - 1.448 == -1.0895 [4] 0.6421 - 0.574 == 0.0682
-# Remove the skip() once a release TODO covers this finding, and cite that TODO here
-# (v<version>-TODO-<n>).
 
 test_that("SimulationFramework seeded estimates do not depend on num_cores", {
-	skip("open a release TODO for this")
+	skip_on_os("windows")
 		run_sim = function(nc) {
 			f = tempfile(fileext = ".csv")
 			on.exit(unlink(f), add = TRUE)
@@ -33,12 +31,13 @@ test_that("SimulationFramework seeded estimates do not depend on num_cores", {
 			)
 			sim$run()
 			res = as.data.frame(SimulationFrameworkReport$new(sim)$get_results())
-			res = res[order(res$rep), , drop = FALSE]
-			res$estimate
+			res = res[res$quantity == "estimate", , drop = FALSE]
+			res$value[order(res$rep)]
 		}
 		est_1 = run_sim(1L)
 		est_2 = run_sim(2L)
 		expect_length(est_1, 4L)
 		expect_length(est_2, 4L)
+		expect_true(all(is.finite(est_1)))
 		expect_equal(est_2, est_1)
 })

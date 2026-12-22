@@ -30,10 +30,11 @@ p-value / wider interval of the model test and the Wald test).
 
 \strong{Wald standard error.} The model standard error is from the inverse
 of the observed information (the negative Hessian of the quadrature
-marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling it is then
-replaced by the delete-one jackknife standard error (automatic unit) when
-that is larger, so the Wald standard error is the larger of the two (on
-three simulated n = 60 KK14 fits 9\% to 26\% above the model value). The same
+marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling,
+the class uses the larger usable model and CR3-type standard errors. The
+CR3-type estimate approximates deleting one matched pair or reservoir subject at a time.
+Where that calculation is inapplicable, the class uses the refitted jackknife for
+the same comparison. The same
 standard error is used by every Wald interval and p-value
 (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 \code{InferenceSuite}'s \code{se} column.

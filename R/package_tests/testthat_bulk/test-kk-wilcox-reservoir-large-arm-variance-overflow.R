@@ -7,11 +7,9 @@
 # Where: R/EDI/src/fast_kk_wilcox_parallel.cpp:295 (kind: other_numerical).
 # On commit 50b927ec8608 this test failed with: Expected `is.finite(res[1])` to be TRUE. Differences:
 # `actual`: FALSE `expected`: TRUE
-# Remove the skip() once a release TODO covers this finding, and cite that TODO here
-# (v<version>-TODO-<n>).
 
 test_that("KK Wilcoxon reservoir statistic stays finite and correct for large reservoir arms", {
-	skip("open a release TODO for this")
+	skip("v1.0.7-TODO-279: integer overflow in the reservoir rank variance")
 		set.seed(1)
 		n = 100000L
 		y = rnorm(n)

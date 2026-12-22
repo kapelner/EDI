@@ -591,7 +591,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     (`ordinal_partial_po_vgam_params()`) and clm nominal effects (`ordinal_partial_po_clm_params()`) ->
     `get_partial_proportional_odds_sandwich_parts_cpp()`), ordinal G-computation (PO parts with the C++ `grad_md`), robust
     regression (plan TODO-19 parts, bread behind the one-line switch `EDI_ROBUST_REGR_HC_BREAD = "bread"`, signed psi',
-    DECISION-v1.1.0-TODO-294aa pending), Weibull (`get_weibull_regression_general_score_contributions_cpp()` under
+    DECISION-v1.1.0-TODO-294aa ruled (c): signed by default, |ψ′| by option), Weibull (`get_weibull_regression_general_score_contributions_cpp()` under
     left / interval censoring, else the exact / right-censored export; the fit's vcov now kept), Cox / stratified Cox
     (`get_coxph_score_residuals_cpp()`, strata for the stratified fit on its fitted rows; HC0 = Lin-Wei; a diverged
     nuisance coefficient and the interval-censored Cox fit give NA with the reason), DepCens (unit i's score = the C++ total
@@ -657,7 +657,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     fit is refused, DECISION-v1.1.0-TODO-294ag), `InferenceCountKKCondPoissonOneLik` / `InferenceCountKKHurdlePoissonOneLik`
     (`kk_glm_cluster_sandwich_parts_cpp()` / `kk_glmm_cluster_sandwich_parts_cpp()`, TODO-21),
     `InferenceContinKKRobustRegrOneLik` (stacked rows, signed-psi' bread behind the one-line switch
-    `EDI_KK_ROBUST_REGR_CR_BREAD`, DECISION-v1.1.0-TODO-294aa pending), `InferenceSurvivalKKWeibullMarginal` (its own
+    `EDI_KK_ROBUST_REGR_CR_BREAD`, DECISION-v1.1.0-TODO-294aa ruled (c): signed by default, |ψ′| by option), `InferenceSurvivalKKWeibullMarginal` (its own
     SE was CR0a all along; registry `robust_se_current` corrected from "classical" to "CR0"),
     `InferenceSurvivalKKLWACoxPHOneLik` and `InferenceSurvivalKKStratCoxPHOneLik` (`get_coxph_score_residuals_cpp()`,
     TODO-20; the stale "takes no cluster argument" registry note fixed). Any class whose own fit recorded its SE or
@@ -737,9 +737,9 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     change (the test checks both settings). **Refusals** (`edi_unified_studentized_refuse_unsupported()`, before
     resolution): a type the class does not list (with `hc_note` and "not shipped yet" where applicable), a sandwich `se`
     on a type that divides by no SE, any sandwich `se` on the Bayesian bootstrap (weighted refits; see
-    [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ac)), and
+    [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ac)), and
     `se = "jackknife"`, which used to be accepted and silently ignored (checked: same interval as `"class_default"`;
-    [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ad)); after
+    [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ad)); after
     resolution, an estimand whose sandwich the class does not compute. A studentized bootstrap-randomization p-value
     whose observed sandwich SE is NA returns NA instead of the 1.0.x silent fallback to the percentile test
     ([DECISION-v1.1.0-TODO-294ae](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ae)). Docs:
@@ -797,8 +797,8 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     GEE); 460 expectations with the switch off, 441 with it on, 0 failures.
   - Owner decision pending: [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ar) (resampling studentized `se = "auto"` flip: apply the prepared patch now, or first add a studentized cell to the calibration harness?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at) (cauchit and robust regression fail the tier-3 HC1 size gate: keep `"estimate"`, add a minimum-n rule, or try another SE?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ac) (studentized Bayesian bootstrap with a sandwich `se`: refuse, as built, or add a weighted-refit sandwich?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ad) (`se = "jackknife"` on the studentized resampling specs: refuse, as built, or compute a jackknife SE per replicate?).
+  - Decided 2026-12-22 (owner): refuse a sandwich `se` on the studentized Bayesian bootstrap in v1.1.0, as built; weighted sandwiches move to v1.2.0-TODO-293; see [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ac).
+  - Decided 2026-12-22 (owner): refuse `se = "jackknife"` on the studentized resampling specs in v1.1.0, as built; a per-replicate jackknife SE moves to v1.2.0-TODO-294; see [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ad).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294ae](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ae) (studentized bootstrap-randomization with an NA observed sandwich SE: NA, as built, or the percentile fallback?).
 - [x] TODO-8 (required since DECISION-v1.1.0-TODO-294; was optional): `edi_wald(df = )` (design point 4): Bell–McCaffrey df for HC2 / CR2 on tier 1 (the default there), t(G − 1) for CR0 / CR1, the existing references
   elsewhere. `bell_mccaffrey` (default) and `imbens_kolesar` (Imbens–Kolesár) per DECISION-v1.1.0-TODO-294b, both computed in the C++
@@ -1254,9 +1254,8 @@ against the existing total `get_*_score_cpp`, to 1e-8.
     evaluated on the rlm object with EDI's solution put in (1e-10), and loosely (1e-3) against rlm's own MM fit; column
     sums of the scores ≈ 0. Existing robust-regression tests pass under the swap. For the bisquare the signed and |ψ′|
     breads differ (ψ′ < 0 for 2.10 < |u| < 4.685), so tier-3 "HC0 matches `sandwich::sandwich()`" holds only for the
-    |ψ′| bread: owner decision pending:
-    [DECISION-v1.1.0-TODO-294aa](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294aa) (robust
-    regression HC0 bread: signed ψ′ or sandwich's |ψ′|?).
+    |ψ′| bread: decided 2026-12-22 (owner): offer both, signed ψ′ by default and |ψ′| by an option; see
+    [DECISION-v1.1.0-TODO-294aa](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294aa).
 - [x] TODO-20: Survival: the Weibull AFT per-unit score in C++ (shared by `SurvivalWeibullRegr` and
   `SurvivalKKWeibullMarginal`, replacing the R `U`); Cox returns the Lin–Wei score residuals `U` from
   `compute_robust_vcov`, and the stratified Cox export gains `cluster` / score-residual support (the strata loop
@@ -1515,6 +1514,62 @@ against the existing total `get_*_score_cpp`, to 1e-8.
   - Owner decisions pending: [DECISION-v1.1.0-TODO-294ap](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ap)
     (Cox robust default although not better than model-based), [DECISION-v1.1.0-TODO-294ao](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ao)
     (keep hurdle Poisson / ZIP robust gradient or make the gradient model-only until v1.2.0).
+  - 2026-12-18 (agent): ZINB and the random-effects classes added (step A only); not ticked (defaults pending).
+    (1) Native per-unit scores at given parameters replace the "C++ total score on each unit" route
+    (`edi_score_contributions_by_unit()`, now removed): `get_beta_regression_score_contributions_cpp()`,
+    `get_zero_one_inflated_beta_score_contributions_cpp()`, `get_hurdle_negbin_count_score_contributions_cpp()` (count
+    part, zero rows for y = 0; the spec needs no zero-part scores, its robust block is the count part), each the
+    kernel's own `score_contributions()`; `RcppExports` edited by hand. They equal the old route and sum to the class
+    score at the null fit, equal the fits' `sandwich_parts$scores` at the MLE (ZOIB: on the raw kernel's fit, since
+    the class's sandwich_parts are in standardized coordinates) to 1e-8, and the robust score / LR equal the Boos /
+    Kent reference to 1e-8 (unchanged from the old route). (2) ZINB: `zinb_score_contributions_cpp()` (aligned
+    copies, every parameter incl. the fixed tested one; `poisson_limit` for a reduced ZIP fit). The spec's
+    `score_contributions` mirrors `boundary_information()`: a pinned log theta (Poisson boundary) or zero part
+    (zero-inflation-off boundary) gets zero score columns and leaves the HC1 n / (n - k)
+    ([DECISION-v1.1.0-TODO-294au](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294au));
+    on a zero-part separation ridge (ridge-limit fits) or with non-finite parameters it returns NULL, so the robust
+    p-value is NA and falls back to the model-based one with the reason (DECISION-v1.1.0-TODO-294af left open).
+    Registry entry (`robust_tests` score / LR, all defaults "model") added after the step-B loop; class-support
+    declaration `c("model", "robust")`, frozen fixture refreshed for that entry. (3) Random effects:
+    `InferenceCountKKGLMM`, `InferenceOrdinalKKGLMM`, `InferenceContinKKGLMM` (GLS scores of the fixed effects, both
+    variance components held, as its Wald CR types), `InferencePropKKGLMM` (clogit + GLMM) and both
+    `InferenceSurvivalGLMMWeibullFrailty*OneLik`. Each spec's `robust_cluster_parts(fit)` is the class's
+    `wald_cluster_parts(params = )` at the null fit (new optional argument), and `edi_robust_cluster_pieces()`
+    (`inference_ext_likelihood_test_memoization.R`) turns those parts into cluster score sums, the kept parameters
+    and the CR1 factor read off `hc_meat_cpp()` (CR1 meat over CR0a meat on the same rows). So the robust tests follow
+    the Wald CR sandwich's as-built rules in one place: which variance-component row is dropped
+    ([DECISION-v1.1.0-TODO-294am](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294am)) and
+    CR1's n = the fitted rows ([DECISION-v1.1.0-TODO-294aq](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294aq));
+    a ruling on either changes both. Defaults stay "model"; registry entries and class-support declarations added
+    (fixture refreshed for those 6 entries). Not covered: `InferenceIncidKKCondLogitGLMMOneLik` (reservoir logit, no
+    random effect; its parts are a refit, not scores at given parameters: needs logistic per-row scores at given
+    parameters), the 4 CLMMs (no likelihood tests). NEWS sentence added to the robust score / LR bullet.
+    Tests: `test-robust-likelihood-tests-native-per-unit-scores.R` (64 expectations, 0 failures, under the
+    `sourceCpp` swap), `test-robust-likelihood-tests-random-effects-cluster-scores.R` (53, 0 failures: cluster sums =
+    class score on the kept parameters to 1e-8 on all 6 classes; robust score / LR = Boos / Kent with the CR1 factor
+    written out, 1e-8; "auto" = model; gradient refused; NA fallback). Rerun, 0 failures: the tier-3 robust test (96),
+    class-support declared (347), wald-asymp variance and registry (533), ZIP score-contributions port (47),
+    likelihood-tier parity (740), sandwich-parts scores (84), random-effects parity (133) and goldens (326), robust-SE
+    default (1741), likelihood-test memoization (25), paired overrides (9), likelihood mixin contracts (16). Needs the
+    owner's rebuild: the four new exports are not in the installed `EDI.so` (the new test files skip, or the classes
+    error on `variance = "robust"`, until then).
+  - ZINB calibration gate (`robust_likelihood_variance_calibration.R`, new `--classes` option, 2026-12-18, one 2-core
+    process, 1643-1672 replicates per cell, same DGP / design / gate as above). Null size, robust (model) for score / LR;
+    robust cells include the model-based fallback rows (separation-ridge fits, share in brackets):
+    | class | n50 `~1` | n50 `~.` | n200 `~1` | n200 `~.` |
+    |---|---|---|---|---|
+    | ZINB | .102 (.136*) / .045 (.079) [38%] | .124* (.177*) / .107 (.151*) [55%] | .061 (.068) / .048 (.055) [28%] | .050 (.071) / .044 (.063) [10%] |
+    (* = fails the gate.) Robust LR passes all four cells; robust score fails n = 50 `~.` (CP lower .111 > .10). On
+    the replicates with a robust p-value (no fallback) the robust size is .075 / .026 / .061 / .045 (score) and
+    .001 / .026 / .042 / .039 (LR) in the same cell order; the failure comes from the fallback rows, where the
+    model-based tests are oversized (score .21 at n = 50 `~.`): every fallback in a 160-replicate check was a
+    separation-ridge null fit (DECISION-v1.1.0-TODO-294af). Step B not applied: patch `zinb_stepB.patch` in the
+    agent's scratch dir (robust default for the ZINB LR only, score stays "model" with the reason; test expectation
+    updated; checked: 64 expectations, 0 failures).
+  - Still to run: calibration cells for the random-effects classes (the script's DesignFixedBernoulli has no pairs;
+    they need a KK design cell), and their step B after 294am / 294aq are ruled.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294au](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294au)
+    (ZINB robust tests at a boundary null fit: hold the pinned parameters, as built, or no robust p-value?).
 
 ## References
 

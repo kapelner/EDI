@@ -63,12 +63,23 @@ edi_warn_cluster_independence_once = function(self, private, family = c("wald", 
 	# Suggest only the procedures this class supports (v1.0.6-TODO-79: RMST, LogRank etc.
 	# refuse compute_rand_confidence_interval()).
 	has = function(cap) isTRUE(tryCatch(self$supports(cap)[[1L]], error = function(e) FALSE))
+	jackknife_unit = NULL
+	if (has("jackknife")) {
+		jackknife_unit = "cluster"
+		if (is.function(private$jackknife_block_size_gt_one_unsupported) &&
+				private$jackknife_block_size_gt_one_unsupported("cluster")) {
+			blocks = des$get_block_ids()
+			n_blocks = length(unique(blocks[is.finite(blocks) & blocks > 0L]))
+			jackknife_unit = if (n_blocks >= EDI_JACKKNIFE_MIN_DELETION_UNITS) "block" else NULL
+		}
+	}
 	alternatives = c(
 		if (has("randomization_test") && has("randomization_ci")) "compute_pval(procedure = edi_randomization()) / compute_ci(procedure = edi_randomization())"
 		else if (has("randomization_test")) "compute_pval(procedure = edi_randomization())",
 		if (has("nonparametric_bootstrap")) paste0("compute_pval(procedure = edi_bootstrap()) / ",
 			"compute_ci(procedure = edi_bootstrap()) (these resample whole clusters)"),
-		if (has("jackknife")) "compute_pval() / compute_ci() with procedure = edi_wald(se = edi_jackknife(unit = \"cluster\"))"
+		if (!is.null(jackknife_unit)) sprintf(
+			"compute_pval() / compute_ci() with procedure = edi_wald(se = edi_jackknife(unit = \"%s\"))", jackknife_unit)
 	)
 	alt_text = if (length(alternatives) == 0L) "" else paste0("Cluster-aware alternatives: ",
 		if (length(alternatives) == 1L) alternatives else paste0(

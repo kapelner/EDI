@@ -574,6 +574,8 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 					c(as.numeric(fit$b), as.numeric(fit$log_sigma_eps), as.numeric(fit$log_sigma_u))
 				},
 				score = function(fit) as.numeric(fit$score %||% rep(NA_real_, p + 2L)),
+				# v1.1.0-TODO-25: per-cluster scores for the robust score / LR (edi_robust_cluster_pieces())
+				robust_cluster_parts = function(fit) private$wald_cluster_parts(params = c(as.numeric(fit$b), as.numeric(fit$log_sigma_eps), as.numeric(fit$log_sigma_u))),
 				observed_information = function(fit){
 					m = fit$observed_information
 					if (!is.null(m) && is.matrix(m)) as.matrix(m) else matrix(NA_real_, p + 2L, p + 2L)
@@ -959,12 +961,14 @@ InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = define_inference_class(
 		# log-normal frailty Weibull's marginal likelihood (weibull_frailty_cluster_sandwich_parts_cpp(), plan TODO-22, the
 		# kernel's 30-node adaptive rule); params [beta (treatment first), log sigma, log sigma_u], log sigma_u held at its estimate at its
 		# boundary (DECISION-v1.1.0-TODO-294am pending).
-		wald_cluster_parts = function(){
+		# v1.1.0-TODO-25: `params` (default the class fit's) evaluates the parts at another fit, a null fit of the robust
+		# score / LR (the spec's robust_cluster_parts()), so those tests and the Wald CR types share one layout.
+		wald_cluster_parts = function(params = NULL){
 			private$shared_combined_likelihood(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			fit = private$cached_mod
-			if (is.null(ctx) || is.null(fit) || is.null(fit$params)) return(edi_wald_cluster_parts(private, NULL))
-			params = as.numeric(fit$params)
+			if (is.null(ctx) || is.null(fit) || (is.null(fit$params) && is.null(params))) return(edi_wald_cluster_parts(private, NULL))
+			params = as.numeric(params %||% fit$params)
 			X = as.matrix(ctx$X)
 			if (length(params) != ncol(X) + 2L) return(edi_wald_cluster_parts(private, NULL))
 			j = as.integer(ctx$j_treat %||% 1L)

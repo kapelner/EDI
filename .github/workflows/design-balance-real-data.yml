@@ -294,20 +294,32 @@ jobs:
         run: |
           set -euo pipefail
           url="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          branch_dir="$RUNNER_TEMP/br"
           for attempt in 1 2 3; do
-            rm -rf "$RUNNER_TEMP/br"
-            if git clone -q --depth 1 --branch benchmark-results "$url" "$RUNNER_TEMP/br" 2>/dev/null; then :; else
-              mkdir -p "$RUNNER_TEMP/br"; git -C "$RUNNER_TEMP/br" init -q -b benchmark-results; fi
-            rm -rf "$RUNNER_TEMP/br/design-balance"; cp -r design-balance "$RUNNER_TEMP/br/design-balance"
-            cd "$RUNNER_TEMP/br"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A design-balance
-            git commit -q -m "EDI design balance report: ${GITHUB_SHA:0:12}" || { echo "No change."; break; }
-            if git push -q "$url" HEAD:benchmark-results; then break; fi
-            cd "$GITHUB_WORKSPACE"; sleep 20
+            rm -rf "$branch_dir"
+            if ! git clone -q --depth 1 --branch benchmark-results "$url" "$branch_dir" 2>/dev/null; then
+              mkdir -p "$branch_dir"
+              git -C "$branch_dir" init -q -b benchmark-results
+            fi
+            rm -rf "$branch_dir/design-balance"
+            cp -r design-balance "$branch_dir/design-balance"
+            git -C "$branch_dir" config user.name "github-actions[bot]"
+            git -C "$branch_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$branch_dir" add -A design-balance
+            if git -C "$branch_dir" diff --cached --quiet; then
+              echo "The report is already on benchmark-results."
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git -C "$branch_dir" commit -q -m "EDI design balance report: ${GITHUB_SHA:0:12}"
+            if git -C "$branch_dir" push -q "$url" HEAD:benchmark-results; then
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
           done
-          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "::error::Could not push the design-balance report to benchmark-results after three attempts."
+          exit 1
 
   pages:
     needs: report

@@ -215,7 +215,8 @@ jobs:
           import json, sys
           sys.path.insert(0, ".github/scripts")
           import audit_common as ac
-          spec = ac.spec_of(ac.load_audit("${{ inputs.audit }}"))
+          mod = ac.load_audit("${{ inputs.audit }}")
+          spec = ac.spec_of(mod)
           schema = json.load(open(f".github/prompts/audit_{spec['name'].replace('-', '_')}.schema.json"))
           print("schema=" + json.dumps(schema, separators=(",", ":")))
           print("tools=" + spec["tools"])
@@ -223,6 +224,7 @@ jobs:
           print("effort=" + (f"--effort {spec['effort']}" if spec["effort"] else ""))
           print("prompt=.github/prompts/audit_" + spec["name"].replace("-", "_") + ".md")
           print("runner=" + spec.get("runner", "agent"))
+          print("scrub=" + ("true" if hasattr(mod, "scrub_output") else "false"))
           PY
       - name: No API key
         if: env.HAS_KEY != 'true' || (steps.prep.outputs.runner == 'api' && env.HAS_API_KEY != 'true')
@@ -299,6 +301,15 @@ jobs:
             # the API's reason (e.g. 429 usage_limit_reached) when the transcript has one
             python3 .github/scripts/agent_failure.py "$TRANSCRIPT" --outcome "$OUTCOME" > "results/$BATCH.notrun"
           fi
+      # The transcript, for the prompt review (v1.1.0-TODO-279, audit-prompt-review.yml). Not kept for an
+      # audit that scrubs its output (privacy): the transcript holds what the scrub removes.
+      - uses: actions/upload-artifact@v7
+        if: always() && env.HAS_KEY == 'true' && steps.prep.outputs.runner != 'api' && steps.prep.outputs.scrub != 'true' && steps.claude.outputs.execution_file != ''
+        with:
+          name: audit-${{ inputs.audit }}-transcript-${{ matrix.batch.id }}
+          path: ${{ steps.claude.outputs.execution_file }}
+          retention-days: 30
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         if: always()
         with:

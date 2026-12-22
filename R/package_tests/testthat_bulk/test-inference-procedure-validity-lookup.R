@@ -131,7 +131,7 @@ test_that("method form: matched design reports n_pairs-based n_eff", {
 # v1.0.7-TODO-16: measured size / coverage / bias shipped from a complete campaign.
 test_that("measured table: counts, exact intervals, campaign id and closest n", {
 	tab = EDI:::edi_procedure_validity_measured_table()
-	skip_if(is.null(tab), "calibration_measured.csv.gz not installed")
+	skip_if(is.null(tab), "calibration_measured.csv.xz not installed")
 	expect_true(nzchar(attr(tab, "campaign")))
 	expect_match(attr(tab, "edi_commit"), "^[0-9a-f]{40}$")
 	m = EDI:::edi_procedure_validity_measured("DesignFixedBernoulli@prob_T=0.2", "InferenceContinLin", "wald", n_subjects = 120)

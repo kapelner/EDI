@@ -6,11 +6,9 @@
 # Where: R/EDI/src/fast_cpoisson_combined.cpp:341 (kind: other_numerical).
 # On commit 50b927ec8608 this test failed with: Expected `fit$converged` to be TRUE. Differences:
 # `actual`: FALSE `expected`: TRUE
-# Remove the skip() once a release TODO covers this finding, and cite that TODO here
-# (v<version>-TODO-<n>).
 
 test_that("combined conditional-Poisson fit reports convergence at the exact MLE with large reservoir counts", {
-	skip("open a release TODO for this")
+	skip("v1.0.7-TODO-277: false nonconvergence with large reservoir counts")
 		set.seed(7)
 		nd = 15
 		n_k = rpois(nd, 20) + 1

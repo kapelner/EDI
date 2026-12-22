@@ -810,12 +810,13 @@ InferenceCountHurdleNegBin = define_inference_class(
 					params = as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))
 					as.numeric(fit$score %||% get_hurdle_negbin_count_score_cpp(X_fit, y, params))
 				},
-				# v1.1.0-TODO-294 plan TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
-				# from the C++ count-part score per unit (zero counts contribute nothing). At the Poisson boundary the
-				# information pins log theta (boundary_information()), so its score column is zeroed to match.
+				# v1.1.0-TODO-25: per-unit scores at `fit` for the robust score / LR (edi_asymp(variance = "robust")),
+				# from the C++ per-unit export of the count part at the given parameters (zero counts give zero rows). At
+				# the Poisson boundary the information pins log theta (boundary_information()), so its score column is
+				# zeroed to match.
 				score_contributions = function(fit){
 					params = as.numeric(fit$params %||% c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))
-					S = edi_score_contributions_by_unit(length(y), function(i) get_hurdle_negbin_count_score_cpp(X_fit[i, , drop = FALSE], y[i], params))
+					S = get_hurdle_negbin_count_score_contributions_cpp(X_fit, y, params)
 					if (!is.null(S) && isTRUE(fit$dispersion_at_poisson_boundary)) S[, ncol(S)] = 0
 					S
 				},

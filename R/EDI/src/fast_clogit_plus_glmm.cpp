@@ -67,6 +67,8 @@ private:
 	const bool has_discordant;
 	const bool has_concordant;
 	const GHRule gh;
+	// v1.0.7-TODO-177: relative-accuracy rule for the adaptive integral of concordant groups larger than 2.
+	const GHRule gh_acc;
 	const double max_abs_log_sigma;
 	const std::vector<int> m_grp_start_conc;
 	const std::vector<int> m_grp_size_conc;
@@ -141,7 +143,7 @@ public:
 		X_disc(X_disc_), y_disc(y_disc_), X_conc(X_conc_), y_conc(y_conc_),
 		group_conc(group_conc_), weights_disc(weights_disc_), weights_conc(weights_conc_),
 		q(has_discordant_ ? (int)X_disc_.cols() : (int)X_conc_.cols()), has_discordant(has_discordant_),
-		has_concordant(has_concordant_), gh(gauss_hermite_rule(n_gh)),
+		has_concordant(has_concordant_), gh(gauss_hermite_rule(n_gh)), gh_acc(glmm::gauss_hermite_rule_accurate(n_gh)),
 		max_abs_log_sigma(max_abs_log_sigma_),
 			m_grp_start_conc(build_concordant_layout(group_conc_).start),
 		m_grp_size_conc(build_concordant_layout(group_conc_).size),
@@ -178,6 +180,76 @@ public:
 		return -(weights_disc.array() * ll).sum();
 	}
 
+	// v1.0.7-TODO-177 (DECISION-v1.0.7-TODO-177): a concordant group larger than 2 is integrated by adaptive
+	// Gauss-Hermite quadrature (centred at the group's conditional mode, scaled by (-h'')^(-1/2), recentred from u = 0
+	// on every evaluation), as fast_logistic_glmm.cpp. KK designs form only pairs and singletons, which keep the
+	// plain rule below, so their fits are unchanged. Returns w_g log I_g; with `g_ll` (length P) it adds the exact
+	// gradient of w_g log I_g (centre and scale terms included). hessian() differences that gradient for these groups.
+	double adaptive_group_ll(const Eigen::Ref<const Eigen::VectorXd>& par_full, int gi, Eigen::VectorXd* g_ll) const {
+		const int P = (int)par_full.size(), nb = P - 1;
+		const double log_sigma = par_full[P - 1];
+		const double sigma = std::exp(log_sigma), inv_s2 = 1.0 / (sigma * sigma);
+		const int s = m_grp_start_conc[gi], sz = m_grp_size_conc[gi];
+		const auto Xg = X_conc.middleRows(s, sz);
+		const Eigen::VectorXd eta0 = Xg * par_full.head(nb);
+		auto plg = [](double e) { return e >= 0.0 ? 1.0 / (1.0 + std::exp(-e)) : std::exp(e) / (1.0 + std::exp(e)); };
+		double mu_g = 0.0, s_g = sigma;
+		glmm::adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
+			h = -0.5 * u * u * inv_s2; d1 = -u * inv_s2; d2 = -inv_s2;
+			for (int i = 0; i < sz; ++i) {
+				const double e = eta0[i] + u, m = plg(e);
+				h += y_conc[s + i] * e - log1pexp_safe(e); d1 += y_conc[s + i] - m; d2 -= m * (1.0 - m);
+			}
+		}, sigma, mu_g, s_g);
+		const Eigen::VectorXd& x = gh_acc.nodes;
+		const int K = (int)x.size();
+		const double log_jac = std::log(std::sqrt(2.0) * s_g) - 0.5 * std::log(2.0 * M_PI) - log_sigma;
+		Eigen::VectorXd lt(K), post(K), Ak(K);
+		Eigen::MatrixXd res(sz, K);
+		for (int k = 0; k < K; ++k) {
+			const double b = mu_g + std::sqrt(2.0) * s_g * x[k];
+			double ll = gh_acc.log_norm_weights[k] + 0.5 * std::log(M_PI) + x[k] * x[k] + log_jac - 0.5 * b * b * inv_s2;
+			double a = -b * inv_s2;
+			for (int i = 0; i < sz; ++i) {
+				const double e = eta0[i] + b;
+				ll += y_conc[s + i] * e - log1pexp_safe(e);
+				res(i, k) = y_conc[s + i] - plg(e);
+				a += res(i, k);
+			}
+			lt[k] = ll; Ak[k] = a;
+		}
+		const double ll_g = glmm::log_sum_exp_and_weights(lt, post);
+		const double wg = m_grp_w_conc[gi];
+		if (!g_ll || !std::isfinite(ll_g)) return wg * ll_g;
+		Eigen::VectorXd g = Eigen::VectorXd::Zero(P);
+		g.head(nb) = Xg.transpose() * (res * post);
+		double S1 = 0.0, S2 = 0.0, w_sigma = 0.0;
+		for (int k = 0; k < K; ++k) {
+			const double b = mu_g + std::sqrt(2.0) * s_g * x[k];
+			w_sigma += post[k] * (b * b * inv_s2 - 1.0);
+			S1 += post[k] * Ak[k];
+			S2 += post[k] * Ak[k] * std::sqrt(2.0) * x[k];
+		}
+		g[P - 1] = w_sigma;
+		Eigen::VectorXd hut = Eigen::VectorXd::Zero(P), huut = Eigen::VectorXd::Zero(P);
+		double sum_d2 = 0.0, sum_d3 = 0.0;
+		for (int i = 0; i < sz; ++i) {
+			const double m = plg(eta0[i] + mu_g), d2 = -m * (1.0 - m), d3 = d2 * (1.0 - 2.0 * m);
+			hut.head(nb) += d2 * Xg.row(i).transpose();
+			huut.head(nb) += d3 * Xg.row(i).transpose();
+			sum_d2 += d2; sum_d3 += d3;
+		}
+		const double Hc = sum_d2 - inv_s2;
+		if (std::isfinite(Hc) && Hc < 0.0) {
+			hut[P - 1] = 2.0 * mu_g * inv_s2; huut[P - 1] = 2.0 * inv_s2;
+			Eigen::VectorXd dmu(P), ds(P);
+			glmm::adaptive_gh_centre_derivatives(hut, huut, sum_d3, Hc, s_g, dmu, ds);
+			g += S1 * dmu + (S2 + 1.0 / s_g) * ds;
+		}
+		*g_ll += wg * g;
+		return wg * ll_g;
+	}
+
 	double neg_glmm(const Eigen::Ref<const Eigen::VectorXd>& par_full) const {
 		if (!has_concordant) return 0.0;
 		const int p_full = par_full.size();
@@ -208,6 +280,12 @@ public:
 		}
 		double total_ll = 0.0;
 		for (int gi = 0; gi < m_G_conc; ++gi) {
+			if (m_grp_size_conc[gi] > 2) {
+				const double c = adaptive_group_ll(par_full, gi, nullptr);
+				if (!std::isfinite(c)) return 1e100;
+				total_ll += c;
+				continue;
+			}
 			const double ll_g = log_sum_exp_cpp(m_log_terms_mat.row(gi));
 			if (!std::isfinite(ll_g)) return 1e100;
 			total_ll += m_grp_w_conc[gi] * ll_g;
@@ -294,6 +372,13 @@ public:
 			}
 
 			for (int gi = 0; gi < m_G_conc; ++gi) {
+				if (m_grp_size_conc[gi] > 2) {
+					Eigen::VectorXd g_ll = Eigen::VectorXd::Zero(p_full);
+					total_nll -= adaptive_group_ll(par, gi, &g_ll);
+					grad -= g_ll;
+					if (m_score_g) m_score_g->row(n_disc_rows + gi) = g_ll.transpose();
+					continue;
+				}
 				m_ll_g_vec[gi] = log_sum_exp_cpp(m_log_terms_mat.row(gi));
 				total_nll -= m_grp_w_conc[gi] * m_ll_g_vec[gi];
 			}
@@ -304,6 +389,7 @@ public:
 			for (int gi = 0; gi < m_G_conc; ++gi) {
 				const int warm_start_params = m_grp_start_conc[gi];
 				const int sz = m_grp_size_conc[gi];
+				if (sz > 2) continue;  // adaptive group: gradient added above
 				m_weighted_res.head(sz).setZero();
 				double grad_log_sigma_gi = 0.0;
 
@@ -411,6 +497,7 @@ public:
 					m_hess_pk_vec[gi] = std::exp(m_log_terms_mat(gi, k) - m_ll_g_vec[gi]);
 
 				for (int gi = 0; gi < m_G_conc; gi++) {
+					if (m_grp_size_conc[gi] > 2) continue;  // adaptive group: differenced below
 					if (m_hess_pk_vec[gi] < 1e-15) continue;
 					// Unweighted per-node terms; the group weight scales the group's whole block.
 					const double pk = m_grp_w_conc[gi] * m_hess_pk_vec[gi];
@@ -429,6 +516,7 @@ public:
 			}
 
 			for (int gi = 0; gi < m_G_conc; gi++) {
+				if (m_grp_size_conc[gi] > 2) continue;  // adaptive group: differenced below
 				m_hess_beta_avg.setZero();
 				double sigma_avg_gi = 0.0;
 				m_hess_beta_beta.setZero();
@@ -485,6 +573,19 @@ public:
 			E_Hik_sum.block(p_full - 1, 0, 1, n_beta) = E_Hik_sum.block(0, p_full - 1, n_beta, 1).transpose();
 
 			H.noalias() -= (E_Hik_sum + E_GiGiT_sum - G_avg_outer_sum);
+			// Adaptive groups: central differences of their exact gradient (step 6e-6 max(1, |par_j|)).
+			for (int gi = 0; gi < m_G_conc; gi++) {
+				if (m_grp_size_conc[gi] <= 2) continue;
+				Eigen::VectorXd xp = par;
+				for (int j = 0; j < p_full; ++j) {
+					const double h = 6e-6 * std::max(1.0, std::abs(par[j]));
+					Eigen::VectorXd gp = Eigen::VectorXd::Zero(p_full), gm = Eigen::VectorXd::Zero(p_full);
+					xp[j] = par[j] + h; adaptive_group_ll(xp, gi, &gp);
+					xp[j] = par[j] - h; adaptive_group_ll(xp, gi, &gm);
+					xp[j] = par[j];
+					H.col(j) -= (gp - gm) / (2.0 * h);
+				}
+			}
 		}
 
 		return 0.5 * (H + H.transpose());

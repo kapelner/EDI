@@ -64,6 +64,44 @@ test_that("the cluster-independence warning names the cluster-aware routes and i
 	expect_no_warning(suppressWarnings(inf2$compute_pval(procedure = edi_wald(se = "class_default")), classes = cls))
 })
 
+test_that("blocked-cluster jackknife advice follows the number of blocks", {
+	for (blocks in c(4L, 6L)) {
+		j = seq_len(12L * blocks)
+		x = data.frame(school = factor(rep(seq_len(4L * blocks), each = 3L)),
+			district = factor(rep(seq_len(blocks), each = 12L)), pretest = sin(j))
+		des = DesignFixedBlockedCluster$new(n = length(j), response_type = "continuous",
+			cluster_col = "school", strata_cols = "district")
+		des$add_all_subjects_to_experiment(x)
+		des$assign_w_to_all_subjects()
+		des$add_all_subject_responses(cos(j / 7) + des$get_w() + x$pretest)
+		inf = InferenceContinOLS$new(des, model_formula = ~ pretest)
+		get_warning = function(unit) {
+			msg = character()
+			se = withCallingHandlers(inf$compute_se(procedure = edi_wald(se = edi_jackknife(unit = unit))),
+				warning = function(w) {
+					msg <<- c(msg, conditionMessage(w))
+					invokeRestart("muffleWarning")
+				})
+			list(se = as.numeric(se), msg = paste(msg, collapse = " "))
+		}
+		for (unit in c("auto", "cluster", "observation")) {
+			res = get_warning(unit)
+			expect_true(is.na(res$se), info = unit)
+			expect_match(res$msg, "cluster-aware", info = unit)
+			expect_false(grepl("observation_within_block", res$msg, fixed = TRUE), info = unit)
+		}
+		block = get_warning("block")
+		expect_identical(is.finite(block$se), blocks == 6L)
+		expect_false(grepl("model-based standard error", block$msg, fixed = TRUE))
+		warning = tryCatch(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")),
+			edi_cluster_independence_warning = identity)
+		expect_s3_class(warning, cls)
+		msg = conditionMessage(warning)
+		expect_false(grepl('unit = "cluster"', msg, fixed = TRUE))
+		expect_identical(grepl('unit = "block"', msg, fixed = TRUE), blocks == 6L)
+	}
+})
+
 test_that("OLS and Lin Wald inference stay silent on a cluster design", {
 	for (gen in list(InferenceContinOLS, InferenceContinLin)) {
 		inf = gen$new(make_cluster_des_rt("continuous"))

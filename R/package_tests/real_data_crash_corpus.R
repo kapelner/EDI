@@ -41,9 +41,9 @@
 # Gate (--compare). The baseline R/package_tests/ci/real_data_crash_corpus_baseline.csv has
 # one row per (dataset, outcome, class, call) with its expected status and, for every error /
 # na / timeout row, a `todo` column citing an open release TODO (v1.0.7-TODO-102 style). The
-# job fails on: a call that is error or timeout now but was not in the baseline; a call that
-# is na now where the baseline had a value (ok / warning); a baseline error / na / timeout row
-# without an open TODO. Calls that improved are listed. Refresh with --write-baseline after
+# job fails on a new error or timeout status, a silent NA where the baseline had a value,
+# a baseline error / NA / timeout without an open TODO, or a dataset load or resolution error.
+# Calls that improved are listed. Refresh with --write-baseline after
 # a deliberate change (see R/package_tests/ci/README.md).
 
 suppressPackageStartupMessages({
@@ -191,7 +191,7 @@ run_unit <- function(trial, k, opt) {
 		return(cbind(row0, class = "<design>", call = "design", status = built$status, message = built$message,
 			value = NA_real_, secs = built$secs, stringsAsFactors = FALSE))
 	}
-	classes <- tryCatch(sort(EDI:::applicable_inference_class_names_for_design(des)), error = function(e) character())
+	classes <- sort(EDI:::applicable_inference_class_names_for_design(des))
 	if (!is.null(opt$classes)) classes <- intersect(classes, opt$classes)
 	rows <- lapply(classes, function(cls) {
 		res <- run_case(des, cls, case_seed(trial$dataset, s$name, cls), opt)
@@ -236,7 +236,7 @@ compare_to_baseline <- function(res, baseline_path) {
 	bk <- key_of(b)
 	rk <- key_of(res)
 	old <- b$status[match(rk, bk)]
-	new_bad <- res$status %in% CRASH_BAD & !(old %in% CRASH_BAD)
+	new_bad <- res$status %in% CRASH_BAD & (is.na(old) | old != res$status)
 	new_na <- res$status == "na" & old %in% CRASH_VALUED
 	improved <- !is.na(old) & (old %in% c(CRASH_BAD, "na")) & res$status %in% CRASH_VALUED
 	todos <- open_todos()
@@ -311,9 +311,13 @@ main <- function(argv = commandArgs(trailingOnly = TRUE)) {
 	}
 	trials <- list()
 	skips <- data.frame(dataset = character(), reason = character(), stringsAsFactors = FALSE)
+	catalog_errors <- character()
 	for (i in seq_len(nrow(cat_df))) {
 		row <- cat_df[i, ]
-		tr <- tryCatch(rdc_resolve(row, n_max = opt$n_max, subsample_above = opt$subsample_above), error = function(e) list(dataset = row$dataset, skip = paste("fetch failed:", conditionMessage(e))))
+		tr <- tryCatch(rdc_resolve(row, n_max = opt$n_max, subsample_above = opt$subsample_above), error = function(e) {
+			catalog_errors <<- c(catalog_errors, row$dataset)
+			list(dataset = row$dataset, skip = paste("load or resolution error:", clean_msg(conditionMessage(e))))
+		})
 		if (!is.null(tr[["skip"]])) { skips[nrow(skips) + 1L, ] <- list(row$dataset, tr[["skip"]]); next }
 		trials[[row$dataset]] <- tr
 	}
@@ -344,9 +348,12 @@ main <- function(argv = commandArgs(trailingOnly = TRUE)) {
 	dir.create(dirname(opt$out), recursive = TRUE, showWarnings = FALSE)
 	utils::write.csv(res, opt$out, row.names = FALSE)
 	utils::write.csv(skips, sub("\\.csv$", "_skips.csv", opt$out), row.names = FALSE)
+	if (!nrow(res)) stop("No crash-corpus calls ran; see the skipped catalog rows in ", sub("\\.csv$", "_skips.csv", opt$out),
+		if (length(catalog_errors)) paste0(". Dataset load or resolution errors: ", paste(catalog_errors, collapse = ", ")),
+		call. = FALSE)
 	cmp <- NULL
 	if (!is.null(opt$compare)) cmp <- compare_to_baseline(res, opt$compare)
-	if (!is.null(opt$write_baseline)) write_baseline(res, opt$write_baseline)
+	if (!is.null(opt$write_baseline) && !length(catalog_errors)) write_baseline(res, opt$write_baseline)
 	md <- summary_md(res, skips, cmp)
 	if (!is.null(cmp) && nrow(cmp$regressions)) {
 		reg <- cmp$regressions
@@ -365,6 +372,10 @@ main <- function(argv = commandArgs(trailingOnly = TRUE)) {
 	}
 	if (nzchar(opt$summary)) cat(md, sep = "\n", file = opt$summary, append = TRUE)
 	else writeLines(md, sub("\\.csv$", "_summary.md", opt$out))
+	if (length(catalog_errors) && (!is.null(opt$compare) || !is.null(opt$write_baseline))) {
+		stop("Crash corpus could not load or resolve ", length(catalog_errors), " catalog row(s): ",
+			paste(catalog_errors, collapse = ", "), call. = FALSE)
+	}
 	if (!is.null(cmp) && (nrow(cmp$regressions) || nrow(cmp$uncited))) {
 		message(sprintf("FAIL: %d regression(s), %d baseline row(s) without an open TODO", nrow(cmp$regressions), nrow(cmp$uncited)))
 		quit(status = 1L)

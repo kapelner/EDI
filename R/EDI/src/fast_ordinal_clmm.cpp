@@ -67,6 +67,62 @@ public:
         return std::log(std::max(1e-15, F_up - F_lo));
     }
 
+    // v1.0.7-TODO-177: for the adaptive rule on groups larger than 2 (glmm::GLMMObjective::adaptive_group_ll()). With
+    // x = alpha_up - eta, z = alpha_lo - eta and P = F(x) - F(z): l = log P and its eta-derivatives
+    // l1 = P1 / P, l2 = P2 / P - l1^2, l3 = P3 / P - 3 l1 P2 / P + 2 l1^3, P1 = -(f(x) - f(z)), P2 = f'(x) - f'(z),
+    // P3 = -(f''(x) - f''(z)); and the threshold-parameter derivatives of l, l1, l2 through the two cuts
+    // (d alpha_k / d par_j = 1 for j = 0, alpha_j - alpha_{j-1} for 1 <= j <= k). f'' is a central difference of the
+    // link's f' (it enters only the scale terms of the adaptive gradient).
+    // The adaptive rule needs a strictly log-concave group posterior, so a unique mode and a smooth centre: true for the
+    // logit, probit and cloglog cumulative links, not for cauchit, whose heavy tails make l'' positive in places
+    // (measured: adaptive gradient off by up to 3.6 against central differences). Cauchit keeps the plain rule.
+    bool adaptive_ok() const { return !std::is_same<Link, CauchitLink>::value; }
+
+    void adaptive_row(double y_val, double eta, const double* alpha, double& l, double& l1, double& l2, double& l3,
+                      Eigen::VectorXd& d_l, Eigen::VectorXd& d_l1, Eigen::VectorXd& d_l2) const {
+        const int y_ir = static_cast<int>(y_val);
+        const int na = K - 1;
+        const bool hA = y_ir < K, hB = y_ir > 1;
+        auto f2 = [](double v) { const double h = 1e-5 * std::max(1.0, std::abs(v)); return (Link::deriv_pdf(v + h) - Link::deriv_pdf(v - h)) / (2.0 * h); };
+        double P = 0.0, P1 = 0.0, P2 = 0.0, P3 = 0.0;
+        double PA = 0.0, P1A = 0.0, P2A = 0.0, PB = 0.0, P1B = 0.0, P2B = 0.0;
+        if (hA) {
+            const double x = alpha[y_ir - 1] - eta, F = Link::cdf(x), f = Link::pdf_from_cdf(x, F), fp = Link::deriv_pdf(x), fpp = f2(x);
+            P += F; P1 -= f; P2 += fp; P3 -= fpp;
+            PA = f; P1A = -fp; P2A = fpp;
+        } else {
+            P += 1.0;
+        }
+        if (hB) {
+            const double z = alpha[y_ir - 2] - eta, F = Link::cdf(z), f = Link::pdf_from_cdf(z, F), fp = Link::deriv_pdf(z), fpp = f2(z);
+            P -= F; P1 += f; P2 -= fp; P3 += fpp;
+            PB = -f; P1B = fp; P2B = -fpp;
+        }
+        P = std::max(P, 1e-15);
+        l = std::log(P);
+        l1 = P1 / P;
+        const double r2 = P2 / P;
+        l2 = r2 - l1 * l1;
+        l3 = P3 / P - 3.0 * l1 * r2 + 2.0 * l1 * l1 * l1;
+        auto cut = [&](double Pc, double P1c, double P2c, double& dlc, double& dl1c, double& dl2c) {
+            dlc = Pc / P;
+            dl1c = P1c / P - P1 * Pc / (P * P);
+            dl2c = P2c / P - P2 * Pc / (P * P) - 2.0 * l1 * dl1c;
+        };
+        double lA = 0, l1A = 0, l2A = 0, lB = 0, l1B = 0, l2B = 0;
+        if (hA) cut(PA, P1A, P2A, lA, l1A, l2A);
+        if (hB) cut(PB, P1B, P2B, lB, l1B, l2B);
+        d_l.setZero(na); d_l1.setZero(na); d_l2.setZero(na);
+        for (int j = 0; j < na; ++j) {
+            const double dj = (j == 0) ? 1.0 : alpha[j] - alpha[j - 1];
+            const double dA = (hA && j <= y_ir - 1) ? dj : 0.0;
+            const double dB = (hB && j <= y_ir - 2) ? dj : 0.0;
+            d_l[j] = lA * dA + lB * dB;
+            d_l1[j] = l1A * dA + l1B * dB;
+            d_l2[j] = l2A * dA + l2B * dB;
+        }
+    }
+
     double log_prob_derivs(double y_val, double eta, const double* alpha, double& de, Eigen::VectorXd& dp) const {
         int y_ir = static_cast<int>(y_val);
         int na = K - 1;

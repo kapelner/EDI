@@ -23,7 +23,7 @@ requiring the beta-distribution shape assumption to actually hold.
 Wald tests are all available when the model converges, plus
 parametric-likelihood-bootstrap calibration of the likelihood-ratio test.
 
-\strong{Responses of exactly 0 or 1.} The beta density is zero at 0 and 1.
+\strong{Responses of exactly 0 or 1.} The standard beta likelihood uses responses in the open interval.
 When at least one recorded \eqn{Y_i} is exactly 0 or 1, the class replaces
 \emph{every} response, the interior ones too, by the Smithson-Verkuilen
 (2006) squeeze \eqn{Y_i' = \{Y_i (n - 1) + 1/2\} / n}, where \eqn{n} is the
@@ -32,8 +32,8 @@ after that are clamped to machine epsilon from the boundary). When every
 \eqn{Y_i} lies strictly inside \eqn{(0, 1)}, the responses are used unchanged.
 The same rule is applied each time the class fits the model to recorded
 responses: the estimate, the Wald and likelihood tests, and the bootstrap and
-randomization refits (each on the responses that refit uses). It is applied
-with no warning or message. With many boundary values it can move the estimate far from a
+randomization refits (each on the responses that refit uses). The constructor
+warns when the recorded responses contain exact endpoints. With many boundary values it can move the estimate far from a
 fit to the interior responses alone, and even change its sign, because the
 0s and 1s become extreme but finite observations of the beta mean. For data
 with exact 0s or 1s, prefer

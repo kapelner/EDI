@@ -117,6 +117,10 @@ test_that("KK GLMM draws and observed statistic use the same treatment-free GLS 
 	redraws <- list(w_mat = cbind(rep(0:1, times = length(pairs)), rep(0:1, each = length(pairs))),
 		m_mat = cbind(rep(pairs, each = 2L), rep(pairs, times = 2L)))
 	expected <- vapply(1:2, function(i) ref(redraws$w_mat[, i], inverse_covariance(redraws$m_mat[, i])), numeric(1L))
-	got <- resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 2L, permutations = redraws, statistic = "estimate"), control = edi_control(show_progress = FALSE)))
-	expect_equal(got, expected, tolerance = 1e-8)
+	draw_index <- rep(1:2, times = 6L)
+	redraws <- lapply(redraws, function(mat) mat[, draw_index, drop = FALSE])
+	pval <- inf$compute_pval(procedure = edi_randomization(r = length(draw_index), permutations = redraws,
+		statistic = "estimate"), control = edi_control(show_progress = FALSE))
+	expect_true(is.finite(as.numeric(pval)))
+	expect_equal(resampled_draws(pval), expected[draw_index], tolerance = 1e-8)
 })

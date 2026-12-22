@@ -208,6 +208,8 @@ struct GLMMData {
     std::vector<int> grp_start, grp_size;
     int n, p, G;
     GHRule gh;
+    // v1.0.7-TODO-177: relative-accuracy weights for the adaptive rule GLMMObjective uses on groups larger than 2.
+    GHRule gh_acc;
     double max_abs_log_sigma;
 
     GLMMData(const Eigen::MatrixXd& X, 
@@ -215,7 +217,7 @@ struct GLMMData {
              const std::vector<int>& gid,
              int n_gh, double max_abs_log_sigma_,
              const Eigen::VectorXd* row_weights = nullptr)
-        : n(X.rows()), p(X.cols()), gh(gauss_hermite_rule(n_gh)), max_abs_log_sigma(max_abs_log_sigma_) {
+        : n(X.rows()), p(X.cols()), gh(gauss_hermite_rule(n_gh)), gh_acc(gauss_hermite_rule_accurate(n_gh)), max_abs_log_sigma(max_abs_log_sigma_) {
         
         std::vector<int> ord(n);
         std::iota(ord.begin(), ord.end(), 0);
@@ -314,6 +316,80 @@ public:
     // weighted cluster score when the fit is weighted; the sigma penalty excluded); nullptr turns it off.
     void set_score_capture(Eigen::MatrixXd* score_g) { m_capture.rows = score_g; }
 
+    // v1.0.7-TODO-177 (DECISION-v1.0.7-TODO-177): a group larger than 2 is integrated by adaptive Gauss-Hermite
+    // quadrature (rule centred at the group's conditional mode, scaled by (-h'')^(-1/2), recentred from u = 0 on every
+    // evaluation; relative-accuracy weights), as the Poisson, logistic and ordinal GLMM kernels. Pairs and singletons
+    // (all KK designs form) keep the plain rule, so their fits are unchanged. Returns w_g log I_g; with `grad` it
+    // subtracts the exact gradient of w_g log I_g, centre and scale terms included. The model supplies
+    // adaptive_row(): the row log-probability, its first three eta-derivatives and the model-parameter derivatives
+    // of the first three.
+    double adaptive_group_ll(const Eigen::VectorXd& par, int gi, double sigma, double log_sigma, double wg,
+                             Eigen::VectorXd* grad) const {
+        const int nm = model.n_model_params();
+        const int P = nm + dat.p + 1;
+        const int start = dat.grp_start[gi], sz = dat.grp_size[gi];
+        const auto Xg = dat.X_s.middleRows(start, sz);
+        const Eigen::VectorXd eta0 = Xg * par.segment(nm, dat.p);
+        const double inv_s2 = 1.0 / (sigma * sigma);
+        Eigen::VectorXd dl(nm), dl1(nm), dl2(nm);
+        auto row = [&](int r, double eta, double& l, double& l1, double& l2, double& l3) {
+            model.adaptive_row(dat.y_s[start + r], eta, m_alpha_buf.data(), l, l1, l2, l3, dl, dl1, dl2);
+        };
+        double mu_g = 0.0, s_g = sigma;
+        adaptive_gh_centre([&](double u, double& h, double& d1, double& d2) {
+            h = -0.5 * u * u * inv_s2; d1 = -u * inv_s2; d2 = -inv_s2;
+            for (int r = 0; r < sz; ++r) { double l, l1, l2, l3; row(r, eta0[r] + u, l, l1, l2, l3); h += l; d1 += l1; d2 += l2; }
+        }, sigma, mu_g, s_g);
+        const Eigen::VectorXd& x = dat.gh_acc.nodes;
+        const int K = (int)x.size();
+        const double log_jac = std::log(std::sqrt(2.0) * s_g) - 0.5 * std::log(2.0 * M_PI) - log_sigma;
+        Eigen::VectorXd lt(K), post(K), A_k(K);
+        Eigen::MatrixXd node_grad(grad ? P : 0, grad ? K : 0);
+        for (int k = 0; k < K; ++k) {
+            const double b = mu_g + std::sqrt(2.0) * s_g * x[k];
+            double ll = dat.gh_acc.log_norm_weights[k] + 0.5 * std::log(M_PI) + x[k] * x[k] + log_jac - 0.5 * b * b * inv_s2;
+            double a_k = -b * inv_s2;
+            if (grad) node_grad.col(k).setZero();
+            for (int r = 0; r < sz; ++r) {
+                double l, l1, l2, l3;
+                row(r, eta0[r] + b, l, l1, l2, l3);
+                ll += l;
+                a_k += l1;
+                if (grad) {
+                    node_grad.col(k).head(nm) += dl;
+                    node_grad.col(k).segment(nm, dat.p) += l1 * Xg.row(r).transpose();
+                }
+            }
+            if (grad) node_grad(P - 1, k) = b * b * inv_s2 - 1.0;
+            lt[k] = ll;
+            A_k[k] = a_k;
+        }
+        const double ll_g = log_sum_exp_and_weights(lt, post);
+        if (!grad || !std::isfinite(ll_g)) return wg * ll_g;
+        Eigen::VectorXd g = node_grad * post;
+        double S1 = 0.0, S2 = 0.0;
+        for (int k = 0; k < K; ++k) { S1 += post[k] * A_k[k]; S2 += post[k] * A_k[k] * std::sqrt(2.0) * x[k]; }
+        double H = -inv_s2, h_uuu = 0.0;
+        Eigen::VectorXd hut = Eigen::VectorXd::Zero(P), huut = Eigen::VectorXd::Zero(P);
+        for (int r = 0; r < sz; ++r) {
+            double l, l1, l2, l3;
+            row(r, eta0[r] + mu_g, l, l1, l2, l3);
+            H += l2; h_uuu += l3;
+            hut.head(nm) += dl1; huut.head(nm) += dl2;
+            hut.segment(nm, dat.p) += l2 * Xg.row(r).transpose();
+            huut.segment(nm, dat.p) += l3 * Xg.row(r).transpose();
+        }
+        hut[P - 1] = 2.0 * mu_g * inv_s2;
+        huut[P - 1] = 2.0 * inv_s2;
+        if (std::isfinite(H) && H < 0.0) {
+            Eigen::VectorXd dmu(P), ds(P);
+            adaptive_gh_centre_derivatives(hut, huut, h_uuu, H, s_g, dmu, ds);
+            g += S1 * dmu + (S2 + 1.0 / s_g) * ds;
+        }
+        *grad -= wg * g;
+        return wg * ll_g;
+    }
+
     double value(const Eigen::VectorXd& par) const {
         const int nm = model.n_model_params();
         const double log_sigma = par[nm + dat.p];
@@ -331,6 +407,12 @@ public:
         for (int gi = 0; gi < dat.G; ++gi) {
             const int start = dat.grp_start[gi];
             const int sz = dat.grp_size[gi];
+            if (sz > 2 && model.adaptive_ok()) {
+                const double c = adaptive_group_ll(par, gi, sigma, log_sigma, dat.weighted ? dat.grp_w[gi] : 1.0, nullptr);
+                if (!std::isfinite(c)) return 1e100;
+                total_ll += c;
+                continue;
+            }
             const Eigen::VectorXd eta0 = dat.X_s.middleRows(start, sz) * beta;
 
             Eigen::VectorXd log_terms(nn);
@@ -369,6 +451,13 @@ public:
             m_capture.begin(grad);
             const int start = dat.grp_start[gi];
             const int sz = dat.grp_size[gi];
+            if (sz > 2 && model.adaptive_ok()) {
+                const double c = adaptive_group_ll(par, gi, sigma, log_sigma, dat.weighted ? dat.grp_w[gi] : 1.0, &grad);
+                if (!std::isfinite(c)) { grad.setZero(); return 1e100; }
+                total_nll -= c;
+                m_capture.end(gi, grad);
+                continue;
+            }
             const auto Xg = dat.X_s.middleRows(start, sz);
             const Eigen::VectorXd eta0 = Xg * beta;
 

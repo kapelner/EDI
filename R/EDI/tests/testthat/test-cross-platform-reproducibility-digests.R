@@ -95,13 +95,13 @@ repro_X_cluster = cbind(repro_X,
 	s = factor(rep(1:2, each = repro_n / 2L)),
 	cl = factor(rep(seq_len(repro_n / 4L), each = 4L)))
 
-# name -> list(build, X, sequential, responses, r), where build() returns a
+# name -> list(build, X, sequential, responses, r, response), where build() returns a
 # fresh design. Packages come from the design registry's required_packages, so
 # a case skips (rather than errors) when a Suggests package is missing. X
 # defaults to repro_X and r to repro_r. sequential = TRUE drives the design
 # through add_one_subject_to_experiment_and_assign() instead of
 # add_all_subjects_to_experiment(); responses = TRUE also reveals a
-# deterministic response (repro_response) after each assignment, for the designs whose
+# deterministic response (repro_response, or the case's own `response`) after each assignment, for the designs whose
 # allocation reads responses (KK21). The meta-test below requires one case per
 # concrete, seed-reproducible design class in the registry (every class except
 # the observational "none" family, which has no assignment mechanism to draw).
@@ -177,6 +177,56 @@ for (class_name in names(repro_discrete_cases)) {
 	repro_design_cases[[paste0(class_name, ".discrete")]] = list(
 		class = class_name, build = repro_discrete_cases[[class_name]], X = repro_discrete_X, r = 32L)
 }
+
+# v1.0.7-TODO-28: KK21 / KK21stepwise on discrete covariates. Discrete X makes many
+# reservoir distances (and distance-vs-cutoff comparisons) mathematically equal, and
+# rounding used to split them by one ulp, differently on each platform. The match now
+# treats values within EDI_TIE_REL_TOL as tied, so the live allocation (w_seq_md5) and
+# the replayed draws (w_md5) are pinned here, and reordering the columns (which reorders
+# the distance sums) must not change them.
+# Four discrete columns and a response that depends on them: before the fix, reordering
+# the columns changed the KK21 allocation at seed 7 and the KK21stepwise one at seed 9
+# (and at 4 of the first 12 seeds; 0 of 150 seeds after it).
+repro_kk21_discrete_data = function(seed) {
+	old_seed = if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
+	on.exit(if (!is.null(old_seed)) assign(".Random.seed", old_seed, envir = globalenv()), add = TRUE)
+	set.seed(seed)
+	X = data.frame(a = sample(0:2, repro_n, TRUE), b = sample(0:1, repro_n, TRUE),
+		c = sample(1:4, repro_n, TRUE), d = sample(0:1, repro_n, TRUE))
+	list(X = X, y = X$a + 0.3 * X$c + 0.5 * sin(seq_len(repro_n)))
+}
+repro_kk21_discrete_cases = list(
+	DesignSeqOneByOneKK21 = function()
+		DesignSeqOneByOneKK21$new(n = repro_n, response_type = "continuous"),
+	DesignSeqOneByOneKK21stepwise = function()
+		DesignSeqOneByOneKK21stepwise$new(n = repro_n, response_type = "continuous")
+)
+repro_kk21_discrete_seed7 = repro_kk21_discrete_data(7L)
+for (class_name in names(repro_kk21_discrete_cases)) {
+	repro_design_cases[[paste0(class_name, ".discrete")]] = list(
+		class = class_name, build = repro_kk21_discrete_cases[[class_name]], X = repro_kk21_discrete_seed7$X,
+		sequential = TRUE, responses = TRUE, response = repro_kk21_discrete_seed7$y)
+}
+
+test_that("KK21 allocations and draws are invariant to reordering discrete covariate columns", {
+	run = function(class_name, X, y) {
+		des = repro_kk21_discrete_cases[[class_name]]()
+		set.seed(20261013L)
+		for (i in seq_len(nrow(X))) {
+			des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+			des$add_one_subject_response(i, y[i])
+		}
+		set.seed(20261013L)
+		list(w = des$get_w(), draws = suppressMessages(des$draw_ws_according_to_design(repro_r)))
+	}
+	for (seed in c(7L, 9L)) {
+		data = repro_kk21_discrete_data(seed)
+		for (class_name in names(repro_kk21_discrete_cases)) {
+			expect_identical(run(class_name, data$X, data$y), run(class_name, data$X[, c(4L, 3L, 1L, 2L)], data$y),
+				info = paste(class_name, "seed", seed))
+		}
+	}
+})
 
 test_that("optimizer draws are invariant to reordering discrete covariate columns", {
 	for (class_name in names(repro_discrete_cases)) {
@@ -255,7 +305,7 @@ repro_digest_rows = function() {
 				set.seed(20261013L)
 				for (i in seq_len(nrow(X))) {
 					des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
-					if (isTRUE(case$responses)) des$add_one_subject_response(i, repro_response[i])
+					if (isTRUE(case$responses)) des$add_one_subject_response(i, (if (is.null(case[["response"]])) repro_response else case[["response"]])[i])
 				}
 				digests$w_seq_md5 = repro_md5(des$get_w())
 			} else {

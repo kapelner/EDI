@@ -73,6 +73,43 @@ def test_ols_fixed_coefficient_has_nan_variance():
     assert np.all(np.isnan(res["vcov"][2])) and np.all(np.isnan(res["vcov"][:, 2]))
 
 
+def test_canonical_ols_converts_fixed_indices_before_variance_postprocessing():
+    X, yc, *_ = _data()
+    values = np.array([-0.3])
+    with pytest.warns(DeprecationWarning, match="api='canonical'"):
+        legacy = ek.fast_ols(X, yc, FIX3, values, estimate_only=False)
+    fit = ek.fast_ols(X, yc, [2], values, estimate_only=False, api="canonical")
+    for old, new in (("b", "coefficients"), ("XtWX", "design_crossproduct"), ("vcov", "covariance")):
+        assert old not in fit
+        np.testing.assert_array_equal(fit[new], legacy[old])
+    assert fit["coefficients"][2] == -0.3
+    assert np.all(np.isnan(fit["covariance"][2]))
+    with pytest.raises(ValueError, match="fixed_idx"):
+        ek.fast_ols(X, yc, fixed_idx=[-1], fixed_values=values, api="canonical")
+
+
+def test_canonical_logit_information_and_covariance_are_distinct():
+    X, _, yb, *_ = _data()
+    with pytest.warns(DeprecationWarning, match="api='canonical'"):
+        legacy = ek.fast_logistic_regression(X, yb, estimate_only=False)
+    fit = ek.fast_logistic_regression(X, yb, estimate_only=False, api="canonical")
+    np.testing.assert_array_equal(fit["coefficients"], legacy["b"])
+    np.testing.assert_array_equal(fit["information"], legacy["XtWX"])
+    np.testing.assert_array_equal(fit["covariance"], legacy["vcov"])
+    np.testing.assert_allclose(fit["information"] @ fit["covariance"], np.eye(X.shape[1]), atol=1e-10)
+
+
+def test_canonical_scalar_index_selects_the_same_coefficient():
+    X, yc, *_ = _data()
+    coef = np.linalg.lstsq(X, yc, rcond=None)[0]
+    with pytest.warns(DeprecationWarning, match="api='canonical'"):
+        legacy = ek.ols_hc2_post_fit(X, yc, coef, 3)
+    fit = ek.ols_hc2_post_fit(X, yc, coef, j_treat=2, api="canonical")
+    np.testing.assert_array_equal(fit["covariance"], legacy["vcov"])
+    assert fit["beta_hat"] == legacy["beta_hat"] == pytest.approx(coef[2])
+    assert fit["ssq_hat"] == legacy["ssq_hat"]
+
+
 def test_ols_estimate_only_adds_nothing():
     X, yc, *_ = _data()
     assert set(ek.fast_ols(X, yc)) == {"b", "XtWX"}

@@ -17,6 +17,7 @@
 // O(B) time, with no sort and no round trip to R.
 #include <RcppEigen.h>
 #include "RNG.h"
+#include "design_objective_tolerance.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -334,14 +335,25 @@ List kk21_replay_draws_cpp(const List& plan, const IntegerVector& draw_seeds,
 					IntegerVector res_r(reservoir.size());
 					for (size_t k = 0; k < reservoir.size(); ++k) res_r[k] = reservoir[k] + 1;
 					NumericVector dist = compute_weighted_sqd_distances_cpp(x_new_r, s.X_sub_r, res_r, w_sub_r);
+					// v1.0.7-TODO-28: as assign_wt(), distances within EDI_TIE_REL_TOL (relative) of the
+					// minimum are tied and the first reservoir subject wins; the cutoff test below treats a
+					// minimum within the same tolerance of the cutoff as equal to it (no match).
 					R_xlen_t imin = 0;
 					for (R_xlen_t k = 1; k < dist.size(); ++k) if (dist[k] < dist[imin]) imin = k;
+					const double dmin = dist[imin];
 					// compute_bootstrapped_weighted_sqd_distances_cpp: one unif_rand() seeds the draws.
 					const std::uint32_t seed = edi_rng::seed_from_unif01(R::unif_rand());
 					Eigen::VectorXd b = compute_bootstrapped_weighted_sqd_distances_internal(s.X_sub, w_sub, t, num_boot, seed);
 					boot.assign(b.data(), b.data() + b.size());
 					const double cutoff = kk21r_quantile_type7(boot, lambda);
-					if (dist[imin] < cutoff) {
+					if (dmin < cutoff - edi_search::objective_relative_tolerance * std::fabs(cutoff)) {
+						const double dmin_window = dmin + edi_search::objective_relative_tolerance * std::fabs(dmin);
+						for (R_xlen_t k = 0; k < imin; ++k) {
+							if (dist[k] <= dmin_window) {
+								imin = k;
+								break;
+							}
+						}
 						const int partner = reservoir[imin];
 						++max_match_id;
 						m[partner] = max_match_id;

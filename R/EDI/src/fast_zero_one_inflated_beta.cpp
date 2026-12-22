@@ -636,6 +636,19 @@ Eigen::VectorXd get_zero_one_inflated_beta_score_cpp(const Eigen::Map<Eigen::Mat
 	return -grad;
 }
 
+// Per-unit zero/one-inflated beta scores (v1.1.0-TODO-25 of the HC sandwich plan): the
+// n x (p + 1 + 2 q) matrix whose row i is d log f_i / d [beta, log_phi, gamma0, gamma1] at
+// `params`, so its column sums equal get_zero_one_inflated_beta_score_cpp(). Feeds the robust
+// (Boos / Kent) score and LR tests at a null-restricted fit. Internal (no R documentation).
+// [[Rcpp::export]]
+Eigen::MatrixXd get_zero_one_inflated_beta_score_contributions_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& X_zero_one, SEXP y, const Eigen::Map<Eigen::VectorXd>& params){
+	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+	if (X.rows() != y_vec_coerced.size() || X_zero_one.rows() != y_vec_coerced.size()) Rcpp::stop("y must have one entry per row of X and X_zero_one.");
+	if (params.size() != X.cols() + 1 + 2 * X_zero_one.cols()) Rcpp::stop("params must have length ncol(X) + 1 + 2 * ncol(X_zero_one).");
+	ZeroOneInflatedBeta fun(y_vec_coerced, X, X_zero_one);
+	return fun.score_contributions(params);
+}
+
 // [[Rcpp::export]]
 Eigen::MatrixXd get_zero_one_inflated_beta_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& X_zero_one, SEXP y, const Eigen::Map<Eigen::VectorXd>& params){
 	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());

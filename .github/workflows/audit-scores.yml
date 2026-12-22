@@ -1,0 +1,36 @@
+# Audit scores (monthly, first Monday, 04:37 UTC; v1.1.0-TODO-278, owner request 2026-12-01). No Claude, no R.
+# Scores every audit over the last 90 days: per run, the findings raised, accepted (applied by a merged
+# audit PR, cited by a release TODO or a completed decision, research triaged adopt/investigate),
+# dismissed (rejected in the PR, DISMISSED_DECISIONS.md, triaged reject), resolved without a ruling and
+# still open; the model cost from each agent job's log (Claude Code's total_cost_usd); wall and runner
+# time; and the median days to ruling and to merge. Rewrites R/package_metadata/audits/audit_scores.csv
+# (one row per run, kept across runs: GitHub drops job logs after 90 days, the CSV keeps their costs)
+# and audit_scores.md (audits ranked by accepted findings per dollar) in ONE PR (label `audit-scores`).
+# The yardstick for v1.1.0-TODO-279 (prompt changes) and v1.1.0-TODO-282 (pre-triage drafts).
+# Module: .github/scripts/audits/scores.py; work: .github/scripts/audit_scores.py.
+
+name: audit · monthly · scores
+
+on:
+  schedule:
+    - cron: "37 4 * * 1"    # weekly Monday 04:37 UTC; nth 1 keeps the first Monday of the month
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write     # finish reads every audit's runs and job logs; deletes the bot's PR runs
+    uses: ./.github/workflows/audit.yml
+    with:
+      audit: scores
+      nth: 1
+      scope: none
+      prepare_timeout: 15
+      finish_timeout: 45
+    secrets: inherit

@@ -153,6 +153,18 @@ AVX-512 instruction. CI runs it on every Linux x86-64 wheel.
 
 ## Usage
 
+Pass `api="canonical"` to a public kernel to use zero-based `fixed_idx`, `j`,
+and `j_treat`. Omitted indices keep the kernel's existing default coefficient.
+Already zero-based arguments such as `j_T` and `pair_idx` use the same values.
+Canonical results use `coefficients`, `covariance`, and `information` where
+available. OLS exposes its unscaled normal-equation matrix as
+`design_crossproduct`. For example, `fast_ols(X, y, fixed_idx=[0],
+fixed_values=[1.0], estimate_only=False, api="canonical")` holds the first
+coefficient at 1.0.
+
+During the transition, existing calls keep their argument and result conventions
+and emit a `DeprecationWarning` when those conventions are used.
+
 Every bound kernel returns a `dict` (see `python/cpp/result_map_pybind.h`)
 mirroring the R package's own `edi::ResultMap` -> list conversion field for
 field. Most kernels take an `estimate_only` flag: `True` skips the

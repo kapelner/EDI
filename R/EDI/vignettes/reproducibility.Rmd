@@ -130,6 +130,13 @@ for (i in 11:n) resumed$add_one_subject_to_experiment_and_assign(X[i, , drop = F
 identical(resumed$get_w(), uninterrupted)
 ```
 
+Use the same EDI version when resuming a saved trial for exact reproduction.
+An RDS stores the design's R6 method bodies. After an upgrade those methods can
+call helpers and compiled code from the installed version. Check the design's
+creation version with `des$get_edi_version_created()`. To run an analysis with
+the current EDI methods, construct a fresh design from the trial inputs and
+create a fresh inference object.
+
 With `seed = NULL`, a sequential design draws each assignment from the
 session's stream. To pause such a trial and continue it exactly, save the
 generator state next to the design and restore it before the next assignment:

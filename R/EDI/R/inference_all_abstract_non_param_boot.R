@@ -415,11 +415,24 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			private$cache_procedure_failure("jackknife", "jackknife_block_size_gt_one_not_supported")
 			# Public jackknife methods return NA right after this; say why (v1.0.6-TODO-62,
 			# the v1.0.6-TODO-54 rule). Silent inside resampling (edi_warn_procedure_na()).
+			# v1.0.7-TODO-77: name only units that run here. Leave-one-block-out needs at least
+			# EDI_JACKKNIFE_MIN_DELETION_UNITS blocks (a 2 x 2 design has 2, and "block" then fails
+			# too); leave-one-subject-out within blocks runs on any number of blocks.
+			n_blocks = tryCatch(length(unique(stats::na.omit(private$des_obj$get_block_ids()))), error = function(e) NA_integer_)
+			advice = if (is.finite(n_blocks) && n_blocks >= EDI_JACKKNIFE_MIN_DELETION_UNITS)
+				"use unit = \"block\" (leave-one-block-out) or unit = \"observation_within_block\" (leave-one-subject-out within blocks)."
+			else paste0("use unit = \"observation_within_block\" (leave-one-subject-out within blocks); unit = \"block\" needs at least ",
+				EDI_JACKKNIFE_MIN_DELETION_UNITS, " blocks and this design has ", n_blocks, ".")
+			if (isTRUE(private$des_obj$is_a_cluster_capable())) {
+				advice = if (is.finite(n_blocks) && n_blocks >= EDI_JACKKNIFE_MIN_DELETION_UNITS)
+					"use unit = \"block\" (leave-one-block-out), or choose a cluster-aware procedure such as randomization."
+				else paste0("unit = \"block\" needs at least ", EDI_JACKKNIFE_MIN_DELETION_UNITS,
+					" blocks; use a cluster-aware procedure such as randomization.")
+			}
 			edi_warn_procedure_na(self, private, procedure = "jackknife",
 				reason = "jackknife_block_size_gt_one_not_supported",
 				detail = paste0("Deletion unit \"", private$resolve_jackknife_unit(unit), "\" is not supported on this ",
-					"blocking design because its blocks hold more than one subject; use unit = \"block\" ",
-					"(leave-one-block-out)."))
+					"blocking design because its blocks hold more than one subject; ", advice))
 			TRUE
 		},
 		# `warn = FALSE` records the reason without the generic edi_procedure_na_warning; the

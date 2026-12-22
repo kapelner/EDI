@@ -42,7 +42,7 @@ The comprehensive-results gates (regeneration, results audit, path audits) are s
 
 **Refresh the shipped measured table (every release; v1.0.7-TODO-16).** If a newer calibration campaign than the one
 named in `R/EDI/inst/extdata/calibration_measured.csv.dcf` has status `complete` on the `calibration-results`
-branch, regenerate `R/EDI/inst/extdata/calibration_measured.csv.gz` (and its `.dcf`) with
+branch, regenerate `R/EDI/inst/extdata/calibration_measured.csv.xz` (and its `.dcf`) with
 `Rscript R/package_tests/calibration/export_calibration_measured.R --campaign-dir <extracted campaign folder>` (the
 extraction recipe is in the script header) and commit both files. Never ship an `--allow-incomplete` export.
 

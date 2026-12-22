@@ -3,7 +3,7 @@
 # table; refreshed 2026-12-07 by the removal step (method_defaults keyed by procedure key, EDI_PROCEDURE_KEYS; fields
 # asymp_native_test / asymp_log_rank_test / randomization_one_sided / randomization_type_dispatch renamed), contents
 # otherwise identical. After a deliberate declaration change, rewrite this file from a load_all(compile = FALSE)
-# session (the test says how). Refreshed 2026-12-11: "fisher" added to the information values of the two beta classes (DECISION-v1.1.0-TODO-306), and of InferenceCountHurdleNegBin, InferenceIncidLogBinomial and InferenceIncidBinomialIdentityRiskDiff (DECISION-v1.1.0-TODO-311a / -311b). Refreshed 2026-12-11: capability `asymptotic_inference` added wherever `wald` is, `wald` dropped from InferenceIncidNewcombeRiskDiff, field `wald_unavailable` removed (DECISION-v1.1.0-TODO-299am). Refreshed 2026-12-12: "fisher" added to the information values of InferenceContinOLS, InferenceContinLin, InferenceContinKKOLSOneLik, InferenceIncidKKCondLogitOneLik, InferenceIncidKKCondLogitGLMMIVWC, InferenceIncidKKCondLogitGLMMOneLik and InferenceOrdinalAdjCatLogitRegr (DECISION-v1.1.0-TODO-313a). Refreshed 2026-12-15: capability `bayesian_bootstrap` added to InferenceOrdinalAdjCatLogitRegr, InferenceOrdinalStereotypeLogitRegr and InferenceOrdinalKKCondAdjCatLogitRegr (DECISION-v1.1.0-TODO-320 (a); confirmation pending, DECISION-v1.1.0-TODO-320c). Refreshed 2026-12-16 (v1.1.0-TODO-294 plan TODO-5): wald_se_types / wald_df_types of the 20 tier-3 classes (EDI_ROBUST_SE_TIER3_CLASSES) gain "classical" (not robust regression), HC0, HC1, CR0a, CR0b, CR1 and the df rules "clusters", "normal". Refreshed 2026-12-16 (v1.1.0-TODO-294 plan TODO-25): likelihood_test_variances = c("model", "robust") on the 13 tier-3 likelihood classes that gained the robust score / LR.
+# session (the test says how). Refreshed 2026-12-11: "fisher" added to the information values of the two beta classes (DECISION-v1.1.0-TODO-306), and of InferenceCountHurdleNegBin, InferenceIncidLogBinomial and InferenceIncidBinomialIdentityRiskDiff (DECISION-v1.1.0-TODO-311a / -311b). Refreshed 2026-12-11: capability `asymptotic_inference` added wherever `wald` is, `wald` dropped from InferenceIncidNewcombeRiskDiff, field `wald_unavailable` removed (DECISION-v1.1.0-TODO-299am). Refreshed 2026-12-12: "fisher" added to the information values of InferenceContinOLS, InferenceContinLin, InferenceContinKKOLSOneLik, InferenceIncidKKCondLogitOneLik, InferenceIncidKKCondLogitGLMMIVWC, InferenceIncidKKCondLogitGLMMOneLik and InferenceOrdinalAdjCatLogitRegr (DECISION-v1.1.0-TODO-313a). Refreshed 2026-12-15: capability `bayesian_bootstrap` added to InferenceOrdinalAdjCatLogitRegr, InferenceOrdinalStereotypeLogitRegr and InferenceOrdinalKKCondAdjCatLogitRegr (DECISION-v1.1.0-TODO-320 (a); confirmation pending, DECISION-v1.1.0-TODO-320c). Refreshed 2026-12-16 (v1.1.0-TODO-294 plan TODO-5): wald_se_types / wald_df_types of the 20 tier-3 classes (EDI_ROBUST_SE_TIER3_CLASSES) gain "classical" (not robust regression), HC0, HC1, CR0a, CR0b, CR1 and the df rules "clusters", "normal". Refreshed 2026-12-16 (v1.1.0-TODO-294 plan TODO-25): likelihood_test_variances = c("model", "robust") on the 13 tier-3 likelihood classes that gained the robust score / LR. Refreshed 2026-12-18 (v1.1.0-TODO-25): the same on InferenceCountZeroInflatedNegBin and the random-effects classes InferenceCountKKGLMM, InferenceOrdinalKKGLMM, InferenceContinKKGLMM, InferencePropKKGLMM and both InferenceSurvivalGLMMWeibullFrailty*OneLik.
 unified_api_class_support_frozen = 
 list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native_test = FALSE, bayesian_bootstrap_ci_types = c("percentile", 
 "basic", "wald", "studentized", "bootstrap-t", "bca"), bayesian_bootstrap_pval_types = c("percentile", 
@@ -425,7 +425,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
     "randomization", "rand_bootstrap", "exact"), ci = c("wald", "asymp", "param_bootstrap", "bootstrap", 
     "subsampling", "randomization", "rand_bootstrap", "exact"))), information = c("auto", "observed"), 
     jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
-    ), likelihood_test_variance_default = "model", likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", 
+    ), likelihood_test_variance_default = "model", likelihood_test_variances = c("model", "robust"), m_out_of_n_ci_types = "basic", 
     m_out_of_n_pval_types = "centered", method_defaults = list("wald:ci" = list(alpha = 0.05), "wald:pval" = list(
         delta = 0), "asymp:dispatch:ci" = list(alpha = 0.05), "asymp:dispatch:pval" = list(delta = 0), 
         "bootstrap:ci" = list(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
@@ -1347,7 +1347,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
             "subsampling", "randomization", "rand_bootstrap", "exact"), ci = c("wald", "asymp", "param_bootstrap", 
             "bootstrap", "subsampling", "randomization", "rand_bootstrap", "exact"))), information = c("auto", 
         "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = c("model", "robust"), 
         m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list("wald:ci" = list(
             alpha = 0.05), "wald:pval" = list(delta = 0), "asymp:dispatch:ci" = list(alpha = 0.05), "asymp:dispatch:pval" = list(
             delta = 0), "bootstrap:ci" = list(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
@@ -1912,7 +1912,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
         "jackknife"), pval = c("wald", "asymp", "param_bootstrap", "bootstrap", "subsampling", "randomization", 
         "rand_bootstrap", "exact"), ci = c("wald", "asymp", "param_bootstrap", "bootstrap", "subsampling", 
         "randomization", "rand_bootstrap", "exact"))), information = c("auto", "observed"), likelihood_test_variance_default = "model", 
-        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        likelihood_test_variances = c("model", "robust"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list("wald:ci" = list(alpha = 0.05), "wald:pval" = list(delta = 0), "asymp:dispatch:ci" = list(
             alpha = 0.05), "asymp:dispatch:pval" = list(delta = 0), "bootstrap:ci" = list(alpha = 0.05, 
             B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
@@ -4357,7 +4357,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
             "subsampling", "randomization", "rand_bootstrap", "exact"), ci = c("wald", "asymp", "param_bootstrap", 
             "bootstrap", "subsampling", "randomization", "rand_bootstrap", "exact"))), information = c("auto", 
         "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = c("model", "robust"), 
         m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list("wald:ci" = list(
             alpha = 0.05), "wald:pval" = list(delta = 0), "asymp:dispatch:ci" = list(alpha = 0.05), "asymp:dispatch:pval" = list(
             delta = 0), "bootstrap:ci" = list(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
@@ -5104,7 +5104,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
         "randomization", "rand_bootstrap", "exact"), ci = c("wald", "asymp", "param_bootstrap", "bootstrap", 
         "subsampling", "randomization", "rand_bootstrap", "exact"))), information = c("auto", "observed"
         ), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = c("model", "robust"), 
         m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list("wald:ci" = list(
             alpha = 0.05), "wald:pval" = list(delta = 0), "asymp:dispatch:ci" = list(alpha = 0.05), "asymp:dispatch:pval" = list(
             delta = 0), "bootstrap:ci" = list(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
@@ -5712,7 +5712,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
         "randomization", "rand_bootstrap", "exact"), ci = c("wald", "asymp", "param_bootstrap", "bootstrap", 
         "subsampling", "randomization", "rand_bootstrap", "exact"))), information = c("auto", "observed"
         ), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = c("model", "robust"), 
         m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list("wald:ci" = list(
             alpha = 0.05), "wald:pval" = list(delta = 0), "asymp:dispatch:ci" = list(alpha = 0.05), "asymp:dispatch:pval" = list(
             delta = 0), "bootstrap:ci" = list(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
@@ -5847,7 +5847,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_log_rank_test = FALSE, asymp_native
             "subsampling", "randomization", "rand_bootstrap", "exact"), ci = c("wald", "asymp", "param_bootstrap", 
             "bootstrap", "subsampling", "randomization", "rand_bootstrap", "exact"))), information = c("auto", 
         "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = c("model", "robust"), 
         m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list("wald:ci" = list(
             alpha = 0.05), "wald:pval" = list(delta = 0), "asymp:dispatch:ci" = list(alpha = 0.05), "asymp:dispatch:pval" = list(
             delta = 0), "bootstrap:ci" = list(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 

@@ -1,0 +1,341 @@
+# Agent PR gate (v1.1.0-TODO-284..287): decides which merge route an agent's PR
+# takes and runs the check that route needs. agent-auto-merge.yml reads the result
+# and merges only what this gate cleared; the owner merges everything else.
+#
+# Routes (scripts/agent_merge_route.py, always the BASE commit's copy):
+#   owner        a protected path changed (.github/CODEOWNERS on the base), the
+#                NAMESPACE export list changed, or python/ changed: no check
+#                here, never auto-merged.
+#   no-ci        package files byte-identical to the base: nothing to run.
+#   help-pages   only roxygen lines and man/ pages changed: the "help pages
+#                check" job (checkRd, \usage, examples) — v1.1.0-TODO-287.
+#   exact-match  any other package change: the "exact match" job — every
+#                output of the base's and the PR's EDI on the fixed dataset set,
+#                at several seeds and thread counts, compared with identical()
+#                (v1.1.0-TODO-284). Any difference labels the PR
+#                needs-owner-review with a per-output difference report
+#                (v1.1.0-TODO-285); a full match labels it exact-match.
+#
+# Which PRs: those opened by an identity in the repository variable
+# EDI_AGENT_PR_AUTHORS (comma-separated logins, e.g. the agents' GitHub App bot,
+# "edi-agent[bot]"). Other PRs get the route summary only; their checks here are
+# skipped, which counts as passing.
+#
+# Trust: the harness (R/package_tests/exact_match/), its datasets and the route
+# script are taken from the BASE commit; only the package under test comes from the
+# PR. A PR that edits this workflow, the harness or the route script is routed to
+# the owner (they are protected paths), so a gate it rewrote can never clear it for
+# auto-merge: agent-auto-merge.yml recomputes the route itself from main.
+#
+# The two builds run on separate runners (the portable build gives the same
+# binary), but both harness runs of a shard run on ONE runner, one after the
+# other, so CPU-dependent BLAS kernels cannot make a false difference.
+name: Agent PR gate
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-pr-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  SHARDS: 2
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      agent: ${{ steps.agent.outputs.agent }}
+      route: ${{ steps.route.outputs.route }}
+      cheap_check: ${{ steps.route.outputs.cheap_check }}
+      exact_match: ${{ steps.route.outputs.exact_match }}
+      help_pages: ${{ steps.route.outputs.help_pages }}
+      selftest: ${{ steps.selftest.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: agent
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          AGENTS: ${{ vars.EDI_AGENT_PR_AUTHORS }}
+        run: |
+          agent=false
+          IFS=',' read -ra list <<< "$AGENTS"
+          for a in "${list[@]}"; do
+            a="$(echo "$a" | xargs)"
+            [ -n "$a" ] && [ "$a" = "$AUTHOR" ] && agent=true
+          done
+          echo "agent=$agent" >> "$GITHUB_OUTPUT"
+          echo "PR author $AUTHOR; agent PR: $agent"
+      - id: route
+        run: |
+          # The base commit's copy of the route script: a PR cannot change how it is routed.
+          if ! git show "$BASE_SHA:scripts/agent_merge_route.py" > "$RUNNER_TEMP/agent_merge_route.py"; then
+            echo "::warning::the base commit has no scripts/agent_merge_route.py; routing to the owner"
+            printf 'route=owner\ngates=\ncheap_check=false\nexact_match=false\nhelp_pages=\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! python3 "$RUNNER_TEMP/agent_merge_route.py" --github-output "$GITHUB_OUTPUT" "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/route.json"; then
+            echo "::warning::route script failed; routing to the owner"
+            printf 'route=owner\ngates=\ncheap_check=false\nexact_match=false\nhelp_pages=\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "## Agent PR route"
+            echo
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("**Route: %s**%s\n" % (d["route"], (" (gates: " + ", ".join(d["gates"]) + ")") if d["gates"] else "")); [print("- " + r) for r in d["reasons"]]' "$RUNNER_TEMP/route.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - id: selftest
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qE '^(scripts/(test_)?agent_merge_route\.py|R/package_tests/exact_match/|\.github/scripts/(test_)?agent_auto_merge\.py|\.github/CODEOWNERS|\.github/workflows/agent-(pr-gate|auto-merge)\.yml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The gate's own tests, when a PR changes the gate (such a PR is routed to the owner).
+  selftest:
+    needs: route
+    if: needs.route.outputs.selftest == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - run: python3 scripts/test_agent_merge_route.py
+      - run: python3 .github/scripts/test_agent_auto_merge.py
+      - run: Rscript R/package_tests/exact_match/test_compare_exact_match_outputs.R
+
+  build:
+    needs: route
+    if: needs.route.outputs.agent == 'true' && needs.route.outputs.exact_match == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: true
+      matrix:
+        side: [base, head]
+    name: build EDI (${{ matrix.side }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.side == 'base' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+      - id: setup-r
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - id: cache
+        if: matrix.side == 'base'
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/lib.tgz
+          key: agent-gate-edi-lib-${{ runner.os }}-r${{ steps.setup-r.outputs.installed-r-version }}-${{ github.event.pull_request.base.sha }}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          working-directory: R/EDI
+          dependencies: '"all"'
+      # The default build (unity, portable) on both sides: the binaries differ only
+      # by the PR's change.
+      - name: Build and install EDI
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/lib"
+          R CMD INSTALL --no-test-load --library="$RUNNER_TEMP/lib" R/EDI
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/lib.tgz" lib
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-gate-lib-${{ matrix.side }}
+          path: ${{ runner.temp }}/lib.tgz
+          retention-days: 3
+
+  run:
+    needs: [route, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    name: exact-match outputs (shard ${{ matrix.shard }})
+    steps:
+      # The BASE commit: its harness and datasets are what the PR is checked against.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: R/EDI
+          dependencies: '"all"'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: agent-gate-lib-*
+          path: ${{ runner.temp }}/libs
+      - name: Record base and PR outputs on this runner
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          for side in base head; do
+            mkdir -p "$RUNNER_TEMP/$side" "$RUNNER_TEMP/out/$side"
+            tar -C "$RUNNER_TEMP/$side" -xzf "$RUNNER_TEMP/libs/agent-gate-lib-$side/lib.tgz"
+          done
+          h=R/package_tests/exact_match
+          # Thread counts 1, 2 and the runner's maximum (v1.1.0-TODO-284).
+          Rscript $h/run_exact_match_outputs.R --lib "$RUNNER_TEMP/base/lib" --shard "$SHARD/$SHARDS" \
+            --out "$RUNNER_TEMP/out/base/shard_$SHARD.rds"
+          Rscript $h/run_exact_match_outputs.R --lib "$RUNNER_TEMP/head/lib" --shard "$SHARD/$SHARDS" \
+            --out "$RUNNER_TEMP/out/head/shard_$SHARD.rds"
+          # Where they differ, rerun the base on those units: a base that does not
+          # reproduce itself is reported as such (still not an exact match).
+          rc=0
+          Rscript $h/compare_exact_match_outputs.R --base "$RUNNER_TEMP/out/base/shard_$SHARD.rds" \
+            --head "$RUNNER_TEMP/out/head/shard_$SHARD.rds" --units-out "$RUNNER_TEMP/rerun_units.txt" > /dev/null || rc=$?
+          if [ "$rc" = 1 ] && [ -s "$RUNNER_TEMP/rerun_units.txt" ]; then
+            mkdir -p "$RUNNER_TEMP/out/rerun"
+            Rscript $h/run_exact_match_outputs.R --lib "$RUNNER_TEMP/base/lib" --units "$RUNNER_TEMP/rerun_units.txt" \
+              --out "$RUNNER_TEMP/out/rerun/shard_$SHARD.rds"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-gate-outputs-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+  compare:
+    needs: [route, build, run]
+    if: ${{ always() && needs.route.outputs.agent == 'true' && needs.route.outputs.exact_match == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: exact match
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: r-lib/actions/setup-r@v2
+      - uses: actions/download-artifact@v8
+        if: needs.run.result == 'success'
+        with:
+          pattern: agent-gate-outputs-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      - name: Compare every output bit for bit
+        id: compare
+        env:
+          RUN_RESULT: ${{ needs.run.result }}
+        run: |
+          if [ "$RUN_RESULT" != "success" ]; then
+            echo "## Exact-match check (v1.1.0-TODO-284)" >> "$GITHUB_STEP_SUMMARY"
+            echo "**Verdict: harness-error.** The build or output jobs did not succeed ($RUN_RESULT)." >> "$GITHUB_STEP_SUMMARY"
+            echo "verdict=harness-error" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rerun=()
+          [ -d "$RUNNER_TEMP/shards/rerun" ] && rerun=(--rerun-base "$RUNNER_TEMP/shards/rerun")
+          set +e
+          Rscript R/package_tests/exact_match/compare_exact_match_outputs.R \
+            --base "$RUNNER_TEMP/shards/base" --head "$RUNNER_TEMP/shards/head" "${rerun[@]}" \
+            --report "$RUNNER_TEMP/report.md" --csv "$RUNNER_TEMP/differences.csv" --verdict "$RUNNER_TEMP/verdict.json"
+          set -e
+          verdict=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"])' "$RUNNER_TEMP/verdict.json" 2>/dev/null || echo harness-error)
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: agent-gate-exact-match-report
+          path: |
+            ${{ runner.temp }}/report.md
+            ${{ runner.temp }}/differences.csv
+            ${{ runner.temp }}/verdict.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Label the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          VERDICT: ${{ steps.compare.outputs.verdict }}
+        run: |
+          gh label create exact-match --color 0E8A16 --description "Agent PR: every output bit-identical to main (v1.1.0-TODO-284)" -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh label create needs-owner-review --color D93F0B --description "Agent PR: outputs differ or could not be compared; owner reviews (v1.1.0-TODO-285)" -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          if [ "$VERDICT" = "exact-match" ]; then
+            gh pr edit "$PR" -R "$GITHUB_REPOSITORY" --add-label exact-match --remove-label needs-owner-review || true
+          else
+            gh pr edit "$PR" -R "$GITHUB_REPOSITORY" --add-label needs-owner-review --remove-label exact-match || true
+          fi
+      - name: Fail unless every output matched
+        env:
+          VERDICT: ${{ steps.compare.outputs.verdict }}
+        run: |
+          if [ "$VERDICT" != "exact-match" ]; then
+            echo "::error::verdict $VERDICT: this PR is not an exact match and waits for the owner (see the job summary and the report artifact)"
+            exit 1
+          fi
+
+  # Help-page PRs get a cheap check, not a bypass (v1.1.0-TODO-287): an @examples
+  # edit is code that R CMD check runs, and an Rd error fails CRAN.
+  help-pages:
+    needs: route
+    if: needs.route.outputs.agent == 'true' && needs.route.outputs.cheap_check == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    name: help pages check
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: R/EDI
+          dependencies: '"all"'
+      - name: The check scripts, from the base commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/checks"
+          for f in check_rd_usage_for_cran.R check_examples_for_cran.R; do
+            git show "$BASE_SHA:scripts/$f" > "$RUNNER_TEMP/checks/$f"
+          done
+      - name: tools::checkRd on the changed pages (every page when only roxygen changed)
+        env:
+          PAGES: ${{ needs.route.outputs.help_pages }}
+        run: |
+          Rscript -e '
+            pages <- strsplit(Sys.getenv("PAGES"), " ", fixed = TRUE)[[1]]
+            pages <- pages[nzchar(pages) & file.exists(pages)]
+            if (!length(pages)) pages <- list.files("R/EDI/man", pattern = "[.]Rd$", full.names = TRUE)
+            bad <- 0L
+            for (p in pages) {
+              res <- tryCatch(tools::checkRd(p), error = function(e) structure(conditionMessage(e), class = "checkRd"))
+              if (length(res)) { cat(p, ":\n", paste(res, collapse = "\n"), "\n", sep = ""); bad <- bad + 1L }
+            }
+            cat(length(pages), "page(s) checked,", bad, "with problems\n")
+            if (bad) quit(status = 1L)'
+      - name: Every Rd \usage argument documented
+        run: Rscript "$RUNNER_TEMP/checks/check_rd_usage_for_cran.R" R/EDI
+      - name: Build EDI and run every example (CRAN timing and \donttest)
+        run: |
+          mkdir -p "$RUNNER_TEMP/lib"
+          R CMD INSTALL --no-test-load --library="$RUNNER_TEMP/lib" R/EDI
+          Rscript "$RUNNER_TEMP/checks/check_examples_for_cran.R" R/EDI --lib "$RUNNER_TEMP/lib"

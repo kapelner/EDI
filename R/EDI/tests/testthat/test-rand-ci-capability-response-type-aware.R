@@ -71,8 +71,8 @@ test_that("pinned refused pairs (TODO-119 scale mismatch, survival raw scale, in
 	# ordinal: no sharp-null shift on ordinal levels, randomization intervals refused (DECISION-v1.1.0-TODO-299ah,
 	# revised 2026-12-07; before it the generic classes used a same-scale additive shift, TODO-119 audit)
 	expect_false(f("InferenceAllSimpleAverageDiff", "ordinal"))
-	expect_false(f("InferenceCountQuasiPoisson", "count"))
-	expect_false(f("InferenceCountRobustPoisson", "count"))
+	expect_true(f("InferenceCountQuasiPoisson", "count"))
+	expect_true(f("InferenceCountRobustPoisson", "count"))
 	expect_false(f("InferenceIncidLogRegr", "incidence"))
 	# model-scale classes whose estimand is the shift scale keep it
 	expect_true(f("InferenceCountPoisson", "count"))
@@ -86,6 +86,27 @@ test_that("pinned refused pairs (TODO-119 scale mismatch, survival raw scale, in
 	}
 	# the name-only lookup keeps the class-level union (no response type known)
 	expect_true("randomization_ci" %in% EDI:::get_effective_capabilities("InferenceAllSimpleAverageDiff"))
+})
+
+test_that("QuasiPoisson and RobustPoisson invert the count test on the log rate scale", {
+	set.seed(132L)
+	n = 60L
+	w = rep(0:1, each = n / 2)
+	y = rpois(n, exp(1 + .5 * w))
+	des = DesignFixediBCRD$new(n = n, response_type = "count")
+	des$add_all_subjects_to_experiment(data.frame(x = seq_len(n) / n))
+	des$overwrite_all_subject_assignments(w)
+	des$add_all_subject_responses(y)
+	ref = log(mean(y[w == 1L]) / mean(y[w == 0L]))
+	procedure = edi_randomization(r = 199L, seed = 132L, statistic = "estimate")
+	for (cls in list(InferenceCountQuasiPoisson, InferenceCountRobustPoisson)) {
+		inf = cls$new(des, model_formula = ~1)
+		expect_equal(as.numeric(inf$compute_estimate()), ref, tolerance = 1e-6)
+		ci = as.numeric(inf$compute_ci(procedure = procedure))
+		expect_true(all(is.finite(ci)))
+		expect_lt(ci[[1L]], ref)
+		expect_gt(ci[[2L]], ref)
+	}
 })
 
 test_that("des_obj-aware and live capability lookups agree with the refusal the CI itself raises", {

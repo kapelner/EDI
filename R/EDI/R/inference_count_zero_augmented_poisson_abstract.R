@@ -1002,15 +1002,23 @@ ZeroAugmentedCountLikelihoodSource = list(
 				},
 				# v1.1.0-TODO-174: per-subject score contributions and the HC1-type
 				# meat scale used by the robust score / LR / gradient tests
-				# (set_likelihood_test_variance("robust")). Poisson variants only:
-				# ZINB has no score-contribution formula here, so it does not
-				# support the robust tests (supports_robust_likelihood_tests()).
-				# v1.1.0-TODO-294 plan TODO-25: ZINB stays without one: its per-unit scores exist in C++ only inside
-				# fast_zinb_cpp()'s sandwich_parts, over the free parameters of a fit, so not for the tested (fixed)
-				# coefficient at a null fit; it needs a C++ export of the scores at given parameters.
-				score_contributions = if (!is_zinb) function(fit){
+				# (set_likelihood_test_variance("robust")).
+				# v1.1.0-TODO-25: ZINB's per-unit scores at the fit's parameters (every parameter, the fixed tested one
+				# included) come from zinb_score_contributions_cpp(), mirroring boundary_information(): the reduced ZIP
+				# fit uses the Poisson-limit scores and a pinned log theta has a zero score column; a zero part fixed at
+				# the zero-inflation-off boundary has zero zero-part columns. On a zero-part separation ridge (the
+				# ridge-limit fits, DECISION-v1.0.6-TODO-240 (b)) or with non-finite parameters there are no per-unit
+				# scores (NULL), so the robust p-value is NA and falls back to the model-based one with a recorded
+				# reason (DECISION-v1.1.0-TODO-294af, whether a ridge-limit sandwich should exist, is still open).
+				score_contributions = function(fit){
 					params = as.numeric(fit[["params"]] %||% c(as.numeric(fit[["coefficients"]][["cond"]]), as.numeric(fit[["coefficients"]][["zi"]])))
-					zero_augmented_poisson_score_contributions_cpp(params, as.matrix(X_fit), as.matrix(Xzi_fit), y, is_hurdle = is_hurdle)
+					if (!is_zinb) return(zero_augmented_poisson_score_contributions_cpp(params, as.matrix(X_fit), as.matrix(Xzi_fit), y, is_hurdle = is_hurdle))
+					if (!is.null(ridge_limit) || isTRUE(fit[["zero_part_separation_ridge"]]) || length(params) != start_len || any(!is.finite(params))) return(NULL)
+					S = zinb_score_contributions_cpp(as.matrix(X_fit), as.matrix(Xzi_fit), as.numeric(y), params,
+						poisson_limit = identical(fit[["reduced_model"]], "ZIP"))
+					if (isTRUE(fit[["dispersion_at_poisson_boundary"]])) S[, ncol(S)] = 0
+					if (isTRUE(fit[["zero_inflation_at_boundary"]])) S[, ncol(X_fit) + seq_len(ncol(Xzi_fit))] = 0
+					S
 				},
 				# The hurdle likelihood factorizes, so the tested count-part
 				# coefficient's sandwich uses only the positive-count subjects and
@@ -1024,6 +1032,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 					if (is_hurdle) {
 						n_eff = sum(y > 0)
 						k = ncol(X_fit)
+					} else if (is_zinb) {
+						# v1.1.0-TODO-25: n / (n - k) over the ZINB parameters the fit has not pinned at a boundary
+						n_eff = length(y)
+						k = ncol(X_fit) + (if (isTRUE(fit[["zero_inflation_at_boundary"]])) 0L else ncol(Xzi_fit)) +
+							(if (isTRUE(fit[["dispersion_at_poisson_boundary"]])) 0L else 1L)
 					} else {
 						n_eff = length(y)
 						k = ncol(X_fit) + ncol(Xzi_fit)
@@ -1034,7 +1047,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 		},
 		supports_robust_likelihood_tests = function(){
 			# v1.1.0-TODO-294 plan TODO-25: also the negative-binomial variants listed in
-			# EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES (their per-unit scores come from the C++ total score per unit)
+			# EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES (hurdle NegBin and, v1.1.0-TODO-25, ZINB; per-unit scores from
+			# their C++ exports at given parameters)
 			isTRUE(private$supports_likelihood_tests()) &&
 				(private$za_description() %in% c("Zero-Inflated Poisson", "Hurdle Poisson") ||
 					length(edi_lik_variance_entry(class(self))$robust_tests) > 0L)

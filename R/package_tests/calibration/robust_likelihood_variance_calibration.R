@@ -7,7 +7,9 @@
 #
 # Usage (from the checkout, against load_all(compile = FALSE) or the installed EDI):
 #   Rscript R/package_tests/calibration/robust_likelihood_variance_calibration.R --out <dir> [--reps 1000]
-#     [--secs 9900] [--load-all 1]
+#     [--secs 9900] [--load-all 1] [--classes InferenceCountZeroInflatedNegBin,...]
+# --classes restricts the run to the listed classes (each also needs a CAL_DGP_BY_CLASS model); v1.1.0-TODO-25 added
+# InferenceCountZeroInflatedNegBin, which is not in the default list (its robust tests came after the 2026-12-16 run).
 # Analysis: summarize_robust_likelihood_variance_calibration() at the bottom (--summarize 1 --out <dir>).
 args = commandArgs(trailingOnly = TRUE)
 opt = function(name, default) { i = match(paste0("--", name), args); if (is.na(i)) default else args[[i + 1L]] }
@@ -24,6 +26,14 @@ CLASSES = list(  # most-used first
 	proportion = c("InferencePropZeroOneInflatedBetaRegr"),
 	survival = c("InferenceSurvivalStratCoxPHRegr")
 )
+only = opt("classes", NA)
+if (!is.na(only)) {
+	only = strsplit(only, ",", fixed = TRUE)[[1L]]
+	extra = setdiff(only, unlist(CLASSES, use.names = FALSE))
+	CLASSES = lapply(CLASSES, intersect, only)
+	if ("InferenceCountZeroInflatedNegBin" %in% extra) CLASSES = c(CLASSES, list(count = "InferenceCountZeroInflatedNegBin"))
+	CLASSES = CLASSES[lengths(CLASSES) > 0L]
+}
 NS = c(50L, 200L)
 FORMULAS = list("~1" = ~ 1, "~." = ~ .)
 TESTS = c("score", "lik_ratio")

@@ -718,6 +718,8 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 					params = as.numeric(fit$params %||% fit$par %||% fit$best_par)
 					as.numeric(fit$score %||% get_clayton_weibull_aft_score_cpp(X, y, dead, pair_idx, singleton_rows, params))
 				},
+				# v1.1.0-TODO-25: per-cluster (pair / singleton) scores for the robust score / LR (edi_robust_cluster_pieces())
+				robust_cluster_parts = function(fit) private$wald_cluster_parts(params = as.numeric(fit$params %||% fit$par %||% fit$best_par)),
 				observed_information = function(fit){
 					params = as.numeric(fit$params %||% fit$par %||% fit$best_par)
 					as.matrix(fit$observed_information %||% fit$information %||% -get_clayton_weibull_aft_hessian_cpp(X, y, dead, pair_idx, singleton_rows, params))
@@ -1141,11 +1143,13 @@ InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = define_inference_class(
 		# Clayton-copula Weibull AFT likelihood (the log-gamma frailty; clayton_weibull_aft_cluster_sandwich_parts_cpp(),
 		# plan TODO-22; clusters = the pairs and the reservoir subjects); params [beta incl. intercept, log sigma, log theta],
 		# log theta held at its estimate at log theta <= -5 or at its clamp 6 (DECISION-v1.1.0-TODO-294am pending).
-		wald_cluster_parts = function(){
+		# v1.1.0-TODO-25: `params` (default the class fit's) evaluates the parts at another fit, a null fit of the robust
+		# score / LR (the spec's robust_cluster_parts()), so those tests and the Wald CR types share one layout.
+		wald_cluster_parts = function(params = NULL){
 			private$shared(estimate_only = FALSE)
 			ctx = private$cached_values$likelihood_test_context
 			if (is.null(ctx) || is.null(ctx$start)) return(edi_wald_cluster_parts(private, NULL))
-			params = as.numeric(ctx$start)
+			params = as.numeric(params %||% ctx$start)
 			X = as.matrix(ctx$X)
 			if (length(params) != ncol(X) + 2L) return(edi_wald_cluster_parts(private, NULL))
 			j = as.integer(ctx$j_treat %||% 2L)
