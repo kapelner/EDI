@@ -1,0 +1,166 @@
+{
+ "audit": "rpy-parity",
+ "batch": "b003",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "python/cpp/bindings_survival.cpp::fast_stratified_coxph_regression",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_survival.cpp",
+   "binding_lines": [
+    209,
+    285
+   ],
+   "python_names": [
+    "fast_stratified_coxph_regression"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "dead",
+     "default": null
+    },
+    {
+     "name": "strata",
+     "default": null
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-9"
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "optimization_alg",
+     "default": "\"newton_raphson\""
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_stratified_coxph_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], dead: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], strata: typing.Annotated[numpy.typing.NDArray[numpy.int32], \"[m, 1]\"], warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, estimate_only: bool = False, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-09, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, optimization_alg: str = 'newton_raphson', warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None) -> dict:\n    \"\"\"\n    Fast stratified Cox proportional-hazards regression via Newton-Raphson: one shared beta fit jointly across strata-specific baseline hazards. Each stratum's partial likelihood uses Breslow's approximation for tied event times, as in fast_coxph_regression. strata: integer group labels, any values (grouped internally, not required to be 0-based/contiguous). No R-side roxygen documents this raw kernel directly (fast_coxph_regression.cpp's roxygen documents a bootstrap helper, not this fit function); other parameters follow fast_coxph_regression's conventions (see its docstring).\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors (no intercept column).\n    y : ndarray\n        Numeric vector of survival/censoring times.\n    dead : ndarray\n        0/1 event indicator (1 = event, 0 = censored), same length as y.\n    strata : ndarray of int\n        Stratum label for each subject; each stratum gets its own baseline\n        hazard while sharing one beta across all strata.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients. If provided,\n        smart_cold_start is ignored.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch. Ignored\n        if a warm start is provided.\n    estimate_only : bool, default False\n        If True, skip variance-covariance computation and return only\n        coefficients.\n    maxit : int, default 100\n        Maximum number of Newton-Raphson iterations.\n    tol : float, default 1e-9\n        Convergence tolerance.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of fixed parameters.\n    fixed_values : ndarray, optional\n        Optional values for fixed parameters.\n    optimization_alg : str, default \"newton_raphson\"\n        Optimization algorithm.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first iteration.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_stratified_coxph_regression_internal",
+     "file": "R/EDI/src/fast_coxph_regression.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_stratified_coxph_regression_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_stratified_coxph_regression_cpp(\n    const Eigen::MatrixXd& X,\n    const Eigen::VectorXd& y,\n    const Eigen::VectorXd& dead,\n    const Rcpp::IntegerVector& strata,\n    Nullable<NumericVector> warm_start_beta = R_NilValue,\n    bool smart_cold_start = true,\n    bool estimate_only = false,\n    int maxit = 100,  // Survey 2: was 20 (cap exits 1-3 iterations short)\n    double tol = 1e-9,\n    Nullable<IntegerVector> fixed_idx = R_NilValue,\n    Nullable<NumericVector> fixed_values = R_NilValue,\n    std::string optimization_alg = \"newton_raphson\",\n    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n    Nullable<NumericVector> weights = R_NilValue,\n    Nullable<IntegerVector> cluster = R_NilValue)",
+     "rd": ""
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_survival_KK_strat_cox.R",
+     "lines": [
+      [
+       279,
+       "fast_stratified_coxph_regression_cpp(X_m, y_m, dead_m, as.integer(strata_m), estimate_only = FALSE),"
+      ],
+      [
+       620,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       684,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       730,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       744,
+       "fast_stratified_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_strat_cox.R",
+     "lines": [
+      [
+       315,
+       "fast_stratified_coxph_regression_cpp(X_fit, y_sim, dead_sim, strata = as.integer(strata_arg %||% rep.int(1L, length(y_sim))), estimate_only = FALSE,"
+      ],
+      [
+       446,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       607,
+       "fast_stratified_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": [
+      [
+       30,
+       "fast_stratified_coxph_regression_cpp(X_fit, y, dead, strata = as.integer(strata), smart_cold_start = FALSE,"
+      ],
+      [
+       1214,
+       "fast_stratified_coxph_regression_cpp(X, y, dead, strata = strata, estimate_only = TRUE)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/globals.R",
+     "lines": [
+      [
+       458,
+       "fast_stratified_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_class_registry.R",
+     "lines": [
+      [
+       2296,
+       "paste(kk_note, \"Pair-stratified Cox (pairs as strata, all reservoir subjects in one stratum): its own SE is the model-based inverse information, equal to survival::coxph(strata(pair))'s naive SE. The "
+      ]
+     ]
+    }
+   ],
+   "python_tests": []
+  }
+ ]
+}

@@ -1,0 +1,415 @@
+{
+ "audit": "rpy-parity",
+ "batch": "b002",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "python/cpp/bindings_incidence.cpp::gee_pairs_singletons",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_incidence.cpp",
+   "binding_lines": [
+    23,
+    91
+   ],
+   "python_names": [
+    "gee_pairs_singletons"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "group_id",
+     "default": null
+    },
+    {
+     "name": "family",
+     "default": null
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-8"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def gee_pairs_singletons(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], group_id: typing.Annotated[numpy.typing.NDArray[numpy.int32], \"[m, 1]\"], family: str, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-08) -> dict:\n    \"\"\"\n    Fast GEE (singleton/pair clusters only) via Fisher scoring. family is one of 'gaussian', 'binomial', 'poisson'. No R-side roxygen documents this raw kernel directly (fast_gee.cpp has none); parameters follow the same conventions used throughout this module.\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors (including intercept column where wanted).\n    y : ndarray\n        Numeric vector of responses, matching family's distribution.\n    group_id : ndarray of int\n        Cluster identifiers, one per row of X/y; every cluster here must be a\n        singleton (size 1) or a pair (size 2) -- this is the specialized\n        fast path, not a general GEE solver.\n    family : str\n        One of \"gaussian\", \"binomial\", \"poisson\" -- the GEE working\n        variance/link family.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first iteration.\n    maxit : int, default 100\n        Maximum number of Fisher-scoring iterations.\n    tol : float, default 1e-8\n        Convergence tolerance.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fit_gee_pairs_singletons_grouped",
+     "file": "R/EDI/src/fast_gee.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "gee_pairs_singletons_cpp",
+     "file": "R/EDI/src/fast_gee.cpp",
+     "relation": "same name",
+     "signature": "List gee_pairs_singletons_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y_r, SEXP group_id_r, std::string family_str,\n                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                               int maxit = 100, double tol = 1e-8)",
+     "rd": ""
+    },
+    {
+     "export": "gee_pairs_singletons_weighted_cpp",
+     "file": "R/EDI/src/fast_gee.cpp",
+     "relation": "same name",
+     "signature": "List gee_pairs_singletons_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y_r, SEXP group_id_r, std::string family_str,\n                                       SEXP weights_r,\n                                       Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                       Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                       int maxit = 100, double tol = 1e-8)",
+     "rd": ""
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_mixin_kk_gee_shared.R",
+     "lines": [
+      [
+       440,
+       "gee_pairs_singletons_cpp("
+      ],
+      [
+       488,
+       "gee_pairs_singletons_cpp("
+      ],
+      [
+       527,
+       "gee_pairs_singletons_weighted_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_mixin_kk_glmm_shared.R",
+     "lines": [
+      [
+       211,
+       "fit = tryCatch(suppressWarnings(gee_pairs_singletons_cpp(X0, y, lay$group, family)), error = function(e) NULL)"
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_gee_pairs_singletons.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_ordinal.cpp::fast_adjacent_category_logit",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_ordinal.cpp",
+   "binding_lines": [
+    193,
+    276
+   ],
+   "python_names": [
+    "fast_adjacent_category_logit"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-8"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "optimization_alg",
+     "default": "\"lbfgs\""
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_params",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_adjacent_category_logit(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-08, smart_cold_start: bool = True, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, optimization_alg: str = 'lbfgs', warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, warm_start_params: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None) -> dict:\n    \"\"\"\n    Fast adjacent-category logit ordinal regression via L-BFGS. Parameters sourced from R/EDI/man/ documentation for fast_adjacent_category_logit_cpp (that function's y/K args are replaced here by a raw y this binding maps to 1..K internally).\n    \n    Parameters\n    ----------\n    X : ndarray\n        A numeric matrix of predictors.\n    y : ndarray\n        A numeric vector of responses (categorical, at least 2 distinct observed\n        levels); mapped to consecutive integers 1..K internally.\n    maxit : int, default 100\n        Maximum number of iterations.\n    tol : float, default 1e-8\n        Convergence tolerance.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch (a\n        \"cold start\") with no prior knowledge. Ignored if a warm start is\n        provided.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of fixed parameters.\n    fixed_values : ndarray, optional\n        Optional values for fixed parameters.\n    optimization_alg : str, default \"lbfgs\"\n        Optimization algorithm.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix.\n    warm_start_params : ndarray, optional\n        Optional starting values for all parameters. If provided,\n        smart_cold_start is ignored.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients. If provided,\n        smart_cold_start is ignored.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_adjacent_category_logit_internal",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp"
+    },
+    {
+     "function": "get_levels",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp"
+    },
+    {
+     "function": "map_y_to_1K",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_adjacent_category_logit_cpp",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp",
+     "relation": "same name",
+     "signature": "List fast_adjacent_category_logit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, int maxit = 100, double tol = 1e-8, bool smart_cold_start = true, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = \"lbfgs\", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue)",
+     "rd": "R/EDI/man/fast_adjacent_category_logit_cpp.Rd"
+    },
+    {
+     "export": "fast_adjacent_category_logit_with_var_cpp",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp",
+     "relation": "same name",
+     "signature": "List fast_adjacent_category_logit_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,\n\t\tSEXP y,\n\t\tint maxit = 100,\n\t\tdouble tol = 1e-8,\n\t\tbool smart_cold_start = true,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tstd::string optimization_alg = \"lbfgs\",\n\t\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue)",
+     "rd": "R/EDI/man/fast_adjacent_category_logit_with_var_cpp.Rd"
+    },
+    {
+     "export": "compute_adj_cat_logit_distr_parallel_cpp",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp",
+     "relation": "calls the same kernel",
+     "signature": "NumericVector compute_adj_cat_logit_distr_parallel_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Rcpp::IntegerMatrix& w_mat, double delta, int num_cores)",
+     "rd": ""
+    },
+    {
+     "export": "get_adjacent_category_logit_sandwich_parts_cpp",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp",
+     "relation": "calls the same kernel",
+     "signature": "Rcpp::List get_adjacent_category_logit_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y,\n                                                          const Eigen::Map<Eigen::VectorXd>& params,\n                                                          Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue)",
+     "rd": "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd"
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_ordinal_adj_cat_logit.R",
+     "lines": [
+      [
+       235,
+       "get_adjacent_category_logit_sandwich_parts_cpp(X_fit, y, as.numeric(fit$params))"
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_fast_adjacent_category_logit.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_ordinal.cpp::fast_ordinal_cloglog_regression",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_ordinal.cpp",
+   "binding_lines": [
+    537,
+    592
+   ],
+   "python_names": [
+    "fast_ordinal_cloglog_regression"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "warm_start_params",
+     "default": "py::none()"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-6"
+    },
+    {
+     "name": "optimization_alg",
+     "default": "\"lbfgs\""
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_ordinal_cloglog_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], warm_start_params: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-06, optimization_alg: str = 'lbfgs', fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, estimate_only: bool = False) -> dict:\n    \"\"\"\n    Fast proportional-odds (cloglog link) ordinal regression via Newton-Raphson/L-BFGS. Returns an empty dict if the outcome has fewer than 2 observed categories. Parameters sourced from R/EDI/man/ documentation for fast_ordinal_cloglog_regression_cpp.\n    \n    Parameters\n    ----------\n    X : ndarray\n        A numeric matrix of predictors.\n    y : ndarray\n        A numeric vector of responses.\n    warm_start_params : ndarray, optional\n        Optional starting values for [alpha, beta]. If provided,\n        smart_cold_start is ignored.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch. Ignored\n        if a warm start is provided.\n    maxit : int, default 100\n        Maximum number of iterations.\n    tol : float, default 1e-6\n        Convergence tolerance.\n    optimization_alg : str, default \"lbfgs\"\n        Optimization algorithm.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of fixed parameters.\n    fixed_values : ndarray, optional\n        Optional values for fixed parameters.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first IRLS iteration.\n    estimate_only : bool, default False\n        If True, skip variance-component calculations.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_ordinal_cloglog_regression_internal",
+     "file": "R/EDI/src/fast_ordinal_cloglog_regression.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_ordinal_cloglog_regression_cpp",
+     "file": "R/EDI/src/fast_ordinal_cloglog_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_ordinal_cloglog_regression_cpp(const Rcpp::NumericMatrix& X,\n                                          const Rcpp::NumericVector& y,\n                                          Nullable<NumericVector> warm_start_params = R_NilValue,\n                                          bool smart_cold_start = true,\n                                          int maxit = 100,\n                                          double tol = 1e-6,\n                                          std::string optimization_alg = \"lbfgs\",\n                                          Nullable<IntegerVector> fixed_idx = R_NilValue,\n                                          Nullable<NumericVector> fixed_values = R_NilValue,\n                                          Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                          bool estimate_only = false,\n                                          double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_ordinal_cloglog_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_cloglog_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_ordinal_cloglog_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_ordinal_cloglog_regression_with_var_cpp(const Rcpp::NumericMatrix& X,\n                                                   const Rcpp::NumericVector& y,\n                                                   Nullable<NumericVector> warm_start_params = R_NilValue,\n                                                   bool smart_cold_start = true,\n                                                   std::string optimization_alg = \"lbfgs\",\n                                                   Nullable<IntegerVector> fixed_idx = R_NilValue,\n                                                   Nullable<NumericVector> fixed_values = R_NilValue,\n                                                   Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                                   int maxit = 100,\n                                                   double tol = 1e-6,\n                                                   double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_ordinal_cloglog_regression_with_var_cpp.Rd"
+    }
+   ],
+   "r_callers": [],
+   "python_tests": [
+    "python/tests/test_fast_ordinal_cloglog_regression.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_ordinal.cpp::fast_ordinal_glmm",
+   "reason": "open finding",
+   "binding_file": "python/cpp/bindings_ordinal.cpp",
+   "binding_lines": [
+    744,
+    823
+   ],
+   "python_names": [
+    "fast_ordinal_glmm"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "group_id",
+     "default": null
+    },
+    {
+     "name": "K",
+     "default": null
+    },
+    {
+     "name": "j_T",
+     "default": null
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    },
+    {
+     "name": "n_gh",
+     "default": "20"
+    },
+    {
+     "name": "max_abs_log_sigma",
+     "default": "8.0"
+    },
+    {
+     "name": "maxit",
+     "default": "300"
+    },
+    {
+     "name": "eps_g",
+     "default": "1e-6"
+    },
+    {
+     "name": "warm_start_params",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "optimization_alg",
+     "default": "\"lbfgs\""
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_ordinal_glmm(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.int32], \"[m, 1]\"], group_id: typing.Annotated[numpy.typing.NDArray[numpy.int32], \"[m, 1]\"], K: typing.SupportsInt | typing.SupportsIndex, j_T: typing.SupportsInt | typing.SupportsIndex, smart_cold_start: bool = True, estimate_only: bool = False, n_gh: typing.SupportsInt | typing.SupportsIndex = 20, max_abs_log_sigma: typing.SupportsFloat | typing.SupportsIndex = 8.0, maxit: typing.SupportsInt | typing.SupportsIndex = 300, eps_g: typing.SupportsFloat | typing.SupportsIndex = 1e-06, warm_start_params: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, optimization_alg: str = 'lbfgs', fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None) -> dict:\n    \"\"\"\n    Fast proportional-odds (logit link) ordinal GLMM with a random intercept via Gauss-Hermite quadrature + L-BFGS. X must NOT include an intercept column. Parameters sourced from R/EDI/man/ documentation for fast_ordinal_glmm_cpp.\n    \n    Parameters\n    ----------\n    X : ndarray\n        A numeric matrix of predictors (no intercept).\n    y : ndarray of int\n        A numeric vector of ordinal responses (1, 2, ...).\n    group_id : ndarray of int\n        A numeric vector of group identifiers.\n    K : int\n        Number of ordinal levels.\n    j_T : int\n        0-based index of the treatment effect in the beta vector.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch (a\n        \"cold start\") with no prior knowledge. Ignored if a warm start is\n        provided.\n    estimate_only : bool, default False\n        If True, skip variance-component calculations.\n    n_gh : int, default 20\n        Number of Gauss-Hermite nodes.\n    max_abs_log_sigma : float, default 8.0\n        Symmetric clamp bound: log(sigma) is clamped to [-max_abs_log_sigma,\n        +max_abs_log_sigma] during optimization.\n    maxit : int, default 300\n        Maximum number of iterations.\n    eps_g : float, default 1e-6\n        Convergence tolerance.\n    warm_start_params : ndarray, optional\n        Optional starting values for all parameters [alpha, beta, log_sigma]. If\n        provided, smart_cold_start is ignored.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients. If provided (and\n        warm_start_params is not), smart_cold_start is ignored.\n    optimization_alg : str, default \"lbfgs\"\n        Optimization algorithm.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of fixed parameters.\n    fixed_values : ndarray, optional\n        Optional values for fixed parameters.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first iteration.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_ordinal_glmm_internal",
+     "file": "R/EDI/src/fast_ordinal_glmm.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_ordinal_glmm_cpp",
+     "file": "R/EDI/src/fast_ordinal_glmm.cpp",
+     "relation": "same name",
+     "signature": "//' \\code",
+     "rd": "R/EDI/man/fast_ordinal_glmm_cpp.Rd"
+    }
+   ],
+   "r_callers": [],
+   "python_tests": [
+    "python/tests/test_fast_ordinal_glmm.py"
+   ]
+  }
+ ]
+}
