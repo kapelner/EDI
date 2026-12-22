@@ -65,8 +65,10 @@ test_that("supported families still expose parametric LR bootstrap methods", {
 	des$add_all_subject_responses(c(0, 1, 0, 1, 1, 0))
 	obj = InferenceIncidLogRegr$new(des)
 
-	expect_true("compute_lik_ratio_bootstrap_two_sided_pval" %in% names(obj))
-	expect_true("compute_lik_ratio_bootstrap_confidence_interval" %in% names(obj))
+	# private under the unified API; users reach them through edi_bootstrap() / edi_asymp() procedures
+	priv = obj$.__enclos_env__$private
+	expect_true(is.function(priv$compute_lik_ratio_bootstrap_two_sided_pval_private))
+	expect_true(is.function(priv$compute_lik_ratio_bootstrap_confidence_interval_private))
 	expect_true(is.function(edi_test_removed_method(obj, "compute_lik_ratio_bootstrap_two_sided_pval")))
 	expect_true(is.function(edi_test_removed_method(obj, "compute_lik_ratio_bootstrap_confidence_interval")))
 })

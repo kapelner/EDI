@@ -115,7 +115,11 @@
 .kk_count_cluster_sandwich_parts = function(private_env, self_obj){
 	ctx = private_env$cached_values$likelihood_test_context
 	fit = private_env$cached_mod
-	if (is.null(ctx) || is.null(fit)) return(edi_wald_cluster_parts(private_env, NULL))
+	if (is.null(ctx)) return(edi_wald_cluster_parts(private_env, NULL))
+	# The pairs-only and reservoir-only fits store no combined model: their parts come from `ctx` alone.
+	single_component = inherits(self_obj, "InferenceCountKKCondPoissonOneLik") &&
+		(ctx$fallback %||% "combined") %in% c("pairs_only", "reservoir_only")
+	if (is.null(fit) && !single_component) return(edi_wald_cluster_parts(private_env, NULL))
 	no_rows = function(p) matrix(0, nrow = 0L, ncol = p)
 	n_distinct = function(...) length(unique(c(...)))
 	sp = NULL

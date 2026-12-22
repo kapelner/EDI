@@ -48,7 +48,6 @@ Last updated 2026-12-22.
 | [DECISION-v1.1.0-TODO-294au](#DECISION-v1.1.0-TODO-294au) | [v1.1.0-TODO-294](release_v1_1_0.md) | ZINB robust score / LR at a null fit on the zero-inflation-off or Poisson boundary: hold the pinned parameters (zero their score columns, as built, mirroring the model-based information), or give no robust p-value there (NA, model-based fallback)? |
 | [DECISION-v1.1.0-TODO-294at](#DECISION-v1.1.0-TODO-294at) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalCauchitRegr` and `InferenceContinRobustRegr` fail the tier-3 HC1 weak-null size gate (studentized plan TODO-7d): keep `"estimate"` as their randomization default (the plan's rule), add a minimum-n rule, or try another SE first? |
 | [DECISION-v1.1.0-TODO-294as](#DECISION-v1.1.0-TODO-294as) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceSuite` `se` row of a Wald request the class does not offer (its p-value / CI rows refused): keep the class's default SE (built), or refuse the `se` row too? |
-| [DECISION-v1.1.0-TODO-294ar](#DECISION-v1.1.0-TODO-294ar) | [v1.1.0-TODO-294](release_v1_1_0.md) | Resampling studentized `se = "auto"` flip (Phase 5 flip 2, DECISION-v1.1.0-TODO-299ar): the calibration harness has no studentized resampling procedure, so the ruled calibration subset cannot measure it; apply the prepared patch as its own commit now, or first add a studentized-bootstrap cell to the calibration harness? |
 | [DECISION-v1.1.0-TODO-294aq](#DECISION-v1.1.0-TODO-294aq) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effects cluster sandwich: in CR1's (n - 1) / (n - k), is n the data rows the likelihood is fitted on (built) or the number of clusters G (what `sandwich::vcovCL(type = "HC1")` gives on merDeriv's cluster-level scores)? |
 | [DECISION-v1.1.0-TODO-294ap](#DECISION-v1.1.0-TODO-294ap) | [v1.1.0-TODO-294](release_v1_1_0.md) | Cox / stratified Cox: the robust (Lin-Wei) score / LR passed the calibration gate but was not better than the model-based tests and slightly larger at n = 200 with covariates: make it the `variance = "auto"` default (built), or keep `"model"` for the Cox classes? |
 | [DECISION-v1.1.0-TODO-294ao](#DECISION-v1.1.0-TODO-294ao) | [v1.1.0-TODO-294](release_v1_1_0.md) | Hurdle Poisson / ZIP robust gradient test (1.0.x, DECISION-v1.1.0-TODO-174): keep it (built: hurdle Poisson's gradient stays robust by default, ZIP offers it per call), or make the gradient model-only on every class until the v1.2.0 robust gradient? |
@@ -83,6 +82,7 @@ Last updated 2026-12-22.
 | [DECISION-v1.1.0-TODO-200a](#DECISION-v1.1.0-TODO-200a) | [v1.1.0-TODO-200](release_v1_1_0.md) | Which reservoir rule is right for the two KK conditional-logit OneLik classes? |
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
+| [DECISION-v1.0.7-TODO-280b](#DECISION-v1.0.7-TODO-280b) | [v1.0.7-TODO-280](release_v1_0_7.md#todo-280) | Confirm: DepCens reports a fit with rho on its clamp, with an SE conditional on rho? |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
@@ -879,44 +879,6 @@ Last updated 2026-12-22.
     then `NA`; `test-suite-unsupported-procedure-message.R` would change).
 - **Recommendation (Claude):** (a): the task keeps its estimate and SE, as a class with no applicable request does
   (`request = NA`), and nothing in the row disagrees.
-
-<a id="DECISION-v1.1.0-TODO-294ar"></a>
-### DECISION-v1.1.0-TODO-294ar: Resampling studentized `se = "auto"` flip: apply the prepared patch now, or first add a studentized cell to the calibration harness?
-
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
-  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7 (the `se =` argument of the studentized
-  resampling specs) and TODO-10 (rollout; unified-API Phase 5 flip 2 for the resampling families).
-- **Raised:** 2026-12-16 by Claude (plan TODO-7 agent).
-- **Context:** `edi_bootstrap(type = "studentized" / "bootstrap-t" / "symmetric-percentile-t")` and
-  `edi_rand_bootstrap(type = "studentized" / "symmetric-percentile-t")` take `se =`; their `"auto"` still resolves to
-  `"class_default"` behind the one switch `EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = FALSE`
-  (`unified_api_family_bootstrap.R`). Turning it on makes `"auto"` the type `edi_wald()` resolves (HC2 tiers 1-2,
-  HC1 tier 3, CR2 / CR1 on cluster and KK designs). [DECISION-v1.1.0-TODO-299ar](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)
-  requires this flip to be its own commit with regenerated goldens, followed by a calibration subset run. Two things
-  make that ambiguous now: (1) the calibration harness (`R/package_tests/calibration/`, fast tier and study) runs the
-  Wald, score, LR, gradient and randomization sentinels only; no studentized resampling procedure is in it, so a subset
-  run cannot show anything about this flip; (2) the owner's tooling commits the working tree periodically (it committed
-  this agent's test edits in `1ff120f8`), so a switch set to TRUE in the tree would land in a mixed commit without its
-  golden regeneration. Nothing else in the rulings is in doubt: the default bootstrap and bootstrap-randomization types
-  are percentile / BCa, so only calls that name a studentized type move.
-- **Prepared:** the flip as a patch (`studentized_se_auto_flip.patch`, in the agent's scratch dir; switch to TRUE plus the
-  NEWS sentence). The tests already cover both settings (`test-studentized-resampling-se-per-replicate-sandwich.R`
-  sets the switch each way), and the related bootstrap / rand-bootstrap test files pass with the switch forced on
-  (see plan TODO-7's note). Would move: 350 of the 566 studentized-type rows of the unified verbs golden
-  (`unified_api_golden_verbs.rds`; 312 of them status ok): HC2 on the 16 tier 1-2 classes, HC1 on the 19 tier-3
-  classes present, `"classical"` on `InferenceAllSimpleMeanDiffPooledVar` (54 rows, the same pooled SE, so their values
-  should not change); the comprehensive-suite CSV columns of the studentized bootstrap / bootstrap-t /
-  symmetric-percentile-t and studentized / symmetric-percentile-t randomization-bootstrap procedures for the same
-  classes (and the tier-4 KK classes on KK designs, which the golden corpus does not run); no calibration baseline
-  (none uses these procedures); no Python fixture.
-- **Options:**
-  - (a) Apply the patch as its own commit now with the golden regeneration, and record that the calibration subset
-    has no cell for these procedures (the size study in the studentized plan's §2c is the evidence instead).
-  - (b) First add a studentized bootstrap-t coverage / size cell to the calibration fast tier (one cheap class per
-    tier), run it with the switch off and on, then commit the flip.
-  - (c) Leave `"auto"` at `"class_default"` for the resampling families in v1.1.0 (users pass `se =` explicitly).
-- **Recommendation (Claude):** (b): the ruling asked for calibration evidence, and a bootstrap-t cell is cheap to add;
-  then (a)'s commit.
 
 <a id="DECISION-v1.1.0-TODO-294aq"></a>
 ### DECISION-v1.1.0-TODO-294aq: Random-effects cluster sandwich: is n in CR1's (n - 1) / (n - k) the fitted rows or the clusters?
@@ -1803,6 +1765,27 @@ Last updated 2026-12-22.
 - **Raised:** release file scoping, 2026-08-18.
 
 ## v1.0.7
+
+<a id="DECISION-v1.0.7-TODO-280b"></a>
+### DECISION-v1.0.7-TODO-280b: Confirm that DepCens reports a fit with rho on its clamp, with an SE conditional on rho?
+
+- **TODO:** [v1.0.7-TODO-280](release_v1_0_7.md#todo-280): **Fits whose maximum lies on a boundary became NA under the stricter stopping rule.**
+- **Context:** DECISION-v1.0.7-TODO-280 approved reporting the estimate when only the censoring coefficients run off. The
+  question put to the owner named that as the cause of the NAs. It was not: in all 6 failing datasets the correlation
+  rho between event and censoring times was also on the kernel's clamp (atanh(rho) = +-3, rho = +-0.995), and that is
+  what blocked them. Fits where only the censoring coefficients run off mostly converged already.
+- **Evidence (2026-12-22, 58 subjects, 3 censored, no covariates; seeds 201 to 207 and 216 to 222):** 8 of 14 datasets
+  have their maximum on the clamp. There every start now reaches the same point, and no value on a grid of rho beats it.
+  The estimate does depend on the side: 0.38 at rho = 0.995 against 0.51 at -0.995 for seed 201 (the likelihood prefers
+  the first by 3.6).
+- **Options:**
+  - (a) Report it (built, uncommitted). Certified only if moving rho back inside does not raise the likelihood. The SE
+    holds rho at the clamp, so it leaves out the uncertainty about rho and may be too small. Versions before
+    DECISION-v1.1.0-TODO-325 did the same.
+  - (b) As (a), plus a classed warning when rho is on the clamp.
+  - (c) NA with a reason naming rho. Then about half of such small trials get no estimate.
+- **Recommendation (Claude):** (b): the kernel already returns `rho_at_boundary`, so the warning is a small addition.
+- **Raised:** 2026-12-22 by Claude (while implementing DECISION-v1.0.7-TODO-280).
 
 <a id="DECISION-v1.0.7-TODO-273b"></a>
 ### DECISION-v1.0.7-TODO-273b: The shared `weighted_crossprod()` body changes NaN sign bits in native builds: accept it, or go back to an inline body?

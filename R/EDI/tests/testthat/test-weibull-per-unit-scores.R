@@ -164,8 +164,8 @@ test_that("KK marginal Weibull cluster-robust SE is unchanged by the move of its
 	# And the C++ scores themselves equal the old R ones.
 	expect_equal(unname(K("get_weibull_regression_score_contributions_cpp")(X_full, as.numeric(ipriv$y), as.numeric(ipriv$dead), params)),
 		unname(U_old), tolerance = 1e-12)
-	# The public CI's SE is that SE.
+	# The public CI under the class's own SE uses that SE (the default edi_wald() is CR1 with t(G - 1)).
 	est = inf$compute_estimate()
-	ci = inf$compute_ci(procedure = edi_wald())
+	ci = inf$compute_ci(procedure = edi_wald(se = "class_default"))
 	expect_equal(as.numeric(ci[2] - est) / stats::qnorm(0.975), se_old, tolerance = 1e-8)
 })

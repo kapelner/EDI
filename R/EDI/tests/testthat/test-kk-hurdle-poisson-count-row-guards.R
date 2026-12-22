@@ -113,3 +113,32 @@ test_that("a count covariate aliased on the positive matched rows is dropped, as
 		expect_equal(est, ref, tolerance = 1e-8, info = cls)
 	}
 })
+
+# v1.0.7-TODO-280: with no pair-to-pair variation the maximum is at sigma = 0, where log sigma is flat, so the shared
+# stopping rule cannot pass; and a fit can stall at its starting sigma. Neither may leave the matched part without a fit.
+test_that("the hurdle-Poisson GLMM kernel converges when the pair variance is zero", {
+	n_boundary = 0L
+	for (seed in c(4L, 12L, 25L, 30L, 34L, 37L)) {
+		set.seed(seed)
+		m = 20L + seed %% 20L
+		g = rep(seq_len(m), each = 2L)
+		w = as.vector(replicate(m, sample(0:1)))
+		x = rnorm(2L * m)
+		sd_pair = c(0, 0, 0.6)[1L + seed %% 3L]
+		y = as.numeric(rpois(2L * m, exp(0.6 + 0.3 * w + 0.2 * x + sd_pair * rnorm(m)[g])) * rbinom(2L * m, 1, 0.8))
+		X = cbind(1, w, x)
+		fit = EDI:::fast_hurdle_poisson_glmm_cpp(X, y, g, 1L)
+		expect_true(fit$converged, info = seed)
+		expect_true(is.finite(fit$ssq_b_T) && fit$ssq_b_T > 0, info = seed)
+		# never worse than the sigma = 0 model, and equal to it at the boundary
+		k = y > 0
+		nll0 = function(b) { eta = drop(X[k, ] %*% b); -sum(y[k] * eta - exp(eta) - lgamma(y[k] + 1) - log(-expm1(-exp(eta)))) }
+		ref = stats::optim(c(0.5, 0, 0), nll0, method = "BFGS", control = list(reltol = 1e-14))
+		expect_lt(fit$neg_loglik, ref$value + 1e-3)
+		if (isTRUE(fit$variance_boundary_hit)) {
+			n_boundary = n_boundary + 1L
+			expect_equal(as.numeric(fit$b), ref$par, tolerance = 1e-3, info = seed)
+		}
+	}
+	expect_gt(n_boundary, 0L)
+})

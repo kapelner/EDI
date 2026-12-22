@@ -59,12 +59,13 @@ test_that("unsupported values are refused with the tier / pair reason", {
 	# illegal pairs
 	expect_error(unit$compute_pval(procedure = edi_wald(se = "HC0", df = "bell_mccaffrey")), class = "edi_unsupported_procedure")
 	expect_error(clus$compute_pval(procedure = edi_wald(se = "HC1", df = "clusters")), class = "edi_unsupported_procedure")
-	# a class whose tier has not shipped: tier 3 (beta regression)
+	# beta regression (tier 3) has shipped: HC0 is available, HC2 (which needs a hat matrix) is not
 	d = rse_glm_unit_data()
 	des = DesignFixedTestFixture$new(n = nrow(d), response_type = "proportion", verbose = FALSE)
 	des$add_all_subjects_to_experiment(data.frame(x = d$x)); des$overwrite_all_subject_assignments(d$w); des$add_all_subject_responses(d$yp)
 	br = rse_glm_new("InferencePropBetaRegr", des)
-	expect_error(br$compute_se(procedure = edi_wald(se = "HC0")), "has not shipped it yet", class = "edi_unsupported_procedure")
+	expect_true(is.finite(as.numeric(br$compute_se(procedure = edi_wald(se = "HC0")))))
+	expect_error(br$compute_se(procedure = edi_wald(se = "HC2")), class = "edi_unsupported_procedure")
 })
 
 test_that("a log-binomial MLE on the boundary gives NA for every sandwich type, with the class's reason", {

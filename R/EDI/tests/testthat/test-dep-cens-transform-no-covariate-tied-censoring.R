@@ -83,3 +83,29 @@ test_that("the unbounded-likelihood check flags ex0431 and spares a design with 
 	time[18] = 14
 	expect_identical(.dc_unbounded_reason(time, dead, cbind(1, w)), "dep_cens_censoring_times_fit_exactly")
 })
+
+# v1.0.7-TODO-280: with every censored subject in one arm, the other arm's censoring mean runs to infinity, and rho is
+# often on the kernel's clamp. Both are flat directions, so the shared stopping rule cannot pass; the kernel certifies the
+# rest of the fit instead.
+test_that("a DepCens fit on the rho clamp is certified, from every start, only where it is the maximum", {
+	fit = EDI:::fast_dep_cens_transform_optim_cpp
+	for (seed in c(201L, 205L, 218L)) {
+		priv = InferenceSurvivalDepCensTransformRegr$new(.dc_no_cov_design(seed = seed), verbose = FALSE)$.__enclos_env__$private
+		X = cbind(1, priv$w)
+		b0 = EDI:::dep_cens_log_time_ols_start_cpp(X, priv$y)
+		fits = lapply(c(-3, -2, 2, 3), function(a) fit(X, priv$y, priv$dead, warm_start_params = c(b0, b0, 0, 0, a), smart_cold_start = FALSE))
+		expect_true(all(vapply(fits, `[[`, logical(1), "converged")), info = seed)
+		best = fits[[which.min(vapply(fits, `[[`, numeric(1), "neg_loglik"))]]
+		expect_true(best$rho_at_boundary, info = seed)
+		expect_true(best$censoring_effect_unbounded, info = seed)
+		expect_equal(abs(best$params[7]), 3, info = seed)
+		expect_true(is.finite(best$vcov[2, 2]) && best$vcov[2, 2] > 0, info = seed)
+		# no interior rho does better
+		for (r in c(-2.5, -1, 0, 1, 2.5)) {
+			inner = fit(X, priv$y, priv$dead, warm_start_params = replace(best$params, 7, r), smart_cold_start = FALSE,
+				fixed_idx = 7L, fixed_values = r)
+			expect_true(inner$converged, info = paste(seed, r))
+			expect_gt(inner$neg_loglik, best$neg_loglik)
+		}
+	}
+})

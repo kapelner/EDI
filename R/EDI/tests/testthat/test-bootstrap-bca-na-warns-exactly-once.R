@@ -28,8 +28,10 @@ stub_bca_draws = function(inf, nm, kind){
 	} else {
 		function(B = 201, ...) est + c(-0.02, -0.01, seq_len(B - 2) / B)
 	}
-	if (bindingIsLocked(nm, inf)) unlockBinding(nm, inf)
-	assign(nm, stub, envir = inf)
+	# the resampling methods are private under the unified API
+	priv = inf$.__enclos_env__$private
+	if (bindingIsLocked(nm, priv)) unlockBinding(nm, priv)
+	assign(nm, stub, envir = priv)
 }
 
 collect_all_warnings = function(expr_fn){
@@ -44,7 +46,7 @@ collect_all_warnings = function(expr_fn){
 for (kind in c("unstable", "boundary")) for (bayes in c(FALSE, TRUE)) {
 	test_that(sprintf("%s BCa NA (%s) warns exactly once, CI and p-value", if (bayes) "Bayesian bootstrap" else "bootstrap", kind), {
 		inf = fx_bca_once()
-		stub_bca_draws(inf, if (bayes) "approximate_bayesian_bootstrap_distribution_beta_hat_T" else "approximate_bootstrap_distribution_beta_hat_T", kind)
+		stub_bca_draws(inf, if (bayes) "approximate_bayesian_bootstrap_distribution_beta_hat_T_private" else "approximate_bootstrap_distribution_beta_hat_T_private", kind)
 		ci_fn = if (bayes) {
 			function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE)))
 		} else {

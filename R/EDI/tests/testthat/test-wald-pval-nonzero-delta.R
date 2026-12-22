@@ -52,19 +52,22 @@ test_that("Wald p-values test a nonzero delta, the same way with assertions on o
 		InferenceAllKKWilcoxIVWC = function() InferenceAllKKWilcoxIVWC$new(wald_delta_kk_design("continuous")),
 		InferenceSurvivalRestrictedMeanDiff = function() InferenceSurvivalRestrictedMeanDiff$new(wald_delta_bern_design("survival"))
 	)
+	# The class's own SE: the statistic is rebuilt below from the cached estimate, SE and df, which the robust
+	# default of edi_wald() (DECISION-v1.1.0-TODO-294) does not store there.
+	own = edi_wald(se = "class_default")
 	for (nm in names(cases)) {
 		# The rank-regression classes need the native Gehan kernel (helper-gehan-aft-native-kernel.R).
 		if (grepl("KKRankRegr", nm, fixed = TRUE) &&
 			!gehan_aft_kernel_available()) next
 		inf = suppressWarnings(cases[[nm]]())
-		p0 = suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_wald()))
+		p0 = suppressWarnings(inf$compute_pval(delta = 0, procedure = own))
 		skip_case = !is.finite(p0)
 		expect_false(skip_case, info = paste(nm, "delta = 0 p-value is not finite on the test data"))
 		if (skip_case) next
 		delta = 0.3
-		p_on = suppressWarnings(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_wald())))
+		p_on = suppressWarnings(edi_result_strip(inf$compute_pval(delta = delta, procedure = own)))
 		old = options(edi.run_asserts = FALSE)
-		p_off = suppressWarnings(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_wald())))
+		p_off = suppressWarnings(edi_result_strip(inf$compute_pval(delta = delta, procedure = own)))
 		options(old)
 		expect_true(is.finite(p_on) && p_on >= 0 && p_on <= 1, info = nm)
 		expect_identical(p_on, p_off, info = nm)
@@ -80,7 +83,7 @@ test_that("Wald p-values test a nonzero delta, the same way with assertions on o
 		}
 		# testing at the estimate itself gives p = 1
 		est = inf$.__enclos_env__$private$cached_values$beta_hat_T
-		expect_equal(suppressWarnings(edi_result_strip(inf$compute_pval(delta = est, procedure = edi_wald()))), 1, tolerance = 1e-12, info = nm)
+		expect_equal(suppressWarnings(edi_result_strip(inf$compute_pval(delta = est, procedure = own))), 1, tolerance = 1e-12, info = nm)
 	}
 })
 

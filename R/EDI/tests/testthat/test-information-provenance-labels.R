@@ -253,7 +253,22 @@ lbl_nb_object = function(class_name) {
 	inf
 }
 
+# structural zeros and overdispersion, so the zero-inflated NB fit is interior (the shared fixture's zero part is
+# separated, where the hooks hold a boundary block, not the full information)
+lbl_zinb_object = function(n = 400L, seed = 1L) {
+	set.seed(seed)
+	X = data.frame(x1 = round(stats::rnorm(n), 6), x2 = rep(c(0, 1, 1, 0), length.out = n))
+	des = DesignFixediBCRD$new(response_type = "count", n = n, seed = seed, design_formula = ~ x1 + x2)
+	des$add_all_subjects_to_experiment(X)
+	des$assign_w_to_all_subjects()
+	w = as.integer(des$get_w() == 1)
+	set.seed(seed + 1L)
+	des$add_all_subject_responses(stats::rbinom(n, 1, 0.7) * stats::rnbinom(n, size = 3, mu = exp(1.4 + 0.4 * w + 0.3 * X$x1)))
+	suppressWarnings(suppressMessages(InferenceCountZeroInflatedNegBin$new(des)))
+}
+
 lbl_object = function(cl) {
+	if (cl == "InferenceCountZeroInflatedNegBin") return(lbl_zinb_object())
 	if (cl %in% c("InferenceCountNegBin", "InferenceCountHurdleNegBin")) lbl_nb_object(cl) else unified_api_fixture_object(cl)
 }
 
@@ -308,7 +323,7 @@ test_that("each information hook returns the matrix its registry label says, at 
 	}
 	# coverage: the classes whose observed hook was checked at both points (everything except the documented skips)
 	checked = names(Filter(function(v) !is.null(v) && isTRUE(v$mle$observed) && isTRUE(v$null$observed), verdicts))
-	expect_identical(setdiff(lbl_classes(), checked), "InferenceCountZeroInflatedNegBin")
+	expect_identical(setdiff(lbl_classes(), checked), character(0))
 	# every class whose Fisher hook is labelled "expected" had an expected reference, except the documented ZOIB skip
 	for (cl in names(verdicts)) {
 		if (!identical(EDI:::edi_information_provenance(cl)$fisher, "expected") || cl == "InferencePropZeroOneInflatedBetaRegr") next

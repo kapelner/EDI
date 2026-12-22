@@ -140,14 +140,26 @@ test_that("the Poisson-family marginal mean difference: the delta-method sandwic
 	}
 })
 
-test_that("every class x estimand with a sandwich_fit has a sandwich rule (nothing is refused today)", {
+# Tier 3 gave these classes sandwich SEs for the treatment coefficient only; their marginal estimands keep the
+# class's own SE, and an explicit HC type is refused with a reason.
+marginal_sandwich_refused = c(
+	"InferenceCountHurdlePoisson marginal_mean_diff", "InferenceCountHurdlePoisson marginal_ratio",
+	"InferenceCountZeroInflatedPoisson marginal_mean_diff", "InferenceCountZeroInflatedPoisson marginal_ratio",
+	"InferencePropBetaRegr marginal_mean_diff", "InferencePropZeroOneInflatedBetaRegr marginal_mean_diff")
+
+test_that("every class x estimand with a sandwich_fit has a sandwich rule, except the listed marginal estimands", {
+	refused = character()
 	for (cl in names(EDI:::EDI_UNIFIED_CLASS_SUPPORT)) {
 		sup = EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]
 		if (is.na(EDI:::edi_unified_wald_sandwich_kind(cl))) next
 		for (e in sup$estimands %||% "conditional") {
-			expect_false(is.na(EDI:::edi_unified_wald_sandwich_estimand_rule(cl, e)), info = paste(cl, e))
+			if (is.na(EDI:::edi_unified_wald_sandwich_estimand_rule(cl, e))) refused = c(refused, paste(cl, e))
 		}
 	}
+	expect_setequal(refused, marginal_sandwich_refused)
+	inf = unified_api_fixture_object("InferencePropBetaRegr")
+	expect_error(inf$compute_se(estimand = "marginal_mean_diff", procedure = edi_wald(se = "HC1")), class = "edi_unsupported_procedure")
+	expect_identical(procedure_used(inf$compute_ci(estimand = "marginal_mean_diff"))$args$se, "class_default")
 	expect_identical(EDI:::edi_unified_wald_sandwich_estimand_rule("InferenceCountPoisson", "marginal_mean_diff"), "delta")
 	expect_identical(EDI:::edi_unified_wald_sandwich_estimand_rule("InferenceCountQuasiPoisson", "marginal_mean_diff"), "delta")
 })

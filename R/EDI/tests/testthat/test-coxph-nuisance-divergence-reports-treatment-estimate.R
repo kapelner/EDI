@@ -64,7 +64,7 @@ test_that("a nuisance level with no events: finite treatment estimate and SE mat
 	expect_length(again$warnings, 1L)
 
 	# The likelihood-ratio p-value is the profile likelihood's, as in survival.
-	lr = count_nuisance_warnings(edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))))
+	lr = count_nuisance_warnings(edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio", variance = "model"))))
 	expect_length(lr$warnings, 1L)
 	ref0 = suppressWarnings(survival::coxph(survival::Surv(y, dead) ~ x1 + x_rare, data = f$data, ties = "breslow"))
 	expect_equal(lr$value, stats::pchisq(2 * (ref$loglik[2L] - ref0$loglik[2L]), 1, lower.tail = FALSE), tolerance = 1e-4)

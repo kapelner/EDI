@@ -47,7 +47,7 @@ cat(sprintf("calibration fast tier: %s n=%d reps %d:%d, %d class(es), %d core(s)
 
 t0 <- proc.time()[["elapsed"]]
 run_one <- function(r) {
-	tryCatch(cal_run_rep(response_type, n, r, plan, effect = 0, endpoints = FALSE), error = function(e) {
+	tryCatch(cal_run_rep(response_type, n, r, plan, effect = 0, endpoints = FALSE, methods = CAL_FAST_TIER_METHODS), error = function(e) {
 		message(sprintf("rep %d failed: %s", r, conditionMessage(e)))
 		NULL
 	})

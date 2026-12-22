@@ -779,7 +779,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     plus the NEWS sentence) is a patch, because the ruled calibration subset has no studentized resampling cell to
     measure it and the owner's tooling commits the working tree periodically (it committed this TODO's test edits in
     `1ff120f8`), so a TRUE switch would land without its golden commit; see
-    [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ar). Tests pass
+    [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ar). Tests pass
     under both settings (the per-replicate file sets the switch each way; with it forced on, 18 bootstrap /
     rand-bootstrap / unified-API files were run; the one parity test that compared the default studentized interval
     to the 1.0.x method, `test-unified-api-family-bootstrap-resample-and-registry.R`, now names
@@ -795,7 +795,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     formula; HC2 refused), tier 4 (KK GEE on `DesignFixedBinaryMatch` pairs: CR1 / CR2b pivots, CR1 / CR0a replicate
     ratio, HC refused) and the `"auto"` resolution after the flip on both (HC1 for beta, the class's CR default for the
     GEE); 460 expectations with the switch off, 441 with it on, 0 failures.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ar) (resampling studentized `se = "auto"` flip: apply the prepared patch now, or first add a studentized cell to the calibration harness?).
+  - Decided 2026-12-22 (owner): add a bootstrap-t cell to the calibration fast tier, run it off and on, then flip; see [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ar).
   - Owner decision pending: [DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at) (cauchit and robust regression fail the tier-3 HC1 size gate: keep `"estimate"`, add a minimum-n rule, or try another SE?).
   - Decided 2026-12-22 (owner): refuse a sandwich `se` on the studentized Bayesian bootstrap in v1.1.0, as built; weighted sandwiches move to v1.2.0-TODO-293; see [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ac).
   - Decided 2026-12-22 (owner): refuse `se = "jackknife"` on the studentized resampling specs in v1.1.0, as built; a per-replicate jackknife SE moves to v1.2.0-TODO-294; see [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ad).

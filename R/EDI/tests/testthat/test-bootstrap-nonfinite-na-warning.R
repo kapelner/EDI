@@ -17,9 +17,11 @@ fx_nf_116 = function(n = 40L, seed = 111, k = 7L, B = 101L, stub = TRUE){
 		draws = est + seq(-1, 1, length.out = B)
 		if (k > 0L) draws[seq_len(k) * 3L] = rep(c(NA_real_, Inf, -Inf, NaN), length.out = k)
 		stub_fn = function(...) draws
-		for (nm in c("approximate_bootstrap_distribution_beta_hat_T", "approximate_bayesian_bootstrap_distribution_beta_hat_T")) {
-			if (bindingIsLocked(nm, inf)) unlockBinding(nm, inf)
-			assign(nm, stub_fn, envir = inf)
+		# the resampling methods are private under the unified API
+		priv = inf$.__enclos_env__$private
+		for (nm in c("approximate_bootstrap_distribution_beta_hat_T_private", "approximate_bayesian_bootstrap_distribution_beta_hat_T_private")) {
+			if (bindingIsLocked(nm, priv)) unlockBinding(nm, priv)
+			assign(nm, stub_fn, envir = priv)
 		}
 	}
 	inf

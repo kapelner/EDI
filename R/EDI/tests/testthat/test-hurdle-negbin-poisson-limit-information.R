@@ -111,6 +111,32 @@ test_that("InferenceCountHurdleNegBin keeps the covariate fit and the hurdle sep
 	ztp_nll = function(b) { eta = drop(Xp %*% b); l = exp(eta); -sum(yp * eta - l - log1p(-exp(-l))) }
 	o = stats::optim(c(log(mean(yp)), 0, 0), ztp_nll, method = "BFGS", hessian = TRUE, control = list(reltol = 1e-14))
 	model_se = sqrt(solve(o$hessian)[2L, 2L])
-	expect_equal(unname(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))),
+	# The class's own SE: the default edi_wald() is the HC1 sandwich (DECISION-v1.1.0-TODO-294).
+	expect_equal(unname(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = "class_default"))))),
 		unname(est + c(-1, 1) * stats::qnorm(0.975) * model_se), tolerance = 1e-3)
+})
+
+# Follow-up to DECISION-v1.1.0-TODO-325: on counts without overdispersion log(theta) is a flat
+# direction. The truncated NB fitter judged the Poisson limit only after all its retries, by which
+# time theta had drifted to where the likelihood has no precision left, so about 30% of such fits
+# were NA. Each attempt is now judged, and the fit is the zero-truncated Poisson one.
+test_that("the truncated NB fit converges to the truncated Poisson MLE on counts without overdispersion", {
+	n = 120L
+	for (seed in c(1L, 5L, 6L, 8L, 16L, 18L, 36L, 39L)) {
+		set.seed(seed)
+		X = cbind(1, rep(0:1, n / 2L), rnorm(n))
+		y = ifelse(runif(n) < 0.3, 0, rpois(n, 2.5))
+		X = X[y > 0, ]
+		y = y[y > 0]
+		nll = function(b) {
+			eta = drop(X %*% b)
+			-sum(y * eta - exp(eta) - lgamma(y + 1) - log(-expm1(-exp(eta))))
+		}
+		ref = stats::optim(c(1, 0, 0), nll, method = "BFGS", control = list(reltol = 1e-14))
+		fit = EDI:::fast_truncated_negbin_count_cpp(X, as.integer(y))
+		expect_true(fit$converged, info = paste("seed", seed))
+		expect_true(fit$dispersion_at_poisson_boundary, info = paste("seed", seed))
+		expect_equal(fit$params[1:3], ref$par, tolerance = 1e-4, info = paste("seed", seed))
+		expect_equal(fit$neg_ll, ref$value, tolerance = 1e-4, info = paste("seed", seed))
+	}
 })

@@ -527,8 +527,37 @@ static edi::ResultMap fast_hurdle_poisson_glmm_weighted_internal(
     int niter = maxit;
     bool hit_iteration_cap = false;
     double gradient_norm = std::numeric_limits<double>::quiet_NaN();
+    FixedParamSpec covariance_spec = fixed_spec;  // plus log sigma when it is held at its boundary
     try {
         LikelihoodFitResult fit = optimize_fixed_likelihood(obj, par, fixed_spec, maxit, eps_g, optimization_alg, "lbfgs", 0, info_start_ptr);
+        // Small sigma is a flat region in log sigma, so a fit can stop there without a verdict. Two cases:
+        //  - the pair variance's MLE is 0: judged by the shared variance-boundary rule
+        //    (DECISION-v1.1.0-TODO-324c) with log sigma held at the barrier's edge, where the barrier is 0;
+        //  - the MLE is interior and the fit stalled near its start (log sigma = -3): restarted from its
+        //    coefficients with a larger sigma, as the combined KK kernel below does.
+        const auto certify_boundary = [&](LikelihoodFitResult& f) {
+            const std::vector<EdiVarianceLowerBound> bounds{{total - 1, -glmm::kSigmaPenaltyCenter}};
+            EdiVarianceBoundaryCertification bc =
+                certify_variance_lower_bound(obj, f, fixed_spec, bounds, maxit, eps_g);
+            if (!bc.certified) return false;
+            f = bc.fit;
+            covariance_spec = bc.spec;
+            return true;
+        };
+        if (!fit.converged && !certify_boundary(fit) && fit.params.allFinite() && std::isfinite(fit.value)) {
+            for (const double log_sigma_start : {-1.0, 0.5}) {
+                Eigen::VectorXd from = fit.params;
+                from[total - 1] = log_sigma_start;
+                LikelihoodFitResult alt = optimize_fixed_likelihood(obj, apply_fixed_values(from, fixed_spec),
+                    fixed_spec, maxit, eps_g, optimization_alg, "lbfgs", 0, nullptr);
+                const bool usable = alt.converged || certify_boundary(alt);
+                if (usable && alt.value <= fit.value + 1e-9 * std::max(1.0, std::abs(fit.value))) {
+                    fit = alt;
+                    break;
+                }
+                covariance_spec = fixed_spec;
+            }
+        }
         par       = fit.params;
         neg_ll    = fit.value;
         converged = std::isfinite(neg_ll) && fit.converged;
@@ -584,9 +613,9 @@ static edi::ResultMap fast_hurdle_poisson_glmm_weighted_internal(
     double ssq_b_T = std::numeric_limits<double>::quiet_NaN();
     Eigen::MatrixXd vcov = Eigen::MatrixXd::Constant(total, total, std::numeric_limits<double>::quiet_NaN());
     if (converged) {
-        Eigen::MatrixXd information_free = subset_matrix(information, fixed_spec.free_idx, fixed_spec.free_idx);
+        Eigen::MatrixXd information_free = subset_matrix(information, covariance_spec.free_idx, covariance_spec.free_idx);
         Eigen::MatrixXd cov_free = covariance_from_information(information_free);
-        vcov = expand_free_covariance(total, fixed_spec, cov_free, true);
+        vcov = expand_free_covariance(total, covariance_spec, cov_free, true);
         if (j_T < p) ssq_b_T = vcov(j_T, j_T);
     }
 

@@ -55,7 +55,8 @@ test_that("cloglog gradient matches numerical gradient after exp-caching refacto
 test_that("cloglog with-var fit produces finite params and SE after exp-caching refactor", {
   set.seed(55L)
   n <- 300L; p <- 3L; K <- 5L
-  X   <- cbind(1, matrix(rnorm(n * (p - 1L)), n, p - 1L))
+  # no constant column: it would be aliased with the category thresholds
+  X   <- matrix(rnorm(n * p), n, p)
   y   <- sample(seq_len(K), n, replace = TRUE)
   fit <- EDI:::fast_ordinal_cloglog_regression_with_var_cpp(X, y)
 

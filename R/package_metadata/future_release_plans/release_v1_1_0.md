@@ -5575,3 +5575,25 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     procedure-code table?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-335b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-335b) (warning-severity
     fit outcomes: raise an R warning, record only, or warn only for model-changing kinds?).
+
+<a id="todo-336"></a>
+
+- [ ] TODO-336 (added 2026-12-22, Claude, owner request; from v1.0.7-TODO-236): **Speed up the dependent-censoring
+  multistart search and the log-binomial refits, the last slow fits in the real-data crash corpus that have no other
+  TODO.** Five corpus cases exceed the 120 s per-case limit; their 25 rows in
+  `R/package_tests/ci/real_data_crash_corpus_baseline.csv` cite this TODO. A case makes one estimate plus about 98 refits
+  (r = B = 49), so a fit slower than about 1.2 s cannot finish.
+  - `InferenceSurvivalDepCensTransformRegr` on `pbc`, `Gbsg_df`, `LongCART::ACTG175` and `quantreg::uis`. Every fit,
+    including every resample, runs up to 8 optimizations (`dep_cens_multistart_fit()` in
+    `R/EDI/R/inference_survival_dep_cens_transform.R`) because the likelihood can be bimodal in rho
+    (v1.0.5-TODO-188). On `pbc` (n = 312, 20 model columns, 43 parameters) one estimate takes 13.5 s on one core, 90% of
+    it in that search (profiled 2026-12-18). Only `pbc` was profiled. Ten resamples still exceed 120 s in all four.
+  - `InferenceIncidLogBinomial` on `ResumeNames` (n = 4,870): about 4.4 s per fit, so about 220 s each for the
+    randomization and bootstrap loops.
+  - Ideas, none tried: run the screening starts without the Fisher information and compute it once for the winner; stop
+    the search early when starts agree; use fewer starts on resamples, warm-started from the full-data fit.
+  - Watch out: fewer starts can land a resample in the wrong mode, which changes p-values and intervals. Any change to
+    the set of starts needs a check of the fitted modes against the full search, then a calibration check. Start from the
+    boundary handling of v1.0.7-TODO-280, which edits the same fit, and re-profile first.
+  - Done when: the five cases finish within 120 s, resampled fits reach the same optimum as the full search (or the
+    differences are measured and accepted by the owner), calibration is unchanged, and the baseline rows are refreshed.

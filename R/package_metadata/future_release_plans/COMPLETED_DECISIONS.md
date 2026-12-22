@@ -181,6 +181,7 @@ Last updated 2026-12-22.
 | [DECISION-v1.1.0-TODO-298b](#DECISION-v1.1.0-TODO-298b) | [v1.1.0-TODO-298](release_v1_1_0.md) | (c) each beta_j row of `get_summary()` uses its coefficient's own Bell-McCaffrey / Imbens-Kolesar df | 2026-12-12 |
 | [DECISION-v1.1.0-TODO-298a](#DECISION-v1.1.0-TODO-298a) | [v1.1.0-TODO-298](release_v1_1_0.md) | the dedicated same-draws replay pass for beta_j percentile intervals (only get_summary() with a bootstrap pays it) | 2026-12-15 |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-294ar](#DECISION-v1.1.0-TODO-294ar) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) add a bootstrap-t cell to the calibration fast tier, run it with the switch off and on, then flip the resampling studentized `se = "auto"` | 2026-12-22 |
 | [DECISION-v1.1.0-TODO-294al](#DECISION-v1.1.0-TODO-294al) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) quantile cluster sandwich options are `edi_wald(quantile_kernel = , quantile_bandwidth = )` | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294ag](#DECISION-v1.1.0-TODO-294ag) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) native ordinal GEE: refuse the fit (NA with a reason) when the pairs' table is perfectly ordered | 2026-12-16 |
 | [DECISION-v1.1.0-TODO-294ad](#DECISION-v1.1.0-TODO-294ad) | [v1.1.0-TODO-294](release_v1_1_0.md) | (a) studentized resampling specs refuse `se = "jackknife"` in v1.1.0; per-replicate jackknife SE deferred to v1.2.0-TODO-294 | 2026-12-22 |
@@ -273,6 +274,7 @@ Last updated 2026-12-22.
 | [DECISION-v1.1.0-TODO-3b](#DECISION-v1.1.0-TODO-3b) | [v1.1.0-TODO-3](release_v1_1_0.md) | `get_last_fit_diagnostics()` public now, on the classes that compose `SolverDiagnostics` | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-3a](#DECISION-v1.1.0-TODO-3a) | [v1.1.0-TODO-3](release_v1_1_0.md) | non-estimable reasons are `<family prefix>_<code>`, codes from one fixed list | 2026-12-13 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
+| [DECISION-v1.0.7-TODO-280](#DECISION-v1.0.7-TODO-280) | [v1.0.7-TODO-280](release_v1_0_7.md#todo-280) | DepCens reports the treatment estimate when only the censoring part runs off to infinity, if the rest passes the stopping rule | 2026-12-22 |
 | [DECISION-v1.0.7-TODO-275](#DECISION-v1.0.7-TODO-275) | [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | (a): keep the fast-S LDLT reuse in `SWork`; drop the residual and MAD buffers and dismiss their two audit decisions | 2026-12-16 |
 | [DECISION-v1.0.7-TODO-273](#DECISION-v1.0.7-TODO-273) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | (b): share the robust crossprod body via `weighted_crossprod_colmajor_into()`; keep the probit copy under its guard | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-272b](#DECISION-v1.0.7-TODO-272b) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | Steepen the identity-link slope to 0.065 and recompute power calibration | 2026-12-22 |
@@ -5246,6 +5248,48 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
   `InferenceAllSimpleAverageDiff` under another name).
 - **Revisit if:** the class's purpose changes (e.g. it is merged with `InferenceAllSimpleAverageDiff`).
 
+<a id="DECISION-v1.1.0-TODO-294ar"></a>
+### DECISION-v1.1.0-TODO-294ar: Resampling studentized `se = "auto"` flip: apply the prepared patch now, or first add a studentized cell to the calibration harness?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich SEs for every applicable class**, plan
+  `new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-7 (the `se =` argument of the studentized
+  resampling specs) and TODO-10 (rollout; unified-API Phase 5 flip 2 for the resampling families).
+- **Raised:** 2026-12-16 by Claude (plan TODO-7 agent).
+- **Context:** `edi_bootstrap(type = "studentized" / "bootstrap-t" / "symmetric-percentile-t")` and
+  `edi_rand_bootstrap(type = "studentized" / "symmetric-percentile-t")` take `se =`; their `"auto"` still resolves to
+  `"class_default"` behind the one switch `EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = FALSE`
+  (`unified_api_family_bootstrap.R`). Turning it on makes `"auto"` the type `edi_wald()` resolves (HC2 tiers 1-2,
+  HC1 tier 3, CR2 / CR1 on cluster and KK designs). [DECISION-v1.1.0-TODO-299ar](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ar)
+  requires this flip to be its own commit with regenerated goldens, followed by a calibration subset run. Two things
+  make that ambiguous now: (1) the calibration harness (`R/package_tests/calibration/`, fast tier and study) runs the
+  Wald, score, LR, gradient and randomization sentinels only; no studentized resampling procedure is in it, so a subset
+  run cannot show anything about this flip; (2) the owner's tooling commits the working tree periodically (it committed
+  this agent's test edits in `1ff120f8`), so a switch set to TRUE in the tree would land in a mixed commit without its
+  golden regeneration. Nothing else in the rulings is in doubt: the default bootstrap and bootstrap-randomization types
+  are percentile / BCa, so only calls that name a studentized type move.
+- **Prepared:** the flip as a patch (`studentized_se_auto_flip.patch`, in the agent's scratch dir; switch to TRUE plus the
+  NEWS sentence). The tests already cover both settings (`test-studentized-resampling-se-per-replicate-sandwich.R`
+  sets the switch each way), and the related bootstrap / rand-bootstrap test files pass with the switch forced on
+  (see plan TODO-7's note). Would move: 350 of the 566 studentized-type rows of the unified verbs golden
+  (`unified_api_golden_verbs.rds`; 312 of them status ok): HC2 on the 16 tier 1-2 classes, HC1 on the 19 tier-3
+  classes present, `"classical"` on `InferenceAllSimpleMeanDiffPooledVar` (54 rows, the same pooled SE, so their values
+  should not change); the comprehensive-suite CSV columns of the studentized bootstrap / bootstrap-t /
+  symmetric-percentile-t and studentized / symmetric-percentile-t randomization-bootstrap procedures for the same
+  classes (and the tier-4 KK classes on KK designs, which the golden corpus does not run); no calibration baseline
+  (none uses these procedures); no Python fixture.
+- **Options:**
+  - (a) Apply the patch as its own commit now with the golden regeneration, and record that the calibration subset
+    has no cell for these procedures (the size study in the studentized plan's §2c is the evidence instead).
+  - (b) First add a studentized bootstrap-t coverage / size cell to the calibration fast tier (one cheap class per
+    tier), run it with the switch off and on, then commit the flip.
+  - (c) Leave `"auto"` at `"class_default"` for the resampling families in v1.1.0 (users pass `se =` explicitly).
+- **Recommendation (Claude):** (b): the ruling asked for calibration evidence, and a bootstrap-t cell is cheap to add;
+  then (a)'s commit.
+- **Ruling:** (b), then flip, 2026-12-22, owner (in chat): "do (b) then flip". Add the bootstrap-t cell to the calibration
+  fast tier, run it with the switch off and on, then turn the switch on as its own commit.
+- **Why:** No reason recorded.
+- **Rejected:** (a) flipping without calibration evidence; (c) leaving `"auto"` at `"class_default"` in v1.1.0.
+
 <a id="DECISION-v1.1.0-TODO-294al"></a>
 ### DECISION-v1.1.0-TODO-294al: Quantile-regression cluster sandwich: how does the user choose the kernel and bandwidth?
 
@@ -7948,6 +7992,20 @@ a spec object").
 - **Rejected:** (b) a corrected inversion. (A second item, the null construction, was withdrawn 2026-09-05: the code already uses impute-then-permute, verified by test.)
 
 ## v1.0.7
+
+<a id="DECISION-v1.0.7-TODO-280"></a>
+### DECISION-v1.0.7-TODO-280: DepCens: report the treatment estimate when only the censoring part of the fit runs off to infinity?
+
+- **TODO:** [v1.0.7-TODO-280](release_v1_0_7.md#todo-280): **Fits whose maximum lies on a boundary became NA under the stricter stopping rule.**
+- **Context:** when only one arm has censored subjects, the other arm's censoring mean in
+  `InferenceSurvivalDepCensTransformRegr` grows without bound. The information matrix is then not positive definite, so
+  under DECISION-v1.1.0-TODO-325 the fit is not converged, although the treatment coefficient has settled.
+- **Options on the table:** (a) report the estimate if the remaining parameters pass the stopping rule by themselves, with
+  an SE conditional on the limit; (b) keep NA, with a clearer reason.
+- **Recommendation (Claude):** (a).
+- **Ruling:** (a), 2026-12-22, owner.
+- **Why:** No reason recorded.
+- **Rejected:** (b).
 
 <a id="DECISION-v1.0.7-TODO-275"></a>
 ### DECISION-v1.0.7-TODO-275: Fast-S LDLT reuse in `SWork`: keep it, or revert it and dismiss the three audit decisions?

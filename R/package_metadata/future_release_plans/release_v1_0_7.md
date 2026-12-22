@@ -5410,7 +5410,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-236"></a>
 
-- [ ] TODO-236 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **107 real-data cases take over 60 s.**
+- [x] TODO-236 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **107 real-data cases take over 60 s.**
   With r = B = 49, most are trials of 2,000 to 5,000 subjects: `STAR` (8 outcomes, 7 continuous classes each),
   `clubSandwich::AchievementAwardsRCT`, `tanf`, `causalweight::JC`, `ResumeNames`. Some are small and worth a look
   first: `laryngoscope` (n = 99, 2 cases), `mosaicData::HELPrct` (n = 453, 4), `opt` (n = 809, 7), and one case each
@@ -5484,6 +5484,9 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     (119.9 s wall, including 110.4 s for its bootstrap CI). A five-resample diagnostic failed the
     minimum usable draw checks, and `LongCART::ACTG175` still timed out even at five.
     Reducing the resampling budget alone does not resolve the four dependent-censoring timeouts.
+  - Closed 2026-12-22 (owner): the five remaining cases are accepted as known slow fits, so the corpus limits stay as
+    they are and the timeouts are deliberate. Speeding them up is [v1.1.0-TODO-336](release_v1_1_0.md#todo-336), which
+    their 25 baseline rows now cite. The 10 `tanf` rows that also cited this TODO keep v1.1.0-TODO-277.
 
 <a id="todo-237"></a>
 
@@ -6315,7 +6318,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-210"></a>
 
-- [ ] TODO-210 (added 2026-11-29, agent, owner request): **The Weibull-frailty loggamma migration golden test has 3
+- [x] TODO-210 (added 2026-11-29, agent, owner request): **The Weibull-frailty loggamma migration golden test has 3
   failures.**
   - Seen 2026-11-29 in `R/package_tests/testthat_bulk/test-survival-glmm-weibull-frailty-loggamma-*-migration-golden.R`
     (see also `testthat_bulk/_problems/test-survival-glmm-weibull-frailty-loggamma-ivwc-migration-golden-94.R`).
@@ -6337,6 +6340,9 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `rand_pval` label, leaving the randomization call at nine draws. It now overrides `randomization_pval`
     to 19 draws and verifies a finite p-value. This explains the current warning, while the cause of the
     three historical failures is unconfirmed.
+  - Closed 2026-12-22 (owner): not reproducible. Both goldens pass on every build checked since (2026-12-06, 12-07,
+    12-18 and 12-22), and their pinned values are unchanged. The cause of the three 2026-11-29 failures was never
+    found; reopen if either golden fails again.
 
 <a id="todo-211"></a>
 
@@ -8299,3 +8305,27 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
     50,000-per-arm regression the statistic is NaN instead of the reference value of approximately 1.59.
   - Test: `R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R`.
     Done when both paths promote the counts before multiplication and the native regression passes.
+
+### Fits refused at a boundary since DECISION-v1.1.0-TODO-325, 2026-12-22
+
+<a id="todo-280"></a>
+
+- [ ] TODO-280 (added 2026-12-22, agent, owner request; found by the triage of R-CMD-check run 51097877263): **Fits whose
+  maximum lies on a boundary became NA under the stricter stopping rule.** The rule needs a positive definite
+  information matrix, so a kernel must certify its own boundary optima. Found and fixed (uncommitted):
+  - `InferenceCountHurdleNegBin` without overdispersion: the Poisson limit was judged only after every retry, by which
+    time theta had lost all precision (91 of 300 Poisson samples not converged, now 0), and weighted refits with large
+    weights could land there on the first attempt. `fast_hurdle_negbin.cpp`.
+  - `InferenceSurvivalDepCensTransformRegr`: atanh(rho) on its clamp, alone or with a censoring coefficient running to
+    infinity. `dep_cens_finish_at_boundary()` in `fast_survival_models_optim.cpp`.
+  - The matched part of `InferenceCountKKHurdlePoissonIVWC`: pair variance 0, or a stall at the starting sigma.
+    `fast_hurdle_poisson_glmm.cpp`, through `certify_variance_lower_bound()`.
+  - Not a boundary: `InferenceCountKKCondPoissonOneLik` returned NA from the default Wald on fully matched designs,
+    because the sandwich helper required a combined model that the pairs-only fit does not store.
+  - The same change updates the tests that still assumed the old rule, the model-based Wald default or public
+    resampling methods.
+  - Decided 2026-12-22 (owner): report the DepCens treatment estimate when only the censoring part runs off; see
+    [DECISION-v1.0.7-TODO-280](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-280).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-280b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-280b)
+    (confirm that DepCens also reports a fit with rho on its clamp, with an SE conditional on rho).
+  - Done when, after the owner's rebuild, the 38 files that failed in run 51097877263 pass and R-CMD-check is green.

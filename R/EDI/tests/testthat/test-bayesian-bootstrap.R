@@ -385,7 +385,6 @@ test_that("ordinal likelihood-gap weighted hooks are finite and exact empirical 
 		InferenceOrdinalCloglogRegr$new(des_ord),
 		InferenceOrdinalCauchitRegr$new(des_ord),
 		InferenceOrdinalOrderedProbitRegr$new(des_ord),
-		InferenceOrdinalStereotypeLogitRegr$new(des_ord),
 		InferenceOrdinalContRatioRegr$new(des_ord),
 		InferenceOrdinalOrderedProbitRegr$new(des_ord)
 	)
@@ -394,6 +393,11 @@ test_that("ordinal likelihood-gap weighted hooks are finite and exact empirical 
 		expect_true(is.finite(as.numeric(inf$compute_estimate_with_bootstrap_weights(rep(1, n_ord)))),
 			info = class(inf)[1L])
 	}
+	# The stereotype logit cannot identify its loadings from treatment alone, which is what this small fixture
+	# leaves, so it is refused with its own reason instead of returning an arbitrary point.
+	inf_st = InferenceOrdinalStereotypeLogitRegr$new(des_ord)
+	expect_true(is.na(suppressWarnings(inf_st$compute_estimate())))
+	expect_identical(inf_st$.__enclos_env__$private$cached_values$nonestimable_reason, "stereotype_treatment_only_fit_not_identified")
 
 	# compute_estimate() captured before the bootstrap-weights call in both cases below --
 	# see the "selected second-wave weighted hooks" comment for why the order matters.

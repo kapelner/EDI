@@ -25,7 +25,12 @@ sys.source(test_path("fixtures", "glm_sandwich_parts_golden.R"), envir = golden_
 golden = golden_env$glm_sandwich_parts_golden
 edi_ns = asNamespace("EDI")
 K = function(name) get(name, envir = edi_ns, inherits = FALSE)
-new_elements = c("sandwich_parts", "X_fit", "grad_rd", "grad_log_rr", "grad_md")
+new_elements = c("sandwich_parts", "X_fit", "grad_rd", "grad_log_rr", "grad_md", "newton_decrement", "decrement_plateau")
+# The NegBin fits were re-pinned 2026-12-22 to the build after DECISION-v1.1.0-TODO-325 (they now stop at the
+# maximum: 2e-11 from MASS::glm.nb, the old values 1e-5). They stop once the Newton decrement is at most 1e-6, so
+# another compiler / BLAS may stop at a slightly different point, after a different number of iterations; at the
+# Poisson boundary theta itself is arbitrary.
+negbin_path_elements = c("num_iter", "gradient_norm")
 
 run_case = function(cs) tryCatch(do.call(K(cs$fn), cs$args), error = function(e) list(error = conditionMessage(e)))
 
@@ -37,14 +42,14 @@ probit_changed_elements = c("ssq_b_j", "ssq_b_2", "observed_information", "infor
 # The *_rankdef cases fit a rank-deficient design: the coefficients along the aliased direction, the iteration
 # path and even `converged` depend on the compiler / BLAS (the CI legs disagree with the generating machine by
 # O(0.3) in b), so for them only the element names and dims are compared.
-expect_same_elements = function(got, want, label, skip = character(), names_only = FALSE) {
+expect_same_elements = function(got, want, label, skip = character(), names_only = FALSE, tolerance = 1e-10) {
 	expect_identical(setdiff(names(got), new_elements), names(want), label = paste(label, "names"))
 	for (nm in setdiff(names(want), skip)) {
 		if (names_only) {
 			expect_identical(dim(got[[nm]]), dim(want[[nm]]), label = paste0(label, "$", nm, " dim"))
 		} else if (is.numeric(want[[nm]])) {
 			expect_identical(dim(got[[nm]]), dim(want[[nm]]), label = paste0(label, "$", nm, " dim"))
-			expect_equal(got[[nm]], want[[nm]], tolerance = 1e-10, label = paste0(label, "$", nm))
+			expect_equal(got[[nm]], want[[nm]], tolerance = tolerance, label = paste0(label, "$", nm))
 		} else {
 			expect_identical(got[[nm]], want[[nm]], label = paste0(label, "$", nm))
 		}
@@ -56,9 +61,13 @@ test_that("the fitters' existing return values are unchanged by the sandwich_par
 		cs = golden[[nm]]
 		got = run_case(cs)
 		is_probit = cs$fn == "fast_probit_regression_with_var_cpp"
+		is_negbin = cs$fn == "fast_neg_bin_with_var_cpp"
+		# Whether the normal equations of this exactly aliased design pass as invertible depends on rounding, so CI
+		# legs return either the fitted or the short failed list; only that both name the same coefficients is fixed.
+		if (nm == "ols_rankdef") { expect_true(all(c("b", "X_fit") %in% names(got))); next }
 		expect_same_elements(got, cs$expected, nm,
-			skip = if (is_probit) probit_changed_elements else character(),
-			names_only = grepl("_rankdef$", nm))
+			skip = if (is_probit) probit_changed_elements else if (is_negbin) c(negbin_path_elements, if (nm == "negbin_poisson_boundary") "theta_hat") else character(),
+			names_only = grepl("_rankdef$", nm), tolerance = if (is_negbin) 1e-5 else 1e-10)
 		if (is_probit && !grepl("_rankdef$", nm)) {
 			obs = K("get_probit_regression_observed_information_cpp")(cs$args$X, cs$args$y, got$b)
 			expect_equal(unname(got$observed_information), unname(obs), tolerance = 1e-10, label = paste(nm, "observed_information"))
@@ -68,7 +77,9 @@ test_that("the fitters' existing return values are unchanged by the sandwich_par
 		}
 		# The additions come after every existing element.
 		added = intersect(names(got), new_elements)
-		if (length(added)) expect_identical(names(got)[seq_along(cs$expected)], names(cs$expected), label = nm)
+		# (the optimizer diagnostics, which sit next to gradient_norm, aside)
+		got_names = setdiff(names(got), c("newton_decrement", "decrement_plateau"))
+		if (length(added)) expect_identical(got_names[seq_along(cs$expected)], names(cs$expected), label = nm)
 	}
 })
 

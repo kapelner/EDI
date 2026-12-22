@@ -197,6 +197,44 @@ std::vector<VectorXd> make_truncated_negbin_candidate_starts(const Eigen::Ref<co
 	return starts;
 }
 
+// An attempt that is already past the Poisson boundary can stop where log(theta) is so large that rounding
+// (of lgamma(y + theta) - lgamma(theta)) hides whether the coefficients have converged. If the likelihood still
+// rises toward the Poisson limit at the boundary itself, where it is accurate, refit the coefficients with
+// log(theta) held at kSafeLogTheta: far enough out that they no longer depend on theta (about 1 / theta), close
+// enough in that the likelihood keeps its precision.
+template <typename Likelihood>
+void finish_at_safe_poisson_limit(Likelihood& fun, const FixedParamSpec& fixed_spec, int maxit, double tol,
+								  LikelihoodFitResult& fit) {
+	constexpr double kSafeLogTheta = 14.0;
+	const int k = (int)fit.params.size() - 1;
+	if (fit.converged || k < 1 || !fit.params.allFinite() || fit.params[k] < kNegBinPoissonBoundaryLogTheta ||
+		!negbin_parameter_is_free(fixed_spec, k)) return;
+	VectorXd at_boundary = fit.params;
+	at_boundary[k] = kNegBinPoissonBoundaryLogTheta;
+	VectorXd gradient(k + 1);
+	if (!std::isfinite(fun(at_boundary, gradient)) || !gradient.allFinite() || !(gradient[k] < 0.0)) return;
+
+	std::vector<int> held;
+	std::vector<double> held_values;
+	for (int j = 0; j <= k; ++j) {
+		if (j < k && negbin_parameter_is_free(fixed_spec, j)) continue;
+		held.push_back(j + 1);  // make_fixed_param_spec() takes one-based indices
+		held_values.push_back(j == k ? kSafeLogTheta : fit.params[j]);
+	}
+	if ((int)held.size() > k) return;
+	const FixedParamSpec spec = make_fixed_param_spec(k + 1,
+		Eigen::VectorXi(Eigen::Map<const Eigen::VectorXi>(held.data(), (Eigen::Index)held.size())),
+		Eigen::VectorXd(Eigen::Map<const Eigen::VectorXd>(held_values.data(), (Eigen::Index)held_values.size())));
+	VectorXd start = fit.params;
+	start[k] = kSafeLogTheta;
+	LikelihoodFitResult limit = optimize_fixed_likelihood(fun, start, spec, maxit, tol, "newton_raphson", "lbfgs");
+	if (!limit.converged) return;
+	limit.niter += fit.niter;
+	limit.hit_iteration_cap = false;
+	limit.dispersion_at_poisson_boundary = true;
+	fit = limit;
+}
+
 LikelihoodFitResult fit_truncated_negbin_with_fallback(TruncatedNegBinCount& fun,
 														const Eigen::Ref<const VectorXd>& params,
 														const FixedParamSpec& fixed_spec,
@@ -250,6 +288,12 @@ LikelihoodFitResult fit_truncated_negbin_with_fallback(TruncatedNegBinCount& fun
 				0,
 				warm_info_try
 			);
+			// Judge the Poisson limit on each attempt, before attempts are compared. Without overdispersion
+			// log(theta) is a flat direction, so no attempt passes the shared rule (DECISION-v1.1.0-TODO-325);
+			// later attempts then drift past log(theta) ~ 20, where the likelihood has lost all precision, and
+			// a corrupted objective would win maybe_keep() and fail the boundary check after the loop.
+			if (!accept_negbin_poisson_boundary_convergence(fun, fixed_spec, expected_size - 1, tol, fit))
+				finish_at_safe_poisson_limit(fun, fixed_spec, maxit, tol, fit);
 			maybe_keep(fit);
 			return fit.converged;
 		} catch (const std::exception& e) {

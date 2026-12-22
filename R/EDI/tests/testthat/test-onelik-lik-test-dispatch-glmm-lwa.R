@@ -126,7 +126,11 @@ test_that("InferenceAbstractKKCondLogitGLMM leaves (Incid OneLik, Prop) honor sc
 			s = make_t121b(cl[[2L]], ~ x1, kk14 = kk14)
 			inf = cl[[1L]]$new(s$des, verbose = FALSE)
 			inf$compute_estimate()
-			expect_lik_tests_not_wald(pvals_by_type(inf))
+			p = pvals_by_type(inf)
+			# These tests use the model's likelihood, so compare with the model-based Wald: the default is a
+			# cluster sandwich, far from it for InferencePropKKGLMM, whose likelihood is misspecified by design.
+			p[["wald"]] = suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default"))))
+			expect_lik_tests_not_wald(p)
 		}
 	}
 })

@@ -88,8 +88,16 @@ test_that("CondPoissonOneLik pairs-only fallback has a real likelihood spec matc
 		# the returned (conservative) value is max(model, design Wald) and is finite
 		edi_test_removed_method(inf, "set_testing_type")("score")
 		p_cons = expect_no_warning(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
-		p_w = inf$compute_pval(delta = 0, procedure = edi_wald())
+		# the design-based Wald of the rule is the class's own SE, not the CR1 default of edi_wald()
+		p_w = as.numeric(inf$compute_pval(delta = 0, procedure = edi_wald(se = "class_default")))
 		expect_equal(p_cons, max(inf$.__enclos_env__$private$compute_score_two_sided_pval_generic(delta = 0), p_w), tolerance = 1e-8)
+		# With every subject matched the class keeps its pairs-only fit; the default (CR1) Wald is available there too:
+		# each pair with a count is one cluster of the intercept-only / dx logit, so CR0 is sandwich::sandwich()'s.
+		if (requireNamespace("sandwich", quietly = TRUE)) {
+			se0 = as.numeric(inf$compute_se(procedure = edi_wald(se = "CR0")))
+			expect_equal(se0, sqrt(sandwich::sandwich(full)[1, 1]), tolerance = 1e-6)
+		}
+		expect_true(is.finite(as.numeric(inf$compute_pval(delta = 0, procedure = edi_wald()))))
 	}
 })
 

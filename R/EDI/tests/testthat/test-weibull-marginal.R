@@ -15,9 +15,10 @@ test_that("InferenceSurvivalKKWeibullMarginal matches survreg cluster-robust fit
 
 	inf <- InferenceSurvivalKKWeibullMarginal$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_ci(procedure = edi_wald())
+	# the class's own SE (CR0, survreg's robust SE); the default edi_wald() is CR1 with t(G - 1) (DECISION-v1.1.0-TODO-294)
+	ci <- inf$compute_ci(procedure = edi_wald(se = "class_default"))
 	se <- as.numeric(ci[2] - est) / qnorm(0.975)
-	pv <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
+	pv <- edi_result_strip(inf$compute_pval(procedure = edi_wald(se = "class_default")))
 
 	# reference: identical model fit in R by survreg with the same pair-clusters
 	ipriv <- inf$.__enclos_env__$private
@@ -50,7 +51,8 @@ test_that("InferenceSurvivalKKWeibullMarginal matches survreg with no covariate 
 
 	inf <- InferenceSurvivalKKWeibullMarginal$new(des, model_formula = ~ 1, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_ci(procedure = edi_wald())
+	# the class's own SE (CR0, survreg's robust SE); the default edi_wald() is CR1 with t(G - 1) (DECISION-v1.1.0-TODO-294)
+	ci <- inf$compute_ci(procedure = edi_wald(se = "class_default"))
 	se <- as.numeric(ci[2] - est) / qnorm(0.975)
 
 	ipriv <- inf$.__enclos_env__$private

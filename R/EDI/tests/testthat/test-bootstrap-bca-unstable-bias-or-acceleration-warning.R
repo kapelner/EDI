@@ -22,8 +22,10 @@ fx_bca_unstable = function(){
 stub_draws_above_estimate = function(inf, nm){
 	est = as.numeric(inf$compute_estimate())
 	stub = function(B = 201, ...) est + 1 + seq_len(B) / B
-	if (bindingIsLocked(nm, inf)) unlockBinding(nm, inf)
-	assign(nm, stub, envir = inf)
+	# the resampling methods are private under the unified API
+	priv = inf$.__enclos_env__$private
+	if (bindingIsLocked(nm, priv)) unlockBinding(nm, priv)
+	assign(nm, stub, envir = priv)
 }
 
 collect_unstable = function(expr_fn){
@@ -39,7 +41,7 @@ collect_unstable = function(expr_fn){
 
 test_that("bootstrap BCa CI and p-value NA from an unstable acceleration each warn once", {
 	inf = fx_bca_unstable()
-	stub_draws_above_estimate(inf, "approximate_bootstrap_distribution_beta_hat_T")
+	stub_draws_above_estimate(inf, "approximate_bootstrap_distribution_beta_hat_T_private")
 
 	r = collect_unstable(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(r$value)))
@@ -68,7 +70,7 @@ test_that("bootstrap BCa CI and p-value NA from an unstable acceleration each wa
 
 test_that("Bayesian bootstrap BCa CI and p-value NA from an unstable acceleration each warn once", {
 	inf = fx_bca_unstable()
-	stub_draws_above_estimate(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T")
+	stub_draws_above_estimate(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T_private")
 
 	r = collect_unstable(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(r$value)))

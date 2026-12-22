@@ -84,10 +84,17 @@ test_that("pairs + reservoir KK14 fixture is unchanged by the robust null refit"
 	# Wald rests on that tiny I_tt, so it moves ~5e-4 across BLAS / compiler flags (Windows,
 	# -march=native builds in CI): looser tolerance, still ~10x tighter than the 0.0128 gap to
 	# the pre-patch 0.50572.
-	expect_equal(unname(p[["wald"]]), 0.51851, tolerance = 2e-3)
-	expect_equal(unname(p[-1L]), c(0.50294, 0.50955, 0.51205), tolerance = 2e-4)
-	# well-behaved fit returns the plain kernel result: no fallback marker
-	expect_null(lr_stat(inf)$f0$log_theta_null_floor_fallback)
+	# The class's own SE (the default edi_wald() is a cluster sandwich, DECISION-v1.1.0-TODO-294).
+	p_wald = as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_wald(se = "class_default"))))
+	expect_equal(p_wald, 0.51851, tolerance = 2e-3)
+	# Re-pinned 2026-12-22: under the stopping rule of DECISION-v1.1.0-TODO-325 the warm-started null refit,
+	# which stops on the flat log(theta) plateau (nll 49.566), is no longer accepted, and the robust refit finds
+	# the null maximum at log(theta) = -2.38 (nll 49.550). LR = 2 (49.5498 - 49.3483), checked on a grid of
+	# log(theta) values held fixed. The old values were 0.50294, 0.50955, 0.51205.
+	expect_equal(unname(p[-1L]), c(0.52678, 0.52560, 0.52346), tolerance = 2e-3)
+	f0 = lr_stat(inf)$f0
+	expect_true(f0$converged)
+	expect_equal(as.numeric(f0$neg_loglik), 49.5498, tolerance = 1e-5)
 })
 
 test_that("true frailty variance 0 (boundary): LR finite, >= 0 and close to Wald", {
@@ -102,13 +109,15 @@ test_that("true frailty variance 0 (boundary): LR finite, >= 0 and close to Wald
 })
 
 test_that(".clayton_weibull_null_fit_robust is a pass-through when the warm-started fit is valid", {
-	inf = InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$new(make_t121c(~ x1, kk14 = TRUE), verbose = FALSE)
+	# a frailty variance well inside its range, so the warm-started null fit converges
+	inf = InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$new(make_t121c(~ x1, kk14 = TRUE, seed = 3L, gsd = 1.2), verbose = FALSE)
 	inf$compute_estimate()
 	sp = inf$.__enclos_env__$private$get_likelihood_test_spec()
 	st = sp$extract_start(sp$full_fit)
 	direct = EDI:::fast_clayton_weibull_aft_optim_cpp(X = sp$X, y = sp$y, dead = sp$dead,
 		pair_idx = sp$pair_idx, singleton_rows = sp$singleton_rows, warm_start_params = st,
 		estimate_only = FALSE, fixed_idx = sp$j, fixed_values = 0)
+	expect_true(direct$converged)
 	rob = EDI:::.clayton_weibull_null_fit_robust(sp$X, sp$y, sp$dead, sp$pair_idx, sp$singleton_rows,
 		sp$j, 0, st)
 	expect_equal(rob$neg_loglik, direct$neg_loglik, tolerance = 1e-12)

@@ -19,7 +19,7 @@ if (identical(Sys.getenv("EDI_LOAD_ALL"), "1")) {
 edi_ns = asNamespace("EDI")
 K = function(name) get(name, envir = edi_ns, inherits = FALSE)
 
-new_elements = c("sandwich_parts", "X_fit", "grad_rd", "grad_log_rr", "grad_md")
+new_elements = c("sandwich_parts", "X_fit", "grad_rd", "grad_log_rr", "grad_md", "newton_decrement", "decrement_plateau")
 
 set.seed(20261206)
 n = 80

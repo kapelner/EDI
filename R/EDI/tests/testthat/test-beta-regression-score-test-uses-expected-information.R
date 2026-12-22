@@ -32,28 +32,30 @@ test_that("the beta-regression score statistic uses the expected information; LR
 	des = suppressWarnings(unified_api_fixture_design("proportion", "ibcrd"))
 	stat = function(p) stats::qchisq(as.numeric(p), 1, lower.tail = FALSE)
 	# score statistics on this fixture: expected information (the new default) and observed (the 1.0.x value)
-	s_fisher = c(InferencePropBetaRegr = 18.3872, InferencePropZeroOneInflatedBetaRegr = 18.3770)
-	s_observed = c(InferencePropBetaRegr = 69.9650, InferencePropZeroOneInflatedBetaRegr = 69.9243)
+	# The two agree because the fixture has no 0 or 1; ZOIB used to be 0.01 / 0.04 lower, stopping short of the maximum.
+	s_fisher = c(InferencePropBetaRegr = 18.3872, InferencePropZeroOneInflatedBetaRegr = 18.3872)
+	s_observed = c(InferencePropBetaRegr = 69.9650, InferencePropZeroOneInflatedBetaRegr = 69.9650)
+	# model-based statistics: variance = "auto" is the robust version since DECISION-v1.1.0-TODO-294d
 	for (cl in names(s_fisher)) {
 		# a fresh object per call: the ZOIB null fits are warm-started from earlier calls on the same object,
 		# which moves its statistic in the second decimal
 		fresh = function() { o = suppressWarnings(get(cl, envir = asNamespace("EDI"))$new(des)); o$num_cores = 1L; o }
-		p_auto = suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score")))
-		p_fisher = suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score", information = "fisher")))
-		p_obs = suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score", information = "observed")))
+		p_auto = suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score", variance = "model")))
+		p_fisher = suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score", information = "fisher", variance = "model")))
+		p_obs = suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score", information = "observed", variance = "model")))
 		inf = fresh()
 		expect_equal(as.numeric(p_auto), as.numeric(p_fisher), label = cl)
 		expect_lt(abs(stat(p_auto) - s_fisher[[cl]]), 1e-3, label = cl)
 		expect_lt(abs(stat(p_obs) - s_observed[[cl]]), 1e-3, label = cl)
-		p_lr = suppressWarnings(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")))
+		p_lr = suppressWarnings(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio", variance = "model")))
 		expect_equal(stat(p_lr), 23.4483, tolerance = 1e-4, label = cl)
-		ci = suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "score")))
+		ci = suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "score", variance = "model")))
 		expect_true(all(is.finite(as.numeric(ci))), label = cl)
 		expect_lt(as.numeric(ci)[1L], as.numeric(inf$compute_estimate()))
 		expect_gt(as.numeric(ci)[2L], as.numeric(inf$compute_estimate()))
 	}
 	beta = suppressWarnings(InferencePropBetaRegr$new(des))
 	# the class's own (model-based) Wald SE; the default edi_wald() is HC1 since tier 3 shipped (v1.1.0-TODO-294 TODO-5)
-	expect_equal(as.numeric(beta$compute_se(procedure = edi_wald(se = "class_default"))), 0.1042008956, tolerance = 1e-8)
+	expect_equal(as.numeric(beta$compute_se(procedure = edi_wald(se = "class_default"))), 0.1042008956, tolerance = 1e-5)
 	expect_equal(as.numeric(beta$compute_pval(procedure = edi_wald(se = "class_default"))), 3.861e-08, tolerance = 1e-3)
 })

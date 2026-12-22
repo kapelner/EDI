@@ -351,11 +351,28 @@ cal_clean_msg <- function(x) {
 # size estimate. Users are unaffected. Passed as resample_counts$r to every rand task and to the extra procedures.
 CAL_RAND_R <- 501L
 
+# Bootstrap replicates of the fast tier's bootstrap-t cell: 5 draws per 2.5% tail, enough for a size estimate over
+# many replicates (users get EDI's own, larger default).
+CAL_BOOT_T_B <- 199L
+
+#   boot_t: the bootstrap-t p-value and interval, edi_bootstrap(type = "bootstrap-t") with se = "auto" (DECISION-
+#               v1.1.0-TODO-294ar (b)): the only cell that sees what the studentized resampling specs' "auto" SE resolves to.
+#               One cheap class per robust-SE tier (1 HC2 least squares, 2 HC2 GLM, 3 HC1 likelihood, 4 CR2b on KK
+#               pairs), `~ .` only (`formulas`), since each replicate refits B times. Fast tier only
+#               (CAL_FAST_TIER_METHODS): not in the study or the pre-push check, so it has no
+#               EDI_INFERENCE_PROCEDURE_VARIANTS entry. `ci`: a function returning the spec compute_ci() runs.
 CAL_EXTRA_PVAL_PROCEDURES <- list(
+	boot_t = list(base = "wald", procedure = function() edi_bootstrap(type = "bootstrap-t", B = CAL_BOOT_T_B),
+		ci = function() edi_bootstrap(type = "bootstrap-t", B = CAL_BOOT_T_B), formulas = "~.",
+		classes = c("InferenceContinOLS", "InferenceIncidLogRegr", "InferencePropBetaRegr", "InferenceIncidKKGEE"),
+		capability = "approximate_bootstrap_statistics_beta_hat_T"),
 	rand_score = list(base = "rand", procedure = function() edi_randomization(r = CAL_RAND_R, statistic = "score"),
 		classes = c("InferenceOrdinalKKCLMM", "InferenceOrdinalKKCLMMProbit", "InferenceOrdinalKKCLMMCauchit", "InferenceOrdinalKKCLMMCloglog"),
 		capability = "compute_clmm_score_rand_pval")
 )
+
+# The scheduled fast tier's procedures (run_calibration_fast_tier.R).
+CAL_FAST_TIER_METHODS <- c(CAL_METHODS, "boot_t")
 
 # Whether the installed EDI's class `cls_name` (or an ancestor) defines private method `method`. `ns` is injectable for tests.
 cal_class_has_private_method <- function(cls_name, method, ns = asNamespace("EDI")) {
@@ -383,6 +400,8 @@ cal_add_extra_tasks <- function(tasks, methods, extras = CAL_EXTRA_PVAL_PROCEDUR
 		out[[length(out) + 1L]] <- task
 		for (lab in wanted) {
 			if (!identical(task$method, extras[[lab]]$base) || !isTRUE(applies(lab, task$cls_name, extras))) next
+			fs <- extras[[lab]]$formulas
+			if (!is.null(fs) && !(gsub(" ", "", if (is.null(task$model_formula)) "" else deparse1(task$model_formula)) %in% fs)) next
 			x <- task
 			x$method <- lab
 			x$result_name <- sub(sprintf("\\{%s\\}$", task$method), sprintf("{%s}", lab), task$result_name)
@@ -401,6 +420,15 @@ cal_extra_pval <- function(inf_obj, label, extras = CAL_EXTRA_PVAL_PROCEDURES) {
 	pv <- as.numeric(pv)
 	if (length(pv) == 1L && is.finite(pv)) return(list(pval = pv, method = label))
 	list(pval = NA_real_, method = label, error = "returned a non-finite p-value")
+}
+
+# Interval of an extra procedure that declares `ci`, in run_all_inference_call_ci_for_method()'s shape.
+cal_extra_ci <- function(inf_obj, label, alpha, extras = CAL_EXTRA_PVAL_PROCEDURES) {
+	ci <- tryCatch(as.numeric(inf_obj$compute_ci(alpha = alpha, procedure = extras[[label]]$ci(),
+		control = edi_control(show_progress = FALSE))), error = function(err) err)
+	if (inherits(ci, "error")) return(list(lower = NA_real_, upper = NA_real_, error = conditionMessage(ci)))
+	if (length(ci) == 2L && all(is.finite(ci))) return(list(lower = ci[[1L]], upper = ci[[2L]]))
+	list(lower = NA_real_, upper = NA_real_, error = "returned a non-finite interval")
 }
 
 # v1.0.7-TODO-219: the class's refusal of a procedure, or NA. `warnings`: the messages of edi_unsupported_procedure
@@ -498,8 +526,8 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 			on_refusal <- function(w) refusal <<- c(refusal, conditionMessage(w))
 			phase <- "ci"
 			ci <- if (task$method %in% pval_only) list(lower = NA_real_, upper = NA_real_, error = NULL)
-				else withCallingHandlers(EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method,
-					resample_counts = list(r = CAL_RAND_R)),
+				else withCallingHandlers(if (is.function(CAL_EXTRA_PVAL_PROCEDURES[[task$method]]$ci)) cal_extra_ci(inf_obj, task$method, alpha)
+					else EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method, resample_counts = list(r = CAL_RAND_R)),
 					edi_unsupported_procedure = on_refusal)
 			phase <- "pval"
 			pv <- withCallingHandlers(if (task$method %in% names(CAL_EXTRA_PVAL_PROCEDURES)) cal_extra_pval(inf_obj, task$method)
@@ -544,7 +572,7 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 # One replicate for one response type: fresh X and w per design, y after w.
 # `plan` comes from cal_class_plan(); `keep` (optional) restricts it to a class
 # set. The seed covers (response type, n, rep, effect) so shards never collide.
-cal_run_rep <- function(response_type, n, rep, plan, keep = NULL, effect = 0, endpoints = FALSE, alpha = CAL_ALPHA) {
+cal_run_rep <- function(response_type, n, rep, plan, keep = NULL, effect = 0, endpoints = FALSE, alpha = CAL_ALPHA, methods = CAL_METHODS) {
 	out <- list()
 	for (plan_label in names(plan)) {
 		entry <- cal_plan_entry(plan_label)
@@ -571,7 +599,7 @@ cal_run_rep <- function(response_type, n, rep, plan, keep = NULL, effect = 0, en
 			# campaign 2026-11-15-e36c7710 paid it once per replicate. A shared seed restores the sharing. It is
 			# drawn after y, from the replicate's own stream, so X, w and y are unchanged.
 			draw_seed <- sample.int(.Machine$integer.max, 1L)
-			tab <- rbind(tab, cal_run_tasks(des, dgp_classes, alpha = alpha, endpoints = endpoints, seed = draw_seed))
+			tab <- rbind(tab, cal_run_tasks(des, dgp_classes, alpha = alpha, endpoints = endpoints, methods = methods, seed = draw_seed))
 		}
 		if (is.null(tab)) next
 		tab$response_type <- response_type

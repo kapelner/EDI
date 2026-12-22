@@ -26,7 +26,9 @@ test_that("hurdle Poisson likelihood is stable on both log1mexp branches", {
 			y * eta_cond - lambda - log(-expm1(-lambda))
 	)
 
-	expect_true(fit$converged)
+	# The free dummy coefficient has no information, so the fit is not identified and is not reported converged
+	# (DECISION-v1.1.0-TODO-325); the likelihood at the fixed parameters is what this test checks.
+	expect_false(fit$converged)
 	expect_equal(as.numeric(fit$params), params, tolerance = 0)
 	expect_equal(fit$neg_loglik, -sum(log_likelihood), tolerance = 1e-12)
 })

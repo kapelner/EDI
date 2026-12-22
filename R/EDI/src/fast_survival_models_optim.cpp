@@ -783,6 +783,154 @@ edi::ResultMap fast_clayton_weibull_aft_optim_internal(
     return out;
 }
 
+// Boundary handling of the dependent-censoring fit (DECISION-v1.0.7-TODO-280, after
+// DECISION-v1.1.0-TODO-325). The shared optimizer calls a fit converged only where the information
+// is positive definite, which cannot happen at two limits of this likelihood:
+//  - atanh(rho) on the clamp [-3, 3], past which the objective is flat in it. It is then held at
+//    the clamp, and only if the likelihood does not improve on moving back inside (KKT);
+//  - a direction of beta_cens alone that runs to infinity (e.g. every censored subject is in one
+//    arm: the other arm's censoring mean grows without bound). It is held where it stopped.
+// Every other direction must pass the shared rule: positive curvature and a Newton decrement of at
+// most the convergence tolerance. Curvature is judged on the information scaled to unit diagonal.
+struct DepCensBoundaryFit {
+    bool rho_at_boundary = false;
+    bool censoring_effect_unbounded = false;
+    Eigen::MatrixXd vcov; // inverse information over the directions not held (0 for the held ones)
+};
+
+inline bool dep_cens_finish_at_boundary(DepCensTransformLikelihood& fun,
+                                        const FixedParamSpec& fixed_spec,
+                                        int p,
+                                        const Eigen::VectorXd& start,
+                                        LikelihoodFitResult& fit,
+                                        DepCensBoundaryFit& boundary) {
+    const double ctol = edi_sanitize_convergence_tol(kEdiDefaultConvergenceTol);
+    const double plateau_tol = edi_decrement_plateau_tol(ctol);
+    const double kClamp = 3.0, kFlat = 1e-6, kFlatLoading = 1e-2, kFlatGain = 1e-6;
+    const int total = 2 * p + 3, rho = total - 1;
+    Eigen::VectorXd x = (fit.params.size() == total && fit.params.allFinite()) ? fit.params : start;
+    bool rho_free = false;
+    for (int k = 0; k < fixed_spec.free_idx.size(); ++k) rho_free = rho_free || fixed_spec.free_idx[k] == rho;
+    if (!x.allFinite()) return false;
+    bool hold_rho = false;
+    auto clamp_rho = [&](Eigen::VectorXd& v) {
+        if (rho_free && std::abs(v[rho]) >= kClamp - 1e-8) { v[rho] = v[rho] > 0 ? kClamp : -kClamp; return true; }
+        return false;
+    };
+    hold_rho = clamp_rho(x);
+    Eigen::VectorXd g(total);
+    double value = fun(x, g);
+    if (!std::isfinite(value) || !g.allFinite()) return false;
+
+    int releases = 0;
+    for (int it = 0; it < 200; ++it) {
+        edi_check_R_user_interrupt_every(it);
+        std::vector<int> idx;
+        for (int k = 0; k < fixed_spec.free_idx.size(); ++k)
+            if (!(hold_rho && fixed_spec.free_idx[k] == rho)) idx.push_back(fixed_spec.free_idx[k]);
+        const int m = (int)idx.size();
+        if (m == 0) return false;
+        const Eigen::VectorXi free = Eigen::Map<const Eigen::VectorXi>(idx.data(), m);
+        const Eigen::MatrixXd H = subset_matrix(fun.hessian(x), free, free);
+        const Eigen::VectorXd gf = subset_vector(g, free);
+        if (!H.allFinite()) return false;
+        Eigen::VectorXd d(m);
+        const double dmax = H.diagonal().cwiseAbs().maxCoeff();
+        if (!(dmax > 0.0)) return false;
+        for (int k = 0; k < m; ++k) d[k] = 1.0 / std::sqrt(std::max(std::abs(H(k, k)), 1e-12 * dmax));
+        const Eigen::MatrixXd Hs = d.asDiagonal() * H * d.asDiagonal();
+        Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(Hs);
+        if (es.info() != Eigen::Success) return false;
+        const Eigen::VectorXd gu = es.eigenvectors().transpose() * d.cwiseProduct(gf);
+
+        // Newton step and decrement over the directions with curvature; flat ones must be beta_cens only.
+        Eigen::VectorXd su = Eigen::VectorXd::Zero(m), inv = Eigen::VectorXd::Zero(m);
+        double lambda2 = 0.0;
+        bool maximum = true, any_flat = false;
+        for (int k = 0; k < m; ++k) {
+            const double ev = es.eigenvalues()[k];
+            if (std::abs(ev) <= kFlat) {
+                double outside = 0.0;
+                for (int r = 0; r < m; ++r)
+                    if (idx[r] < p || idx[r] >= 2 * p) outside += std::pow(es.eigenvectors()(r, k), 2);
+                if (std::sqrt(outside) > kFlatLoading) { maximum = false; continue; }
+                any_flat = true;
+                // Moving one unit further along it must gain nothing that matters.
+                Eigen::VectorXd dir = d.cwiseProduct(es.eigenvectors().col(k));
+                dir /= dir.cwiseAbs().maxCoeff();
+                Eigen::VectorXd cand = x, gc(total);
+                for (int r = 0; r < m; ++r) cand[idx[r]] -= (gf.dot(dir) > 0.0 ? 1.0 : -1.0) * dir[r];
+                const double vc = fun(cand, gc);
+                if (!(std::isfinite(vc) && value - vc <= kFlatGain)) {
+                    maximum = false;
+                    if (std::isfinite(vc) && gc.allFinite() && vc < value) { su[k] = (gu[k] > 0.0 ? 1.0 : -1.0); }
+                }
+                continue;
+            }
+            if (ev < 0.0) maximum = false;
+            su[k] = gu[k] / std::abs(ev);
+            inv[k] = 1.0 / std::abs(ev);
+            lambda2 += gu[k] * gu[k] / std::abs(ev);
+        }
+        const double lambda = std::sqrt(std::max(lambda2, 0.0));
+        const Eigen::VectorXd step = d.cwiseProduct(es.eigenvectors() * su);
+
+        bool accepted = false;
+        if (!(maximum && lambda <= ctol)) {
+            for (double t = 1.0; t > 1e-6; t *= 0.5) {
+                Eigen::VectorXd cand = x, gc(total);
+                for (int r = 0; r < m; ++r) cand[idx[r]] -= t * step[r];
+                const bool now_held = clamp_rho(cand) || hold_rho;
+                const double vc = fun(cand, gc);
+                if (!std::isfinite(vc) || !gc.allFinite() || !(vc < value)) continue;
+                x = cand; value = vc; g = gc; hold_rho = now_held; accepted = true;
+                break;
+            }
+            if (accepted) { ++fit.niter; continue; }
+            // Rounding floor: the shared rule's plateau allowance.
+            if (!(maximum && lambda <= plateau_tol)) return false;
+        }
+
+        if (hold_rho) {
+            // KKT: just inside the clamp the objective must fall toward the clamp.
+            const double side = x[rho] > 0 ? 1.0 : -1.0;
+            Eigen::VectorXd inside = x, gi(total);
+            inside[rho] = side * (kClamp - 1e-6);
+            fun(inside, gi);
+            if (!gi.allFinite()) return false;
+            if (side * gi[rho] > 0.0) {
+                if (++releases > 2) return false;
+                bool moved = false;
+                for (double t = 0.5; t > 1e-6; t *= 0.5) {
+                    Eigen::VectorXd cand = x, gc(total);
+                    cand[rho] = side * (kClamp - t);
+                    const double vc = fun(cand, gc);
+                    if (std::isfinite(vc) && gc.allFinite() && vc < value) { x = cand; value = vc; g = gc; moved = true; break; }
+                }
+                // An inward slope with no measurable gain is the clamp up to rounding.
+                if (moved) { hold_rho = false; continue; }
+            }
+        }
+
+        fit.params = x;
+        fit.value = value;
+        fit.gradient_norm = gf.norm();
+        fit.converged = true;
+        fit.hit_iteration_cap = false;
+        fit.newton_decrement = lambda;
+        fit.decrement_plateau = lambda > ctol;
+        boundary.rho_at_boundary = hold_rho;
+        boundary.censoring_effect_unbounded = any_flat;
+        boundary.vcov = Eigen::MatrixXd::Zero(total, total);
+        const Eigen::MatrixXd B = d.asDiagonal() * es.eigenvectors();
+        const Eigen::MatrixXd V = B * inv.asDiagonal() * B.transpose();
+        for (int r = 0; r < m; ++r)
+            for (int c = 0; c < m; ++c) boundary.vcov(idx[r], idx[c]) = V(r, c);
+        return true;
+    }
+    return false;
+}
+
 // Portable core for the Dependent Censoring Transformation Regression fit.
 edi::ResultMap fast_dep_cens_transform_optim_internal(
     const Eigen::Ref<const Eigen::MatrixXd>& X,
@@ -837,6 +985,8 @@ edi::ResultMap fast_dep_cens_transform_optim_internal(
     } catch (...) {
         return edi::ResultMap().set("converged", false).set("hit_iteration_cap", false).set("error", std::string("unknown"));
     }
+    DepCensBoundaryFit boundary;
+    const bool at_boundary = !fit.converged && dep_cens_finish_at_boundary(fun, fixed_spec, p, params, fit, boundary);
     params = fit.params;
 
     edi::ResultMap out;
@@ -851,7 +1001,9 @@ edi::ResultMap fast_dep_cens_transform_optim_internal(
        .set("hit_iteration_cap", fit.hit_iteration_cap)
        .set("gradient_norm", fit.gradient_norm)
        .set("min_eigenvalue_information", fit.min_eigenvalue_information)
-       .set("converged", fit.converged);
+       .set("converged", fit.converged)
+       .set("rho_at_boundary", boundary.rho_at_boundary)
+       .set("censoring_effect_unbounded", boundary.censoring_effect_unbounded);
 
     if (estimate_only) {
         return out;
@@ -861,7 +1013,8 @@ edi::ResultMap fast_dep_cens_transform_optim_internal(
     Eigen::VectorXd score(params.size());
     fun(params, score);
     score = -score;
-    Eigen::MatrixXd vcov = covariance_from_information(observed_information);
+    // At a boundary: conditional on the held directions (see dep_cens_finish_at_boundary()).
+    Eigen::MatrixXd vcov = at_boundary ? boundary.vcov : covariance_from_information(observed_information);
     Eigen::MatrixXd neg_observed_information = -observed_information;
     out.set("score", score)
        .set("observed_information", observed_information)

@@ -54,7 +54,7 @@ test_that("InferenceCountHurdleNegBin: the score test defaults to the expected i
 	des$add_all_subject_responses(stats::rnbinom(n, size = 2, mu = exp(0.3 + 0.3 * X$x1)))
 	fresh = function() suppressWarnings(InferenceCountHurdleNegBin$new(des))
 	expect_true("fisher" %in% EDI:::EDI_UNIFIED_CLASS_SUPPORT$InferenceCountHurdleNegBin$information)
-	pv = function(info) as.numeric(edi_result_strip(suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score", information = info)))))
+	pv = function(info) as.numeric(edi_result_strip(suppressWarnings(fresh()$compute_pval(procedure = edi_asymp(test = "score", information = info, variance = "model")))))
 	p_auto = pv("auto"); p_fisher = pv("fisher"); p_obs = pv("observed")
 	expect_equal(p_auto, p_fisher)
 	expect_false(isTRUE(all.equal(p_fisher, p_obs)))

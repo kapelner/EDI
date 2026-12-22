@@ -60,14 +60,14 @@ test_that("zero-augmented Poisson inference preserves typed nonestimability for 
 		private$za_Xzi_cov_all <- matrix(numeric(), nrow = n, ncol = 0L)
 
 		# v1.0.6-TODO-159 (1): this fixture has no excess zeros (zero part driven to 0).
-		estimate <- suppressMessages(inf$compute_estimate(), classes = "edi_no_zero_inflation_message")
-		expect_true(is.finite(estimate), info = class_name)
-		expect_false(private$cached_mod$information_invertible, info = class_name)
+		estimate <- suppressWarnings(suppressMessages(inf$compute_estimate(), classes = "edi_no_zero_inflation_message"))
+		# An exactly aliased design is not identified, so the fit is refused at the estimate (DECISION-v1.1.0-TODO-325)
+		expect_true(is.na(estimate), info = class_name)
 		expect_true(is.na(private$cached_values$s_beta_hat_T), info = class_name)
 		expect_true(isTRUE(private$cached_values$nonestimable), info = class_name)
 		expect_identical(private$cached_values$nonestimable_reason,
-		                  "model_standard_error_unavailable", info = class_name)
-		expect_identical(private$cached_values$nonestimable_stage, "se", info = class_name)
+		                  "zero_augmented_poisson_fit_unavailable", info = class_name)
+		expect_identical(private$cached_values$nonestimable_stage, "estimate", info = class_name)
 
 		# v1.0.6-TODO-225: NA with an edi_wald_unavailable_warning (was a bootstrap fallback).
 		ci <- expect_warning(
@@ -78,7 +78,7 @@ test_that("zero-augmented Poisson inference preserves typed nonestimability for 
 	}
 })
 
-test_that("ZINB inference maps a guarded singular covariance to typed SE nonestimability", {
+test_that("ZINB inference maps an aliased count design to typed nonestimability of the estimate", {
 	set.seed(2)
 	n <- 120L
 	x <- rnorm(n)
@@ -103,19 +103,18 @@ test_that("ZINB inference maps a guarded singular covariance to typed SE nonesti
 	private <- inf$.__enclos_env__$private
 	private$harden <- FALSE
 	# Retain an exact duplicate in the conditional component while keeping a
-	# valid low-dimensional zero-inflation model. This fixture's native fit
-	# converges, so the covariance guard—not fit failure—is exercised.
+	# valid low-dimensional zero-inflation model. The aliased pair is not
+	# identified, so the fit is refused at the estimate (DECISION-v1.1.0-TODO-325).
 	private$za_X_cov_all <- cbind(x = x, x_duplicate = x)
 	private$za_Xzi_cov_all <- matrix(numeric(), nrow = n, ncol = 0L)
 
-	estimate <- inf$compute_estimate()
-	expect_true(is.finite(estimate))
-	expect_false(private$cached_mod$information_invertible)
+	estimate <- suppressWarnings(inf$compute_estimate())
+	expect_true(is.na(estimate))
 	expect_true(is.na(private$cached_values$s_beta_hat_T))
 	expect_true(isTRUE(private$cached_values$nonestimable))
 	expect_identical(private$cached_values$nonestimable_reason,
-	                  "model_standard_error_unavailable")
-	expect_identical(private$cached_values$nonestimable_stage, "se")
+	                  "zinb_fit_unavailable")
+	expect_identical(private$cached_values$nonestimable_stage, "estimate")
 
 	# v1.0.6-TODO-225: NA with an edi_wald_unavailable_warning (was a bootstrap fallback).
 	ci <- expect_warning(

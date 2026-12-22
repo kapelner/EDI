@@ -33,8 +33,10 @@ test_that("standard and truncated NB std::lgamma likelihoods match R", {
 			log1p(-exp(log_p_zero))
 	)
 
-	expect_true(fit_nb$converged)
-	expect_true(fit_truncated$converged)
+	# The free dummy coefficient has no information, so the fit is not identified and is not reported converged
+	# (DECISION-v1.1.0-TODO-325); the likelihood at the fixed parameters is what this test checks.
+	expect_false(fit_nb$converged)
+	expect_false(fit_truncated$converged)
 	expect_equal(as.numeric(fit_nb$b), params[1:2], tolerance = 0)
 	expect_equal(as.numeric(fit_truncated$params), params, tolerance = 0)
 	expect_equal(fit_nb$logLik, loglik_nb, tolerance = 1e-12)

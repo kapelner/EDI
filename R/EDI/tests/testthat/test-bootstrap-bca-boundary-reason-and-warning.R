@@ -55,9 +55,11 @@ test_that("an unrelated failure keeps its own reason and does not warn", {
 	inf = fx_bca_101(4)
 	est = as.numeric(inf$compute_estimate())
 	stub = function(...) rep(NA_real_, 101)
-	nm = "approximate_bootstrap_distribution_beta_hat_T"
-	if (bindingIsLocked(nm, inf)) unlockBinding(nm, inf)
-	assign(nm, stub, envir = inf)
+	nm = "approximate_bootstrap_distribution_beta_hat_T_private"
+	# the resampling methods are private under the unified API
+	priv = inf$.__enclos_env__$private
+	if (bindingIsLocked(nm, priv)) unlockBinding(nm, priv)
+	assign(nm, stub, envir = priv)
 	expect_no_warning(ci <- inf$compute_ci(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)),
 		message = "edi_bootstrap_bca_boundary_warning")
 	expect_true(all(is.na(ci)))

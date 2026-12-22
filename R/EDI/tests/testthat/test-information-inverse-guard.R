@@ -46,7 +46,7 @@ test_that("all formerly bare information inverses use the shared guard", {
 	text = vapply(targets, read_information_guard_source, character(1L))
 	expect_false(any(grepl("H_free.inverse()", text, fixed = TRUE)))
 	expect_equal(sum(lengths(regmatches(text, gregexpr(
-		"invert_free_information(H_free, information_invertible)",
+		"invert_free_information(H_free, ",
 		text, fixed = TRUE
 	)))), 5L)
 	expect_true(all(grepl("information_invertible", text, fixed = TRUE)))
@@ -162,7 +162,7 @@ test_that("rebuilt count kernels return NaN covariance for duplicated columns", 
 	}
 })
 
-test_that("Negative Binomial maps a guarded singular covariance to typed SE non-estimability", {
+test_that("Negative Binomial returns NA for an aliased design", {
 	set.seed(20261009L)
 	n <- 100L
 	des <- DesignFixedBernoulli$new(n = n, response_type = "count", seed = 1L, verbose = FALSE)
@@ -183,9 +183,9 @@ test_that("Negative Binomial maps a guarded singular covariance to typed SE non-
 	private$negbin_X_cov_cache <- X_data
 
 	# the class's own (model-based) SE; the default since hc_sandwich_standard_errors_all_classes.md TODO-10 is HC2
-	ci <- inf$compute_ci(procedure = edi_wald(se = "class_default"))
+	ci <- suppressWarnings(inf$compute_ci(procedure = edi_wald(se = "class_default")))
 	expect_true(all(is.na(ci)))
-	expect_true(isTRUE(private$cached_values$nonestimable))
-	expect_identical(private$cached_values$nonestimable_reason, "model_standard_error_unavailable")
-	expect_identical(private$cached_values$nonestimable_stage, "se")
+	# The aliased pair is not identified, so the fit is not converged and the estimate itself is NA
+	# (DECISION-v1.1.0-TODO-325), not only its SE.
+	expect_true(is.na(suppressWarnings(inf$compute_estimate())))
 })

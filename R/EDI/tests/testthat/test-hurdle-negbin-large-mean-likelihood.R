@@ -20,7 +20,9 @@ test_that("truncated NB large-mean likelihood matches exact normalization", {
 	exact_loglik <- sum(
 		dnbinom(y, size = theta, mu = mu, log = TRUE) - log1p(-p_zero)
 	)
-	expect_true(fit$converged)
+	# The free dummy coefficient has no information, so the fit is not identified and is not reported converged
+	# (DECISION-v1.1.0-TODO-325); the likelihood at the fixed parameters is what this test checks.
+	expect_false(fit$converged)
 	expect_equal(as.numeric(fit$params), params, tolerance = 0)
 	expect_equal(fit$neg_ll, -exact_loglik, tolerance = 1e-12)
 })
