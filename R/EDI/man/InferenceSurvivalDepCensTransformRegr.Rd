@@ -47,7 +47,9 @@ other arm's censoring mean has no finite estimate, and in small samples
 \eqn{\hat\rho} is often at its limit of \eqn{\pm 0.995}. The treatment estimate
 is still reported when the rest of the fit has converged. Its model-based
 standard error then holds those parameters at their limits, so it does not
-include their uncertainty and can be too small.
+include their uncertainty and can be too small. When \eqn{\hat\rho} is at its
+limit, a warning of class \code{edi_dep_cens_rho_boundary_warning} says so, once
+per object.
 
 \strong{Small samples.} With covariate adjustment at n = 50, the score test
 rejected a true null up to 11\% of the time at a nominal 5\% level (intervals

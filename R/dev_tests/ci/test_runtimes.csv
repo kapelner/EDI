@@ -632,6 +632,7 @@ R/dev_tests/testthat_bulk/test-jackknife-summary-extreme-and-wald-guards-referen
 R/dev_tests/testthat_bulk/test-jackknife-summary-nonfinite-and-extreme-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-jackknife-unit-resolution-block-guard-and-cluster-ids-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-jonckheere-exact-enumeration.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-jonckheere-exact-large-arms.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-jonckheere-terpstra-empty-treatment-arm-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-jonckheere-terpstra-ordinal-components-u-statistic-superiority-exact-permutation-and-weighted-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-clmm-constructors-need-no-ordinal.R,correctness,120,bootstrap
@@ -1208,6 +1209,7 @@ R/dev_tests/testthat_bulk/test-randomization-score-statistic-continuous.R,correc
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-count.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-incidence.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-kk-mixed.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-randomization-score-statistic-kk-rank-regression.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-ordinal.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-proportion.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-shared-plumbing.R,correctness,120,bootstrap
@@ -1693,7 +1695,9 @@ R/EDI/tests/testthat/test-gcomp-helper-parity.R,coverage,1,measured_with_30_perc
 R/EDI/tests/testthat/test-gcomp-risk-ratio-subsampling-degenerate-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-gcomp-weighted-refit-rejects-diverged-warm-start.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-gee-warm-start.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-gehan-aft-kernel-converges-at-the-root-and-refuses-flat-fits.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-gehan-aft-kernel-matches-aftsrr-golden.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-gehan-aft-kernel-unordered-pair-pass-matches-ordered-pair-sums.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-get-summary-all-classes.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-get-summary-default-robust-se-every-row.R,coverage,30,bootstrap
@@ -1704,6 +1708,7 @@ R/EDI/tests/testthat/test-greedy-unequal-arms.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-group-bootstrap-rcpp.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-hardened-fit-rejection-returns-na-not-error.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-hurdle-count-mle-not-finite-when-an-arm-has-only-ones.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-hurdle-negbin-expected-information-work-bounded-at-small-dispersion.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-hurdle-negbin-large-mean-likelihood.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-hurdle-negbin-log1p-fast-path.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-hurdle-negbin-parametric-bootstrap-lr.R,coverage,1.7,measured_with_30_percent_headroom
@@ -1821,6 +1826,7 @@ R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.
 R/EDI/tests/testthat/test-negbin-distinct-y-hessian.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-expected-trigamma-recurrence.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-gemv-gradient.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-negbin-poisson-limit-likelihood-tests-and-expected-information.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-negbin-std-lgamma-likelihoods.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-weighted.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-new-kernel-smoke.R,coverage,1,measured_with_30_percent_headroom
@@ -2725,6 +2731,7 @@ R/dev_tests/testthat_bulk/test-jackknife-summary-extreme-and-wald-guards-referen
 R/dev_tests/testthat_bulk/test-jackknife-summary-nonfinite-and-extreme-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-jackknife-unit-resolution-block-guard-and-cluster-ids-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-jonckheere-exact-enumeration.R,coverage,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-jonckheere-exact-large-arms.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-jonckheere-terpstra-empty-treatment-arm-guard-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-jonckheere-terpstra-ordinal-components-u-statistic-superiority-exact-permutation-and-weighted-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-clmm-constructors-need-no-ordinal.R,coverage,240,bootstrap
@@ -3301,6 +3308,7 @@ R/dev_tests/testthat_bulk/test-randomization-score-statistic-continuous.R,covera
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-count.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-incidence.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-kk-mixed.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-randomization-score-statistic-kk-rank-regression.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-ordinal.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-proportion.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-randomization-score-statistic-shared-plumbing.R,coverage,240,bootstrap

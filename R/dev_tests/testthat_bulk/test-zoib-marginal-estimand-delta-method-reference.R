@@ -8,13 +8,13 @@ library(EDI)
 #      (fast_zero_one_inflated_beta_cpp), delta-method SE via the shared
 #      marginal_estimand_delta_se() helper (central-difference gradient).
 #  (b) compute_estimate_with_bootstrap_weights()'s marginal overwrite (lines
-#      ~325-337): a DIFFERENT estimator -- three separate weighted fits
+#      ~325-337): separate weighted fits
 #      (one weighted multinomial logit for the zero/one/interior category,
 #      interior as reference, since v1.0.7-TODO-98 -- previously two independent
-#      binary logits, which mismatched the softmax below -- and one weighted
-#      betareg/lm.wfit for the mid-interval beta submodel) -- combined via the same
-#      zoib_marginal_mean_diff_from_coefs() g-computation formula, but on
-#      genuinely different fitted coefficients than (a). This file verifies
+#      binary logits, which mismatched the softmax below -- and one native
+#      weighted beta fit for the mid-interval submodel) -- combined via the same
+#      zoib_marginal_mean_diff_from_coefs() g-computation formula. With unit
+#      weights this is the same MLE as (a). This file verifies
 #      each against its own independent reference.
 
 simulate_zoib_design = function(seed = 1L, n = 250L, beta_T = 0.6){
@@ -121,7 +121,7 @@ test_that("marginal_mean_diff estimate is invariant to conditional/marginal esti
 	expect_equal(est_after_switch, est_direct, tolerance = 1e-10)
 })
 
-test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses a genuinely different (separate-fits) estimator, verified independently", {
+test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff matches independent separate fits, and the joint fit under unit weights", {
 	skip_if_not_installed("nnet")
 	seq_des = simulate_zoib_design(13L, n = 150L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
@@ -147,32 +147,24 @@ test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses
 	mn_coef = coef(mn_fit_ind)
 	zero_coef_ind = as.numeric(mn_coef["zero", ])
 	one_coef_ind = as.numeric(mn_coef["one", ])
-	# Mirrors the source's own betareg-then-lm.wfit-on-logit cascade. v1.0.7-TODO-55 (4801d85d): betareg is called
-	# with no `start` (a bare start = list(phi = 10) made every fit fail on betareg >= 3.2-6, so this fixture used to
-	# exercise the lm.wfit fallback); betareg now converges here, so the reference fits it the same way.
-	beta_fit_ind = tryCatch(
-		suppressWarnings(betareg::betareg(y ~ ., data = data.frame(X[is_mid, -1, drop = FALSE], y = y[is_mid]),
-		                  weights = w[is_mid])),
-		error = function(e) NULL
-	)
-	b_beta_ind = if (!is.null(beta_fit_ind)) {
-		coef(beta_fit_ind)[colnames(X)]
-	} else {
-		coef(lm.wfit(x = X[is_mid, , drop = FALSE], y = qlogis(y[is_mid]), w = w[is_mid]))
-	}
-	expect_false(is.null(beta_fit_ind))  # betareg itself (not the fallback) is exercised on this fixture
+	# Independent reference for the interior part: betareg with its default start (v1.0.7-TODO-55). The package itself
+	# fits this part with its native weighted beta kernel and calls no other fitter (v1.1.0-TODO-321).
+	beta_fit_ind = suppressWarnings(betareg::betareg(y ~ ., data = data.frame(X[is_mid, -1, drop = FALSE], y = y[is_mid]),
+		weights = w[is_mid]))
+	b_beta_ind = coef(beta_fit_ind)[colnames(X)]
 
 	ind_est = independent_zoib_marginal_diff_from_coefs(
 		b_beta_ind, zero_coef_ind, one_coef_ind, X, X_zero_one
 	)
 	expect_equal(boot_est, ind_est, tolerance = 1e-5)
 
-	# This is a distinct estimator from the joint-MLE conditional-path fit --
-	# confirm it does NOT trivially collapse to the same joint-MLE marginal
-	# estimate on the same data (proves the separate-fits path is real, not
-	# accidentally routed through compute_estimate()'s cached_mod).
+	# The ZOIB likelihood factors into the inflation and interior parts, so with unit weights the separate fits are the
+	# joint MLE. (This used to assert a difference, which was only the beta kernel's old loose stopping rule.) Unequal
+	# weights must move the estimate, so the weights are really used.
 	inf_joint = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
 	edi_test_set_estimand(inf_joint, "marginal_mean_diff")
 	joint_est = inf_joint$compute_estimate(estimate_only = TRUE)
-	expect_false(isTRUE(all.equal(boot_est, joint_est, tolerance = 1e-6)))
+	expect_equal(boot_est, joint_est, tolerance = 1e-6)
+	set.seed(13L)
+	expect_gt(abs(inf$compute_estimate_with_bootstrap_weights(rexp(150L), estimate_only = TRUE) - joint_est), 1e-3)
 })

@@ -29,16 +29,54 @@ U-statistic influence contributions of the subjects of cluster \eqn{c} (Jin, Lin
 2003). It needs no resampling and draws no random numbers. \code{aftsrr()}'s induced-smoothing
 multiplier bootstrap (\code{se = "ISMB"}) is a simulation estimate of the same quantity.
 
-\strong{Testing.} Wald only (an estimating equation has no likelihood for a likelihood-ratio,
-score or gradient test). Randomization tests and CIs (the log time ratio is the AFT shift the
+\strong{Testing.} Wald is the only asymptotic test (an estimating equation has no likelihood for a
+likelihood-ratio, score or gradient test). Randomization tests and CIs (the log time ratio is the AFT shift the
 randomization CI inverts), the nonparametric, randomization and Bayesian bootstraps (the
 Bayesian bootstrap refits the equation with the draw's weights as case weights) and the
 jackknife are available.
+
+\strong{Randomization test.} The default statistic (\code{edi_randomization(statistic = "auto")}) is the score
+statistic; see the section below. \code{statistic = "estimate"} refits the rank regression at every redraw, which
+costs one \eqn{O(n^2)} fit per draw.
 
 \strong{Covariates.} Under \code{harden = TRUE} the treatment column is always kept and
 collinear covariates are dropped (a constant covariate included, since the equation has no
 intercept); if even the treatment-only fit fails, the estimate is reported as not estimable.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization())} uses the statistic \eqn{T(w) = \sum_i w_i r_i},
+the treatment component of the class's estimating function \eqn{U} at \eqn{\beta_T = 0} with its sign
+changed. The covariate coefficients are fitted once, by the same smoothed Gehan equation without the
+treatment column, on every unit. With \eqn{e_i} the log-time residuals of that fit,
+\deqn{r_i = \sum_{j \neq i} \{\delta_j \Phi_{ji} - \delta_i \Phi_{ij}\}, \qquad
+  \Phi_{ij} = \Phi\!\left(\sqrt{G}\,\frac{e_j - e_i}{\sqrt{1 + \|x_i - x_j\|^2}}\right).}
+Only units in opposite arms contribute to \eqn{T}, and their treatment values differ by 1, so the 1 under the root
+reproduces the bandwidth \eqn{r_{ij}} of the full equation without using the assignment. Tied residuals get
+\eqn{\Phi = 1/2}, as in the fit. Without covariates the \eqn{r_i} are smoothed Gehan scores, which tend to the
+ordinary Gehan (generalized Wilcoxon) scores as \eqn{G} grows. A large \eqn{T} means longer times under treatment,
+the sign of \eqn{\hat\beta_T}, which one-sided tests use.
+
+The null fit does not depend on the assignment, so it serves every redraw and each redraw is a dot product; the test
+is exact under the sharp null of no effect (on the times and on the censoring). If the null fit fails, the p-value is
+\code{NA} (reason \code{rand_score_null_fit_unavailable}). At \code{delta != 0} it tests the log-time sharp null
+\eqn{Y_i(1) = Y_i(0) e^{\delta}}, the one the refit statistic's interval inverts: event and censoring times are
+shifted alike (the censoring indicators unchanged), and the null fit is refit on the imputed control times
+\eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed responses are refused.
+
+On KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE} the test is approximate, as the refit
+statistic is. On a KK21 replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at \code{delta = 0}:
+KK21's pairs never depend on the assignment, so the observed pairs serve every replayed assignment (the replays' own
+pairings are ignored); there \code{delta != 0} and the interval use the refit statistic, and an explicit
+\code{statistic = "score"} is refused. KK21stepwise replay designs, whose pairs depend on the assignment, use the refit
+statistic for every call.
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization())} inverts this test on one set of \code{r}
+reference allocations shared by every \eqn{\delta} (a \eqn{\delta} costs one null fit and a dot product per draw).
+The scores are not linear in \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps,
+then bisection to \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket.
+}
+
 \examples{
 \donttest{
 set.seed(1)
@@ -49,6 +87,9 @@ for (i in 1:30) {
 des$add_all_subject_responses(rexp(30))
 inf = InferenceSurvivalKKRankRegrOneLik$new(des)
 inf$compute_estimate()
+# randomization test and interval: the score statistic by default, the refit on request
+inf$compute_pval(procedure = edi_randomization(r = 199))
+inf$compute_pval(procedure = edi_randomization(r = 19, statistic = "estimate"))
 }
 }
 \references{

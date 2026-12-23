@@ -1468,6 +1468,11 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     - The new `KK14.decimal` digests are right: the old rule on the same covariates in integers (exact differences)
       gives these two digests. On the 0.1 grid the old rule gave two others, so seeded assignments on such covariates
       do change for existing users; NEWS says so.
+  - Rebuilt-package check 2026-12-23 (agent): the owner's 23:32 build of commit `860396c5` has the KK14 fix in both the R
+    rule and the C++ replay. Against that installed package, with no kernel swap, the digest file (186 expectations), the
+    stepwise replay file (2,331, including the KK14 near-tie parity test) and the three KK14 bulk files pass with no
+    failures or skips. The owner's build is therefore done. Left: five nightly legs agreeing on the `KK14.decimal` rows
+    in a run on `860396c5` or later, and the gate G4 slices for the KK designs.
 
 <a id="todo-29"></a>
 <!-- pre-split-id: 1.0.6/37; 2026-11-25 -->
@@ -5175,6 +5180,15 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     the independently integrated optimum. For stressed ordinal, hurdle, and Weibull groups, the rebuilt native
     likelihood, score, and Hessian match the independent reference within 2.81e-7, 6.93e-6, and 1.80e-4. The local Python extension predates these changes. It
     missed the cross-binding NLL tolerance on the Poisson paired fixture by 4.47e-5, so a rebuilt wheel is needed.
+  - 2026-12-23 (agent): the move of the logistic GLMM to adaptive quadrature (444db56f) is why
+    `python/tests/test_fast_logistic_glmm.py::test_matches_r_fixture` fails `build-wheels` since 2026-12-22. Its stored R
+    values were re-pinned on 2026-12-15 with the plain rule. On Linux and macOS only log(sigma) fails, by 1.5e-9 against
+    a 1e-9 tolerance, and the rebuilt R package gives the same new value. On Windows the coefficients fail too, by up to
+    5.4e-9. Against an independent optimum (trapezoid rule, two grids agreeing to 7e-16) the stored values, the rebuilt R
+    values and the Windows coefficients are all within 1.4e-8, about 4e-8 standard errors; the stopping rule allows 1e-6.
+    So no value is wrong: the 1e-9 tolerance is tighter than the stopping rule guarantees across platforms. Re-pinning from
+    R would fix Linux and macOS but not Windows. Proposed: re-pin, and compare within the stopping rule (for example
+    1e-7 absolute); not done, needs the owner's agreement.
 
 <a id="todo-178"></a>
 <!-- pre-split-id: 1.0.6/423; 2026-11-25 -->
@@ -8019,7 +8033,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
 <a id="todo-262"></a>
 
-- [ ] TODO-262 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Probit IRLS: remove the 6 heap allocations inside the loop of `fast_probit_regression_internal`.**
+- [x] TODO-262 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Probit IRLS: remove the 6 heap allocations inside the loop of `fast_probit_regression_internal`.**
   - Where: `R/EDI/src/fast_probit_regression.cpp:109`, 7.07% of EDI.so samples (the second-hottest EDI function). Detectors: allocation_in_loop malloc x6; also libm (erfc, exp, log1p, log), missed vectorization (6 remarks) and missed inlining (30+).
   - What: Top priority of this batch. Find which Eigen temporaries or vectors are allocated per iteration (the loop disassembly in the audit's work artifact names the call sites) and move them into preallocated workspace, as the robust-regression change in compiled-code PR #59 did.
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
@@ -8041,8 +8055,8 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
     counts there (1) or in a local per-file `-O2 -g` build (5; the audit's own 3 sites were not inspected) lies on a
     cycle of the control-flow graph. They are setup and result code inside a backward jump's address range. The next
     audit will very likely report the id again. Left: the ruling below.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-262a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-262a) (close on the
-    no-allocation evidence and dismiss the audit id?).
+  - Decided 2026-12-23 (owner): close on the measured evidence and dismiss `compiled-code-d7104560b`; see
+    [DECISION-v1.0.7-TODO-262a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262a). Ticked.
 
 <a id="todo-263"></a>
 
@@ -8085,7 +8099,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
 <a id="todo-266"></a>
 
-- [ ] TODO-266 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Ordinal logit and probit likelihood: fuse the CDF and PDF so `exp` is not computed twice per cutpoint.**
+- [x] TODO-266 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Ordinal logit and probit likelihood: fuse the CDF and PDF so `exp` is not computed twice per cutpoint.**
   - Where: `edi_ordinal::FixedOrdinalRegression::operator()`, `R/EDI/src/ordinal_fixed_link_helpers.h:264`, 2.93% of samples; libm exp x10, missed vectorization (8).
   - What: `cdf_and_pdf()` (line 132) fuses only cloglog. For logit it calls `cdf()` (one exp) and then `pdf()`, which calls `cdf()` again (a second exp); probit calls `pnorm_fast` and `dnorm_fast` separately. Compute `f = F * (1 - F)` from the same `F` for logit (bit-identical) and share the Gaussian exponent for probit if the two use the same one. Also: `level_index()` does a linear search over the levels for every observation on every evaluation; map `m_y` to level indices once in the constructor.
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
@@ -8121,8 +8135,8 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
     in the constructor. Probit was not fused, only given the level map, and the reason holds: over |x| from 1.42 to 7.9
     in steps of 1e-5, `exp(-ax * ax)` and `exp(-0.5 * x * x)` differ in 69.9% of the values. The audit counts call
     sites (`exp` x10 before and after), so it cannot show the change. Left: the ruling below.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-262a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-262a) (shared with
-    v1.0.7-TODO-262: close on the measured evidence and dismiss the audit id?).
+  - Decided 2026-12-23 (owner): close on the measured evidence and dismiss `compiled-code-da38c7650`; see
+    [DECISION-v1.0.7-TODO-262a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262a). Ticked.
 
 <a id="todo-267"></a>
 
@@ -8182,7 +8196,7 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
 
 <a id="todo-269"></a>
 
-- [ ] TODO-269 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Ordinal Hessian: remove the 3 allocations in the loop and fuse the logit CDF/PDF/PDF-derivative in `FixedOrdinalRegression::hessian`.**
+- [x] TODO-269 (added 2026-12-14, agent, owner request; from the compiled-code audit, run 46159677888): **Ordinal Hessian: remove the 3 allocations in the loop and fuse the logit CDF/PDF/PDF-derivative in `FixedOrdinalRegression::hessian`.**
   - Where: `R/EDI/src/ordinal_fixed_link_helpers.h:302`, 1.97% of samples. Detectors: allocation_in_loop _Znwm x3; libm exp x16; missed vectorization (27).
   - What: `cdf_pdf_fpdf()` (line 147) fuses only cloglog: for logit it computes the same exp three times (cdf, then pdf and pdf_derivative each call cdf again). Fuse it as in v1.0.7-TODO-266 and preallocate the per-observation temporaries. Do it with v1.0.7-TODO-266.
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement.
@@ -8218,8 +8232,9 @@ Owner review of the compiled-code audit's Stage 1-2 output (plan `new_feature_pl
       `v_lower`, made once per Hessian call: in the installed build each ran once at n = 5,000, and a probit Hessian
       call makes 16 `malloc` calls from EDI.so at n = 100, 1,000 and 5,000. Reusing them was measured slower and dropped.
     - Left: the ruling below.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-262a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-262a) (shared: close on
-    the measured evidence and dismiss the audit id?).
+  - Decided 2026-12-23 (owner): close on the measured evidence and dismiss `compiled-code-dbe5ec6b8`; see
+    [DECISION-v1.0.7-TODO-262a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262a). Ticked.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-269b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-269b) (dismiss `compiled-code-d0a2f4b8c`, or open a TODO?).
 
 <a id="todo-270"></a>
 
@@ -8418,7 +8433,7 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
 
 <a id="todo-274"></a>
 
-- [ ] TODO-274 (added 2026-12-15, agent, owner request; from the compiled-code audit, run 49245051280): **Logistic IRLS: remove the per-iteration heap allocations in `fast_logistic_regression_impl`, as v1.0.7-TODO-262 did for probit.**
+- [x] TODO-274 (added 2026-12-15, agent, owner request; from the compiled-code audit, run 49245051280): **Logistic IRLS: remove the per-iteration heap allocations in `fast_logistic_regression_impl`, as v1.0.7-TODO-262 did for probit.**
   - Where: the `run_irls` lambda in `R/EDI/src/fast_logistic_regression.cpp:246`, 0.97% of EDI.so samples, plus its share of `score_weighted_crossprod_colwise_assign`. Detectors: allocation_in_loop malloc x5; missed inlining (16) and missed vectorization (30) remarks.
   - What: each IRLS iteration constructs a new `Eigen::LDLT<Eigen::MatrixXd>` (matrix, transpositions and temporary buffers) and a new `delta` vector, and the inlined crossprod helper allocates its row buffer. Size them once before the loop and reuse them through `LDLT::compute`, `noalias` products and the buffer-taking crossprod copy in `R/EDI/src/irls_crossprod_workspace.h` (v1.0.7-TODO-273), keeping the arithmetic order unchanged. The same change was measured faster for probit (8–10% with native flags).
   - Constraint: results must stay bit-for-bit on the same binary (owner decision D3) and pass the audit's D2 check; time it with the compiled-code audit's Stage 4 bench (`.github/scripts/compiled_code_verify.py`, 20 ABBA blocks, keep only at least 2% faster) or an equivalent before/after measurement, with both portable `-O2` and native flags.
@@ -8454,12 +8469,12 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
       information, warm weights and a fixed coefficient. The audit's own 6 sites were not inspected.
     - The v1.0.7-TODO-273 guard test (`test_crossprod_copies`) was built and passed (2 test cases).
     - Left: the ruling below.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-262a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-262a) (shared: close on
-    the measured evidence and dismiss the audit id?).
+  - Decided 2026-12-23 (owner): close on the measured evidence and dismiss `compiled-code-d0387a1c6`; see
+    [DECISION-v1.0.7-TODO-262a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262a). Ticked.
 
 <a id="todo-275"></a>
 
-- [ ] TODO-275 (added 2026-12-15, agent, owner request; from the compiled-code audit, run 49245051280): **Fast-S robust estimator: keep the I-step's LDLT and the per-start residual and MAD buffers in `SWork`.**
+- [x] TODO-275 (added 2026-12-15, agent, owner request; from the compiled-code audit, run 49245051280): **Fast-S robust estimator: keep the I-step's LDLT and the per-start residual and MAD buffers in `SWork`.**
   - Where: `R/EDI/src/fast_robust_regression.cpp`: `edi_fast_s::i_step` (line 164, 1.91% of samples), the `evaluate` lambda in `edi_fast_s::fast_s_estimate` (line 251, 1.52%) and `edi_fast_s::mad_of` (line 125, 0.62%), about 4% together. Detectors: allocation_in_loop malloc x1, x2 and none; missed vectorization 10, 22 and 4 remarks.
   - What: `i_step` builds a new `Eigen::LDLT` and temporaries (`ws.w.cwiseProduct(y)`, the solve result) on every call, and runs nsamp starts × `kS_refine_steps` times plus the final refinements. `evaluate` allocates `r = y - X * b` for every start, and `mad_of` allocates a `std::vector` of |r| on every call. Move the LDLT, an |r| buffer and a residual buffer into `SWork` (one per `fast_s_estimate` call, so still no sharing across threads), and reuse them through `LDLT::compute` and `noalias`. Keep every sum in its current order. v1.0.7-TODO-268 did the same for `fast_robust_regression_internal` in this file and was kept.
   - Watch out: v1.0.7-TODO-270 found that LDLT reuse alone was not faster for the constrained binomial IRLS. Measure the three parts separately before keeping any of them.
@@ -8498,8 +8513,8 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
     - `i_step` called 1 to 50 times on one `SWork` made no allocation at any of the three sizes. What is left per start
       is in the elemental draw, the residual and the MAD buffer, which this TODO leaves alone.
     - Left: the ruling below.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-262a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-262a) (shared: close on
-    the measured evidence and dismiss the audit id?).
+  - Decided 2026-12-23 (owner): close on the measured evidence and dismiss `compiled-code-df303568a`; see
+    [DECISION-v1.0.7-TODO-262a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262a). Ticked.
 
 <a id="todo-276"></a>
 
@@ -8597,6 +8612,23 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
     library dated 01:33. The local Python extension dated 2026-12-15 still differs from the Poisson-limit
     reference by as much as 6.64 in log density at size 1e15 and mean 3. Python verification awaits an
     updated extension. The installed R hurdle-NegBin Poisson-limit information test passed all 44 expectations.
+  - 2026-12-23 (agent): no local Python extension contains the fix (newest 2026-12-15; see v1.0.7-TODO-277). Python reaches
+    `fast_dnbinom_mu()` through `edi_kernels.fast_dnbinom_mu` directly, and through `fast_hurdle_negbin` and
+    `fast_truncated_negbin_count` (expected information). All three call the same code as R.
+    - Checked instead, not the extension itself: `fast_gamma_functions.h` compiled alone with the Python build's flags,
+      against a 180-digit reference on 1,200 points (counts 0 to 400, means 0.001 to 1,000, 16 sizes from 0.3 to `Inf`).
+      Worst relative error of the log density above size 1e4: 2.7e-15 (the old form: 3.5 at size 1e15). At or below 1e4 it
+      is 9.4e-9, at a log density of 0.001 (absolute 9.4e-12), and bit-identical to before. Across the cutover the value
+      moves by at most 2.4e-11. `stats::dnbinom` itself is off by up to 3.9e-8 above 1e4, so it is the weaker reference.
+    - The hurdle caller: the 44 expectations do not cover it (they test the R-side repair and the fitted coefficients).
+      Checked separately on the installed R library of 01:33 through `fast_truncated_negbin_count_cpp()`: the coefficient
+      block of the expected information agrees with a direct sum within 3.1e-11 (relative) for theta 1.1e4 to 1e6, 1.8e-9
+      at 1e8 and 1.1e-7 at 4.8e8, close to the largest start it accepts (log(theta) 20). The log(theta) row, which should
+      vanish there, looks like rounding noise from about theta 1e6 on (-1.5e-4 at 4.8e8); see v1.0.7-TODO-281.
+    - Added `python/tests/test_fast_dnbinom_mu.py` (exact reference). On the 2026-12-15 extension 24 of its 49 tests fail,
+      all at size 1e5 or more; against the standalone kernel all 49 pass.
+    - Left: the owner's rebuild (command in v1.0.7-TODO-277), then
+      `python/.venv/bin/python -m pytest python/tests/test_fast_dnbinom_mu.py`.
 
 <a id="todo-279"></a>
 
@@ -8638,6 +8670,27 @@ From the owner's review of the 10 open detector decisions that the higher hot-fu
     (`edi_dep_cens_rho_boundary_warning`, once per object). The clamp is not only a small-sample event: with true
     rho = 0.4 it was reached in 5 of 12 simulated datasets at n = 200 and 2 of 12 at n = 1000.
   - Done when, after the owner's rebuild, the 38 files that failed in run 51097877263 pass and R-CMD-check is green.
+  - 2026-12-23 (agent): the first half of the Done-when is met, the second is not.
+    - Local: on the owner's rebuilt library (860396c5, installed 23:33), all 38 files pass (the 38 are the ones failing on
+      each Linux job). `test-bayesian-bootstrap.R` was run outside the agent sandbox, which blocks its worker sockets.
+    - CI: the newest finished run, 51180362294 on b957024d (all the C++ fixes above), still fails on every platform,
+      with 9 files instead of 43 over all jobs. Of the 38, 33 pass everywhere. Still failing on every platform:
+      `test-studentized-resampling-se-per-replicate-sandwich.R` (differences of 1.8e-10),
+      `test-weibull-frailty-loggamma-null-boundary.R` (Wald p 0.514 against 0.5185) and
+      `test-zero-augmented-poisson-separated-zero-part-ridge-certification.R` (the ridge is not certified). On Windows only:
+      `test-glm-fitters-sandwich-parts.R` and `test-hurdle-negbin-poisson-limit-information.R` (seed 5).
+    - 860396c5 does not change the frailty or zero-augmented Poisson kernels, so those are likely to fail in CI again. They pass locally
+      with native flags and CI builds portable, so the flags are the likely reason (not confirmed). Its run, 51441601985,
+      was still queued.
+    - Not from this TODO: `test-unsupported-procedures-raise-registry-errors.R` fails locally and on every platform since
+      602c6f98, because its helper knows no ordinal response while two ordinal CLMM classes are now in the registry's
+      list; `test-newcombe-pval-native-inversion.R` and `test-openmp-region-time-limit.R` fail on macOS only, and
+      `test-robust-se-tier2-class-default-unchanged.R` on macOS and Windows (differences of 2e-11 or less).
+    - Three hurdle NegBin files in `R/dev_tests/testthat_bulk` also fail on the new library:
+      `test-hurdle-negbin-glmmtmb-weighted-bootstrap.R` (expects the glmmTMB refit that v1.1.0-TODO-321 replaced),
+      `test-hurdle-negbin-aux-design-and-weighted-treatment-missing-guards-reference.R` and
+      `test-count-hurdle-negbin-private-matrix-formula-frame-builders-and-fit-wrapper-reference.R` (a private helper
+      is gone); the last two look like the same cause, not checked.
 
 ### Found while fixing v1.0.7-TODO-277 to v1.0.7-TODO-279, 2026-12-23
 

@@ -1520,11 +1520,11 @@
   the conditional estimate was OLS on `logit(y)` for the interior rows, not the
   weighted beta regression of the point estimate. The `betareg` call passed a
   partial `start` (`phi` only), which `betareg` (>= 3.2-6) rejects, and the error
-  was caught silently. The replicates now fit `betareg` without a `start`. The
-  same partial `start` made the `betareg` fallback of `fast_beta_regression()`
-  and `fast_beta_regression_with_var()` always fail through to OLS on
-  `logit(y)`; the fallback now fits, and its `b` holds the mean coefficients
-  only (`phi` is reported separately) (v1.0.7-TODO-55).
+  was caught silently. The replicates now use EDI's native weighted beta
+  regression. The same partial `start` made the `betareg` fallback of
+  `fast_beta_regression()` and `fast_beta_regression_with_var()` always fail
+  through to OLS on `logit(y)`; both fallbacks are gone, and a failed native fit
+  now gives a warning and `NA` (v1.0.7-TODO-55, v1.1.0-TODO-321).
 * Blocked-cluster jackknife warnings now recommend whole-block deletion only
   when there are enough blocks and point to cluster-aware alternatives when
   the requested deletion unit is unavailable (v1.0.7-TODO-37).

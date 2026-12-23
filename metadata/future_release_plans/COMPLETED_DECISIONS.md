@@ -286,6 +286,7 @@ Last updated 2026-12-23.
 | [DECISION-v1.0.7-TODO-272](#DECISION-v1.0.7-TODO-272) | [v1.0.7-TODO-272](release_v1_0_7.md#todo-272) | (c) identity-link calibration data for the identity-binomial class, plus a doc sentence on boundary-MLE anti-conservative tests | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-269](#DECISION-v1.0.7-TODO-269) | [v1.0.7-TODO-269](release_v1_0_7.md#todo-269) | (a): keep the logit Hessian fusion although one `-O2` workload misses 2% on its own | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-268](#DECISION-v1.0.7-TODO-268) | [v1.0.7-TODO-268](release_v1_0_7.md#todo-268) | (a): keep the robust IRLS workspace reuse (never slower; 7-10% on small `"M"` fits, `"MM"` unchanged) | 2026-12-15 |
+| [DECISION-v1.0.7-TODO-262a](#DECISION-v1.0.7-TODO-262a) | [v1.0.7-TODO-262](release_v1_0_7.md#todo-262), [v1.0.7-TODO-266](release_v1_0_7.md#todo-266), [v1.0.7-TODO-269](release_v1_0_7.md#todo-269), [v1.0.7-TODO-274](release_v1_0_7.md#todo-274), [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | A: close the five compiled-code TODOs on the measured evidence and dismiss their audit ids | 2026-12-23 |
 | [DECISION-v1.0.7-TODO-262](#DECISION-v1.0.7-TODO-262) | [v1.0.7-TODO-262](release_v1_0_7.md#todo-262) | (a): keep the probit IRLS workspace reuse on the native-flag evidence, even if the `-O2` verify job misses 2% | 2026-12-15 |
 | [DECISION-v1.0.7-TODO-261](#DECISION-v1.0.7-TODO-261) | [v1.0.7-TODO-261](release_v1_0_7.md#todo-261) | document the lattice effect and retain the existing Wald defaults | 2026-12-12 |
 | [DECISION-v1.0.7-TODO-259](#DECISION-v1.0.7-TODO-259) | [v1.0.7-TODO-259](release_v1_0_7.md#todo-259) | keep campaign triage and drop per-cell issue automation | 2026-12-12 |
@@ -8386,6 +8387,66 @@ a spec object").
 - **Recommendation (agent):** (a): never slower, and a clear win for small `"M"` fits. The duplicated helper is the only
   cost. Choose (c) if the extra helper copy is not worth a gain limited to `"M"`.
 - **Raised:** 2026-12-15, by the agent working v1.0.7-TODO-268.
+
+<a id="DECISION-v1.0.7-TODO-262a"></a>
+### DECISION-v1.0.7-TODO-262a: Close five compiled-code TODOs whose audit ids cannot clear, and dismiss those ids?
+
+- **Ruling (2026-12-23, owner):** A for all five: close v1.0.7-TODO-262, -266, -269, -274 and -275, and dismiss their audit ids.
+- **Why:** No reason recorded.
+- **Rejected:** B, keep the TODOs open; and rerunning the compiled-code audit first (the five functions are unchanged since
+  run 51098138414).
+- **Revisit if:** a measurement shows one of the removed costs is back. The dismissed ids no longer report it.
+
+- **Question:** for each row below, close the TODO and dismiss its audit id (A), or keep the TODO open (B)? One answer can
+  cover all five rows, or name the rows that differ.
+
+| TODO | Audit id | Function | Targeted cost, before and now | Why the audit still lists it (2026-12-22) |
+|---|---|---|---|---|
+| [v1.0.7-TODO-262](release_v1_0_7.md#todo-262) | `compiled-code-d7104560b` | `fast_probit_regression_internal` | 6 allocations per IRLS iteration; now none found | `malloc` x3, inlining x30 |
+| [v1.0.7-TODO-266](release_v1_0_7.md#todo-266) | `compiled-code-da38c7650` | `FixedOrdinalRegression::operator()` | 2 `exp` per logit cutpoint; now 1 | vectorization x7, inlining x1 |
+| [v1.0.7-TODO-269](release_v1_0_7.md#todo-269) | `compiled-code-dbe5ec6b8` | `FixedOrdinalRegression::hessian` | 3 `exp` per logit cutpoint; now 1 (3 allocations per call kept by design) | `operator new` x3, vectorization x30, inlining x2 |
+| [v1.0.7-TODO-274](release_v1_0_7.md#todo-274) | `compiled-code-d0387a1c6` | `fast_logistic_regression_impl`, `run_irls` lambda | 5 allocations per IRLS iteration; now none found | `malloc` x6, vectorization x30, inlining x15 |
+| [v1.0.7-TODO-275](release_v1_0_7.md#todo-275) | `compiled-code-df303568a` | `edi_fast_s::i_step` | LDLT storage allocated on every I-step; now none | vectorization x5, inlining x2 |
+
+- **Why it needs a ruling:** the changes are merged, and each TODO waits for the next compiled-code run to stop reporting
+  its id. Runs 50483937951 (2026-12-19) and 51098138414 (2026-12-22) contain all five changes, and the second lists all
+  five ids. An id belongs to the function, not to the cost, and stays open while any detector other than libm fires. The
+  vectorization and inlining remarks therefore keep it open whatever happens to the targeted cost.
+- **A. Close and dismiss.** Tick the TODO and add its id to `metadata/audits/DISMISSED_DECISIONS.md` with the evidence
+  below. The id then stays hidden for that function, including for a later real regression.
+- **B. Keep open.** The id stays off the open-decisions issue because an open TODO cites it, but no source change planned
+  here clears it.
+- **Recommendation (agent):** A for all five.
+- **Separate follow-up, not needed for this ruling:** the detector counts an allocation as "in a loop" when it lies between
+  a backward jump and its target, even if it cannot repeat. Counting only calls on a control-flow cycle would remove such
+  false reports for every function, but it would not clear any of these five ids.
+- **Earlier rulings that point to A:** [DECISION-v1.0.7-TODO-269](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-269) says to dismiss a repeat report of the three pre-loop allocations, and
+  [DECISION-v1.0.7-TODO-268](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-268) says to dismiss a repeat report that comes only from the detector's backward-jump ranges.
+  [DECISION-v1.0.7-TODO-262](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-262) says to close v1.0.7-TODO-262 on its native timing once integrated. [DECISION-v1.0.7-TODO-275](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-275) keeps the LDLT reuse, and its TODO
+  says to dismiss a repeat report of same-size resize `malloc` sites only. None of them covers the vectorization and
+  inlining remarks, so no id was dismissed.
+
+Evidence per id (agent, 2026-12-23). "Installed build" is the owner's native unity build; the audit's own library was not
+inspected.
+
+- **`compiled-code-d7104560b` (probit):** `malloc` and `operator new` calls made from EDI.so in the installed build stay
+  flat from 1 to 6 iterations at 200x5 and 1,000x5 (50 each) and do not rise at 400x12 (50, then 37). The calls the
+  detector counts (1 there, 5 in a local `-O2 -g` build) cannot repeat: they are setup or result code.
+- **`compiled-code-da38c7650` (ordinal objective):** `exp` calls per logit cutpoint, counted at run time, went from 2 to 1
+  at `-O2`; the installed build makes 1. The audit counts `exp` call sites, x10 before and after, so it cannot see this.
+  Probit was not fused (about 1.3 calls per cutpoint), because sharing its exponent would change results.
+- **`compiled-code-dbe5ec6b8` (ordinal Hessian):** `exp` calls per logit cutpoint went from 3 to 1 at `-O2`. The three
+  `operator new` sites each run once per call, before the observation loop (installed build, n = 5,000); reusing those
+  vectors was measured slower and dropped.
+- **`compiled-code-d0387a1c6` (logistic):** `malloc` calls in the installed build are the same at caps of 1 to 8
+  iterations (61 cold, 92 with the smart cold start). With up to 27 step halvings they do not grow, apart from one step of
+  8 that matches the once-per-pass Newton check. The audit's count went from 5 to 6 across the change.
+- **`compiled-code-df303568a` (fast-S I-step):** in the installed build `i_step` made no allocation in 50 calls, and the
+  search makes 11.0 to 11.3 per start at p = 5 (19.0 before, as recorded in the TODO). The audit's own `malloc` count for
+  it went from 1 to none.
+
+- **Raised:** 2026-12-23, by the agent working v1.0.7-TODO-262; extended the same day for v1.0.7-TODO-266,
+  v1.0.7-TODO-269, v1.0.7-TODO-274 and v1.0.7-TODO-275.
 
 <a id="DECISION-v1.0.7-TODO-262"></a>
 ### DECISION-v1.0.7-TODO-262: Probit IRLS workspace reuse: keep it (≥2% faster with native flags, 2–3% median but under the rule with portable `-O2`), or drop it?

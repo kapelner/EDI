@@ -1,10 +1,12 @@
 # Experimental Design and Inference (EDI) Software <img src="R/EDI/man/figures/logo.png" align="right" height="139" alt="EDI (Experimental Design and Inference) hex logo" />
 
 [![CRAN](https://img.shields.io/cran/v/EDI.svg)](https://CRAN.R-project.org/package=EDI)
+[![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/EDI)](https://CRAN.R-project.org/package=EDI)
 [![R-CMD-check](https://github.com/kapelner/EDI/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/kapelner/EDI/actions/workflows/R-CMD-check.yaml)
 [![R codecov](https://img.shields.io/codecov/c/github/kapelner/EDI/main?flag=r&label=R%20codecov)](https://app.codecov.io/gh/kapelner/EDI/flags/r)
 [![Calibration study](https://github.com/kapelner/EDI/actions/workflows/calibration-study.yml/badge.svg)](https://github.com/kapelner/EDI/actions/workflows/calibration-study.yml)\
 [![PyPI](https://img.shields.io/pypi/v/edi_kernels.svg)](https://pypi.org/project/edi_kernels/)
+[![PyPI downloads](https://img.shields.io/pepy/dt/edi-kernels?label=PyPI%20downloads)](https://pepy.tech/projects/edi-kernels)
 [![Python tests](https://github.com/kapelner/EDI/actions/workflows/test-coverage-python.yml/badge.svg)](https://github.com/kapelner/EDI/actions/workflows/test-coverage-python.yml)
 [![Python codecov](https://img.shields.io/codecov/c/github/kapelner/EDI/main?flag=python&label=Python%20codecov)](https://app.codecov.io/gh/kapelner/EDI/flags/python) [![C++ codecov](https://img.shields.io/codecov/c/github/kapelner/EDI/main?flag=cpp&label=C%2B%2B%20codecov)](https://app.codecov.io/gh/kapelner/EDI/flags/cpp)\
 ![Platforms](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20windows-lightgrey)
