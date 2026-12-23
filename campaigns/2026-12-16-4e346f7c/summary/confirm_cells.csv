@@ -1,0 +1,5 @@
+"response_type","design","prob_T","inf_class","formula","n","n_nominal","inf_procedure","effect_label","metric","level","rule","p","q"
+"count","real:hnp_cbb:DesignFixedBernoulli",0.5,"InferenceCountZeroInflatedPoisson","~.",192,192,"gradient","real_null","size",0.1,"unknown",0,0
+"count","real:hnp_cbb:DesignFixedBernoulli",0.5,"InferenceCountZeroInflatedPoisson","~1",192,192,"gradient","real_null","size",0.1,"unknown",0,0
+"count","real:hnp_cbb:DesignFixedBernoulli",0.5,"InferenceCountZeroInflatedPoisson","~.",192,192,"gradient","real_null","coverage",0.9,"unknown",0,0
+"count","real:hnp_cbb:DesignFixedBernoulli",0.5,"InferenceCountZeroInflatedPoisson","~1",192,192,"gradient","real_null","coverage",0.9,"unknown",0,0

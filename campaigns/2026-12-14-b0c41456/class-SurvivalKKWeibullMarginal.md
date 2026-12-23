@@ -1,0 +1,11 @@
+[← Campaign 2026-12-14-b0c41456 summary](README.md)
+
+# Class SurvivalKKWeibullMarginal
+
+Part of the [Classes index](classes.md). Response type: survival. Status: null effect not started, power effects not started. Verdict: **not started**.
+
+No convergence figure yet.
+
+No results for this class yet.
+
+[← Campaign 2026-12-14-b0c41456 summary](README.md)
