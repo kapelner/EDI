@@ -296,7 +296,7 @@ class MechanicalLifecycle(EndToEnd):
         # the same finding keeps its id on the next run
         self.assertEqual(sorted(self.finish()[0]), ids)
         # cited by an open TODO: still open, not listed; dismissed: dropped
-        rel = self.repo / "R/package_metadata/future_release_plans/release_v1_0_6.md"
+        rel = self.repo / "metadata/future_release_plans/release_v1_0_6.md"
         rel.parent.mkdir(parents=True)
         rel.write_text(f"- [ ] TODO-1 fix it ({ids[0]})\n")
         dis = self.repo / ac.DISMISSED_FILE
@@ -500,7 +500,7 @@ class Decisions(unittest.TestCase):
     def test_cited_and_dismissed_from_files(self):
         tmp = Path(tempfile.mkdtemp())
         try:
-            d = tmp / "R/package_metadata/future_release_plans"
+            d = tmp / "metadata/future_release_plans"
             d.mkdir(parents=True)
             (d / "release_v1_0_6.md").write_text("- [ ] TODO-1 x (rd-d0123abcd)\n- [x] TODO-2 y (rd-d99999999)\n")
             self.assertEqual(ac.cited_decisions(tmp), {"rd-d0123abcd"})

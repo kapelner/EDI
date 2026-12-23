@@ -3,7 +3,7 @@
 You are the agent run by `.github/workflows/prompt-review.yml` (v1.1.0-TODO-279). One of the scheduled
 Claude audits (named in your task message) has a prompt that its agents follow. The owner has ruled on
 many of the findings those agents raised: some **accepted** (merged, or filed as a release TODO), some
-**dismissed** (rejected in the audit's PR, or listed in `R/package_metadata/audits/DISMISSED_DECISIONS.md`).
+**dismissed** (rejected in the audit's PR, or listed in `metadata/audits/DISMISSED_DECISIONS.md`).
 Your job is to rewrite the prompt so the audit's agents raise more findings of the accepted kind and
 fewer of the dismissed kind.
 
@@ -33,9 +33,9 @@ as many dismissed ones, and is strictly better on one of the two. So:
 2. `.audit-eval/examples.md`: past rulings, one line each (outcome, unit, kind, the finding's text).
 3. `.audit-eval/latest/`: the latest run's outputs (one JSON per batch), and `.audit-eval/transcripts/`:
    its transcripts (what the agents read and why they decided). Either can be empty.
-4. The owner's reasons, where written: `R/package_metadata/audits/DISMISSED_DECISIONS.md`,
-   `R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md`,
-   `R/package_metadata/audits/research_triage.csv` (the `reason` column), and the audit's module
+4. The owner's reasons, where written: `metadata/audits/DISMISSED_DECISIONS.md`,
+   `metadata/future_release_plans/COMPLETED_DECISIONS.md`,
+   `metadata/audits/research_triage.csv` (the `reason` column), and the audit's module
    (`.github/scripts/audits/<name>.py`), which says what the audit checks and how findings are applied.
 
 ## Output

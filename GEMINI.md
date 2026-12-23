@@ -29,7 +29,7 @@ builds. If the per-file `.o` files a relink needs are missing, stop and ask
 
 - Installing (CRAN: https://CRAN.R-project.org/package=EDI): `AGENTS.md` → "Installing".
 - What EDI can do for a given design × response type × method, as one
-  generated file: `R/package_tests/capability_matrix.json` (also linked from
+  generated file: `R/dev_tests/capability_matrix.json` (also linked from
   the site's `llms.txt`).
 - Procedure — pre-work/pre-push checks, PR checklist, change-type
   protocols: `CONTRIBUTING.md`.

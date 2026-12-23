@@ -2,7 +2,7 @@
 # frailty rows, the "goldens" leg: the designs of test-robust-se-df-parity-random-effects-tier.R (same seeds) and the
 # reference values of every random-effects class x CR type cell that test checks, for
 # test-robust-se-df-goldens-random-effects-tier.R and its generator
-# R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R.
+# R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R.
 #
 # Every reference is computed from the data (response, treatment, covariates, censoring) and the design's KK pairs
 # (reservoir subjects as singleton clusters) alone, never from an EDI fit, kernel or constructed rows:

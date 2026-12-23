@@ -1,6 +1,6 @@
 """Helpers shared by the documentation audits (rd, readme-drift, reference-check, docs-claims).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Parts 2 and 4).
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Parts 2 and 4).
 
 - roxygen block parsing for R/EDI/R/*.R, and the map from an Rd file to the blocks that produce it;
 - a guarded "replace one sentence inside one roxygen topic" edit;

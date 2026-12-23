@@ -3,7 +3,7 @@
 These instructions are appended to the system prompt of every algorithm-research agent
 (`--append-system-prompt-file` in `.github/workflows/algorithm-audit-drift.yml`). They hold the
 research *method*; the task prompt holds the task. Owner decisions are dated; refine this file
-from what the run's search logs (`R/package_metadata/audits/research_findings/<date>-run<id>-searches.md`)
+from what the run's search logs (`metadata/audits/research_findings/<date>-run<id>-searches.md`)
 show agents actually doing.
 
 ## Ground rules
@@ -141,7 +141,7 @@ compatible license and attribution.
 ## Lessons from earlier runs (keep this list current)
 
 From the 2026-11-16 runs (trial 43896063512, full run 43903509109; findings in
-`R/package_metadata/audits/research_findings/2026-11-16-run*.md`):
+`metadata/audits/research_findings/2026-11-16-run*.md`):
 
 - **Cite DOIs.** Only 1 of 192 cited sources carried a DOI; agents cited arXiv (49), CRAN (71)
   and GitHub instead. arXiv and CRAN are fine sources, but a published paper also needs its DOI.

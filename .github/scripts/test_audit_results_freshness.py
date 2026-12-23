@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import audit_common as ac  # noqa: E402
 from audits import results_freshness as rf  # noqa: E402
 
-PT = "R/package_tests"
+PT = "R/dev_tests"
 SIZE = ("inference_class,design,prob_T,response_type,beta_T,function_run,size,n_size,bonf_size_pval\n"
         "InferenceCountFoo (model_formula=~.) [design_formula=~1],Bernoulli,0.5,count,0,compute_x,0.05,100,1\n"
         "InferenceCountFoo (model_formula=~1) [design_formula=~1],Bernoulli,0.5,count,0,compute_x,0.05,100,1\n"

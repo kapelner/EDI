@@ -24,21 +24,21 @@
 
 # Tests, fixtures and reference outputs.
 /R/EDI/tests/ @kapelner
-/R/package_tests/ @kapelner
+/R/dev_tests/ @kapelner
 /cpp_tests/ @kapelner
 /python/tests/ @kapelner
 /python/benchmarks/baselines.py @kapelner
 /R/benchmark/benchmark_regression_allowlist.csv @kapelner
 
 # The exact-match harness and its dataset set (v1.1.0-TODO-284) live in
-# R/package_tests/exact_match/, covered above.
+# R/dev_tests/exact_match/, covered above.
 
 # Audit rules, allowlists and the owner's rulings, which decide what the audits report.
-/R/package_metadata/audits/DISMISSED_DECISIONS.md @kapelner
-/R/package_metadata/audits/class_architecture_rules.json @kapelner
-/R/package_metadata/audits/research_triage.csv @kapelner
-/R/package_metadata/audits/*allowlist* @kapelner
-/R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md @kapelner
+/metadata/audits/DISMISSED_DECISIONS.md @kapelner
+/metadata/audits/class_architecture_rules.json @kapelner
+/metadata/audits/research_triage.csv @kapelner
+/metadata/audits/*allowlist* @kapelner
+/metadata/future_release_plans/COMPLETED_DECISIONS.md @kapelner
 
 # Dependencies and the version.
 /R/EDI/DESCRIPTION @kapelner

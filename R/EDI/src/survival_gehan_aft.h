@@ -39,15 +39,29 @@
 // second-order term (sum_{i<j} h_ij h_ij' for independent subjects, O(1/n) relative to B), returned
 // here as `meat_second_order` for golden comparisons only.
 //
-// Determinism: every row i is evaluated independently (all j != i, so each unordered pair is
-// visited twice) into per-row storage, then reduced serially in index order. Results are therefore
-// bit-identical for any thread count.
+// Evaluation. Each unordered pair {i, j} is visited once: (i, j) and (j, i) share x_i - x_j up to sign,
+// r_ij, phi and, through Phi(-z) = 1 - Phi(z), one tail
+// probability of |z|. The kernel h_ij is symmetric in (i, j).
+//
+// Saturation: at |z| > kGehanSaturationZ = 8.5 the upper Phi is exactly 1 in double precision
+// (1 - Phi(8.5) = 9.5e-18 < 2^-54) and the lower one, at most 9.5e-18, is taken as 0. The skipped terms
+// are thus at most 9.5e-18 |x_i - x_j| per ordered pair in U and in u_i, and 1.2e-18 r_ij in L, below the
+// rounding error of the sums they would enter. In A a skipped pair is worth at most
+// phi(8.5) sqrt(G) |x_i - x_j|. That is not negligible when (nearly) every pair is saturated, so the
+// evaluation bounds the skipped total and, unless it is below 1e-12 of A's smallest eigenvalue, the pass
+// is redone with every term computed (by libm, whose far tails keep their relative accuracy).
+//
+// Determinism: the pairs (i, j > i) are split by row i into a number of blocks that depends on n only.
+// Each block sums into its own storage and the blocks are reduced serially in order, so results are
+// bit-identical for any thread count. Only the influence rows need n x p storage per block (pair {i, j}
+// also adds to row j): at most 16 n p doubles.
 
 #include "_helper_functions_core.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 #ifdef _OPENMP
 #include <omp.h>
@@ -82,8 +96,251 @@ struct GehanAFTEval {
   Eigen::MatrixXd influence;  // n x p rows u_i (only when requested)
 };
 
-// One pass over all ordered pairs. `need` bit flags: 1 objective, 2 gradient, 4 Hessian,
-// 8 influence rows u_i.
+constexpr double kGehanSaturationZ = 8.5;
+constexpr double kGehanSaturationHessianTol = 1e-12;
+
+// For 0 <= z <= kGehanSaturationZ: ex = exp(-z^2 / 2) and lo = Phi(-z) = erfc(z / sqrt(2)) / 2, vectorized and
+// sharing the one exponential. The erf (z < sqrt(2)) and erfc rational approximations are the Cephes ones of
+// fast_erfc.h, with relative error below 4e-16 on this range.
+template <typename ZType, typename ExType, typename LoType>
+inline void gehan_normal_tail(const ZType& z, ExType&& ex, LoType&& lo) {
+  ex = (-0.5 * z.square()).exp();
+  lo = z * 0.70710678118654752440;
+  lo = (lo < 1.0).select(
+    0.5 - 0.5 * lo *
+      ((((9.60497373987051638749E0 * lo.square() + 9.00260197203842689217E1) * lo.square() +
+         2.23200534594684319226E3) * lo.square() + 7.00332514112805075473E3) * lo.square() +
+         5.55923013010394962768E4) /
+      (((((lo.square() + 3.35617141647503099647E1) * lo.square() + 5.21357949780152679795E2) * lo.square() +
+          4.59432382970980127987E3) * lo.square() + 2.26290000613890934246E4) * lo.square() +
+          4.92673942608635921086E4),
+    0.5 * ex *
+      ((((((((2.46196981473530512524E-10 * lo + 5.64189564831068821977E-1) * lo + 7.46321056442269912687E0) * lo +
+             4.86371970985681366614E1) * lo + 1.96520832956077098289E2) * lo + 5.26445194995477358631E2) * lo +
+             9.34528527171957607540E2) * lo + 1.02755188689515710272E3) * lo + 5.57535335369399327526E2) /
+      ((((((((lo + 1.32281951154744992508E1) * lo + 8.67072140885989742329E1) * lo + 3.54937778887819891062E2) * lo +
+             9.75708501743205489753E2) * lo + 1.82390916687909736289E3) * lo + 2.24633760818710981792E3) * lo +
+             1.65666309194161341348E3) * lo + 5.57535340817727675546E2));
+}
+
+// One pass over all unordered pairs. `need` bit flags: 1 objective, 2 gradient, 4 Hessian,
+// 8 influence rows u_i. With `saturate`, terms at |z| > kGehanSaturationZ are taken at their limits and
+// *skipped_hess (if given) receives an upper bound on the largest eigenvalue of the Hessian terms left out.
+inline GehanAFTEval gehan_aft_evaluate_pairs(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                             const Eigen::Ref<const Eigen::VectorXd>& log_y,
+                                             const Eigen::Ref<const Eigen::VectorXd>& delta,
+                                             const Eigen::Ref<const Eigen::VectorXd>& weights,
+                                             const Eigen::Ref<const Eigen::VectorXd>& beta,
+                                             double sqrt_g,
+                                             int need,
+                                             int n_threads,
+                                             bool saturate,
+                                             double* skipped_hess) {
+  const int n = static_cast<int>(X.rows());
+  const int p = static_cast<int>(X.cols());
+  const bool need_obj = (need & 1) != 0;
+  const bool need_grad = (need & 2) != 0;
+  const bool need_hess = (need & 4) != 0;
+  const bool need_infl = (need & 8) != 0;
+  const Eigen::VectorXd e = log_y - X * beta;
+  const double inv_sqrt2pi = 0.39894228040143267794;
+  const double sat2 = saturate ? kGehanSaturationZ * kGehanSaturationZ / (sqrt_g * sqrt_g)
+                               : std::numeric_limits<double>::infinity();
+
+  // Row blocks of about equal pair counts (row i has n - 1 - i pairs); a function of n only.
+  const int n_blocks = n >= 64 ? 16 : 1;
+  std::vector<int> block_start(n_blocks + 1, n);
+  for (int b = 0; b < n_blocks; ++b) {
+    block_start[b] = static_cast<int>(n * (1.0 - std::sqrt(1.0 - static_cast<double>(b) / n_blocks)));
+  }
+  struct Block {
+    double obj = 0.0;
+    double skipped = 0.0;
+    std::vector<double> grad, hess, infl;
+  };
+  std::vector<Block> blocks(n_blocks);
+
+  // Row i's partners j > i are taken in chunks of up to `chunk`, column by column, in buffers that always
+  // start at the same alignment, so the vectorized sums do not depend on where memory was allocated.
+  const int chunk = 256;
+
+#ifdef _OPENMP
+#pragma omp parallel for schedule(dynamic, 1) num_threads(std::max(1, n_threads)) if (n_threads > 1 && n_blocks > 1)
+#endif
+  for (int b = 0; b < n_blocks; ++b) {
+    // Block totals are sums of per-row subtotals, which keeps the rounding error of long sums down.
+    Block blk;
+    blk.grad.assign(need_grad ? p : 0, 0.0);
+    blk.hess.assign(need_hess ? p * p : 0, 0.0);
+    blk.infl.assign(need_infl ? static_cast<size_t>(n) * p : 0, 0.0);
+    // Per chunk: x_i - x_j (one column per coordinate), r^2, e_j - e_i, the coefficient of x_i - x_j in U
+    // and h_ij; and, for the unsaturated pairs only, their x_i - x_j and Hessian weight.
+    Eigen::MatrixXd xd(chunk, p), xdu(chunk, p);
+    Eigen::VectorXd r2(chunk), d(chunk), coef(chunk), hw(chunk), hx(chunk);
+    Eigen::ArrayXd z(chunk), ru(chunk), ex(chunk), lo(chunk);
+    std::vector<int> unsat(chunk);
+    std::vector<double> g_i(p), H_i(p * p), u_i(p);
+    for (int i = block_start[b]; i < block_start[b + 1]; ++i) {
+      const double wi = weights[i];
+      if (wi == 0.0) continue;
+      const double di = delta[i];
+      const double ei = e[i];
+      double obj_i = 0.0;
+      double skipped_i = 0.0;
+      std::fill(g_i.begin(), g_i.end(), 0.0);
+      std::fill(H_i.begin(), H_i.end(), 0.0);
+      std::fill(u_i.begin(), u_i.end(), 0.0);
+      for (int j0 = i + 1; j0 < n; j0 += chunk) {
+        const int m = std::min(chunk, n - j0);
+        r2.head(m).setZero();
+        for (int k = 0; k < p; ++k) {
+          const double xik = X(i, k);
+          const double* xk = &X.coeffRef(j0, k);
+          double* xdk = xd.data() + static_cast<size_t>(k) * chunk;
+          for (int q = 0; q < m; ++q) {
+            xdk[q] = xik - xk[q];
+            r2[q] += xdk[q] * xdk[q];
+          }
+        }
+        for (int q = 0; q < m; ++q) d[q] = e[j0 + q] - ei;
+        int n_unsat = 0;
+        for (int q = 0; q < m; ++q) {
+          const double dj = delta[j0 + q];
+          const double dsum = di + dj;
+          const double ww = wi * weights[j0 + q];
+          // Two censored times are never compared, and identical covariate rows contribute nothing.
+          const bool used = dsum != 0.0 && ww != 0.0 && r2[q] > 0.0;
+          const bool saturated = used && d[q] * d[q] > sat2 * r2[q];
+          coef[q] = saturated ? (d[q] > 0.0 ? ww * di : -ww * dj) : 0.0;
+          if (saturated) {
+            obj_i += coef[q] * d[q];
+            skipped_i += ww * dsum * (1.0 + r2[q]);
+          }
+          unsat[n_unsat] = q;
+          n_unsat += used && !saturated;
+        }
+        for (int u = 0; u < n_unsat; ++u) {
+          ru[u] = r2[unsat[u]];
+          z[u] = std::abs(d[unsat[u]]);
+        }
+        ru.head(n_unsat) = ru.head(n_unsat).sqrt() / sqrt_g;
+        z.head(n_unsat) /= ru.head(n_unsat);
+        if (saturate) {
+          gehan_normal_tail(z.head(n_unsat), ex.head(n_unsat), lo.head(n_unsat));
+        } else {
+          // Far tails matter here (the Newton step is then a ratio of tail sums): libm, any |z|.
+          for (int u = 0; u < n_unsat; ++u) {
+            ex[u] = std::exp(-0.5 * z[u] * z[u]);
+            lo[u] = 0.5 * std::erfc(z[u] * 0.70710678118654752440);
+          }
+        }
+        for (int u = 0; u < n_unsat; ++u) {
+          const int q = unsat[u];
+          const double dj = delta[j0 + q];
+          const double ww = wi * weights[j0 + q];
+          const double hi = 1.0 - lo[u];
+          // Coefficient of x_i - x_j in U and in h_ij: delta_i Phi(z) - delta_j Phi(-z).
+          coef[q] = ww * (di * (d[q] > 0.0 ? hi : lo[u]) - dj * (d[q] > 0.0 ? lo[u] : hi));
+          const double wphi = ww * (di + dj) * inv_sqrt2pi * ex[u];
+          obj_i += wphi * ru[u] + coef[q] * d[q];
+          hw[u] = wphi / ru[u];
+        }
+        if (need_grad) {
+          for (int k = 0; k < p; ++k) g_i[k] += xd.col(k).head(m).dot(coef.head(m));
+        }
+        if (need_infl) {
+          for (int k = 0; k < p; ++k) {
+            const double* xdk = xd.data() + static_cast<size_t>(k) * chunk;
+            double* uk = blk.infl.data() + static_cast<size_t>(k) * n + j0;
+            u_i[k] += xd.col(k).head(m).dot(coef.head(m));
+            for (int q = 0; q < m; ++q) uk[q] += coef[q] * xdk[q];
+          }
+        }
+        if (need_hess && n_unsat > 0) {
+          for (int k = 0; k < p; ++k) {
+            const double* xdk = xd.data() + static_cast<size_t>(k) * chunk;
+            double* xuk = xdu.data() + static_cast<size_t>(k) * chunk;
+            for (int u = 0; u < n_unsat; ++u) xuk[u] = xdk[unsat[u]];
+          }
+          for (int a = 0; a < p; ++a) {
+            hx.head(n_unsat) = hw.head(n_unsat).cwiseProduct(xdu.col(a).head(n_unsat));
+            for (int c = 0; c <= a; ++c) H_i[a * p + c] += hx.head(n_unsat).dot(xdu.col(c).head(n_unsat));
+          }
+        }
+      }
+      blk.obj += obj_i;
+      blk.skipped += skipped_i;
+      if (need_grad) {
+        for (int k = 0; k < p; ++k) blk.grad[k] += g_i[k];
+      }
+      if (need_hess) {
+        for (int k = 0; k < p * p; ++k) blk.hess[k] += H_i[k];
+      }
+      if (need_infl) {
+        for (int k = 0; k < p; ++k) blk.infl[static_cast<size_t>(k) * n + i] += u_i[k];
+      }
+    }
+    blocks[b] = std::move(blk);
+  }
+
+  // Serial reduction in block order: independent of the thread count.
+  GehanAFTEval out;
+  if (need_grad) out.grad = Eigen::VectorXd::Zero(p);
+  if (need_hess) out.hess = Eigen::MatrixXd::Zero(p, p);
+  if (need_infl) out.influence = Eigen::MatrixXd::Zero(n, p);
+  double skipped = 0.0;
+  for (const Block& blk : blocks) {
+    if (need_obj) out.objective += blk.obj;
+    skipped += blk.skipped;
+    if (need_grad) {
+      for (int k = 0; k < p; ++k) out.grad[k] += blk.grad[k];
+    }
+    if (need_hess) {
+      for (int a = 0; a < p; ++a)
+        for (int c = 0; c <= a; ++c) out.hess(a, c) += blk.hess[a * p + c];
+    }
+    if (need_infl) {
+      for (int k = 0; k < p; ++k)
+        for (int i = 0; i < n; ++i) out.influence(i, k) += blk.infl[static_cast<size_t>(k) * n + i];
+    }
+  }
+  if (need_hess) {
+    for (int a = 0; a < p; ++a)
+      for (int c = a + 1; c < p; ++c) out.hess(a, c) = out.hess(c, a);
+  }
+  if (skipped_hess != nullptr) {
+    // Each skipped pair adds at most phi(z_sat) sqrt(G) |x_i - x_j| <= phi(z_sat) sqrt(G) (1 + r2) / 2.
+    *skipped_hess = 0.5 * inv_sqrt2pi * std::exp(-0.5 * kGehanSaturationZ * kGehanSaturationZ) * sqrt_g * skipped;
+  }
+  return out;
+}
+
+// The evaluation used by the fit. *saturate (optional, in and out) says whether saturated terms may be
+// skipped; it is cleared, and the pass redone in full, when the skipped Hessian terms could matter.
+inline GehanAFTEval gehan_aft_evaluate_guarded(const Eigen::Ref<const Eigen::MatrixXd>& X,
+                                               const Eigen::Ref<const Eigen::VectorXd>& log_y,
+                                               const Eigen::Ref<const Eigen::VectorXd>& delta,
+                                               const Eigen::Ref<const Eigen::VectorXd>& weights,
+                                               const Eigen::Ref<const Eigen::VectorXd>& beta,
+                                               double sqrt_g,
+                                               int need,
+                                               int n_threads,
+                                               bool& saturate) {
+  double skipped_hess = 0.0;
+  GehanAFTEval out = gehan_aft_evaluate_pairs(X, log_y, delta, weights, beta, sqrt_g, need, n_threads,
+                                              saturate, &skipped_hess);
+  if (saturate && (need & 4) != 0 && skipped_hess > 0.0) {
+    Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(out.hess, Eigen::EigenvaluesOnly);
+    const bool negligible = es.info() == Eigen::Success &&
+      skipped_hess <= kGehanSaturationHessianTol * es.eigenvalues().minCoeff();
+    if (!negligible) {
+      saturate = false;
+      out = gehan_aft_evaluate_pairs(X, log_y, delta, weights, beta, sqrt_g, need, n_threads, false, nullptr);
+    }
+  }
+  return out;
+}
+
 inline GehanAFTEval gehan_aft_evaluate(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                        const Eigen::Ref<const Eigen::VectorXd>& log_y,
                                        const Eigen::Ref<const Eigen::VectorXd>& delta,
@@ -92,113 +349,8 @@ inline GehanAFTEval gehan_aft_evaluate(const Eigen::Ref<const Eigen::MatrixXd>& 
                                        double sqrt_g,
                                        int need,
                                        int n_threads) {
-  const int n = static_cast<int>(X.rows());
-  const int p = static_cast<int>(X.cols());
-  const bool need_obj = (need & 1) != 0;
-  const bool need_grad = (need & 2) != 0;
-  const bool need_hess = (need & 4) != 0;
-  const bool need_infl = (need & 8) != 0;
-  const Eigen::VectorXd e = log_y - X * beta;
-  // Row-major copy so x_i is contiguous.
-  const Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> Xr = X;
-
-  std::vector<double> row_obj(need_obj ? n : 0, 0.0);
-  Eigen::MatrixXd row_grad = need_grad ? Eigen::MatrixXd::Zero(p, n) : Eigen::MatrixXd();
-  const int pp = p * p;
-  Eigen::MatrixXd row_hess = need_hess ? Eigen::MatrixXd::Zero(pp, n) : Eigen::MatrixXd();
-  Eigen::MatrixXd row_infl = need_infl ? Eigen::MatrixXd::Zero(p, n) : Eigen::MatrixXd();
-  const double inv_sqrt2 = 0.70710678118654752440;
-  const double inv_sqrt2pi = 0.39894228040143267794;
-
-#ifdef _OPENMP
-#pragma omp parallel for schedule(static) num_threads(std::max(1, n_threads)) if (n_threads > 1 && n >= 64)
-#endif
-  for (int i = 0; i < n; ++i) {
-    const double wi = weights[i];
-    if (wi == 0.0) continue;
-    const double di = delta[i];
-    const bool row_event = di != 0.0;
-    if (!row_event && !need_infl) continue;
-    std::vector<double> xd(p);
-    double obj_i = 0.0;
-    Eigen::VectorXd g_i = Eigen::VectorXd::Zero(need_grad ? p : 0);
-    Eigen::MatrixXd H_i = Eigen::MatrixXd::Zero(need_hess ? p : 0, need_hess ? p : 0);
-    Eigen::VectorXd u_i = Eigen::VectorXd::Zero(need_infl ? p : 0);
-    for (int j = 0; j < n; ++j) {
-      if (j == i) continue;
-      const double wj = weights[j];
-      if (wj == 0.0) continue;
-      double r2 = 0.0;
-      for (int k = 0; k < p; ++k) {
-        xd[k] = Xr(i, k) - Xr(j, k);
-        r2 += xd[k] * xd[k];
-      }
-      if (!(r2 > 0.0)) continue;  // identical covariate rows: x_i - x_j = 0, no contribution
-      const double r = std::sqrt(r2) / sqrt_g;
-      const double d = e[j] - e[i];
-      const double z = d / r;
-      const double Phi = 0.5 * std::erfc(-z * inv_sqrt2);
-      const double ww = wi * wj;
-      if (row_event) {
-        const double c = di * ww;
-        if (need_obj) {
-          const double phi = inv_sqrt2pi * std::exp(-0.5 * z * z);
-          obj_i += c * (d * Phi + r * phi);
-        }
-        if (need_grad) {
-          const double cg = c * Phi;
-          for (int k = 0; k < p; ++k) g_i[k] += cg * xd[k];
-        }
-        if (need_hess) {
-          const double phi = inv_sqrt2pi * std::exp(-0.5 * z * z);
-          const double ch = c * phi / r;
-          if (ch != 0.0) {
-            for (int a = 0; a < p; ++a) {
-              const double ca = ch * xd[a];
-              for (int b = 0; b <= a; ++b) H_i(a, b) += ca * xd[b];
-            }
-          }
-        }
-      }
-      if (need_infl) {
-        const double dj = delta[j];
-        const double ch = ww * ((di + dj) * Phi - dj);
-        if (ch != 0.0) {
-          for (int k = 0; k < p; ++k) u_i[k] += ch * xd[k];
-        }
-      }
-    }
-    if (need_obj) row_obj[i] = obj_i;
-    if (need_grad) row_grad.col(i) = g_i;
-    if (need_hess) {
-      for (int a = 0; a < p; ++a)
-        for (int b = 0; b <= a; ++b) row_hess(a * p + b, i) = H_i(a, b);
-    }
-    if (need_infl) row_infl.col(i) = u_i;
-  }
-
-  // Serial reduction in index order: independent of the thread count.
-  GehanAFTEval out;
-  if (need_obj) {
-    double s = 0.0;
-    for (int i = 0; i < n; ++i) s += row_obj[i];
-    out.objective = s;
-  }
-  if (need_grad) {
-    out.grad = Eigen::VectorXd::Zero(p);
-    for (int i = 0; i < n; ++i) out.grad += row_grad.col(i);
-  }
-  if (need_hess) {
-    out.hess = Eigen::MatrixXd::Zero(p, p);
-    for (int i = 0; i < n; ++i) {
-      for (int a = 0; a < p; ++a)
-        for (int b = 0; b <= a; ++b) out.hess(a, b) += row_hess(a * p + b, i);
-    }
-    for (int a = 0; a < p; ++a)
-      for (int b = a + 1; b < p; ++b) out.hess(a, b) = out.hess(b, a);
-  }
-  if (need_infl) out.influence = row_infl.transpose();
-  return out;
+  bool saturate = true;
+  return gehan_aft_evaluate_guarded(X, log_y, delta, weights, beta, sqrt_g, need, n_threads, saturate);
 }
 
 // Second-order multiplier term (golden comparisons with ISMB only). With independent subjects it is
@@ -250,6 +402,69 @@ inline Eigen::MatrixXd gehan_aft_second_order_meat(const Eigen::Ref<const Eigen:
       }
   }
   return C;
+}
+
+// Second look at a fit whose line search ended without convergence. Near the minimum the decrease a Newton
+// step predicts can be below the rounding error of the objective, which then rejects good steps (or, at an
+// exact root, there is no step to take); the gradient still resolves the minimum there. Returns true, with
+// b and cur at the certified point, only if
+//   1. the objective cannot tell b from the minimum: the Newton decrement g' H^{-1} g is at most n eps L.
+//      (Every term of L is nonnegative, so n eps L bounds the rounding error of its sums.)
+//   2. H is positive definite and determines the minimum: with e_g = n eps sum |terms of U| bounding the
+//      rounding error of U, e_g / lambda_min(H) <= sqrt(tol) (1 + max|b|). A flat, separated or collinear
+//      problem, whose zero gradient does not locate b, fails this.
+//   3. the Newton step is within tol (1 + max|b|), or cannot be reduced further and is within e_g / lambda_min.
+// L is convex, so a zero of U is a global minimizer: only a flat L could make it a false one (2). Full
+// Newton steps are taken while each at least halves the decrement. On false, b and cur are unchanged.
+template <typename EvalFn>
+inline bool gehan_aft_certify(const EvalFn& eval,
+                              const Eigen::Ref<const Eigen::MatrixXd>& X,
+                              const Eigen::Ref<const Eigen::VectorXd>& delta,
+                              const Eigen::Ref<const Eigen::VectorXd>& weights,
+                              const Eigen::VectorXi& free_idx,
+                              double tol,
+                              Eigen::VectorXd& b,
+                              GehanAFTEval& cur,
+                              int& steps) {
+  const int pf = static_cast<int>(free_idx.size());
+  const double n_eps = static_cast<double>(X.rows()) * std::numeric_limits<double>::epsilon();
+  double range2 = 0.0;
+  for (int a = 0; a < pf; ++a) {
+    const double range = X.col(free_idx[a]).maxCoeff() - X.col(free_idx[a]).minCoeff();
+    range2 += range * range;
+  }
+  const double grad_error = n_eps * delta.dot(weights) * weights.sum() * std::sqrt(range2);
+
+  Eigen::VectorXd b_k = b;
+  GehanAFTEval at_k = cur;
+  double previous = std::numeric_limits<double>::infinity();
+  for (steps = 0; steps <= 10; ++steps) {
+    const Eigen::VectorXd g = subset_vector(at_k.grad, free_idx);
+    Eigen::MatrixXd H(pf, pf);
+    for (int a = 0; a < pf; ++a)
+      for (int c = 0; c < pf; ++c) H(a, c) = at_k.hess(free_idx[a], free_idx[c]);
+    if (!std::isfinite(at_k.objective) || !g.allFinite() || !H.allFinite()) return false;
+    const Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> es(H);
+    if (es.info() != Eigen::Success || !(es.eigenvalues()[0] > 0.0)) return false;
+    const double scale = 1.0 + subset_vector(b_k, free_idx).cwiseAbs().maxCoeff();
+    const double b_error = grad_error / es.eigenvalues()[0];
+    if (!(b_error <= std::sqrt(tol) * scale)) return false;
+    const Eigen::VectorXd step =
+      es.eigenvectors() * (es.eigenvectors().transpose() * g).cwiseQuotient(es.eigenvalues());
+    const double decrement = g.dot(step);
+    if (!step.allFinite() || !(decrement <= n_eps * at_k.objective)) return false;
+    const double step_size = step.cwiseAbs().maxCoeff();
+    if (step_size <= tol * scale || (decrement > 0.5 * previous && step_size <= b_error)) {
+      b = b_k;
+      cur = at_k;
+      return true;
+    }
+    if (decrement > 0.5 * previous) return false;
+    previous = decrement;
+    for (int a = 0; a < pf; ++a) b_k[free_idx[a]] -= step[a];
+    at_k = eval(b_k, 1 | 2 | 4);
+  }
+  return false;
 }
 
 // Fit. X: n x p (no intercept); log_y: log times; delta: 0/1; weights: case weights (>= 0);
@@ -330,13 +545,15 @@ inline GehanAFTFit gehan_aft_fit(const Eigen::Ref<const Eigen::MatrixXd>& X,
     return fit;
   }
 
+  bool saturate = true;  // cleared for the rest of the fit once skipped terms could matter
   auto eval = [&](const Eigen::VectorXd& beta, int need) {
-    return gehan_aft_evaluate(X, log_y, delta, weights, beta, sqrt_g, need, n_threads);
+    return gehan_aft_evaluate_guarded(X, log_y, delta, weights, beta, sqrt_g, need, n_threads, saturate);
   };
 
   GehanAFTEval cur = eval(b, 1 | 2 | 4);
   int it = 0;
   bool converged = false;
+  bool stalled = false;
   for (; it < maxit; ++it) {
     edi_check_R_user_interrupt_every(it, 4);
     const Eigen::VectorXd g = subset_vector(cur.grad, free_idx);
@@ -371,7 +588,8 @@ inline GehanAFTFit gehan_aft_fit(const Eigen::Ref<const Eigen::MatrixXd>& X,
       // convexity up to rounding) and stop.
       Eigen::VectorXd b_new = b;
       for (int a = 0; a < pf; ++a) b_new[free_idx[a]] -= step[a];
-      GehanAFTEval nxt = eval(b_new, 1 | 2 | 4);
+      // The variance needs the influence rows at the final point: take them in the same pass.
+      GehanAFTEval nxt = eval(b_new, 1 | 2 | 4 | (compute_variance ? 8 : 0));
       if (nxt.objective <= cur.objective + 1e-12 * (1.0 + std::abs(cur.objective))) {
         b = b_new;
         cur = nxt;
@@ -389,7 +607,9 @@ inline GehanAFTFit gehan_aft_fit(const Eigen::Ref<const Eigen::MatrixXd>& X,
     for (int ls = 0; ls < 60; ++ls) {
       b_try = b;
       for (int a = 0; a < pf; ++a) b_try[free_idx[a]] -= t * step[a];
-      nxt = eval(b_try, 1);
+      // The full step is nearly always accepted, so its evaluation is complete and becomes the next
+      // iterate's; shorter steps are screened on the objective alone.
+      nxt = eval(b_try, ls == 0 ? (1 | 2 | 4) : 1);
       if (std::isfinite(nxt.objective) && nxt.objective <= cur.objective - 1e-4 * t * slope) {
         accepted = true;
         break;
@@ -402,8 +622,21 @@ inline GehanAFTFit gehan_aft_fit(const Eigen::Ref<const Eigen::MatrixXd>& X,
       ++it;
       break;
     }
+    // An accepted step that leaves b unchanged would repeat until the cap: the gradient is exactly zero,
+    // or the step was cut down until the objective, constant to rounding, no longer rejected it.
+    stalled = (b_try.array() == b.array()).all();
     b = b_try;
-    cur = eval(b, 1 | 2 | 4);
+    cur = t == 1.0 ? nxt : eval(b, 1 | 2 | 4);
+    if (stalled) {
+      ++it;
+      break;
+    }
+  }
+  if (!converged) {
+    int extra = 0;
+    converged = gehan_aft_certify(eval, X, delta, weights, free_idx, tol, b, cur, extra);
+    // A stall that is not certified is reported as the iteration cap it stands for.
+    it = converged ? it + extra : (stalled ? maxit : it);
   }
   fit.num_iter = it;
   fit.hit_iteration_cap = !converged && it >= maxit;
@@ -422,9 +655,9 @@ inline GehanAFTFit gehan_aft_fit(const Eigen::Ref<const Eigen::MatrixXd>& X,
   }
 
   if (compute_variance) {
-    GehanAFTEval inf = eval(b, 8);
+    if (cur.influence.rows() != n) cur.influence = eval(b, 8).influence;
     Eigen::MatrixXd S = Eigen::MatrixXd::Zero(G, p);
-    for (int i = 0; i < n; ++i) S.row(cl[i]) += inf.influence.row(i);
+    for (int i = 0; i < n; ++i) S.row(cl[i]) += cur.influence.row(i);
     fit.cluster_scores = S;
     fit.meat = S.transpose() * S;
     if (second_order_meat) {

@@ -3,7 +3,7 @@ name: Build edi_kernels wheels
 # Runs every release-blocking validation and builds portable (non
 # -march=native) wheels for the edi_kernels Python package -- see
 # python/pyproject.toml's [tool.cibuildwheel] and
-# R/package_metadata/python_bindings_package_spec.md's "Building portable
+# metadata/finished_features/v1_0_0/python_bindings_package_spec.md's "Building portable
 # wheels" checklist. A manual (workflow_dispatch) run executes the complete
 # validation graph and uploads wheels/sdist as CI artifacts, but never
 # publishes. On an actual `py-v*` tag push, the `publish` job additionally
@@ -44,7 +44,7 @@ on:
     # R sources/docs (R/EDI/R, R/EDI/man, *.md reports, R/benchmark/*.R) do not
     # affect this build and are intentionally left out; **/*.py picks up
     # both the python/ package and cross-language integration scripts like
-    # R/benchmark/benchmark_model_fits_python.py without also matching its
+    # python/benchmark/benchmark_model_fits_python.py without also matching its
     # sibling .R/.md/.html files in that same directory.
     branches:
       - main
@@ -127,7 +127,7 @@ jobs:
       # It only appears once the sdist is extracted somewhere standalone,
       # which is exactly what a real `pip install edi_kernels` does whenever
       # no prebuilt wheel matches (see
-      # R/package_metadata/finished_features/v1_0_0/python_bindings_package_spec.md's
+      # metadata/finished_features/v1_0_0/python_bindings_package_spec.md's
       # TODO-12). Installing into a venv under /tmp, well outside
       # $GITHUB_WORKSPACE, reproduces that standalone-extraction condition
       # instead of accidentally building against the live checkout sitting

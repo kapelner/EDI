@@ -412,7 +412,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		# whatever noise survived to the FINAL converged bound, but does not
 		# control the overall search's multiplicity/error rate the way a
 		# genuine anytime-valid confidence sequence redesign would (see
-		# `R/package_metadata/new_feature_plans/` for that deeper redesign,
+		# `metadata/new_feature_plans/` for that deeper redesign,
 		# not yet implemented).
 		high_precision_confirm_and_refine_ci_bound = function(l, u, lower, r, transform_responses, permutations, ci_search_control, pval_th, tol){
 			if (!isTRUE(ci_search_control$high_precision_confirm)) return(if (lower) l else u)
@@ -884,7 +884,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			# blocking `compute_rand_confidence_interval()` here is the
 			# actual mechanism available; `compute_rand_two_sided_pval()`'s
 			# own Zhang dispatch is untouched.
-			# See R/package_metadata/new_feature_plans/
+			# See metadata/new_feature_plans/
 			# v1_1_0/incidence_randomization_cis.md for the investigation and the
 			# real per-estimand-scale fix, slated for v1.1.0.
 			if (resp_type == "incidence") {

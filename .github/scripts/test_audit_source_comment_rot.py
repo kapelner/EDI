@@ -48,9 +48,9 @@ class Fixture(unittest.TestCase):
             "R/EDI/R/RcppExports.R": "# TODO: generated\n",
             "R/EDI/src/f.cpp": CPP_FILE,
             "R/EDI/src/notes.txt": "TODO: not a source file\n",
-            "R/package_metadata/future_release_plans/release_v1_0_6.md":
+            "metadata/future_release_plans/release_v1_0_6.md":
                 "- [ ] TODO-9 fix the note in `fit.R` (FIXME: named in the release file)\n",
-            "R/package_metadata/new_feature_plans/v1_0_6/plan.md": "see f.cpp:6 for the tuning note\n",
+            "metadata/new_feature_plans/v1_0_6/plan.md": "see f.cpp:6 for the tuning note\n",
         }
         for path, text in files.items():
             p = self.repo / path

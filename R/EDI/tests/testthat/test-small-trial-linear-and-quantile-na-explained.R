@@ -1,5 +1,5 @@
 # v1.0.7-TODO-181: on real trials of 4 to 20 subjects (the real-data crash corpus,
-# R/package_tests/real_data_crash_corpus.R) InferenceContinLin, InferenceContinOLS and
+# R/dev_tests/real_data_crash_corpus.R) InferenceContinLin, InferenceContinOLS and
 # InferenceContinQuantileRegr returned NA estimates / Wald results with no warning. A
 # saturated fit cannot do better, but every call that returns the NA must say why
 # (edi_procedure_na_warning), as InferenceSurvivalKMDiff does (v1.0.7-TODO-234).

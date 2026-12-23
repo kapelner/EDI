@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static gate: R/EDI/src parallel regions stay R-free and exception-safe; no raw ownership.
 
-v1.1.0-TODO-275 (R/package_metadata/new_feature_plans/v1_1_0/cpp_thread_and_memory_safety_lint.md),
+v1.1.0-TODO-275 (metadata/new_feature_plans/v1_1_0/cpp_thread_and_memory_safety_lint.md),
 Phase 2 method per DECISION-v1.1.0-TODO-275 (owner, 2026-11-29): text name resolution.
 
 R's API is single-threaded: allocating an R object, Rcpp::stop / warning, printing, R's RNG,

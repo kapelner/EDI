@@ -9,12 +9,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "R/package_metadata/formal_specs/**"
+      - "R/metadata/formal_specs/mirai_lifecycle/**"
       - "R/EDI/R/globals.R"
       - ".github/workflows/formal-spec-tlc.yml"
   pull_request:
     paths:
-      - "R/package_metadata/formal_specs/**"
+      - "R/metadata/formal_specs/mirai_lifecycle/**"
       - "R/EDI/R/globals.R"
       - ".github/workflows/formal-spec-tlc.yml"
   workflow_dispatch:
@@ -50,4 +50,4 @@ jobs:
           echo "$TLA_TOOLS_SHA256  $RUNNER_TEMP/tla2tools.jar" | sha256sum --check -
 
       - name: Run all configs
-        run: bash R/package_metadata/formal_specs/mirai_lifecycle/run_configs.sh "$RUNNER_TEMP/tla2tools.jar"
+        run: bash R/metadata/formal_specs/mirai_lifecycle/run_configs.sh "$RUNNER_TEMP/tla2tools.jar"

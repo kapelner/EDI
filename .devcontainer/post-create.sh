@@ -29,7 +29,7 @@ python3 -m pip install --upgrade pip
 pip install -e "./python[test]"
 
 # Full unattended-installable roster from
-# R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md
+# metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md
 # section 8.0: perf, valgrind (callgrind/cachegrind/dhat/massif/helgrind),
 # gdb, heaptrack, hyperfine, FlameGraph, kcachegrind, + 19 profiling-related
 # R packages, + several pip profilers. Deliberately excludes the vendor/
@@ -43,7 +43,7 @@ pip install -e "./python[test]"
 echo "==> Installing performance-profiling tools (perf, valgrind, and the rest of the roster)"
 bash R/profile/install_perf_tools.sh || echo "profiling-tools install had failures (non-fatal, see above) -- rerun bash R/profile/install_perf_tools.sh or bash R/profile/verify_perf_tools.sh later"
 
-# CRAN/GitHub packages for R/package_metadata/experimental_datasets.md's
+# CRAN/GitHub packages for metadata/experimental_datasets.md's
 # real-experiment datasets (covariate-source-only and real-assignment-replay
 # modes) -- ordinary package installs, no external identity submitted
 # anywhere, so these always run. Non-fatal per-package (mirrors
@@ -62,7 +62,7 @@ if (!requireNamespace("experimentdatar", quietly = TRUE)) {
 }
 ' || echo "experimental-dataset R packages had failures (non-fatal, see above)"
 
-# The Dataverse-sourced datasets (R/package_metadata/icpsr_download.R,
+# The Dataverse-sourced datasets (metadata/icpsr_download.R,
 # "mechanism 1") need no account, but DO submit a name/email/institution to
 # each dataset's Dataverse guestbook -- and the script's own fallback
 # default for that identity is the repo owner's personal name and email
@@ -74,12 +74,12 @@ if (!requireNamespace("experimentdatar", quietly = TRUE)) {
 # `remoteEnv`) -- never fall back to the script's own default here.
 if [ -n "${EDI_DATAVERSE_EMAIL:-}" ]; then
   echo "==> Downloading experiment datasets from Dataverse (EDI_DATAVERSE_EMAIL is set)"
-  Rscript R/package_metadata/icpsr_download.R || echo "icpsr_download.R had failures (non-fatal, see above)"
+  Rscript metadata/icpsr_download.R || echo "icpsr_download.R had failures (non-fatal, see above)"
 else
   echo "==> Skipping Dataverse dataset download: EDI_DATAVERSE_EMAIL is not set."
   echo "    Set EDI_DATAVERSE_EMAIL (and optionally EDI_DATAVERSE_INSTITUTION) to your own"
-  echo "    identity, then run: Rscript R/package_metadata/icpsr_download.R"
-  echo "    See R/package_metadata/experimental_datasets.md for why this isn't automatic."
+  echo "    identity, then run: Rscript metadata/icpsr_download.R"
+  echo "    See metadata/experimental_datasets.md for why this isn't automatic."
 fi
 
 echo "==> devcontainer setup complete: R/EDI is installed, edi_kernels is importable"

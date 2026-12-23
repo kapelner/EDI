@@ -170,7 +170,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 		# Bayesian bootstrap is deliberately disabled for this class because the
 		# primary estimator is the local-odds-ratio GEE whereas non-uniform weighted
 		# refits currently use a non-GEE surrogate. See the v1.1.0 implementation
-		# plan in package_metadata/new_feature_plans.
+		# plan in ../metadata/new_feature_plans.
 		supports_bayesian_bootstrap = function() FALSE,
 		gee_response_type = function() "ordinal",
 		gee_family        = function() stats::binomial(link = "logit"),

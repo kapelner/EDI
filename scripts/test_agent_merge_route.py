@@ -35,9 +35,9 @@ BASE_FILES = {
     "R/EDI/src/kernel.cpp": "double k(double x) { return x * 2.0; }\n",
     "R/EDI/inst/CITATION": "citation\n",
     "R/EDI/tests/testthat/test-foo.R": "expect_equal(foo(1), 2)\n",
-    "R/package_tests/exact_match/datasets/MANIFEST.csv": "name,md5\n",
-    "R/package_metadata/future_release_plans/release_v1_1_0.md": "- [ ] TODO-1\n",
-    "R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md": "rulings\n",
+    "R/dev_tests/exact_match/datasets/MANIFEST.csv": "name,md5\n",
+    "metadata/future_release_plans/release_v1_1_0.md": "- [ ] TODO-1\n",
+    "metadata/future_release_plans/COMPLETED_DECISIONS.md": "rulings\n",
     "scripts/significant_changes.py": "print('gate')\n",
     "python/src/edi.cpp": "// py\n",
     "docs/guide/CLAUDE.md": "nested agent notes\n",
@@ -157,7 +157,7 @@ class RouteTest(unittest.TestCase):
         self.assertEqual(d["route"], "owner")
 
     def test_harness_dataset_goes_to_owner(self):
-        d = self.route([("R/package_tests/exact_match/datasets/MANIFEST.csv", "md5", "md5x")])
+        d = self.route([("R/dev_tests/exact_match/datasets/MANIFEST.csv", "md5", "md5x")])
         self.assertEqual(d["route"], "owner")
 
     def test_description_goes_to_owner(self):
@@ -173,11 +173,11 @@ class RouteTest(unittest.TestCase):
         self.assertEqual(d["route"], "owner")
 
     def test_owner_rulings_go_to_owner(self):
-        d = self.route([("R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md", "rulings", "rulings!")])
+        d = self.route([("metadata/future_release_plans/COMPLETED_DECISIONS.md", "rulings", "rulings!")])
         self.assertEqual(d["route"], "owner")
 
     def test_release_plan_edit_merges_without_ci(self):
-        d = self.route([("R/package_metadata/future_release_plans/release_v1_1_0.md", "TODO-1", "TODO-1 note")])
+        d = self.route([("metadata/future_release_plans/release_v1_1_0.md", "TODO-1", "TODO-1 note")])
         self.assertEqual(d["route"], "no-ci")
 
     def test_python_change_goes_to_owner(self):
@@ -247,8 +247,8 @@ class PatternTest(unittest.TestCase):
         self.assertTrue(self.match("CLAUDE.md", "a/b/CLAUDE.md"))
         self.assertTrue(self.match("CLAUDE.md", "CLAUDE.md"))
         self.assertFalse(self.match("CLAUDE.md", "XCLAUDE.md"))
-        self.assertTrue(self.match("/R/package_metadata/audits/*allowlist*", "R/package_metadata/audits/untested_code_allowlist.csv"))
-        self.assertFalse(self.match("/R/package_metadata/audits/*allowlist*", "R/package_metadata/audits/sub/allowlist.csv"))
+        self.assertTrue(self.match("/metadata/audits/*allowlist*", "metadata/audits/untested_code_allowlist.csv"))
+        self.assertFalse(self.match("/metadata/audits/*allowlist*", "metadata/audits/sub/allowlist.csv"))
         self.assertTrue(self.match("/R/EDI/DESCRIPTION", "R/EDI/DESCRIPTION"))
         self.assertFalse(self.match("/R/EDI/DESCRIPTION", "R/EDI/DESCRIPTION.bak"))
         self.assertTrue(self.match("/docs", "docs/a/b.md"))
@@ -258,7 +258,7 @@ class PatternTest(unittest.TestCase):
     def test_real_codeowners_protects_the_listed_paths(self):
         pats = amr.codeowners_patterns(REAL_CODEOWNERS)
         must = ["R/EDI/tests/testthat/test-x.R", "R/EDI/tests/testthat/fixtures/cross_platform_digests.csv",
-                "R/package_tests/exact_match/run_exact_match_outputs.R", "cpp_tests/CMakeLists.txt",
+                "R/dev_tests/exact_match/run_exact_match_outputs.R", "cpp_tests/CMakeLists.txt",
                 "python/tests/test_x.py", ".github/workflows/agent-pr-gate.yml", ".github/scripts/x.py",
                 ".github/prompts/x.md", ".github/CODEOWNERS", "CLAUDE.md", "AGENTS.md", ".claude/settings.json",
                 "R/EDI/DESCRIPTION", "scripts/significant_changes.py", "scripts/test_significant_changes.py",
@@ -266,7 +266,7 @@ class PatternTest(unittest.TestCase):
         for p in must:
             self.assertTrue(amr.protected_matches([p], pats), p)
         free = ["README.md", "R/EDI/R/foo.R", "R/EDI/src/k.cpp", "R/EDI/man/foo.Rd", "R/EDI/NAMESPACE",
-                "R/package_metadata/future_release_plans/release_v1_1_0.md"]
+                "metadata/future_release_plans/release_v1_1_0.md"]
         for p in free:
             self.assertFalse(amr.protected_matches([p], pats), p)
 

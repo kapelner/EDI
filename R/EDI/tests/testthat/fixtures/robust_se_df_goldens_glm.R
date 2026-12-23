@@ -1,11 +1,11 @@
 # Goldens for test-robust-se-df-parity-glm.R (v1.1.0-TODO-294 test 8, tier-2 rows): reference values of every
 # (class, design, se, df) cell from glm / sandwich / clubSandwich (CR2a hand-coded), with the reference package
-# versions (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R).
+# versions (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R).
 # Doubles are written in hex so they round-trip exactly. Generated, do not edit by hand.
 robust_se_df_goldens_glm = 
 list(meta = list(generated = "2026-12-06 13:01 EST", R = "R Under development (unstable) (2026-10-13 r90668)", 
     packages = c(sandwich = "3.1.1", clubSandwich = "0.7.0"), 
-    script = "R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R"), 
+    script = "R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R"),
     cells = structure(list(class = c("InferenceIncidLogRegr", 
     "InferenceIncidLogRegr", "InferenceIncidLogRegr", "InferenceIncidLogRegr", 
     "InferenceIncidLogRegr", "InferenceIncidLogRegr", "InferenceIncidLogRegr", 

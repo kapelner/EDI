@@ -1,12 +1,12 @@
 """Dead-code audit (monthly, 2nd Monday; Claude checks the candidates).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Dead code").
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Dead code").
 
 Mechanical stage: a symbol cross-reference built with regular expressions over the sources (no
 compile, no R):
 
 - R: every NAMESPACE export with no reference outside its own definition in R/EDI/R, the tests
-  (R/EDI/tests, R/package_tests), R/benchmark, the vignettes, or an Rd \\examples section;
+  (R/EDI/tests, R/dev_tests), R/benchmark, the vignettes, or an Rd \\examples section;
 - C++: every function exported with an Rcpp attribute whose R wrapper nothing calls, and every
   free function defined at file scope in R/EDI/src with no reference in R/EDI/src, python/cpp or R/benchmark
   other than its definition and its declarations.
@@ -42,9 +42,9 @@ SPEC = {
     "max_turns": 60,
 }
 
-CANDIDATES_FILE = "R/package_metadata/audits/dead_code_candidates.md"
+CANDIDATES_FILE = "metadata/audits/dead_code_candidates.md"
 R_SOURCE = "R/EDI/R"
-R_USE_DIRS = ("R/EDI/R", "R/EDI/tests", "R/package_tests", "R/benchmark", "R/EDI/vignettes")
+R_USE_DIRS = ("R/EDI/R", "R/EDI/tests", "R/dev_tests", "R/benchmark", "R/EDI/vignettes")
 CPP_DIRS = ("R/EDI/src", "python/cpp", "R/benchmark")
 RCPP_CPP = "R/EDI/src/RcppExports.cpp"
 RCPP_R = "R/EDI/R/RcppExports.R"

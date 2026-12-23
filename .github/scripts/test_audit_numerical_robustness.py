@@ -52,14 +52,14 @@ def make_repo(root):
     (root / "R/EDI/src").mkdir(parents=True)
     (root / "R/EDI/R").mkdir(parents=True)
     (root / "R/EDI/tests/testthat").mkdir(parents=True)
-    (root / "R/package_tests/testthat_bulk").mkdir(parents=True)
+    (root / "R/dev_tests/testthat_bulk").mkdir(parents=True)
     (root / "R/EDI/src/fast_foo.cpp").write_text(CPP)
     (root / "R/EDI/src/bar.h").write_text(HDR)
     (root / "R/EDI/src/RcppExports.cpp").write_text("// generated\n")
     (root / "R/EDI/R/inference_foo.R").write_text(R_FIT)
     (root / "R/EDI/R/print.R").write_text(R_PLAIN)
     (root / "R/EDI/R/RcppExports.R").write_text(RCPP_EXPORTS_R)
-    (root / "R/package_tests/testthat_bulk/test-foo-fit.R").write_text("x = InferenceFoo$new(d)\n")
+    (root / "R/dev_tests/testthat_bulk/test-foo-fit.R").write_text("x = InferenceFoo$new(d)\n")
     (root / "R/EDI/tests/testthat/test-unrelated.R").write_text("expect_true(TRUE)\n")
     return root
 
@@ -89,7 +89,7 @@ class Index(unittest.TestCase):
         self.assertEqual([n for n, _ in c[0]["lines"]], [6])                     # the comment line is skipped
         self.assertEqual(self.idx.classes["R/EDI/R/inference_foo.R"], ["InferenceFoo"])
         self.assertEqual(self.idx.tests_naming(["InferenceFoo"]),
-                         ["R/package_tests/testthat_bulk/test-foo-fit.R"])
+                         ["R/dev_tests/testthat_bulk/test-foo-fit.R"])
 
     def test_signature(self):
         sig = ei.export_signature(CPP, "fast_foo_cpp")
@@ -113,7 +113,7 @@ class Units(unittest.TestCase):
         self.assertEqual(sorted(u), ["R/EDI/R/inference_foo.R", "R/EDI/src/bar.h", "R/EDI/src/fast_foo.cpp"])
         c = u["R/EDI/src/fast_foo.cpp"]["context"]
         self.assertEqual(c["r_classes"], ["InferenceFoo"])
-        self.assertEqual(c["test_files"], ["R/package_tests/testthat_bulk/test-foo-fit.R"])
+        self.assertEqual(c["test_files"], ["R/dev_tests/testthat_bulk/test-foo-fit.R"])
         h = u["R/EDI/src/bar.h"]["context"]
         self.assertEqual(h["included_by"], ["R/EDI/src/fast_foo.cpp"])
         self.assertEqual([x["file"] for x in h["r_callers"]], ["R/EDI/R/inference_foo.R"])  # via the includer

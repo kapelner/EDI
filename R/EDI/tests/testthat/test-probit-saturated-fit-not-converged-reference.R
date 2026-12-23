@@ -63,7 +63,7 @@ test_that("ordinary fits are unchanged: converged, and equal to glm(probit)", {
 })
 
 test_that("calibration fixture (incidence, n = 200, Bernoulli, rep 1, ~1): the stored absurd start is rejected", {
-	# Seed formula of cal_run_rep() in R/package_tests/calibration/calibration_fast_tier_common.R
+	# Seed formula of cal_run_rep() in R/dev_tests/calibration/calibration_fast_tier_common.R
 	# (cal_rt_index("incidence") = 2, n = 200, null effect).
 	set.seed(1e6 * 2L + 7L * 200L + 1L)
 	X <- data.frame(x1 = stats::rnorm(200), x2 = stats::rbinom(200, 1L, 0.5))

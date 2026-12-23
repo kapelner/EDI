@@ -59,9 +59,9 @@ flags:
 
 ignore:
   - "R/benchmark/**"
-  - "R/package_metadata/**"
+  - "metadata/**"
   - "R/profile/**"
-  - "R/package_tests/**"
+  - "R/dev_tests/**"
   - "python/tests/**"
   - "graft/**"
   # Confirmed covr/gcov measurement-attribution artifacts (not real gaps):

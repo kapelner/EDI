@@ -16,7 +16,7 @@ import audit_common as ac  # noqa: E402
 from audits import todo_status as ts  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 18, 6, tzinfo=dt.timezone.utc)
-REL = "R/package_metadata/future_release_plans"
+REL = "metadata/future_release_plans"
 
 V106 = """# Release Scope: v1.0.6
 
@@ -115,9 +115,9 @@ def make_repo():
         f"{REL}/release_v1_0_6.md": V106,
         f"{REL}/release_v1_1_0.md": V110,
         f"{REL}/release_v1_2_0.md": V120,
-        "R/package_metadata/new_feature_plans/v1_1_0/cold_starts.md": COLD,
-        "R/package_metadata/new_feature_plans/v1_1_0/multi_arm.md": MULTI,
-        "R/package_metadata/finished_features/v1_0_0/old.md": "- [ ] TODO-1: out of scope\n",
+        "metadata/new_feature_plans/v1_1_0/cold_starts.md": COLD,
+        "metadata/new_feature_plans/v1_1_0/multi_arm.md": MULTI,
+        "metadata/finished_features/v1_0_0/old.md": "- [ ] TODO-1: out of scope\n",
     }
     for p, t in files.items():
         (repo / p).parent.mkdir(parents=True, exist_ok=True)
@@ -204,9 +204,9 @@ class Releases(unittest.TestCase):
         self.assertEqual(st["current"]["label"], "v1.0.6")
         self.assertEqual(st["next"]["label"], "v1.1.0")
         self.assertEqual(st["opus"], {(1, 0, 5), (1, 0, 6), (1, 1, 0)})
-        self.assertTrue(st["in_scope"]["R/package_metadata/new_feature_plans/v1_1_0/cold_starts.md"])
+        self.assertTrue(st["in_scope"]["metadata/new_feature_plans/v1_1_0/cold_starts.md"])
         self.assertFalse(st["in_scope"][f"{REL}/release_v1_0_0.md"])
-        self.assertNotIn("R/package_metadata/finished_features/v1_0_0/old.md", st["in_scope"])
+        self.assertNotIn("metadata/finished_features/v1_0_0/old.md", st["in_scope"])
 
     def test_status_line_wins(self):
         r = ts.release_state(".", "release_v1_0_3.md", "> **Status: soon to be released.**\n", (1, 0, 4))

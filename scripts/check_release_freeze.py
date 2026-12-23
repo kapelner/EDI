@@ -13,10 +13,10 @@ Frozen paths (any change counts, comments included: Rd files come from roxygen
 comments, so a comment edit in R/EDI changes the built package):
   - R/EDI/**, except the docs the runbook lets main take during the freeze:
     R/EDI/NEWS.md, R/EDI/cran-comments.md (not in the build) and R/EDI/README.md
-  - the comprehensive-test harness R scripts in R/package_tests/:
+  - the comprehensive-test harness R scripts in R/dev_tests/:
     comprehensive*.R, *_comprehensive_*.R, _dataset_load.R and the path audits
     (*path_audits*.R)
-Result CSVs/HTML in R/package_tests are not frozen: the regeneration writes them.
+Result CSVs/HTML in R/dev_tests are not frozen: the regeneration writes them.
 
 Usage (from scripts/pre-push, once per ref pushed to refs/heads/main):
   python3 scripts/check_release_freeze.py <base_sha> <local_sha>
@@ -30,10 +30,10 @@ import subprocess
 import sys
 
 HARNESS_PATTERNS = (
-    "R/package_tests/comprehensive*.R",
-    "R/package_tests/*_comprehensive_*.R",
-    "R/package_tests/_dataset_load.R",
-    "R/package_tests/*path_audits*.R",
+    "R/dev_tests/comprehensive*.R",
+    "R/dev_tests/*_comprehensive_*.R",
+    "R/dev_tests/_dataset_load.R",
+    "R/dev_tests/*path_audits*.R",
 )
 
 
@@ -54,7 +54,7 @@ def is_frozen(path):
         return False
     if path.startswith("R/EDI/"):
         return True
-    # fnmatch's * crosses "/", so require the file to sit directly in R/package_tests/.
+    # fnmatch's * crosses "/", so require the file to sit directly in R/dev_tests/.
     if path.count("/") != 2:
         return False
     return any(fnmatch.fnmatch(path, p) for p in HARNESS_PATTERNS)

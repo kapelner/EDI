@@ -25,8 +25,8 @@ FILES = {
                       "f = function() boot_cpp(10L, private$num_cores)\n",
     "R/EDI/R/serial.R": "g = function(x) serial_cpp(x)\n",
     "R/EDI/R/seeded.R": "h = function() { set.seed(1); runif(1) }\n",
-    "R/package_tests/testthat_bulk/test-core-count-invariance.R": "set_num_cores(2)\n",
-    "R/package_tests/testthat_bulk/test-boot.R": "InferenceBoot$new(d)\n",
+    "R/dev_tests/testthat_bulk/test-core-count-invariance.R": "set_num_cores(2)\n",
+    "R/dev_tests/testthat_bulk/test-boot.R": "InferenceBoot$new(d)\n",
 }
 
 
@@ -52,9 +52,9 @@ class Units(unittest.TestCase):
         c = tr.units(self.ctx)["R/EDI/src/omp_kernel.cpp"]["context"]
         self.assertEqual(c["parallel_or_rng_lines"], [[3, "#pragma omp parallel for num_threads(num_cores)"]])
         self.assertEqual(c["r_classes"], ["InferenceBoot"])
-        self.assertEqual(c["test_files"], ["R/package_tests/testthat_bulk/test-boot.R"])
+        self.assertEqual(c["test_files"], ["R/dev_tests/testthat_bulk/test-boot.R"])
         self.assertEqual(c["invariance_test_templates"],
-                         ["R/package_tests/testthat_bulk/test-core-count-invariance.R"])
+                         ["R/dev_tests/testthat_bulk/test-core-count-invariance.R"])
 
     def test_matching_lines_skip_comments_but_not_pragmas(self):
         hits = tr.matching_lines("// R::runif in a comment\n#pragma omp parallel\nx = R::rnorm(0, 1);\n", tr.CPP_PAT)

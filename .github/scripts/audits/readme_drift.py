@@ -1,6 +1,6 @@
 """README / vignette / article drift audit.
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4 ("README /
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4 ("README /
 vignette / article drift": weekly, Thursday 06:00 UTC, changed docs + rotation, Sonnet).
 
 Mechanical stage (needs R and the installed EDI; the R side is readme_drift_run.R): every R chunk of

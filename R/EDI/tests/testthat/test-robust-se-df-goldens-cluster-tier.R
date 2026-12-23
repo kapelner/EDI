@@ -5,7 +5,7 @@
 # CR0a / CR2a / CR2b / CR3), glm() + sandwich::vcovCL / clubSandwich::vcovCR / coef_test (marginal Poisson,
 # G-computation by the delta method, conditional logits on rebuilt difference rows), an R-coded conditional-Poisson
 # likelihood, survival::survreg / coxph(cluster = ) and multgee::ordLORgee's robust variance. Stored in
-# fixtures/robust_se_df_goldens_cluster.R (generator R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R,
+# fixtures/robust_se_df_goldens_cluster.R (generator R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R,
 # references and data in helper-robust-se-cluster-tier-goldens.R), so this leg runs without the reference packages;
 # the live parity test stays test-robust-se-df-parity-cluster-tier.R. Tolerances are the live test's: 1e-6 relative
 # (survival SEs 1e-5; the ordinal GEE 1e-4, an optimizer's answer), Bell-McCaffrey df 1e-5.

@@ -125,7 +125,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T)
 		},
 		#' @description Recomputes the treatment estimate under subject/block-level
 		#'   bootstrap weights (Bayesian-bootstrap or nonparametric-bootstrap draw

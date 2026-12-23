@@ -8,7 +8,7 @@ library(AppliedPredictiveModeling)
 library(PTE)
 
 max_n_dataset = 150
-source("package_tests/_dataset_load.R")
+source("dev_tests/_dataset_load.R")
 
 dataset_name = "diamonds"
 response_type = "continuous"

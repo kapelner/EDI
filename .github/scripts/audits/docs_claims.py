@@ -1,6 +1,6 @@
 """Docs claims vs behaviour: does a test back each testable claim in an exported class's docs?
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4 ("Docs claims vs
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4 ("Docs claims vs
 behaviour": monthly, 2nd Saturday, rotation over all exported classes, Opus).
 
 No mechanical checks. Units: every exported R6 class (exported in R/EDI/NAMESPACE and defined with
@@ -30,7 +30,7 @@ SPEC = {
     "tools": "Read,Glob,Grep",
     "max_turns": 80,
 }
-TEST_DIRS = ("R/EDI/tests", "R/package_tests/testthat_bulk")
+TEST_DIRS = ("R/EDI/tests", "R/dev_tests/testthat_bulk")
 MAX_TEST_FILES = 40
 _CLASS_DEF = re.compile(r"^(`[^`]+`|[A-Za-z.][A-Za-z0-9._]*)\s*(=|<-)\s*(R6::R6Class|R6Class|define_inference_class|"
                         r"define_design_class)\(")

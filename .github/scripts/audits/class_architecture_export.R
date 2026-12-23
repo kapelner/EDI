@@ -1,5 +1,5 @@
 # Class-architecture audit, stage 1: export EDI's R6 class graph as JSON.
-# Plan: R/package_metadata/new_feature_plans/v1_1_0/class_architecture_audit.md (v1.1.0-TODO-272).
+# Plan: metadata/new_feature_plans/v1_1_0/class_architecture_audit.md (v1.1.0-TODO-272).
 #
 # Usage: Rscript class_architecture_export.R <out.json>
 #

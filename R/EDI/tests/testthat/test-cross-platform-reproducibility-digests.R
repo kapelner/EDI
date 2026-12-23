@@ -228,6 +228,35 @@ test_that("KK21 allocations and draws are invariant to reordering discrete covar
 	}
 })
 
+# v1.0.7-TODO-28: the KK14 rule, which KK21 / KK21stepwise also use until enough responses
+# are in. Mahalanobis distances do not depend on the covariates' units, but on a 0.1 grid
+# rounding split mathematically equal distances: before the fix, integer covariates and the
+# same covariates divided by 10 gave different pairs at each of these seeds.
+repro_grid_X = function(seed) {
+	old_seed = if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
+	on.exit(if (!is.null(old_seed)) assign(".Random.seed", old_seed, envir = globalenv()), add = TRUE)
+	set.seed(seed)
+	data.frame(a = sample(0:4, repro_n, TRUE), b = sample(0:6, repro_n, TRUE))
+}
+repro_design_cases[["DesignSeqOneByOneKK14.decimal"]] = list(
+	class = "DesignSeqOneByOneKK14", build = repro_design_cases$DesignSeqOneByOneKK14$build,
+	X = repro_grid_X(1L) / 10, sequential = TRUE)
+
+test_that("KK14-rule pairs do not change when covariates are rescaled from integers to a 0.1 grid", {
+	run = function(class_name, X) {
+		des = repro_design_cases[[class_name]]$build()
+		set.seed(1L)
+		for (i in seq_len(nrow(X))) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+		list(w = des$get_w(), m = des$get_matching_cluster_ids())
+	}
+	for (class_name in c("DesignSeqOneByOneKK14", "DesignSeqOneByOneKK21", "DesignSeqOneByOneKK21stepwise")) {
+		for (seed in 1:3) {
+			X = repro_grid_X(seed)
+			expect_identical(run(class_name, X / 10), run(class_name, X), info = paste(class_name, "seed", seed))
+		}
+	}
+})
+
 test_that("optimizer draws are invariant to reordering discrete covariate columns", {
 	for (class_name in names(repro_discrete_cases)) {
 		packages = EDI:::get_design_class_metadata(class_name)$required_packages

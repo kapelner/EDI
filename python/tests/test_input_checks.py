@@ -13,7 +13,7 @@ Parts:
 2. the rules table: it covers exactly the exported kernels, its parameter names
    match the type stub, each R twin exists in RcppExports.R, and each rule that
    names an R checkmate contract agrees with
-   R/package_tests/checkmate_argument_contracts.csv (pure text; no R needed);
+   R/dev_tests/checkmate_argument_contracts.csv (pure text; no R needed);
 3. generic per-rule tests (NaN, wrong length, bad choice) driven by the table
    through check_call(), so no compiled call is needed for them;
 4. end-to-end tests through the real kernels: TODO-86's repro for all
@@ -46,12 +46,12 @@ PY_DIR = Path(__file__).resolve().parents[1]
 REPO = PY_DIR.parent
 STUB = PY_DIR / "src" / "edi_kernels" / "_core.pyi"
 RCPP_EXPORTS = REPO / "R" / "EDI" / "R" / "RcppExports.R"
-CONTRACTS = REPO / "R" / "package_tests" / "checkmate_argument_contracts.csv"
+CONTRACTS = REPO / "R" / "dev_tests" / "checkmate_argument_contracts.csv"
 # v1.1.0-TODO-299: the unified procedure API checks verb and spec arguments against its family schema, not
 # with checkmate calls in a method body, so those rules are read from a schema-derived CSV with the same
 # columns (class_name "": a verb or spec argument is the same for every class), written by
-# R/package_tests/extract_unified_api_schema_contracts.R.
-SCHEMA_CONTRACTS = REPO / "R" / "package_tests" / "unified_api_schema_contracts.csv"
+# R/dev_tests/extract_unified_api_schema_contracts.R.
+SCHEMA_CONTRACTS = REPO / "R" / "dev_tests" / "unified_api_schema_contracts.csv"
 
 
 @pytest.fixture(autouse=True)
@@ -216,7 +216,7 @@ def _r_contract_rows(cls, where, arg):
     return _rows(CONTRACTS, cls, where, arg) or _rows(SCHEMA_CONTRACTS, "", where, arg)
 
 
-@pytest.mark.skipif(not CONTRACTS.is_file(), reason="needs R/package_tests/checkmate_argument_contracts.csv")
+@pytest.mark.skipif(not CONTRACTS.is_file(), reason="needs R/dev_tests/checkmate_argument_contracts.csv")
 @pytest.mark.parametrize("kernel,rule", R_RULES, ids=[f"{k}.{r.arg}" for k, r in R_RULES])
 def test_rule_matches_r_checkmate_contract(kernel, rule):
     """The Python rule states the same constraint as R's checkmate assertion for that argument.

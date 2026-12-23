@@ -5,7 +5,7 @@
 # draw distribution. Right-censored data keep working.
 # DECISION-v1.2.0-TODO-282d: KMDiff and RestrictedMeanDiff now refit the case-weighted Turnbull NPMLE per
 # draw and are no longer refused (see test-bayesian-bootstrap-interval-censored-km-rmst-weighted-turnbull.R
-# in package_tests); the other classes still refuse.
+# in dev_tests); the other classes still refuse.
 
 survival_classes_refusing_bayesian_under_general_censoring = c(
 	"InferenceSurvivalGehanWilcox",

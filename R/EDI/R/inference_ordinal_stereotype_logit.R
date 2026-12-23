@@ -968,13 +968,7 @@ InferenceOrdinalStereotypeLogitRegr = define_inference_class(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
-			reason = private$cached_values$nonestimable_reason
-			if (identical(reason, "stereotype_treatment_only_fit_not_identified")) {
-				return(edi_estimate_unavailable_na(self, private, reason,
-					detail = paste0("With three or more outcome categories, treatment alone leaves the stereotype ",
-						"loadings unidentified under the null. Include a usable covariate or choose another ordinal model.")))
-			}
-			private$cached_values$beta_hat_T
+			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T)
 		}
 	),
 	private = list(

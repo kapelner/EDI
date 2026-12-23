@@ -31,8 +31,8 @@ test_that("DepCensTransform with no covariates and untied censoring gives a fini
 })
 
 # Sleuth3::ex0431 (Sleuth3 1.0-6, GPL (>= 2); redistribution "yes" in
-# R/package_metadata/experimental_datasets.csv and dataset_license_audit.md): survival times,
-# Censor (1 = censored), and Group as w, in the row order of R/package_tests/real_data_catalog.R.
+# metadata/experimental_datasets.csv and dataset_license_audit.md): survival times,
+# Censor (1 = censored), and Group as w, in the row order of R/dev_tests/real_data_catalog.R.
 .dc_ex0431 = list(
 	time = c(2, 6, 8, 10, 12, 12, 14, 14, 14, 16, 16, 16, 18, 18, 18, 20, 22, 22, 26, 34, 36, 38, 40, 48,
 		2, 2, 4, 4, 4, 6, 6, 8, 10, 10, 12, 14, 16, 16, 16, 18, 20, 22, 32, 36, 46, 46, 48, 48, 58, 58,

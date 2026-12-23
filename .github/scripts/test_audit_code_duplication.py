@@ -500,7 +500,7 @@ class TestWeekly(Lowered):
     def test_dismissed_is_never_a_unit(self):
         with patched(cd, "code_changed_since", lambda ctx, sha: True):
             uid = next(iter(cd.units(self.ctx())))
-            (self.repo / "R/package_metadata/audits").mkdir(parents=True)
+            (self.repo / "metadata/audits").mkdir(parents=True)
             (self.repo / ac.DISMISSED_FILE).write_text(f"- `{cd.decision_id_of(uid)}`: deliberate (2026-11-18)\n")
             self.assertEqual(cd.units(self.ctx()), {})
 

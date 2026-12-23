@@ -141,6 +141,24 @@ test_that("variance = \"auto\" resolves per class and test from the registry", {
 	expect_identical(props$InferenceCountHurdlePoisson$likelihood_variance_default[["gradient"]], "robust")
 })
 
+# v1.1.0-TODO-337: ZIP's gradient test was the one likelihood test of the class still model-based by default, and it
+# rejected 85% of true nulls on overdispersed real counts.
+test_that("the zero-inflated Poisson gradient test and interval are robust by default", {
+	dc = make_design("count", 200, 7, function(X, w) {
+		stats::rbinom(nrow(X), 1L, 0.8) * stats::rnbinom(nrow(X), size = 1, mu = exp(1 + 0.4 * X$x1))
+	})
+	inf = InferenceCountZeroInflatedPoisson$new(dc, model_formula = ~ 1)
+	p_auto = as.numeric(inf$compute_pval(procedure = edi_asymp(test = "gradient")))
+	p_robust = pval_of(inf, "gradient", "robust")
+	p_model = pval_of(inf, "gradient", "model")
+	expect_equal(p_auto, p_robust, tolerance = 1e-12)
+	# overdispersed counts: the model-based test understates the variance
+	expect_gt(p_robust, p_model)
+	ci = function(v) as.numeric(inf$compute_ci(procedure = edi_asymp(test = "gradient", variance = v)))
+	expect_equal(ci("auto"), ci("robust"), tolerance = 1e-8)
+	expect_gt(diff(ci("robust")), diff(ci("model")))
+})
+
 test_that("an NA robust p-value falls back to the model-based one with the reason recorded", {
 	inf = InferenceOrdinalPropOddsRegr$new(ordinal_design())
 	priv = inf$.__enclos_env__$private

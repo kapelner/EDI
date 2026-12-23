@@ -942,7 +942,7 @@ extra_canonical_specs = list(
 bench_specs = c(bench_specs, extra_canonical_specs)
 
 # Paths with genuinely no canonical R equivalent, documented in
-# package_metadata/python_bindings_package_spec.md as "Baseline Gap"/"no
+# ../metadata/python_bindings_package_spec.md as "Baseline Gap"/"no
 # canonical analog exists in either language": the KK combined
 # (matched-pair + reservoir) joint-likelihood estimators. pkg = "None" tells
 # run_one() to skip canonical timing entirely (Canonical_Time_ms/Speedup/
@@ -2674,7 +2674,7 @@ report = c(
   paste0("*   **Averaging:** All timings are medians over ", B_TIME, " cold estimate-only timing samples measured with adaptive batched `system.time`; paths below ", FAST_PATH_THRESHOLD_MS, " ms use `microbenchmark(times = ", FAST_PATH_MICROBENCH_REPS, ")` instead."),
   "*   **Timing P-Value:** `Timing Pval` reports a Welch two-sample t-test comparing the EDI and canonical timing replicate distributions for each row. The unlabeled final column marks thresholds with `***` for p < 0.001, `**` for p < 0.01, and `*` for p < 0.05.",
   "*   **Row Highlighting:** Light green rows indicate `Speedup > 1` and `Timing Pval < 0.05`; light red rows indicate significant `Speedup < 1`; light grey rows indicate `NA` timing comparisons from a failed fit; light blue rows are estimators with no canonical R implementation at all (only EDI is timed, `Canonical Time`/`Speedup`/`Timing Pval` are `NA` by design).",
-  "*   **Constraints**: Most matched-pair/KK and highly custom paths are excluded as per user request. The exceptions are the custom-data rows below: the two KK combined matched+reservoir joint-likelihood estimators remain light blue (no canonical R implementation at all — see `package_metadata/python_bindings_package_spec.md` for the baseline-gap analysis), while the matched-pair random-intercept GLMM family, Weibull lognormal frailty, zero-one-inflated beta and interval-censored Weibull AFT rows carry real canonical comparators since 2026-10-07 (`lme4`/`glmmTMB`/`ordinal::clmm`, `parfm`, `gamlss(BEINF)`, `survreg(interval2)`/`icenReg::ic_par`). `lme4::glmer(nAGQ = 20)` and `ordinal::clmm(nAGQ = 20)` match EDI's 20-node Gauss-Hermite marginal likelihood; `glmmTMB` is Laplace-only; `lmer` uses ML (`REML = FALSE`) like EDI. `parfm` fits the proportional-hazards parameterization of the same Weibull lognormal-frailty model (equivalent to EDI's AFT-scale Normal random intercept up to reparameterization) and takes ~25 s per fit, so its rows use 5 timing replicates. `zoib` (Bayesian MCMC) is deliberately not timed against EDI's ML fit.",
+  "*   **Constraints**: Most matched-pair/KK and highly custom paths are excluded as per user request. The exceptions are the custom-data rows below: the two KK combined matched+reservoir joint-likelihood estimators remain light blue (no canonical R implementation at all — see `../metadata/python_bindings_package_spec.md` for the baseline-gap analysis), while the matched-pair random-intercept GLMM family, Weibull lognormal frailty, zero-one-inflated beta and interval-censored Weibull AFT rows carry real canonical comparators since 2026-10-07 (`lme4`/`glmmTMB`/`ordinal::clmm`, `parfm`, `gamlss(BEINF)`, `survreg(interval2)`/`icenReg::ic_par`). `lme4::glmer(nAGQ = 20)` and `ordinal::clmm(nAGQ = 20)` match EDI's 20-node Gauss-Hermite marginal likelihood; `glmmTMB` is Laplace-only; `lmer` uses ML (`REML = FALSE`) like EDI. `parfm` fits the proportional-hazards parameterization of the same Weibull lognormal-frailty model (equivalent to EDI's AFT-scale Normal random intercept up to reparameterization) and takes ~25 s per fit, so its rows use 5 timing replicates. `zoib` (Bayesian MCMC) is deliberately not timed against EDI's ML fit.",
   "*   **Repeated classes**: a class may appear more than once when it is timed against several comparators (e.g. `InferenceContinRobustRegr` vs `MASS::rlm` and `robustbase::lmrob.fit`; the GLMM rows vs `lme4` and `glmmTMB`); such rows share one dataset and re-time the same EDI kernel.",
   "*   **Weibull design matrix**: the Weibull AFT rows pass `[1, treatment, covariates]` (with intercept) to `fast_weibull_regression_general_cpp`, the layout `InferenceSurvivalWeibullRegr` builds internally, under which the kernel reproduces `survreg()`'s coefficients and log-likelihood exactly. Reports generated before 2026-10-07 omitted the intercept on the EDI side of that row.",
   "",
@@ -2701,10 +2701,10 @@ demote_markdown_headings = function(lines) {
   sub("^(#{2,5})([[:space:]])", "\\1#\\2", lines)
 }
 
-python_benchmark_markdown_lines = function(path = c("package_metadata/benchmark_model_fits_python.html",
+python_benchmark_markdown_lines = function(path = c("metadata/benchmark_model_fits_python.html",
                                                     "../python/benchmark/benchmark_model_fits_python.html")) {
   # The Python report is generated into python/benchmark/ (one level above
-  # R/); a package_metadata copy is optional. Use the first candidate that
+  # R/); an R metadata copy is optional. Use the first candidate that
   # exists so the markdown's Python section never silently drops out.
   existing = path[file.exists(path)]
   if (length(existing) == 0L) {
@@ -2754,7 +2754,7 @@ combined_report_lines = c(
   STYLE_BLOCK
 )
 
-writeLines(combined_report_lines, "package_metadata/benchmark_model_fits.md")
+writeLines(combined_report_lines, "metadata/benchmark_model_fits.md")
 
 # ── HTML export ──────────────────────────────────────────────────────────
 # Styled to match python/benchmark/benchmark_model_fits_python.html exactly
@@ -2824,9 +2824,9 @@ if (requireNamespace("commonmark", quietly = TRUE)) {
     body_html,
     "</body></html>"
   )
-  writeLines(html_doc, "package_metadata/benchmark_model_fits_R.html")
+  writeLines(html_doc, "metadata/benchmark_model_fits_R.html")
 } else {
-  cat("NOTE: commonmark package not installed; skipped regenerating package_metadata/benchmark_model_fits_R.html (benchmark_model_fits.md was still written normally).\n")
+  cat("NOTE: commonmark package not installed; skipped regenerating metadata/benchmark_model_fits_R.html (benchmark_model_fits.md was still written normally).\n")
 }
 
 cat("Benchmark complete.\n")

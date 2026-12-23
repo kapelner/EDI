@@ -7,7 +7,7 @@ question for each:
 > **Does this commit change behaviour a user of the R package can see, and if so, does the top
 > section of `R/EDI/NEWS.md` describe it?**
 
-The plan for this audit is `R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4.
+The plan for this audit is `metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4.
 
 ## Your inputs
 

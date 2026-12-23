@@ -107,7 +107,7 @@ test_that("invalid tau errors", {
 })
 
 test_that("Turnbull path integrates exactly to tau", {
-	# The comparison against interval::icfit()'s NPMLE is in package_tests/testthat_bulk/
+	# The comparison against interval::icfit()'s NPMLE is in dev_tests/testthat_bulk/
 	# test-interval-censored-logrank-gehan-rmst-match-interval-package.R (interval is not in Suggests).
 	set.seed(7)
 	n = 200L

@@ -18,7 +18,7 @@
 #    Everything else is listed under "Needs a human". The finish stage builds EDI to verify
 #    proposed examples. URLs are not checked here (scripts/check_doc_links.py, nightly).
 #  - Reports with ONE pull request (branch audit/rd, label audit-rd).
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 2).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 2).
 
 name: audit · weekly · rd
 

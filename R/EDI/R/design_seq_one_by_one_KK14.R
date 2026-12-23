@@ -42,6 +42,11 @@
 #' \code{\link[EDI:DesignFixedBinaryMatch]{DesignFixedBinaryMatch}} provides, but
 #' formed incrementally rather than all at once. If rejected (or the reservoir is
 #' empty), the subject is randomized and added to the reservoir instead.
+#' Statistics within \code{sqrt(.Machine$double.eps)} (relative) of the smallest count as
+#' tied, and the earliest reservoir subject wins; a smallest statistic within the same
+#' relative tolerance of the cutoff counts as equal to it (no match). Rounding therefore
+#' cannot decide a match between mathematically equal distances, which are common when
+#' covariates take values on a grid such as 0.1, 0.2, 0.3.
 #'
 #' \strong{Lifecycle note.} The \code{morrison} and \code{p} constructor arguments are
 #' currently recorded on the object but not consulted anywhere in the matching or
@@ -209,9 +214,16 @@ DesignSeqOneByOneKK14 = define_design_class(
 						F_crit = qf(private$compute_lambda(), all_subject_data$rank_prev, private$t - all_subject_data$rank_prev)
 						n = self$get_n()
 						T_cutoff_sq = all_subject_data$rank_prev * (n - 1) / (n - all_subject_data$rank_prev) * F_crit
-						min_sqd_dist_index = which(T_sq == min(T_sq))
-						if (length(min_sqd_dist_index) > 1) min_sqd_dist_index = min_sqd_dist_index[1]
-						if (T_sq[min_sqd_dist_index] < T_cutoff_sq){
+						# v1.0.7-TODO-28: statistics within EDI_TIE_REL_TOL (relative) of the minimum are
+						# tied and the first reservoir subject wins; a minimum that close to the cutoff
+						# equals it (no match). Covariates on a decimal grid (0.1, 0.2, ...) give
+						# mathematically equal differences that rounding splits by an ulp. KK21 and
+						# KK21stepwise use this rule before they have enough responses, and
+						# kk21_replay.cpp applies the same one.
+						min_T_sq = min(T_sq)
+						min_sqd_dist_index = which(T_sq <= min_T_sq + EDI_TIE_REL_TOL * abs(min_T_sq))[1]
+						# A product, not cutoff - tol * cutoff, which is NaN at lambda = 1 (infinite cutoff).
+						if (min_T_sq < T_cutoff_sq * (1 - EDI_TIE_REL_TOL)){
 							#we matched!
 							match_num = max(private$m) + 1
 							#update previous subject's match number

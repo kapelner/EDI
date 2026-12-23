@@ -40,7 +40,7 @@ JOBS="${EDI_SAN_JOBS:-4}"
 # ZOIB length guards, mixed-kernel shape guards, and the lme4 GLMM equivalence.
 TESTS="${EDI_SAN_TESTS:-test-kernel-warm-start-length-contracts.R test-zoib-kernel-input-length-validation.R test-mixed-kernel-warm-start-shape-guards-reference.R test-glmm-cpp-equivalence.R}"
 BULK_TESTS="${EDI_SAN_BULK_TESTS:-}"
-BULK_TEST_DIR="$REPO/R/package_tests/testthat_bulk"
+BULK_TEST_DIR="$REPO/R/dev_tests/testthat_bulk"
 WARN="-Wno-ignored-attributes"
 
 case "$W" in

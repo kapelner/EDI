@@ -1085,7 +1085,7 @@ table_rows = paste0(
 table_lines = c(table_lines, table_rows, "  </tbody>", "</table>")
 
 # Overwrite the previous Wald table
-report_lines = readLines("package_metadata/benchmark_model_fits.md")
+report_lines = readLines("metadata/benchmark_model_fits.md")
 style_start = grep("^<style>$", report_lines)
 if (length(style_start)) {
     report_lines = report_lines[seq_len(style_start[1] - 1L)]
@@ -1136,5 +1136,5 @@ METHODOLOGY_BLOCK = c(
   "EDI timings call exported C++ functions directly — no R6 objects are instantiated during benchmarking. As a result, **no R6 result caches exist to manage**. Each call to the C++ solver (e.g. `fast_logistic_regression_with_var_cpp`, `fast_ordinal_regression_cpp`) starts from a freshly zero-initialized parameter vector (or a model-specific data-driven initialization when `smart_cold_start = TRUE`). No prior-fit results are carried across timing repetitions, so every replication is a genuine cold start for the numerical optimizer."
 )
 
-writeLines(c(report_lines, "", header, "", METHODOLOGY_BLOCK, "", STYLE_BLOCK), "package_metadata/benchmark_model_fits.md")
+writeLines(c(report_lines, "", header, "", METHODOLOGY_BLOCK, "", STYLE_BLOCK), "metadata/benchmark_model_fits.md")
 cat("Wald Test Benchmark complete.\n")

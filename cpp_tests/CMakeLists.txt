@@ -1,5 +1,5 @@
 # Native C++ test suite for EDI's R-free core (v1.0.7-TODO-12; plan
-# R/package_metadata/new_feature_plans/v1_0_7/native_cpp_test_suite.md). Moves to core/tests/ at v4.0.0.
+# metadata/new_feature_plans/v1_0_7/native_cpp_test_suite.md). Moves to core/tests/ at v4.0.0.
 #
 # Builds R/EDI/src sources with EDI_CORE_ONLY defined (no R, no Rcpp) plus Catch2 v3 test binaries, run
 # through CTest. See README.md for how to build and run it, and for the compile rule agents follow.

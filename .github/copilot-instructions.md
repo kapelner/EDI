@@ -21,7 +21,7 @@ you're unsure whether a command compiles, treat it as if it does and ask.
   the PR checklist, change-type protocols for new classes / kernels /
   seeded code): [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 - Repo map, entry points, and the plan-file convention
-  (`R/package_metadata/new_feature_plans/`): `AGENTS.md`.
+  (`metadata/new_feature_plans/`): `AGENTS.md`.
 - Run one test file, not the suite, while iterating:
   `Rscript -e 'testthat::test_file("R/EDI/tests/testthat/test-<name>.R")'`.
 - Docs: https://kapelner.github.io/EDI/ — `llms.txt` / `llms-full.txt` at

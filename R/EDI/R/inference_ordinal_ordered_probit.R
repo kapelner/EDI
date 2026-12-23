@@ -426,7 +426,7 @@ ordinal_cumlink_link_cdf_pdf = function(link) {
 # observed information -hessian_fn(X, y, params). Verified against the exact
 # expectation of the C++ score outer product and of the C++ negative Hessian
 # (relative error < 1e-14) for all four links, v1.0.6-TODO-142; see
-# R/package_metadata/audits/research_findings/2026-11-19-ordinal-cumulative-link-expected-information.md.
+# metadata/audits/research_findings/2026-11-19-ordinal-cumulative-link-expected-information.md.
 # Category probabilities are floored at 1e-12, as in the C++ likelihood.
 # Returns NULL when params are not a valid (finite, increasing-threshold) point.
 #' @keywords internal

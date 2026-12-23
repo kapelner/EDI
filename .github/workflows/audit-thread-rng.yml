@@ -6,10 +6,10 @@
 # A finding counts only with a testthat test that shows the result changing with set_num_cores()
 # (or with the draw order): the finish stage installs EDI from this commit, runs each test with a
 # time limit and keeps only those that fail as claimed. The PR adds them under
-# R/package_tests/testthat_bulk/, skipped until the owner opens a release TODO.
+# R/dev_tests/testthat_bulk/, skipped until the owner opens a release TODO.
 # Label `audit-thread-rng`.
 # Module: .github/scripts/audits/thread_rng.py
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · monthly · thread-rng
 

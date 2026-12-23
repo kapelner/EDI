@@ -2,7 +2,7 @@
 
 All notable changes to `edi_kernels` are documented here. The version
 number tracks `R/EDI/DESCRIPTION`'s `Version` field (see
-`R/package_metadata/finished_features/v1_0_0/python_bindings_package_spec.md`'s
+`metadata/finished_features/v1_0_0/python_bindings_package_spec.md`'s
 "Versioning" checklist item) — a `.postN` suffix is used for
 Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
 
@@ -95,7 +95,7 @@ or permutation function is exposed in Python.
   The 0/1 and matching-length checks always run. The rules live in one
   table, `edi_kernels._checks.KERNELS`. `python/tests/test_input_checks.py`
   checks that table against the type stub, the R exports, and the R
-  checkmate rules in `R/package_tests/checkmate_argument_contracts.csv`.
+  checkmate rules in `R/dev_tests/checkmate_argument_contracts.csv`.
   No C++ changed (the wrappers are pure Python; users get them with the next
   wheel). Calls that were already valid give the same results.
 - Variance outputs for `fast_ols`, `fast_logistic_regression`,
@@ -681,7 +681,7 @@ KK-combined Clayton-copula/dep-censoring kernels are all still
   finite) responses through one kernel — right-censored data (the only
   case the old kernel handled) is the `y_L = y, y_R = inf` special case of
   the same likelihood, verified byte-identical to the old kernel's output
-  before this switch (see `R/package_metadata/audits/
+  before this switch (see `metadata/audits/
   fast_weibull_regression_cpp_deprecation.md`: `0` difference in
   coefficients/vcov/neg-loglik at `n=200/1000/5000`, no measurable
   performance regression at `n>=1000`). This follows
@@ -724,7 +724,7 @@ KK-combined Clayton-copula/dep-censoring kernels are all still
 ### Internal (no behavior change, build performance only)
 
 - `R/EDI/src`'s unity-build collision audit and fix pass are complete (see
-  `R/package_metadata/finished_features/v1_0_0/unity_build_collision_audit.md`
+  `metadata/finished_features/v1_0_0/unity_build_collision_audit.md`
   and `release_v1_0_0.md`'s TODO-6) — a handful of duplicated file-scope
   helpers (`bounded_rand`, `DigammaFunctor`, `all_finite_mat`/`_vec`, etc.)
   across ~22 files were hoisted into shared headers or renamed apart, and
@@ -787,8 +787,8 @@ KK-combined Clayton-copula/dep-censoring kernels are all still
   assumed; and `README.md` itself grew by roughly 500 lines over the same
   span. `help(edi_kernels.<function>)` now works standalone, without an
   external doc site, for the first time.
-- `python_bindings_package_spec.md` moved from `R/package_metadata/
-  new_feature_plans/` to `R/package_metadata/finished_features/` now that
+- `python_bindings_package_spec.md` moved from `metadata/
+  new_feature_plans/` to `metadata/finished_features/` now that
   all 14 of its TODOs are implemented and `1.0.0.post2` has shipped to
   PyPI. Fixed the 4 stale links this broke -- `python/README_PYPI.md`,
   `python/README.md`, this file's own versioning-policy pointer above, and
@@ -933,7 +933,7 @@ Initial release.
   for the families that don't (GLMM/CLMM/LMM, adjacent-category/
   continuation-ratio/stereotype ordinal, zero-one-inflated beta, Weibull
   frailty, KK-combined estimators) rather than silently omitting them.
-- `R/package_metadata/benchmark_model_fits_python.html`: a generated
+- `metadata/benchmark_model_fits_python.html`: a generated
   benchmark report in the same column shape as the R package's own
   `benchmark_model_fits_R.html`.
 - Packaging: `python/README.md`, `python/LICENSE` (GPL-3.0-only, matching
@@ -955,4 +955,4 @@ Initial release.
   `fast_weibull_regression`) rather than setting them to `None` the way
   `fast_poisson_glmm` does — inconsistent across kernels, documented
   per-file in the affected parity tests.
-- The published sdist cannot be built from source at all (`EDI_SRC_DIR`'s `../R/EDI/src` resolves outside the tarball) — affects any install without a matching prebuilt wheel (e.g. Python 3.14, musllinux, non-x86/arm64); see `R/package_metadata/finished_features/v1_0_0/python_bindings_package_spec.md` TODO-12.
+- The published sdist cannot be built from source at all (`EDI_SRC_DIR`'s `../R/EDI/src` resolves outside the tarball) — affects any install without a matching prebuilt wheel (e.g. Python 3.14, musllinux, non-x86/arm64); see `metadata/finished_features/v1_0_0/python_bindings_package_spec.md` TODO-12.

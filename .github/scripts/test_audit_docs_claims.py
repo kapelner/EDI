@@ -42,11 +42,11 @@ def make_ctx():
     repo = tmp / "repo"
     (repo / "R/EDI/R").mkdir(parents=True)
     (repo / "R/EDI/tests/testthat").mkdir(parents=True)
-    (repo / "R/package_tests/testthat_bulk").mkdir(parents=True)
+    (repo / "R/dev_tests/testthat_bulk").mkdir(parents=True)
     (repo / "R/EDI/R/foo.R").write_text(SRC)
     (repo / "R/EDI/NAMESPACE").write_text("export(Foo)\nexport(Baz)\nexport(helper)\n")
     (repo / "R/EDI/tests/testthat/test-foo.R").write_text('test_that("x", { f = Foo$new(3) })\n')
-    (repo / "R/package_tests/testthat_bulk/test-bulk.R").write_text("Foo; Bazooka; FooBar\n")
+    (repo / "R/dev_tests/testthat_bulk/test-bulk.R").write_text("Foo; Bazooka; FooBar\n")
     spec = ac.spec_of(dc)
     return ac.Context(spec, repo, ac.Notes(tmp / "notes", spec["name"]), tmp / "work", now=NOW)
 
@@ -60,7 +60,7 @@ class Units(unittest.TestCase):
         u = dc.units(ctx)
         self.assertEqual(sorted(u), ["Baz", "Foo"])           # Bar is not exported; helper is no class
         self.assertEqual(u["Foo"]["context"]["test_files"], ["R/EDI/tests/testthat/test-foo.R",
-                                                             "R/package_tests/testthat_bulk/test-bulk.R"])
+                                                             "R/dev_tests/testthat_bulk/test-bulk.R"])
         self.assertEqual(u["Baz"]["context"]["test_files"], [])   # Bazooka is not Baz
         self.assertEqual(u["Foo"]["context"]["roxygen_blocks"][1], {"file": "R/EDI/R/foo.R", "lines": "9-9"})
 

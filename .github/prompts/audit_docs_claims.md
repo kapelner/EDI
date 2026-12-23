@@ -1,7 +1,7 @@
 # Docs claims audit (monthly): is each testable claim in a class's docs backed by a test?
 
 You are one of the agents run monthly by `.github/workflows/audit-docs-claims.yml`. Plan:
-`R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4. You have read-only
+`metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4. You have read-only
 tools and no shell: you cannot run R or the tests. You judge coverage by reading.
 
 ## Your inputs
@@ -10,7 +10,7 @@ tools and no shell: you cannot run R or the tests. You judge coverage by reading
   `defined_in` (file:line), `inherits_from`, `rd_file` (the generated help page: the easiest place
   to read the whole documentation), `roxygen_blocks` (where the text lives in `R/EDI/R/*.R`; cite
   these lines, not the Rd file), and `test_files` (test files that mention the class by name, from
-  `R/EDI/tests` and `R/package_tests/testthat_bulk`; `test_files_note` says if the list was cut).
+  `R/EDI/tests` and `R/dev_tests/testthat_bulk`; `test_files_note` says if the list was cut).
 - `.audit-work/decisions.md`: settled decisions and findings the owner rejected. Never raise a
   finding that matches one of them.
 

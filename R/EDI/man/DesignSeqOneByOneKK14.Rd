@@ -46,6 +46,11 @@ control per matched pair — the same guarantee
 \code{\link[EDI:DesignFixedBinaryMatch]{DesignFixedBinaryMatch}} provides, but
 formed incrementally rather than all at once. If rejected (or the reservoir is
 empty), the subject is randomized and added to the reservoir instead.
+Statistics within \code{sqrt(.Machine$double.eps)} (relative) of the smallest count as
+tied, and the earliest reservoir subject wins; a smallest statistic within the same
+relative tolerance of the cutoff counts as equal to it (no match). Rounding therefore
+cannot decide a match between mathematically equal distances, which are common when
+covariates take values on a grid such as 0.1, 0.2, 0.3.
 
 \strong{Lifecycle note.} The \code{morrison} and \code{p} constructor arguments are
 currently recorded on the object but not consulted anywhere in the matching or

@@ -1,6 +1,6 @@
 # v1.1.0-TODO-299 Phase 2 family file (d): exact tests, the jackknife, and the one-sided / test-statistic
 # protocol of the model-free class tests. Owned by the exact + model-free tests family agent
-# (R/package_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md). Registers schema entries, constructors
+# (R/dev_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md). Registers schema entries, constructors
 # and hooks with edi_register_unified_family().
 
 # ---- choice vocabularies (§4c: the one place these lists live) ------------------------------------------

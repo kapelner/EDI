@@ -201,9 +201,13 @@ edi_warn_nonestimable_estimate_once = function(self, private, reason = NULL, det
 	# naming the diverged column) marks this key; the generic one would only repeat it.
 	if (!edi_na_warning_first_in_call(self, "edi_nonestimable_estimate_warning|explained")) return(invisible(FALSE))
 	reason = as.character(reason %||% private$cached_values$nonestimable_reason %||% "not_estimable")[1L]
+	warning_class = "edi_nonestimable_estimate_warning"
+	if (identical(reason, "stereotype_treatment_only_fit_not_identified")) {
+		warning_class = c("edi_estimate_unavailable_warning", warning_class)
+	}
 	warned = edi_warn_procedure_na(self, private, procedure = "estimate", reason = reason,
 		detail = detail %||% edi_nonestimable_estimate_detail(reason),
-		warning_class = "edi_nonestimable_estimate_warning")
+		warning_class = warning_class)
 	invisible(warned)
 }
 
@@ -233,6 +237,10 @@ edi_cache_nonestimable_estimate_and_warn = function(self, private, reason, detai
 #' @noRd
 edi_nonestimable_estimate_detail = function(reason) {
 	reason = as.character(reason)[1L]
+	if (identical(reason, "stereotype_treatment_only_fit_not_identified")) {
+		return(paste0("With three or more outcome categories, treatment alone leaves the stereotype ",
+			"loadings unidentified under the null. Include a usable covariate or choose another ordinal model."))
+	}
 	if (identical(reason, "zip_only_binary_counts")) {
 		return(paste0("Every observed count is 0 or 1. The count rate and structural-zero probability ",
 			"cannot be estimated separately on these data. Consider an incidence model for the probability of a positive count."))

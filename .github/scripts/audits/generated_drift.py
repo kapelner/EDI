@@ -1,6 +1,6 @@
 """Generated-file drift audit (weekly, mechanical only).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Generated-file drift").
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Generated-file drift").
 
 Regenerates, in the finish stage, the committed files whose generator needs neither a compiled EDI
 nor a timing run, and proposes any difference from what is committed:
@@ -10,10 +10,10 @@ nor a timing run, and proposes any difference from what is committed:
   wrappers and compiles nothing) and roxygen2 with the R code sourced, not built (R/EDI/man/*.Rd,
   R/EDI/NAMESPACE);
 - the registry block of R/EDI/vignettes/procedure-trust.Rmd, from
-  R/package_tests/render_procedure_trust_tables.R (base R; reads the regime registry file only).
+  R/dev_tests/render_procedure_trust_tables.R (base R; reads the regime registry file only).
 
 Not regenerated here:
-- the drift artifacts of R/package_tests/drift_artifacts.sh: their generators load EDI with
+- the drift artifacts of R/dev_tests/drift_artifacts.sh: their generators load EDI with
   pkgload::load_all(compile = FALSE), which needs a compiled R/EDI/src, and some of them time the
   cases they run (public_argument_combination_slowest_cases.csv). test-coverage-R-advanced.yml
   already regenerates and diffs them on every push;
@@ -38,7 +38,7 @@ SPEC = {
 
 GENERATORS = {
     "roxygen": "R/fast_roxygenize.R (Rcpp::compileAttributes + roxygen2)",
-    "trust": "R/package_tests/render_procedure_trust_tables.R (registry block)",
+    "trust": "R/dev_tests/render_procedure_trust_tables.R (registry block)",
 }
 # What each generator may write. Anything else that changes is reverted and reported.
 OUTPUTS = [
@@ -58,7 +58,7 @@ SETUP_LEFTOVERS = re.compile(r"(?:^|.*/)\.github/(?:pkg\.lock|R-version|depends\
 
 TRUST_R = r"""
 env = new.env()
-sys.source("R/package_tests/render_procedure_trust_tables.R", envir = env)
+sys.source("R/dev_tests/render_procedure_trust_tables.R", envir = env)
 reg = env$trust_load_registry(".")
 path = env$trust_vignette_path(".")
 lines = readLines(path, warn = FALSE)
@@ -252,7 +252,7 @@ def apply(ctx, results, mech):
                f"{len(applied)} file(s) differ from what is committed."
                if applied else "Every regenerated file matches what is committed."]
     summary += [n + "." for n in notes]
-    summary.append("Not regenerated: the drift artifacts of R/package_tests/drift_artifacts.sh (they need a "
+    summary.append("Not regenerated: the drift artifacts of R/dev_tests/drift_artifacts.sh (they need a "
                    "compiled EDI and some are timed; test-coverage-R-advanced.yml diffs them on every push), "
                    "the counts block of procedure-trust.Rmd, and the benchmark reports.")
     return {"summary": "\n".join(summary), "applied": applied, "mechanical": mechanical, "human": human,

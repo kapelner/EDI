@@ -1,7 +1,7 @@
 name: calibration-fast-tier
 
 # Scheduled statistical-calibration monitor (design:
-# R/package_metadata/new_feature_plans/v1_0_5/calibration_gates.md). Measures Type-I
+# metadata/new_feature_plans/v1_0_5/calibration_gates.md). Measures Type-I
 # error (size) and CI coverage of every fast analytic procedure (wald, score,
 # lik_ratio, gradient; ~1 and ~.) of every inference class on synthetic
 # sharp-null data, and goes red when any cell is significantly anti-
@@ -47,7 +47,7 @@ jobs:
           else
             ns="50,200"; reps="1000"; groups=""
           fi
-          matrix="$(Rscript R/package_tests/calibration/plan_calibration_fast_tier.R --ns "$ns" --reps "$reps" --cores 4 --target-minutes 270 --groups "$groups")"
+          matrix="$(Rscript R/dev_tests/calibration/plan_calibration_fast_tier.R --ns "$ns" --reps "$reps" --cores 4 --target-minutes 270 --groups "$groups")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "ns=$ns reps=$reps groups=${groups:-all}: $(echo "$matrix" | grep -o '"id"' | wc -l) shards"
 
@@ -112,7 +112,7 @@ jobs:
       # n = 1000 run 41192592546 had its KKGLMM / count shards cancelled at the timeout.
       - name: Run shard ${{ matrix.id }}
         run: |
-          Rscript R/package_tests/calibration/run_calibration_fast_tier.R \
+          Rscript R/dev_tests/calibration/run_calibration_fast_tier.R \
             --response-type "${{ matrix.response_type }}" --n "${{ matrix.n }}" --reps "${{ matrix.reps }}" \
             --only "${{ matrix.only }}" --exclude "${{ matrix.exclude }}" \
             --cores "$(nproc --all)" --out-dir "calib/${{ matrix.id }}"
@@ -138,7 +138,7 @@ jobs:
       # is enforced by the last step, after the summary is uploaded.
       - name: Size and coverage analysis
         run: |
-          Rscript R/package_tests/calibration/analyze_calibration_fast_tier.R \
+          Rscript R/dev_tests/calibration/analyze_calibration_fast_tier.R \
             --in-dir calib --out-dir calib-summary --summary-md "$GITHUB_STEP_SUMMARY" --report-only
       - uses: actions/upload-artifact@v7
         if: always()

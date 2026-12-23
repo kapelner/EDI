@@ -220,7 +220,7 @@ class TestsStatus(unittest.TestCase):
 class Select(unittest.TestCase):
     def test_base_is_the_union_of_the_proposal_selections(self):
         root = Path(__file__).resolve().parents[2]
-        if not (root / "R/package_tests/ci/select_pr_coverage_tests.py").is_file():
+        if not (root / "R/dev_tests/ci/select_pr_coverage_tests.py").is_file():
             self.skipTest("not in the EDI checkout")
         tmp = Path(tempfile.mkdtemp())
         try:

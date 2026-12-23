@@ -46,12 +46,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audit_scores  # noqa: E402
 
 NOTES_REF = "origin/audit-notes"
-PENDING = "R/package_metadata/future_release_plans/PENDING_DECISIONS.md"
-COMPLETED = "R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md"
-DISMISSED = "R/package_metadata/audits/DISMISSED_DECISIONS.md"
-TRIAGE = "R/package_metadata/audits/research_triage.csv"
-CAL_ACCEPTED = "R/package_tests/calibration/calibration_study_accepted.csv"
-RELEASE_GLOB = "R/package_metadata/future_release_plans/release_v*.md"
+PENDING = "metadata/future_release_plans/PENDING_DECISIONS.md"
+COMPLETED = "metadata/future_release_plans/COMPLETED_DECISIONS.md"
+DISMISSED = "metadata/audits/DISMISSED_DECISIONS.md"
+TRIAGE = "metadata/audits/research_triage.csv"
+CAL_ACCEPTED = "R/dev_tests/calibration/calibration_study_accepted.csv"
+RELEASE_GLOB = "metadata/future_release_plans/release_v*.md"
 NOTES_DIR = "pretriage"
 MODEL = "claude-sonnet-5-5"
 PRICE = (2.00, 10.00, 0.10)    # $ per million input, output, cache-read tokens (plan_consistency.py PRICES)

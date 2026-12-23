@@ -15,8 +15,9 @@ Repo layout:
 - `R/EDI/` — the R package (R6 classes; `src/` holds the C++ kernels).
 - `python/` — the separate `edi_kernels` PyPI package: pybind11 bindings to
   the same C++ kernels, no R dependency.
-- `R/package_tests/` — the R package's extended (non-CRAN) test suites.
-- `R/package_metadata/` — feature plans, audits, release checklists.
+- `R/dev_tests/` — the R package's extended (non-CRAN) test suites.
+- `metadata/` — project-wide plans, audits, release checklists, and dataset catalogs.
+- `R/metadata/` — R-only notes, benchmarks, and mirai lifecycle specifications.
 
 Canonical entry points: design classes (`DesignFixed*`, `DesignSeqOneByOne*`,
 e.g. `DesignFixedBlocking`, `DesignSeqOneByOneKK21`), matched inference
@@ -127,13 +128,13 @@ than rebuilding them.
   is why the compilation rule above exists; when in doubt whether a command
   compiles, treat it as if it does and ask.
 - Tests: `R/EDI/tests/` is the CRAN-shipped testthat suite;
-  `R/package_tests/` holds the extended non-CRAN suites. Run individual
+  `R/dev_tests/` holds the extended non-CRAN suites. Run individual
   files (e.g. `testthat::test_file("R/EDI/tests/testthat/test-<name>.R")`)
   against the already-installed package rather than anything that
   compiles or reinstalls.
 - Writing or extending tests for code that already exists (new functions,
   refactors, bug fixes, coverage-registry rows) follows
-  `R/package_metadata/contracts/coverage_test_writing.md`: classify the gap
+  `metadata/contracts/coverage_test_writing.md`: classify the gap
   first, broaden an existing fixture before adding a file, assert against an
   independent reference, pick the fast vs. bulk tier by its §4.1 rule, and
   treat coverage as confirmed only by a real instrumented CI measurement —
@@ -141,5 +142,5 @@ than rebuilding them.
   `Inference*`/`Design*` class follows `contracts/new_model_creation.md`
   instead. Both are wired into `CONTRIBUTING.md` §3b and the PR template.
 - Feature plans, audits, and release checklists live in
-  `R/package_metadata/` (active work in `new_feature_plans/`, completed in
+  `metadata/` (active work in `new_feature_plans/`, completed in
   `finished_features/`).

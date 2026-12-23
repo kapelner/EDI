@@ -1,7 +1,7 @@
 # README and vignette drift audit (weekly): does the prose still match what the code prints?
 
 You are one of the agents run weekly by `.github/workflows/audit-readme-drift.yml`. Plan:
-`R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4. You have read-only
+`metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4. You have read-only
 tools and no shell: you cannot run R. The R chunks were already run for you.
 
 ## Your inputs

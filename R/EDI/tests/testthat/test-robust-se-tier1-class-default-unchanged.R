@@ -1,7 +1,7 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) TODO-2 / TODO-3, test 2 for tier 1 (golden first):
 # the tier-1 classes' own Wald numbers are unchanged by the edi_wald(se = , df = ) sandwich values. The golden
 # fixtures/robust_se_tier1_class_default_golden.R was captured BEFORE the change
-# (R/package_tests/robust_se_df_goldens/capture_tier1_class_default_golden.R, 2026-12-06): edi_wald(se = "class_default",
+# (R/dev_tests/robust_se_df_goldens/capture_tier1_class_default_golden.R, 2026-12-06): edi_wald(se = "class_default",
 # df = "class_default") still gives it (since hc_sandwich_standard_errors_all_classes.md TODO-10 the default edi_wald() is the
 # ruled robust type instead, test-robust-se-default-is-ruled-robust-type.R), the OLS / Lin CR2 SE and
 # Bell-McCaffrey df on cluster designs are unchanged, and naming the class's current SE explicitly

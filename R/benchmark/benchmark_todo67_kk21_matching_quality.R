@@ -7,7 +7,7 @@
 # project_kk21_speedup_vs_glm_weights_20261008 (its inputs are unrecoverable).
 #
 # Fixture (extends the seed-6721 generator of
-# R/package_tests/testthat_bulk/test-kk21-stepwise-survival-weibull-mle-score-reference.R):
+# R/dev_tests/testthat_bulk/test-kk21-stepwise-survival-weibull-mle-score-reference.R):
 #   case c = 0..199, case seed = 6721 + c; set.seed(case seed); n = 120;
 #   five named covariates x1..x5 ~ N(0, 1) with prespecified Weibull (log-scale)
 #   effects (0.8, 0.5, 0.25, 0.1, 0); latent U ~ Unif(0, 1); event flag ~ Bernoulli(0.8)
@@ -42,7 +42,7 @@
 #   corrected mean matched fraction >= old mean - 0.02 (all cases; failed arm = 0);
 #   corrected nonestimable count <= old nonestimable count.
 # Also run (native sub-gate, runbook R6):
-#   Rscript -e 'library(EDI); testthat::test_file("R/package_tests/testthat_bulk/test-kk21-stepwise-survival-weibull-mle-score-reference.R")'
+#   Rscript -e 'library(EDI); testthat::test_file("R/dev_tests/testthat_bulk/test-kk21-stepwise-survival-weibull-mle-score-reference.R")'
 #
 # Usage:
 #   Rscript R/benchmark/benchmark_todo67_kk21_matching_quality.R --out-dir $D [--cases 0:199]
@@ -51,7 +51,7 @@
 local({
 	f <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
 	here <- dirname(normalizePath(sub("^--file=", "", f[[1L]])))
-	source(file.path(here, "..", "package_tests", "calibration", "calibration_common.R"))
+	source(file.path(here, "..", "dev_tests", "calibration", "calibration_common.R"))
 }, envir = globalenv())
 
 TODO67_BETA <- c(x1 = 0.8, x2 = 0.5, x3 = 0.25, x4 = 0.1, x5 = 0)

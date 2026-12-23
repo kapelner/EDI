@@ -9,7 +9,7 @@
 #    record agrees; then roxygen runs once if an R file changed. The rest is "Needs a human".
 #  - Reports with ONE pull request (branch audit/reference-check, label audit-reference-check).
 # Runs on a weekly Monday cron; the gate keeps only the 3rd Monday of the month.
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · monthly · reference-check
 

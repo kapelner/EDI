@@ -9,7 +9,7 @@
 //   Total length: p + 1
 
 // EDI_CORE_ONLY (defined by the Python/pybind11 build, see
-// package_metadata/python_bindings_package_spec.md): this file has no
+// metadata/python_bindings_package_spec.md): this file has no
 // separate *_internal function historically -- the fit logic lived directly
 // inside the [[Rcpp::export]] wrapper below. It has been split so
 // fast_poisson_glmm_internal is portable (Eigen/std::optional in, a plain

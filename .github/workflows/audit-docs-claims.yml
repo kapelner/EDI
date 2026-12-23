@@ -1,14 +1,14 @@
 # Docs claims audit (monthly, 2nd Saturday 06:07 UTC): is each testable claim in an exported
 # class's documentation backed by a test?
 #  - No mechanical checks. Units: every exported R6 class (R/EDI/NAMESPACE), with its roxygen text
-#    and the test files that mention it (R/EDI/tests, R/package_tests/testthat_bulk).
+#    and the test files that mention it (R/EDI/tests, R/dev_tests/testthat_bulk).
 #  - Claude (Opus), on new or changed classes, classes whose tests changed, and a 1/6 monthly
 #    rotation (at most 24 classes a run): extracts the claims and names the test that covers each.
 #  - Apply: nothing. Uncovered, partly covered and contradicted claims are listed under "Needs a
 #    human", grouped by class. With nothing changed, the framework opens no PR: the list is in the
 #    run summary (and in the PR body if a later framework version reports PR-less findings).
 # Runs on a weekly Saturday cron; the gate keeps only the 2nd Saturday of the month.
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · monthly · docs-claims
 

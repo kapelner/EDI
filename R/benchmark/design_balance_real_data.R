@@ -7,7 +7,7 @@
 # recorded as such.
 #
 # It complements the calibration study's balance statistics
-# (R/package_tests/calibration/calibration_study_balance.R), which measure balance on that
+# (R/dev_tests/calibration/calibration_study_balance.R), which measure balance on that
 # study's simulated covariates. The metrics here are the same ones, so the two reports are
 # comparable: |SMD| per covariate (mean and max), |log variance ratio|, KS, Mahalanobis
 # imbalance over p, energy distance; plus the largest gap in a factor level's share between
@@ -16,7 +16,7 @@
 # numeric-coded for the metrics: factors as level indicators (the reference level dropped
 # for the Mahalanobis term), missing values median-imputed with a missingness indicator.
 #
-# Data: the same rows and loader as the crash corpus (R/package_tests/real_data_catalog.R):
+# Data: the same rows and loader as the crash corpus (R/dev_tests/real_data_catalog.R):
 # the patients with the trial's first readable outcome. Trials above 1000 rows are
 # subsampled to n = 50, 200 and 1000 (the calibration grid), redrawn per draw; smaller trials
 # run at their own n. Settings, recorded per row in `settings`:
@@ -52,8 +52,8 @@ DB_SCRIPT_DIR <- local({
 	sourced <- Filter(is.character, lapply(rev(sys.frames()), function(f) f$ofile))
 	dirname(normalizePath(c(unlist(sourced), file_arg, "R/benchmark/design_balance_real_data.R")[[1L]]))
 })
-source(file.path(DB_SCRIPT_DIR, "..", "package_tests", "real_data_catalog.R"))
-source(file.path(DB_SCRIPT_DIR, "..", "package_tests", "calibration", "calibration_study_balance.R"))
+source(file.path(DB_SCRIPT_DIR, "..", "dev_tests", "real_data_catalog.R"))
+source(file.path(DB_SCRIPT_DIR, "..", "dev_tests", "calibration", "calibration_study_balance.R"))
 
 DB_FIXED <- c("DesignFixedBernoulli", "DesignFixediBCRD", "DesignFixedBlocking", "DesignFixedCluster", "DesignFixedBlockedCluster",
 	"DesignFixedBinaryMatch", "DesignFixedGreedy", "DesignFixedGreedyDOptimal", "DesignFixedMatchingGreedyPairSwitching",

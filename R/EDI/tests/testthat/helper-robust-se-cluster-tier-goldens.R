@@ -1,7 +1,7 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) plan TODO-6, test 8's tier-4 GEE / marginal /
 # G-computation / conditional / survival rows, "goldens" leg: the cases, their analysis data and the reference code
 # of test-robust-se-df-goldens-cluster-tier.R and of its generator
-# R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R (which stores the references in
+# R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R (which stores the references in
 # fixtures/robust_se_df_goldens_cluster.R). Shared pieces: helper-robust-se-tier3-4-goldens.R.
 #
 # Each case is one tier-4 class on the KK21 design of test-robust-se-df-parity-cluster-tier.R (n = 60, seed 1).

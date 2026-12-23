@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Safe wrapper around `git push`: pre-regenerates and commits every
 # generated file the pre-push hook (scripts/pre-push) itself knows how to
-# auto-fix (the package_tests/ drift CSVs), plus the roxygen-generated docs and
+# auto-fix (the dev_tests/ drift CSVs), plus the roxygen-generated docs and
 # exports the hook only checks (R/EDI/man, NAMESPACE, RcppExports.*), BEFORE
 # invoking the real `git push`, instead of letting the hook discover the drift
 # mid-push.
@@ -44,14 +44,14 @@ cd "$repo_root"
 # to send, so a fix committed here is naturally included (see this file's
 # own header comment on why the hook itself can't do that).
 echo "gitpush_with_hooks_safe: refreshing the CI test-runtime manifest ..."
-if ! python3 R/package_tests/ci/refresh_manifest.py; then
+if ! python3 R/dev_tests/ci/refresh_manifest.py; then
 	echo "gitpush_with_hooks_safe: refresh_manifest.py FAILED (see output above) -- not pushing." >&2
 	exit 1
 fi
-if ! git diff --exit-code -- R/package_tests/ci/test_runtimes.csv >/dev/null 2>&1; then
+if ! git diff --exit-code -- R/dev_tests/ci/test_runtimes.csv >/dev/null 2>&1; then
 	echo "gitpush_with_hooks_safe: test_runtimes.csv drifted -- committing the fix ..."
-	git add -- R/package_tests/ci/test_runtimes.csv
-	git commit --quiet -m "pre-push: refresh CI test-runtime manifest" -- R/package_tests/ci/test_runtimes.csv
+	git add -- R/dev_tests/ci/test_runtimes.csv
+	git commit --quiet -m "pre-push: refresh CI test-runtime manifest" -- R/dev_tests/ci/test_runtimes.csv
 fi
 
 # Roxygen-generated docs and exports. scripts/pre-push runs fast_roxygenize.R
@@ -99,17 +99,17 @@ if [ "${roxy_lines:-0}" -gt 0 ]; then
 	fi
 fi
 
-echo "gitpush_with_hooks_safe: regenerating package_tests/ drift CSVs (this runs the full generator suite -- can take a few minutes) ..."
+echo "gitpush_with_hooks_safe: regenerating dev_tests/ drift CSVs (this runs the full generator suite -- can take a few minutes) ..."
 
-# Generator sequence + artifact list come from R/package_tests/drift_artifacts.sh,
+# Generator sequence + artifact list come from R/dev_tests/drift_artifacts.sh,
 # the single copy shared with scripts/pre-push and test-coverage-R-advanced.yml.
-mapfile -t drift_csvs < <(bash R/package_tests/drift_artifacts.sh list)
+mapfile -t drift_csvs < <(bash R/dev_tests/drift_artifacts.sh list)
 
 max_drift_attempts=5
 attempt=1
 while [ "$attempt" -le "$max_drift_attempts" ]; do
-	if ! bash R/package_tests/drift_artifacts.sh regenerate; then
-		echo "gitpush_with_hooks_safe: a package_tests/ generator FAILED (see output above) -- not pushing." >&2
+	if ! bash R/dev_tests/drift_artifacts.sh regenerate; then
+		echo "gitpush_with_hooks_safe: a dev_tests/ generator FAILED (see output above) -- not pushing." >&2
 		exit 1
 	fi
 
@@ -117,18 +117,18 @@ while [ "$attempt" -le "$max_drift_attempts" ]; do
 	for f in "${drift_csvs[@]}"; do drift_csvs_prefixed+=("R/$f"); done
 
 	if (cd R && git diff --exit-code -- "${drift_csvs[@]}") >/dev/null 2>&1; then
-		echo "gitpush_with_hooks_safe: package_tests/ CSVs already match HEAD (attempt $attempt/$max_drift_attempts)."
+		echo "gitpush_with_hooks_safe: dev_tests/ CSVs already match HEAD (attempt $attempt/$max_drift_attempts)."
 		break
 	fi
 
-	echo "gitpush_with_hooks_safe: package_tests/ CSVs drifted (attempt $attempt/$max_drift_attempts) -- committing the fix ..."
+	echo "gitpush_with_hooks_safe: dev_tests/ CSVs drifted (attempt $attempt/$max_drift_attempts) -- committing the fix ..."
 	(cd R && git add -- "${drift_csvs[@]}")
-	git commit --quiet -m "pre-push: auto-regenerate drifted package_tests CSVs" -- "${drift_csvs_prefixed[@]}"
+	git commit --quiet -m "pre-push: auto-regenerate drifted dev_tests CSVs" -- "${drift_csvs_prefixed[@]}"
 	attempt=$((attempt + 1))
 done
 
 if [ "$attempt" -gt "$max_drift_attempts" ]; then
-	echo "gitpush_with_hooks_safe: package_tests/ CSVs still drifted after $max_drift_attempts attempts -- either something keeps editing the source tree concurrently, or a generator is non-deterministic. Not pushing; investigate before retrying." >&2
+	echo "gitpush_with_hooks_safe: dev_tests/ CSVs still drifted after $max_drift_attempts attempts -- either something keeps editing the source tree concurrently, or a generator is non-deterministic. Not pushing; investigate before retrying." >&2
 	exit 1
 fi
 

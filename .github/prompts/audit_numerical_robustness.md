@@ -1,7 +1,7 @@
 # Numerical-robustness review (monthly): one batch of kernel and fitting files
 
 You are one of the agents run monthly by `.github/workflows/audit-numerical-robustness.yml`
-(plan: `R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). You review
+(plan: `metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). You review
 a few source files of EDI (an R package with C++ kernels) for numerical bugs, and you prove each
 bug with a testthat test that fails on the current code. You have read-only tools (Read, Glob,
 Grep) and no shell: you cannot run R or the tests. The job runs your tests after you finish.

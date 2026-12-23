@@ -54,7 +54,7 @@ for (p in packages) {
 
 # Load datasets and setup as in simple_tests.R
 max_n_dataset = 100 
-source("package_tests/_dataset_load.R")
+source("dev_tests/_dataset_load.R")
 
 CORE_COUNTS = c(1, 2, 5)
 FORCE_MIRAI_VALUES = if (is.null(benchmark_force_mirai)) c(FALSE, TRUE) else benchmark_force_mirai

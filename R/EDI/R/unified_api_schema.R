@@ -2,7 +2,7 @@
 #
 # Each procedure family (spec constructor) registers its schema and its hooks with
 # edi_register_unified_family() from its own file, R/EDI/R/unified_api_family_*.R (Phase 2 layout,
-# R/package_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md). For every argument of a spec: its kind,
+# R/dev_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md). For every argument of a spec: its kind,
 # its full set of legal values or its range, its default (a constant or "auto") and the verbs it
 # applies to. The spec constructors and edi_validate_call() check arguments against this table and
 # nothing else (§4c), and the checkmate assertions are generated from it (edi_schema_check()), so the

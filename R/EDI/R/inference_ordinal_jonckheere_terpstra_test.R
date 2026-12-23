@@ -209,15 +209,17 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 			control_counts = tabulate(match(y[w == 0L], levs), nbins = length(levs))
 			control_below = cumsum(c(0, head(control_counts, -1L)))
 			u_stat = sum(treat_counts * (control_below + 0.5 * control_counts))
-			superiority = u_stat / (n_treat * n_control)
+			# v1.0.7-TODO-282: in double; the integer product overflows to NA above about 46,340 subjects per arm.
+			n_pairs = as.numeric(n_treat) * n_control
+			superiority = u_stat / n_pairs
 			private$cached_values$superiority = superiority
 			private$cached_values$beta_hat_T = superiority - 0.5
 			private$cached_values$jt_u_stat = u_stat
 			private$cached_values$jt_n_treat = n_treat
 			private$cached_values$jt_n_control = n_control
 			if (estimate_only) return(invisible(NULL))
-			jtvar = n_treat * n_control * (n_treat + n_control + 1) / 12
-			se = sqrt(jtvar) / (n_treat * n_control)
+			jtvar = n_pairs * (n_treat + n_control + 1) / 12
+			se = sqrt(jtvar) / n_pairs
 			private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
 			private$cached_values$df = NA_real_
 			invisible(NULL)

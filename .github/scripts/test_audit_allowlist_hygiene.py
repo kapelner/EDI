@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import audit_common as ac  # noqa: E402
 from audits import allowlist_hygiene as ah  # noqa: E402
 
-REL = "R/package_metadata/future_release_plans"
-PT = "R/package_tests"
+REL = "metadata/future_release_plans"
+PT = "R/dev_tests"
 
 CAL = ('"response_type","design","prob_T","inf_class","inf_procedure","formula","n","metric","accepted_level","reason"\n'
        '"incidence","DesignFixedBernoulli",0.5,"InferenceIncidFoo","wald","~.",50,"size",0.09,"v1.0.5 TODO-168: ticked, goes"\n'
@@ -30,7 +30,7 @@ PATHS = ('id,source,class_regex,row_regex,column_regex,kinds,tracked_in,reason,c
          'c_news,*,^IncidFoo$,,.+,row_removed,NEWS.md:1.0.5,"not a TODO",\n'
          'd_nomatch,*,^NoSuchClass,,.+,row_removed,release_v1_0_6.md:TODO-2,"matches nothing",\n')
 STALE = ('response_type,class,function_run,before_timestamp,tracked_in,reason\n'
-         'count,IncidFoo,compute_x,2026-09-18,todo:R/package_metadata/future_release_plans/release_v1_0_5.md:TODO-168,"ticked"\n'
+         'count,IncidFoo,compute_x,2026-09-18,todo:metadata/future_release_plans/release_v1_0_5.md:TODO-168,"ticked"\n'
          'count,IncidFoo,compute_x,2026-09-18,commit:abc1234,"historical"\n')
 UNTESTED = ('match,reason\n'
             'unt-0123456789ab,"v1.0.5-TODO-168: ticked, goes"\n'
@@ -64,7 +64,7 @@ class Hygiene(unittest.TestCase):
             f"{PT}/calibration/calibration_fast_tier_accepted.csv": FAST,
             f"{PT}/path_audits_regression_allowlist.csv": PATHS,
             f"{PT}/stale_ok_row_rules.csv": STALE,
-            "R/package_metadata/audits/untested_code_allowlist.csv": UNTESTED,
+            "metadata/audits/untested_code_allowlist.csv": UNTESTED,
         }
         for p, t in files.items():
             (self.repo / p).parent.mkdir(parents=True, exist_ok=True)
@@ -121,7 +121,7 @@ class Hygiene(unittest.TestCase):
         self.assertIn("d_nomatch", paths)
         self.assertEqual((self.repo / PT / "stale_ok_row_rules.csv").read_text(), STALE)
         self.assertEqual((self.repo / "R/EDI/tests/testthat/helper-workers.R").read_text(), HELPER)
-        unt = (self.repo / "R/package_metadata/audits/untested_code_allowlist.csv").read_text()
+        unt = (self.repo / "metadata/audits/untested_code_allowlist.csv").read_text()
         self.assertNotIn("unt-0123456789ab", unt)
         self.assertIn("foo_win", unt)
         self.assertEqual(len(parts["applied"]), 5)

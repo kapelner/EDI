@@ -1,6 +1,6 @@
 # v1.1.0-TODO-299 (unified_procedure_api.md, Phase 1): small fixture designs for the unified-verb
 # tests. One design per (response type, kind), n = 48, built deterministically (the same recipe as
-# R/package_tests/unified_api_golden/capture_unified_api_golden.R), and a constructor that finds a
+# R/dev_tests/unified_api_golden/capture_unified_api_golden.R), and a constructor that finds a
 # design every exported inference class accepts.
 
 unified_api_fixture_cache = new.env()

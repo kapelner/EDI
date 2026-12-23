@@ -1,6 +1,6 @@
 # v1.2.0-TODO-281: EDI's native induced-smoothed Gehan kernel fast_gehan_aft_regression_cpp()
 # (src/survival_gehan_aft.h) against aftgee::aftsrr(), frozen in fixtures/gehan_aft_aftsrr_golden.R by
-# R/package_tests/gehan_aft_aftsrr_golden/generate_gehan_aft_aftsrr_golden.R, so this runs without aftgee.
+# R/dev_tests/gehan_aft_aftsrr_golden/generate_gehan_aft_aftsrr_golden.R, so this runs without aftgee.
 # 36 seeded KK-shaped data sets: n in {50, 200, 1000}, censoring 0 / 30 / 60%, times rounded (ties),
 # treatment only or treatment plus two covariates, independent subjects or matched pairs as clusters.
 #

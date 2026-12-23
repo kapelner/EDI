@@ -31,7 +31,7 @@ it calls, the constructors' arguments and an existing test of the same class bef
      how this code is set up (designs, response types, fixtures) and what is already asserted;
    - `previous_attempt` (if any): why an earlier test for this region was not kept. Do not repeat it.
 2. `.audit-work/decisions.md`: findings the owner rejected before, and conventions. Respect them.
-3. `R/package_metadata/contracts/coverage_test_writing.md`: **the contract every test follows.** Read
+3. `metadata/contracts/coverage_test_writing.md`: **the contract every test follows.** Read
    sections 1, 2, 4.1 and 5 before writing.
 
 ## What a `test` must be (the finish stage checks the first four mechanically)
@@ -54,7 +54,7 @@ it calls, the constructors' arguments and an existing test of the same class bef
    For a guard branch the reference is its documented contract: the error message, the `NA` return and
    the `is_nonestimable()` reason, the warning.
 6. **Deterministic**: `set.seed()` before any random draw; sizes as named integers.
-7. **Bulk tier**: the test goes to `R/package_tests/testthat_bulk/`. A test whose purpose is a
+7. **Bulk tier**: the test goes to `R/dev_tests/testthat_bulk/`. A test whose purpose is a
    `num_cores > 1` or size threshold says the gate and its margin in a comment and asserts equality
    with the `num_cores = 1` result. Do not start mirai daemons (CI skips real-daemon tests).
 8. Only packages EDI already imports or suggests; `skip_if_not_installed("pkg")` is not allowed here

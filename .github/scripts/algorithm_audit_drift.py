@@ -2,10 +2,10 @@
 """Algorithm-audit drift check (stdlib only; read-only; never builds EDI).
 
 Four checks, one markdown report:
-  1. comparator versions  -- CRAN version vs R/package_metadata/audits/comparator_versions.json
+  1. comparator versions  -- CRAN version vs metadata/audits/comparator_versions.json
   2. kernel drift         -- git log per audit row since the row's `reviewed` date
   3. plan-state hygiene   -- every audit TODO's "scheduled in release_vX.md -> TODO-N" target exists
-  4. algorithm inventory  -- R/package_metadata/audits/algorithm_inventory.csv, the single source of
+  4. algorithm inventory  -- metadata/audits/algorithm_inventory.csv, the single source of
                              truth for which algorithms EDI implements and where: every R/EDI/src and
                              R/EDI/R file is inventoried or exempt, every entry's file and symbol still
                              exist, and every entry cites reference URLs that still resolve
@@ -20,7 +20,7 @@ Usage:
 
 Exit code is always 0 on a completed run; the report's first line is
 `FLAGGED` or `CLEAN` so the workflow can branch on it. See
-R/package_metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md.
+metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md.
 """
 import argparse
 import csv
@@ -38,7 +38,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-META = ROOT / "R" / "package_metadata"
+META = ROOT / "metadata"
 AUDIT = META / "new_feature_plans" / "v1_0_5" / "algorithm_choice_audit.md"
 RELEASES = META / "future_release_plans"
 ROW_MAP = META / "audits" / "algorithm_audit_row_map.json"
@@ -861,7 +861,7 @@ def render(v, k, p, n):
          f"# Algorithm-audit drift report ({datetime.date.today().isoformat()})", "",
          "Read-only output of `.github/scripts/algorithm_audit_drift.py`. A flag means "
          "*re-look*, not *wrong*. Procedure: "
-         "`R/package_metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md`.", ""]
+         "`metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md`.", ""]
     L.append("## 1. Comparator versions")
     if broken:
         L.append(f"- **CHECK UNRELIABLE:** {len(v['errors'])} of the packages could not be "
@@ -901,7 +901,7 @@ def render(v, k, p, n):
     if not (p["dangling"] or p["untagged"]):
         L.append("_All audit TODOs resolve._")
     L += ["", "## 4. Algorithm inventory",
-          f"`R/package_metadata/audits/algorithm_inventory.csv`: {n['entries']} entries, "
+          f"`metadata/audits/algorithm_inventory.csv`: {n['entries']} entries, "
           f"{n['refs']} references."]
     if refs_broken:
         L.append(f"- **REFERENCE CHECK UNRELIABLE:** {len(n['ref_errors'])} URLs could not be "

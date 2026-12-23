@@ -21,7 +21,7 @@
 # "edi-agent[bot]"). Other PRs get the route summary only; their checks here are
 # skipped, which counts as passing.
 #
-# Trust: the harness (R/package_tests/exact_match/), its datasets and the route
+# Trust: the harness (R/dev_tests/exact_match/), its datasets and the route
 # script are taken from the BASE commit; only the package under test comes from the
 # PR. A PR that edits this workflow, the harness or the route script is routed to
 # the owner (they are protected paths), so a gate it rewrote can never clear it for
@@ -98,7 +98,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - id: selftest
         run: |
-          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qE '^(scripts/(test_)?agent_merge_route\.py|R/package_tests/exact_match/|\.github/scripts/(test_)?agent_auto_merge\.py|\.github/CODEOWNERS|\.github/workflows/agent-(pr-gate|auto-merge)\.yml)'; then
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -qE '^(scripts/(test_)?agent_merge_route\.py|R/dev_tests/exact_match/|\.github/scripts/(test_)?agent_auto_merge\.py|\.github/CODEOWNERS|\.github/workflows/agent-(pr-gate|auto-merge)\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -119,7 +119,7 @@ jobs:
           use-public-rspm: true
       - run: python3 scripts/test_agent_merge_route.py
       - run: python3 .github/scripts/test_agent_auto_merge.py
-      - run: Rscript R/package_tests/exact_match/test_compare_exact_match_outputs.R
+      - run: Rscript R/dev_tests/exact_match/test_compare_exact_match_outputs.R
 
   build:
     needs: route
@@ -197,7 +197,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/$side" "$RUNNER_TEMP/out/$side"
             tar -C "$RUNNER_TEMP/$side" -xzf "$RUNNER_TEMP/libs/agent-gate-lib-$side/lib.tgz"
           done
-          h=R/package_tests/exact_match
+          h=R/dev_tests/exact_match
           # Thread counts 1, 2 and the runner's maximum (v1.1.0-TODO-284).
           Rscript $h/run_exact_match_outputs.R --lib "$RUNNER_TEMP/base/lib" --shard "$SHARD/$SHARDS" \
             --out "$RUNNER_TEMP/out/base/shard_$SHARD.rds"
@@ -253,7 +253,7 @@ jobs:
           rerun=()
           [ -d "$RUNNER_TEMP/shards/rerun" ] && rerun=(--rerun-base "$RUNNER_TEMP/shards/rerun")
           set +e
-          Rscript R/package_tests/exact_match/compare_exact_match_outputs.R \
+          Rscript R/dev_tests/exact_match/compare_exact_match_outputs.R \
             --base "$RUNNER_TEMP/shards/base" --head "$RUNNER_TEMP/shards/head" "${rerun[@]}" \
             --report "$RUNNER_TEMP/report.md" --csv "$RUNNER_TEMP/differences.csv" --verdict "$RUNNER_TEMP/verdict.json"
           set -e

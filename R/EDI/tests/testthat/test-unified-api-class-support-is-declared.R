@@ -99,7 +99,7 @@ test_that("the subclass overlay and the live fallback read no public procedure m
 })
 
 test_that("the one-time class-support generator is gone (v1.1.0-TODO-299 Phase 4 removal step)", {
-	gen = file.path(test_path(), "..", "..", "..", "package_tests", "unified_api_golden", "generate_unified_api_class_support.R")
+	gen = file.path(test_path(), "..", "..", "..", "dev_tests", "unified_api_golden", "generate_unified_api_class_support.R")
 	skip_if_not(dir.exists(dirname(gen)), "repository checkout only")
 	expect_false(file.exists(gen))
 	expect_false(file.exists(file.path(test_path(), "..", "..", "R", "unified_api_class_support_generated.R")))

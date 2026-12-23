@@ -110,8 +110,8 @@ jobs:
             'R/EDI/src/user_compiled_fn_shims.cpp'
             # design-kernels:end
             'R/benchmark/design_balance_real_data.R'
-            'R/package_tests/real_data_catalog.R'
-            'R/package_tests/calibration/calibration_study_balance.R'
+            'R/dev_tests/real_data_catalog.R'
+            'R/dev_tests/calibration/calibration_study_balance.R'
             '.github/workflows/design-balance-real-data.yml')
           base="$(gh run list -R "$GITHUB_REPOSITORY" --workflow design-balance-real-data.yml --status success \
                     --limit 20 --json databaseId,headSha \
@@ -175,13 +175,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .real-data-cache
-          key: real-data-${{ hashFiles('R/package_metadata/experimental_datasets.csv', 'R/package_metadata/download_experimental_datasets.R') }}
+          key: real-data-${{ hashFiles('metadata/experimental_datasets.csv', 'metadata/download_experimental_datasets.R') }}
       - name: Fetch the trials
         if: steps.datac.outputs.cache-hit != 'true'
         env:
           EDI_REAL_DATA_CACHE: ${{ github.workspace }}/.real-data-cache
         run: |
-          Rscript -e 'source("R/package_tests/real_data_catalog.R"); c <- rdc_catalog();
+          Rscript -e 'source("R/dev_tests/real_data_catalog.R"); c <- rdc_catalog();
             for (i in seq_len(nrow(c))) tryCatch(rdc_fetch(c[i, ]), error = function(e) message("fetch failed: ", c$dataset[i], ": ", conditionMessage(e)))'
           rm -rf .real-data-cache/work
 
@@ -214,7 +214,7 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: .real-data-cache
-          key: real-data-${{ hashFiles('R/package_metadata/experimental_datasets.csv', 'R/package_metadata/download_experimental_datasets.R') }}
+          key: real-data-${{ hashFiles('metadata/experimental_datasets.csv', 'metadata/download_experimental_datasets.R') }}
       - name: Use the pre-built EDI (compile it if this runner OS has no cached build)
         run: |
           if [ ! -d .edi-lib/EDI ]; then

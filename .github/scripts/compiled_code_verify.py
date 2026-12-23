@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Benchmark check for the compiled-code audit's proposals (stage 4).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5). Workflow:
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5). Workflow:
 the verify-* jobs in .github/workflows/audit-compiled-code.yml, run after the audit's finish job.
 
 The audit's finish job applies every clean proposal to a draft PR (branch audit/compiled-code)
@@ -33,7 +33,7 @@ and uploads `followup/proposals.json`. Then, on GitHub's runners only (no Claude
   report  keep a proposal only if no related test fails that passes on base, its results agree and the upper end of the
           interval is at least MIN_GAIN faster than base. The PR branch is rebuilt from the
           run's commit with the kept proposals only, each gets a row in
-          R/package_metadata/audits/further_optimizations.md (in the same commit, so on main only
+          metadata/audits/further_optimizations.md (in the same commit, so on main only
           if the PR is merged), the result table goes into the PR body, and the PR is marked ready; with nothing kept the PR is closed, which the next audit
           run's harvest records as rejected (so the agent does not propose it again).
 """
@@ -127,7 +127,7 @@ def select_tests(root, files, out_dir, budget=900):
         d = out_dir / f"sel-{k}"
         d.mkdir(exist_ok=True)
         (d / "changed.txt").write_text(f + "\n")
-        subprocess.run([sys.executable, str(Path(root) / "R/package_tests/ci/select_pr_coverage_tests.py"),
+        subprocess.run([sys.executable, str(Path(root) / "R/dev_tests/ci/select_pr_coverage_tests.py"),
                         "--root", str(root), "--changed-files-from", str(d / "changed.txt"),
                         "--output", str(d), "--budget-seconds", str(budget)], check=True)
         for t in json.loads((d / "shard-0.json").read_text()).get("test_files", []):
@@ -532,7 +532,7 @@ def render(props, verdicts, run_url=""):
     return "\n".join(lines) + "\n", kept
 
 
-OPT_DOC = "R/package_metadata/audits/further_optimizations.md"
+OPT_DOC = "metadata/audits/further_optimizations.md"
 OPT_HEADING = "## Compiled-code audit: kept changes"
 OPT_INTRO = (
     "Changes the compiled-code audit (`.github/workflows/audit-compiled-code.yml`) kept after its "

@@ -250,7 +250,17 @@ List kk21_replay_draws_cpp(const List& plan, const IntegerVector& draw_seeds,
 					Eigen::VectorXd T_sq = compute_proportional_mahal_distances_cpp(xt_m, Xp_m, res_m, Si_m) / 2.0;
 					int imin = 0;
 					for (int k = 1; k < T_sq.size(); ++k) if (T_sq[k] < T_sq[imin]) imin = k;
-					if (T_sq[imin] < s.T_cutoff_sq) {
+					// v1.0.7-TODO-28: the same tie tolerance as KK14's assign_wt(), as a product so that
+					// lambda = 1 (an infinite cutoff) still accepts every match.
+					const double tmin = T_sq[imin];
+					if (tmin < s.T_cutoff_sq * (1.0 - edi_search::objective_relative_tolerance)) {
+						const double tmin_window = tmin + edi_search::objective_relative_tolerance * std::fabs(tmin);
+						for (int k = 0; k < imin; ++k) {
+							if (T_sq[k] <= tmin_window) {
+								imin = k;
+								break;
+							}
+						}
 						const int partner = reservoir[imin] - 1;
 						++max_match_id;
 						m[partner] = max_match_id;

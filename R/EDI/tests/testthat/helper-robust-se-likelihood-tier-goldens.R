@@ -1,6 +1,6 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) plan TODO-5, test 8's tier-3 rows, "goldens" leg: the
 # designs of test-robust-se-df-goldens-likelihood-tier.R and the reference code of its generator
-# (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R). The designs are those of the live
+# (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R). The designs are those of the live
 # test test-robust-se-df-parity-likelihood-tier.R (same seeds, same DGP); the references are computed from each case's
 # analysis data alone (the KK pairs come from the design's match vector):
 #   * package fits: betareg (start of the beta fit), pscl::hurdle / zeroinfl (start and check of the count fits),

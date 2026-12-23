@@ -691,7 +691,11 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			two_sided = identical(alternative, "two.sided")
 			est = as.numeric(self$compute_estimate())[1L]
 			if (!is.finite(est)) {
-				if (isTRUE(private$harden)) private$cache_nonestimable_estimate("bayesian_bootstrap_original_estimate_unavailable")
+				reason = "bayesian_bootstrap_original_estimate_unavailable"
+				if (isTRUE(private$harden)) private$cache_nonestimable_estimate(reason)
+				if (!edi_na_warning_raised_in_call(self)) {
+					edi_warn_procedure_na(self, private, "Bayesian bootstrap p-value", reason)
+				}
 				return(NA_real_)
 			}
 			private$clear_nonestimable_state()
@@ -929,6 +933,9 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 					if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
 						return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_standard_error_ci_unavailable", stage = "se"))
 					}
+				if (ci[1L] == ci[2L]) {
+					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_degenerate_confidence_interval", stage = "se"))
+				}
 				if (private$studentized_interval_scale_unstable(theta = boot_stats$theta, ci = ci, est = est, alpha = alpha)) {
 					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_unstable_studentized_interval", stage = "se"))
 				}
@@ -951,6 +958,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			if (private$bootstrap_ci_estimates_extreme(boot_distr, est = est)) {
 				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_extreme_finite_estimates", stage = "estimate"))
 			}
+			stage = if (type %in% c("wald", "bca")) "se" else "estimate"
 			if (type == "wald") {
 				se_boot = edi_sd(boot_distr)
 				if (!is.finite(se_boot) || se_boot <= 0) {
@@ -958,30 +966,24 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				}
 				z = stats::qnorm(1 - alpha / 2)
 				ci[] = c(est - z * se_boot, est + z * se_boot)
-				if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {
-					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_extreme_confidence_interval", stage = "se"))
-				}
-				return(ci)
-			}
-			if (type == "bca") {
+			} else if (type == "bca") {
 				ci[] = tryCatch(
 					private$ci_bayesian_bca(boot_distr, alpha, est, weighting_unit_type = weighting_unit_type),
 					error = function(e) private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_bca_ci_unavailable", stage = "se")
 				)
-				if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
-					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_bca_ci_unavailable", stage = "se"))
-				}
-				if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {
-					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_extreme_confidence_interval", stage = "se"))
-				}
-				return(ci)
+			} else {
+				ci[] = private$ci_from_boot_distribution(boot_distr, alpha, type, est = est)
 			}
-			ci[] = private$ci_from_boot_distribution(boot_distr, alpha, type, est = est)
 			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
-				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_ci_unavailable", stage = "estimate"))
+				reason = switch(type, wald = "bayesian_bootstrap_standard_error_unavailable",
+					bca = "bayesian_bootstrap_bca_ci_unavailable", "bayesian_bootstrap_ci_unavailable")
+				return(private$missing_bootstrap_ci(alpha, reason, stage = stage))
+			}
+			if (ci[1L] == ci[2L]) {
+				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_degenerate_confidence_interval", stage = "se"))
 			}
 			if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {
-				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_extreme_confidence_interval", stage = "estimate"))
+				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_extreme_confidence_interval", stage = stage))
 			}
 			ci
 		}

@@ -2,7 +2,7 @@
 
 You are one of the research agents run monthly by `.github/workflows/algorithm-audit-drift.yml`.
 Your task message names one **problem** (a `problem_id` from
-`R/package_metadata/audits/algorithm_taxonomy.json`). Your question:
+`metadata/audits/algorithm_taxonomy.json`). Your question:
 
 > **What is the fastest acceptable way to solve this problem at the sizes EDI runs at, and is
 > any method EDI uses for it slower than the best known acceptable alternative?**
@@ -15,7 +15,7 @@ system prompt). Follow them exactly; the run transcript is audited against what 
 
 1. `task_problem.json`: your problem (`title`, `description`, `search_terms`) and every method
    EDI uses for it, each with its `synonyms`, `broader`, `narrower` and `software` terms.
-2. `row_entries.csv`: every row of `R/package_metadata/audits/algorithm_inventory.csv` (the
+2. `row_entries.csv`: every row of `metadata/audits/algorithm_inventory.csv` (the
    single source of truth for which algorithms EDI implements and where) with your
    `problem_id`: files, symbols, details, complexity, audit row, current verdicts.
 3. `previous_results.json`: the last research result for this problem (per-method conclusions,
@@ -23,10 +23,10 @@ system prompt). Follow them exactly; the run transcript is audited against what 
    files since then), or `{"no_previous": true}`; `code_changes.diff`: those commits' diffs
    (you have no shell, so no `git`).
 4. In the repo: the audit sections of the rows your entries belong to
-   (`R/package_metadata/new_feature_plans/v1_0_5/algorithm_choice_audit.md`; titles and
-   `reviewed` dates in `R/package_metadata/audits/algorithm_audit_row_map.json`), the
+   (`metadata/new_feature_plans/v1_0_5/algorithm_choice_audit.md`; titles and
+   `reviewed` dates in `metadata/audits/algorithm_audit_row_map.json`), the
    "Options & disadvantages" tables in
-   `R/package_metadata/new_feature_plans/v1_0_5/algorithm_choice_audit_catalog.md` (options
+   `metadata/new_feature_plans/v1_0_5/algorithm_choice_audit_catalog.md` (options
    already considered and why they were rejected), and the code at each entry's file/symbol.
 
 ## Your output (the structured JSON the run asks for)

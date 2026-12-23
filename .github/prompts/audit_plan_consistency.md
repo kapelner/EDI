@@ -6,7 +6,7 @@ related open TODOs), or one standing-constraint bullet together with its release
 text is in the message, every line prefixed with its line number in the file named in the `===` header above it.
 You have no tools and see nothing else.
 
-Plan: `R/package_metadata/new_feature_plans/v1_1_0/plan_consistency_audit.md` (v1.1.0-TODO-273).
+Plan: `metadata/new_feature_plans/v1_1_0/plan_consistency_audit.md` (v1.1.0-TODO-273).
 
 ## What counts as a contradiction
 

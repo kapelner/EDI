@@ -2,12 +2,12 @@
 """Turn a research run's agent output into repo changes for one pull request (stdlib only).
 
 - Inventory task: new functions that implement an algorithm become rows of
-  R/package_metadata/audits/algorithm_inventory.csv, but only with reference URLs this script
+  metadata/audits/algorithm_inventory.csv, but only with reference URLs this script
   has itself verified (Wikipedia API / doi.org handle API / Crossref for titles); a stale-details
   correction is applied only when it maps to exactly one inventory row. Verdicts are never
   changed. Anything that cannot be applied mechanically is listed for a human instead.
 - Everything (findings, not-run tasks, applied and unapplied inventory changes) goes into
-  R/package_metadata/audits/research_findings/<date>-run<id>.md, one file per run.
+  metadata/audits/research_findings/<date>-run<id>.md, one file per run.
 
 Usage:
   algorithm_audit_research_apply.py --dir research --tasks A.1,...,inventory \
@@ -373,7 +373,7 @@ def main():
         "If you pushed a fix to this branch, confirm the PR shows it before merging: GitHub can "
         "take a few minutes to register a push.\n\n"
         "Created by `.github/workflows/algorithm-audit-drift.yml` (research). "
-        "Runbook: `R/package_metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md`.\n")
+        "Runbook: `metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md`.\n")
     print("CHANGES")
 
 

@@ -16,7 +16,7 @@ import audit_run  # noqa: E402
 from audits import _todo_tidy as tt  # noqa: E402
 from audits import todo_status as ts  # noqa: E402
 
-REL = "R/package_metadata/future_release_plans/release_v1_0_6.md"
+REL = "metadata/future_release_plans/release_v1_0_6.md"
 
 SECTIONS = """# Release Scope: v1.0.6
 
@@ -215,7 +215,7 @@ class RepoReferences(unittest.TestCase):
         self.repo = Path(self.tmp.name)
         git(self.repo, "init", "-q", "-b", "main")
         (self.repo / "R/EDI/tests/testthat").mkdir(parents=True)
-        (self.repo / "R/package_metadata/future_release_plans").mkdir(parents=True)
+        (self.repo / "metadata/future_release_plans").mkdir(parents=True)
         (self.repo / "R/EDI/DESCRIPTION").write_text("Package: EDI\nVersion: 1.0.5\n")
         (self.repo / "R/EDI/NEWS.md").write_text("* Fixed v1.0.6-TODO-7.\n* Old: v1.0.6 TODO-7.\n"
                                                   "* Other: v1.1.0-TODO-7.\n")

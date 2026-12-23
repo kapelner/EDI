@@ -1,6 +1,6 @@
 """Mechanical tidy of the release files, run by the TODO-status audit before its Claude stage.
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 3, "Mechanical tidy").
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 3, "Mechanical tidy").
 
 Two steps, in this order, on each unreleased `future_release_plans/release_v*.md`:
 

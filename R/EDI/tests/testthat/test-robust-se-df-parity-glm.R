@@ -3,7 +3,7 @@
 # p-value and 95% CI of the equivalent glm() under summary(glm()), sandwich::vcovHC (weighted hat matrix) / vcovCL,
 # clubSandwich::vcovCR / coef_test / linear_contrast and the hand-coded CR2a, with the G-computation effects by the
 # delta method (the risk ratio on the log scale). The references are stored in fixtures/robust_se_df_goldens_glm.R
-# (generator R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R), so legs without the
+# (generator R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_glm.R), so legs without the
 # reference packages still run; where they are installed a second block recomputes them live.
 #
 # Tolerances: EDI's own fitters stop at their convergence tolerance while the references refit glm() to epsilon

@@ -20,7 +20,7 @@ EDI_PROCEDURE_VALIDITY_MEASURED_NOTE = paste(
 )
 
 # Shipped measured table (inst/extdata/calibration_measured.csv.xz, written by
-# R/package_tests/calibration/export_calibration_measured.R) and its sidecar
+# R/dev_tests/calibration/export_calibration_measured.R) and its sidecar
 # (campaign id, EDI commit), read once per session. NULL when not installed.
 edi_procedure_validity_measured_cache = new.env(parent = emptyenv())
 

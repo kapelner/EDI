@@ -5,7 +5,7 @@ Scans the USER-FACING docs only -- the ones that ship somewhere a reader
 outside this repo sees them: the READMEs (repo root, R/, python/, PyPI),
 python/CHANGELOG.md, R/EDI/REFERENCES.md, and the roxygen comments in
 R/EDI/R/*.R (which become the package's rendered help pages). Internal
-plan/working documents (R/package_metadata/**, R/package_tests/**, graft/,
+plan/working documents (metadata/**, R/dev_tests/**, graft/,
 CLAUDE.md, ...) are deliberately NOT checked: a stale link in a planning
 note costs nothing, and their sheer volume made every push noisy.
 

@@ -1,7 +1,7 @@
 """Message argument audit: argument names quoted in stop() / warning() / message() strings must exist.
 
-Plan: v1.0.6-TODO-55 in R/package_metadata/future_release_plans/release_v1_0_6.md, following the
-framework in R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md. No Claude, no R:
+Plan: v1.0.6-TODO-55 in metadata/future_release_plans/release_v1_0_6.md, following the
+framework in metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md. No Claude, no R:
 the R sources are read with a small tokenizer here.
 
 A message that tells the user to "set `equal_block_sizes = FALSE`" is wrong when the class they are
@@ -46,7 +46,7 @@ variable first (`msg = paste0(...); stop(msg)`), about 40 of the ~870 calls.
 
 Report: an issue (label `audit-message-args`), one decision per message and name, with a stable id
 (`message-args-d<hex>`) so a false positive is dismissed the framework's way, by listing its id in
-R/package_metadata/audits/DISMISSED_DECISIONS.md with a reason. Nothing is edited.
+metadata/audits/DISMISSED_DECISIONS.md with a reason. Nothing is edited.
 """
 import re
 import sys
@@ -780,7 +780,7 @@ def apply(ctx, results, mech):
                f"{len(found)} quoted argument name(s) that the code reaching the message does not accept. "
                "A message that tells the user to set an argument the class does not take fails when they "
                "follow it (v1.0.6-TODO-36). Nothing is edited. A false positive is dismissed by listing its "
-               "id in `R/package_metadata/audits/DISMISSED_DECISIONS.md` with the reason.")
+               "id in `metadata/audits/DISMISSED_DECISIONS.md` with the reason.")
     return {"summary": summary, "applied": [], "mechanical": [], "human": human, "proposed": []}
 
 

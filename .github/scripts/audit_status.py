@@ -3,7 +3,7 @@
 
 Workflow: .github/workflows/audit-status.yml (after each audit run, and daily). The table is the
 body of one issue labelled `audit-status`, edited in place, so its URL never changes; it also goes
-into the job summary. Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md.
+into the job summary. Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md.
 
 The audits are the `.github/workflows/audit-<name>.yml` callers. Their names are
 `audit · <daily|weekly|monthly> · <name>`, so the Actions sidebar groups them; this table follows

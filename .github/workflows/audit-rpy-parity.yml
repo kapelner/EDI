@@ -15,7 +15,7 @@
 # 44072918994). The push trigger and its path list live in rpy-parity-push.yml; this workflow
 # runs when that one completes successfully, and the module treats `workflow_run` as a push.
 # Module: .github/scripts/audits/rpy_parity.py
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · monthly · rpy-parity
 

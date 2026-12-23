@@ -5,7 +5,7 @@
 // portable edi::ResultMap (built by an R/EDI/src/*_internal function, no
 // Rcpp/R dependency) into a Python dict. Mirrors that file's std::visit
 // shape exactly so the two boundary layers stay in lockstep; see
-// R/package_metadata/python_bindings_package_spec.md's "Result Conversion".
+// metadata/python_bindings_package_spec.md's "Result Conversion".
 
 #include "result_map.h"
 #include <pybind11/eigen.h>

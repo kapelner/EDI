@@ -2,7 +2,7 @@
 # returns what today's method for the same procedure returns, wrapped in an edi_result that carries the
 # resolved spec; compute_estimate() keeps its old behaviour for the internal callers (no verb argument)
 # and becomes the verb when given one. The full golden comparison is
-# R/package_tests/unified_api_golden/gate_unified_api_phase1.R.
+# R/dev_tests/unified_api_golden/gate_unified_api_phase1.R.
 
 test_that("explicit specs reproduce the old methods (Wald, likelihood tests, jackknife, bootstrap, randomization)", {
 	skip_on_cran()

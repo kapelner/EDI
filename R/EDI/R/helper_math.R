@@ -103,7 +103,7 @@ edi_objective_tie_upper = function(value){
 # these wrappers repeat R's argument checks and messages and return the same
 # structure as the stats functions (an "htest" list, or a plain numeric vector
 # for quantile with names = FALSE). Golden tests against the stats functions:
-# R/package_tests/testthat_bulk/test-native-*-matches-stats-*.R.
+# R/dev_tests/testthat_bulk/test-native-*-matches-stats-*.R.
 # ---------------------------------------------------------------------------
 
 #' @keywords internal
@@ -180,7 +180,7 @@ edi_quantile = function(x, probs = seq(0, 1, 0.25), na.rm = FALSE, names = FALSE
 # median(), IQR(), mad(), weighted.mean() and ave(FUN = mean). The numerics are
 # C++ (src/edi_summary_stats.h, exported from src/fast_math_utils.cpp); results
 # are bit-identical to the stats functions (golden tests:
-# R/package_tests/testthat_bulk/test-native-summary-statistics-match-stats.R).
+# R/dev_tests/testthat_bulk/test-native-summary-statistics-match-stats.R).
 # ---------------------------------------------------------------------------
 
 EDI_VAR_FACTOR_MSG = "Calling var(x) on a factor x is defunct.\n  Use something like 'all(duplicated(x)[-1L])' to test for a constant vector."

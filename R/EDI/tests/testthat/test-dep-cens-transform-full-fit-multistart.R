@@ -2,7 +2,7 @@
 # InferenceSurvivalDepCensTransformRegr is bimodal in rho. A single start (the
 # C++ default, atanh(rho) = 0) could stop in a rho > 0 local optimum while the
 # MLE has rho ~ -0.9. Calibration null replicates (n = 200, Bernoulli design,
-# same generator as R/package_tests/calibration/calibration_fast_tier_common.R
+# same generator as R/dev_tests/calibration/calibration_fast_tier_common.R
 # and test-null-refit-history-independence-hurdle-negbin-dep-cens.R): `~.` rep 9
 # sat at nll 301.69 (beta_T 0.050, rho 0.62) vs the MLE 292.23 (beta_T -0.262,
 # rho -0.94); `~.` rep 15 at 254.26 (beta_T -0.085) vs 241.98 (beta_T -0.058).

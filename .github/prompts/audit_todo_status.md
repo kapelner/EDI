@@ -1,12 +1,12 @@
 # TODO-status audit: is each TODO in your batch done?
 
 You are one of the agents run weekly by `.github/workflows/audit-todo-status.yml`. Each unit in your
-batch is one checkbox TODO from a release file (`R/package_metadata/future_release_plans/release_v*.md`)
+batch is one checkbox TODO from a release file (`metadata/future_release_plans/release_v*.md`)
 or from a plan file that a release file links to. Your question for each unit:
 
 > **Is every part of what this TODO asks for in the checkout, and if the box is ticked, is it still?**
 
-The plan for this audit is `R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 3.
+The plan for this audit is `metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 3.
 
 ## Your inputs
 

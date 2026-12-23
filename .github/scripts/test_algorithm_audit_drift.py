@@ -43,7 +43,7 @@ class InventoryCheckTests(unittest.TestCase):
         root = Path(self.tmp.name)
         (root / "R/EDI/src").mkdir(parents=True)
         (root / "R/EDI/R").mkdir(parents=True)
-        (root / "R/package_metadata/audits").mkdir(parents=True)
+        (root / "metadata/audits").mkdir(parents=True)
         (root / "R/EDI/src/fit.cpp").write_text("double fit_irls() { return 0; }\n")
         (root / "R/EDI/src/RcppExports.cpp").write_text("// generated\n")
         (root / "R/EDI/R/zzz.R").write_text(".onLoad <- function(lib, pkg) NULL\n")
@@ -51,7 +51,7 @@ class InventoryCheckTests(unittest.TestCase):
         self.saved = {k: getattr(drift, k) for k in
                       ("ROOT", "ROW_MAP", "INVENTORY", "REFERENCES", "SRC_DIR", "R_DIR",
                        "TAXONOMY", "RESEARCH_LOG", "TRIAGE", "RELEASES", "INVENTORY_REVIEWED")}
-        audits = root / "R/package_metadata/audits"
+        audits = root / "metadata/audits"
         drift.ROOT = root
         drift.ROW_MAP = audits / "algorithm_audit_row_map.json"
         drift.INVENTORY = audits / "algorithm_inventory.csv"
@@ -61,7 +61,7 @@ class InventoryCheckTests(unittest.TestCase):
         drift.TAXONOMY = audits / "algorithm_taxonomy.json"
         drift.RESEARCH_LOG = audits / "research_log.json"
         drift.TRIAGE = audits / "research_triage.csv"          # never the real repo file
-        drift.RELEASES = root / "R/package_metadata/future_release_plans"
+        drift.RELEASES = root / "metadata/future_release_plans"
         drift.INVENTORY_REVIEWED = audits / "inventory_reviewed.json"
         self.taxonomy = json.loads(json.dumps(TAXONOMY))
         self.taxonomy["methods"].pop("lbfgs")  # only methods the fixture uses
@@ -916,10 +916,10 @@ class TriageTests(InventoryCheckTests):
     def setUp(self):
         super().setUp()
         self.saved_rel, self.saved_tri = drift.RELEASES, drift.TRIAGE
-        drift.RELEASES = self.root / "R/package_metadata/future_release_plans"
+        drift.RELEASES = self.root / "metadata/future_release_plans"
         drift.RELEASES.mkdir(parents=True)
         (drift.RELEASES / "release_v1_1_0.md").write_text("- [ ] TODO-7 (added ...): **x**\n")
-        drift.TRIAGE = self.root / "R/package_metadata/audits/research_triage.csv"
+        drift.TRIAGE = self.root / "metadata/audits/research_triage.csv"
         drift.RESEARCH_LOG.write_text(json.dumps({"problems": {"binary-glm-mle": {
             "last_researched": "2026-11-16", "methods": {}, "sources": [],
             "findings": [{"id": "binary-glm-mle#1.1", "candidate": "irls default"},

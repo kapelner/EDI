@@ -1,7 +1,7 @@
 """Class-architecture audit (weekly): inheritance, components, Pattern-1 mixins and overrides.
 
 Owner request 2026-11-26 (v1.1.0-TODO-272). Plan:
-R/package_metadata/new_feature_plans/v1_1_0/class_architecture_audit.md.
+metadata/new_feature_plans/v1_1_0/class_architecture_audit.md.
 
 Why: two bugs that cost real time had an architectural shape no test saw. A class redefined its
 randomization statistic but inherited a bootstrap-worker hook that computed a different one (the
@@ -21,7 +21,7 @@ it and keeps the bug only if it fails as claimed, else the verdict becomes a ref
 Stage 3b (Opus, one subtree per run, 1/6 rotation by week): the subtree's graph, at most 2
 restructurings with the same refactor fields.
 
-Checks (thresholds in R/package_metadata/audits/class_architecture_rules.json):
+Checks (thresholds in metadata/audits/class_architecture_rules.json):
 - paired-rule (mechanical): a class redefines a statistic method of a hand-kept coupled pair
   (R/EDI/tests/testthat/class_architecture_paired_overrides.csv, also gated in pre-push by
   test-class-architecture-paired-overrides.R) and inherits a coupled method that does not call it.
@@ -45,7 +45,7 @@ Frozen legacy IVWC classes are never candidates (they are kept unchanged and nev
 
 Report: one issue (label `audit-class-architecture`): bug and refactor verdicts and subtree
 proposals as decisions (`class-architecture-d<hex>`, dismissed in
-R/package_metadata/audits/DISMISSED_DECISIONS.md), mechanical findings, and the graph's change since
+metadata/audits/DISMISSED_DECISIONS.md), mechanical findings, and the graph's change since
 the last run. Nothing is edited; no PR. State on audit-notes: class-architecture/verdicts.json,
 subtree_proposals.json, graph_summary.json, manifest.json. When no R code under R/EDI/R changed
 since the last run (scripts/significant_changes.py) and nothing waits for a verdict, the Claude
@@ -79,7 +79,7 @@ SPEC = {
 }
 
 EXPORT_R = str(HERE.parent / "class_architecture_export.R")
-RULES_FILE = "R/package_metadata/audits/class_architecture_rules.json"
+RULES_FILE = "metadata/audits/class_architecture_rules.json"
 PAIRS_FILE = "R/EDI/tests/testthat/class_architecture_paired_overrides.csv"
 RDIR = "R/EDI/R"
 VERDICTS = ("intentional", "refactor", "bug")

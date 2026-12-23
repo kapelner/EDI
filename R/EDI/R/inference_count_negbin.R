@@ -310,18 +310,17 @@ InferenceCountNegBin = define_inference_class(
 			full_fit_boot = list(
 				b          = as.numeric(full_res$b),
 				theta_hat  = full_res$theta_hat,
-				neg_loglik = -as.numeric(full_res$logLik)
+				neg_loglik = negbin_fit_neg_loglik(X_fit, y_sim, full_res, private$optimization_alg, self$get_convergence_tol())
 			)
 			list(
 				full_fit = full_fit_boot,
 				fit_null = function(d, start = NULL){
 					res = tryCatch(
-						negbin_fit_cpp(
-							X = X_fit, y = y_sim,
-							warm_start_params = start %||% c(as.numeric(full_res$b), log(as.numeric(full_res$theta_hat))),
-							fixed_idx = j, fixed_values = d,
+						negbin_null_fit(
+							X = X_fit, y = y_sim, j = j, delta = d,
+							start = start %||% c(as.numeric(full_res$b), log(as.numeric(full_res$theta_hat))),
 							smart_cold_start = TRUE,
-							optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
+							optimization_alg = private$optimization_alg, convergence_tol = self$get_convergence_tol()
 						),
 						error = function(e) NULL
 					)
@@ -344,6 +343,11 @@ InferenceCountNegBin = define_inference_class(
 			X_fit = ctx$X
 			y = as.numeric(private$y)
 			j_treat = as.integer(ctx$j_treat)
+			full_fit = private$cached_mod
+			# v1.1.0-TODO-343: null fits past NEGBIN_POISSON_LIMIT_LOG_THETA are evaluated at the Poisson limit, so the
+			# full fit's log-likelihood must be too (`params` stays the full fit's own).
+			if (isTRUE(full_fit$dispersion_at_poisson_boundary))
+				full_fit$neg_loglik = negbin_fit_neg_loglik(X_fit, y, full_fit, private$optimization_alg, self$get_convergence_tol())
 			boundary_information = function(fit, information){
 				information = as.matrix(information)
 				if (isTRUE(fit$dispersion_at_poisson_boundary)) {
@@ -361,27 +365,29 @@ InferenceCountNegBin = define_inference_class(
 				X = X_fit,
 				y = y,
 				j = j_treat,
-				full_fit = private$cached_mod,
+				full_fit = full_fit,
 				# v1.0.6-TODO-216: every null fit starts from the same fixed point, the
 				# full-data MLE, never from the mutable backend warm start or a start
 				# chained from another delta (no `start` formal, so the memoized
 				# wrapper does not chain). The score-CI search moved that warm start,
 				# so the score p-value changed after a CI (0.8837140 fresh vs 0.8837136).
+				# v1.1.0-TODO-343: a full fit at the Poisson limit gives a capped start; see
+				# negbin_null_fit().
 				fit_null = function(delta){
 					full_fit = private$cached_mod
 					full_start = c(as.numeric(full_fit$b), log(as.numeric(full_fit$theta_hat)))
 					full_fisher = full_fit$fisher_information
 					if (!edi_warm_start_usable(full_start) || length(full_start) != ncol(X_fit) + 1L) full_start = NULL
 					if (is.null(full_start) || !is.matrix(full_fisher) || nrow(full_fisher) != ncol(X_fit) + 1L || !all(is.finite(full_fisher))) full_fisher = NULL
-					negbin_fit_cpp(
+					negbin_null_fit(
 						X = X_fit,
 						y = as.integer(y),
-						warm_start_params = full_start,
-						warm_start_fisher_info = full_fisher,
-						fixed_idx = j_treat,
-						fixed_values = delta,
+						j = j_treat,
+						delta = delta,
+						start = full_start,
+						fisher = full_fisher,
 						smart_cold_start = private$smart_cold_start_default,
-						optimization_alg = private$optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = self$get_convergence_tol()
+						optimization_alg = private$optimization_alg, convergence_tol = self$get_convergence_tol()
 					)
 				},
 				extract_start = function(fit){
@@ -621,6 +627,83 @@ InferenceCountNegBin = define_inference_class(
 # once the kernel can reach 1e-10 reliably, and re-measure those rates.
 NEGBIN_FIT_EPS_G = 1e-10
 NEGBIN_FIT_EPS_G_FALLBACK = 1e-6
+
+# log(theta) from which a negative-binomial fit counts as being at the Poisson
+# limit: kNegBinPoissonBoundaryLogTheta in src/_negbin_boundary_convergence.h.
+NEGBIN_POISSON_BOUNDARY_LOG_THETA = log(1e4)
+# log(theta) at which the Poisson limit itself is fitted and evaluated (v1.1.0-TODO-343).
+# The kernel's log-likelihood subtracts terms of order theta * log(theta), so its rounding
+# error grows with theta: negligible here (theta ~ 9e6), whole units by theta ~ 1e13. The
+# log-likelihood differs from the Poisson one by terms of order n / theta.
+NEGBIN_POISSON_LIMIT_LOG_THETA = 16
+
+# v1.1.0-TODO-343: the start of a null-restricted refit, from the full fit's
+# parameters c(beta, log(theta)). Data with little overdispersion have their full
+# fit at the Poisson limit (theta ~ 1e7), where the likelihood is flat in
+# log(theta): an optimizer started there could run to NaN, which made the
+# likelihood-ratio p-value NA. Such a start moves back to the boundary; from there
+# the refit is free to go on to the Poisson limit. The warm information matrix
+# belongs to the uncapped point, so it is dropped with it. The result depends only
+# on its arguments.
+negbin_null_fit_start = function(params, fisher = NULL){
+	k = length(params)
+	if (k == 0L || !is.finite(params[k]) || params[k] <= NEGBIN_POISSON_BOUNDARY_LOG_THETA) return(list(params = params, fisher = fisher))
+	params[k] = NEGBIN_POISSON_BOUNDARY_LOG_THETA
+	list(params = params, fisher = NULL)
+}
+
+# The fit at the Poisson limit: beta (with beta_j = delta when `j` is given)
+# maximized with log(theta) held at NEGBIN_POISSON_LIMIT_LOG_THETA. NULL when it does
+# not converge, or when the likelihood does not rise toward the limit at the
+# boundary, i.e. the limit is not where this likelihood has its maximum.
+negbin_poisson_limit_fit = function(X, y, start, j = NULL, delta = NULL, optimization_alg = "lbfgs", convergence_tol = NULL){
+	k = ncol(X) + 1L
+	if (length(start) != k || !all(is.finite(start))) return(NULL)
+	start[k] = NEGBIN_POISSON_LIMIT_LOG_THETA
+	fit = tryCatch(
+		negbin_fit_cpp(
+			X = X, y = as.integer(y), warm_start_params = start,
+			fixed_idx = as.integer(c(j, k)), fixed_values = as.numeric(c(delta, NEGBIN_POISSON_LIMIT_LOG_THETA)),
+			optimization_alg = optimization_alg, convergence_tol = convergence_tol
+		),
+		error = function(e) NULL
+	)
+	if (is.null(fit) || !isTRUE(fit$converged) || !is.finite(fit$logLik)) return(NULL)
+	score = get_negbin_regression_score_cpp(X, as.numeric(y), c(as.numeric(fit$b), NEGBIN_POISSON_BOUNDARY_LOG_THETA))
+	if (!isTRUE(score[k] > 0)) return(NULL)
+	fit$dispersion_at_poisson_boundary = TRUE
+	fit
+}
+
+# The null-restricted fit (beta_j = delta) for the likelihood tests, from the start
+# `start` = c(beta, log(theta)) of the full fit. A refit that fails, or that ends so
+# far out in theta that its log-likelihood is inaccurate, is replaced by the fit at
+# the Poisson limit when that is where the maximum is; any other result is returned
+# as it is. See the two functions above.
+negbin_null_fit = function(X, y, j, delta, start, fisher = NULL, smart_cold_start = FALSE, optimization_alg = "lbfgs", convergence_tol = NULL){
+	null_start = negbin_null_fit_start(start, fisher)
+	fit = negbin_fit_cpp(
+		X = X, y = as.integer(y),
+		warm_start_params = null_start$params, warm_start_fisher_info = null_start$fisher,
+		fixed_idx = j, fixed_values = delta,
+		smart_cold_start = smart_cold_start,
+		optimization_alg = optimization_alg, eps_g = NEGBIN_FIT_EPS_G, convergence_tol = convergence_tol
+	)
+	if (isTRUE(fit$converged) && isTRUE(log(as.numeric(fit$theta_hat)) <= NEGBIN_POISSON_LIMIT_LOG_THETA)) return(fit)
+	if (is.null(null_start$params)) return(fit)
+	negbin_poisson_limit_fit(X, y, null_start$params, j, delta, optimization_alg, convergence_tol) %||% fit
+}
+
+# Negative log-likelihood of a fit of (X, y): the fit's own value, except past
+# NEGBIN_POISSON_LIMIT_LOG_THETA, where that value is inaccurate and the one at the
+# Poisson limit is used.
+negbin_fit_neg_loglik = function(X, y, fit, optimization_alg = "lbfgs", convergence_tol = NULL){
+	value = as.numeric(fit$neg_loglik %||% fit$neg_log_lik %||% fit$neg_ll %||% -as.numeric(fit$logLik %||% fit$log_lik %||% NA_real_))[1L]
+	log_theta = log(as.numeric(fit$theta_hat %||% NA_real_))[1L]
+	if (!isTRUE(log_theta > NEGBIN_POISSON_LIMIT_LOG_THETA)) return(value)
+	limit = negbin_poisson_limit_fit(X, y, c(as.numeric(fit$b), log_theta), optimization_alg = optimization_alg, convergence_tol = convergence_tol)
+	if (is.null(limit)) value else -as.numeric(limit$logLik)
+}
 
 # A failed tight fit costs ~0.3 ms, against ~0.1 ms for a fallback fit, so the
 # second attempt is not worth caching per object.

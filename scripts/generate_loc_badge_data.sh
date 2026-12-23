@@ -7,7 +7,7 @@
 # doesn't need to be a .py file, and build-wheels.yml's push trigger matches
 # "**/*.py" anywhere in the repo (intentionally broad -- see that workflow's
 # comment) to catch cross-language scripts like
-# R/benchmark/benchmark_model_fits_python.py. A .py file here would make an
+# python/benchmark/benchmark_model_fits_python.py. A .py file here would make an
 # unrelated README-badge commit spuriously trigger a full 3-OS wheel build.
 #
 # Markdown rather than HTML for the table: gist.github.com renders a .md
@@ -43,11 +43,11 @@ repo_root="$(git rev-parse --show-toplevel)"
 
 # Tests/diagnostics/scripts/benchmarks directories, excluded from the main
 # per-language breakdown and reported as their own category (and own badge)
-# instead -- otherwise e.g. R/package_tests' ~150k lines of generated
+# instead -- otherwise e.g. R/dev_tests' ~150k lines of generated
 # testthat_bulk/ fixtures dwarf the actual package source in the R row and
 # make the badge/table misleading about how big the shipped package is.
 other_dirs=(
-	R/package_tests R/EDI/tests python/tests cpp_tests
+	R/dev_tests R/EDI/tests python/tests cpp_tests
 	R/benchmark
 	python/benchmark python/benchmarks
 	scripts

@@ -1,5 +1,5 @@
 # v1.1.0-TODO-272: paired-override rules, the pre-push half of the class-architecture audit
-# (R/package_metadata/new_feature_plans/v1_1_0/class_architecture_audit.md; owner ruling
+# (metadata/new_feature_plans/v1_1_0/class_architecture_audit.md; owner ruling
 # DECISION-v1.1.0-TODO-272, 2026-11-26).
 #
 # Some methods are coupled: when a class redefines the first (the "statistic" method), the

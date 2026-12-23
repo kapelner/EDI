@@ -1,6 +1,6 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) plan TODO-12, test 8's tier-4 quantile row, goldens leg:
 # the designs, analysis data and references of test-robust-se-df-goldens-quantile.R and of its generator
-# R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R (fixture
+# R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R (fixture
 # fixtures/robust_se_df_goldens_quantile.R). The designs are those of the live test
 # test-quantile-regr-cluster-robust-se-parente-santos-silva.R (same seeds).
 #

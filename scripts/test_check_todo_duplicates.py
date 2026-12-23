@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import check_todo_duplicates as ctd  # noqa: E402
 
-REL = "R/package_metadata/future_release_plans/release_v1_0_6.md"
+REL = "metadata/future_release_plans/release_v1_0_6.md"
 
 
 def run(cwd, *args):

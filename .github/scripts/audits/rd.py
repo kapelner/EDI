@@ -1,6 +1,6 @@
 """Rd audit: the package's help pages (R/EDI/man/*.Rd).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 2, plus two owner
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 2, plus two owner
 additions (2026-11-17): failing examples are fixed, not only reported, and examples are run under
 several seeds and checked against the published reference pages.
 

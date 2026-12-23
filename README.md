@@ -89,7 +89,7 @@ and benchmark results.
 - [Vignettes](#vignettes)
 - [Real experimental datasets](#real-experimental-datasets)
 - [Future Releases](#future-releases)
-- [Tuning Local Builds](#tuning-local-builds) · [Optimizing R itself](R/package_metadata/R_OPTIMIZATION.md) · [Local performance tuning](#local-performance-tuning) · [Why CPU-only](#why-edi-targets-the-cpu-and-not-gpus-tpus-or-quantum-hardware)
+- [Tuning Local Builds](#tuning-local-builds) · [Optimizing R itself](R/metadata/R_OPTIMIZATION.md) · [Local performance tuning](#local-performance-tuning) · [Why CPU-only](#why-edi-targets-the-cpu-and-not-gpus-tpus-or-quantum-hardware)
 - [Contributing](#contributing) · [License](#license) · [Citation](#citation)
 
 ## R package
@@ -105,7 +105,7 @@ installing is [Getting Started](#getting-started) below and the
 > * [Release snapshot, on the maintainer's machine](https://rawcdn.githack.com/kapelner/EDI/main/R/benchmark/benchmark_model_fits_R.html) (last generated 2026-11-08): the same default EDI build, compiled by an R toolchain built with optimized flags (`-O3 -march=native -funroll-loops`). Regenerated before each release, so it shows what an optimized R toolchain can reach rather than the latest code. See [Tuning Local Builds](#tuning-local-builds) to compile R and EDI this way yourself.
 > * [Design balance on real trials](https://kapelner.github.io/EDI/benchmarks/design-balance/) compares covariate balance and assignment time across EDI designs. The weekly benchmark reruns when design code changes.
 
-> **Inference path audit:** [Rendered comprehensive-tests coverage and estimability report](https://rawcdn.githack.com/kapelner/EDI/main/R/package_tests/path_audits.html) — supported inference paths and their latest observed percent estimability.
+> **Inference path audit:** [Rendered comprehensive-tests coverage and estimability report](https://rawcdn.githack.com/kapelner/EDI/main/R/dev_tests/path_audits.html) — supported inference paths and their latest observed percent estimability.
 
 ### Installation
 
@@ -441,7 +441,7 @@ Each plot stacks every applicable procedure's confidence interval for that
 estimand over an "Estimates" box-and-whisker subplot (if there are multiple
 different estimate values), with the estimand's own Cauchy-combined p-value as the title:
 
-![InferenceSuite CI-forest plot for the "logodds cont ratio" estimand, showing confidence intervals from multiple inference procedures (bootstrap, Bayes bootstrap, parametric bootstrap, gradient, likelihood ratio, score, jackknife, Wald) stacked above a combined estimates plot, titled "95% CIs (combined p = 0.000178)"](R/package_metadata/figures/inference_suite_logodds_cont_ratio_ci.png)
+![InferenceSuite CI-forest plot for the "logodds cont ratio" estimand, showing confidence intervals from multiple inference procedures (bootstrap, Bayes bootstrap, parametric bootstrap, gradient, likelihood ratio, score, jackknife, Wald) stacked above a combined estimates plot, titled "95% CIs (combined p = 0.000178)"](R/metadata/figures/inference_suite_logodds_cont_ratio_ci.png)
 
 See `?InferenceSuite` for the Combined Evidence Metric's interpretation and
 caveats — it is a joint test that *some* procedure detected a signal, not an
@@ -612,11 +612,11 @@ treatment column, every outcome with its response type and censoring, any
 cluster column, and how treatment was assigned: documented from the study
 itself where possible, otherwise the design the arm sizes suggest.
 
-* [Experimental datasets](R/package_metadata/experimental_datasets.md) ([CSV](R/package_metadata/experimental_datasets.csv))
-* [Observational datasets](R/package_metadata/observational_datasets.md) ([CSV](R/package_metadata/observational_datasets.csv))
-* [License audit](R/package_metadata/dataset_license_audit.md)
+* [Experimental datasets](metadata/experimental_datasets.md) ([CSV](metadata/experimental_datasets.csv))
+* [Observational datasets](metadata/observational_datasets.md) ([CSV](metadata/observational_datasets.csv))
+* [License audit](metadata/dataset_license_audit.md)
 
-`R/package_metadata/download_experimental_datasets.R` fetches and normalizes
+`metadata/download_experimental_datasets.R` fetches and normalizes
 every dataset in the experimental catalog except the two ICPSR studies, whose
 terms of use require a manual download. Datasets whose license does not allow
 redistribution are flagged when they are downloaded.
@@ -629,12 +629,12 @@ v1.3.0; response and data extensions in v1.4.0) toward a 2.0.0 that adds
 multi-arm designs, new response shapes, and optional compute backends. See
 [ROADMAP.md](ROADMAP.md) for the per-release roadmap
 with a short summary of every planned feature; the authoritative scope and
-work breakdowns live in `R/package_metadata/future_release_plans/` and
-`R/package_metadata/new_feature_plans/`.
+work breakdowns live in `metadata/future_release_plans/` and
+`metadata/new_feature_plans/`.
 
 ## Tuning Local Builds
 
-> **Optimizing R itself:** [R_OPTIMIZATION.md](R/package_metadata/R_OPTIMIZATION.md) covers
+> **Optimizing R itself:** [R_OPTIMIZATION.md](R/metadata/R_OPTIMIZATION.md) covers
 > rebuilding R with optimized flags, LTO, and profile-guided optimization
 > (7–12% faster on `EDI`'s comprehensive test suite, with identical results),
 > with step-by-step reinstall instructions for both options.
@@ -771,7 +771,7 @@ cannot help:
   any practical win at `n` in the hundreds more likely comes from a
   quantum-*inspired* classical solver; the second needs fault-tolerant
   hardware that does not exist. See
-  [`quantum_upgrade.md`](R/package_metadata/new_feature_plans/v4_0_0/quantum_upgrade.md)
+  [`quantum_upgrade.md`](metadata/new_feature_plans/v4_0_0/quantum_upgrade.md)
   for the mapping, qubit-count estimates, and the planned optional
   QUBO-export hook.
 
@@ -787,7 +787,7 @@ statistics — mean differences, fixed-design OLS, rank sums — at B well beyon
 GPU implementation could beat a multi-core CPU. Inside the n < 1,000,
 B < 2,000 regime, launch and transfer overhead still dominates, so this is a
 future direction, not a limitation of the current design. See
-[`gpu_optimizations.md`](R/package_metadata/new_feature_plans/v4_0_0/gpu_optimizations.md)
+[`gpu_optimizations.md`](metadata/new_feature_plans/v4_0_0/gpu_optimizations.md)
 for the ranked candidates and the backend/dispatch design an optional GPU
 path would need.
 
@@ -823,11 +823,11 @@ working with or on EDI, start here — in this order:
 2. **[`llms.txt`](https://kapelner.github.io/EDI/llms.txt)** / **[`llms-full.txt`](https://kapelner.github.io/EDI/llms-full.txt)** —
    a summary of the package, and the entire built documentation as one
    plain-text file for a single fetch.
-3. **[`capability_matrix.json`](R/package_tests/capability_matrix.json)** —
+3. **[`capability_matrix.json`](R/dev_tests/capability_matrix.json)** —
    which inference class supports which design family × response type ×
    method, generated from the class registries (also as
-   [`capability_matrix.csv`](R/package_tests/capability_matrix.csv) /
-   [`design_matrix.csv`](R/package_tests/design_matrix.csv)).
+   [`capability_matrix.csv`](R/dev_tests/capability_matrix.csv) /
+   [`design_matrix.csv`](R/dev_tests/design_matrix.csv)).
 4. **Cookbooks** — one complete, runnable design → assign → record → infer
    script per response type: [`vignette("cookbook-continuous")`](R/EDI/vignettes/cookbook-continuous.Rmd)
    and its `-incidence`, `-count`, `-proportion`, `-survival`, `-ordinal`
@@ -852,12 +852,12 @@ existing design/response-type combination) touches capability metadata,
 argument checking, documentation, unit and integration tests, C++ core
 hygiene, the R/Python core split, and registration in the comprehensive test
 harness — it's more than just getting the point estimate right. Follow
-[`R/package_metadata/contracts/new_model_creation.md`](R/package_metadata/contracts/new_model_creation.md)
+[`metadata/contracts/new_model_creation.md`](metadata/contracts/new_model_creation.md)
 end to end before opening a PR for one.
 
 Adding or refactoring code in a file that already exists has its own, shorter
 contract:
-[`R/package_metadata/contracts/coverage_test_writing.md`](R/package_metadata/contracts/coverage_test_writing.md)
+[`metadata/contracts/coverage_test_writing.md`](metadata/contracts/coverage_test_writing.md)
 — how to classify a coverage gap, when to broaden an existing test instead of
 adding one, what makes an assertion count (an independent reference, both
 sides of a branch), and the one rule that matters most: coverage is confirmed
@@ -872,7 +872,7 @@ integration tests, C++ core hygiene for designs with a compiled kernel (e.g.
 `DesignFixedOptimal`'s allocation search), the R/Python core split, and
 registration in the comprehensive test harness. Start from
 [`vignette("extending-edi")`](R/EDI/vignettes/extending-edi.Rmd) and
-[`R/package_metadata/finished_features/v1_0_0/fix_design_hierarchy.md`](R/package_metadata/finished_features/v1_0_0/fix_design_hierarchy.md)
+[`metadata/finished_features/v1_0_0/fix_design_hierarchy.md`](metadata/finished_features/v1_0_0/fix_design_hierarchy.md)
 for the architecture; there is no single step-by-step PR contract for the
 design side yet (unlike `new_model_creation.md`), so treat that document's
 structure as the template, adapted to `EDI_DESIGN_CLASS_REGISTRY` /

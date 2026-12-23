@@ -9,7 +9,7 @@
 #  - Apply: only an exact single-number replacement in prose, shown with the recorded output line
 #    that supports it; the rest is listed under "Needs a human".
 #  - Reports with ONE pull request (branch audit/readme-drift, label audit-readme-drift).
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · weekly · readme-drift
 

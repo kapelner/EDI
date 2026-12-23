@@ -71,7 +71,7 @@ class FileRules(unittest.TestCase):
         self.assertTrue(g.python_target("R/EDI/src/_helper_functions_core.h", k))
         self.assertTrue(g.python_target("python/cpp/bindings_glm.cpp", k))
         self.assertTrue(g.python_target("python/CMakeLists.txt", k))
-        self.assertTrue(g.python_target("R/benchmark/benchmark_model_fits_python.py", k))
+        self.assertTrue(g.python_target("python/benchmark/benchmark_model_fits_python.py", k))
         self.assertFalse(g.python_target("R/EDI/R/inference_count_negbin.R", k))
         self.assertFalse(g.python_target("python/README.md", k))
 

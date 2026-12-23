@@ -1,2 +1,0 @@
-"job","cls","dgp","n","n_T","r","size_raw","mcse_raw","n_raw","size_own","mcse_own","n_own","size_HC0","mcse_HC0","n_HC0","size_HC2","mcse_HC2","n_HC2","size_HC3","mcse_HC3","n_HC3","mean_drop_HC0","mean_drop_HC2","mean_drop_HC3","max_drop_HC0","max_drop_HC2","max_drop_HC3","secs"
-11,"InferenceCountRobustPoisson","cnt_spread",96,24,49,0.175,0.0268677315752558,200,0.085,0.019719913792915,200,0.085,0.019719913792915,200,0.085,0.019719913792915,200,0.085,0.019719913792915,200,0,0,0,0,0,0,255

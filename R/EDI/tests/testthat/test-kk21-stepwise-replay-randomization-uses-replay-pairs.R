@@ -169,3 +169,28 @@ test_that("the C++ replay matches the R reference on the KK14 burn-in branch and
 		expect_identical(attr(b, "m_mat"), attr(a, "m_mat"), info = rt)
 	}
 })
+
+test_that("the C++ replay matches the R reference on KK14-rule near-ties from a 0.1 covariate grid", {
+	# v1.0.7-TODO-28: with 10 covariates the KK14 rule is used until 24 responses are in. Two
+	# covariates sit on a 0.1 grid, where the rule's distances have ties that rounding splits by
+	# an ulp; the other eight each single out one early subject, so they add no ties of their own.
+	# lambda = 1 makes the KK14 cutoff infinite, so every KK14-rule subject must match.
+	n = 50L; p = 10L
+	for (gen in list(DesignSeqOneByOneKK21, DesignSeqOneByOneKK21stepwise)) for (seed in 1:2) for (lambda in c(0.5, 1)) {
+		set.seed(seed)
+		X = as.data.frame(matrix(sample(0:4, n * 2L, TRUE), n, 2L)) / 10
+		for (j in seq_len(p - 2L)) X[[paste0("z", j)]] = as.numeric(seq_len(n) == j)
+		y = 10 * X[[1]] + rnorm(n)
+		d = gen$new(n = n, response_type = "continuous", condition_on_ws_for_rand_tests = FALSE,
+			lambda = lambda, t_0_pct = 0.1)
+		for (i in seq_len(n)) {
+			d$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+			d$add_one_subject_response(i, y[i])
+		}
+		dp = d$duplicate()$.__enclos_env__$private
+		a = dp$replay_sequential_draws(draw_seeds = 1:20, engine = "r")
+		b = dp$replay_sequential_draws(draw_seeds = 1:20, engine = "cpp")
+		expect_identical(unname(b[, ]), unname(a[, ]))
+		expect_identical(attr(b, "m_mat"), attr(a, "m_mat"))
+	}
+})

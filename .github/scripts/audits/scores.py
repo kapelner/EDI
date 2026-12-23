@@ -1,8 +1,8 @@
 """Audit scores (monthly, PR, no Claude): v1.1.0-TODO-278.
 
-Rewrites `R/package_metadata/audits/audit_scores.csv` (one row per audit run: findings raised, accepted,
+Rewrites `metadata/audits/audit_scores.csv` (one row per audit run: findings raised, accepted,
 dismissed, resolved and still open; model cost; wall and runner time; days to ruling and to merge) and
-`R/package_metadata/audits/audit_scores.md` (the audits ranked by accepted findings per dollar over the
+`metadata/audits/audit_scores.md` (the audits ranked by accepted findings per dollar over the
 last 90 days). The work is `.github/scripts/audit_scores.py`; this module runs it in the finish stage,
 so the framework opens or updates ONE PR (label `audit-scores`) with the two files.
 

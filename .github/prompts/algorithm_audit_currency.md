@@ -9,7 +9,7 @@ changed entries; other agents have the rest. Cover every item in your shard your
 run EDI (an R package with a large C++ core; see `CLAUDE.md`). Your only output is the
 structured JSON the run asks for.
 
-`R/package_metadata/audits/algorithm_inventory.csv` is the single source of truth for which
+`metadata/audits/algorithm_inventory.csv` is the single source of truth for which
 algorithms EDI implements and where (one row per `file` + `symbol`, with `problem`,
 `algorithm`, `details`, `complexity`, `audit_row`, `verdict`, `refs`, `watch`). The mechanical
 drift check already verifies that every file is inventoried or exempt, that every `symbol` still
@@ -29,9 +29,9 @@ function, it is not new.
 
 For each one that is an algorithm, propose the inventory row: `problem`, `algorithm` (short
 canonical name, matching the names already used in the CSV where possible), `details`,
-`complexity`, `audit_row` (A–AC; titles in `R/package_metadata/audits/algorithm_audit_row_map.json`),
+`complexity`, `audit_row` (A–AC; titles in `metadata/audits/algorithm_audit_row_map.json`),
 `problem_id` and `method_id` (existing ids from
-`R/package_metadata/audits/algorithm_taxonomy.json`: the computational problem it solves and the
+`metadata/audits/algorithm_taxonomy.json`: the computational problem it solves and the
 method it uses; research is organised by problem, so pick the problem whose other methods it
 competes with; if no problem or method fits, say so in `reason` and leave the row for a human),
 and 1–3 `refs`. A reference is a Wikipedia URL
@@ -40,7 +40,7 @@ fetched this run** and that explains this algorithm. A CRAN page
 (`https://cran.r-project.org/...`) is also accepted when the algorithm is best explained by a
 package's documentation or vignette; cite it at cran.r-project.org, never at a mirror (other
 mirrors, rdrr.io, github.com/cran). Prefer URLs already in
-`R/package_metadata/audits/algorithm_references.csv`.
+`metadata/audits/algorithm_references.csv`.
 
 For the rest, a one-line reason is enough. Report every symbol in the list either way.
 

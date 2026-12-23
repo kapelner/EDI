@@ -11,7 +11,7 @@ library(EDI)
 # recorded reason only where those terms are undefined, e.g. a y = 0 subject at fitted probability 1.
 
 todo181_incidence_calibration_rep <- function(r) {
-	# Seed formula of cal_run_rep() in R/package_tests/calibration/calibration_fast_tier_common.R
+	# Seed formula of cal_run_rep() in R/dev_tests/calibration/calibration_fast_tier_common.R
 	# (cal_rt_index("incidence") = 2, n = 200, null effect, DesignFixedBernoulli).
 	set.seed(1e6 * 2L + 7L * 200L + r)
 	X <- data.frame(x1 = stats::rnorm(200), x2 = stats::rbinom(200, 1L, 0.5))

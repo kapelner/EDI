@@ -9,7 +9,7 @@
     audit_run.py publish   --audit NAME --notes DIR --work DIR     -> PR or issue (needs gh)
     audit_run.py save-notes --notes DIR --message M                -> commit + push audit-notes
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 1).
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 1).
 """
 import argparse
 import json

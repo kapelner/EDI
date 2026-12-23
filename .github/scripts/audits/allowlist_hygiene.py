@@ -1,6 +1,6 @@
 """Allowlist and baseline hygiene: accepted rows and allowlist entries whose TODO is closed.
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Allowlist and
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Allowlist and
 baseline hygiene"). No Claude.
 
 Every entry that excuses a gate failure must cite an open TODO. This audit reads the TODO state
@@ -32,7 +32,7 @@ SPEC = {
     "claude": False,
 }
 
-PT = "R/package_tests"
+PT = "R/dev_tests"
 # file -> how its entries cite a TODO and name what they match.
 #   cite: "reason-lead" (a leading `v1.1 TODO-173:` in `reason`) or "tracked_in" (a column)
 #   key:  the columns that identify an entry in the report
@@ -50,7 +50,7 @@ REMOVABLE = {
     f"{PT}/path_audits_regression_allowlist.csv": {
         "cite": "tracked_in", "class_regex": "class_regex", "key": ("id",)},
     # Untested-code audit (audits/untested_code.py): regions left uncovered on purpose.
-    "R/package_metadata/audits/untested_code_allowlist.csv": {"cite": "reason-lead", "key": ("match",)},
+    "metadata/audits/untested_code_allowlist.csv": {"cite": "reason-lead", "key": ("match",)},
 }
 # Entries are reported, never removed: the file's header says to reclassify a `todo:` rule to
 # `commit:` when its TODO lands, and delete it only once nothing is left to prune.
@@ -79,7 +79,7 @@ def release_file(version):
     return "release_v{}_{}_{}.md".format(*parts[:3])
 
 
-COMPLETED_DECISIONS = "R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md"
+COMPLETED_DECISIONS = "metadata/future_release_plans/COMPLETED_DECISIONS.md"
 # A TODO's pointer to its owner ruling (CLAUDE.md, "Owner decisions"):
 #   `  - Decided <date> (<who>): <option>; see [DECISION-v1.1.0-TODO-216](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-216).`
 DECIDED_POINTER = re.compile(r"^\s*-\s*Decided\b[^\n]*?COMPLETED_DECISIONS\.md#(DECISION-[\w.-]+)\)", re.M)

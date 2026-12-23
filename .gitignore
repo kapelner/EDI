@@ -1,7 +1,7 @@
 .trail/
 R/benchmark/benchmark_todo59_60_w_draw_parity.R
-R/package_tests/bulk_test_file_timings.csv
-R/package_tests/_archived_comprehensive_tests_results_20260821/*
+R/dev_tests/bulk_test_file_timings.csv
+R/dev_tests/_archived_comprehensive_tests_results_20260821/*
 inference_suite_results*
 node_modules/*
 package-lock.json
@@ -40,7 +40,7 @@ python/.coverage
 __pycache__/
 *.pyc
 *.pyo
-R/package_metadata/__pycache__/
+metadata/__pycache__/
 
 # History files
 res/**.*
@@ -84,11 +84,11 @@ vignettes/*.pdf
 .Renviron
 
 local_R_lib/*
-R/package_tests/comprehensive_tests_results_nc_*.csv
-R/package_tests/comprehensive_tests_results_nc_1_*.csv.pre_anomaly_fix_removal.bak
-R/package_tests/.comprehensive_results_audit_stamp
+R/dev_tests/comprehensive_tests_results_nc_*.csv
+R/dev_tests/comprehensive_tests_results_nc_1_*.csv.pre_anomaly_fix_removal.bak
+R/dev_tests/.comprehensive_results_audit_stamp
 .codex
-R/package_tests/.~lock*
+R/dev_tests/.~lock*
 benchmark_lrt_ci_nr.R
 test_ols_ivwc_onelik.R
 *.csv.bz2
@@ -97,25 +97,25 @@ test_ols_ivwc_onelik.R
 # lands (R/, R/EDI/, R/EDI/R/, ...), so match the directory name globally
 # instead of chasing each new location with its own entry.
 .claude/
-R/package_metadata/gradient_method_comparison_outputs/*
+metadata/gradient_method_comparison_outputs/*
 
 # Downloaded experimental-dataset data (Dataverse/CRAN/ICPSR, via
-# R/package_metadata/download_experimental_datasets.R's default
+# metadata/download_experimental_datasets.R's default
 # download_dir) -- must never be committed, see the licensing note in
-# R/package_metadata/experimental_datasets.md. Fetch at test/run time
+# metadata/experimental_datasets.md. Fetch at test/run time
 # instead of vendoring a copy.
-R/package_metadata/randomized_experiment_datasets/*
-!R/package_metadata/randomized_experiment_datasets/.gitkeep
-R/package_metadata/randomized_experiment_datasets.tar.bz2
+metadata/randomized_experiment_datasets/*
+!metadata/randomized_experiment_datasets/.gitkeep
+metadata/randomized_experiment_datasets.tar.bz2
 
 # Same, for the observational-dataset catalog (see
-# R/package_metadata/download_observational_datasets.R).
-R/package_metadata/observational_datasets_cache/*
-!R/package_metadata/observational_datasets_cache/.gitkeep
+# metadata/download_observational_datasets.R).
+metadata/observational_datasets_cache/*
+!metadata/observational_datasets_cache/.gitkeep
 
 # Raw ICPSR observational-design downloads (restricted redistribution; local use only).
-R/package_metadata/observational_design_datasets/*
-!R/package_metadata/observational_design_datasets/.gitkeep
+metadata/observational_design_datasets/*
+!metadata/observational_design_datasets/.gitkeep
 R/benchmark/simd_matrix/*
 R/benchmark/benchmark_pb_high_load.R
 R/benchmark/benchmark_pb_precision.R
@@ -158,10 +158,10 @@ scratch/*
 sgconfig.yml
 grammars/*
 rules/*
-R/package_tests/comprehensive_tests_*.log
-R/package_tests/comprehensive_tests_*.csv.*.bak
-R/package_tests/comprehensive_tests_results_*.csv.bak_pre_theta_fix
-R/package_tests/slow_path_recheck/
+R/dev_tests/comprehensive_tests_*.log
+R/dev_tests/comprehensive_tests_*.csv.*.bak
+R/dev_tests/comprehensive_tests_results_*.csv.bak_pre_theta_fix
+R/dev_tests/slow_path_recheck/
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 graft/
@@ -186,7 +186,7 @@ CMakeFiles/
 R/EDI/tests/prepush_test_timings.csv
 R/EDI/tests/.prepush_errors
 R/EDI/tests/.prepush_test_stdout.log
-R/package_tests/testthat_bulk/Rplots.pdf
+R/dev_tests/testthat_bulk/Rplots.pdf
 # testthat writes a reprex here for every failing expectation; never commit them.
 _problems/
 marketing_plans/
@@ -202,7 +202,7 @@ marketing_plans/
 /R/logs/
 
 # TODO-55/56 comprehensive_tests resume/snapshot scratch trees (never source)
-/R/package_tests/todo5[56]_*/
+/R/dev_tests/todo5[56]_*/
 
 # pdflatex/latexmk run from the repo root with no job name leaves these
 # empty-basename artifacts behind (root only, so a real .log elsewhere is
@@ -229,12 +229,12 @@ marketing_plans/
 /real_data_crash_corpus_results*
 
 # GCC bug report: preprocessed source (~650 KB, regenerate with g++ -E -O2 -fno-math-errno repro.cpp -o repro.ii)
-R/package_metadata/gcc_bug_report/repro.ii
+metadata/gcc_bug_report/repro.ii
 
 # unified_api_golden run logs and in-flight markers
-/R/package_tests/unified_api_golden/work/*.log
-/R/package_tests/unified_api_golden/work/*.txt
-/R/package_tests/unified_api_golden/work_verbs/
+/R/dev_tests/unified_api_golden/work/*.log
+/R/dev_tests/unified_api_golden/work/*.txt
+/R/dev_tests/unified_api_golden/work_verbs/
 
 # Per-job outputs of the studentized randomization weak-null prototype runs (harness_hc_types.R)
-R/package_tests/studentized_rand_weak_null_prototype/res_hc/job_*.csv
+R/dev_tests/studentized_rand_weak_null_prototype/res_hc/job_*.csv

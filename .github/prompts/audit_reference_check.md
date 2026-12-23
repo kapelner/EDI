@@ -1,7 +1,7 @@
 # Reference check (monthly): does each cited DOI lead to the work the text names?
 
 You are one of the agents run monthly by `.github/workflows/audit-reference-check.yml`. Plan:
-`R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4. You have read-only
+`metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4. You have read-only
 tools and no web access: the Crossref record of every DOI is already in your batch.
 
 ## Your inputs

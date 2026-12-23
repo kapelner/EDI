@@ -1,8 +1,8 @@
 """Test-suite health audit (weekly, mechanical only).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Test-suite health").
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Test-suite health").
 
-Static checks over R/EDI/tests/testthat and R/package_tests/testthat_bulk:
+Static checks over R/EDI/tests/testthat and R/dev_tests/testthat_bulk:
 
 - test_that() blocks that call no expectation, directly or through a helper that does;
 - skip() calls that nothing can stop from running (the test or the rest of the file never runs),
@@ -19,7 +19,7 @@ The PR renames TODO-numbered test files (the TODO moves into a top comment in th
 form). It removes and skips nothing. Every other finding is a mechanical finding with the framework's
 lifecycle (owner 2026-11-19): it stays in the report and in the audit-decisions issue until a run no
 longer finds it, an open release TODO cites its `test-suite-health-m<hex>` id, or
-R/package_metadata/audits/DISMISSED_DECISIONS.md lists it. The findings file this audit used to write
+metadata/audits/DISMISSED_DECISIONS.md lists it. The findings file this audit used to write
 (FINDINGS_FILE, where deleting a line rejected a finding) was a second lifecycle; a run deletes it.
 """
 import csv
@@ -41,10 +41,10 @@ SPEC = {
     "claude": False,
 }
 
-TEST_DIRS = ("R/EDI/tests/testthat", "R/package_tests/testthat_bulk")
-HELPER_DIRS = ("R/package_tests",)   # top-level helpers the bulk tests source
-FINDINGS_FILE = "R/package_metadata/audits/test_suite_health.md"
-RUNTIMES_CSV = "R/package_tests/ci/test_runtimes.csv"
+TEST_DIRS = ("R/EDI/tests/testthat", "R/dev_tests/testthat_bulk")
+HELPER_DIRS = ("R/dev_tests",)   # top-level helpers the bulk tests source
+FINDINGS_FILE = "metadata/audits/test_suite_health.md"
+RUNTIMES_CSV = "R/dev_tests/ci/test_runtimes.csv"
 PARSER = Path(__file__).with_suffix(".R")
 BULK_WORKFLOW = "test-bulk-non-cran.yml"
 HISTORY_WEEKS = 8
@@ -149,7 +149,7 @@ CITED_TODO = re.compile(r"v(\d+\.\d+\.\d+)-TODO-(\d+)\b")
 def todo_states(repo):
     """{(version, n): True if open, False if done} from the release files."""
     out = {}
-    for rel in sorted(Path(repo).glob("R/package_metadata/future_release_plans/release_v*.md")):
+    for rel in sorted(Path(repo).glob("metadata/future_release_plans/release_v*.md")):
         version = ".".join(re.findall(r"\d+", rel.stem))
         for m in re.finditer(r"^- \[([ xX])\] TODO-(\d+)\b", rel.read_text(errors="replace"), re.M):
             out[(version, int(m.group(2)))] = m.group(1) == " "
@@ -380,7 +380,7 @@ def resolve_release(ctx, path, todo):
     # A release file whose TODO-<todo> entry names the test file.
     base = os.path.basename(path)
     hits = set()
-    for rel in sorted(ctx.repo.glob("R/package_metadata/future_release_plans/release_v*.md")):
+    for rel in sorted(ctx.repo.glob("metadata/future_release_plans/release_v*.md")):
         text = rel.read_text(errors="replace")
         for block in re.split(r"\n(?=- \[[ xX]\] )", text):
             if re.match(rf"- \[[ xX]\] TODO-{todo}\b", block) and base in block:

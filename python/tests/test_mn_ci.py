@@ -11,7 +11,7 @@ defaults, tuple conversion) and the EDI_CORE_ONLY compiled path.
 The expected values below were computed once via:
     EDI:::mn_ci_cpp(x_t, n_t, x_c, n_c, p_t, p_c, alpha, pval_epsilon)
 in R on x_t=30, n_t=100, x_c=18, n_c=95 (see
-R/package_metadata/python_bindings_package_spec.md "Testing").
+metadata/python_bindings_package_spec.md "Testing").
 """
 import pytest
 

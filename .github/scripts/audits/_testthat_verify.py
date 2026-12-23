@@ -14,9 +14,9 @@ EDI from this commit is installed):
    and, when the agent gave `failure_contains`, that text is in a failure message. A test that
    uses expect_error / expect_no_error / expect_silent must give `failure_contains`, since a
    wrong call would fail it too.
-4. A kept test is added under R/package_tests/testthat_bulk/ as test-<slug>.R with
+4. A kept test is added under R/dev_tests/testthat_bulk/ as test-<slug>.R with
    skip("open a release TODO for this") as its first line, so the suite stays green until the
-   owner opens a release TODO; R/package_tests/ci/test_runtimes.csv is refreshed so the shard
+   owner opens a release TODO; R/dev_tests/ci/test_runtimes.csv is refreshed so the shard
    planner knows the new file.
 
 If R, testthat or EDI cannot be loaded, nothing is run or added and every proposal is reported
@@ -30,7 +30,7 @@ from pathlib import Path
 
 import audit_common as ac
 
-BULK = "R/package_tests/testthat_bulk"
+BULK = "R/dev_tests/testthat_bulk"
 SKIP_LINE = 'skip("open a release TODO for this")'
 WRONG_CALL = re.compile(
     r"could not find function|unused argument|is not an exported object|object '[^']+' not found|"
@@ -194,9 +194,9 @@ def unique_test_path(repo, slug, taken):
 
 
 def refresh_runtime_manifest(repo):
-    script = Path(repo) / "R/package_tests/ci/refresh_manifest.py"
+    script = Path(repo) / "R/dev_tests/ci/refresh_manifest.py"
     if not script.exists():
-        return "R/package_tests/ci/refresh_manifest.py not found; test_runtimes.csv not refreshed"
+        return "R/dev_tests/ci/refresh_manifest.py not found; test_runtimes.csv not refreshed"
     r = subprocess.run(["python3", str(script)], cwd=repo, capture_output=True, text=True)
     return "" if r.returncode == 0 else f"refresh_manifest.py failed: {r.stderr.strip()[-300:]}"
 

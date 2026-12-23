@@ -186,12 +186,12 @@ def render(dirpath, tasks, batches=None, taxonomy=None, inventory_ctx=None, run_
     L = ["FLAGGED" if flagged else "CLEAN", "",
          f"# Algorithm research report ({today})", "",
          "Output of the monthly research agents in `.github/workflows/algorithm-audit-drift.yml`: "
-         "one agent per problem of `R/package_metadata/audits/algorithm_taxonomy.json` (task "
+         "one agent per problem of `metadata/audits/algorithm_taxonomy.json` (task "
          "prompts in `.github/prompts/`, method in `.github/prompts/research_agent_CLAUDE.md`). "
          "Everything here is **unverified**: web claims, not measurements. A finding means "
          "*re-look*, not *wrong*. What each agent actually searched is in the companion "
          "`-searches.md` file. Procedure: "
-         "`R/package_metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md`.", ""]
+         "`metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md`.", ""]
 
     if notrun:
         L.append("## Tasks that did not run")

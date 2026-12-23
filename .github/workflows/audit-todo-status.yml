@@ -16,7 +16,7 @@
 # merges with the admin bypass (audit.yml header). A release file edited on main after the run makes
 # the PR conflict; the next weekly run rebuilds the branch from main.
 # Module: .github/scripts/audits/todo_status.py; prompt and schema: .github/prompts/audit_todo_status.*
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 3).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 3).
 
 name: audit · weekly · todo-status
 

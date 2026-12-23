@@ -1,5 +1,5 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) TODO-4: fixture designs for the tier-2
-# (GLM) edi_wald(se = , df = ) tests and the golden generators in R/package_tests/robust_se_df_goldens/
+# (GLM) edi_wald(se = , df = ) tests and the golden generators in R/dev_tests/robust_se_df_goldens/
 # (generate_robust_se_df_goldens_glm.R, capture_tier2_class_default_golden.R), which source this file.
 # Every design is rebuilt deterministically from a fixed seed, so the stored goldens and the live
 # reference fits see the same data.

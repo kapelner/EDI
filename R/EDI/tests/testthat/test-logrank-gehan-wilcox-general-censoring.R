@@ -8,7 +8,7 @@ library(EDI)
 # confirmed against ictest()'s formula/default method signatures before
 # writing this dispatch (same check TODO-6 did for icenReg).
 # The comparisons against interval::ictest() itself live in
-# package_tests/testthat_bulk/test-interval-censored-logrank-gehan-rmst-match-interval-package.R
+# dev_tests/testthat_bulk/test-interval-censored-logrank-gehan-rmst-match-interval-package.R
 # (interval is not in Suggests, so CRAN tests may not call it).
 
 make_right_censored_design = function(seed, n = 150L){

@@ -6,11 +6,11 @@
 # positives (R6 methods called by name, .Call targets, do.call()/get() on built names, Python
 # bindings under python/cpp, macros) and confirms the rest.
 # Reports with ONE pull request (label `audit-dead-code`) that lists the confirmed candidates in
-# R/package_metadata/audits/dead_code_candidates.md. It removes no code.
+# metadata/audits/dead_code_candidates.md. It removes no code.
 # Needs the ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret; without one, every batch is
 # reported NOT RUN.
 # Module: .github/scripts/audits/dead_code.py; prompt: .github/prompts/audit_dead_code.md.
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · monthly · dead-code
 

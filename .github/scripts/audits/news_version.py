@@ -1,6 +1,6 @@
 """NEWS and version consistency.
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "NEWS and version
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "NEWS and version
 consistency").
 
 Mechanical: the version numbers in R/EDI/DESCRIPTION, the Python package (python/pyproject.toml and

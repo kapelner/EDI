@@ -1,7 +1,7 @@
 # Compiled-code audit (monthly): one hot function
 
 You are one of the agents run monthly by `.github/workflows/audit-compiled-code.yml` (plan:
-`R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 5). The job profiled
+`metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 5). The job profiled
 EDI's benchmark sections, found the functions inside EDI.so that take most of the time, and ran
 detectors on their compiler output. Your batch holds one of those functions. The question is
 "is this algorithm compiled well?", not "is there a better algorithm?" (another audit asks

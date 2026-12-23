@@ -1,6 +1,6 @@
 """Source comment rot audit (monthly, 4th Sunday; Claude on changed files + rotation).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Source comment rot").
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Source comment rot").
 
 Unit: one source file in R/EDI/R or R/EDI/src (hash: its content; no dependencies). The generated
 RcppExports files are left out.
@@ -40,9 +40,9 @@ SPEC = {
 SOURCE_DIRS = ("R/EDI/R", "R/EDI/src")
 SOURCE_EXT = (".R", ".cpp", ".cc", ".c", ".h", ".hpp")
 GENERATED = {"R/EDI/R/RcppExports.R", "R/EDI/src/RcppExports.cpp"}
-PLAN_GLOBS = ("R/package_metadata/future_release_plans/release_v*.md",
-              "R/package_metadata/new_feature_plans/**/*.md",
-              "R/package_metadata/bug_fix_plans/**/*.md")
+PLAN_GLOBS = ("metadata/future_release_plans/release_v*.md",
+              "metadata/new_feature_plans/**/*.md",
+              "metadata/bug_fix_plans/**/*.md")
 NOTE_RE = re.compile(r"(?:#'?|//+|/\*+|^\s*\*)\s*(TODO|FIXME|XXX)\b(?!-\d)")
 CITATION_RE = re.compile(r"\bTODO-\d+\b")
 

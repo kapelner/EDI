@@ -3,8 +3,8 @@
 # slowdowns.  Base R only: no EDI, no compile, no benchmark run.
 #
 # Inputs are any of the report files the two benchmark scripts write:
-#   R/package_metadata/benchmark_model_fits.md          (combined R + Python)
-#   R/package_metadata/benchmark_model_fits_R.html      (R only)
+#   R/metadata/benchmark_model_fits.md          (combined R + Python)
+#   R/metadata/benchmark_model_fits_R.html      (R only)
 #   python/benchmark/benchmark_model_fits_python.html   (Python only)
 # A file can also be read from git history as git:<ref>:<repo-relative path>,
 # e.g. git:HEAD:R/package_metadata/benchmark_model_fits.md.
@@ -26,7 +26,7 @@
 # Usage (from the repo root or anywhere; paths are taken as given):
 #   Rscript R/benchmark/compare_benchmark_runs.R \
 #     --old git:HEAD:R/package_metadata/benchmark_model_fits.md \
-#     --new R/package_metadata/benchmark_model_fits.md \
+#     --new R/metadata/benchmark_model_fits.md \
 #     [--ratio 1.25] [--min-delta-ms 0.05] [--normalize-host] \
 #     [--sections models,wald,...] [--part R|Python] \
 #     [--allow REGEX]... [--fail-on-removed] [--tsv out.tsv]

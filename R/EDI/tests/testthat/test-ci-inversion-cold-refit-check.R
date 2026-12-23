@@ -2,7 +2,7 @@
 # returns is re-checked with one cold null refit (no warm start, memo bypassed). A bound whose cold p is not within the
 # crossing tolerance of alpha is searched again with cold refits only. Case that motivated it: the
 # InferenceCountZeroInflatedNegBin gradient CI on the fixture of
-# package_tests/testthat_bulk/test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R, whose warm-started
+# dev_tests/testthat_bulk/test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R, whose warm-started
 # Brent search stopped at -0.7173 (warm p ~ 0.05, cold p 0.040) instead of the root near -0.6964.
 
 zinb_cold_check_fixture = function() {

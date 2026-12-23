@@ -6359,8 +6359,8 @@ qr_reduce_full_rank_cpp <- function(X) {
     .Call(`_EDI_qr_reduce_full_rank_cpp`, X)
 }
 
-qr_reduce_preserve_cols_cpp <- function(X, required_cols) {
-    .Call(`_EDI_qr_reduce_preserve_cols_cpp`, X, required_cols)
+qr_reduce_preserve_cols_cpp <- function(X, required_cols, tol = -1.0) {
+    .Call(`_EDI_qr_reduce_preserve_cols_cpp`, X, required_cols, tol)
 }
 
 compute_rand_bootstrap_mean_diff_parallel_cpp <- function(y0, i_mat, w_mat, delta, transform_code, zero_one_logit_clamp, noise_mat, num_cores) {
@@ -6397,6 +6397,10 @@ count_null_unit_scores_cpp <- function(model, y, X_count, beta_count, X_zero = N
 
 kk_cpoisson_null_unit_scores_cpp <- function(X_stack, y, unit_a, unit_b, beta) {
     .Call(`_EDI_kk_cpoisson_null_unit_scores_cpp`, X_stack, y, unit_a, unit_b, beta)
+}
+
+gehan_null_unit_scores_cpp <- function(y, dead, X, cluster = NULL, maxit = 100L, tol = 1e-10, zero_tol = 1e-6, num_threads = 1L) {
+    .Call(`_EDI_gehan_null_unit_scores_cpp`, y, dead, X, cluster, maxit, tol, zero_tol, num_threads)
 }
 
 incidence_null_unit_scores_cpp <- function(link, y, X_null, beta, zero_tol = 1e-6) {

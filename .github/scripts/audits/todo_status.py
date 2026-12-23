@@ -1,9 +1,9 @@
 """TODO-status audit: are the checkbox TODOs of the unreleased releases ticked correctly?
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 3).
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 3).
 
 Units are the top-level checkbox items (`- [ ]` / `- [x]`) of
-`R/package_metadata/future_release_plans/release_v*.md` for releases not yet on CRAN, and
+`metadata/future_release_plans/release_v*.md` for releases not yet on CRAN, and
 of the plan files under `new_feature_plans/` and `bug_fix_plans/` those release files link
 to. A unit is its checkbox line plus its indented continuation lines (nested checkboxes
 belong to the item they sit in). Struck-through pointers (`- [ ] ~~TODO-8~~ -> moved ...`)
@@ -38,7 +38,7 @@ SPEC = {
     "max_turns": 80,
 }
 
-META = "R/package_metadata"
+META = "metadata"
 RELEASES_DIR = f"{META}/future_release_plans"
 PLAN_DIRS = (f"{META}/new_feature_plans/", f"{META}/bug_fix_plans/")
 DESCRIPTION = "R/EDI/DESCRIPTION"
@@ -651,7 +651,7 @@ class Evidence:
         """A test name: a test file, or a test_that() / def test_ name in the test folders."""
         if self._tests is None:
             self._tests = []
-            for d in ("R/EDI/tests", "python/tests", ".github/scripts", "R/package_tests"):
+            for d in ("R/EDI/tests", "python/tests", ".github/scripts", "R/dev_tests"):
                 for p in (self.repo / d).rglob("*") if (self.repo / d).is_dir() else []:
                     if p.is_file() and p.suffix in (".R", ".py") and "test" in p.name.lower():
                         self._tests.append(p)

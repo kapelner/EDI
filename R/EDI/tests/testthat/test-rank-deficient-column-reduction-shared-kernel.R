@@ -44,9 +44,9 @@ with_counted_kernel = function(code) {
 	calls = 0L
 	real = get("qr_reduce_preserve_cols_cpp", envir = ns)
 	local_mocked_bindings(
-		qr_reduce_preserve_cols_cpp = function(X, required_cols) {
+		qr_reduce_preserve_cols_cpp = function(X, required_cols, ...) {
 			calls <<- calls + 1L
-			real(X, required_cols)
+			real(X, required_cols, ...)
 		},
 		.package = "EDI"
 	)
@@ -97,6 +97,41 @@ test_that("a near-collinear column the kernel's stricter threshold keeps is stil
 	res = ns$edi_reduce_preserve_cols(M, c(1L, 2L))
 	expect_identical(ncol(res$X), 4L)
 	expect_true(all(c(1L, 2L) %in% res$keep))
+})
+
+# v1.0.7-TODO-253: the kernel takes the tolerance itself, with the rule of R's qr(, tol)
+test_that("the kernel's tol argument keeps the columns R's qr() keeps, in priority order", {
+	kernel = ns$qr_reduce_preserve_cols_cpp
+	set.seed(6)
+	n = 60
+	w = rep(0:1, n / 2)
+	x1 = rnorm(n)
+	x2 = rnorm(n)
+	e = rnorm(n)
+	for (delta in c(0, 1e-10, 1e-9, 1e-5, 1e-3)) {
+		M = ns$edi_rank_test_scaled_copy(cbind(1, w, x1, x2, x1 + delta * e))
+		for (priority in list(1:5, c(1L, 2L, 5L, 3L, 4L))) {
+			ref = qr(M[, priority], tol = 1e-7)
+			ref_keep = sort(priority[ref$pivot[seq_len(ref$rank)]])
+			expect_length(ref_keep, if (delta < 1e-7) 4L else 5L)
+			expect_identical(kernel(M, priority, tol = 1e-7)$keep, ref_keep, info = paste(delta, priority[3L]))
+		}
+	}
+	# without a tolerance the machine-precision rule still keeps the near-collinear column
+	M = ns$edi_rank_test_scaled_copy(cbind(1, w, x1, x2, x1 + 1e-10 * e))
+	expect_identical(kernel(M, 1:5)$keep, 1:5)
+	expect_error(kernel(M, 1:5, tol = NaN), "tol")
+})
+
+test_that("the kernel's tol is relative to each column's own norm, in the required and the remaining columns", {
+	kernel = ns$qr_reduce_preserve_cols_cpp
+	set.seed(7)
+	X = cbind(1, rnorm(50), 1e-12 * rnorm(50), 1e9 * rnorm(50))
+	expect_identical(kernel(X, 1:4, tol = 1e-7)$keep, 1:4)
+	expect_identical(kernel(X, 1L, tol = 1e-7)$keep, 1:4)
+	X_dup = cbind(X, 1e6 * X[, 3])
+	expect_identical(kernel(X_dup, 1:5, tol = 1e-7)$keep, 1:4)
+	expect_length(kernel(X_dup, 1L, tol = 1e-7)$keep, 4L)
 })
 
 # Registry of the migrated sites: each entry runs the site on one rank-deficient fixture and
@@ -218,7 +253,7 @@ test_that("Cox rank reduction preserves covariates across scale and stratum offs
 # Source scan: R-level code that picks columns from a QR pivot is a rank reduction and must
 # go through edi_reduce_preserve_cols(). Each allowlisted file says why it may keep one.
 rank_pivot_allowlist = c(
-	"helper_model_matrix.R" = "edi_reduce_preserve_cols() itself (tol prune of the kernel's set) and the design-side covariate model-matrix reduction (no intercept or treatment column to keep)",
+	"helper_model_matrix.R" = "the design-side covariate model-matrix reduction (no intercept or treatment column to keep)",
 	"helper_glm_fit.R" = "negative-binomial non-convergence walk: drop order only, after the kernel's rank reduction (v1.1.0-TODO-277 topic)",
 	"helper_robust_regression.R" = "port of MASS summary.rlm: reads coefficients in pivot order, drops nothing",
 	"helper_optimal_shared.R" = "optimal-design projection: undoes the pivot of R, drops nothing",

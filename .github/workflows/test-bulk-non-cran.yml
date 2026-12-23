@@ -11,8 +11,8 @@ on:
       - 'R/EDI/**/*.hpp'
       - 'R/EDI/DESCRIPTION'
       - 'R/EDI/NAMESPACE'
-      - 'R/package_tests/testthat_bulk/**'
-      - 'R/package_tests/ci/**'
+      - 'R/dev_tests/testthat_bulk/**'
+      - 'R/dev_tests/ci/**'
       - '.github/scripts/package_budget.py'
       - '.github/workflows/test-bulk-non-cran.yml'
   pull_request:
@@ -54,8 +54,8 @@ jobs:
             :(glob)R/EDI/**/*.hpp
             R/EDI/DESCRIPTION
             R/EDI/NAMESPACE
-            :(glob)R/package_tests/testthat_bulk/**
-            :(glob)R/package_tests/ci/**
+            :(glob)R/dev_tests/testthat_bulk/**
+            :(glob)R/dev_tests/ci/**
             .github/scripts/package_budget.py
             .github/workflows/test-bulk-non-cran.yml
 
@@ -70,7 +70,7 @@ jobs:
       - name: Plan runtime-balanced shards
         id: plan
         run: |
-          python3 R/package_tests/ci/plan_shards.py correctness --output shard-plan
+          python3 R/dev_tests/ci/plan_shards.py correctness --output shard-plan
           echo "matrix=$(cat shard-plan/matrix.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
@@ -225,7 +225,7 @@ jobs:
           echo "R_LIBS=$GITHUB_WORKSPACE/.edi-install-scratch${R_LIBS:+:$R_LIBS}" >> "$GITHUB_ENV"
       - name: Run correctness shard
         timeout-minutes: 45
-        run: Rscript R/package_tests/ci/run_shard.R "$GITHUB_WORKSPACE" "shard-plan/shard-${{ matrix.shard }}.json" correctness "shard-results/${{ matrix.shard }}"
+        run: Rscript R/dev_tests/ci/run_shard.R "$GITHUB_WORKSPACE" "shard-plan/shard-${{ matrix.shard }}.json" correctness "shard-results/${{ matrix.shard }}"
       - name: Upload timings and reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -235,7 +235,7 @@ jobs:
           if-no-files-found: error
 
   # The slowest test files, and the files that took longer than their estimate in
-  # R/package_tests/ci/test_runtimes.csv, from the timings every shard already uploads
+  # R/dev_tests/ci/test_runtimes.csv, from the timings every shard already uploads
   # (owner, 2026-11-17: this run times every file, so the push checks' size and time
   # budget does not time tests again). Report only: it never fails the run.
   test-times:
@@ -249,7 +249,7 @@ jobs:
         with:
           sparse-checkout: |
             .github/scripts
-            R/package_tests/ci
+            R/dev_tests/ci
       - uses: actions/download-artifact@v8
         with:
           pattern: correctness-shard-[0-9]*

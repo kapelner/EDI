@@ -4,7 +4,7 @@
 # (valid as n grows; small-sample excess is expected behavior) or "finite_sample"
 # (valid at every n by construction). The regime is a property of the procedure,
 # not of the inference class. Consumed by the calibration gate
-# (R/package_tests/calibration/), which holds finite-sample procedures to nominal
+# (R/dev_tests/calibration/), which holds finite-sample procedures to nominal
 # at every n and asymptotic ones to an n-dependent tolerance.
 #
 # Self-contained on purpose: base R only, no R6, no package internals, no side
@@ -58,7 +58,7 @@ EDI_INFERENCE_PROCEDURE_REGIME = c(
 # Procedure labels that are a typed variant of a sentinel, not a sentinel
 # themselves: label -> the sentinel it is a variant of. They take that
 # sentinel's regime and its convergence-registry entries (every layer). Used
-# by the calibration study (R/package_tests/calibration/, its
+# by the calibration study (R/dev_tests/calibration/, its
 # CAL_EXTRA_PVAL_PROCEDURES), which records such a variant under its own
 # label. Kept apart from EDI_INFERENCE_PROCEDURE_REGIME because that table
 # must list exactly the run_all_inference() sentinels (inference_suite.R).

@@ -183,7 +183,7 @@ echo
 
 # R-CMD-check.yaml's path filter (R/EDI/**/*.{R,Rd,cpp,h,hpp}, DESCRIPTION,
 # NAMESPACE, configure(.win), src/Makevars(.win)) minus .Rd: no R test and no
-# R/package_tests script reads man/, so an Rd-only push skips the R and
+# R/dev_tests script reads man/, so an Rd-only push skips the R and
 # comprehensive suites and gets the CRAN static checks below instead, which do
 # read the Rd files (examples, usage). CI still checks every Rd (2026-11-14).
 run_r_tests=0
@@ -210,16 +210,16 @@ if grep -qE '^python/(src|tests|cpp)/|^python/(CMakeLists\.txt|pyproject\.toml)$
 fi
 
 # Mirrors test-coverage-R-advanced.yml's path filter: anything that would trigger
-# run_r_tests above, plus R/package_tests/** itself and the one doc file the
+# run_r_tests above, plus R/dev_tests/** itself and the one doc file the
 # workflow also watches.
 run_comprehensive_suite=0
-# Except R/package_tests/calibration/ and R/package_tests/ci/: no drift generator
+# Except R/dev_tests/calibration/ and R/dev_tests/ci/: no drift generator
 # (drift_artifacts.sh) and no smoke-tier case reads them, so a push touching only
 # those skips this ~15-min step. CI's path filter stays broad.
 # Counted, not `| grep -q`: under pipefail an early-exiting grep -q can SIGPIPE
 # the first grep and read as "no match" (see the roxygen check above).
-suite_inputs_changed="$(grep -E '^R/package_tests/|^R/package_metadata/finished_features/v1_0_0/comprehensive_test_suite\.md$' "$changed_files_file" \
-	| grep -cvE '^R/package_tests/(calibration|ci)/' || true)"
+suite_inputs_changed="$(grep -E '^R/dev_tests/|^metadata/finished_features/v1_0_0/comprehensive_test_suite\.md$' "$changed_files_file" \
+	| grep -cvE '^R/dev_tests/(calibration|ci)/' || true)"
 if [ "$run_r_tests" = "1" ] || [ "${suite_inputs_changed:-0}" -gt 0 ]; then
 	run_comprehensive_suite=1
 fi
@@ -248,7 +248,7 @@ abort_push() {
 # see gitpush_with_hooks_safe.sh's header comment) -- review/include it in
 # your next commit if `git status` shows it changed.
 echo "pre-push: refreshing the CI test-runtime manifest ..."
-if ! python3 R/package_tests/ci/refresh_manifest.py; then
+if ! python3 R/dev_tests/ci/refresh_manifest.py; then
 	echo "pre-push: refresh_manifest.py FAILED (see output above)." >&2
 	abort_push
 fi
@@ -256,11 +256,11 @@ fi
 precheck_shards() {
 	# Catch stale shard inventories before any builds or R checks. The planner
 	# only reads filenames and CSV estimates; it never loads R or writes files.
-	if grep -qE '^R/EDI/tests/testthat/|^R/package_tests/testthat_bulk/|^R/package_tests/ci/|^scripts/pre-push$|^\.github/workflows/test-(bulk-non-cran\.yml|coverage-R\.yaml)$' "$changed_files_file"; then
+	if grep -qE '^R/EDI/tests/testthat/|^R/dev_tests/testthat_bulk/|^R/dev_tests/ci/|^scripts/pre-push$|^\.github/workflows/test-(bulk-non-cran\.yml|coverage-R\.yaml)$' "$changed_files_file"; then
 		echo "pre-push: checking R CI shard inventories and runtime budgets ..."
-		if ! python3 R/package_tests/ci/plan_shards.py correctness --check-only \
-			|| ! python3 R/package_tests/ci/plan_shards.py coverage --check-only; then
-			echo "pre-push: shard check FAILED. For inventory drift, run 'python3 R/package_tests/ci/refresh_manifest.py' and commit R/package_tests/ci/test_runtimes.csv with the test changes. For oversized estimates, split the test or review its timing estimate." >&2
+		if ! python3 R/dev_tests/ci/plan_shards.py correctness --check-only \
+			|| ! python3 R/dev_tests/ci/plan_shards.py coverage --check-only; then
+			echo "pre-push: shard check FAILED. For inventory drift, run 'python3 R/dev_tests/ci/refresh_manifest.py' and commit R/dev_tests/ci/test_runtimes.csv with the test changes. For oversized estimates, split the test or review its timing estimate." >&2
 			abort_push
 		fi
 	else
@@ -273,7 +273,7 @@ precheck_doc_links() {
 	# Only the USER-FACING docs are link-checked (see check_doc_links.py's
 	# docstring): READMEs, python/CHANGELOG.md, R/EDI/REFERENCES.md, and the
 	# roxygen comments in R/EDI/R/*.R. Internal plan documents
-	# (R/package_metadata/**, etc.) are not checked, so changes to them don't
+	# (metadata/**, etc.) are not checked, so changes to them don't
 	# trigger this. Still not narrowed to which links moved within that corpus,
 	# since a link can break from the OTHER end (renaming/moving the file it
 	# points at breaks every doc that links to the old path, none of which show
@@ -318,7 +318,7 @@ if [ "$roxygen_touched" = "1" ]; then
 	# succeeds, and reports it with its own targeted message rather than
 	# folding into fast_roxygenize.R's own warning output.
 	echo "pre-push: documentation inputs changed -- checking @references/REFERENCES.md sync ..."
-	if ! Rscript R/package_tests/check_references_sync.R; then
+	if ! Rscript R/dev_tests/check_references_sync.R; then
 		echo "pre-push: @references/REFERENCES.md sync check FAILED (see output above)." >&2
 		abort_push
 	fi
@@ -506,7 +506,7 @@ precheck_unity_build() {
 	# Only C++ sources or configure feed this check (it copies R/EDI/src/*.cpp,
 	# *.h and configure), so an .R/.Rd-only push skips it (2026-11-14).
 	if grep -qE '^R/EDI/(src/.*\.(cpp|h|hpp)|configure(\.win)?)$' "$changed_files_file"; then
-		# Standing regression gate for package_metadata/new_feature_plans/
+		# Standing regression gate for metadata/new_feature_plans/
 		# unity_build_collision_audit.md's fix: verifies every unity-build
 		# wrapper (R/EDI/src/unity_NN.cpp, EDI_UNITY=1 -- the default) still
 		# compiles cleanly, catching a *future* kernel file introducing a new
@@ -543,7 +543,7 @@ precheck_install() {
 	# already covers them authoritatively.
 	# Install only when the push changes what goes into the installed package:
 	# R/EDI/R, src, inst, data, DESCRIPTION, NAMESPACE, configure. Test files
-	# (R/EDI/tests, R/package_tests) are read from the checkout, not the install,
+	# (R/EDI/tests, R/dev_tests) are read from the checkout, not the install,
 	# and man/ is skipped by --no-help, so a push touching only those runs its
 	# checks against the EDI already installed (2026-11-14).
 	need_install=0
@@ -570,8 +570,8 @@ echo
 
 # Inference consistency check (the "consistency" block; named apart from the
 # scheduled calibration study, which checks size and coverage) for the inference
-# classes this push touched (R/package_tests/calibration/
-# prepush_calibration_checks.R; design: R/package_metadata/new_feature_plans/
+# classes this push touched (R/dev_tests/calibration/
+# prepush_calibration_checks.R; design: metadata/new_feature_plans/
 # v1_0_5/calibration_gates.md):
 # per-replicate CI/test agreement, CI-endpoint inversion and a large-effect sign
 # check on synthetic data. Deterministic (fixed seeds); size and coverage are
@@ -594,7 +594,7 @@ run_consistency_block() {
 	mkdir -p "$cal_dir"
 	for rt in "${consistency_response_types[@]}"; do
 		timeout --foreground --kill-after=30s "${consistency_timeout_secs}s" \
-			Rscript R/package_tests/calibration/prepush_calibration_checks.R \
+			Rscript R/dev_tests/calibration/prepush_calibration_checks.R \
 			--changed-files "$changed_files_file" --response-types "$rt" > "$cal_dir/$rt.log" 2>&1 &
 		pids+=($!)
 	done
@@ -619,7 +619,7 @@ run_consistency_block() {
 		if [ "${#timed_out[@]}" -gt 0 ]; then
 			echo "pre-push: inference consistency check TIMED OUT after ${consistency_timeout_secs}s for: ${timed_out[*]}." >&2
 		fi
-		echo "pre-push: inference consistency check FAILED for: ${failed[*]} (details above). A known, triaged failure goes in R/package_tests/calibration/prepush_calibration_known_failures.csv." >&2
+		echo "pre-push: inference consistency check FAILED for: ${failed[*]} (details above). A known, triaged failure goes in R/dev_tests/calibration/prepush_calibration_known_failures.csv." >&2
 		abort_push
 	fi
 }
@@ -643,7 +643,7 @@ if [ "$run_r_tests" = "1" ]; then
 	# assertNumber / assertIntegerish call in R/EDI/R must name them, or carry a
 	# `# checkmate-loose: <why>` comment on the line above. ~2 s.
 	echo "pre-push: R-relevant files changed -- checkmate explicit-defaults check ..."
-	if ! Rscript R/package_tests/check_checkmate_explicit_defaults.R; then
+	if ! Rscript R/dev_tests/check_checkmate_explicit_defaults.R; then
 		echo "pre-push: checkmate explicit-defaults check FAILED (see the sites above)." >&2
 		abort_push
 	fi
@@ -797,7 +797,7 @@ fi
 
 run_comprehensive_block() {
 if [ "$run_comprehensive_suite" = "1" ]; then
-	echo "pre-push: R/package_tests-relevant files changed -- running comprehensive suite (smoke tier) + drift check ..."
+	echo "pre-push: R/dev_tests-relevant files changed -- running comprehensive suite (smoke tier) + drift check ..."
 
 	# Generated-CSV drift is almost always cosmetic (e.g. a source line-number
 	# column shifting because an unrelated edit added/removed lines elsewhere
@@ -824,17 +824,17 @@ if [ "$run_comprehensive_suite" = "1" ]; then
 	# duration of every attempt, no finite count converges, and the normal
 	# "push again" fallback below is the actual answer.
 	# The generator sequence and this artifact list live in ONE place,
-	# R/package_tests/drift_artifacts.sh, shared with gitpush_with_hooks_safe.sh
+	# R/dev_tests/drift_artifacts.sh, shared with gitpush_with_hooks_safe.sh
 	# and test-coverage-R-advanced.yml -- add a generator or a CSV there, never
 	# here. (Three private copies drifted apart on 2026-09-07 and the local
 	# loop "converged" on output CI's own regeneration disagreed with.)
-	mapfile -t drift_csvs < <(bash R/package_tests/drift_artifacts.sh list)
+	mapfile -t drift_csvs < <(bash R/dev_tests/drift_artifacts.sh list)
 	comprehensive_suite_ok=1
 	comprehensive_suite_auto_fixed=0
 	max_drift_attempts=5
 	attempt=1
 	while [ "$attempt" -le "$max_drift_attempts" ]; do
-		if bash R/package_tests/drift_artifacts.sh regenerate; then
+		if bash R/dev_tests/drift_artifacts.sh regenerate; then
 			:
 		else
 			comprehensive_suite_ok=0
@@ -845,18 +845,18 @@ if [ "$run_comprehensive_suite" = "1" ]; then
 			break  # clean -- generated CSVs already match what's committed
 		fi
 
-		echo "pre-push: generated package_tests/ CSVs drifted from HEAD (attempt $attempt/$max_drift_attempts) -- auto-regenerating and committing the fix ..."
+		echo "pre-push: generated dev_tests/ CSVs drifted from HEAD (attempt $attempt/$max_drift_attempts) -- auto-regenerating and committing the fix ..."
 		drift_csvs_prefixed=()
 		for f in "${drift_csvs[@]}"; do drift_csvs_prefixed+=("R/$f"); done
 		(cd R && git add -- "${drift_csvs[@]}")
-		git commit --quiet -m "pre-push: auto-regenerate drifted package_tests CSVs" -- "${drift_csvs_prefixed[@]}"
+		git commit --quiet -m "pre-push: auto-regenerate drifted dev_tests CSVs" -- "${drift_csvs_prefixed[@]}"
 		comprehensive_suite_auto_fixed=1
 		attempt=$((attempt + 1))
 	done
 
 	if [ "$comprehensive_suite_auto_fixed" = "1" ]; then
 		if (cd R && git diff --exit-code -- "${drift_csvs[@]}") >/dev/null 2>&1; then
-			echo "pre-push: auto-regenerated and committed drifted package_tests/ CSVs. Your push now includes stale (pre-fix) commits -- git already resolved which commits to push before this hook ran, so it cannot pick up the new commit on this attempt." >&2
+			echo "pre-push: auto-regenerated and committed drifted dev_tests/ CSVs. Your push now includes stale (pre-fix) commits -- git already resolved which commits to push before this hook ran, so it cannot pick up the new commit on this attempt." >&2
 			echo "pre-push: run 'git push' again -- it will include the fix commit and this check will pass immediately." >&2
 			abort_push
 		else
@@ -874,17 +874,17 @@ if [ "$run_comprehensive_suite" = "1" ]; then
 		# drift_artifacts.sh just regenerated the internal-surfaces CSV and the
 		# generated CSVs match HEAD; the smoke tier reuses it, no second run.
 		export EDI_SUITE_INTERNAL_SURFACES_FRESH=1 &&
-		Rscript package_tests/run_comprehensive_suite.R smoke "" 300 --force &&
-		Rscript package_tests/analyze_comprehensive_suite.R &&
-		Rscript package_tests/check_comprehensive_suite_quality_gates.R ci
+		Rscript dev_tests/run_comprehensive_suite.R smoke "" 300 --force &&
+		Rscript dev_tests/analyze_comprehensive_suite.R &&
+		Rscript dev_tests/check_comprehensive_suite_quality_gates.R ci
 	); then
 		:
 	else
 		echo "pre-push: comprehensive suite / drift check FAILED." >&2
-		echo "pre-push: if this is a drift failure (git diff above), regenerate and commit the affected package_tests/ CSVs -- see R/package_tests/public_argument_combination_runner.md." >&2
+		echo "pre-push: if this is a drift failure (git diff above), regenerate and commit the affected dev_tests/ CSVs -- see R/dev_tests/public_argument_combination_runner.md." >&2
 		abort_push
 	fi
-	# The harness's own unit tests (R/package_tests/smoke_test_*.R, ~35 s). Unrun until
+	# The harness's own unit tests (R/dev_tests/smoke_test_*.R, ~35 s). Unrun until
 	# 2026-11-15, they had rotted (release_v1_0_7.md TODO-18). They run AFTER the block
 	# above, not beside it: run_comprehensive_suite.R and analyze_comprehensive_suite.R
 	# rewrite comprehensive_suite_results.csv, _coverage.csv, _na_audit.csv and the other
@@ -892,18 +892,18 @@ if [ "$run_comprehensive_suite" = "1" ]; then
 	# (smoke_test_comprehensive_suite_quality_gates.R, 2026-12-02; it passes on its own).
 	if [ "$comprehensive_suite_ok" = "1" ]; then
 		harness_smoke_log="$(mktemp "${TMPDIR:-/tmp}/edi_harness_smoke.XXXXXX")"
-		if bash R/package_tests/run_harness_smoke_tests.sh > "$harness_smoke_log" 2>&1; then
+		if bash R/dev_tests/run_harness_smoke_tests.sh > "$harness_smoke_log" 2>&1; then
 			tail -n 1 "$harness_smoke_log"
 			rm -f "$harness_smoke_log"
 		else
 			cat "$harness_smoke_log" >&2
 			rm -f "$harness_smoke_log"
-			echo "pre-push: harness smoke tests (R/package_tests/smoke_test_*.R) FAILED -- run bash R/package_tests/run_harness_smoke_tests.sh." >&2
+			echo "pre-push: harness smoke tests (R/dev_tests/smoke_test_*.R) FAILED -- run bash R/dev_tests/run_harness_smoke_tests.sh." >&2
 			abort_push
 		fi
 	fi
 else
-	echo "pre-push: no R/package_tests-relevant files changed, skipping comprehensive suite."
+	echo "pre-push: no R/dev_tests-relevant files changed, skipping comprehensive suite."
 fi
 }
 
@@ -967,7 +967,7 @@ if [ "$run_python_tests" = "1" ]; then
 	# reviewing a real CI run (see check_coverage_floor.py's own header) is
 	# allowed to raise the floor. Runs with the system python3, not the venv
 	# above: the script is stdlib-only, same as check_doc_links.py.
-	if ! python3 R/package_tests/ci/check_coverage_floor.py python/coverage.xml R/package_tests/ci/coverage_baseline.json python; then
+	if ! python3 scripts/check_coverage_floor.py python/coverage.xml scripts/coverage_baseline.json python; then
 		echo "pre-push: python coverage regressed below the best-ever baseline (see above)." >&2
 		abort_push
 	fi
@@ -979,7 +979,7 @@ fi
 # The R tests (structural gate, full suite), the inference consistency check, the
 # comprehensive suite and the python checks share no files: the R suite writes
 # only gitignored files under R/EDI/tests, the consistency check only its own
-# logs, the comprehensive suite only R/package_tests (and its drift
+# logs, the comprehensive suite only R/dev_tests (and its drift
 # auto-commit), the python block only python/ -- so they run at the same time
 # (2026-11-14; consistency check split out of the R block 2026-11-15), each into
 # its own log, printed whole as each finishes. The first block to fail stops the others and aborts the push, as before.

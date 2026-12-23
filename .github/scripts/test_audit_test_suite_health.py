@@ -102,7 +102,7 @@ class Static(unittest.TestCase):
     def test_todo_states(self):
         tmp = Path(tempfile.mkdtemp())
         try:
-            d = tmp / "R/package_metadata/future_release_plans"
+            d = tmp / "metadata/future_release_plans"
             d.mkdir(parents=True)
             (d / "release_v1_0_6.md").write_text("- [ ] TODO-51 (added): x\n  - [x] sub\n- [x] TODO-7 done\n")
             self.assertEqual(tsh.todo_states(tmp), {("1.0.6", 51): True, ("1.0.6", 7): False})
@@ -227,20 +227,20 @@ class Apply(unittest.TestCase):
         self.repo = self.tmp / "repo"
         d = self.repo / "R/EDI/tests/testthat"
         d.mkdir(parents=True)
-        (self.repo / "R/package_tests/ci").mkdir(parents=True)
-        (self.repo / "R/package_metadata/future_release_plans").mkdir(parents=True)
-        (self.repo / "R/package_metadata/audits").mkdir(parents=True)
+        (self.repo / "R/dev_tests/ci").mkdir(parents=True)
+        (self.repo / "metadata/future_release_plans").mkdir(parents=True)
+        (self.repo / "metadata/audits").mkdir(parents=True)
         (d / "test-cox-matched-todo110.R").write_text('test_that("x", expect_true(TRUE))\n')
         (d / "test-alpha-todo12.R").write_text("# old note\n")
         (d / "test-beta-todo13.R").write_text("# v1.0.6 TODO-13: cited in the file\n")
         (d / "test-gamma-todo14.R").write_text("\n")
         (d / "test-delta-todo15.R").write_text("\n")
         (d / "test-delta.R").write_text("\n")
-        (self.repo / "R/package_tests/ci/test_runtimes.csv").write_text(
+        (self.repo / "R/dev_tests/ci/test_runtimes.csv").write_text(
             "test_file,runtime_tier,estimated_seconds,estimate_source\n"
             "R/EDI/tests/testthat/test-cox-matched-todo110.R,correctness,1,m\n"
             "R/EDI/tests/testthat/test-cox-matched-todo110.Rx,correctness,1,m\n")
-        (self.repo / "R/package_metadata/future_release_plans/release_v1_0_5.md").write_text(
+        (self.repo / "metadata/future_release_plans/release_v1_0_5.md").write_text(
             "- [x] TODO-110 the fix; test `test-cox-matched-todo110.R`.\n- [ ] TODO-111 other\n")
         (self.repo / "R/helper.R").write_text('source("tests/testthat/test-cox-matched-todo110.R")\n')
         run = lambda *a: subprocess.run(["git", *a], cwd=self.repo, check=True, capture_output=True)
@@ -268,7 +268,7 @@ class Apply(unittest.TestCase):
         mech.append(ac.normalise_finding("test-suite-health", {
             "unit": d + "test-delta.R :: empty", "kind": "no-expectation",
             "text": "test_that() block calls no expectation", "line": 3}, "mechanical"))
-        (self.repo / "R/package_metadata/future_release_plans/release_v1_0_5.md").write_text(
+        (self.repo / "metadata/future_release_plans/release_v1_0_5.md").write_text(
             "- [x] TODO-110 the fix; test `test-cox-matched-todo110.R`.\n"
             "- [ ] TODO-15 delta `test-delta-todo15.R`\n")
         parts = tsh.apply(self.ctx, [], mech)
@@ -278,7 +278,7 @@ class Apply(unittest.TestCase):
         first = new.read_text().splitlines()[0]
         self.assertEqual(first, "# v1.0.5-TODO-110 (this file was test-cox-matched-todo110.R).")
         self.assertEqual(new.read_text().splitlines()[1], 'test_that("x", expect_true(TRUE))')
-        rt = (self.repo / "R/package_tests/ci/test_runtimes.csv").read_text()
+        rt = (self.repo / "R/dev_tests/ci/test_runtimes.csv").read_text()
         self.assertIn(d + "test-cox-matched.R,correctness", rt)
         self.assertIn("test-cox-matched-todo110.Rx", rt)            # only exact paths are rewritten
         self.assertEqual(len(parts["applied"]), 1)

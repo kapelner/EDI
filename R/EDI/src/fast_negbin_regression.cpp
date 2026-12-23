@@ -265,17 +265,25 @@ private:
         const double ratio_base = mu / (theta + mu);
         const double mean = mu;
         const double sd = std::sqrt(mu + mu * mu / theta);
-        const int min_iter = static_cast<int>(std::ceil(mean + 10.0 * sd));
         const int max_iter = 100000;
+        // Bounded in double before the int cast: mean + 10 sd can exceed the int range.
+        const double min_bound = std::ceil(mean + 10.0 * sd);
+        const int min_iter = min_bound < max_iter ? static_cast<int>(min_bound) : max_iter;
 
         for (int k = 0; k < max_iter; ++k) {
             pk *= (static_cast<double>(k) + theta) / static_cast<double>(k + 1) * ratio_base;
             const int y = k + 1;
             const double x = static_cast<double>(k) + theta;
             trigamma_yptheta -= 1.0 / (x * x);
+            const double previous_sum = sum;
             sum += pk * trigamma_yptheta;
             cdf += pk;
-            if (y > min_iter && pk < 1e-14 && 1.0 - cdf < 1e-12) break;
+            // Past mean + 10 sd, stop once the summed probabilities reach 1 - 1e-12 or a term no longer changes the
+            // sum. The terms only shrink from there, so in the second case every later one would be lost to rounding
+            // too and the result is the full sum to the last bit. v1.1.0-TODO-343: the first test alone is not
+            // enough. The rounding error of the first pk is of order theta * 1e-16, so at a large theta (the Poisson
+            // limit) the probabilities may never sum to 1 - 1e-12, and every row then ran to max_iter.
+            if (y > min_iter && pk < 1e-14 && (1.0 - cdf < 1e-12 || sum == previous_sum)) break;
         }
         return sum;
     }

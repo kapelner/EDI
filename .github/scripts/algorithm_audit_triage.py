@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Research-finding triage helpers (stdlib only; owner, 2026-11-16).
 
-Every faster-algorithm finding gets one decision in R/package_metadata/audits/research_triage.csv:
+Every faster-algorithm finding gets one decision in metadata/audits/research_triage.csv:
 reject / defer / investigate / adopt, with status proposed (a draft) or approved (the owner's
 decision). An approved investigate / adopt names its release TODO (v<version>-TODO-<n>, e.g. v1.1.0-TODO-196).
 An investigate / adopt draft that cites a release TODO that exists is decided without the owner

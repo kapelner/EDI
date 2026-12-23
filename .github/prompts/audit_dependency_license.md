@@ -1,7 +1,7 @@
 # Dependency and license drift audit: what EDI should check after a dependency update
 
 You are one of the agents run monthly by `.github/workflows/audit-dependency-license.yml`
-(plan: `R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). The
+(plan: `metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). The
 mechanical stage has already compared every R package in `R/EDI/DESCRIPTION` with CRAN and
 reported license changes, archived packages and deprecated functions EDI calls. Your job is
 narrower: for each package in your batch, read the NEWS excerpt and say what, if anything, EDI

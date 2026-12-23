@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Benchmark stage for algorithm-research findings (Phase 0; owner, 2026-11-17).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/algorithm_research_bench_stage.md.
+Plan: metadata/new_feature_plans/v1_0_6/algorithm_research_bench_stage.md.
 Workflow: .github/workflows/algorithm-research-bench.yml (dispatched by hand in Phase 0).
 
 A research finding says a candidate is faster than what EDI does today. Its bench spec (one JSON

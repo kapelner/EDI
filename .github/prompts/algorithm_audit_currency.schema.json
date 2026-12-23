@@ -65,11 +65,11 @@
               },
               "problem_id": {
                 "type": "string",
-                "description": "a problem id from R/package_metadata/audits/algorithm_taxonomy.json"
+                "description": "a problem id from metadata/audits/algorithm_taxonomy.json"
               },
               "method_id": {
                 "type": "string",
-                "description": "a method id from R/package_metadata/audits/algorithm_taxonomy.json"
+                "description": "a method id from metadata/audits/algorithm_taxonomy.json"
               }
             }
           }

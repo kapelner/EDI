@@ -205,7 +205,7 @@ add_compile_definitions(EDI_CORE_ONLY)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/edi_core_sources.cmake)
 
 # R/EDI/src's unity-build collision audit and fix pass are complete
-# (R/package_metadata/finished_features/v1_0_0/unity_build_collision_audit.md) --
+# (metadata/finished_features/v1_0_0/unity_build_collision_audit.md) --
 # the file-scope helper collisions that would break merging these sources
 # into fewer translation units are fixed, verified via a full mega-TU
 # -fsyntax-only compile, and the R-side build (R/EDI/configure, EDI_UNITY=1)

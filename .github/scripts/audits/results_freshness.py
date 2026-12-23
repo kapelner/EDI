@@ -1,11 +1,11 @@
 """Results freshness: result rows generated before the class or kernel behind them last changed.
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Results
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Results
 freshness"). No Claude; reports with one issue, because regenerating results is a campaign, not an edit.
 
 Sources and how each row's generation commit is known:
 
-- The committed comprehensive-test aggregates (`R/package_tests/comprehensive_tests_{size,power,
+- The committed comprehensive-test aggregates (`R/dev_tests/comprehensive_tests_{size,power,
   coverage,mse}.csv`, `comprehensive_coverage_attempt_summary.csv`) carry no commit or date per row,
   so the file's own last commit stands in for every row (the report says so). The raw per-row files
   that do carry `github_commit_id` (`comprehensive_tests_results_nc_*.csv`) are gitignored and are
@@ -40,7 +40,7 @@ SPEC = {
     "claude": False,
 }
 
-PT = "R/package_tests"
+PT = "R/dev_tests"
 AGGREGATES = {
     f"{PT}/comprehensive_tests_size.csv": "inference_class",
     f"{PT}/comprehensive_tests_power.csv": "inference_class",
@@ -54,13 +54,13 @@ CODE = ("R/EDI/R/", "R/EDI/src/")
 MAX_LIST = 8
 
 # Regeneration commands, as the repository documents them.
-COMPREHENSIVE_CMD = ("(from `R/`) `Rscript package_tests/comprehensive_tests.R <nrep> <ncores> {rt} NA '^{cls}' NA NA NA NA` "
-                     "(usage: `R/package_metadata/contracts/new_model_creation.md`; argument 5 is a class regex), "
-                     "then `Rscript package_tests/analyze_comprehensive_tests.R` for the size/power/coverage/mse "
-                     "files and `Rscript R/package_tests/audit_comprehensive_results.R --force` for the attempt summary")
-CAL_CLASS_CMD = ("`Rscript R/package_tests/calibration/run_calibration_study.R --response-type {rt} --design <design> "
+COMPREHENSIVE_CMD = ("(from `R/`) `Rscript dev_tests/comprehensive_tests.R <nrep> <ncores> {rt} NA '^{cls}' NA NA NA NA` "
+                     "(usage: `metadata/contracts/new_model_creation.md`; argument 5 is a class regex), "
+                     "then `Rscript dev_tests/analyze_comprehensive_tests.R` for the size/power/coverage/mse "
+                     "files and `Rscript R/dev_tests/audit_comprehensive_results.R --force` for the attempt summary")
+CAL_CLASS_CMD = ("`Rscript R/dev_tests/calibration/run_calibration_study.R --response-type {rt} --design <design> "
                  "--n <n> --effect null --reps <reps> --out-dir DIR --only {cls}` (usage: "
-                 "`R/package_tests/calibration/run_calibration_study.R` header), per stale cell")
+                 "`R/dev_tests/calibration/run_calibration_study.R` header), per stale cell")
 CAL_FAMILY_CMD = ("a new campaign: run `.github/workflows/calibration-study.yml` by hand with `campaign` blank (a new "
                   "campaign at this commit) and `response_types={rt}`")
 

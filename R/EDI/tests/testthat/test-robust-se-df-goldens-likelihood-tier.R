@@ -2,7 +2,7 @@
 # every tier-3 likelihood / M-estimator class x design (unit; KK pairs with reservoir singletons) x (se, df) cell that
 # test-robust-se-df-parity-likelihood-tier.R checks live, edi_wald(se = , df = ) gives the estimate, SE, df, statistic,
 # p-value and 95% CI of the stored reference (fixtures/robust_se_df_goldens_likelihood.R, generator
-# R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R, designs and reference code in
+# R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R, designs and reference code in
 # helper-robust-se-likelihood-tier-goldens.R). The first block needs no reference package, so legs without the Suggests
 # still check the numbers; the second recomputes the references where the packages are installed.
 #

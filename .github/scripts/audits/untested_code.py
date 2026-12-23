@@ -1,7 +1,7 @@
 """Untested-code audit (weekly, Tuesday 09:07 UTC; PR with new tests; Opus).
 
-Owner request 2026-11-18. Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md
-(Part 4, "Untested code"). Contract the tests follow: R/package_metadata/contracts/coverage_test_writing.md.
+Owner request 2026-11-18. Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md
+(Part 4, "Untested code"). Contract the tests follow: metadata/contracts/coverage_test_writing.md.
 
 Coverage is read, never re-measured for the ranking:
 
@@ -49,7 +49,7 @@ covr::environment_coverage() for the R lines (in-process tracing of the loaded n
 attributes composed classes back to their component files) and with fresh .gcda files read by gcov
 for the C++ lines. A `test` is kept only if every expectation passed, none errored or skipped, it
 asserts a value (not only that the code ran), and it hits at least MIN_COVERED_SHARE of the region's
-lines. Kept tests go into the PR under R/package_tests/testthat_bulk/. A `bug` test is kept only if
+lines. Kept tests go into the PR under R/dev_tests/testthat_bulk/. A `bug` test is kept only if
 it fails as claimed; it is reported under "Decisions for you", never committed. `unreachable`
 regions go to untested-code/unreachable.json on audit-notes, which the dead-code audit reads.
 
@@ -93,12 +93,12 @@ SPEC = {
 }
 TOP_N = SPEC["batch_size"] * SPEC["max_batches"]
 
-ALLOWLIST = "R/package_metadata/audits/untested_code_allowlist.csv"
-REGISTRY = "R/package_tests/coverage_gap_registry.csv"
+ALLOWLIST = "metadata/audits/untested_code_allowlist.csv"
+REGISTRY = "R/dev_tests/coverage_gap_registry.csv"
 CODECOV = "codecov.yml"
 NAMESPACE = "R/EDI/NAMESPACE"
 MAN_DIR = "R/EDI/man"
-BULK = "R/package_tests/testthat_bulk"
+BULK = "R/dev_tests/testthat_bulk"
 EXPORT_R = str(HERE.parent / "untested_code_export.R")
 SOURCE_DIRS = ("R/EDI/R", "R/EDI/src", "python/src")
 CHANGE_PATHS = ("R/EDI/R", "R/EDI/src", "python/src", "python/cpp", "R/EDI/tests", BULK)
@@ -824,7 +824,7 @@ def release_commits(repo, release_label):
     v = release_label.lstrip("v").split(".")
     if len(v) != 3:
         return []
-    p = Path(repo) / "R/package_metadata/future_release_plans" / f"release_v{v[0]}_{v[1]}_{v[2]}.md"
+    p = Path(repo) / "metadata/future_release_plans" / f"release_v{v[0]}_{v[1]}_{v[2]}.md"
     try:
         cands = sorted(set(re.findall(r"\b[0-9a-f]{8,40}\b", p.read_text(errors="replace"))))
     except OSError:
@@ -861,7 +861,7 @@ def current_release(repo):
     except (OSError, AttributeError):
         return ""
     vers = []
-    for p in Path(repo, "R/package_metadata/future_release_plans").glob("release_v*_*_*.md"):
+    for p in Path(repo, "metadata/future_release_plans").glob("release_v*_*_*.md"):
         m = re.search(r"release_v(\d+)_(\d+)_(\d+)\.md$", p.name)
         if m:
             t = tuple(int(x) for x in m.groups())

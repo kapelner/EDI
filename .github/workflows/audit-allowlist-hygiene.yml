@@ -7,7 +7,7 @@
 # matches no class). Opens ONE pull request (label `audit-allowlist-hygiene`) that deletes the
 # CSV entries whose TODO is ticked or missing; everything else is listed in the PR body.
 # Module: .github/scripts/audits/allowlist_hygiene.py
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · weekly · allowlist-hygiene
 

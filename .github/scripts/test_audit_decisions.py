@@ -25,7 +25,7 @@ class Repo(unittest.TestCase):
         run("init", "-q", "-b", "main")
         run("config", "user.email", "t@example.com")
         run("config", "user.name", "t")
-        rel = self.repo / "R/package_metadata/future_release_plans/release_v1_0_6.md"
+        rel = self.repo / "metadata/future_release_plans/release_v1_0_6.md"
         rel.parent.mkdir(parents=True)
         rel.write_text("# v1.0.6\n\n- [ ] **TODO-1** fix the page (audit decision rd-d00000002)\n"
                        "- [x] **TODO-2** done (audit decision rd-d00000003)\n"

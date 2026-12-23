@@ -57,7 +57,7 @@ its callers). Then pick ONE verdict:
 A difference that is only names (`gw_score` vs `logrank_score`) or literals that differ by design
 (`scores = "wmw"` vs `"logrank1"`) is not drift. A structural difference is drift only if the same
 reasoning should apply to both sides. Check what you can read (NEWS.md, the release
-files under `R/package_metadata/future_release_plans/`, comments citing a `v<version>-TODO-<n>`) to
+files under `metadata/future_release_plans/`, comments citing a `v<version>-TODO-<n>`) to
 see whether one side's extra lines are a recorded fix.
 
 ## Out of scope

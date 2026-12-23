@@ -1,11 +1,11 @@
 # Goldens for test-robust-se-df-goldens-cluster-tier.R (v1.1.0-TODO-294 test 8, plan TODO-6 tier-4 rows): reference values
 # of every (class, se, df) cell from an R-coded GEE / glm + sandwich + clubSandwich / survival / multgee, with the
-# analysis data and the reference package versions (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R).
+# analysis data and the reference package versions (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R).
 # Doubles are written in hex so they round-trip exactly. Generated, do not edit by hand.
 robust_se_df_goldens_cluster = 
 list(meta = list(generated = "2026-12-16 17:52 IST", R = "R Under development (unstable) (2026-10-13 r90668)", 
     packages = c(sandwich = "3.1.1", clubSandwich = "0.7.0", 
-    survival = "3.8.12", multgee = "1.9.0"), script = "R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R"), 
+    survival = "3.8.12", multgee = "1.9.0"), script = "R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_cluster.R"),
     data = list(gee_incidence = structure(list(y = c(0x0p+0, 
     0x1p+0, 0x0p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x0p+0, 0x0p+0, 
     0x1p+0, 0x1p+0, 0x1p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0p+0, 0x0p+0, 

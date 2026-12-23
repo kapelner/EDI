@@ -21,8 +21,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import audit_common as ac  # noqa: E402
 from audits import plan_consistency as pc  # noqa: E402
 
-REL = "R/package_metadata/future_release_plans"
-NFP = "R/package_metadata/new_feature_plans"
+REL = "metadata/future_release_plans"
+NFP = "metadata/new_feature_plans"
 
 PENDING = textwrap.dedent("""\
     # Pending owner decisions

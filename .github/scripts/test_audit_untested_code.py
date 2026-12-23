@@ -126,9 +126,9 @@ class Fixture(unittest.TestCase):
             "R/EDI/NAMESPACE": "export(compute_thing)\n",
             "R/EDI/man/Thing.Rd": '\\if{html}{\\out{<a id="method-Thing-compute_thing"></a>}}\n',
             "R/EDI/DESCRIPTION": "Version: 1.0.5\n",
-            "R/package_tests/coverage_gap_registry.csv": "file,status\nR/EDI/R/artifact.R,excluded\nR/EDI/R/thing.R,pending\n",
+            "R/dev_tests/coverage_gap_registry.csv": "file,status\nR/EDI/R/artifact.R,excluded\nR/EDI/R/thing.R,pending\n",
             "codecov.yml": 'ignore:\n  - "R/benchmark/**"\n  - "R/EDI/R/ignored.R"\n\ncomment:\n  layout: x\n',
-            "R/package_metadata/future_release_plans/release_v1_0_6.md": "- [ ] TODO-2: open.\n- [x] TODO-3: done.\n",
+            "metadata/future_release_plans/release_v1_0_6.md": "- [ ] TODO-2: open.\n- [x] TODO-3: done.\n",
             "python/src/edi_kernels/_checks.py": "import os\n\ndef check(x):\n    return x\n",
         }
         for p, t in files.items():

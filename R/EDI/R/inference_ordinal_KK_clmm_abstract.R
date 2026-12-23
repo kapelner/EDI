@@ -211,7 +211,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			null_fit_detail = "The CLMM fit with the treatment coefficient fixed at 0 failed or was not stationary."
 		),
 		# Kept only as the capability probe of the calibration harness (CAL_EXTRA_PVAL_PROCEDURES$rand_score,
-		# R/package_tests/calibration/calibration_fast_tier_common.R); the computation is the shared
+		# R/dev_tests/calibration/calibration_fast_tier_common.R); the computation is the shared
 		# compute_score_rand_pval(). Plan TODO-10 (v1.1.0-TODO-300) moves the probe to rand_score_residuals.
 		compute_clmm_score_rand_pval = function(r, delta, transform_responses, permutations, args_for_type, alternative){
 			private$compute_score_rand_pval(r = r, delta = delta, transform_responses = transform_responses,

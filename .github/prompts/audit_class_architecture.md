@@ -2,7 +2,7 @@
 
 You are one of the agents run by `.github/workflows/audit-class-architecture.yml` (module
 `.github/scripts/audits/class_architecture.py`; plan
-`R/package_metadata/new_feature_plans/v1_1_0/class_architecture_audit.md`). A mechanical stage loaded
+`metadata/new_feature_plans/v1_1_0/class_architecture_audit.md`). A mechanical stage loaded
 EDI, exported its R6 class graph (parents, components, Pattern-1 mixins, the methods each level
 defines) and ran checks that point at structure which works today but may be simpler, or override
 patterns that have caused bugs here. Your job, for each unit in your batch, is one verdict.
@@ -56,7 +56,7 @@ name), then pick ONE verdict:
 - `refactor`: nothing is wrong today, but the structure should change. Fill `target` (the parent
   class, component or new abstract where the code should live), `moves` (the methods), `affected`
   (every class the change touches, including subclasses that inherit the moved code), and `tests`
-  (existing test files under `R/EDI/tests/testthat` or `R/package_tests/testthat_bulk` that cover these
+  (existing test files under `R/EDI/tests/testthat` or `R/dev_tests/testthat_bulk` that cover these
   classes). Prefer the smallest change that removes the duplication or the dead level.
 - `bug`: the structure makes a class compute something wrong today (the Wilcox shape: two coupled
   methods disagree). This verdict needs evidence (`file:line` on both sides) and `test_code`: the body

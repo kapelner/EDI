@@ -1,6 +1,6 @@
 """Thread and random-number review (monthly, 3rd Sunday, PR, Opus).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Thread and
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Thread and
 random-number review"; audit_jobs_framework.md TODO-18).
 
 Looks for random streams seeded per thread instead of per draw index, shared mutable state

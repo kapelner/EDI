@@ -1,11 +1,11 @@
 # Goldens for test-robust-se-df-parity-linear.R (v1.1.0-TODO-294 test 8, tier-1 rows): reference values of every
 # (class, design, se, df) cell from lm / sandwich / clubSandwich / dfadjust, with the reference package versions
-# (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_linear.R).
+# (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_linear.R).
 # Doubles are written in hex so they round-trip exactly. Generated, do not edit by hand.
 robust_se_df_goldens_linear = 
 list(meta = list(generated = "2026-12-06 11:58 EST", R = "R Under development (unstable) (2026-10-13 r90668)", 
     packages = c(sandwich = "3.1.1", clubSandwich = "0.7.0", 
-    dfadjust = "1.1.0"), script = "R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_linear.R"), 
+    dfadjust = "1.1.0"), script = "R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_linear.R"),
     cells = structure(list(case = c("OLS_unit", "OLS_unit", "OLS_unit", 
     "OLS_unit", "OLS_unit", "OLS_unit", "OLS_unit", "OLS_unit", 
     "OLS_unit", "OLS_unit", "OLS_unit", "OLS_unit", "OLS_unit", 

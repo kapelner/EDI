@@ -6,7 +6,7 @@
 # reference, to 1e-8 relative (the live test's tolerance). The reference is quantreg::rq() on the class's rows rebuilt
 # in R plus Parente & Santos Silva's (2016) cluster sandwich coded in R at quantreg's coefficients; it is stored in
 # fixtures/robust_se_df_goldens_quantile.R (generator
-# R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R), so the first block needs no reference
+# R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R), so the first block needs no reference
 # package call (but EDI's quantile classes fit with quantreg::rq() themselves, a Suggests of EDI, so both blocks skip
 # without quantreg). The live parity test is test-quantile-regr-cluster-robust-se-parente-santos-silva.R.
 

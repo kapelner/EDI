@@ -1,5 +1,5 @@
 # Reusable workflow for the scheduled audits (owner, 2026-11-17).
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 1).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 1).
 #
 # Each audit is a caller workflow (.github/workflows/audit-<name>.yml) with its schedule, plus
 #   .github/scripts/audits/<name>.py           mechanical checks, units for Claude, apply rules
@@ -380,7 +380,7 @@ jobs:
         env:
           EDI_UNITY: 0
         run: |
-          Rscript -e 'source("R/package_tests/ci/configure_coverage_compiler.R"); flags = configure_coverage_compiler(); st = withr::with_makevars(flags, assignment = "+=", system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-test-load", "R/EDI"))); if (!identical(as.integer(st), 0L)) quit(status = 1)'
+          Rscript -e 'source("R/dev_tests/ci/configure_coverage_compiler.R"); flags = configure_coverage_compiler(); st = withr::with_makevars(flags, assignment = "+=", system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-test-load", "R/EDI"))); if (!identical(as.integer(st), 0L)) quit(status = 1)'
           echo "$(find R/EDI/src -maxdepth 1 -name "*.gcno" | wc -l) instrumented objects"
           # configure rewrote the tracked src/Makevars for EDI_UNITY=0; the build is done, so put it
           # back, or the PR (publish runs `git add -A`) would carry it.

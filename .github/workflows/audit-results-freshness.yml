@@ -1,5 +1,5 @@
 # Results freshness (weekly, Sunday 06:07 UTC). No Claude, no R.
-# Finds comprehensive-test aggregate rows (R/package_tests/comprehensive_tests_*.csv,
+# Finds comprehensive-test aggregate rows (R/dev_tests/comprehensive_tests_*.csv,
 # comprehensive_coverage_attempt_summary.csv) and the latest calibration campaign's summary rows
 # (calibration-results branch) generated before the class, a class it inherits from, or the
 # shared code of its response family last had a functional change. File-to-family rules are
@@ -8,7 +8,7 @@
 # with the command that regenerates each, and closes it when nothing is stale. No PR:
 # regenerating results is a campaign, not an edit.
 # Module: .github/scripts/audits/results_freshness.py
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · weekly · results-freshness
 

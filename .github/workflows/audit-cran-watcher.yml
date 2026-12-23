@@ -5,7 +5,7 @@
 # (label `cran-check`), and closes it when the page is clean. CRAN sets a fix
 # deadline, so this audit runs daily.
 # Module: .github/scripts/audits/cran_watcher.py
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · daily · cran-watcher
 

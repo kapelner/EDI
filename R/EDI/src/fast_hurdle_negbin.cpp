@@ -90,7 +90,8 @@ bool validate_start_vector(const Eigen::Ref<const VectorXd>& params,
 		return fail("start vector must contain only finite values");
 	}
 	const double log_theta = params[expected_size - 1];
-	if (!std::isfinite(log_theta) || log_theta < -20.0 || log_theta > 20.0) {
+	// Fits at the theta -> 0 limit stop near log(theta) = -23, and their parameters are the starts of later refits.
+	if (!std::isfinite(log_theta) || log_theta < -40.0 || log_theta > 20.0) {
 		return fail("start vector log-theta is outside the supported range");
 	}
 	return true;
@@ -340,6 +341,89 @@ LikelihoodFitResult fit_truncated_negbin_with_fallback(TruncatedNegBinCount& fun
 	return best;
 }
 
+// Smallest mean the likelihood is evaluated at (its square must not underflow).
+constexpr double kHnbMinMu = 1e-100;
+
+// P(0) = p0 and P(> 0) = q0 of the untruncated NB from log(p0).
+struct HnbZeroProb {
+	double p0;
+	double q0;
+};
+
+// True where 1 - p0 would lose digits: theta or mu is tiny.
+inline bool hnb_zero_prob_near_one(double log_p0) { return log_p0 > -1e-4; }
+
+// v1.1.0-TODO-344: with overdispersion beyond what the null hypothesis can fit, the constrained maximum lies at
+// theta -> 0 and mu -> 0 with mu / theta fixed (the log-series limit), where q0 -> 0. Flooring mu at 1e-10 and q0 at
+// 1e-12 there made the likelihood forget the linear predictor (every row had the same mu), so null fits ended at a
+// spuriously high likelihood that did not depend on the tested effect. q0 is computed without cancellation instead;
+// away from that limit the arithmetic is unchanged.
+inline HnbZeroProb hnb_zero_prob(double log_p0) {
+	double p0 = std::exp(log_p0);
+	if (hnb_zero_prob_near_one(log_p0)) return {p0, std::max(-std::expm1(log_p0), 1e-300)};
+	p0 = std::max(p0, 1e-12);
+	return {p0, 1.0 - p0};
+}
+
+// Longest row (estimated number of terms) that expected_hessian() still sums term by term.
+constexpr double kHnbMaxSeriesTerms = 1000.0;
+
+struct HnbExpectedRow {
+	double eta_eta;      // E[-d^2 log f / d eta^2]
+	double eta_log_r;    // E[-d^2 log f / d eta d log r]
+	double log_r_log_r;  // E[-d^2 log f / d (log r)^2]
+	int n_nodes;
+};
+
+// v1.1.0-TODO-344: one row's expected information of the zero-truncated NB without enumerating y, whose number of
+// terms grows like (1 + mu / r) and has no bound as r -> 0. With d = r + mu, p0 = (r / d)^r, q0 = 1 - p0 and
+// L = d log p0 / d r = log(r / d) + mu / d:
+//   E[y] = mu / q0 and E[digamma(y + r)] - digamma(r) = log(d / r) / q0 (the NB score for r has mean zero), so
+//   eta_eta     = r mu / (d q0) - (r mu / d)^2 p0 / q0^2,
+//   eta_log_r   = r^2 mu p0 L / (d q0^2),
+//   log_r_log_r = r^2 ((D - mu / (r d)) / q0 - p0 L^2 / q0^2), D = E[trigamma(r) - trigamma(y + r)] over the
+//                 untruncated NB (y = 0 adds nothing).
+// From trigamma(x) = int_0^inf s e^(-x s) / (1 - e^-s) ds and the NB generating function, with u = 1 - e^-s,
+//   D - mu / (r d) = int_0^inf e^(-r s) [ (s / u - 1)(1 - G) + e^(-mu s) - G ] ds,  G = (1 + mu u / r)^(-r).
+// In log(s) the integrand is analytic in a strip of half-width pi / 2 and vanishes at both ends, so the trapezoid
+// rule at step 1/4 is accurate to rounding. The two terms are evaluated without cancellation at small s.
+inline HnbExpectedRow hnb_expected_row_long(double r, double mu) {
+	constexpr double kStep = 0.25;
+	const double d = r + mu;
+	const double log_d_over_r = mu > r ? std::log(d) - std::log(r) : std::log1p(mu / r);
+	const double log_p0 = -r * log_d_over_r;
+	const double p0 = std::exp(log_p0);
+	const double q0 = -std::expm1(log_p0);
+	const double mu_over_d = mu / d;
+	const double L = mu_over_d - log_d_over_r;
+
+	const double log_s_min = std::log(1e-9) - std::log(d + 1.0);
+	const double log_s_max = std::log(45.0) - std::log(r);
+	const int n_nodes = static_cast<int>(std::ceil((log_s_max - log_s_min) / kStep)) + 1;
+	double integral = 0.0;
+	for (int k = 0; k < n_nodes; ++k) {
+		const double s = std::exp(log_s_min + kStep * k);
+		const double u = -std::expm1(-s);
+		const bool small_s = s < 1e-3;
+		const double s_minus_u = small_s ? s * s * (0.5 - s * (1.0 / 6.0 - s / 24.0)) : s - u;
+		const double weight_minus_1 = small_s ? s * (0.5 + s / 12.0) : s_minus_u / u;
+		const double x = mu * u / r;
+		const double x_minus_log1p = x < 1e-3 ? x * x * (0.5 - x * (1.0 / 3.0 - x * (0.25 - x / 5.0))) : x - std::log1p(x);
+		const double neg_log_G = r * std::log1p(x);
+		const double mu_s = mu * s;
+		const double exp_minus_G = mu_s < 1.0 ? -std::exp(-mu_s) * std::expm1(mu * s_minus_u + r * x_minus_log1p)
+			: std::exp(-mu_s) - std::exp(-neg_log_G);
+		integral += s * std::exp(-r * s) * (weight_minus_1 * -std::expm1(-neg_log_G) + exp_minus_G);
+	}
+	integral *= kStep;
+
+	const double c_eta = r * mu_over_d;
+	return {c_eta / q0 - (c_eta / q0) * (c_eta / q0) * p0,
+		r * c_eta * p0 * L / (q0 * q0),
+		r * r * (integral / q0 - p0 * (L / q0) * (L / q0)),
+		n_nodes};
+}
+
 class TruncatedNegBinCount {
 private:
 	const MatrixXd m_X;
@@ -358,8 +442,13 @@ private:
 	// log-likelihood, score and Hessian contribution is multiplied by its weight
 	// (glmmTMB's `weights =` convention).
 	const VectorXd m_wt;
+	// Terms (series) plus nodes (quadrature) evaluated by expected_hessian() so far: the work measure returned as
+	// `expected_information_terms`.
+	double m_expected_terms = 0.0;
 
 public:
+	double expected_terms() const { return m_expected_terms; }
+
 	TruncatedNegBinCount(const MatrixXd& X, const VectorXi& y, const VectorXd& weights = VectorXd())
 		: m_X(X), m_y(y), m_n((int)X.rows()), m_p((int)X.cols()), m_y_slot(X.rows(), -1),
 		  m_wt(weights.size() == X.rows() ? weights : VectorXd())
@@ -392,7 +481,7 @@ public:
 		const double digamma_r = fast_digamma(theta);
 
 		VectorXd eta = (m_X * beta).array().min(700.0).matrix();
-		VectorXd mu = eta.array().exp().max(1e-10).matrix();
+		VectorXd mu = eta.array().exp().max(kHnbMinMu).matrix();
 
 		// Fill per-call distinct-y tables
 		const int nd = (int)m_distinct_y.size();
@@ -416,10 +505,9 @@ public:
 			const double denom = theta + mu_i;
 			const double log_denom = std::log(denom);
 
-			const double log_p0 = theta * (log_r - log_denom);
-			double p0 = std::exp(log_p0);
-			p0 = std::min(std::max(p0, 1e-12), 1.0 - 1e-12);
-			const double trunc_denom = 1.0 - p0;
+			const HnbZeroProb zero = hnb_zero_prob(theta * (log_r - log_denom));
+			const double p0 = zero.p0;
+			const double trunc_denom = zero.q0;
 			// log(1-p0) ≈ -p0 when p0 < 1e-7 (error < 5e-15); avoids std::log
 			const double log_trunc_denom = (p0 < 1e-7) ? -p0 : std::log(trunc_denom);
 
@@ -467,13 +555,13 @@ public:
 		for (int i = 0; i < m_n; ++i) {
 			const double wi = m_wt.size() ? m_wt[i] : 1.0;
 			if (wi == 0.0) continue;
-			const double mu_i = std::max(std::exp(eta[i]), 1e-10);
+			const double mu_i = std::max(std::exp(eta[i]), kHnbMinMu);
 			const double yi = m_distinct_y[m_y_slot[i]];
 			const double denom = theta + mu_i;
 			const double log_denom = std::log(denom);
-			double p0 = std::exp(theta * (log_r - log_denom));
-			p0 = std::min(std::max(p0, 1e-12), 1.0 - 1e-12);
-			const double trunc_denom = 1.0 - p0;
+			const HnbZeroProb zero = hnb_zero_prob(theta * (log_r - log_denom));
+			const double p0 = zero.p0;
+			const double trunc_denom = zero.q0;
 			const double eta_score = yi - mu_i * (yi + theta) / denom - mu_i * p0 * theta / (trunc_denom * denom);
 			const double dlogf_dr = fast_digamma(yi + theta) - digamma_r + log_r - log_denom + 1.0 - (yi + theta) / denom;
 			const double dlogp0_dr = log_r - log_denom + 1.0 - theta / denom;
@@ -508,17 +596,16 @@ public:
 		for (int i = 0; i < m_n; ++i) {
 			const double wi = m_wt.size() ? m_wt[i] : 1.0;
 			if (wi == 0.0) continue;
-			const double mu_i = std::max(std::exp(eta[i]), 1e-10);
+			const double mu_i = std::max(std::exp(eta[i]), kHnbMinMu);
 			const double yi = m_distinct_y[m_y_slot[i]];
 			const int slot = m_y_slot[i];
 			const double denom = r + mu_i;
 			const double denom_sq = denom * denom;
 			const double log_denom = std::log(denom);
 
-			double log_p0 = r * (log_r - log_denom);
-			double p0 = std::exp(log_p0);
-			p0 = std::min(std::max(p0, 1e-12), 1.0 - 1e-12);
-			const double q0 = 1.0 - p0;
+			const HnbZeroProb zero = hnb_zero_prob(r * (log_r - log_denom));
+			const double p0 = zero.p0;
+			const double q0 = zero.q0;
 
 			const double c_eta = r * mu_i / denom;
 			const double dlogp0_dr = log_r - log_denom + 1.0 - r / denom;
@@ -568,6 +655,9 @@ public:
 	// Hessian for every term, and the Newton-decrement finish calls it whenever the observed
 	// Hessian is not positive definite, so randomization-CI bound searches over extreme shifts
 	// (large mu, long series) took minutes to hours.
+	// v1.1.0-TODO-344: only short rows are summed; a row whose series would be long (or p0 near 1) uses
+	// hnb_expected_row_long(), which gives the same quantities. Short rows cover the Poisson limit (large theta), where rounding decides
+	// whether this matrix is positive definite: they keep the series so that those fits do not change.
 	MatrixXd expected_hessian(const Eigen::Ref<const VectorXd>& params) {
 		const int total_p = m_p + 1;
 		MatrixXd H = MatrixXd::Zero(total_p, total_p);
@@ -584,17 +674,28 @@ public:
 		for (int i = 0; i < m_n; ++i) {
 			const double wi = m_wt.size() ? m_wt[i] : 1.0;
 			if (wi == 0.0) continue;
-			const double mu_i = std::max(std::exp(eta[i]), 1e-10);
+			const double mu_i = std::max(std::exp(eta[i]), kHnbMinMu);
 			// Series weights (unchanged): zero-truncated NB probabilities.
 			const double p0_series = std::pow(r / (r + mu_i), r);
 			const double q_pos = std::max(1.0 - p0_series, 1e-12);
 			const double sd = std::sqrt(mu_i + mu_i * mu_i / r);
+			// About where the tail (geometric with ratio mu / (mu + r)) has fallen below 1e-10.
+			if (!(mu_i + 12.0 * sd + 23.0 * (1.0 + mu_i / r) <= kHnbMaxSeriesTerms) ||
+				hnb_zero_prob_near_one(r * (log_r - std::log(r + mu_i)))) {
+				const HnbExpectedRow row = hnb_expected_row_long(r, mu_i);
+				m_expected_terms += row.n_nodes;
+				beta_weights[i] = wi * row.eta_eta;
+				cross_weights[i] = wi * row.eta_log_r;
+				h_rr += wi * row.log_r_log_r;
+				continue;
+			}
 			// Bound in double before the int cast: at eta near 700, mu_i + 12 sd overflows int.
 			const double soft_bound = std::min(std::ceil(mu_i + 12.0 * sd), 1e6);
 			const int soft_min_y = std::max(20, static_cast<int>(soft_bound));
 			const int max_y = std::max(soft_min_y, 10000);
 			double cum = 0.0, s_y = 0.0, s_dig = 0.0, s_trig = 0.0;
 			for (int yv = 1; yv <= max_y; ++yv) {
+				m_expected_terms += 1.0;
 				const double prob = fast_dnbinom_mu(static_cast<double>(yv), r, mu_i, false) / q_pos;
 				if (prob > 0.0 && std::isfinite(prob)) {
 					const double ypt = static_cast<double>(yv) + r;
@@ -921,6 +1022,7 @@ edi::ResultMap fast_hurdle_negbin_weighted_internal(
 		.set("observed_information", observed_information)
 		.set("fisher_information", expected_information)
 		.set("expected_information", expected_information)
+		.set("expected_information_terms", fun.expected_terms())
 		.set("information", observed_information)
 		.set("information_type", std::string("observed"))
 		.set("hessian", neg_observed_information)
@@ -1096,6 +1198,7 @@ edi::ResultMap fast_truncated_negbin_count_internal(
 		.set("observed_information", observed_information)
 		.set("fisher_information", expected_information)
 		.set("expected_information", expected_information)
+		.set("expected_information_terms", fun.expected_terms())
 		.set("information", observed_information)
 		.set("information_type", std::string("observed"))
 		.set("hessian", neg_observed_information)

@@ -1,11 +1,11 @@
 # Goldens for test-robust-se-df-goldens-quantile.R (v1.1.0-TODO-294 test 8, tier-4 quantile row, plan TODO-12):
 # reference values of every (class, design, se, df, kernel, bandwidth) cell from quantreg::rq() and Parente & Santos
 # Silva's cluster sandwich coded in R, with the analysis data and the reference package version
-# (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R).
+# (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R).
 # Doubles are written in hex so they round-trip exactly. Generated, do not edit by hand.
 robust_se_df_goldens_quantile = 
 list(meta = list(generated = "2026-12-16 17:34 IST", R = "R Under development (unstable) (2026-10-13 r90668)", 
-    packages = c(quantreg = "6.1"), script = "R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R"), 
+    packages = c(quantreg = "6.1"), script = "R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_quantile.R"),
     data = list(ContinQR__cluster = structure(list(y = c(0x1.de78593df8988p-1, 
     0x1.0557694091d6dp+3, 0x1.086f1aa94dd76p+2, -0x1.d446142c267e6p-1, 
     0x1.7ab4f36691484p+0, 0x1.e6f1f933f2446p+1, -0x1.3ffacfc190fdcp+1, 

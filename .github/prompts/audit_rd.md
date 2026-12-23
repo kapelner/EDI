@@ -1,7 +1,7 @@
 # Rd audit (weekly): help pages, their roxygen source, and failing examples
 
 You are one of the agents run weekly by `.github/workflows/audit-rd.yml`. Plan:
-`R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 2. You have read-only
+`metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 2. You have read-only
 tools and no shell: you cannot run R. Everything that needed R was run before you started.
 
 ## Your inputs

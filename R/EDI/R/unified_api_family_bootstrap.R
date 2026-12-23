@@ -1,5 +1,5 @@
 # v1.1.0-TODO-299 Phase 2 family file (b): the nonparametric bootstrap (ordinary, Bayesian weights,
-# m-out-of-n) and subsampling. Owned by the bootstrap family agent (R/package_tests/unified_api_golden/
+# m-out-of-n) and subsampling. Owned by the bootstrap family agent (R/dev_tests/unified_api_golden/
 # PHASE2_FILE_OWNERSHIP.md). Registers schema entries, constructors and hooks with
 # edi_register_unified_family().
 #
@@ -441,7 +441,7 @@ edi_unified_subsampling_sensitivity = function(self, private, procedure, control
 #' (se_type_default / cr_type_default through edi_unified_wald_auto_se(), the resolver edi_wald() uses). FALSE keeps
 #' 1.0.x's "class_default". On since 2026-12-22 (the unified API's Phase 5 flip 2 for the resampling families,
 #' DECISION-v1.1.0-TODO-294ar), after the bootstrap-t calibration cell (`boot_t`) was run with it off and on
-#' (R/package_tests/calibration/studentized_boot_se_auto_calibration.R).
+#' (R/dev_tests/calibration/studentized_boot_se_auto_calibration.R).
 #' @keywords internal
 #' @noRd
 EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = TRUE

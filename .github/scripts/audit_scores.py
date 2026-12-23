@@ -5,8 +5,8 @@ v1.1.0-TODO-278 (owner request 2026-12-01). The yardstick v1.1.0-TODO-279 (promp
 v1.1.0-TODO-282 (pre-triage drafts) are measured with: without a score, a change to an audit cannot be
 shown to be an improvement.
 
-One row per audit run (`R/package_metadata/audits/audit_scores.csv`) and a report
-(`R/package_metadata/audits/audit_scores.md`) that ranks the audits over the last 90 days by accepted
+One row per audit run (`metadata/audits/audit_scores.csv`) and a report
+(`metadata/audits/audit_scores.md`) that ranks the audits over the last 90 days by accepted
 findings per dollar. Run monthly by `.github/workflows/audit-scores.yml` (an audit on the audit.yml
 framework, module `audits/scores.py`), or by hand:
 
@@ -51,14 +51,14 @@ from pathlib import Path
 REPO_SLUG = os.environ.get("GITHUB_REPOSITORY", "kapelner/EDI")
 NOTES_REF = "origin/audit-notes"
 MAIN_REF = "HEAD"   # the checkout: main in CI
-CSV_PATH = "R/package_metadata/audits/audit_scores.csv"
-REPORT_PATH = "R/package_metadata/audits/audit_scores.md"
-TRIAGE = "R/package_metadata/audits/research_triage.csv"
-FINDINGS_DIR = "R/package_metadata/audits/research_findings"
-RULING_FILES = ["R/package_metadata/future_release_plans/release_v*.md",
-                "R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md",
-                "R/package_metadata/audits/DISMISSED_DECISIONS.md"]
-DISMISSED = "R/package_metadata/audits/DISMISSED_DECISIONS.md"
+CSV_PATH = "metadata/audits/audit_scores.csv"
+REPORT_PATH = "metadata/audits/audit_scores.md"
+TRIAGE = "metadata/audits/research_triage.csv"
+FINDINGS_DIR = "metadata/audits/research_findings"
+RULING_FILES = ["metadata/future_release_plans/release_v*.md",
+                "metadata/future_release_plans/COMPLETED_DECISIONS.md",
+                "metadata/audits/DISMISSED_DECISIONS.md"]
+DISMISSED = "metadata/audits/DISMISSED_DECISIONS.md"
 SKIP_WORKFLOWS = {"audit.yml", "audit-status.yml"}
 RESEARCH_WORKFLOW = "algorithm-audit-drift.yml"
 

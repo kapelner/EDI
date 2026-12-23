@@ -1,6 +1,6 @@
 """Code-duplication audit (weekly) and the per-push duplication check.
 
-Owner request 2026-11-18. Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md
+Owner request 2026-11-18. Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md
 (Part 4, "Code duplication").
 
 Why: several of the 2026-11-18 bugs were copies that drifted. InferenceSurvivalLogRank and
@@ -26,7 +26,7 @@ up as several runs between the same two files with short gaps between them. This
 A family's content id (`dup-<12 hex>`) hashes its paths and normalized regions. The weekly audit
 keeps the original id for a judged family when both regions still overlap and their structural
 diff is unchanged. Its decision id (`code-duplication-d<8 hex>`, from the framework) is what the owner lists in
-R/package_metadata/audits/DISMISSED_DECISIONS.md to dismiss it.
+metadata/audits/DISMISSED_DECISIONS.md to dismiss it.
 
 Weekly job (audit-code-duplication.yml): candidates are the divergent families plus long exact
 cross-file clones. Claude triages only candidates with no verdict yet (verdicts are kept in

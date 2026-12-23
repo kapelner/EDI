@@ -470,7 +470,7 @@ existing_outputs <- requested_outputs[file.exists(requested_outputs) | dir.exist
 if (length(existing_outputs)) {
   stop("Refusing to overwrite existing output(s): ", paste(existing_outputs, collapse = ", "), call. = FALSE)
 }
-if (startsWith(output_path, paste0(repo_root, "/R/package_metadata/"))) {
+if (startsWith(output_path, paste0(repo_root, "/metadata/"))) {
   stop("Benchmark evidence must not be written into canonical package metadata.", call. = FALSE)
 }
 

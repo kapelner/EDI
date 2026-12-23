@@ -1,6 +1,6 @@
 """Dependency and license drift (monthly, PR, Claude only to summarise NEWS).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4,
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4,
 "Dependency and license drift"; audit_jobs_framework.md TODO-16).
 
 Mechanical, for every package in R/EDI/DESCRIPTION Depends/Imports/Suggests/LinkingTo (base
@@ -15,7 +15,7 @@ R packages skipped), from its CRAN page https://cran.r-project.org/web/packages/
   `importFrom(pkg, fun)` (a cheap text match; misses unqualified calls of Depends packages).
 
 The packages behind the dataset catalog rows deliberately pinned to old releases (the
-"deliberately pinned" table in R/package_metadata/dataset_license_audit.md) are never
+"deliberately pinned" table in metadata/dataset_license_audit.md) are never
 flagged for version drift: no NEWS summary and no deprecation check. Their license is still
 compared, because EDI's own dependency on the current release is a separate question from
 the pinned dataset rows.
@@ -86,7 +86,7 @@ def description_packages(text):
 def pinned_packages(repo):
     """Packages named in the dataset catalog's "deliberately pinned" table(s)."""
     out = set()
-    meta = Path(repo) / "R" / "package_metadata"
+    meta = Path(repo) / "metadata"
     for p in sorted(meta.glob("*dataset*.md")):
         text = p.read_text(errors="replace")
         for m in re.finditer(r"(?ims)^#+[^\n]*deliberately pinned[^\n]*\n(.*?)(?=^#+ |\Z)", text):
@@ -290,7 +290,7 @@ def mechanical(ctx, fetcher=None):
         prev = r.get("prev") or {}
         if prev.get("license") and r.get("license") and prev["license"] != r["license"]:
             note = (" The dataset catalog pins an older release of this package on purpose "
-                    "(R/package_metadata/dataset_license_audit.md); this finding is about EDI's "
+                    "(metadata/dataset_license_audit.md); this finding is about EDI's "
                     "dependency on the current release, not those rows." if r["pinned"] else "")
             out.append({"unit": pkg, "kind": "license-changed",
                         "text": f"`{pkg}` ({r['field']}): license changed from `{prev['license']}` to "

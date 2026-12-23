@@ -3,7 +3,7 @@
 # audit PR, cited by a release TODO or a completed decision, research triaged adopt/investigate),
 # dismissed (rejected in the PR, DISMISSED_DECISIONS.md, triaged reject), resolved without a ruling and
 # still open; the model cost from each agent job's log (Claude Code's total_cost_usd); wall and runner
-# time; and the median days to ruling and to merge. Rewrites R/package_metadata/audits/audit_scores.csv
+# time; and the median days to ruling and to merge. Rewrites metadata/audits/audit_scores.csv
 # (one row per run, kept across runs: GitHub drops job logs after 90 days, the CSV keeps their costs)
 # and audit_scores.md (audits ranked by accepted findings per dollar) in ONE PR (label `audit-scores`).
 # The yardstick for v1.1.0-TODO-279 (prompt changes) and v1.1.0-TODO-282 (pre-triage drafts).

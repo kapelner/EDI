@@ -1,7 +1,7 @@
 # Native C++ tests for EDI's R-free core
 
 CMake/CTest suite (Catch2 v3) for the `EDI_CORE_ONLY` code in `R/EDI/src`: the same sources the Python wheel
-builds, compiled with no R and no Rcpp. Plan: `R/package_metadata/new_feature_plans/v1_0_7/native_cpp_test_suite.md`
+builds, compiled with no R and no Rcpp. Plan: `metadata/new_feature_plans/v1_0_7/native_cpp_test_suite.md`
 (v1.0.7-TODO-12). The suite moves to `core/tests/` at v4.0.0.
 
 It doesn't repeat the kernel-result tests that testthat and pytest already run against goldens. It tests what is

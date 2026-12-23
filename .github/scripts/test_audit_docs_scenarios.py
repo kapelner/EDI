@@ -198,9 +198,9 @@ class Findings(unittest.TestCase):
 
     def test_status_from_release_and_dismissed(self):
         d = Path(tempfile.mkdtemp())
-        (d / "R/package_metadata/future_release_plans").mkdir(parents=True)
-        (d / "R/package_metadata/audits").mkdir(parents=True)
-        (d / "R/package_metadata/future_release_plans/release_v1_0_6.md").write_text(
+        (d / "metadata/future_release_plans").mkdir(parents=True)
+        (d / "metadata/audits").mkdir(parents=True)
+        (d / "metadata/future_release_plans/release_v1_0_6.md").write_text(
             "- [ ] TODO-30 (added): **Bug.** found as `ds-x-11-f1`.\n  more text ds-x-11-f3\n"
             "- [x] TODO-31: done, `ds-x-11-f2`\n")
         (d / ds.DISMISSED).write_text("- `ds-x-11-f3`: not a bug (2026-11-20)\n")
@@ -258,7 +258,7 @@ class EndToEnd(unittest.TestCase):
         o4 = (w / "o4").read_text()
         self.assertIn("status=FINDINGS", o4)
         self.assertIn("new=2", o4)    # F1 of each area; F2 has no repro
-        f = repo / "R/package_metadata/audits/docs_scenario_findings/2026-11-21-run77.md"
+        f = repo / "metadata/audits/docs_scenario_findings/2026-11-21-run77.md"
         self.assertIn("ds-custom-statistic-77-f1", f.read_text())
         st = ds.State(notes)
         state = st.load()["areas"]

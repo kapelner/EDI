@@ -1,5 +1,5 @@
 # Class-architecture audit (weekly, Saturday 07:07 UTC; owner request 2026-11-26, v1.1.0-TODO-272).
-# Plan: R/package_metadata/new_feature_plans/v1_1_0/class_architecture_audit.md.
+# Plan: metadata/new_feature_plans/v1_1_0/class_architecture_audit.md.
 # Prepare installs EDI from the commit (install_edi) and exports the R6 class graph
 # (.github/scripts/audits/class_architecture_export.R: parents, resolved components, Pattern-1 mixins,
 # the methods each level defines); the module runs the checks (coupled overrides, pull-up candidates,
@@ -11,7 +11,7 @@
 # designs, base = every other class), at most 2 restructurings. A bug verdict carries a test; finish installs EDI
 # (finish_install_edi) and keeps the bug only if the test fails as claimed.
 # Reports in ONE issue (label `audit-class-architecture`); bug and refactor verdicts are decisions with
-# `class-architecture-d<hex>` ids, dismissed in R/package_metadata/audits/DISMISSED_DECISIONS.md.
+# `class-architecture-d<hex>` ids, dismissed in metadata/audits/DISMISSED_DECISIONS.md.
 # Nothing is edited. Skipped (no Claude) when no R code under R/EDI/R changed since the last run
 # (scripts/significant_changes.py) and nothing is waiting.
 # State: class-architecture/ on the audit-notes branch (verdicts.json, subtree_proposals.json,

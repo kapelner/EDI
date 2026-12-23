@@ -1,7 +1,7 @@
 # v1.1.0-TODO-294 (hc_sandwich_standard_errors_all_classes.md) test 8, the "goldens" leg for tier 3 (plan TODO-5),
 # tier 4 (plan TODO-6), the random-effects classes (plan TODO-11) and the quantile classes (plan TODO-12): shared
 # pieces of the four golden tests (test-robust-se-df-goldens-*.R) and their generators
-# (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_*.R).
+# (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_*.R).
 #
 # A fixture (fixtures/robust_se_df_goldens_<tier>.R) is list(meta, data, cells):
 #   * data:  one data frame per case, the analysis data the reference was computed on (response, treatment,

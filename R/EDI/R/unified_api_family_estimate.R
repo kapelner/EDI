@@ -1,5 +1,5 @@
 # v1.1.0-TODO-299 Phase 2 family file (e): the cross-cutting estimate_type / estimand pieces. Owned by
-# the estimate-type / estimand family agent (R/package_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md):
+# the estimate-type / estimand family agent (R/dev_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md):
 # compute_estimate(procedure = ) tuning of a resampling estimate type. The per-family estimate-type
 # rules are each family's `estimate_type_rule` hook; the per-estimand registry fields are the class
 # declarations' (testing_types_by_estimand, families_by_estimand) and the estimand registry's

@@ -1,7 +1,7 @@
 # R / Python parity (monthly, and after a change to python/ or a shared kernel)
 
 You are one of the agents run by `.github/workflows/audit-rpy-parity.yml` (plan:
-`R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). EDI's Python
+`metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). EDI's Python
 package (`python/`) binds the same C++ kernels in `R/EDI/src` that the R package calls through
 Rcpp. You compare each Python binding in your batch with its R side and report where they
 disagree. You have read-only tools (Read, Glob, Grep) and no shell.

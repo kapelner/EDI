@@ -1,9 +1,9 @@
 """Plan-consistency audit: do the release TODOs, their plans and the owner's rulings agree?
 
-Plan: R/package_metadata/new_feature_plans/v1_1_0/plan_consistency_audit.md (v1.1.0-TODO-273).
+Plan: metadata/new_feature_plans/v1_1_0/plan_consistency_audit.md (v1.1.0-TODO-273).
 Rulings: DECISION-v1.1.0-TODO-273a (issue plus one PR with the mechanical decision-file fixes) and
 DECISION-v1.1.0-TODO-273b (weekly cascade over every cluster not in the content-hash cache; Haiku and
-Sonnet both screen since the 2026-11-29 amendment), both in R/package_metadata/future_release_plans/COMPLETED_DECISIONS.md.
+Sonnet both screen since the 2026-11-29 amendment), both in metadata/future_release_plans/COMPLETED_DECISIONS.md.
 
 Two stages.
 
@@ -51,7 +51,7 @@ SPEC = {
     "max_turns": 1,
 }
 
-META = "R/package_metadata"
+META = "metadata"
 RELEASES_DIR = f"{META}/future_release_plans"
 PENDING = f"{RELEASES_DIR}/PENDING_DECISIONS.md"
 COMPLETED = f"{RELEASES_DIR}/COMPLETED_DECISIONS.md"

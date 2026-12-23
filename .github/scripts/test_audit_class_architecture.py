@@ -411,7 +411,7 @@ class TestStages(Base):
         # The pattern subtrees take the families; the `rest` subtree takes everything else, so every
         # non-frozen class is in at least one subtree, including a class added later.
         import json, types
-        rules = json.loads((REPO / "R/package_metadata/audits/class_architecture_rules.json").read_text())
+        rules = json.loads((REPO / "metadata/audits/class_architecture_rules.json").read_text())
         subs = rules["subtrees"]
         self.assertEqual(sum(1 for s in subs if s.get("rest")), 1)
         names = ["InferenceIncidLogRegr", "InferenceContinOLS", "InferenceCountPoisson", "InferenceOrdinalCloglogRegr",

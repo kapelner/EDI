@@ -1,6 +1,6 @@
 name: Formal proofs (Lean)
 
-# Checks the Lean 4 + Mathlib proofs in R/package_metadata/formal_specs/lean/ (the affine-shift
+# Checks the Lean 4 + Mathlib proofs in metadata/formal_specs/lean/ (the affine-shift
 # identity behind the closed-form randomization CI, and that CI's containment property). Not a
 # required check. The proofs are about a model of the R code, so a green run does not show that
 # the R code still matches the model.
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      LEAN_DIR: R/package_metadata/formal_specs/lean
+      LEAN_DIR: metadata/formal_specs/lean
     steps:
       - uses: actions/checkout@v7
 

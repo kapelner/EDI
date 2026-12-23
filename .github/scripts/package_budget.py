@@ -11,7 +11,7 @@ report   runs once after all legs. It appends the records to a JSON-lines histor
          GITHUB_OUTPUT.
 slowest  runs after the bulk test shards (test-bulk-non-cran.yml), which already time
          every test file. It lists the slowest files and the files that took longer
-         than their estimate in R/package_tests/ci/test_runtimes.csv (the shard
+         than their estimate in R/dev_tests/ci/test_runtimes.csv (the shard
          planner's figure, measured time plus 30% headroom), so a test that grew is
          caught and the planner's estimate is known to be stale.
 
@@ -246,9 +246,9 @@ def slowest(args):
                else f"| `{os.path.basename(f)}` | {t:.0f} s | — |" for f, t in top]
         md += ["", f"### Over their estimate ({len(over)})", ""]
         if over:
-            md += ["Estimates are the shard planner's (`R/package_tests/ci/test_runtimes.csv`: measured time "
+            md += ["Estimates are the shard planner's (`R/dev_tests/ci/test_runtimes.csv`: measured time "
                    "plus 30% headroom), so these files grew by more than that, or the estimate is stale. "
-                   "`R/package_tests/ci/refresh_manifest.py` refreshes the estimates.", "",
+                   "`R/dev_tests/ci/refresh_manifest.py` refreshes the estimates.", "",
                    "| File | Time | Estimate |", "|---|---|---|"]
             md += [f"| `{os.path.basename(f)}` | {t:.0f} s | {e:.0f} s |" for f, t, e in over]
         else:
@@ -283,7 +283,7 @@ def main(argv=None):
     r.add_argument("--github-output")
     t = sub.add_parser("slowest")
     t.add_argument("--timings", required=True, help="folder holding the shards' timings.csv files")
-    t.add_argument("--estimates", default="R/package_tests/ci/test_runtimes.csv")
+    t.add_argument("--estimates", default="R/dev_tests/ci/test_runtimes.csv")
     t.add_argument("--top", type=int, default=20)
     t.add_argument("--out", required=True)
     t.add_argument("--github-output")

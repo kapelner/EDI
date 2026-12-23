@@ -5881,14 +5881,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // qr_reduce_preserve_cols_cpp
-List qr_reduce_preserve_cols_cpp(const Eigen::Map<Eigen::MatrixXd>& X, IntegerVector required_cols);
-RcppExport SEXP _EDI_qr_reduce_preserve_cols_cpp(SEXP XSEXP, SEXP required_colsSEXP) {
+List qr_reduce_preserve_cols_cpp(const Eigen::Map<Eigen::MatrixXd>& X, IntegerVector required_cols, double tol);
+RcppExport SEXP _EDI_qr_reduce_preserve_cols_cpp(SEXP XSEXP, SEXP required_colsSEXP, SEXP tolSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
     Rcpp::traits::input_parameter< IntegerVector >::type required_cols(required_colsSEXP);
-    rcpp_result_gen = Rcpp::wrap(qr_reduce_preserve_cols_cpp(X, required_cols));
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(qr_reduce_preserve_cols_cpp(X, required_cols, tol));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -6031,6 +6032,24 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type unit_b(unit_bSEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type beta(betaSEXP);
     rcpp_result_gen = Rcpp::wrap(kk_cpoisson_null_unit_scores_cpp(X_stack, y, unit_a, unit_b, beta));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gehan_null_unit_scores_cpp
+List gehan_null_unit_scores_cpp(const Rcpp::NumericVector& y, const Rcpp::NumericVector& dead, const Rcpp::NumericMatrix& X, Rcpp::Nullable<Rcpp::IntegerVector> cluster, int maxit, double tol, double zero_tol, int num_threads);
+RcppExport SEXP _EDI_gehan_null_unit_scores_cpp(SEXP ySEXP, SEXP deadSEXP, SEXP XSEXP, SEXP clusterSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP zero_tolSEXP, SEXP num_threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type cluster(clusterSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    Rcpp::traits::input_parameter< int >::type num_threads(num_threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(gehan_null_unit_scores_cpp(y, dead, X, cluster, maxit, tol, zero_tol, num_threads));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -7387,7 +7406,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_pocock_simon_assign_and_update_cpp", (DL_FUNC) &_EDI_pocock_simon_assign_and_update_cpp, 5},
     {"_EDI_pocock_simon_redraw_w_cpp", (DL_FUNC) &_EDI_pocock_simon_redraw_w_cpp, 5},
     {"_EDI_qr_reduce_full_rank_cpp", (DL_FUNC) &_EDI_qr_reduce_full_rank_cpp, 1},
-    {"_EDI_qr_reduce_preserve_cols_cpp", (DL_FUNC) &_EDI_qr_reduce_preserve_cols_cpp, 2},
+    {"_EDI_qr_reduce_preserve_cols_cpp", (DL_FUNC) &_EDI_qr_reduce_preserve_cols_cpp, 3},
     {"_EDI_compute_rand_bootstrap_mean_diff_parallel_cpp", (DL_FUNC) &_EDI_compute_rand_bootstrap_mean_diff_parallel_cpp, 8},
     {"_EDI_compute_rand_bootstrap_mean_diff_se_parallel_cpp", (DL_FUNC) &_EDI_compute_rand_bootstrap_mean_diff_se_parallel_cpp, 7},
     {"_EDI_compute_rand_bootstrap_ols_parallel_cpp", (DL_FUNC) &_EDI_compute_rand_bootstrap_ols_parallel_cpp, 7},
@@ -7397,6 +7416,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_rand_score_linear_ci_cpp", (DL_FUNC) &_EDI_rand_score_linear_ci_cpp, 6},
     {"_EDI_count_null_unit_scores_cpp", (DL_FUNC) &_EDI_count_null_unit_scores_cpp, 8},
     {"_EDI_kk_cpoisson_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_cpoisson_null_unit_scores_cpp, 5},
+    {"_EDI_gehan_null_unit_scores_cpp", (DL_FUNC) &_EDI_gehan_null_unit_scores_cpp, 8},
     {"_EDI_incidence_null_unit_scores_cpp", (DL_FUNC) &_EDI_incidence_null_unit_scores_cpp, 5},
     {"_EDI_kk_clogit_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_clogit_null_unit_scores_cpp, 6},
     {"_EDI_kk_gee_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_gee_null_unit_scores_cpp, 8},

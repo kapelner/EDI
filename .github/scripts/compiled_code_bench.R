@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # One timing measurement for the compiled-code audit's benchmark check (stage 4).
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5).
 #
 # Usage: compiled_code_bench.R LIB BENCH_CODE OUT_JSON [RESULT_RDS]
 #   LIB         library holding the EDI build to time (base or patched)

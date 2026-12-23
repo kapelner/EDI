@@ -2,7 +2,7 @@
 """Driver for the weekly docs-only scenario job (.github/workflows/audit-docs-scenarios.yml).
 
 v1.0.6-TODO-56 (owner decision 2026-11-18). Runbook:
-R/package_metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md (section 7 describes this job).
+metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md (section 7 describes this job).
 
     docs_scenarios.py plan    --repo R --notes N --work W [--requested changed|all|id,id]
         -> which areas are due, one kit per due area under W/kits/<id>/, W/plan.json
@@ -28,8 +28,8 @@ State (the `audit-notes` branch, folder docs-scenarios/, saved with `audit_run.p
     docs-scenarios/runs/<date>-run<id>/<area>/   that run's summary.md, findings.md, learnings_update.md
 
 A finding's status is re-derived on every run from the repo: `filed` when an unticked TODO in
-R/package_metadata/future_release_plans/*.md cites its id (`closed` when that TODO is ticked), `dismissed`
-when R/package_metadata/audits/DISMISSED_DECISIONS.md lists it. The coordinator files TODOs by hand
+metadata/future_release_plans/*.md cites its id (`closed` when that TODO is ticked), `dismissed`
+when metadata/audits/DISMISSED_DECISIONS.md lists it. The coordinator files TODOs by hand
 (runbook section 6); this job never writes to a release file.
 
 Skip rule. An area runs when one of its paths changed between its last successful run and HEAD, after
@@ -60,9 +60,9 @@ import agent_failure  # noqa: E402  (next to this file: .github/scripts/, or the
 
 CONFIG = ".github/prompts/docs_scenario_areas.json"
 PROMPT = ".github/prompts/docs_scenario.md"
-RUNBOOK = "R/package_metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md"
-RELEASE_GLOB = "R/package_metadata/future_release_plans/release_v*.md"
-DISMISSED = "R/package_metadata/audits/DISMISSED_DECISIONS.md"
+RUNBOOK = "metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md"
+RELEASE_GLOB = "metadata/future_release_plans/release_v*.md"
+DISMISSED = "metadata/audits/DISMISSED_DECISIONS.md"
 PY_CMAKE = "python/CMakeLists.txt"
 # The kernel list lives in this file, which PY_CMAKE includes (v1.0.7-TODO-12).
 PY_CMAKE_SOURCES = "python/cmake/edi_core_sources.cmake"
@@ -618,7 +618,7 @@ def main(argv=None):
     p.add_argument("--run-id", required=True)
     p.add_argument("--run-url", default="")
     p.add_argument("--date", default="")
-    p.add_argument("--findings-dir", default="R/package_metadata/audits/docs_scenario_findings")
+    p.add_argument("--findings-dir", default="metadata/audits/docs_scenario_findings")
     p.add_argument("--report", required=True)
     p.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"))
     a = ap.parse_args(argv)

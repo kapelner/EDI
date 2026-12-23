@@ -3,7 +3,7 @@
 # t / z statistic, two-sided p-value and 95% CI of the equivalent lm() under summary(lm()), sandwich::vcovHC /
 # vcovCL, clubSandwich::vcovCR / coef_test and dfadjust::dfadjustSE (SE, statistic, p, CI to 1e-8 relative;
 # df to 1e-6). The references are stored in fixtures/robust_se_df_goldens_linear.R (generator
-# R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_linear.R), so legs without the reference
+# R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_linear.R), so legs without the reference
 # packages still run; where they are installed a second block recomputes them live.
 
 rse_lin_goldens = function() {

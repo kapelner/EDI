@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # R side of the Rd audit (.github/scripts/audits/rd.py). Writes JSON; the Python module turns it
-# into findings. Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 2.
+# into findings. Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 2.
 #
 #   Rscript rd_check.R static  <pkg_dir> <out.json> <example_dir> [--no-codoc] [--wordlist <file>]
 #       checkRd on every Rd file, topic links, codoc (needs the installed EDI), spelling, and the

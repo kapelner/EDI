@@ -4,7 +4,7 @@
 # delta's null fit and could converge to a different constrained optimum, so a
 # p-value depended on what the object had computed before. Calibration null
 # replicates (n = 200, Bernoulli design, same generator as
-# R/package_tests/calibration/calibration_fast_tier_common.R): HurdleNegBin
+# R/dev_tests/calibration/calibration_fast_tier_common.R): HurdleNegBin
 # `~1` rep 3, score p at the upper score-CI endpoint 0.049 on the same object vs
 # 0.147 on a fresh one; DepCensTransform `~.` rep 9, 0.050 vs 0.771. fit_null
 # now ignores the carried start (deterministic starts, lowest neg-loglik), so

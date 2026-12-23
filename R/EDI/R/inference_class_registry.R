@@ -5332,16 +5332,23 @@ EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
 		InferenceSurvivalStratCoxPHRegr = edi_lik_variance_props(sl, reason = pending)
 	)
 	# ---- Step B (v1.1.0-TODO-294 plan TODO-25, flip 3 of unified-API Phase 5, DECISION-v1.1.0-TODO-299ar): the
-	# calibration gate, run 2026-12-16 (R/package_tests/calibration/robust_likelihood_variance_calibration.R: null size
+	# calibration gate, run 2026-12-16 (R/dev_tests/calibration/robust_likelihood_variance_calibration.R: null size
 	# at n = 50 and 200, ~ 1 and ~ ., the calibration study's DGPs, DesignFixedBernoulli, 784-1672 replicates per cell,
 	# MC SE <= 0.008; gate: one-sided 95% Clopper-Pearson lower bound <= the study's level, 0.10 at n = 50 and 0.0625
 	# at n = 200). Every robust score and LR cell of these classes passed (robust size 0.011-0.077), so
-	# variance = "auto" resolves to "robust" for both; the gradient stays "model" (robust gradient: v1.2.0).
+	# variance = "auto" resolves to "robust" for both; the gradient stays "model" (robust gradient: v1.2.0), except
+	# ZIP's (below).
 	passed = "robust score / LR passed the small-n calibration gate (plan TODO-25, 2026-12-16)"
 	for (cl in setdiff(names(props), "InferenceCountHurdlePoisson")) {
 		props[[cl]]$likelihood_variance_default[c("score", "lik_ratio")] = "robust"
 		props[[cl]]$variance_default_reason[c("score", "lik_ratio")] = passed
 	}
+	# v1.1.0-TODO-337 (2026-12-23): ZIP's Kent-scaled gradient (shipped in 1.0.x) is robust by default too, as hurdle
+	# Poisson's is. Model-based, it rejected 0.86-0.88 of true nulls on real overdispersed counts (hnp::cbb, n = 192;
+	# robust 0.047-0.055, coverage 0.96) and 0.15-0.18 on the study's ZIP data under ~ 1 (robust 0.040-0.053).
+	props$InferenceCountZeroInflatedPoisson$likelihood_variance_default[["gradient"]] = "robust"
+	props$InferenceCountZeroInflatedPoisson$variance_default_reason[["gradient"]] =
+		"robust gradient passed the calibration check on simulated and real count data (v1.1.0-TODO-337, 2026-12-23)"
 	# v1.1.0-TODO-25 (2026-12-18): ZINB gains the robust score / LR (zinb_score_contributions_cpp()), added after
 	# the step-B loop so that "auto" stays "model" until its own default flip; NA (ridge-limit or degenerate) robust
 	# p-values fall back to the model-based ones (DECISION-v1.1.0-TODO-294af still open).

@@ -1,7 +1,7 @@
 # Thread and random-number review (monthly): one batch of parallel or resampling files
 
 You are one of the agents run monthly by `.github/workflows/audit-thread-rng.yml` (plan:
-`R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). You review a few
+`metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md`, Part 4). You review a few
 source files of EDI (an R package with C++ kernels) that run parallel loops or draw random
 numbers, and you prove each bug with a testthat test that fails on the current code. You have
 read-only tools (Read, Glob, Grep) and no shell: you cannot run R or the tests. The job runs
@@ -22,7 +22,7 @@ your tests after you finish.
   - R units: `r_classes` and `cpp_kernels_called`.
   - `test_files`: existing tests that name the exports or classes.
   - `invariance_test_templates`: the existing bulk tests that call `set_num_cores()`. Read
-    `R/package_tests/testthat_bulk/test-rand-seed-core-count-invariance-two-session.R` before
+    `R/dev_tests/testthat_bulk/test-rand-seed-core-count-invariance-two-session.R` before
     writing a test: it shows how this repository compares results across core counts.
   - `recent_commits`: the file's last commits (you have no `git`).
 - `.audit-work/decisions.md`: settled decisions and findings the owner rejected. Never raise a

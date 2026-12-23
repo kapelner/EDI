@@ -1,5 +1,5 @@
 # Benchmark stage for algorithm-research findings, Phase 0 (owner, 2026-11-17).
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/algorithm_research_bench_stage.md.
+# Plan: metadata/new_feature_plans/v1_0_6/algorithm_research_bench_stage.md.
 #
 # Dispatched by hand. Each spec under `specs` (one JSON per finding, written by an agent that
 # could not run code) times EDI's current path against the candidate on ONE EDI build, with the
@@ -13,7 +13,7 @@ on:
     inputs:
       specs:
         description: "Folder of bench specs (one JSON per finding)"
-        default: R/package_metadata/audits/research_bench/phase0
+        default: metadata/audits/research_bench/phase0
       blocks:
         description: "ABBA blocks per finding (4 timed processes each)"
         default: "20"

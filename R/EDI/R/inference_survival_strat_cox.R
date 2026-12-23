@@ -261,7 +261,10 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		param_bootstrap_extreme_estimate_threshold = 0.5,
 		get_complexity_tier = function() "light",
 		shared = function(estimate_only = FALSE){
-			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
+			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) {
+				edi_warn_cached_nonestimable_estimate(self, private)
+				return(invisible(NULL))
+			}
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T) && is.finite(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
 			private$cached_values$strat_cox_failure_reason = NULL
 			mod = private$generate_mod(estimate_only = estimate_only)
@@ -269,12 +272,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			if (!is.finite(private$cached_values$beta_hat_T)) {
 				# v1.1.0-TODO-321: a failed native fit names its cause (set by generate_mod()) and warns once;
 				# strat_cox_fit_unavailable remains for a diverged treatment coefficient.
-				reason = private$cached_values$strat_cox_failure_reason
-				if (is.null(reason)) {
-					private$cache_nonestimable_estimate("strat_cox_fit_unavailable")
-				} else {
-					edi_cache_nonestimable_estimate_and_warn(self, private, reason)
-				}
+				reason = private$cached_values$strat_cox_failure_reason %||% "strat_cox_fit_unavailable"
+				edi_cache_nonestimable_estimate_and_warn(self, private, reason)
 				return(invisible(NULL))
 			}
 			if (estimate_only) return(invisible(NULL))

@@ -49,10 +49,10 @@ jobs:
         run: python -m pytest tests -q --cov=edi_kernels --cov-report=xml
 
       - name: Check coverage floor script
-        run: python3 R/package_tests/ci/test_check_coverage_floor.py
+        run: python3 scripts/test_check_coverage_floor.py
 
       - name: Check coverage floor (must not drop below best-ever, TODO-9)
-        run: python3 R/package_tests/ci/check_coverage_floor.py python/coverage.xml R/package_tests/ci/coverage_baseline.json python
+        run: python3 scripts/check_coverage_floor.py python/coverage.xml scripts/coverage_baseline.json python
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7

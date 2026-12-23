@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail a push that introduces a duplicate TODO number in a release file.
 
-Release files (R/package_metadata/future_release_plans/release_v*.md) number their
+Release files (metadata/future_release_plans/release_v*.md) number their
 checkbox TODOs (`- [ ] TODO-147 ...`). Agents append to them concurrently, and two of
 them can pick the same next number (it happened on 2026-11-18 with v1.0.6-TODO-99).
 This compares each changed release file at the pushed commit with the remote base and
@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-RELEASE_GLOB = re.compile(r"^R/package_metadata/future_release_plans/release_v[0-9_]+\.md$")
+RELEASE_GLOB = re.compile(r"^metadata/future_release_plans/release_v[0-9_]+\.md$")
 TODO_LINE = re.compile(r"^- \[[ xX]\] TODO-(\d+)\b")
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 

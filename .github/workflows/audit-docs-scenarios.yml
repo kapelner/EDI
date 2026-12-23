@@ -1,7 +1,7 @@
 # Docs-only scenario runs (v1.0.6-TODO-56; owner decision 2026-11-18): weekly, Sat 01:07 UTC.
 # One Claude agent per feature area must finish a realistic task end to end with EDI learned only from
 # the installed help pages, vignettes and articles, and reports what it trips over.
-# Runbook (rules, prompt, triage): R/package_metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md
+# Runbook (rules, prompt, triage): metadata/new_feature_plans/v1_0_6/docs_only_scenario_runbook.md
 #   section 7 describes this job.
 # Areas: .github/prompts/docs_scenario_areas.json; prompt: .github/prompts/docs_scenario.md;
 # driver: .github/scripts/docs_scenarios.py (tests: test_audit_docs_scenarios.py).
@@ -14,7 +14,7 @@
 # area is due, prepare ends the run and EDI is not built.
 # State: the `audit-notes` branch, folder docs-scenarios/ (state.json, learnings/<area>.md,
 # findings.jsonl, runs/). Each agent reads its area's learnings and known findings first.
-# Findings: one PR per run with R/package_metadata/audits/docs_scenario_findings/<date>-run<id>.md
+# Findings: one PR per run with metadata/audits/docs_scenario_findings/<date>-run<id>.md
 # (label `audit-docs-scenarios`); no PR when nothing new. Nothing is ever written to a release file.
 # Needs the ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret; without one, every area is reported
 # NOT RUN (never as clean) and its state is not advanced. Any NOT RUN area (no key, an API refusal such
@@ -375,7 +375,7 @@ jobs:
           NEW: ${{ steps.report.outputs.new }}
         run: |
           branch="audit/docs-scenarios/$DATE-run$GITHUB_RUN_ID"
-          file="R/package_metadata/audits/docs_scenario_findings/$DATE-run$GITHUB_RUN_ID.md"
+          file="metadata/audits/docs_scenario_findings/$DATE-run$GITHUB_RUN_ID.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
@@ -390,7 +390,7 @@ jobs:
           gh label create "$LABEL" --color 5319E7 \
             --description "Docs-only scenario findings (weekly)" 2>/dev/null || true
           {
-            echo "Findings file: \`$file\` ($NEW new). Verify each finding, then file it as a release-prefixed TODO citing its id, or dismiss it in \`R/package_metadata/audits/DISMISSED_DECISIONS.md\` (runbook section 6). Merge this PR to keep the record."
+            echo "Findings file: \`$file\` ($NEW new). Verify each finding, then file it as a release-prefixed TODO citing its id, or dismiss it in \`metadata/audits/DISMISSED_DECISIONS.md\` (runbook section 6). Merge this PR to keep the record."
             echo
             head -c 58000 "$RUNNER_TEMP/report.md"
           } > "$RUNNER_TEMP/pr_body.md"

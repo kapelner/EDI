@@ -1,6 +1,6 @@
 """CI self-check (weekly, issue, no Claude).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "CI
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "CI
 self-check"; audit_jobs_framework.md TODO-12).
 
 Checks, through the GitHub REST API (`gh api`, authenticated by the GH_TOKEN the prepare job

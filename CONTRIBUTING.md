@@ -33,9 +33,9 @@ Rscript -e 'install.packages(c("remotes", "devtools", "pkgdown", "profvis", "pro
 # in .github/workflows/audit.yml; r-lib/roxygen2 PR #1914). CRAN's or upstream's
 # roxygen2 rewrites many Rd files; R/fast_roxygenize.R refuses a wrong commit
 Rscript -e 'remotes::install_github("kapelner/roxygen2@c9203b7f504b8d01cf29411f6166efa584e377d8")'
-# R/package_tests/comprehensive_tests.R's own dependencies -- a separate
+# R/dev_tests/comprehensive_tests.R's own dependencies -- a separate
 # list from EDI's own Suggests above, not installed by anything else here
-Rscript R/package_tests/install_comprehensive_tests_deps.R
+Rscript R/dev_tests/install_comprehensive_tests_deps.R
 # Python package, editable, with test deps
 pip install -e "./python[test]"
 # Local pre-push gate (see §4)
@@ -114,7 +114,7 @@ that anything you break or slow down is unambiguously yours.
    ```
    For one file while iterating:
    `Rscript -e 'testthat::test_file("R/EDI/tests/testthat/test-<name>.R")'`.
-   `R/EDI/tests/` is the CRAN-facing suite; `R/package_tests/testthat_bulk/`
+   `R/EDI/tests/` is the CRAN-facing suite; `R/dev_tests/testthat_bulk/`
    holds the extended non-CRAN suites (run by the `test-bulk-non-cran`
    workflow).
 2. **Run `fast_roxygenize` — zero errors *and* zero warnings.** It
@@ -132,9 +132,9 @@ that anything you break or slow down is unambiguously yours.
    like-for-like (same hardware, same load):
    ```sh
    cd R && Rscript benchmark/benchmark_model_fits.R          # needs installed EDI
-   cd R && python3 benchmark/benchmark_model_fits_python.py  # rebuilds _core itself
+   python3 python/benchmark/benchmark_model_fits_python.py  # rebuilds _core itself
    ```
-   Outputs: `R/package_metadata/benchmark_model_fits.md` (combined R +
+   Outputs: `R/metadata/benchmark_model_fits.md` (combined R +
    Python table; the file to compare), plus
    `R/benchmark/benchmark_model_fits_R.html` and
    `python/benchmark/benchmark_model_fits_python.html`. Commit nothing yet;
@@ -143,8 +143,8 @@ that anything you break or slow down is unambiguously yours.
 ## 3. Doing the work
 
 - **Plan first for anything non-trivial.** Feature/fix plans live in
-  `R/package_metadata/new_feature_plans/` (one `.md` per feature; bug-fix and investigation plans live in
-  `R/package_metadata/bug_fix_plans/`; completed
+  `metadata/new_feature_plans/` (one `.md` per feature; bug-fix and investigation plans live in
+  `metadata/bug_fix_plans/`; completed
   ones move to `finished_features/`; release scoping in
   `future_release_plans/`, summarized in [`ROADMAP.md`](ROADMAP.md)). If
   your change implements a plan, link it; if it's new, add one. Plans
@@ -169,7 +169,7 @@ that anything you break or slow down is unambiguously yours.
 - Use the `Design<Fixed|SeqOneByOne><Method>` /
   `Inference<ResponseType><Method>` naming and the existing `checkmate`
   argument-contract style; the contract registry
-  (`R/package_tests/`) is regenerated and diffed by the pre-push hook.
+  (`R/dev_tests/`) is regenerated and diffed by the pre-push hook.
 
 ### 3b. Change-type protocols (in addition to everything above)
 
@@ -179,10 +179,10 @@ the one that applies.
 
 | If your change… | you must also satisfy |
 |---|---|
-| **adds or materially changes an inference or design class** | [`R/package_metadata/contracts/new_model_creation.md`](R/package_metadata/contracts/new_model_creation.md) end to end — its **§10 Definition of Done** is the checklist, covering registry metadata, argument contracts, documentation standard, harness registration, the argument-combination suite, Python bindings, cold/warm starts and `path_audits.html`. It builds on `vignette("extending-edi")` (class architecture, capability/registry rules — read it first; its last section is the hand-off to the contract) and on `vignette("validation-evidence")`: a new class needs independent evidence of the four kinds that page indexes, and for any new *inference procedure* that includes a **simulation/calibration check** — `SimulationFramework$new(...)$run()` + `SimulationFrameworkReport$new(sim)$summarize()` showing `coverage_pval`/`size_pval` consistent with nominal, reported in the PR (a correct point estimate does not prove a correct standard error). |
+| **adds or materially changes an inference or design class** | [`metadata/contracts/new_model_creation.md`](metadata/contracts/new_model_creation.md) end to end — its **§10 Definition of Done** is the checklist, covering registry metadata, argument contracts, documentation standard, harness registration, the argument-combination suite, Python bindings, cold/warm starts and `path_audits.html`. It builds on `vignette("extending-edi")` (class architecture, capability/registry rules — read it first; its last section is the hand-off to the contract) and on `vignette("validation-evidence")`: a new class needs independent evidence of the four kinds that page indexes, and for any new *inference procedure* that includes a **simulation/calibration check** — `SimulationFramework$new(...)$run()` + `SimulationFrameworkReport$new(sim)$summarize()` showing `coverage_pval`/`size_pval` consistent with nominal, reported in the PR (a correct point estimate does not prove a correct standard error). |
 | **touches or adds a C++ kernel / backend** (`R/EDI/src/`, `python/cpp/`) | `vignette("backend-contracts")` (the R6-wrapper-vs-raw-backend validation boundary, argument dimensions and storage order, numeric-domain safeguards, convergence flags, `NA`/`NaN` handling, wrapper-to-backend equivalence) **plus** `new_model_creation.md` §5: **perf profiling is mandatory** (register the kernel in `R/profile/edi_kernel_profiler.R`, add it to `R/profile/run_edi_perf.sh`, run it, and put before/after numbers in the PR), **valgrind memcheck is mandatory** (zero definite leaks, zero invalid reads/writes, zero uninitialized-value jumps originating in EDI code; the devcontainer has valgrind), the core must still compile under `EDI_CORE_ONLY` (`scripts/check_core_no_rcpp.sh` passes), `clang-tidy performance-*` clean, and both benchmark rows (§7.1) regenerated — never hand-edited. |
 | **involves randomness, seeds, resampling or parallel workers** | `vignette("reproducibility")`: the single-`seed` contract, the portable cross-language `edi_rng::RRng` stream (and its one documented exception), per-replication and per-cache-job seeds in `SimulationFramework`, seed-reproducibility across `num_cores` settings, and the Monte Carlo-error section for how many replications a calibration claim needs. A change that makes a seeded result differ from before is a breaking change and must say so in `NEWS.md`. |
-| **adds code or refactors code in an existing file, or closes a `coverage_gap_registry.csv` row** | [`R/package_metadata/contracts/coverage_test_writing.md`](R/package_metadata/contracts/coverage_test_writing.md) — its **§8 Definition of Done** is the checklist: classify the gap first (straightforward / dispatch-threshold / dead / diagnostic), broaden an existing fixture before adding a file, every assertion against an **independent** reference with a stated tolerance, both sides of each branch, new guard clauses from a refactor each tested or explicitly excluded, goldens never changed silently, bulk files registered via `refresh_manifest.py`, and coverage **confirmed from a real CI `coverage-merged` artifact** — never inferred from the assertion. Its §6 lists the three measurement-attribution artifacts (composition gap, header inlining, `-O2` line noise) that no test can raise; check them before writing one. |
+| **adds code or refactors code in an existing file, or closes a `coverage_gap_registry.csv` row** | [`metadata/contracts/coverage_test_writing.md`](metadata/contracts/coverage_test_writing.md) — its **§8 Definition of Done** is the checklist: classify the gap first (straightforward / dispatch-threshold / dead / diagnostic), broaden an existing fixture before adding a file, every assertion against an **independent** reference with a stated tolerance, both sides of each branch, new guard clauses from a refactor each tested or explicitly excluded, goldens never changed silently, bulk files registered via `refresh_manifest.py`, and coverage **confirmed from a real CI `coverage-merged` artifact** — never inferred from the assertion. Its §6 lists the three measurement-attribution artifacts (composition gap, header inlining, `-O2` line noise) that no test can raise; check them before writing one. |
 
 ## 4. Before you push
 
@@ -208,8 +208,8 @@ skipped.
 4. **Re-run both benchmarks — no regressions from your baseline:**
    ```sh
    cd R && Rscript benchmark/benchmark_model_fits.R
-   cd R && python3 benchmark/benchmark_model_fits_python.py
-   git diff R/package_metadata/benchmark_model_fits.md
+   python3 python/benchmark/benchmark_model_fits_python.py
+   git diff R/metadata/benchmark_model_fits.md
    ```
    A slowdown in any row your change touches must be explained in the PR
    or fixed. Timing noise is real: re-run before concluding, and compare
@@ -242,9 +242,9 @@ skipped.
    `fast_roxygenize`, an install, the R suite (fast tier — with
    `EDI_PREPUSH_NO_PARALLEL=true`, i.e. the real multi-worker tests
    skipped), the Python suite (gated on not regressing the coverage floor —
-   see §4.8), and — if `R/package_tests/` is affected —
+   see §4.8), and — if `R/dev_tests/` is affected —
    the comprehensive-suite smoke tier plus the drift-artifact regeneration
-   (`bash R/package_tests/drift_artifacts.sh regenerate` then `check`).
+   (`bash R/dev_tests/drift_artifacts.sh regenerate` then `check`).
    **It does not run the tiers in §4.7** (bulk, exhaustive sweeps,
    multi-worker, quarantine); those are your responsibility before you
    push, and the on-push CI at PR time is where they are verified.
@@ -262,12 +262,12 @@ skipped.
    `test-coverage-R-advanced`, and the sanitizer/valgrind jobs). A PR whose
    CI is red on one of these is treated as if the step was skipped:
    - **Always:** the exhaustive reused-bootstrap-worker sweeps (skipped
-     unless opted in) and the bulk suite (`R/package_tests/testthat_bulk/`,
+     unless opted in) and the bulk suite (`R/dev_tests/testthat_bulk/`,
      88 files, ~1h20–1h40; the hook never runs it, CI does):
      ```sh
      cd R/EDI/tests && NOT_CRAN=true EDI_EXHAUSTIVE_WORKER_TESTS=true \
        EDI_PREPUSH_NO_PARALLEL=false Rscript ../../../scripts/run_prepush_r_tests.R
-     cd R && Rscript package_tests/testthat_bulk/run_bulk_tests.R
+     cd R && Rscript dev_tests/testthat_bulk/run_bulk_tests.R
      ```
    - **If you touched parallelism** (`set_num_cores()`, fork/mirai
      dispatch, `SimulationFramework` workers, OpenMP in a kernel): also run
@@ -277,32 +277,32 @@ skipped.
      run them yourself with `EDI_PREPUSH_NO_PARALLEL=false` in the command
      above (already shown that way).
    - **If you touched a class a quarantined test exercises**
-     (`R/package_tests/testthat_bulk_quarantine/`, never run by CI or the
+     (`R/dev_tests/testthat_bulk_quarantine/`, never run by CI or the
      hook): run that directory before and after your change per its
      `README.md` and report both outcomes — a flaky test that gets *worse*
      is a regression even though it isn't a CI failure.
-   - **If you touched `R/package_tests/` or any inference/design class:**
+   - **If you touched `R/dev_tests/` or any inference/design class:**
      the comprehensive suite's smoke tier, its analysis, and its quality
      gates must all pass locally — the same sequence
      `test-coverage-R-advanced` runs post-push (the hook runs this only
-     when `R/package_tests/` itself changed, so a class change alone
+     when `R/dev_tests/` itself changed, so a class change alone
      won't trigger it locally; `comprehensive_tests.R`'s own dependencies
      are installed in §0):
      ```sh
      cd R
-     Rscript package_tests/run_comprehensive_suite.R smoke "" 300 --force
-     Rscript package_tests/analyze_comprehensive_suite.R
-     Rscript package_tests/check_comprehensive_suite_quality_gates.R ci
-     bash package_tests/drift_artifacts.sh check     # regenerated CSVs committed, no diff
+     Rscript dev_tests/run_comprehensive_suite.R smoke "" 300 --force
+     Rscript dev_tests/analyze_comprehensive_suite.R
+     Rscript dev_tests/check_comprehensive_suite_quality_gates.R ci
+     bash dev_tests/drift_artifacts.sh check     # regenerated CSVs committed, no diff
      ```
 8. **Coverage must not drop.** Two independent gates enforce this. Codecov's
    `target: auto` patch check (`codecov.yml`) requires new/changed lines to
    have tests and the aggregate not to go down — check the `codecov` status
    on the PR; a drop is a blocker, not a note. Separately, this repo's own
-   hard gate (`R/package_tests/ci/check_coverage_floor.R`/`.py`, TODO-9 in
+   hard gate (`scripts/check_coverage_floor.R`/`.py`, TODO-9 in
    `full_test_coverage.md`) fails `test-coverage-R`/`test-coverage-python`
    outright if aggregate coverage drops below the best-ever figure recorded
-   in `R/package_tests/ci/coverage_baseline.json`. On a new high, the job
+   in `scripts/coverage_baseline.json`. On a new high, the job
    log/summary says so — bump that file's entry by hand and commit it; the
    CI job never writes it itself. The pre-push hook also runs the Python
    half of this check locally (cheap, no rebuild — `pytest-cov`, not

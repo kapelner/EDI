@@ -7,7 +7,7 @@
 # configured. Nothing is applied automatically.
 # Module: .github/scripts/audits/privacy.py
 # Prompt: .github/prompts/audit_privacy.md (+ .schema.json)
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · weekly · privacy
 

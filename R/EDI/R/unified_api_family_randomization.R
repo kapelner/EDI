@@ -1,5 +1,5 @@
 # v1.1.0-TODO-299 Phase 2 family file (c): randomization and bootstrap-randomization. Owned by the
-# randomization family agent (R/package_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md). Registers
+# randomization family agent (R/dev_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md). Registers
 # schema entries, constructors and hooks with edi_register_unified_family().
 
 # DECISION-v1.1.0-TODO-299t (c) (Phase 4 item R2): neither spec takes a `shift` (1.0.x transform_responses).

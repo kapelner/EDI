@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
+#include <limits>
+#include <new>
 #include <vector>
 
 using namespace Rcpp;
@@ -17,6 +19,11 @@ struct LogChooseTable {
 };
 
 constexpr std::uint64_t kMaxJTExactLeaves = 1000000ULL;
+
+// v1.0.7-TODO-282: largest 2 * n_treat * n_control (the largest doubled statistic) the exact distribution is
+// tabulated for. The table takes 9 bytes per possible value (a double and a flag), so this limit is about 18 GiB,
+// and beyond it the doubled statistic no longer fits in an int. Arms of up to 32,767 each stay below it.
+constexpr std::int64_t kMaxJTExactStat2 = std::numeric_limits<int>::max() - 1;
 
 bool jt_exact_leaf_count_exceeds_limit(const std::vector<int>& total_counts,
                                        int n_treat,
@@ -212,11 +219,35 @@ List exact_jonckheere_terpstra_pval_cpp(SEXP y,
     stop("exact_jonckheere_terpstra_pval_cpp: exact enumeration exceeds the 1,000,000-allocation limit; use asymptotic inference");
   }
 
+  if (K == 1) {
+    // Fully tied: one allocation of counts, with probability 1, so every tail is exactly 1 (what the enumeration
+    // below gives), whatever the arm sizes. The statistic n_treat * n_control is an integer unless it exceeds int.
+    const std::int64_t stat2_tied = static_cast<std::int64_t>(n_treat) * n_control;
+    edi::ResultMap tied;
+    if (stat2_tied <= std::numeric_limits<int>::max()) tied.set("stat2", static_cast<int>(stat2_tied));
+    else tied.set("stat2", static_cast<double>(stat2_tied));
+    return edi::to_rcpp_list(tied
+      .set("n_treat", n_treat)
+      .set("n_control", n_control)
+      .set("superiority", 0.5)
+      .set("p_lower", 1.0)
+      .set("p_upper", 1.0)
+      .set("p_exact", 1.0));
+  }
+
+  // In 64 bits and before any statistic is computed: every partial statistic is at most this bound, so the int
+  // arithmetic below cannot overflow once it passes.
+  const std::int64_t max_stat2_wide = 2 * static_cast<std::int64_t>(n_treat) * n_control;
+  if (max_stat2_wide > kMaxJTExactStat2) {
+    stop("exact_jonckheere_terpstra_pval_cpp: exact enumeration exceeds the memory limit for arms of %d and %d "
+         "subjects; use asymptotic inference", n_treat, n_control);
+  }
+
   const int stat2_obs = compute_jt_statistic2_from_counts(treat_counts_obs, total_counts);
   const std::vector<double> log_factorial = build_log_factorials(n);
   const double log_norm = log_choose_from_factorials(log_factorial, n, n_treat);
   const LogChooseTable log_choose_table = build_log_choose_table(total_counts, log_factorial);
-  const int max_stat2 = 2 * n_treat * n_control;
+  const int max_stat2 = static_cast<int>(max_stat2_wide);
   thread_local std::vector<double> stat_prob;
   thread_local std::vector<unsigned char> stat_active;
   thread_local std::vector<int> active_stats;
@@ -225,11 +256,16 @@ List exact_jonckheere_terpstra_pval_cpp(SEXP y,
     stat_active[static_cast<std::size_t>(stat2)] = 0U;
   }
   active_stats.clear();
-  if (stat_prob.size() < static_cast<std::size_t>(max_stat2 + 1)) {
-    stat_prob.resize(static_cast<std::size_t>(max_stat2 + 1), 0.0);
-  }
-  if (stat_active.size() < static_cast<std::size_t>(max_stat2 + 1)) {
-    stat_active.resize(static_cast<std::size_t>(max_stat2 + 1), 0U);
+  try {
+    if (stat_prob.size() < static_cast<std::size_t>(max_stat2 + 1)) {
+      stat_prob.resize(static_cast<std::size_t>(max_stat2 + 1), 0.0);
+    }
+    if (stat_active.size() < static_cast<std::size_t>(max_stat2 + 1)) {
+      stat_active.resize(static_cast<std::size_t>(max_stat2 + 1), 0U);
+    }
+  } catch (const std::bad_alloc&) {
+    stop("exact_jonckheere_terpstra_pval_cpp: exact enumeration exceeds the available memory for arms of %d and %d "
+         "subjects; use asymptotic inference", n_treat, n_control);
   }
   active_stats.reserve(static_cast<std::size_t>(std::min(max_stat2 + 1, 1024)));
   std::uint64_t leaf_count = 0ULL;

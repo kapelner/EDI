@@ -1,13 +1,13 @@
 # Goldens for test-robust-se-df-goldens-random-effects-tier.R (v1.1.0-TODO-294 test 8, plan TODO-11 rows): reference
 # values of every (random-effects class, KK design, CR type) cell from lme4 / clubSandwich / sandwich / merDeriv and
 # R-coded marginal likelihoods maximized by the generator, with the analysis data and the reference package versions
-# (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R).
+# (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R).
 # Doubles are written in hex so they round-trip exactly. Generated, do not edit by hand.
 robust_se_df_goldens_random_effects = 
 list(meta = list(generated = "2026-12-16 18:23 IST", R = "R Under development (unstable) (2026-10-13 r90668)", 
     packages = c(lme4 = "2.0.6", clubSandwich = "0.7.0", sandwich = "3.1.1", 
     merDeriv = "0.2.6", numDeriv = "2016.8.1.1", MASS = "7.3.66", 
-    survival = "3.8.12"), script = "R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R"), 
+    survival = "3.8.12"), script = "R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R"),
     data = list(lmm = structure(list(y = c(-0x1.13ca5f3ce587fp+1, 
     0x1.cbf970b4015d8p-4, 0x1.1a37a3ef22f9cp-2, 0x1.4ba8267761704p+0, 
     0x1.5cbc4da3267fep+1, -0x1.f434400b0d30ep+1, 0x1.61371d601ba3dp+1, 

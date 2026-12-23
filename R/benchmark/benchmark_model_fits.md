@@ -67,7 +67,7 @@ All benchmarks were performed on a synthetic clinical-trial-scale dataset genera
 *   **Averaging:** All timings are medians over 30 cold estimate-only timing samples measured with adaptive batched `system.time`; paths below 0.01 ms use `microbenchmark(times = 5000)` instead.
 *   **Timing P-Value:** `Timing Pval` reports a Welch two-sample t-test comparing the EDI and canonical timing replicate distributions for each row. The unlabeled final column marks thresholds with `***` for p < 0.001, `**` for p < 0.01, and `*` for p < 0.05.
 *   **Row Highlighting:** Light green rows indicate `Speedup > 1` and `Timing Pval < 0.05`; light red rows indicate significant `Speedup < 1`; light grey rows indicate `NA` timing comparisons from a failed fit; light blue rows are estimators with no canonical R implementation at all (only EDI is timed, `Canonical Time`/`Speedup`/`Timing Pval` are `NA` by design).
-*   **Constraints**: Most matched-pair/KK and highly custom paths are excluded as per user request. The exceptions are the custom-data rows below: the two KK combined matched+reservoir joint-likelihood estimators remain light blue (no canonical R implementation at all — see `package_metadata/python_bindings_package_spec.md` for the baseline-gap analysis), while the matched-pair random-intercept GLMM family, Weibull lognormal frailty, zero-one-inflated beta and interval-censored Weibull AFT rows carry real canonical comparators since 2026-10-07 (`lme4`/`glmmTMB`/`ordinal::clmm`, `parfm`, `gamlss(BEINF)`, `survreg(interval2)`/`icenReg::ic_par`). `lme4::glmer(nAGQ = 20)` and `ordinal::clmm(nAGQ = 20)` match EDI's 20-node Gauss-Hermite marginal likelihood; `glmmTMB` is Laplace-only; `lmer` uses ML (`REML = FALSE`) like EDI. `parfm` fits the proportional-hazards parameterization of the same Weibull lognormal-frailty model (equivalent to EDI's AFT-scale Normal random intercept up to reparameterization) and takes ~25 s per fit, so its rows use 5 timing replicates. `zoib` (Bayesian MCMC) is deliberately not timed against EDI's ML fit.
+*   **Constraints**: Most matched-pair/KK and highly custom paths are excluded as per user request. The exceptions are the custom-data rows below: the two KK combined matched+reservoir joint-likelihood estimators remain light blue (no canonical R implementation at all — see `metadata/python_bindings_package_spec.md` for the baseline-gap analysis), while the matched-pair random-intercept GLMM family, Weibull lognormal frailty, zero-one-inflated beta and interval-censored Weibull AFT rows carry real canonical comparators since 2026-10-07 (`lme4`/`glmmTMB`/`ordinal::clmm`, `parfm`, `gamlss(BEINF)`, `survreg(interval2)`/`icenReg::ic_par`). `lme4::glmer(nAGQ = 20)` and `ordinal::clmm(nAGQ = 20)` match EDI's 20-node Gauss-Hermite marginal likelihood; `glmmTMB` is Laplace-only; `lmer` uses ML (`REML = FALSE`) like EDI. `parfm` fits the proportional-hazards parameterization of the same Weibull lognormal-frailty model (equivalent to EDI's AFT-scale Normal random intercept up to reparameterization) and takes ~25 s per fit, so its rows use 5 timing replicates. `zoib` (Bayesian MCMC) is deliberately not timed against EDI's ML fit.
 *   **Repeated classes**: a class may appear more than once when it is timed against several comparators (e.g. `InferenceContinRobustRegr` vs `MASS::rlm` and `robustbase::lmrob.fit`; the GLMM rows vs `lme4` and `glmmTMB`); such rows share one dataset and re-time the same EDI kernel.
 *   **Weibull design matrix**: the Weibull AFT rows pass `[1, treatment, covariates]` (with intercept) to `fast_weibull_regression_general_cpp`, the layout `InferenceSurvivalWeibullRegr` builds internally, under which the kernel reproduces `survreg()`'s coefficients and log-likelihood exactly. Reports generated before 2026-10-07 omitted the intercept on the EDI side of that row.
 
@@ -321,12 +321,12 @@ _Generated: 2026-09-24 07:06:32 UTC_
 
 <p>Python analog of <a href="../../R/benchmark/benchmark_model_fits_R.html">benchmark_model_fits_R.html</a> —
 same three tables (point-estimate, Wald/full-inference, utility math kernels), same table shape,
-same three-color row coding. Produced by <code>R/benchmark/benchmark_model_fits_python.py</code>.</p>
+same three-color row coding. Produced by <code>python/benchmark/benchmark_model_fits_python.py</code>.</p>
 
 ### Status: EDI Python bindings (built fresh on every run)
 <p>EDI's C++ model-fitting kernels are bound to Python in the <code>edi_kernels</code>
 package under <code>python/</code> (released on PyPI — see
-<code>R/package_metadata/python_bindings_package_spec.md</code>). This script does not
+<code>metadata/python_bindings_package_spec.md</code>). This script does not
 own or edit that package; at the top of every run it configures and builds its
 <code>_core</code> pybind11 module (via CMake, into an isolated <code>/tmp</code> directory)
 and imports whatever compiles, so the <strong>EDI Time</strong> column reflects the real
@@ -553,7 +553,7 @@ line in different places.)</p>
 </table>
 <p><small>14 of 14 functions have a working canonical timing; 0 failed on this run.</small></p>
 
-<p><small>See <code>R/package_metadata/python_bindings_package_spec.md</code> for the full kernel-binding plan.</small></p>
+<p><small>See <code>metadata/python_bindings_package_spec.md</code> for the full kernel-binding plan.</small></p>
 
 _Source: `../python/benchmark/benchmark_model_fits_python.html`._
 

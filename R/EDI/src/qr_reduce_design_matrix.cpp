@@ -1,6 +1,7 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <vector>
 using namespace Rcpp;
@@ -69,14 +70,14 @@ namespace {
 // below 1e-12 relative, far under the tol = 1e-7 that edi_reduce_preserve_cols()
 // uses to set the rank, so nothing it would keep is lost.
 //
-// A tolerance argument (v1.0.7-TODO-253) would replace eps * max(n, k + 1) by
-// tol, compared against ||r|| / max_norm (or ||r|| / ||x|| to match R's qr(),
-// which tests each column against its own norm), and would set the same value
-// with setThreshold() on the residual QR of the second phase.
+// With tol >= 0 (v1.0.7-TODO-253) the rule is instead the one R's qr(, tol) uses:
+// keep x iff ||r|| > tol * ||x||, each column against its own norm, so the
+// decision does not depend on the other columns' scale. tol is floored at
+// eps * max(n, k + 1), below which the residual is only roundoff.
 class IncrementalRankBasis {
 public:
-	IncrementalRankBasis(const Eigen::Map<Eigen::MatrixXd>& X)
-		: X_(X), n_(X.rows()), Q_(X.rows(), std::min<Eigen::Index>(X.rows(), X.cols())),
+	IncrementalRankBasis(const Eigen::Map<Eigen::MatrixXd>& X, double tol)
+		: X_(X), tol_(tol), n_(X.rows()), Q_(X.rows(), std::min<Eigen::Index>(X.rows(), X.cols())),
 		  k_(0), max_norm_(0.0) {}
 
 	const std::vector<int>& kept() const { return kept_; }
@@ -96,7 +97,8 @@ public:
 		}
 		const double r_norm = r.norm();
 		const double eps = std::numeric_limits<double>::epsilon();
-		const double threshold = eps * static_cast<double>(std::max<Eigen::Index>(n_, k_ + 1)) * m;
+		const double eps_factor = eps * static_cast<double>(std::max<Eigen::Index>(n_, k_ + 1));
+		const double threshold = tol_ >= 0.0 ? std::max(tol_, eps_factor) * x_norm : eps_factor * m;
 		if (!(r_norm > threshold)) return false;
 		Q_.col(k_) = r / r_norm;
 		kept_.push_back(col);
@@ -107,6 +109,7 @@ public:
 
 private:
 	const Eigen::Map<Eigen::MatrixXd>& X_;
+	const double tol_;
 	const Eigen::Index n_;
 	Eigen::MatrixXd Q_;
 	Eigen::Index k_;
@@ -116,11 +119,13 @@ private:
 
 } // namespace
 
+// tol: relative residual tolerance, as in R's qr(, tol); negative (the default)
+// keeps the machine-precision rule. See IncrementalRankBasis.
 // [[Rcpp::export]]
 List qr_reduce_preserve_cols_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
-		IntegerVector required_cols) {
+		IntegerVector required_cols, double tol = -1.0) {
 
-	
+	if (std::isnan(tol)) stop("tol must not be NaN");
 	const int p = X.cols();
 	const int n = X.rows();
 	if (p == 0) {
@@ -147,7 +152,7 @@ List qr_reduce_preserve_cols_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 
 	// Required columns in the given order: each is kept iff it adds rank to
 	// the ones kept before it.
-	IncrementalRankBasis basis(X);
+	IncrementalRankBasis basis(X, tol);
 	for (int col : required) {
 		basis.try_add(col);
 	}
@@ -180,9 +185,11 @@ List qr_reduce_preserve_cols_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 		// The pivoted QR of the residualised remaining columns gives the
 		// candidate order; each candidate is then kept iff it adds rank.
 		ColPivHouseholderQR<MatrixXd> qr_residual(X_residual);
-		const int residual_rank = qr_residual.rank();
+		// With a tolerance every candidate is tried: qr_residual.rank() is relative to
+		// the largest residual, so it would cut independent columns in small units.
+		const int n_candidates = tol >= 0.0 ? static_cast<int>(remaining.size()) : static_cast<int>(qr_residual.rank());
 		const auto& residual_pivot = qr_residual.colsPermutation().indices();
-		for (int i = 0; i < residual_rank; ++i) {
+		for (int i = 0; i < n_candidates; ++i) {
 			basis.try_add(remaining[residual_pivot(i)]);
 		}
 	}

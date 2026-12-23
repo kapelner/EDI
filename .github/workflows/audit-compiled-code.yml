@@ -13,13 +13,13 @@
 # closed-form tier, times the proposal's bench code in 20 ABBA blocks, and reruns the disassembly
 # detectors and the compiler's missed-vectorization/inlining remarks on the changed function in
 # both builds (reported, not a gate). Kept changes also get a row in
-# R/package_metadata/audits/further_optimizations.md, in the PR. A proposal is kept only
+# metadata/audits/further_optimizations.md, in the PR. A proposal is kept only
 # if no test newly fails, its results agree and the 95% interval's upper end is at least 2% faster;
 # the PR is rebuilt with the kept ones and marked ready, or closed when none is kept.
 # The units are keyed by a hash of each function's normalised disassembly, so an unchanged
 # function is not re-read; a compiler upgrade re-audits it.
 # Module: .github/scripts/audits/compiled_code.py
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5).
 
 name: audit · monthly · compiled-code
 
@@ -168,7 +168,7 @@ jobs:
           python3 .github/scripts/compiled_code_verify.py select --proposals "$RUNNER_TEMP/followup/proposals.json" \
             --build "${{ matrix.build }}" --root "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/shard"
           set +e
-          Rscript R/package_tests/ci/run_shard.R "$GITHUB_WORKSPACE" "$RUNNER_TEMP/shard/shard-0.json" correctness "$RUNNER_TEMP/tests"
+          Rscript R/dev_tests/ci/run_shard.R "$GITHUB_WORKSPACE" "$RUNNER_TEMP/shard/shard-0.json" correctness "$RUNNER_TEMP/tests"
           code=$?
           set -e
           python3 .github/scripts/compiled_code_verify.py tests-json --exit-code "$code" \

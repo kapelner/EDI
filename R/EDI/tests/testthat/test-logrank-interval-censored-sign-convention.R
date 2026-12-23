@@ -34,7 +34,7 @@ test_that("ictest_treatment_minus_control_sign orients by arm, not by row order"
 })
 
 test_that("InferenceSurvivalLogRank interval-censored estimate is treatment minus control whichever arm comes first", {
-	# The exact comparison against interval::ictest() is in package_tests/testthat_bulk/
+	# The exact comparison against interval::ictest() is in dev_tests/testthat_bulk/
 	# test-interval-censored-logrank-gehan-rmst-match-interval-package.R (interval is not in Suggests).
 	for (first_arm in c(0L, 1L)) {
 		setup = make_icen_logrank_design(seed = 11700L, first_arm = first_arm)

@@ -96,10 +96,15 @@ resolve_randomization_pval_transform = function(transform_responses, private){
 # estimate is non-estimable, else "randomization_observed_statistic_unavailable". No
 # second warning when this call already explained an NA (e.g. the fit's own warning).
 rand_observed_statistic_na = function(self, private, nonestimable) {
+	reason = if (nonestimable) private$cached_values$nonestimable_reason %||% "estimate_unavailable" else "randomization_observed_statistic_unavailable"
 	if (!edi_na_warning_raised_in_call(self)) {
-		reason = if (nonestimable) private$cached_values$nonestimable_reason %||% "estimate_unavailable" else "randomization_observed_statistic_unavailable"
 		edi_warn_procedure_na(self, private, procedure = "randomization p-value", reason = reason,
-			detail = "The treatment estimate on the observed assignment is NA, so there is no statistic to compare with the null draws.")
+			detail = "The observed assignment has no finite statistic to compare with the null draws.")
+	}
+	# Recording may probe the point estimate with warnings suppressed. Issue the
+	# public warning first so a muffled probe cannot take its place.
+	if (!nonestimable && isTRUE(private$harden)) {
+		edi_record_procedure_failure(self, private, reason, "estimate")
 	}
 	NA_real_
 }
@@ -110,7 +115,6 @@ compute_randomization_pval_from_draws = function(self, private, r, delta, transf
 	t = edi_randomization_statistic(private)
 	if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) return(rand_observed_statistic_na(self, private, TRUE))
 	if (length(t) != 1 || !is.finite(t)) {
-		if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "randomization_observed_statistic_unavailable", "estimate")
 		return(rand_observed_statistic_na(self, private, FALSE))
 	}
 	mc_pval = private$compute_two_sided_pval_with_sequential_mc(
@@ -1231,7 +1235,6 @@ InferenceRand = R6::R6Class("InferenceRand",
 				t = edi_randomization_statistic(private)
 				if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) return(rand_observed_statistic_na(self, private, TRUE))
 				if (length(t) != 1 || !is.finite(t)) {
-					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "randomization_observed_statistic_unavailable", "estimate")
 					return(rand_observed_statistic_na(self, private, FALSE))
 				}
 				# v1.0.6-TODO-78: same max(10, floor(r/10)) finite-draw minimum (and

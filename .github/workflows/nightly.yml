@@ -7,7 +7,7 @@ name: nightly
 #   bench-build, bench     R benchmark regression check: the last release vs this commit,
 #                          timed alternately on one runner (release_v1_1_0.md TODO-195),
 #                          one job per section, and per response family for models and wald
-#   bench-python           the Python benchmark (R/benchmark/benchmark_model_fits_python.py)
+#   bench-python           the Python benchmark (python/benchmark/benchmark_model_fits_python.py)
 #   bench-report,          the combined R report and the Python report, on the
 #   bench-pages            benchmark-results branch and at kapelner.github.io/EDI/benchmarks/
 #   doc-links              scripts/check_doc_links.py, internal and external links; runs
@@ -22,7 +22,7 @@ name: nightly
 #                          platform/build legs, then a cross-leg comparison
 #
 # The comprehensive suite's nightly and release tiers
-# (R/package_tests/comprehensive_suite_runtime_tiers.R; owner ruling
+# (R/dev_tests/comprehensive_suite_runtime_tiers.R; owner ruling
 # 2026-11-14). test-coverage-R-advanced.yml runs only the smoke tier on push;
 # the nightly tier is marked `scheduled_nightly` there, and the release tier
 # runs here too so it is exercised before a release instead of only at one.
@@ -96,7 +96,7 @@ jobs:
           fi
           paths=(':(glob)R/EDI/**/*.R' ':(glob)R/EDI/**/*.Rd' ':(glob)R/EDI/**/*.cpp' ':(glob)R/EDI/**/*.h'
                  ':(glob)R/EDI/**/*.hpp' 'R/EDI/DESCRIPTION' 'R/EDI/NAMESPACE' ':(glob)R/EDI/tests/**'
-                 ':(glob)R/package_tests/**' 'R/package_metadata/finished_features/v1_0_0/comprehensive_test_suite.md'
+                 ':(glob)R/dev_tests/**' 'metadata/finished_features/v1_0_0/comprehensive_test_suite.md'
                  '.github/workflows/nightly.yml' '.github/scripts/compare_repro_digests.R')
           # Base: the commit the previous completed scheduled run checked (success or failure; a skipped
           # night also concludes success, which is right: nothing changed then either). Fallback: the last
@@ -216,16 +216,16 @@ jobs:
 
       - name: Run comprehensive suite ${{ matrix.tier }} tier
         working-directory: R
-        run: Rscript package_tests/run_comprehensive_suite.R ${{ matrix.tier }} "" "" --force
+        run: Rscript dev_tests/run_comprehensive_suite.R ${{ matrix.tier }} "" "" --force
 
       - name: Analyze comprehensive suite coverage
         if: always()
         working-directory: R
-        run: Rscript package_tests/analyze_comprehensive_suite.R
+        run: Rscript dev_tests/analyze_comprehensive_suite.R
 
       - name: Run comprehensive suite quality gates
         working-directory: R
-        run: Rscript package_tests/check_comprehensive_suite_quality_gates.R ci
+        run: Rscript dev_tests/check_comprehensive_suite_quality_gates.R ci
 
       - name: Upload comprehensive suite artifacts
         if: always()
@@ -234,13 +234,13 @@ jobs:
           name: comprehensive-suite-${{ matrix.tier }}
           retention-days: 14
           path: |
-            R/package_tests/comprehensive_suite_results.csv
-            R/package_tests/comprehensive_suite_failures.csv
-            R/package_tests/comprehensive_suite_coverage.csv
-            R/package_tests/comprehensive_suite_report.html
-            R/package_tests/comprehensive_suite_quality_gates.csv
-            R/package_tests/comprehensive_suite_quality_gate_summary.csv
-            R/package_tests/comprehensive_suite_workflow_coverage.csv
+            R/dev_tests/comprehensive_suite_results.csv
+            R/dev_tests/comprehensive_suite_failures.csv
+            R/dev_tests/comprehensive_suite_coverage.csv
+            R/dev_tests/comprehensive_suite_report.html
+            R/dev_tests/comprehensive_suite_quality_gates.csv
+            R/dev_tests/comprehensive_suite_quality_gate_summary.csv
+            R/dev_tests/comprehensive_suite_workflow_coverage.csv
 
   argument-combinations:
     needs: change-gate
@@ -292,16 +292,16 @@ jobs:
       # checkmate_argument_contracts.csv (about 6 s).
       - name: Build the public argument contract registry
         working-directory: R
-        run: Rscript package_tests/public_argument_contract_registry.R
+        run: Rscript dev_tests/public_argument_contract_registry.R
 
       # The gate: the curated smoke targets, which must pass.
       - name: Run public argument-combination nightly (curated targets, gating)
         working-directory: R
         run: |
           # The runner resumes by case ID. Start this CI run with fresh results.
-          rm -f package_tests/public_argument_combination_results.csv \
-                package_tests/public_argument_combination_data_shape_results.csv
-          Rscript package_tests/run_public_argument_combination_nightly.R ""
+          rm -f dev_tests/public_argument_combination_results.csv \
+                dev_tests/public_argument_combination_data_shape_results.csv
+          Rscript dev_tests/run_public_argument_combination_nightly.R ""
 
       # Every registry target (or a dispatch's regex). Report-only while the harness is
       # unfinished for most targets (release_v1_0_7.md TODO-18): its failures are mostly
@@ -314,13 +314,13 @@ jobs:
         env:
           TARGETS: ${{ github.event_name == 'workflow_dispatch' && inputs.argument_targets || 'ALL' }}
         run: |
-          mv package_tests/public_argument_combination_ci_failure_summary.csv \
-             package_tests/public_argument_combination_curated_ci_failure_summary.csv
-          Rscript package_tests/run_public_argument_combination_nightly.R "$TARGETS"
+          mv dev_tests/public_argument_combination_ci_failure_summary.csv \
+             dev_tests/public_argument_combination_curated_ci_failure_summary.csv
+          Rscript dev_tests/run_public_argument_combination_nightly.R "$TARGETS"
 
       - name: Summarize the argument-combination sweep
         if: ${{ !cancelled() }}
-        working-directory: R/package_tests
+        working-directory: R/dev_tests
         run: |
           f=public_argument_combination_ci_failure_summary.csv
           outcome="${{ steps.argsweep.outcome }}"
@@ -352,9 +352,9 @@ jobs:
         working-directory: R
         continue-on-error: true
         run: |
-          rm -f package_tests/public_argument_combination_data_shape_{cases,results,failures,summary}.csv
-          Rscript package_tests/run_public_argument_data_shape_matrix.R package_tests "" "" 60
-          f=package_tests/public_argument_combination_data_shape_failures.csv
+          rm -f dev_tests/public_argument_combination_data_shape_{cases,results,failures,summary}.csv
+          Rscript dev_tests/run_public_argument_data_shape_matrix.R dev_tests "" "" 60
+          f=dev_tests/public_argument_combination_data_shape_failures.csv
           if [ -f "$f" ]; then
             n=$(( $(wc -l < "$f") - 1 ))
             { echo "### Data-shape option matrix"; echo; echo "Failing cases: $n (see public_argument_combination_data_shape_failures.csv in the artifact)."; } >> "$GITHUB_STEP_SUMMARY"
@@ -367,19 +367,19 @@ jobs:
           name: public-argument-combinations-nightly
           retention-days: 14
           path: |
-            R/package_tests/public_argument_combination_data_shape_cases.csv
-            R/package_tests/public_argument_combination_data_shape_results.csv
-            R/package_tests/public_argument_combination_data_shape_failures.csv
-            R/package_tests/public_argument_combination_data_shape_summary.csv
-            R/package_tests/public_argument_combination_cases.csv
-            R/package_tests/public_argument_combination_results.csv
-            R/package_tests/public_argument_combination_coverage.csv
-            R/package_tests/public_argument_combination_failures.csv
-            R/package_tests/public_argument_combination_ci_failure_summary.csv
-            R/package_tests/public_argument_combination_curated_ci_failure_summary.csv
-            R/package_tests/public_argument_combination_cases_integrated.csv
-            R/package_tests/public_argument_combination_results_integrated.csv
-            R/package_tests/public_argument_combination_coverage_integrated.csv
+            R/dev_tests/public_argument_combination_data_shape_cases.csv
+            R/dev_tests/public_argument_combination_data_shape_results.csv
+            R/dev_tests/public_argument_combination_data_shape_failures.csv
+            R/dev_tests/public_argument_combination_data_shape_summary.csv
+            R/dev_tests/public_argument_combination_cases.csv
+            R/dev_tests/public_argument_combination_results.csv
+            R/dev_tests/public_argument_combination_coverage.csv
+            R/dev_tests/public_argument_combination_failures.csv
+            R/dev_tests/public_argument_combination_ci_failure_summary.csv
+            R/dev_tests/public_argument_combination_curated_ci_failure_summary.csv
+            R/dev_tests/public_argument_combination_cases_integrated.csv
+            R/dev_tests/public_argument_combination_results_integrated.csv
+            R/dev_tests/public_argument_combination_coverage_integrated.csv
 
   # Only the reproducibility and thread-count test files, against an installed
   # EDI: no R CMD check. Each leg runs them at 1, 2 and (where the runner has 4
@@ -642,8 +642,8 @@ jobs:
             # into the one combined report, and keeps this shard's own rendered page.
             save=(); [ "$run" = B1 ] && save=(--save-results="$out/B1.rds")
             R_LIBS="$lib" Rscript benchmark/benchmark_model_fits.R --sections=${{ matrix.section }} "${fam[@]}" "${save[@]}"
-            cp package_metadata/benchmark_model_fits.md "$out/$run.md"
-            if [ "$run" = B1 ] && [ -f package_metadata/benchmark_model_fits_R.html ]; then cp package_metadata/benchmark_model_fits_R.html "$out/B1.html"; fi
+            cp metadata/benchmark_model_fits.md "$out/$run.md"
+            if [ "$run" = B1 ] && [ -f metadata/benchmark_model_fits_R.html ]; then cp metadata/benchmark_model_fits_R.html "$out/B1.html"; fi
             echo "| $run | ${lib##*/} | $(( ($(date +%s) - t0 + 30) / 60 )) |" >> "$GITHUB_STEP_SUMMARY"
             echo "::endgroup::"
           done
@@ -709,7 +709,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  # The Python benchmark (R/benchmark/benchmark_model_fits_python.py), one run of this commit.
+  # The Python benchmark (python/benchmark/benchmark_model_fits_python.py), one run of this commit.
   # Gated by benchmark_gate.py (owner ruling 2026-11-17): only when the R/EDI/src C++ the bindings
   # compile (python/CMakeLists.txt's kernel sources, or any header), the bindings themselves
   # (python/cpp, python/src, CMakeLists.txt, pyproject.toml) or the script changed since the page
@@ -742,7 +742,7 @@ jobs:
         env:
           EDI_BENCH_REQUIRE_BINDINGS: '1'
         run: |
-          python benchmark/benchmark_model_fits_python.py
+          python ../python/benchmark/benchmark_model_fits_python.py
           mkdir -p "$RUNNER_TEMP/py"
           cp ../python/benchmark/benchmark_model_fits_python.html "$RUNNER_TEMP/py/index.html"
       - uses: actions/upload-artifact@v7
@@ -905,8 +905,8 @@ jobs:
           # The R report's markdown embeds the Python page, so use the one being published.
           if [ -f "$out/python/index.html" ]; then cp "$out/python/index.html" ../python/benchmark/benchmark_model_fits_python.html; fi
           R_LIBS="$GITHUB_WORKSPACE/bench-libs/head" Rscript benchmark/benchmark_model_fits.R --from-results="${{ steps.assemble.outputs.rows }}"
-          cp package_metadata/benchmark_model_fits_R.html "$out/index.html"
-          cp package_metadata/benchmark_model_fits.md "$out/benchmark_model_fits.md"
+          cp metadata/benchmark_model_fits_R.html "$out/index.html"
+          cp metadata/benchmark_model_fits.md "$out/benchmark_model_fits.md"
       - name: Keep the combined report
         if: ${{ hashFiles('bench-report-out/manifest.json') != '' }}
         uses: actions/upload-artifact@v7

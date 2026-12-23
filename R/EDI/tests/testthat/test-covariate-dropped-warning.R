@@ -8,7 +8,7 @@ context("covariate dropped warning")
 
 # Inline copy of the data-shape fixture
 # data_shape__fixed_blocking__incidence__fixed__equal__none__no__<effect>
-# (R/package_tests/public_argument_combination_fixtures.R, build_data_shape_fixture()).
+# (R/dev_tests/public_argument_combination_fixtures.R, build_data_shape_fixture()).
 # With effect "strong" (P(y = 1) = 0.9 treated, 0.1 control) the full probit fit
 # diverges (stratumhigh about -8, beyond max_abs_reasonable_coef = 10 together with
 # treatment) and the hardened refit drops stratumhigh. "null" is not separated.

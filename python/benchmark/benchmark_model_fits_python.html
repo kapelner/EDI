@@ -30,12 +30,12 @@ nav a { margin-right: 1rem; }
 
 <p>Python analog of <a href="https://kapelner.github.io/EDI/benchmarks/">the R benchmark report</a> (nightly, current <code>main</code>) —
 same three tables (point-estimate, Wald/full-inference, utility math kernels), same table shape,
-same three-color row coding. Produced by <code>R/benchmark/benchmark_model_fits_python.py</code>.</p>
+same three-color row coding. Produced by <code>python/benchmark/benchmark_model_fits_python.py</code>.</p>
 
 <h2>Status: EDI Python bindings (built fresh on every run)</h2>
 <p>EDI's C++ model-fitting kernels are bound to Python in the <code>edi_kernels</code>
 package under <code>python/</code> (released on PyPI — see
-<code>R/package_metadata/python_bindings_package_spec.md</code>). This script does not
+<code>metadata/python_bindings_package_spec.md</code>). This script does not
 own or edit that package; at the top of every run it configures and builds its
 <code>_core</code> pybind11 module (via CMake, into an isolated <code>/tmp</code> directory)
 and imports whatever compiles, so the <strong>EDI Time</strong> column reflects the real
@@ -262,5 +262,5 @@ line in different places.)</p>
 </table>
 <p><small>14 of 14 functions have a working canonical timing; 0 failed on this run.</small></p>
 
-<p><small>See <code>R/package_metadata/python_bindings_package_spec.md</code> for the full kernel-binding plan.</small></p>
+<p><small>See <code>metadata/python_bindings_package_spec.md</code> for the full kernel-binding plan.</small></p>
 </body></html>

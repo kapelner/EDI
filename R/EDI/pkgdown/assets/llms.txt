@@ -50,13 +50,13 @@ package's class registries (never hand-maintained; drift-checked on every
 push):
 
 - JSON, everything in one object:
-  https://github.com/kapelner/EDI/blob/main/R/package_tests/capability_matrix.json
+  https://github.com/kapelner/EDI/blob/main/R/dev_tests/capability_matrix.json
 - CSV, one row per inference class (response_types, design_families,
   estimand, likelihood_tier, capabilities, public_methods, requires_*):
-  https://github.com/kapelner/EDI/blob/main/R/package_tests/capability_matrix.csv
+  https://github.com/kapelner/EDI/blob/main/R/dev_tests/capability_matrix.csv
 - CSV, one row per design class (timing_family, randomization_family,
   seed_reproducible_draw):
-  https://github.com/kapelner/EDI/blob/main/R/package_tests/design_matrix.csv
+  https://github.com/kapelner/EDI/blob/main/R/dev_tests/design_matrix.csv
 
 `design_families` is the static compatibility declaration;
 `design_level_exclusions` in the JSON is the per-instance rule applied on

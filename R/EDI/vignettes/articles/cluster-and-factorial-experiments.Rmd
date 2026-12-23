@@ -334,10 +334,11 @@ inf_b$set_seed(1)
 inf_b$compute_ci(procedure = edi_bootstrap(B = 501, type = "percentile"))
 ```
 
-The jackknife warns for `unit = "auto"`, `"cluster"` and `"observation"` on this
-blocked-cluster design. Use `unit = "block"` to delete one district at a time
-when there are at least five districts. With the four districts here, use
-the randomization test or the cluster bootstrap.
+The jackknife returns `NA` with a warning for `unit = "auto"`, `"cluster"` and
+`"observation"` on this blocked-cluster design, and so does a BCa bootstrap interval.
+Use `unit = "block"` to delete one district at a time when there are at least five
+districts. With the four districts here, use the randomization test or the cluster
+bootstrap.
 
 ## Checklist for cluster trials
 

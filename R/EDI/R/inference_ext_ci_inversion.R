@@ -49,6 +49,7 @@ InferenceExtCIInversion = list(
 			# a genuine interval.
 			wald_width = if (length(wald_ci) >= 2L && all(is.finite(wald_ci[1:2]))) abs(diff(as.numeric(wald_ci[1:2]))) else NA_real_
 			width_floor = if (is.finite(wald_width) && wald_width > 0) 1e-3 * wald_width else sqrt(.Machine$double.eps) * max(1, abs(est))
+			max_abs = edi_likelihood_ci_abs_cap(private)
 			degenerate = length(ci) == 2L && all(is.finite(ci[1:2])) && (ci[2L] - ci[1L]) <= width_floor
 			bad_reason = if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
 				"the root search returned no finite bounds"
@@ -56,7 +57,7 @@ InferenceExtCIInversion = list(
 				"the root search returned a zero-width interval (the test rejects at its own estimate)"
 			} else if (ci[1L] > est || ci[2L] < est) {
 				"the inverted interval does not contain the estimate"
-			} else if (any(abs(ci[1:2]) > private$likelihood_ci_max_abs)) {
+			} else if (any(abs(ci[1:2]) > max_abs)) {
 				"the inverted interval is implausibly wide"
 			} else NULL
 			if (!is.null(bad_reason)) {
@@ -68,7 +69,7 @@ InferenceExtCIInversion = list(
 					isTRUE(private$inverted_ci_wald_fallback_withheld(testing_type, bad_reason))
 				if (withhold) {
 					ci = edi_na_ci(alpha)
-				} else if (length(fallback) >= 2L && all(is.finite(fallback)) && fallback[1L] <= est && fallback[2L] >= est && all(abs(fallback[1:2]) <= private$likelihood_ci_max_abs)) {
+				} else if (length(fallback) >= 2L && all(is.finite(fallback)) && fallback[1L] <= est && fallback[2L] >= est && all(abs(fallback[1:2]) <= max_abs)) {
 					ci = fallback
 					# TODO-115: the Wald interval is returned under a likelihood label; say so.
 					if (!is.null(testing_type)) edi_warn_ci_wald_fallback_once(self, private, testing_type, bad_reason)
@@ -360,9 +361,17 @@ edi_ci_inversion_cold_check = function(private, ci_vals, pval_fn, testing_type, 
 	ci
 }
 
+edi_likelihood_ci_abs_cap = function(private) {
+	cap = private$likelihood_ci_max_abs %||% 10
+	if (!identical(private$des_obj_priv_int$response_type, "continuous")) return(cap)
+	# Continuous treatment effects are measured in the outcome's units.
+	outcome_sd = edi_sd(private$y, na.rm = TRUE)
+	if (is.finite(outcome_sd) && outcome_sd > 1) cap * outcome_sd else cap
+}
+
 edi_ci_inversion_max_bracket = function(private, step) {
 	if (!identical(edi_call_likelihood_test_variance(private), "robust")) return(60L)
-	cap = private$likelihood_ci_max_abs %||% 10
+	cap = edi_likelihood_ci_abs_cap(private)
 	if (!is.finite(cap) || !is.finite(step) || step <= 0 || cap <= step) return(1L)
 	as.integer(ceiling(log2(cap / step)) + 1L)
 }

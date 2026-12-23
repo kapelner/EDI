@@ -8,7 +8,7 @@ body:
       value: |
         Before filing, check [ROADMAP.md](../blob/main/ROADMAP.md) and the
         per-feature plans in
-        [`R/package_metadata/new_feature_plans/`](../tree/main/R/package_metadata/new_feature_plans)
+        [`metadata/new_feature_plans/`](../tree/main/metadata/new_feature_plans)
         — many things are already planned, and an existing plan is the
         place to add to. Non-trivial features in this repo are implemented
         *from* a plan file (see [CONTRIBUTING.md §3](../blob/main/CONTRIBUTING.md)),
@@ -57,8 +57,8 @@ body:
     id: plan
     attributes:
       label: Related plan / roadmap item
-      description: Path to an existing plan in `R/package_metadata/` or a ROADMAP.md bullet, if any.
-      placeholder: R/package_metadata/new_feature_plans/<plan>.md
+      description: Path to an existing plan in `metadata/` or a ROADMAP.md bullet, if any.
+      placeholder: metadata/new_feature_plans/<plan>.md
 
   - type: checkboxes
     id: willing

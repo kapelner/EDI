@@ -4,13 +4,13 @@
 Workflow: .github/workflows/audit-status.yml (after each audit run, and daily), next to the status
 table. The list is the body of one pinned issue labelled `audit-decisions`, edited in place, so its
 URL never changes; merging an audit PR does not hide its decisions. Plan:
-R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md.
+metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md.
 
 Source: each audit's `<audit>/decisions_open.json` on the `audit-notes` branch (and, under their own
 heading, its open mechanical findings from `<audit>/mechanical_open.json`, owner 2026-11-19), which its finish
 stage writes ({id: {text, first_seen, last_seen, unit, key}}). A decision leaves the list when a run
 no longer finds it (the audit drops it from that file), when an unticked TODO in a release file
-cites its id, or when its id is in R/package_metadata/audits/DISMISSED_DECISIONS.md. The last two
+cites its id, or when its id is in metadata/audits/DISMISSED_DECISIONS.md. The last two
 are re-read here, so citing or dismissing takes effect at the next update, not the next audit run.
 
 The docs-scenario job (docs_scenarios.py) is not a framework audit and keeps its own finding list,
@@ -115,7 +115,7 @@ def render(selected, counts, generated_at, repo="", run_url="", cap=None, mech=N
              "update reopens it). Each item is a decision a scheduled audit could not make for you. An item "
              "leaves the list when:",
              "> - the code or docs change so the audit no longer finds it (next run of that audit);",
-             "> - an unticked TODO in a release file (`R/package_metadata/future_release_plans/release_v*.md`) "
+             "> - an unticked TODO in a release file (`metadata/future_release_plans/release_v*.md`) "
              "cites its id, e.g. `(audit decision rd-d1234abcd)`;",
              f"> - its id is listed in `{ac.DISMISSED_FILE}` with a reason.", ""]
     extra = []

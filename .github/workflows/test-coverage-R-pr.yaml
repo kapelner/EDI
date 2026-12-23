@@ -30,10 +30,10 @@ on:
       - 'R/EDI/DESCRIPTION'
       - 'R/EDI/NAMESPACE'
       - 'R/EDI/tests/**'
-      - 'R/package_tests/testthat_bulk/**'
-      - 'R/package_tests/ci/select_pr_coverage_tests.py'
-      - 'R/package_tests/ci/run_shard.R'
-      - 'R/package_tests/ci/run_selected_tests.R'
+      - 'R/dev_tests/testthat_bulk/**'
+      - 'R/dev_tests/ci/select_pr_coverage_tests.py'
+      - 'R/dev_tests/ci/run_shard.R'
+      - 'R/dev_tests/ci/run_selected_tests.R'
       - '.github/workflows/test-coverage-R-pr.yaml'
 
 jobs:
@@ -61,10 +61,10 @@ jobs:
             R/EDI/DESCRIPTION
             R/EDI/NAMESPACE
             :(glob)R/EDI/tests/**
-            :(glob)R/package_tests/testthat_bulk/**
-            R/package_tests/ci/select_pr_coverage_tests.py
-            R/package_tests/ci/run_shard.R
-            R/package_tests/ci/run_selected_tests.R
+            :(glob)R/dev_tests/testthat_bulk/**
+            R/dev_tests/ci/select_pr_coverage_tests.py
+            R/dev_tests/ci/run_shard.R
+            R/dev_tests/ci/run_selected_tests.R
             .github/workflows/test-coverage-R-pr.yaml
 
   pr-coverage:
@@ -97,10 +97,10 @@ jobs:
           # Full history: the selector diffs base...head to find the changed files.
           fetch-depth: 0
       - name: Check the selector's own regression tests
-        run: python3 R/package_tests/ci/test_select_pr_coverage_tests.py
+        run: python3 R/dev_tests/ci/test_select_pr_coverage_tests.py
       - name: Select the fast tier plus the bulk tests related to this PR's changes
         run: |
-          python3 R/package_tests/ci/select_pr_coverage_tests.py \
+          python3 R/dev_tests/ci/select_pr_coverage_tests.py \
             --base "${{ github.event.pull_request.base.sha }}" \
             --head "${{ github.event.pull_request.head.sha }}" \
             --output pr-shard --budget-seconds 900
@@ -114,7 +114,7 @@ jobs:
           extra-packages: any::jsonlite, any::covr
       - name: Run the PR coverage shard (instrumented build + selected tests)
         timeout-minutes: 75
-        run: Rscript R/package_tests/ci/run_shard.R "$GITHUB_WORKSPACE" pr-shard/shard-0.json coverage pr-results
+        run: Rscript R/dev_tests/ci/run_shard.R "$GITHUB_WORKSPACE" pr-shard/shard-0.json coverage pr-results
       - name: Export Cobertura for the Codecov uploader
         # codecov-action maps a pull_request merge-commit upload back onto the PR
         # head (proven here on PR #6 for the python flag); covr::codecov() would

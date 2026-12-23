@@ -1,6 +1,6 @@
 """Numerical-robustness review (monthly, 1st Saturday, PR, Opus).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4,
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4,
 "Numerical-robustness review"; audit_jobs_framework.md TODO-18).
 
 Looks for the numerical bug patterns that have actually happened in EDI: `converged = TRUE`
@@ -19,7 +19,7 @@ cold start.
 - A finding counts only with a testthat test that fails on the current code. The finish stage
   runs each test against EDI installed from this commit and keeps only the tests that fail an
   expectation for the reason claimed (_testthat_verify.py). Kept tests go into the PR under
-  R/package_tests/testthat_bulk/, skipped until the owner opens a release TODO.
+  R/dev_tests/testthat_bulk/, skipped until the owner opens a release TODO.
 """
 import re
 

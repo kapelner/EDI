@@ -1,6 +1,6 @@
 """Python dependency vulnerabilities (weekly, issue, no Claude).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Python
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Python
 dependency vulnerabilities"; audit_jobs_framework.md TODO-12).
 
 Collects the Python package's declared dependencies (python/pyproject.toml: [project]

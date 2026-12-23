@@ -2,7 +2,7 @@
 # frailty rows, the "goldens" leg. For every random-effects class x CR type cell that
 # test-robust-se-df-parity-random-effects-tier.R checks live, edi_wald(se = , df = ) gives the stored reference SE, df,
 # estimate, Wald statistic, p-value and 95% CI. The references are in fixtures/robust_se_df_goldens_random_effects.R
-# (generator R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R; data and reference
+# (generator R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_random_effects.R; data and reference
 # code in helper-robust-se-random-effects-tier-goldens.R), all computed from the data and the KK pairs without EDI:
 # lme4::lmer(REML = FALSE) + clubSandwich (LMM), glm() of the rebuilt reservoir-logit rows + sandwich / clubSandwich,
 # lme4::glmer(nAGQ = 25) + merDeriv (Poisson GLMM), and R-coded marginal likelihoods maximized by the generator with

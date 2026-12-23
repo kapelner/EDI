@@ -5,7 +5,7 @@
 # algorithm-research/* PRs and branches open over 4 weeks. Opens or updates ONE issue
 # (label `ci-self-check`), and closes it when clean.
 # Module: .github/scripts/audits/ci_self_check.py
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · weekly · ci-self-check
 

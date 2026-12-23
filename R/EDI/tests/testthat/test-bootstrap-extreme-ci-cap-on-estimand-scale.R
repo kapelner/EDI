@@ -8,7 +8,7 @@
 
 # Inline copy of the data-shape fixture
 # data_shape__fixed_cluster__ordinal__fixed__equal__none__no__null
-# (R/package_tests/public_argument_combination_fixtures.R, build_data_shape_fixture()).
+# (R/dev_tests/public_argument_combination_fixtures.R, build_data_shape_fixture()).
 cluster_ordinal_fixture_157 = function(){
 	n = 40L
 	X = data.frame(

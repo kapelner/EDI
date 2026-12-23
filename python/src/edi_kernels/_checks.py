@@ -169,7 +169,7 @@ class Rule(NamedTuple):
     ``compute_pval``, ...) or the spec constructor (``edi_randomization``, ...)
     that takes ``arg``; ``class`` is the inference class that feeds the kernel.
     python/tests/test_input_checks.py compares the rule with the R checkmate /
-    family-schema contract rows (R/package_tests/).
+    family-schema contract rows (R/dev_tests/).
     """
     arg: str
     kind: str

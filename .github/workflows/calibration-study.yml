@@ -1,7 +1,7 @@
 name: calibration-study
 
 # Published monthly calibration study (release_v1_2_0.md TODO-36; scripts in
-# R/package_tests/calibration/*calibration_study*). Size, coverage, null bias and
+# R/dev_tests/calibration/*calibration_study*). Size, coverage, null bias and
 # power for every inference class on every applicable design, published to the
 # public `calibration-results` branch (README + figures + tables) after every wave.
 #
@@ -268,7 +268,7 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true' || steps.rt.outputs.cache-hit != 'true'
         with:
           use-public-rspm: true
-      # httr2: the real-data null wave's dataset fetcher (R/package_metadata/download_experimental_datasets.R, v1.1.0-TODO-271)
+      # httr2: the real-data null wave's dataset fetcher (metadata/download_experimental_datasets.R, v1.1.0-TODO-271)
       # needs it when a shard misses the data cache.
       - uses: r-lib/actions/setup-r-dependencies@v2
         if: steps.cache.outputs.cache-hit != 'true' || steps.rt.outputs.cache-hit != 'true'
@@ -409,7 +409,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .real-data-cache
-          key: calibration-real-data-${{ hashFiles('R/package_metadata/experimental_datasets.csv', 'R/package_metadata/download_experimental_datasets.R', 'R/package_tests/calibration/calibration_real_null_units.csv') }}
+          key: calibration-real-data-${{ hashFiles('metadata/experimental_datasets.csv', 'metadata/download_experimental_datasets.R', 'R/dev_tests/calibration/calibration_real_null_units.csv') }}
       - name: The campaign's class roster
         env:
           EDI_REAL_DATA_CACHE: ${{ github.workspace }}/.real-data-cache
@@ -437,13 +437,13 @@ jobs:
               grep -q '^FOLLOWUP_OF=' "$p/campaign.env" 2>/dev/null && continue
               if [ -f "$p/stats/tests.csv.gz" ]; then prev="${prev:+$prev:}$p/stats"; fi
             done
-            Rscript R/package_tests/calibration/build_calibration_study_roster.R --out roster.csv \
+            Rscript R/dev_tests/calibration/build_calibration_study_roster.R --out roster.csv \
               --response-types "$RESPONSE_TYPES" --designs "$DESIGNS" --prev-stats-dir "$prev"
           fi
           rm -rf .real-data-cache/work
           # The same fetch on every wave, so the cache holds the data even when the roster is reused (a no-op on a hit).
-          if [ -f R/package_tests/calibration/calibration_real_null.R ]; then
-            Rscript -e 'suppressPackageStartupMessages(library(EDI)); script_dir <- "R/package_tests/calibration";
+          if [ -f R/dev_tests/calibration/calibration_real_null.R ]; then
+            Rscript -e 'suppressPackageStartupMessages(library(EDI)); script_dir <- "R/dev_tests/calibration";
               source(file.path(script_dir, "calibration_study_common.R")); source(file.path(script_dir, "calibration_real_null.R"));
               for (l in cal_real_units_config()$label) { u <- cal_real_load(l); if (!is.null(u[["skip"]])) message("::warning title=Calibration setup::real-data unit ", l, ": ", u[["skip"]]) }' || true
             rm -rf .real-data-cache/work
@@ -457,13 +457,13 @@ jobs:
             # Follow-up (v1.1.0-TODO-323): its units (frozen in units.csv once the first wave published them), no confirmation.
             d="results/campaigns/$C"
             # shellcheck disable=SC2086 # FOLLOWUP_OPTIONS is a list of options
-            Rscript current/R/package_tests/calibration/plan_calibration_followup.R select --parent-dir "results/campaigns/$FOLLOWUP_OF" \
+            Rscript current/R/dev_tests/calibration/plan_calibration_followup.R select --parent-dir "results/campaigns/$FOLLOWUP_OF" \
               --followup-dir "$d" $FOLLOWUP_OPTIONS
-            matrix="$(Rscript current/R/package_tests/calibration/plan_calibration_study.R \
+            matrix="$(Rscript current/R/dev_tests/calibration/plan_calibration_study.R \
               --campaign-dir "$d" --roster roster.csv --units "$d/units.csv" --no-confirm $gb --cores 4 --target-minutes 25 \
               --slow-unit-cap-secs 0 --wave-size "$WAVE_SIZE" --meta-out meta.txt)"
           else
-          matrix="$(Rscript current/R/package_tests/calibration/plan_calibration_study.R \
+          matrix="$(Rscript current/R/dev_tests/calibration/plan_calibration_study.R \
             --campaign-dir "results/campaigns/$C" --roster roster.csv \
             --ns "$NS" --power-ns "$POWER_NS" --effects "$EFFECTS" --designs "$DESIGNS" --response-types "$RESPONSE_TYPES" \
             --null-reps "$NULL_REPS" --power-reps "$POWER_REPS" --cores 4 --target-minutes 25 \
@@ -637,12 +637,12 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .real-data-cache
-          key: calibration-real-data-${{ hashFiles('R/package_metadata/experimental_datasets.csv', 'R/package_metadata/download_experimental_datasets.R', 'R/package_tests/calibration/calibration_real_null_units.csv') }}
+          key: calibration-real-data-${{ hashFiles('metadata/experimental_datasets.csv', 'metadata/download_experimental_datasets.R', 'R/dev_tests/calibration/calibration_real_null_units.csv') }}
       - name: Run shard ${{ matrix.id }}
         env:
           EDI_REAL_DATA_CACHE: ${{ github.workspace }}/.real-data-cache
         run: |
-          Rscript R/package_tests/calibration/run_calibration_study.R \
+          Rscript R/dev_tests/calibration/run_calibration_study.R \
             --response-type "${{ matrix.response_type }}" --design "${{ matrix.design }}" --n "${{ matrix.n }}" \
             --effect "${{ matrix.effect }}" --reps "${{ matrix.reps }}" --cores "$(nproc --all)" \
             --deadline-minutes 25 --secs-per-rep "${{ matrix.secs_per_rep }}" \
@@ -750,8 +750,8 @@ jobs:
         if: steps.need.outputs.run == 'true' && steps.edic.outputs.cache-hit == 'true'
         run: |
           export R_LIBS="$GITHUB_WORKSPACE/.edi-install-scratch${R_LIBS:+:$R_LIBS}"
-          Rscript current/R/package_tests/calibration/balance_calibration_study.R \
-            --plan "results/campaigns/$C/plan.csv" --common-dir pinned/R/package_tests/calibration \
+          Rscript current/R/dev_tests/calibration/balance_calibration_study.R \
+            --plan "results/campaigns/$C/plan.csv" --common-dir pinned/R/dev_tests/calibration \
             --out balance/backfill.csv.gz --cores "$(nproc --all)"
       - uses: actions/upload-artifact@v7
         if: steps.need.outputs.run == 'true' && steps.edic.outputs.cache-hit == 'true'
@@ -807,7 +807,7 @@ jobs:
       SIM_SHA: ${{ needs.plan.outputs.sha }}
       FOLLOWUP: ${{ needs.plan.outputs.followup }}
       # The campaign's own acceptance list (see the comment above this job), from the `pinned` checkout.
-      ACCEPTED: pinned/R/package_tests/calibration/calibration_study_accepted.csv
+      ACCEPTED: pinned/R/dev_tests/calibration/calibration_study_accepted.csv
     steps:
       # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
       # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
@@ -896,7 +896,7 @@ jobs:
         run: |
           d="results/campaigns/$C"
           wave_no=$(( $(wc -l < "$d/runs.txt" 2>/dev/null || echo 0) + 1 ))
-          Rscript pinned/R/package_tests/calibration/merge_calibration_study_wave.R --campaign-dir "$d" --wave-dir wave
+          Rscript pinned/R/dev_tests/calibration/merge_calibration_study_wave.R --campaign-dir "$d" --wave-dir wave
           # Every planned shard, finished or not, with its replicates: a shard that never wrote shard.csv (died or timed
           # out) halves its unit's next shards, and the planner abandons a unit after repeated dead 1-replicate shards
           # (v1.0.6-TODO-227). A planned.csv from before the reps column gets it, empty, on its old rows.
@@ -948,11 +948,11 @@ jobs:
             # its own statistics combined (outside the published tree) for the convergence refit, and how many shards are left.
             p="results/campaigns/$FOLLOWUP_OF"
             # shellcheck disable=SC2086 # FOLLOWUP_OPTIONS is a list of options
-            Rscript R/package_tests/calibration/plan_calibration_followup.R select --parent-dir "$p" --followup-dir "$d" $FOLLOWUP_OPTIONS
-            Rscript R/package_tests/calibration/plan_calibration_study.R --plan-only --plan-out "$d/plan.csv" --roster "$d/roster.csv" \
+            Rscript R/dev_tests/calibration/plan_calibration_followup.R select --parent-dir "$p" --followup-dir "$d" $FOLLOWUP_OPTIONS
+            Rscript R/dev_tests/calibration/plan_calibration_study.R --plan-only --plan-out "$d/plan.csv" --roster "$d/roster.csv" \
               --campaign-dir "$d" --units "$d/units.csv" --no-confirm $gb --slow-unit-cap-secs 0
-            Rscript R/package_tests/calibration/plan_calibration_followup.R combine --parent-dir "$p" --followup-dir "$d" --out-dir combined
-            Rscript R/package_tests/calibration/plan_calibration_study.R --campaign-dir "$d" --roster "$d/roster.csv" \
+            Rscript R/dev_tests/calibration/plan_calibration_followup.R combine --parent-dir "$p" --followup-dir "$d" --out-dir combined
+            Rscript R/dev_tests/calibration/plan_calibration_study.R --campaign-dir "$d" --roster "$d/roster.csv" \
               --units "$d/units.csv" --no-confirm $gb --cores 4 --target-minutes 25 --slow-unit-cap-secs 0 \
               --wave-size "$WAVE_SIZE" --meta-out after.txt > /dev/null
           else
@@ -960,16 +960,16 @@ jobs:
           # one the roster job planned the wave with (Amendment E); the analysis below reads it (m_total, completed cells, class status).
           # --campaign-dir: the slow-unit cap (when on) needs the campaign's measured costs to write the same reps as the wave planner.
           # shellcheck disable=SC2086 # $gb is empty or one option
-          Rscript R/package_tests/calibration/plan_calibration_study.R --plan-only --plan-out "$d/plan.csv" --roster "$d/roster.csv" \
+          Rscript R/dev_tests/calibration/plan_calibration_study.R --plan-only --plan-out "$d/plan.csv" --roster "$d/roster.csv" \
             --campaign-dir "$d" --ns "$NS" --power-ns "$POWER_NS" --effects "$EFFECTS" --designs "$DESIGNS" --response-types "$RESPONSE_TYPES" \
             --null-reps "$NULL_REPS" --power-reps "$POWER_REPS" \
             --slow-unit-cap-secs "$SLOW_UNIT_CAP_SECS" --slow-unit-cap-reps "$SLOW_UNIT_CAP_REPS" $gb
-          Rscript R/package_tests/calibration/convergence_calibration_study.R --stats-dir "$d/stats" --out-dir "$d/summary" > /dev/null
+          Rscript R/dev_tests/calibration/convergence_calibration_study.R --stats-dir "$d/stats" --out-dir "$d/summary" > /dev/null
           # shellcheck disable=SC2086 # $gb is empty or one option
-          Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir "$d/stats" \
+          Rscript R/dev_tests/calibration/analyze_calibration_study.R --stats-dir "$d/stats" \
             --out-dir "$d/summary" --accepted "$ACCEPTED" $gb > /dev/null
           # shellcheck disable=SC2086 # $gb is empty or one option
-          Rscript R/package_tests/calibration/plan_calibration_study.R --campaign-dir "$d" --roster "$d/roster.csv" \
+          Rscript R/dev_tests/calibration/plan_calibration_study.R --campaign-dir "$d" --roster "$d/roster.csv" \
             --ns "$NS" --power-ns "$POWER_NS" --effects "$EFFECTS" --designs "$DESIGNS" --response-types "$RESPONSE_TYPES" \
             --null-reps "$NULL_REPS" --power-reps "$POWER_REPS" --cores 4 --target-minutes 25 \
             --slow-unit-cap-secs "$SLOW_UNIT_CAP_SECS" --slow-unit-cap-reps "$SLOW_UNIT_CAP_REPS" \
@@ -999,7 +999,7 @@ jobs:
               || echo "::warning::no study-rows artifact for run $id"
           done < "$d/runs.txt"
           du -sh allrows
-          Rscript R/package_tests/calibration/compare_designs_calibration_study.R --rows-dir allrows \
+          Rscript R/dev_tests/calibration/compare_designs_calibration_study.R --rows-dir allrows \
             --out "$d/summary/design_comparison.csv"
       # Convergence of size / coverage / bias error with n against the registry's expected
       # order (v1.0.5 TODO-199). Its `slower` verdicts feed the gate's rate check (TODO-200), so it
@@ -1011,7 +1011,7 @@ jobs:
           # A follow-up (v1.1.0-TODO-323) refits on the parent's points plus its own (combined/, from the re-plan step), with
           # the combined plan, so its verdicts are provisional until its own units are done.
           if [ "$FOLLOWUP" = true ]; then st=combined/stats; pl=combined/plan.csv; else st="$d/stats"; pl="$d/plan.csv"; fi
-          Rscript R/package_tests/calibration/convergence_calibration_study.R --stats-dir "$st" --out-dir "$d/summary" --plan "$pl" \
+          Rscript R/dev_tests/calibration/convergence_calibration_study.R --stats-dir "$st" --out-dir "$d/summary" --plan "$pl" \
             $([ "$COMPLETE" = true ] && echo --final)
       # The campaign's covariate balance backfill, when the `balance` job made one this run (absent otherwise).
       - name: Fetch the covariate balance backfill
@@ -1026,7 +1026,7 @@ jobs:
           if [ -f balance-backfill/backfill.csv.gz ] && [ ! -f "$d/balance/backfill.csv.gz" ]; then
             mkdir -p "$d/balance"; cp balance-backfill/backfill.csv.gz "$d/balance/backfill.csv.gz"
           fi
-          Rscript R/package_tests/calibration/summarize_balance_calibration_study.R --campaign-dir "$d" --out-dir "$d/summary"
+          Rscript R/dev_tests/calibration/summarize_balance_calibration_study.R --campaign-dir "$d" --out-dir "$d/summary"
       - name: Analyze, plot and write the READMEs
         run: |
           set -a; . ./campaign.env; set +a
@@ -1043,12 +1043,12 @@ jobs:
             st="$d/stats"; pl="$d/plan.csv"; note="$PROGRESS"
           fi
           # shellcheck disable=SC2086 # $gb is empty or one option
-          Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir "$st" --out-dir "$d/summary" --plan "$pl" \
+          Rscript R/dev_tests/calibration/analyze_calibration_study.R --stats-dir "$st" --out-dir "$d/summary" --plan "$pl" \
             --accepted "$ACCEPTED" --title "EDI calibration study, campaign $C" --note "$note" --summary-md "$GITHUB_STEP_SUMMARY" \
             $([ "$COMPLETE" = true ] && echo --final) $gb
-          Rscript R/package_tests/calibration/plot_calibration_study.R --summary-dir "$d/summary" \
+          Rscript R/dev_tests/calibration/plot_calibration_study.R --summary-dir "$d/summary" \
             --out-dir "$d/figures" --fragment "$d/figures.md" --fig-prefix figures/ --class-figures
-          Rscript R/package_tests/calibration/render_calibration_study_readme.R --results-dir results --campaign "$C" \
+          Rscript R/dev_tests/calibration/render_calibration_study_readme.R --results-dir results --campaign "$C" \
             --repo "${{ github.repository }}" --progress "$PROGRESS"
       # Everything `publish` pushes: this campaign's directory and the branch's top-level README.
       # `ready` is set only when every step above succeeded, so publish never pushes a half-analysed wave.

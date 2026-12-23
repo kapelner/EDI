@@ -158,11 +158,10 @@ edi_inference_model_matrix_cache_put = function(des_priv, key, X) {
 # * `keep_hint` (a keep set from an earlier call, e.g. the previous resampling draw):
 #   reused when it holds every required column and still has the full matrix's
 #   rank (one more qr()), so the kernel does not rerun on every draw.
-# * Otherwise the kernel picks the set, greedily in priority order (below). Its Eigen rank threshold is stricter than
-#   `tol`; when it keeps more columns than qr(X, tol) has rank (near-collinear
-#   columns), its set is pruned with qr(, tol), required columns first, so a
-#   near-collinear column is still dropped as before (v1.0.7-TODO-253: give the
-#   kernel a tol argument).
+# * Otherwise the kernel picks the set, greedily in priority order (below), with
+#   the rule of R's qr(, tol): a column is kept iff its residual on the columns kept
+#   before it exceeds tol times its own norm, so a near-collinear column is dropped
+#   (v1.0.7-TODO-253).
 # * implicit_intercept = TRUE: the model has an intercept that X does not carry
 #   (threshold models, AFT frailty fits, regressions on pair differences). A
 #   constant column is added as required column 1 for the rank check and the
@@ -218,13 +217,7 @@ edi_reduce_preserve_cols = function(X, required_cols = integer(0), tol = 1e-7, i
 	# the rest by residual norm, and when a covariate is aliased with the treatment
 	# plus other covariates (beta_T is then not identified) that choice moves beta_T.
 	priority = c(req_chk, setdiff(seq_len(ncol(X_chk)), req_chk))
-	keep_chk = as.integer(qr_reduce_preserve_cols_cpp(X_chk, as.integer(priority))$keep)
-	if (length(keep_chk) > rank) {
-		ord = priority[priority %in% keep_chk]
-		qr_k = qr(X_chk[, ord, drop = FALSE], tol = tol)
-		keep_chk = ord[qr_k$pivot[seq_len(qr_k$rank)]]
-	}
-	finish(keep_chk)
+	finish(qr_reduce_preserve_cols_cpp(X_chk, as.integer(priority), tol = tol)$keep)
 }
 
 # Warn-once for edi_reduce_preserve_cols() (DECISION-v1.0.7-TODO-254): once per

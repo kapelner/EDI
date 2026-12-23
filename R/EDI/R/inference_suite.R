@@ -321,7 +321,7 @@ EDI_INFERENCE_SUITE_SENTINEL_SPECS = local({
 # `harness_operation`: the procedure label the comprehensive-test harness and
 # `EDI_COMPREHENSIVE_SLOW_PATHS$exact_operations` use for this sentinel's
 # CI / p-value side (`<verb>[:<family>[:<arg>=<value>,...]]`, v1.1.0-TODO-299;
-# R/package_tests/unified_api_csv_value_rename_map.csv maps the 1.0.x method
+# R/dev_tests/unified_api_csv_value_rename_map.csv maps the 1.0.x method
 # names to them). Only `run_all_inference_task_is_comprehensive_slow_path()`
 # reads it.
 #' @keywords internal
@@ -1105,7 +1105,7 @@ run_all_inference_task_is_comprehensive_slow_path = function(task, response_type
 			operation_names = c(operation_names, entry$harness_operation)
 		} else {
 			# a typed call: `<label>:type=<t>`, or `<label>,type=<t>` after an argument list (the harness's
-			# comprehensive_relabel() convention, R/package_tests/comprehensive_procedure_labels.R)
+			# comprehensive_relabel() convention, R/dev_tests/comprehensive_procedure_labels.R)
 			sep = if (grepl("=", entry$harness_operation, fixed = TRUE)) ",type=" else ":type="
 			operation_names = c(operation_names, paste0(entry$harness_operation, sep, type))
 		}

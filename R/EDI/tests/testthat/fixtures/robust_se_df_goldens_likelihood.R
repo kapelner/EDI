@@ -1,13 +1,13 @@
 # Goldens for test-robust-se-df-goldens-likelihood-tier.R (v1.1.0-TODO-294 test 8, tier-3 rows, plan TODO-5): the
 # analysis data of every case and the reference values of every (class, design, se, df) cell, from package fits
 # (sandwich, betareg, pscl, MASS, ordinal, survival) and R-coded likelihoods maximized by the generator (numDeriv), with
-# the reference package versions (R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R).
+# the reference package versions (R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R).
 # Doubles are written in hex so they round-trip exactly. Generated, do not edit by hand.
 robust_se_df_goldens_likelihood = 
 list(meta = list(generated = "2026-12-16 17:44 IST", R = "R Under development (unstable) (2026-10-13 r90668)", 
     packages = c(sandwich = "3.1.1", betareg = "3.2.6", pscl = "1.5.9", 
     MASS = "7.3.66", ordinal = "2026.7.26", survival = "3.8.12", 
-    numDeriv = "2016.8.1.1"), script = "R/package_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R"), 
+    numDeriv = "2016.8.1.1"), script = "R/dev_tests/robust_se_df_goldens/generate_robust_se_df_goldens_likelihood.R"),
     data = list(InferencePropBetaRegr__unit = structure(list(
         y = c(0x1.3102ff8ec0f88p-1, 0x1.a4e9c4545846fp-2, 0x1.9aceee0f3cb3ep-1, 
         0x1.436ae7d566cf4p-1, 0x1.3a16e7a311e86p-1, 0x1.cdd82fd75e204p-2, 

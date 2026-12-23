@@ -6,7 +6,7 @@ name: comprehensive-study
 # campaign completes; workflow_dispatch can start or continue one by hand.
 #
 # A campaign runs in WAVES, like the calibration study: each run plans the next --wave-size jobs
-# of unfinished pieces (R/package_tests/cloud/plan_comprehensive_study.R; a piece is one response
+# of unfinished pieces (R/dev_tests/cloud/plan_comprehensive_study.R; a piece is one response
 # type x dataset x design x class x beta_T x rep), runs them, merges the finished ones into the
 # campaign's ledger, publishes, and dispatches the next run until nothing is left. The last wave
 # joins all rows, runs the results audit and regenerates the path audits, compares them with the
@@ -68,7 +68,7 @@ jobs:
             sha="${{ inputs.sha }}"; [ -n "$sha" ] || sha="$GITHUB_SHA"
             # A calibration campaign pinned before the cloud harness existed (2026-11-14) cannot run
             # it: use this run's commit instead, and record both.
-            if ! git cat-file -e "${sha}:R/package_tests/cloud/plan_comprehensive_study.R" 2>/dev/null; then
+            if ! git cat-file -e "${sha}:R/dev_tests/cloud/plan_comprehensive_study.R" 2>/dev/null; then
               echo "::warning title=Comprehensive study::commit ${sha::12} predates the cloud harness; the campaign runs at ${GITHUB_SHA::12} instead."
               requested="$sha"; sha="$GITHUB_SHA"
             fi
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.sha }}
-          sparse-checkout: R/package_tests/cloud
+          sparse-checkout: R/dev_tests/cloud
       - uses: actions/download-artifact@v8
         with:
           name: comp-campaign
@@ -157,10 +157,10 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "$RESULTS_BRANCH" "https://github.com/${{ github.repository }}.git" results || mkdir -p results
           prev="$(for f in results/comprehensive/campaigns/*/status.txt; do [ -f "$f" ] && [ "$(cat "$f")" = complete ] && dirname "$f"; done | sort | tail -1)"
-          committed=R/package_tests/cloud/comprehensive_study_costs.csv
+          committed=R/dev_tests/cloud/comprehensive_study_costs.csv
           if [ -n "$prev" ] && [ -f "$prev/costs.csv" ]; then costs="$prev/costs.csv"; fb="$committed"; else costs="$committed"; fb=""; fi
           echo "costs: $costs${fb:+ (fallback $fb)}"
-          Rscript R/package_tests/cloud/plan_comprehensive_study.R --costs "$costs" ${fb:+--fallback-costs "$fb"} \
+          Rscript R/dev_tests/cloud/plan_comprehensive_study.R --costs "$costs" ${fb:+--fallback-costs "$fb"} \
             --discovered campaign/discovered.csv --ledger campaign/ledger.csv --reps "$REPS" --wave-size "$WAVE_SIZE" \
             --out-plan plan.csv --out-matrix matrix.json | tee planner.out
           grep -E '^(jobs|remaining_pieces)=' planner.out >> "$GITHUB_OUTPUT"
@@ -227,7 +227,7 @@ jobs:
       - name: Run job ${{ matrix.job }}
         run: |
           echo "R_LIBS=$GITHUB_WORKSPACE/.edi-install-scratch" >> "$GITHUB_ENV"
-          R_LIBS="$GITHUB_WORKSPACE/.edi-install-scratch" Rscript R/package_tests/cloud/run_comprehensive_shard.R \
+          R_LIBS="$GITHUB_WORKSPACE/.edi-install-scratch" Rscript R/dev_tests/cloud/run_comprehensive_shard.R \
             --plan plan.csv --job "${{ matrix.job }}" --out-dir "out" --reps "$REPS" --deadline-minutes 30 --repo .
       - uses: actions/upload-artifact@v7
         if: always()
@@ -289,7 +289,7 @@ jobs:
       - name: Merge the wave
         run: |
           mkdir -p wave
-          Rscript R/package_tests/cloud/merge_comprehensive_study_wave.R --wave-dir wave --plan plan.csv \
+          Rscript R/dev_tests/cloud/merge_comprehensive_study_wave.R --wave-dir wave --plan plan.csv \
             --campaign-dir campaign --wave "$WAVE"
           echo "${{ github.run_id }}" >> campaign/runs.txt
       - name: Plan what is left
@@ -297,9 +297,9 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "$RESULTS_BRANCH" "https://github.com/${{ github.repository }}.git" results || mkdir -p results
           prev="$(for f in results/comprehensive/campaigns/*/status.txt; do [ -f "$f" ] && [ "$(cat "$f")" = complete ] && dirname "$f"; done | sort | tail -1)"
-          committed=R/package_tests/cloud/comprehensive_study_costs.csv
+          committed=R/dev_tests/cloud/comprehensive_study_costs.csv
           if [ -n "$prev" ] && [ -f "$prev/costs.csv" ]; then costs="$prev/costs.csv"; fb="$committed"; else costs="$committed"; fb=""; fi
-          Rscript R/package_tests/cloud/plan_comprehensive_study.R --costs "$costs" ${fb:+--fallback-costs "$fb"} \
+          Rscript R/dev_tests/cloud/plan_comprehensive_study.R --costs "$costs" ${fb:+--fallback-costs "$fb"} \
             --discovered campaign/discovered.csv --ledger campaign/ledger.csv --reps "$REPS" --wave-size "$WAVE_SIZE" \
             --out-plan next.csv --out-matrix next.json > replan.out
           left="$(grep '^remaining_pieces=' replan.out | cut -d= -f2)"
@@ -331,15 +331,15 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p campaign/audit
-          Rscript R/package_tests/cloud/finalize_comprehensive_study.R --campaign-dir campaign --results-dir R/package_tests
+          Rscript R/dev_tests/cloud/finalize_comprehensive_study.R --campaign-dir campaign --results-dir R/dev_tests
           echo "::group::results audit"
-          Rscript R/package_tests/audit_comprehensive_results.R --force > campaign/audit/results_audit.txt 2>&1; echo "$?" > campaign/audit/results_audit.exit
+          Rscript R/dev_tests/audit_comprehensive_results.R --force > campaign/audit/results_audit.txt 2>&1; echo "$?" > campaign/audit/results_audit.exit
           tail -40 campaign/audit/results_audit.txt; echo "::endgroup::"
           echo "::group::path audits"
-          Rscript R/package_tests/path_audits_source.R > campaign/audit/path_audits_regen.txt 2>&1; echo "$?" > campaign/audit/path_audits_regen.exit
-          Rscript R/package_tests/compare_path_audits.R --baseline-ref "${{ needs.plan.outputs.sha }}" --new-dir R/package_tests \
+          Rscript R/dev_tests/path_audits_source.R > campaign/audit/path_audits_regen.txt 2>&1; echo "$?" > campaign/audit/path_audits_regen.exit
+          Rscript R/dev_tests/compare_path_audits.R --baseline-ref "${{ needs.plan.outputs.sha }}" --new-dir R/dev_tests \
             --out-dir campaign/audit > campaign/audit/path_audits_compare.txt 2>&1; echo "$?" > campaign/audit/path_audits_compare.exit
-          cp R/package_tests/path_audits.html R/package_tests/path_audits_nonestimability_defaults.csv campaign/audit/ 2>/dev/null || true
+          cp R/dev_tests/path_audits.html R/dev_tests/path_audits_nonestimability_defaults.csv campaign/audit/ 2>/dev/null || true
           tail -30 campaign/audit/path_audits_compare.txt; echo "::endgroup::"
       - name: Write the README
         if: always() && steps.replan.outcome == 'success'

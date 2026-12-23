@@ -1,6 +1,6 @@
 """Compiled-code audit (monthly, 4th Saturday, PR, Opus; at most 3 proposals a run).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5;
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 5;
 audit_jobs_framework.md TODO-14 and TODO-15). It asks "is this algorithm compiled well?" for the
 few functions that take the time.
 

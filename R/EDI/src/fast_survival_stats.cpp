@@ -714,7 +714,7 @@ NumericVector compute_survival_stat_diff_rand_bootstrap_serial_cpp(
 // survival classes used (Kaplan-Meier curve, Greenwood SE, Brookmeyer-Crowley
 // median interval, restricted mean and variance, weighted KM statistics, the
 // Breslow null martingale contrast). Algorithms: survival_km.h. Golden tests
-// against survival: R/package_tests/testthat_bulk/test-native-kaplan-meier-*.R.
+// against survival: R/dev_tests/testthat_bulk/test-native-kaplan-meier-*.R.
 // ---------------------------------------------------------------------------
 namespace {
 

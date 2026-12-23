@@ -107,7 +107,7 @@ class Repo:
                  "R/EDI/NAMESPACE": "importFrom(survival, survConcordance)\nimport(R6)\n",
                  "R/EDI/R/cox.R": "fit = function(d) {\n\tsurvival::coxph(Surv(y, e) ~ x, d)\n"
                                   "\tsurvival::survConcordance(Surv(y, e) ~ p)\n}\n",
-                 "R/package_metadata/dataset_license_audit.md": DATASET_MD}
+                 "metadata/dataset_license_audit.md": DATASET_MD}
         for rel, text in files.items():
             (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / rel).write_text(text)
@@ -145,7 +145,7 @@ class Parsers(unittest.TestCase):
 
     def test_real_catalog_pins(self):
         root = Path(__file__).parents[2]
-        if (root / "R/package_metadata/dataset_license_audit.md").exists():
+        if (root / "metadata/dataset_license_audit.md").exists():
             self.assertTrue({"coin", "pscl", "PASWR", "s20x", "nlmeU", "Epi"} <= dl.pinned_packages(root))
 
     def test_package_page(self):

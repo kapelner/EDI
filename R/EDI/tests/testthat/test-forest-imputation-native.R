@@ -3,7 +3,7 @@
 # edi_missranger_predict(). EDI-native seeding: reproducible from the seed,
 # identical across thread counts, never touches R's RNG, fills every gap and keeps observed values.
 # Accuracy against the ranger and missRanger packages is checked in
-# package_tests/testthat_bulk/test-forest-imputation-golden-vs-ranger-missranger.R.
+# dev_tests/testthat_bulk/test-forest-imputation-golden-vs-ranger-missranger.R.
 
 skip_if_no_native_forest = function() {
 	skip_if_not(is.function(get0("edi_ranger_train_cpp", envir = asNamespace("EDI"))),

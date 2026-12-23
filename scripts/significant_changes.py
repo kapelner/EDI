@@ -4,7 +4,7 @@
 Every gate that asks "did R or C++ code change?" (scripts/pre-push, the CI
 change gates in R-CMD-check.yaml, nightly.yml, test-coverage-R*.yaml,
 test-bulk-non-cran.yml, .github/scripts/benchmark_gate.py,
-R/package_tests/ci/select_pr_coverage_tests.py, the results-freshness audit,
+R/dev_tests/ci/select_pr_coverage_tests.py, the results-freshness audit,
 merge_comprehensive_slice_results.R's same-source check) goes through this
 file, so that a comment or whitespace edit never counts as a code change
 (owner ruling 2026-11-17).

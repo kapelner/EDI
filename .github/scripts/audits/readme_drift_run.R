@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # R side of the README / vignette / article drift audit (.github/scripts/audits/readme_drift.py).
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4.
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4.
 #
 #   Rscript readme_drift_run.R <chunks.json> <out.json>
 #

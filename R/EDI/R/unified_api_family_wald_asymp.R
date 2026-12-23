@@ -1,5 +1,5 @@
 # v1.1.0-TODO-299 Phase 2 family file (a): Wald, the asymptotic / likelihood tests and the parametric
-# bootstrap. Owned by the Wald + likelihood family agent (R/package_tests/unified_api_golden/
+# bootstrap. Owned by the Wald + likelihood family agent (R/dev_tests/unified_api_golden/
 # PHASE2_FILE_OWNERSHIP.md). Registers the families' schema entries, constructors and hooks with
 # edi_register_unified_family() (unified_api_schema.R); the core files need no edit to change them.
 

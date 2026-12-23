@@ -30,7 +30,7 @@ ExactBinomialIncidenceSource = list(
 		compute_estimate = function(estimate_only = FALSE){
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
-			private$get_exact_binomial_log_or_estimate()
+			edi_estimate_na_explained(self, private, private$get_exact_binomial_log_or_estimate())
 		}
 	),
 	private = list(
@@ -66,18 +66,28 @@ ExactBinomialIncidenceSource = list(
 				assert_open_unit_interval(alpha)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
-			switch(type,
+			ci = switch(type,
 				Binomial = private$ci_exact_binomial(alpha)
 			)
+			if (anyNA(ci)) {
+				edi_warn_procedure_na(self, private, "exact binomial confidence interval",
+					private$cached_values$nonestimable_reason)
+			}
+			ci
 		},
 		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
-			switch(type,
+			pval = switch(type,
 				Binomial = private$pval_exact_binomial(delta, alternative = alternative)
 			)
+			if (isTRUE(is.na(pval))) {
+				edi_warn_procedure_na(self, private, "exact binomial p-value",
+					private$cached_values$nonestimable_reason %||% "exact_binomial_nonfinite_null")
+			}
+			pval
 		},
 		design_supports_exact_binomial = function(){
 			private$des_obj$is_a_kk_matching_capable()

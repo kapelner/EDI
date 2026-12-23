@@ -1,6 +1,6 @@
 """CRAN check-results watcher (daily, issue, no Claude).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "CRAN
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "CRAN
 check-results watcher"; audit_jobs_framework.md TODO-9).
 
 Reads CRAN's check page for EDI and reports one finding per flavor whose status is not OK

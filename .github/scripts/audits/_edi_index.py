@@ -13,7 +13,7 @@ from pathlib import Path
 
 SRC = "R/EDI/src"
 RDIR = "R/EDI/R"
-TEST_DIRS = ("R/EDI/tests/testthat", "R/package_tests/testthat_bulk")
+TEST_DIRS = ("R/EDI/tests/testthat", "R/dev_tests/testthat_bulk")
 SKIP_SRC = {"RcppExports.cpp", "RcppExports.h", "build_info.cpp"}
 
 EXPORT_RE = re.compile(r"^//\s*\[\[Rcpp::export(?:\(([^)]*)\))?\]\]\s*$", re.M)

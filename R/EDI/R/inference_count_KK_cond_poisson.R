@@ -980,7 +980,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_hurdle(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T)
 		},
 		#' @description Recomputes the combined hurdle-Poisson estimate under
 		#'   Bayesian-bootstrap weights.
@@ -1942,7 +1942,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_cpoisson(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T)
 		},
 		#' @description Recomputes the combined conditional-Poisson estimate under
 		#'   Bayesian-bootstrap weights.
@@ -2163,6 +2163,10 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		},
 		try_pairs_only = function(estimate_only, yT_v, n_k_v, X_diff_v){
 			if (length(yT_v) == 0L) return(FALSE)
+			if (all(yT_v == 0) || all(yT_v == n_k_v)) {
+				private$cache_nonestimable_estimate("kk_cpoisson_onelik_pairs_one_arm_has_no_counts")
+				return(FALSE)
+			}
 			y_prop = yT_v / n_k_v
 			X = if (ncol(X_diff_v) > 0L) cbind(1, X_diff_v) else matrix(1, nrow = length(yT_v), ncol = 1L)
 			mod = tryCatch(
@@ -2172,7 +2176,14 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 					NULL
 				}
 			)
-			if (is.null(mod) || length(mod$b) < 1L || !is.finite(mod$b[1L])) return(FALSE)
+			# Near separation can leave finite coefficients and a small gradient while the
+			# pair likelihood supplies almost no information in a treatment direction.
+			classification = edi_classify_fit(mod, j_treat = 1L,
+				policy = edi_fit_usability_policy(conditioning = "correlation"), optimizer = "irls")
+			if (!classification$usable) {
+				private$cache_nonestimable_estimate(paste0("kk_cpoisson_onelik_pairs_", classification$reason))
+				return(FALSE)
+			}
 			se = NA_real_
 			if (!estimate_only && all(is.finite(mod$b))) {
 				prob = plogis(drop(X %*% mod$b))
@@ -2360,7 +2371,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 				private$cached_values$beta_hat_T = NA_real_
 				private$cached_values$s_beta_hat_T = NA_real_
 				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_cpoisson_onelik_combined_fit_failed")
-			} else {
+			} else if (!has_pairs) {
 				private$set_failed_combined_cache()
 			}
 			if (!estimate_only) {

@@ -1,6 +1,6 @@
 """Reference check: does each DOI the package cites lead to the paper the text names?
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4 ("Reference check":
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md, Part 4 ("Reference check":
 monthly, 3rd Monday, changed references + 1/6 rotation, Sonnet). The nightly link job only checks
 that a DOI resolves; this checks that it resolves to the cited work.
 

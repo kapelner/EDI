@@ -1,9 +1,9 @@
 name: test-coverage-R-advanced
 
 # Advanced EDI R coverage/gate harness built from
-# R/package_metadata/finished_features/v1_0_0/comprehensive_test_suite.md. This is
+# metadata/finished_features/v1_0_0/comprehensive_test_suite.md. This is
 # intentionally separate from test-coverage-R.yaml: it runs the comprehensive
-# package_tests/ orchestration, unified analyzer, and quality gates rather than
+# dev_tests/ orchestration, unified analyzer, and quality gates rather than
 # covr/testthat line coverage.
 
 on:
@@ -18,8 +18,8 @@ on:
       - 'R/EDI/DESCRIPTION'
       - 'R/EDI/NAMESPACE'
       - 'R/EDI/tests/**'
-      - 'R/package_tests/**'
-      - 'R/package_metadata/finished_features/v1_0_0/comprehensive_test_suite.md'
+      - 'R/dev_tests/**'
+      - 'metadata/finished_features/v1_0_0/comprehensive_test_suite.md'
       - '.github/workflows/test-coverage-R-advanced.yml'
   pull_request:
     branches: [main, master]
@@ -62,8 +62,8 @@ jobs:
             R/EDI/DESCRIPTION
             R/EDI/NAMESPACE
             :(glob)R/EDI/tests/**
-            :(glob)R/package_tests/**
-            R/package_metadata/finished_features/v1_0_0/comprehensive_test_suite.md
+            :(glob)R/dev_tests/**
+            metadata/finished_features/v1_0_0/comprehensive_test_suite.md
             .github/workflows/test-coverage-R-advanced.yml
 
   test-coverage-R-advanced:
@@ -156,7 +156,7 @@ jobs:
           R CMD INSTALL --library="${{ runner.temp }}/edi-install-scratch" R/EDI
           echo "R_LIBS=${{ runner.temp }}/edi-install-scratch${R_LIBS:+:$R_LIBS}" >> "$GITHUB_ENV"
 
-      # Regenerates every package_tests/ artifact that's derived from live
+      # Regenerates every dev_tests/ artifact that's derived from live
       # introspection of EDI's public API (public_api_inventory.R uses
       # pkgload::load_all(), so it reflects the *current* checked-out source,
       # not whatever was true when these CSVs were last committed).
@@ -166,13 +166,13 @@ jobs:
       # unreflected forever unless something regenerates and diffs them.
       #
       # The generator sequence (dependency-ordered) and the artifact list are
-      # defined ONCE in R/package_tests/drift_artifacts.sh, which
+      # defined ONCE in R/dev_tests/drift_artifacts.sh, which
       # scripts/pre-push and gitpush_with_hooks_safe.sh also call -- so the
       # local pre-push loop regenerates exactly what this job regenerates.
       # Add a generator or a CSV there, not here.
-      - name: Rebuild package_tests/ drift artifacts
+      - name: Rebuild dev_tests/ drift artifacts
         working-directory: R
-        run: bash package_tests/drift_artifacts.sh regenerate
+        run: bash dev_tests/drift_artifacts.sh regenerate
 
       # Fail the build if regenerating from current source produced anything
       # different from what's committed -- the actual "did someone forget to
@@ -180,22 +180,22 @@ jobs:
       - name: Fail if regenerated artifacts drifted from what's committed
         working-directory: R
         run: |
-          if ! bash package_tests/drift_artifacts.sh check; then
-            echo "::error::package_tests/ generated artifacts are stale relative to current source (diff above). Regenerate locally with 'bash R/package_tests/drift_artifacts.sh regenerate' (or push via ./scripts/gitpush_with_hooks_safe.sh, which does this and commits the result) and commit the updated CSVs."
+          if ! bash dev_tests/drift_artifacts.sh check; then
+            echo "::error::dev_tests/ generated artifacts are stale relative to current source (diff above). Regenerate locally with 'bash R/dev_tests/drift_artifacts.sh regenerate' (or push via ./scripts/gitpush_with_hooks_safe.sh, which does this and commits the result) and commit the updated CSVs."
             exit 1
           fi
 
       - name: Run comprehensive suite smoke tier
         working-directory: R
-        run: Rscript package_tests/run_comprehensive_suite.R smoke "" 300 --force
+        run: Rscript dev_tests/run_comprehensive_suite.R smoke "" 300 --force
 
       - name: Analyze comprehensive suite coverage
         working-directory: R
-        run: Rscript package_tests/analyze_comprehensive_suite.R
+        run: Rscript dev_tests/analyze_comprehensive_suite.R
 
       - name: Run comprehensive suite quality gates
         working-directory: R
-        run: Rscript package_tests/check_comprehensive_suite_quality_gates.R ci
+        run: Rscript dev_tests/check_comprehensive_suite_quality_gates.R ci
 
       - name: Upload comprehensive suite artifacts
         if: always()
@@ -203,10 +203,10 @@ jobs:
         with:
           name: comprehensive-suite-r-advanced
           path: |
-            R/package_tests/comprehensive_suite_results.csv
-            R/package_tests/comprehensive_suite_failures.csv
-            R/package_tests/comprehensive_suite_coverage.csv
-            R/package_tests/comprehensive_suite_report.html
-            R/package_tests/comprehensive_suite_quality_gates.csv
-            R/package_tests/comprehensive_suite_quality_gate_summary.csv
-            R/package_tests/comprehensive_suite_workflow_coverage.csv
+            R/dev_tests/comprehensive_suite_results.csv
+            R/dev_tests/comprehensive_suite_failures.csv
+            R/dev_tests/comprehensive_suite_coverage.csv
+            R/dev_tests/comprehensive_suite_report.html
+            R/dev_tests/comprehensive_suite_quality_gates.csv
+            R/dev_tests/comprehensive_suite_quality_gate_summary.csv
+            R/dev_tests/comprehensive_suite_workflow_coverage.csv

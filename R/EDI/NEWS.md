@@ -352,6 +352,14 @@
 
 ## Changes that alter results
 
+* Continuous-outcome likelihood intervals respect the response scale. The
+  stability limit now grows with the outcome standard deviation where needed,
+  so a valid interval in units such as dollars can exceed ten units
+  (v1.0.7-TODO-219).
+
+* Bayesian bootstrap confidence intervals with identical endpoints now return
+  `NA` bounds with a classed warning (v1.0.7-TODO-186).
+
 * The random-intercept logistic GLMM kernel (`fast_logistic_glmm_cpp()`, and
   `fast_logistic_glmm` in the Python `edi_kernels` module) now uses adaptive
   Gauss-Hermite quadrature: each group's rule is centred at its conditional
@@ -853,6 +861,15 @@
   `edi_wald(se = "CR1")`; a ZINB fit whose zero part is on a separation ridge
   has no robust p-value and reports the model-based one.
 
+* **`InferenceCountZeroInflatedPoisson`'s gradient test is robust by default**,
+  like its score and likelihood-ratio tests and like
+  `InferenceCountHurdlePoisson`'s gradient test (v1.1.0-TODO-337).
+  `edi_asymp(test = "gradient")` p-values and intervals of this class change:
+  they are now scaled by the sandwich variance (Kent 1982). On overdispersed real
+  counts (`hnp::cbb`, n = 192, re-randomized) the model-based gradient test
+  rejected a true null 86-88% of the time at a nominal 5% level, the robust one
+  5%. `variance = "model"` restores the old results.
+
 * A randomization interval (`compute_ci()` with `edi_randomization()`) now
   needs `2 / (r + 1) < alpha`, that is `r > 2 / alpha - 1` (40 at
   `alpha = 0.05`, 200 at `alpha = 0.01`; the default 1999 draws for an
@@ -880,6 +897,26 @@
   other than KK21 at `delta = 0`, and supplied draws with their own pairings.
   `edi_randomization(statistic = "estimate")` gives the previous default. The
   result's procedure names the statistic used.
+
+* **`InferenceSurvivalKKRankRegrOneLik`'s default randomization p-values and
+  intervals change**: the class now offers the score statistic, so
+  `edi_randomization()` (`statistic = "auto"`) uses it, as the other model
+  classes do. The smoothed Gehan rank regression is fitted once without the
+  treatment and each redraw is one inner product, instead of a refit per redraw.
+  The test is exact under the same sharp null, its p-values are close to the
+  refit's, and it is far faster (one fit instead of `r` fits, each quadratic in
+  `n`). `edi_randomization(statistic = "estimate")` gives the previous p-values
+  and intervals. KK21stepwise replay designs, and KK21 replay designs at a
+  nonzero `delta` or for an interval, still use the refit statistic. The estimate
+  and the Wald and bootstrap results are unchanged.
+
+* The Gehan rank-regression fits behind `InferenceSurvivalKKRankRegrOneLik` and
+  `InferenceSurvivalKKRankRegrIVWC` are about 7 times faster at n = 1000 and 2 to
+  3 times faster at n = 50, with the same results up to rounding.
+
+* `InferenceSurvivalKKRankRegrOneLik` and `InferenceSurvivalKKRankRegrIVWC`: a
+  Gehan rank-regression fit that starts at or next to its solution is no longer
+  reported as not converged, which could give `NA` refit randomization p-values.
 
 * `InferenceCountKKCondPoissonOneLik` rebuilds treated-minus-control
   covariates for each estimate-based randomization draw. Its joint fit
@@ -1290,6 +1327,13 @@
   With continuous covariates, the measured gaps are far wider than the
   tolerance, so allocations do not change (v1.0.7-TODO-28).
 
+* `DesignSeqOneByOneKK14` uses that tolerance too, and so do the two KK21
+  designs while they still match by the KK14 rule (before enough responses are
+  in). When covariates took values on a decimal grid, rounding could pick
+  between equally close reservoir subjects, so dividing every covariate by 10
+  could change the pairs. Seeded allocations on such covariates can change;
+  those on continuous covariates do not (v1.0.7-TODO-28).
+
 * Matched and reservoir means and variances use a fixed summation order.
   Bai adjusted-t results are independent of the input vector's memory
   alignment and can change in their last few bits (v1.0.7-TODO-27).
@@ -1434,8 +1478,8 @@
   `get_likelihood_test_variance()` on the asymptotic likelihood classes choose
   the variance; `"model"` restores the old results. Only
   `InferenceCountHurdlePoisson` and `InferenceCountZeroInflatedPoisson` offer
-  `"robust"`; `InferenceCountZeroInflatedPoisson` keeps `"model"` as its default
-  for now. Wald (already sandwich-based) and the Bartlett-corrected
+  `"robust"` here; `InferenceCountZeroInflatedPoisson` also defaults to it (see
+  above). Wald (already sandwich-based) and the Bartlett-corrected
   likelihood-ratio test are unchanged. At n = 50 some robust likelihood-ratio and
   gradient intervals cannot be inverted and fall back to Wald with an
   `edi_lik_test_wald_fallback` warning (v1.1.0-TODO-174).
@@ -1715,6 +1759,28 @@
   DECISION-v1.1.0-TODO-5a, DECISION-v1.1.0-TODO-5b).
 
 ## Bug fixes
+
+* Missing treatment estimates in the KK one-likelihood count, ordinal
+  paired-sign, ordinal conditional adjacent-category logit, exact-binomial,
+  and stratified Cox procedures now warn with the failure reason. An unavailable
+  observed statistic now warns in randomization tests, and an unavailable original
+  estimate warns in Bayesian-bootstrap p-value calls. Exact-binomial intervals
+  also warn when there are no discordant pairs and assertions are disabled.
+
+* `InferenceCountKKCondPoissonOneLik` rejects pairs-only fits whose information
+  is numerically singular. Separated count data can otherwise produce a finite
+  coefficient and an unusable confidence interval.
+
+* **`InferenceCountNegBin`: likelihood-ratio p-values are no longer missing, and
+  the score, likelihood-ratio and gradient tests are much faster, on counts with
+  little or no overdispersion.** There the dispersion estimate runs to the Poisson
+  limit. The refits under the null could fail there, so the likelihood-ratio
+  p-value was `NA` in about a third of simulated Poisson data sets, or the
+  likelihood was evaluated inaccurately. They now fit the limit directly. On such
+  data these p-values and intervals change: mostly by little, but sometimes
+  substantially where the previous value came from an inaccurate likelihood or the
+  interval had fallen back to the Wald one. When no fit reaches the limit, results
+  are the same. The parametric likelihood-ratio bootstrap uses the same refits.
 
 * Subsampling and the m-out-of-n bootstrap with their default size no longer
   stop with an error such as "b must satisfy 5 <= b <= 4" on a design with

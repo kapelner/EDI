@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shared machinery for the scheduled audit jobs.
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 1).
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 1).
 
 Every audit is a module `.github/scripts/audits/<name>.py` with:
 
@@ -315,8 +315,8 @@ def settle_open_counts(manifest, settled):
 
 # ---------------------------------------------------------------- decisions for the owner
 
-DISMISSED_FILE = "R/package_metadata/audits/DISMISSED_DECISIONS.md"
-RELEASE_GLOB = "R/package_metadata/future_release_plans/release_v*.md"
+DISMISSED_FILE = "metadata/audits/DISMISSED_DECISIONS.md"
+RELEASE_GLOB = "metadata/future_release_plans/release_v*.md"
 # `<audit>-d<hex>` is a decision for the owner, `<audit>-m<hex>` a mechanical finding (same lifecycle).
 DECISION_ID = re.compile(r"\b([a-z][a-z0-9-]*-[dm][0-9a-f]{8}(?:-\d+)?)\b")
 

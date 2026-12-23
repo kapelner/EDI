@@ -1,7 +1,7 @@
 """R <-> Python parity (monthly, 3rd Saturday, and after a push that touches python/ or a kernel
 file python/CMakeLists.txt compiles; PR, Sonnet).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "R <-> Python
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "R <-> Python
 parity"; audit_jobs_framework.md TODO-16).
 
 - Units: one pybind11 binding, i.e. one `m.def(...)` in python/cpp/bindings_*.cpp. Context,

@@ -1,6 +1,6 @@
 # Golden for test-robust-se-tier1-class-default-unchanged.R (v1.1.0-TODO-294, hc_sandwich_standard_errors_all_classes.md
 # TODO-2 / TODO-3): the tier-1 classes' class-default Wald outputs captured BEFORE edi_wald(se = , df = ) gained the
-# HC / CR values (R/package_tests/robust_se_df_goldens/capture_tier1_class_default_golden.R, 2026-12-06).
+# HC / CR values (R/dev_tests/robust_se_df_goldens/capture_tier1_class_default_golden.R, 2026-12-06).
 # Doubles are written in hex so they round-trip exactly. Generated, do not edit by hand.
 robust_se_tier1_class_default_golden = 
 list(meta = list(captured = "2026-12-06 11:35 EST", git_head = "18bd9adf", 

@@ -33,7 +33,7 @@ on:
   # (1st, 03:07) and the weekly benchmark. Manual dispatch runs the same set.
   # RELEASE GATE: no release ships until a full run (schedule or dispatch) is
   # green at the exact release commit; see
-  # R/package_metadata/future_release_plans/release.md.
+  # metadata/future_release_plans/release.md.
   schedule:
     - cron: '7 4 * * 6'
   workflow_dispatch:
@@ -58,7 +58,7 @@ name: R-CMD-check
 # The `paths:` filter above only triggers this on pushes/PRs that touch R,
 # Rd, or C++ sources (or the build-critical DESCRIPTION/NAMESPACE/configure/
 # Makevars files, or this workflow itself) -- cosmetic changes (docs/*.md,
-# R/benchmark/ scripts, the python/ subproject, R/package_metadata/ python
+# R/benchmark/ scripts, the python/ subproject, metadata/ python
 # integration scripts, etc.) don't spend CI minutes on a full compiled-package
 # matrix build.
 #
@@ -516,12 +516,12 @@ jobs:
       - name: macOS SIMD vectorization report (arm_hardware TODO-7)
         if: matrix.config.os == 'macos-latest' && !matrix.config.variant
         continue-on-error: true
-        run: R/package_tests/ci/simd_vectorization_report.sh "$GITHUB_STEP_SUMMARY"
+        run: R/dev_tests/ci/simd_vectorization_report.sh "$GITHUB_STEP_SUMMARY"
 
       - name: macOS Accelerate thread-control probe (arm_hardware TODO-21)
         if: matrix.config.os == 'macos-latest' && !matrix.config.variant
         continue-on-error: true
-        run: Rscript R/package_tests/ci/accelerate_thread_probe.R "$GITHUB_STEP_SUMMARY"
+        run: Rscript R/dev_tests/ci/accelerate_thread_probe.R "$GITHUB_STEP_SUMMARY"
 
       # Every leg writes its seed-pinned digests and float results here
       # (test-cross-platform-reproducibility-digests.R); the upload step after

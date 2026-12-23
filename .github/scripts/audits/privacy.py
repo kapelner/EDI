@@ -1,6 +1,6 @@
 """Privacy check on public files (weekly, PR, Claude only on borderline hits).
 
-Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Privacy
+Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4, "Privacy
 check on public files"; audit_jobs_framework.md TODO-16).
 
 The word list is NOT in the repository. It comes from the environment variable

@@ -97,7 +97,7 @@ MATH_HEADERS = {"fast_erfc", "fast_gamma_functions"}
 BUILD_FILES = {"R/EDI/DESCRIPTION", "R/EDI/NAMESPACE", "R/EDI/configure", "R/EDI/configure.win",
                "R/EDI/src/Makevars", "R/EDI/src/Makevars.win"}
 R_HARNESS = {"R/benchmark/benchmark_model_fits.R", "R/benchmark/benchmark_sections.R"}
-PYTHON_HARNESS = "R/benchmark/benchmark_model_fits_python.py"
+PYTHON_HARNESS = "python/benchmark/benchmark_model_fits_python.py"
 PYTHON_BUILD = ("python/cpp/", "python/src/", "python/CMakeLists.txt", "python/cmake/", "python/pyproject.toml")
 
 

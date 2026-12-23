@@ -1,5 +1,5 @@
 # Test-suite health audit: weekly, Tuesday 06:07 UTC. Mechanical only (no Claude).
-# Checks R/EDI/tests/testthat and R/package_tests/testthat_bulk for test_that() blocks with no
+# Checks R/EDI/tests/testthat and R/dev_tests/testthat_bulk for test_that() blocks with no
 # expectation, skip() calls that always run, skip_if()/skip_on_os() calls whose literal arguments
 # never lift, test files named for a TODO number, and test files that flip between pass and fail
 # in the last 8 weeks of test-bulk-non-cran.yml runs. The R files are only parsed; EDI is not built.
@@ -7,7 +7,7 @@
 # files; the other findings are mechanical findings, tracked in the report and the audit-decisions
 # issue until fixed, cited by an open release TODO or dismissed. It removes and skips nothing.
 # Module: .github/scripts/audits/test_suite_health.py.
-# Plan: R/package_metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
+# Plan: metadata/new_feature_plans/v1_0_6/audit_jobs_framework.md (Part 4).
 
 name: audit · weekly · test-suite-health
 
