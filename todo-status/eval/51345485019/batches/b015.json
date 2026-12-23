@@ -1,0 +1,173 @@
+{
+ "audit": "todo-status",
+ "batch": "b015",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-146",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2533-2533",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-146",
+   "text": "- [ ] **TODO-146: Peak memory per kernel and per workflow.** Nothing above reports RSS. Run `/usr/bin/time -v` (max RSS), `heaptrack` (peak heap + who), and `Rprofmem()`/`profmem` on the comprehensive benchmark and on an end-to-end `InferenceSuite` run; flag any kernel whose peak scales worse than O(n\u00b7p + p\u00b2) \u2014 e.g., materializing an n\u00d7n distance or n\u00d7B bootstrap matrix where a streaming computation would do. `numastat -p <pid>` on a multi-socket host to confirm allocations land on the node that computes on them.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-147",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2537-2537",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-147",
+   "text": "- [ ] **TODO-147: Thread-scaling curves for every OpenMP kernel.** 86 files carry OpenMP pragmas and none has a published speedup curve. For each parallel export, time at `OMP_NUM_THREADS \u2208 {1, 2, 4, 8, ncores}` at two sizes (the benchmark default and 10\u00d7), with `OMP_PROC_BIND=close OMP_PLACES=cores` vs unset, report parallel efficiency, and identify (a) kernels that are *slower* with threads at small `n` (region spin-up + fork/join dominate \u2014 need an `if(n > threshold)` clause on the pragma, with the threshold a `globals.R` policy that `tune_EDI_for_this_machine()` can set), (b) kernels that plateau early (load imbalance or a serial reduction \u2014 revisit `schedule(static)` vs `schedule(dynamic, chunk)`; currently 28 static / 12 dynamic with no recorded rationale), (c) kernels whose speedup exceeds efficiency 1.0 (cache effects \u2014 note for TODO-143). Tools: `vtune -collect threading` (or `hpc-performance`) reports spin/wait time and effective CPU utilization per region directly; `mpstat -P ALL 1` / `pidstat -t 1` show idle cores during a supposedly parallel region; `perf sched record` + `perf sched latency` show thread wake-up latency; `lstopo` to interpret results against the cache/SMT topology.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-148",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2539-2539",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-148",
+   "text": "- [ ] **TODO-148: Oversubscription audit: OpenMP \u00d7 BLAS threads \u00d7 forked R workers.** EDI kernels spawn OpenMP threads; OpenBLAS/MKL spawn their own for any Eigen\u2192BLAS or LAPACK call; `parallel::mclapply` / fork clusters in the R layer (`benchmark_simple_bootstrap_parallel_cores.R`, `benchmark_ols_bootstrap_cores.R`) multiply both. Measure a bootstrap workflow at (workers \u00d7 OMP \u00d7 BLAS) \u2208 {(8,1,1), (1,8,1), (8,8,8), (4,2,1), \u2026} and document the winning configuration and the losing ones; also `OMP_WAIT_POLICY=PASSIVE` vs `ACTIVE` and `GOMP_SPINCOUNT` \u2014 libgomp's default spin-wait keeps OMP threads burning CPU for ~ms after every short region, which is invisible in a single-process benchmark but steals cores from sibling forked workers (watch with `top -H`/`pidstat -t`). Whatever `tune_EDI_for_this_machine()` (see `finished_features/v1_0_0/local_machine_optimization.md`) picks should be informed by this table, and `.onLoad()` should set `RhpcBLASctl::blas_set_num_threads(1)`/`omp_set_num_threads` inside forked workers if the measurements say so.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/benchmark/benchmark_simple_bootstrap_parallel_cores.R",
+     "exists": true,
+     "last_commit": "124770d7 2026-12-06 unified verb API half done"
+    },
+    {
+     "path": "R/benchmark/benchmark_ols_bootstrap_cores.R",
+     "exists": true,
+     "last_commit": "124770d7 2026-12-06 unified verb API half done"
+    },
+    {
+     "path": "R/package_metadata/finished_features/v1_0_0/local_machine_optimization.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-149",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2541-2541",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-149",
+   "text": "- [ ] **TODO-149: RNG throughput and thread-safety in resampling kernels.** 15 files call `R::unif_rand`/`R::runif`/`R::rbinom` etc. (all outside the model-fitting core per TODO-130, but squarely on the bootstrap/permutation/rerandomization hot paths). Audit: (a) confirm none is reachable from inside an `omp parallel` region (R's RNG is not thread-safe) \u2014 `valgrind --tool=drd`/`helgrind` or a TSan/Archer build of the resampling files (TODO-174) catches it mechanically; (b) measure what fraction of `generate_permutations_cpp`, `bootstrap_indices_cpp`, `fast_shuffle_cpp`, `rerandomization_search_cpp` time is RNG (`perf` symbol `unif_rand`/`MT_genrand`, or `uftrace` call counts); (c) if material, prototype a per-thread counter-based or xoshiro256++ stream seeded from R's RNG once per call (as `dqrng` does), which both removes the R-RNG bottleneck and makes the draws parallelizable \u2014 with reproducibility under a fixed `set.seed()` preserved and documented as a behavior change.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-150",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2543-2543",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-150",
+   "text": "- [ ] **TODO-150: `checkUserInterrupt` and `Rcpp::Rcout` placement.** 16 `checkUserInterrupt` sites; each is a cheap call but inside an inner loop it is a full R API round-trip and prevents vectorization of that loop. Confirm each is at the outer (replicate/iteration) level, never per-observation; same for any `Rcout`/`Rprintf` progress output in hot loops. `uftrace report` (call counts per function) or `bpftrace` `funccount` on `R_CheckUserInterrupt` makes the count per fit exact.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-151",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2549-2549",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-151",
+   "text": "- [ ] **TODO-151: Objective/gradient/Hessian evaluation counts per fit.** Every optimization above reduces the cost of one `operator()` call; none has measured *how many* calls a fit makes. Get the counts without touching the code first \u2014 `uftrace record -P. Rscript \u2026` then `uftrace report -s call` (exact call counts and total/self time per function), or `bpftrace -e 'uprobe:/\u2026/EDI.so:*GLMMObjective*operator* { @[probe] = count(); }'` on the installed library \u2014 then, if it is worth keeping permanently, a `static thread_local` tally exposed via an `EDI:::perf_counters_cpp()` export. Report value, gradient, and Hessian evaluations per fit for each kernel under the benchmark data, plus iterations and line-search backtracks. Kernels with high eval/iteration ratios (> 2\u20133) point at line-search tuning; high iteration counts at poor starting values (cross-reference `benchmark/benchmark_warm_starts.R` and `benchmark/exhaustive_cold_start_audit.R`), too-tight tolerances, or a poorly scaled parameterization (e.g., optimizing `theta` rather than `log theta`).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/benchmark/benchmark_warm_starts.R",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    },
+    {
+     "path": "R/benchmark/exhaustive_cold_start_audit.R",
+     "exists": true,
+     "last_commit": "124770d7 2026-12-06 unified verb API half done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-152",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2551-2551",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-152",
+   "text": "- [ ] **TODO-152: Duplicate evaluations at the same point.** `GLMMObjective` exposes both `value()` and `operator()` (value + gradient). Audit every optimizer driver for the pattern \"call `value(x)` for the line search, then `operator()(x)` at the accepted point\" \u2014 that recomputes the full quadrature a second time at the same `x`. `uftrace graph` / `uftrace replay` (TODO-151) shows the exact call sequence per iteration, so this is a read of the trace, not of the code. A last-point cache (store `x`, value, gradient; return cached on equality) is a one-line fix with a potentially 30\u201350% cut in quadrature work for any kernel that does it. Same check for Hessian paths that re-evaluate the gradient.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-153",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2553-2555",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-153",
+   "text": "- [ ] **TODO-153: Adaptive Gauss\u2013Hermite quadrature.** All GLMM kernels use a fixed `n_gh = 20` (`inference_ordinal_KK_combined.R:536`, engine default). Adaptive GH (center and scale the nodes per group at the group's conditional mode and curvature, as `lme4`'s `nAGQ` and `GLMMadaptive` do) reaches the same accuracy with 5\u20139 nodes \u2014 a 2\u20134\u00d7 cut in the dominant `exp`/`log1pexp` count of every GLMM objective, on top of all the per-node micro-optimizations already retained. Prototype in `_glmm_engine.h` behind a flag, validate against the existing `lme4::glmer(nAGQ=20)` equivalence tests, and benchmark. This is the largest *algorithmic* lever left in the GLMM family.\n\n  **Added 2026-10-21 (owner decision): this is also the accuracy fix for the fixed-node GLMM error, and is scheduled for v1.2.0 (not v1.0.5).** The kernels place nodes at `sqrt(2)*sigma*z_k` for every group (`fast_logistic_glmm.cpp:162` and siblings: logistic, Poisson, ordinal, clogit-plus, hurdle-Poisson), so at the shipped 20 nodes the fit is not the exact-likelihood optimum. Measured on installed EDI 1.0.3, Poisson GLMM, seeds 41001:41010 (n=200, 40 groups of 5, Newton and L-BFGS agree): 20-node estimates differ from the 320-node optimum by up to 0.67 SE (intercept), 0.62 SE (slope) and 0.084 in log sigma; 40 nodes is not uniformly better (up to 0.44 SE slope, 0.084 log sigma), which is the signature of non-adaptive quadrature. **Gate (before-and-after, required to close):** on these same ten fixtures plus the logistic, ordinal and hurdle fixtures, report for each of {current 20-node, adaptive at 5/9/20 nodes} the exact-marginal-NLL gap and the parameter deviation (in SE units and log sigma) against `lme4::glmer(nAGQ=25)`; adaptive must be no worse than current on every fixture and within the existing `1e-4` exact-NLL allowance at its chosen default node count. Because it changes GLMM numerics beyond the equivalence tiers it ships opt-in, or as a documented default change with a NEWS entry and regenerated GLMM comprehensive rows. Implement the published adaptive Gauss-Hermite algorithm (Pinheiro & Bates 1995); do not transcribe `lme4` GPL code without checking EDI's license. Requires re-deriving the score and Hessian for mode-dependent nodes, and a targeted (`EDI_UNITY=0`) compile of the five kernels only on explicit go-ahead. Origin: `release_v1_0_5.md -> TODO-31`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/src/_glmm_engine.h",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/src/fast_logistic_glmm.cpp",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/package_metadata/future_release_plans/release_v1_0_5.md",
+     "exists": true,
+     "last_commit": "a3059659 2026-12-12 v1.0.5 released, doc cleanup before dev branch merge"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

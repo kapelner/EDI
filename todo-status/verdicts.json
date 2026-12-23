@@ -2904,10 +2904,30 @@
   "text": "The LDLT reuse in SWork is in the source, and dropping the residual and MAD buffers is measured and ruled on by the owner. The TODO stays open until the next compiled-code run either clears compiled-code-df303568a or that decision is dismissed with the same-size-resize reason.",
   "verdict": "partly done"
  },
+ "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-277": {
+  "at": "2026-12-23",
+  "text": "The fix is in the code. When the Newton step is negligible, a Newton-decrement (standard-error) convergence check now runs, and NEWS describes the change. A companion test also checks that fits slightly off the maximum are still reported as not converged. The regression test the Done-when names is still skip()ed, so it is not yet shown to pass.",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-278": {
+  "at": "2026-12-23",
+  "text": "A large-size branch of the NB log density, with the sizelog(size) terms cancelled analytically, is in fast_gamma_functions.h, and NEWS records it. A new test covers ordinary through near-Poisson sizes. The named near-Poisson regression test is still skip()ed, so agreement with the R reference is not yet shown.",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-279": {
+  "at": "2026-12-23",
+  "text": "Both reservoir variance expressions now cast nRT to double before multiplying. The native regression test is still skip()ed, so the condition that it passes is not yet met.",
+  "verdict": "partly done"
+ },
  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-28": {
   "at": "2026-12-03",
   "text": "The TODO text records that the nightly legs passed after the test input was changed. The remaining work is the near-tie margin measurement on calibration datasets (or the rounding fix), and none of it is recorded. design_seq_one_by_one_KK21.R has no rounding grid or near-tie documentation of the kind the TODO asks for.",
   "verdict": "not done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-280": {
+  "at": "2026-12-23",
+  "text": "All four fixes are in the checkout: the hurdle-NB Poisson limit, the DepCens boundary handling with the rho-clamp warning, the KK hurdle-Poisson variance lower bound, and the CondPoisson pairs-only sandwich. Tests cover them. The Done-when needs the 38 failing files from run 51097877263 to pass after the owner's rebuild and R-CMD-check to be green, which this audit cannot see.",
+  "verdict": "partly done"
  },
  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-29": {
   "at": "2026-12-03",
@@ -3713,6 +3733,36 @@
   "at": "2026-12-16",
   "text": "Step 1, the inventory, is done and committed as fit_failure_taxonomy_inventory.md. Steps 2-5 (new codes, routing every class through the classifier, a drift test, docs and NEWS, Python parity) are not done: none of the proposed categories appear in inference_solver_diagnostics.R, and DECISION-v1.1.0-TODO-335 and DECISION-v1.1.0-TODO-335b are pending.",
   "verdict": "partly done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-336": {
+  "at": "2026-12-23",
+  "text": "No speed-up of the DepCens multistart or the log-binomial refits was found, and none of the listed ideas has been tried. The crash-corpus baseline still has 25 timeout rows citing this TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-337": {
+  "at": "2026-12-23",
+  "text": "The ZIP likelihood-test variance properties still mark all three tests with a pending reason, and the gradient default has not been switched to robust as it was for hurdle Poisson. No calibration result and no pruning of the accepted rows citing v1.1.0-TODO-216 references this TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-338": {
+  "at": "2026-12-23",
+  "text": "There is no record of the investigation of the degenerate share, the robust score/LR or the multistart effect. There is no fix, owner confirmation or accepted-row addition citing this TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-339": {
+  "at": "2026-12-23",
+  "text": "The kernel fix it depends on (83314c05, finish_at_safe_poisson_limit) is in. The rerun on a build with that fix, the re-timing and a campaign pinned after the fix showing yield >= 0.95 with passing gradient cells are not recorded.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-340": {
+  "at": "2026-12-23",
+  "text": "This TODO was added 2026-12-22 and no commit cites it. The RMST class still sets the default horizon from the observed arms and holds it fixed in every draw. Its roxygen only recommends prespecifying tau, because the default is data-dependent; it does not say the randomization test is exact only with a prespecified tau. No three-way rerun result is recorded.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-341": {
+  "at": "2026-12-23",
+  "text": "This TODO was added 2026-12-22 and no commit cites it. Nothing in the repo cites v1.1.0-TODO-341 except the TODO itself. There is no investigation write-up, no small-sample SE correction in the Cox, stratified Cox or Weibull classes, and no accepted calibration rows that cite it.",
+  "verdict": "not done"
  },
  "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-3a": {
   "at": "2026-11-18",
@@ -4638,5 +4688,595 @@
   "at": "2026-12-16",
   "text": "The tier-4 cluster hooks (CR0-CR3 where H_gg blocks exist, CR0-CR1 elsewhere), the registry and flip, the parity tests and now a stored goldens fixture for test 8's tier-4 rows are all in the checkout. What remains is pending owner decisions, which do not block the work the TODO asks for.",
   "verdict": "done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-7": {
+  "at": "2026-12-23",
+  "text": "The se argument with the HC/CR types is built for edi_bootstrap() and edi_rand_bootstrap(), with hooks that compute an SE per replicate, keyed memos, refusals, the test file and Test 5. Two parts are open. edi_randomization(statistic = \"studentized\") still raises not_yet_available. The owner-ruled \"auto\" flip has not been applied: the switch is still FALSE, and no bootstrap-t calibration cell h...",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-9": {
+  "at": "2026-12-23",
+  "text": "The edi_wald() Rd documents the full se/df vocabulary. The per-class \"Wald standard errors\" sections are generated and present in 89 man pages. Result print shows the resolved se/df, the suite has its SE/df key with docs regenerated, and the Python docstring is updated (parity was ruled not applicable). Still open: the help pages' link to the TODO-27 vignette, which does not exist yet, and pend...",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-1": {
+  "at": "2026-12-23",
+  "text": "This plan is superseded; its header maps TODO-1..3 to the new plan's TODO-2, which is ticked. The HC sandwich code was extracted from the Lin/KK OLS HC2 path into the shared hc_meat_cpp engine, which Lin now uses through edi_unified_wald_sandwich_fit. A golden test checks behaviour is unchanged.",
+  "verdict": "done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-2": {
+  "at": "2026-12-23",
+  "text": "This plan is superseded. InferenceContinOLS gets the HC types per call through edi_wald(se = ) instead of a constructor se_type. DECISION-v1.1.0-TODO-299b forbids a constructor argument, and the new plan's ticked TODO-2 absorbs this item. The parity tests against sandwich::vcovHC and the no-op (class default unchanged) tests exist.",
+  "verdict": "done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-3": {
+  "at": "2026-12-23",
+  "text": "This plan is superseded. InferenceIncidRiskDiff (the LPM) takes HC/CR through edi_wald(se = ) with sandwich_fit = \"ols\", under the new plan's ticked TODO-2. Parity is covered by the tier-1 linear parity tests.",
+  "verdict": "done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-4": {
+  "at": "2026-12-23",
+  "text": "There is no HC pass-through on the KK OLS IVWC/OneLik fits. In the registry, InferenceContinKKOLSOneLik lists HC/CR types but has no sandwich_fit, with the comment \"does not yet\". The new plan's TODO-2 notes also say the KK OLS classes are not done.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-5": {
+  "at": "2026-12-23",
+  "text": "This plan was superseded by hc_sandwich_standard_errors_all_classes.md, where this item became TODO-9. The robust-SE argument now has roxygen docs on edi_wald(se = ), which call HC1 \"Stata's robust\". The InferenceContinOLS help page still only describes the homoskedastic SE and says nothing about HC1 being the econ default.",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1": {
+  "at": "2026-12-23",
+  "text": "None of design_strip_w(), get_design_spec() or reset_assignment_state() exists anywhere in R/EDI, and none of the four tests it asks for exist either.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-10": {
+  "at": "2026-12-23",
+  "text": "This is sequential-design support for the inference advisor, and the advisor does not exist yet. Nothing in the code or tests mentions an advisor.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-11": {
+  "at": "2026-12-23",
+  "text": "No calibration validator for the advisor exists, and there is no advisor code at all.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-12": {
+  "at": "2026-12-23",
+  "text": "No vignette section or help page for the advisor exists. Searching for advisor and blind review across R/EDI turns up only unrelated 'advisory' wording in tests.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-13": {
+  "at": "2026-12-23",
+  "text": "These are Phase B advisor effect models for the count, ordinal, proportion and survival response types. No advisor code exists, so none of them have been written.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-14": {
+  "at": "2026-12-23",
+  "text": "The edi_randomization statistic schema accepts only \"estimate\", \"score\" and \"studentized\", with no lik_ratio or gradient. The studentized statistic is also refused at runtime as not yet available.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1b": {
+  "at": "2026-12-23",
+  "text": "There is no InferenceAdvisor class, cross_estimand argument or advise method anywhere in R/EDI, and none of the constructor-contract tests exist.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-2": {
+  "at": "2026-12-23",
+  "text": "Not done. In SimulationFramework, make_estimand_fn still returns one truth per design and replication, and that truth is used for every inference class. The roxygen says its value is \"used as the ground truth for all inference classes\" (R/EDI/R/simulations_framework.R:783), and true_mean_diff_ate is computed once per design (R/EDI/R/simulations_framework.R:3357-3366). No class-specific path or...",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-3": {
+  "at": "2026-12-23",
+  "text": "Not done. The custom_replication_data_generator / custom_apply_treatment_and_noise hooks exist in SimulationFramework, but no advisor size, realistic or floor generators built on them exist. No InferenceAdvisor code exists anywhere in R/EDI.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-4": {
+  "at": "2026-12-23",
+  "text": "Not done. The betaT <-> delta_c potential-outcome-table conversion and its marginal common axis do not exist in R/EDI/R, and neither do the tests (marginal vs conditional OR, monotonicity).",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-5": {
+  "at": "2026-12-23",
+  "text": "Not done. The advisor effect models (continuous additive, monotone coupling, constant-flip fallback, cross-fitted shrunken pooled fit with AUC rescaling) and their tests do not exist.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-6": {
+  "at": "2026-12-23",
+  "text": "Not done. edi_resolve_spec() exists (R/EDI/R/unified_api_registry.R), but no advisor procedure grid, cost budget or 'not assessed' rows are built on it.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-7": {
+  "at": "2026-12-23",
+  "text": "Not done. The owner's 2026-12-01 decisions are recorded, but no rule object, provenance record, recommendation engine, no-pass fallback or pairing flag exists in R/EDI/R.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-8": {
+  "at": "2026-12-23",
+  "text": "Not done. Before mode and after mode are not implemented, and design_strip_w(), advisor_rule() and cross_estimand do not appear in R/EDI/R. Three owner decisions on this TODO are still pending (DECISION-v1.1.0-TODO-290h, 290i and 290j).",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-9": {
+  "at": "2026-12-23",
+  "text": "Not done. InferenceSuite$run_all_inference() has no advice argument (R/EDI/R/inference_suite.R:5852-5858), and there is no provenance line or size-valid-only Cauchy combination.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-2": {
+  "at": "2026-12-23",
+  "text": "No commit cites this TODO. The README Highlights bullet at README.md:40-42 still has the old wording: designs are \"paired with the inference procedures that are actually valid for it\". It does not say that designs keep the experimental structure and inference procedures analyze compatible designs. It also implies a validity guarantee, which the plan says to avoid.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-3": {
+  "at": "2026-12-23",
+  "text": "home: description in R/EDI/_pkgdown.yml:16-22 is still keyword-focused, so the 'keep' part holds. But no factual pairing language has been added to the home content, and nothing records a decision that none was useful. No commit cites this TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-4": {
+  "at": "2026-12-23",
+  "text": "The section \"How EDI classes are built\" (R/EDI/vignettes/extending-edi.Rmd:28-63) still covers only the factory, components and capabilities, and lists discovery in one bullet. It has no framing passage on the roles of Design and Inference, the metadata-filtered candidate discovery (is_inference_class_compatible_with_design_metadata), where requirements are checked, or the interface-versus-inte...",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-5": {
+  "at": "2026-12-23",
+  "text": "The package-level roxygen block in R/EDI/R/EDI.R:1-36 has no sentence about pairing designs with compatible inference procedures. The description at lines 3-7 is unchanged, and the only related word is the keyword 'pair-matching' at line 24. No commit cites this TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-6": {
+  "at": "2026-12-23",
+  "text": "The Description: field in R/EDI/DESCRIPTION:17-21 already says EDI \"provides the corresponding inference procedures ... so that estimation and testing are always matched to how the data were generated\". That may count as already covering pairing, which the TODO's condition allows. Nobody has recorded that judgment, and the wording \"always matched\" leans toward the validity guarantee the TODO sa...",
+  "verdict": "unclear"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-7": {
+  "at": "2026-12-23",
+  "text": "This is an optional item that may be skipped. CITATION.cff:25-29 already has an abstract saying designs are \"paired with inference procedures ... tailored to each design and response type\". R/EDI/inst/CITATION has no free-text abstract. The item may simply not need doing, but no skip decision is recorded, so its status cannot be judged.",
+  "verdict": "unclear"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-8": {
+  "at": "2026-12-23",
+  "text": "The v1.1.0 placement and the links to this plan are kept. But the task descriptions have not been brought in line with the revised framing. release_v1_1_0.md:1114-1123 (v1.1.0-TODO-19) still describes \"Design = lock\" and \"Inference = key\" with cut teeth and warding gates, and _master.md:491-495 still says \"Design = lock/instrument base, Inference = key\". The plan retired that extended lock-and-...",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-1": {
+  "at": "2026-12-23",
+  "text": "Sub-decisions (b) and (d) through (i) are recorded as decided or moot in the TODO text, each with a date and the user's ruling. Two are still open: (a) a standalone object or a verb on InferenceSuite, and (c) ratifying the tier-gated criteria table in \u00a73. The \u00a73 API sketch at line 145 still says the shapes are TODO-1 decisions. Neither choice appears in PENDING_DECISIONS.md or COMPLETED_DECISIO...",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-2": {
+  "at": "2026-12-23",
+  "text": "Not done. The package has no comparative-criteria layer, no ModelSelection class, no run_all_selection() and no delta_threshold argument, and no commit cites this TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-3": {
+  "at": "2026-12-23",
+  "text": "Not done. resolve_resampling_unit() exists and serves the bootstrap, but no seed-pinned fold builder uses it for model selection. No commit cites this TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-4": {
+  "at": "2026-12-23",
+  "text": "Not done. There is no formula-grid engine with a default grid of ~w, ~w + ., ~w  . and no spline grid entries. The existing rank-deficiency handling in the fitting helpers is unrelated to a selection grid.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-6": {
+  "at": "2026-12-23",
+  "text": "Not done. No reporting exists for model selection: no selection table, no criterion-profile or calibration plots, no HTML report and no handoff footer.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-7": {
+  "at": "2026-12-23",
+  "text": "Not done. No selection-inclusive randomization pipeline built on InferenceRandCustom exists, the verbs have no selection-tainted refusal, and no level simulation study is recorded.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-8": {
+  "at": "2026-12-23",
+  "text": "Not done. There is no model-selection vignette or roxygen, and neither Stone (1977) nor Burnham & Anderson appears anywhere in R/EDI, including REFERENCES.md.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-9": {
+  "at": "2026-12-23",
+  "text": "Not done. It depends on ModelSelection and the selection-inclusive randomization test (TODO-3/TODO-7), and neither exists. Wiring for the count, proportion, survival and ordinal response types is absent.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1b": {
+  "at": "2026-12-23",
+  "text": "Not done. private$w is still stored as numeric: designs initialize it with rep(NA_real_, n) and coerce it with as.numeric(w).",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1c": {
+  "at": "2026-12-23",
+  "text": "No K-arm support is in the package. No K/prob_T_vec field and no is_a_multi_arm_capable() exist anywhere under R/EDI. DesignFixedFactorial still allows only two arms, and the TODO text itself says \"still not done\".",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-2": {
+  "at": "2026-12-23",
+  "text": "Inference$initialize() has no arm_treated/arm_control parameters. The strings appear nowhere in the package code, docs or tests.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-3": {
+  "at": "2026-12-23",
+  "text": "No simulation prototype comparing K-tuple and recursive-pairwise matching was found. The owner's 2026-11-27 decision keeps this a research item. The KK14, BinaryMatch, GreedyPairSwitching and KK21 designs exist but are still two-arm.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4": {
+  "at": "2026-12-23",
+  "text": "There is no MultiArmInference-style orchestration layer and no multiplicity-correction implementation. It also depends on TODO-2's arm selection, which does not exist yet.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4b": {
+  "at": "2026-12-23",
+  "text": "There is no multcomp-style pairwise-comparison plot. It depends on TODO-4's result contract, which does not exist yet.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-5": {
+  "at": "2026-12-23",
+  "text": "There are no native K-arm Inference classes for continuous or incidence responses. The TODO is demand-gated on Phase 3a, which does not exist yet.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-06ed5fa5": {
+  "at": "2026-12-23",
+  "text": "TODO-3 Step 4 (targeted compile, run tests, commit feat(multistart): <kernel>) has not happened. The shared helper, the test file and the fixtures it relies on do not exist, and none of the variance-component kernels takes n_random_starts.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-07cd663f": {
+  "at": "2026-12-23",
+  "text": "TODO-1 Step 1 (record the logistic GLMM baseline) has not been done. The baseline fixture R/EDI/tests/testthat/fixtures/multistart_logistic_glmm_baseline.rds does not exist.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-15f397ba": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-2 Step 4 is not done. The shared helper it builds on (MultistartSpec, variance_component_starts, MultistartPolish) does not exist anywhere. fast_ordinal_glmm.cpp still runs its own sweep through glmm::best_multistart_fit and has no n_random_starts / multistart_ provenance fields.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1a92a5ee": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-8 (docs, diagnostics, cost ledger) is not done. No roxygen for n_random_starts / multistart_jitter_sd / multistart_seed exists, there is no set_multistart, and there is no NEWS entry. The kernel work it documents has not been done either.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1f9273d5": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-9 (Python edi_kernels parity) is not done. No n_random_starts or multistart_ arguments exist anywhere under python/, and the R kernels they would mirror do not have them either.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-211dd14d": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-2 Step 5 is not done. The Step 4 refactor it would compile and test does not exist, and neither does test-multistart-nonconcave.R. No result is recorded for the test run.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-262c1c3e": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-6 Step 5 (bulk-suite diff inventory) is not done. The multistart_selected / multistart_improvement fields it inspects do not exist in any kernel, and no diff inventory or Results section is recorded in the plan.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-28f7c79f": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-2 Step 2 is not done. Neither test-multistart-nonconcave.R nor the multistart_ordinal_glmm_baseline.rds fixture exists, and the test_that description does not appear in any test file.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-34c18bc4": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-3 Step 3 is not done. No variance-component kernel includes optimization_multistart.h or takes n_random_starts, and none sets the multistart_ provenance fields. The existing multistarts (Poisson GLMM, ordinal CLMM) are the older glmm::best_multistart_fit code, not this plan's D2 block.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-3d106667": {
+  "at": "2026-12-23",
+  "text": "multistart_nonconcave_likelihoods.md TODO-3 Step 1 is not done. No multistart_<kernel>_baseline.rds fixture exists for any kernel, and test-multistart-nonconcave.R, where the datasets would go, does not exist.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-415c5db9": {
+  "at": "2026-12-23",
+  "text": "This step runs the TODO-1 failing tests, but the test file R/EDI/tests/testthat/test-multistart-nonconcave.R does not exist. No result of a failing run is recorded anywhere.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-452ec513": {
+  "at": "2026-12-23",
+  "text": "None of the files this commit step would add exist. There is no optimization_multistart.h, no test-multistart-nonconcave.R and no multistart_logistic_glmm_baseline.rds fixture, so the commit never happened.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-499268a2": {
+  "at": "2026-12-23",
+  "text": "fast_logistic_glmm.cpp has not been wired to the multistart helper. Nothing in R/EDI mentions optimization_multistart.h, n_random_starts, variance_component_starts or the multistart_ provenance fields for this kernel.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-55fb65c9": {
+  "at": "2026-12-23",
+  "text": "No baseline fixtures exist for the TODO-4 mixture and dispersion kernels (ZINB, ZIP, negbin, hurdle negbin, beta, ZOIB).",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-64c98f5e": {
+  "at": "2026-12-23",
+  "text": "No multistart tests exist for the TODO-3 variance-component kernels. test-multistart-nonconcave.R is missing, and no kernel takes an n_random_starts argument.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6a344e26": {
+  "at": "2026-12-23",
+  "text": "The failing tests for TODO-1 were never written. R/EDI/tests/testthat/test-multistart-nonconcave.R does not exist.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6ece97e3": {
+  "at": "2026-12-23",
+  "text": "This step runs the TODO-6 policy tests, but R/EDI/tests/testthat/test-multistart-policy.R does not exist. edi_multistart_dispatch_policy is not referenced anywhere in R/EDI, and no failing run is recorded.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-72a903f2": {
+  "at": "2026-12-23",
+  "text": "The robust-regression multistart (TODO-7) is not implemented. fast_robust_regression.cpp has no n_random_starts or multistart arguments, and test-multistart-robust.R does not exist, so there is nothing to compile, test or commit.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-740dc6a7": {
+  "at": "2026-12-23",
+  "text": "TODO-7 Step 2 (bisquare baseline on the seed-5 outlier fixture) has no recorded result. The test file it feeds, R/EDI/tests/testthat/test-multistart-robust.R, does not exist, and there is no multistart_ fixture.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-89e2e0ac": {
+  "at": "2026-12-23",
+  "text": "The plan file has no \"Results\" section and no pasted suite summary line. The multistart work this close-out step would verify (n_random_starts arguments, optimization_multistart.h, the policy functions) is also not in the checkout.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d3ad763": {
+  "at": "2026-12-23",
+  "text": "TODO-2 Step 3 (run the ordinal-GLMM bit-for-bit test to see it fail) cannot have happened: neither the test file test-multistart-nonconcave.R nor the fixture multistart_ordinal_glmm_baseline.rds exists, and no failure is recorded.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d726441": {
+  "at": "2026-12-23",
+  "text": "TODO-6 Step 1 asks for R/EDI/tests/testthat/test-multistart-policy.R with three tests. The file does not exist, and edi_multistart_dispatch_policy / set_multistart appear nowhere in R/EDI.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-98d04054": {
+  "at": "2026-12-23",
+  "text": "TODO-1 Step 6 is a targeted compile of the Step 5 wiring, and that wiring is not in the checkout. optimization_multistart.h does not exist, and fast_logistic_glmm.cpp has no n_random_starts argument and no multistart_ provenance fields; it still uses the older glmm::best_multistart_fit at :455. Nothing records that the compile was done.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9aaaf34f": {
+  "at": "2026-12-23",
+  "text": "TODO-4 Step 2 asks for failing tests for the mixture/dispersion kernels, including the ZINB multistart_n_tried >= 6 check. No such tests exist. fast_zinb.cpp has its own deterministic multistart (v1.1.0-TODO-326, :1332), but it is not this plan's n_random_starts / multistart_n_tried interface.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9b55b392": {
+  "at": "2026-12-23",
+  "text": "TODO-7 Step 1 wants its audit findings written in the header comment of R/EDI/tests/testthat/test-multistart-robust.R. That file does not exist, so the audit is not recorded.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-a3e96c3e": {
+  "at": "2026-12-23",
+  "text": "TODO-6 Step 6 is a commit of the policy table, set_multistart() and kernel call sites. The batch lists no citing commits, and none of that code exists: get_/set_/edi_multistart_dispatch_policy and set_multistart are absent from R/EDI.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afa7ab88": {
+  "at": "2026-12-23",
+  "text": "The TODO-10 close-out has not happened. The plan file has no \"Results\" section, none of the TODOs above it are ticked, and none of the multistart implementation it would summarise exists.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afeecc62": {
+  "at": "2026-12-23",
+  "text": "The ordinal GLMM has not been moved onto the shared helper, so the commit this step asks for cannot exist. There is no MultistartSpec, no optimization_multistart.h and no n_random_starts argument anywhere in R/EDI/src.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b0823cea": {
+  "at": "2026-12-23",
+  "text": "The TODO-7 robust-regression multistart tests are not in the checkout. R/EDI/tests/testthat/test-multistart-robust.R does not exist, and fast_robust_regression.cpp has no n_random_starts argument. Its MM path starts from an S-estimate (R/EDI/src/fast_robust_regression.cpp:46), not from the plan's Huber-started multistart.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b5e4f67e": {
+  "at": "2026-12-23",
+  "text": "R/EDI/src/optimization_multistart.h does not exist, and no file defines the D1 content (MultistartSpec, variance_component_starts). There is an older, different helper, glmm::best_multistart_fit in R/EDI/src/_glmm_engine.h:529, but it is not the D1 helper.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-baedbe4b": {
+  "at": "2026-12-23",
+  "text": "Neither test file this step runs exists: test-multistart-policy.R and test-multistart-nonconcave.R are both missing. Nothing records that they pass.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-bcbaeac7": {
+  "at": "2026-12-23",
+  "text": "The four TODO-1 tests this step runs do not exist: there is no R/EDI/tests/testthat/test-multistart-nonconcave.R. fast_logistic_glmm_cpp also has no n_random_starts argument, so they could not pass.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-ce8a145c": {
+  "at": "2026-12-23",
+  "text": "No ordinal GLMM baseline fixture has been recorded: R/EDI/tests/testthat/fixtures/multistart_ordinal_glmm_baseline.rds does not exist. The new test file that would hold the copied make_ordinal_glmm_optimizer_fixture() does not exist either.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-d0646e86": {
+  "at": "2026-12-23",
+  "text": "None of the TODO-5 kernels (stereotype, Clayton/dep-cens, cauchit) is wired to the shared helper, and they have no n_random_starts arguments, baseline fixtures or provenance fields. Older, separate multistarts exist: an R-level one for the stereotype logit (R/EDI/R/inference_ordinal_stereotype_logit.R:172) and deterministic dep-cens starts (R/EDI/tests/testthat/test-dep-cens-transform-full-fit-...",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-f533a5b5": {
+  "at": "2026-12-23",
+  "text": "Not done. fast_robust_regression.cpp has no multistart arguments or provenance fields, the bisquare fit has no jittered Huber-centred starts, and test-multistart-robust.R does not exist.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-f7ead384": {
+  "at": "2026-12-23",
+  "text": "Not done. None of the mixture/dispersion kernels (negbin, ZINB, hurdle negbin, ZIP, beta, ZOIB) carries n_random_starts or multistart_ fields, and the shared MultistartSpec helper header does not exist.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-ff40cfc2": {
+  "at": "2026-12-23",
+  "text": "Not done. globals.R has no get/set/edi_multistart_dispatch_policy functions, the abstract class has no set_multistart/get_multistart, and no kernel call site passes multistart arguments.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-1": {
+  "at": "2026-12-23",
+  "text": "Partly done. The Brent root-finder target has native Catch2 tests that cover endpoint roots, failure modes, bisection and uniroot agreement. The design-draw thread-determinism target is missing, and there are no multistart or C++ solver-diagnostics core targets (their C++ is not in EDI_CORE_ONLY yet, or has not landed).",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-2": {
+  "at": "2026-12-23",
+  "text": "Unclear. This is a standing rule to apply when a source plan slips out of v1.1.0, and the release is not closed, so it cannot be judged yet. No equivalent plan for a later release was found that holds moved targets.",
+  "verdict": "unclear"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-3": {
+  "at": "2026-12-23",
+  "text": "Unclear. It depends on a sanitizer build and a CI run at the v1.1.0 release SHA, and neither can be seen from the checkout.",
+  "verdict": "unclear"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-3": {
+  "at": "2026-12-23",
+  "text": "Partly done. The SolverDiagnostics component, taxonomy codes, classifier (now with a C++ core), standardized reasons and the overhead benchmark are all present. The six direct stats::optim() calls appear to be gone (replaced by C++ fits), but rollout to the remaining iterative-solver classes has not happened: only three classes compose the component.",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-5": {
+  "at": "2026-12-23",
+  "text": "Not done. There is no quadrature-adequacy check and no always-on rank-deficiency visibility diagnostic in the package; the item is still marked deferred to 1.x.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-6": {
+  "at": "2026-12-23",
+  "text": "Not done. In public_diagnostics_api_spec.md, TODO-9..12 are all still unticked. TODO-3, which they depend on, is only 'In progress' with three remaining items listed, so nothing has been unblocked yet.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-131": {
+  "at": "2026-12-23",
+  "text": "Not done. The plan says outright that none of the 21 weighted kernels or the 67 score/Hessian kernels has been profiled yet. No later TODO entries come from such a sweep.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-132": {
+  "at": "2026-12-23",
+  "text": "Not done. The repo has no inclusive-time tables, no flamegraphs, and no debug-symbol perf runs or exact traces. The only hits for these tools are install and verify scripts, which set up the tools but contain no results.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-133": {
+  "at": "2026-12-23",
+  "text": "Not done. The repo has no callgrind or cachegrind results anywhere. The only mentions are tool-install scripts, the devcontainer setup, and a general hint in contracts/new_model_creation.md.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-134": {
+  "at": "2026-12-23",
+  "text": "Not done. The repo has no recorded TMA L1 buckets or L3 leaves per kernel, and no toplev or VTune uarch results. Section 8.0.2 of the plan only notes which TMA tools work on WSL2.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-135": {
+  "at": "2026-12-23",
+  "text": "Not done. The repo has no measured per-kernel CV or noise floor, and no regression gate (touchstone or a threshold check). --save-results in R/benchmark/benchmark_model_fits.R saves report rows for merging shards, not raw timings for paired tests. No harness was ported to Google Benchmark or nanobench.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-136": {
+  "at": "2026-12-23",
+  "text": "Partly done. One part is already recorded: the grep for Map<...,Aligned>, which found none (plan line 1177). The smoke tests have not been run under UBSan. The objdump/SDE check of the default build, the rerun of the reverted TODO-18 bulk exp experiment, the AVX-512 downclock check and the SDE check of EDI_PORTABLE are also not recorded. more_simd_optimization.md says the end-to-end re-verifica...",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-137": {
+  "at": "2026-12-23",
+  "text": "Not done. No one has recorded compiling a hot file with -fno-math-errno -fno-trapping-math -fopt-info-vec-all together with #pragma omp simd, checked the asm for _ZGVdN4v_exp, or run an A/B. more_simd_optimization.md:63-72 says the earlier TODO-68 negative result is the null hypothesis that TODO-137 still has to test. The -fno-math-errno hits elsewhere (owner build flags, a GCC bug report) are...",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-138": {
+  "at": "2026-12-23",
+  "text": "There is no PGO A/B for EDI.so on record. R/package_metadata/audits/further_optimizations.md:768-786 only proposes it: it gives a hypothesis and a method and records no result. EDI_PGO and benchmark/pgo_train.sh do not exist. The PGO work in R_OPTIMIZATION.md is about R itself, not EDI. The item is still scheduled under v1.2.0-TODO-11 (release_v1_2_0.md:191).",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-139": {
+  "at": "2026-12-23",
+  "text": "I found no 2x2 O2/O3 x unity benchmark, no .text size or icache-miss record, and no decision on stripping R's CXXFLAGS. The only -O2/-O3 mentions are bit-identity checks inside other decisions. The item is still pending under v1.2.0-TODO-11.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-140": {
+  "at": "2026-12-23",
+  "text": "No subnormal or FP-assist counts are recorded anywhere. install_perf_tools.sh only says the fp_assist.any event exists, and the plan's summary table only gives an expected payoff. I found no audit results and no fixes tied to this item.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-141": {
+  "at": "2026-12-23",
+  "text": "There is no EIGEN_RUNTIME_NO_MALLOC build, no set_is_malloc_allowed wrapping in src/, and no per-kernel list of temporaries. The only mentions are in contracts/new_model_creation.md:573, a requirement for new models, not this sweep.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-142": {
+  "at": "2026-12-23",
+  "text": "The allocator A/B was run and its result is recorded. On 2026-10-14 jemalloc, jemalloc+THP and tcmalloc were tried via LD_PRELOAD, and none beat glibc with hugetlb. The per-kernel malloc-count and heaptrack part of the audit has no recorded result.",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-143": {
+  "at": "2026-12-23",
+  "text": "I found no cache-miss counters, perf mem, or perf c2c results for the OpenMP kernels. release_v1_2_0.md:193 still lists this item in the pending bare-metal sub-batch of v1.2.0-TODO-11.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-144": {
+  "at": "2026-12-23",
+  "text": "I found no classification of the .row( sites, the NumericMatrix(i,j) inner-loop accessors, or the jagged vector storage. The item is still in v1.2.0-TODO-11's remainder list.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-145": {
+  "at": "2026-12-23",
+  "text": "I found no list of the as<Eigen::...> deep-copy sites with a Map decision for each. About 13 such sites remain, for example R/EDI/src/kk21_weights.cpp:144 and R/EDI/src/atkinson_assign.cpp:84, and none is annotated as reviewed. I found no bench::mark(memory=TRUE) or tracemem measurement of the return direction.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-146": {
+  "at": "2026-12-23",
+  "text": "No commit cites this TODO, and I found no recorded report of peak memory per kernel or per InferenceSuite workflow. The only Max RSS figures (R/package_metadata/audits/further_optimizations.md:292) come from the whole-workload allocator A/B, which is TODO-142's job, and they say nothing per kernel or about scaling.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-147": {
+  "at": "2026-12-23",
+  "text": "I found no thread-scaling curves or parallel-efficiency report for any OpenMP export, and no commit cites this TODO. OMP_PROC_BIND appears only in a separate v1.2.0 plan (memory_side_improvements.md), not in any recorded result.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-148": {
+  "at": "2026-12-23",
+  "text": "The (workers \u00d7 OMP \u00d7 BLAS) measurement table and the OMP_WAIT_POLICY / GOMP_SPINCOUNT comparison are not recorded anywhere. R/EDI/R/globals.R:2114 already pins BLAS to 1 thread, but its comment explains it by OpenBLAS fork respawn, not by this TODO's measurements, so it does not satisfy the requested table.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-149": {
+  "at": "2026-12-23",
+  "text": "No commit cites this TODO. I found no recorded audit of R RNG reachability from omp regions, no measurement of the RNG share of time in the resampling kernels, and no xoshiro/dqrng-style prototype.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-150": {
+  "at": "2026-12-23",
+  "text": "I found no recorded audit of where checkUserInterrupt or Rcout/Rprintf calls sit in hot loops, and no call counts per fit. No commit cites the TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-151": {
+  "at": "2026-12-23",
+  "text": "No perf_counters_cpp export exists. I found no report of value/gradient/Hessian evaluations, iterations or backtracks per fit for each kernel. The one 'evaluations per fit' mention (release_v1_1_0.md:5157) belongs to a multistart study, not to this per-kernel count.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-152": {
+  "at": "2026-12-23",
+  "text": "I found no audit of the optimizer drivers for duplicate value()/operator() evaluations at the same point, and no last-point cache. No commit cites the TODO.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-153": {
+  "at": "2026-12-23",
+  "text": "Adaptive Gauss-Hermite quadrature is now implemented in the shared GLMM engine and in the Poisson, hurdle-Poisson, logistic, ordinal/CLMM and clogit-plus kernels. That work was done under v1.0.7-TODO-177 and v1.1.0-TODO-324, with exact score derivatives, NEWS entries and tests against glmer. The TODO's closing gate is not recorded: there is no table for the ten Poisson fixtures (seeds 41001:410...",
+  "verdict": "partly done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-154": {
+  "at": "2026-12-23",
+  "text": "No commit cites this TODO. I found no observation permutation that groups zeros or categories together in the ZINB/ZAP/hurdle/ordinal objectives, and no branch-miss before/after measurement. The only branch-free mentions are a log1pexp helper and pointers to this TODO from other plans.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-155": {
+  "at": "2026-12-23",
+  "text": "No commit cites this TODO, and I found no recorded audit of the .inverse()/.ldlt()/.llt()/QR/LU calls. There are also no MKL_VERBOSE/OPENBLAS_VERBOSE logs and no flexiblas comparison.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-156": {
+  "at": "2026-12-23",
+  "text": "Sequential Monte Carlo early stopping already exists (R/EDI/R/inference_ext_sequential_mc_pval.R), but it runs only inside the randomization CI search: randomization_mc_control is set only in R/EDI/R/inference_all_abstract_rand_ci.R:93/230/944. None of the three things this TODO asks for is recorded: an audit of where a fixed B is used, an estimate of the savings from benchmark workloads, and a...",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-157": {
+  "at": "2026-12-23",
+  "text": "No commit cites this TODO, and I found no report auditing the bootstrap/permutation loops for model.matrix rebuilds, warm starts, per-replicate List assembly or design-matrix copies. R/benchmark/benchmark_warm_starts.R exists only as the cross-reference the TODO names.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-158": {
+  "at": "2026-12-23",
+  "text": "I found no end-to-end profile of the InferenceSuite / compute_ci / design workflows: no profvis or Rprof flame graph, no perf --sort dso split, no bpftrace latency histograms. R/profile/ has only kernel-level profilers and tool-install scripts, and the 'Initial Kernel Weights' section has not been replaced.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-159": {
+  "at": "2026-12-23",
+  "text": "This depends on TODO-158/177's profile, which does not exist yet. I found no ranking of R hot spots, no measurement of the result-key-store cache, and no record of a lintr performance pass (implement_a_lintr.md is a separate plan).",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-160": {
+  "at": "2026-12-23",
+  "text": "I found no recorded load-time measurement (system.time(library(EDI)), strace, LD_DEBUG) and no binary-size analysis (size, bloaty, nm). bloaty appears only in the tool install and verify scripts.",
+  "verdict": "not done"
+ },
+ "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-161": {
+  "at": "2026-12-23",
+  "text": "I found no measurement of what forked workers serialize: no lobstr::obj_size, strace pipe counts, smaps Private_Dirty growth or result-size data. Private_Dirty appears only in a separate v1.2.0 memory plan.",
+  "verdict": "not done"
  }
 }

@@ -1,0 +1,146 @@
+{
+ "audit": "todo-status",
+ "batch": "b008",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-15f397ba",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "472-472",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 4: Replace `:346-395`** with: `MultistartSpec ms; ms.n_random_starts = warm_start_params.has_value() ? 0 : n_random_starts; ms.jitter_sd = multistart_jitter_sd; ms.seed = ...; ms.improvement_tol = 0.0; ms.polish = MultistartPolish::Always; ms.warm_hessian_all_starts = true;` then `auto extra = variance_component_starts(par, total - 1, fixed_spec, max_abs_log_sigma);` and the multistart call with `info_start_ptr`. Keep the `multistart_used_lbfgs` / Newton-polish logic that follows `:395` reading from `msr.best`. Add the three arguments and four provenance fields.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1a92a5ee",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "593-593",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] Steps: write the roxygen (no `roxygenize` mid-batch \u2014 `feedback_no_interim_roxygenize`; run it once at the end of this task), edit the three plan files, run the timing script and paste the rows, commit `docs(multistart): roxygen, cold_starts/diagnostics/perf ledger, NEWS`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1f9273d5",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "602-602",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] Steps: baseline, failing test, bind, build the wheel per `feedback_python_package_release_workflow` (scoped commit; **no push / tag**), test, commit `feat(edi_kernels): multistart arguments on the nonconcave kernels`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-211dd14d",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "474-474",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 5: Targeted compile + tests** \u2014 `fast_ordinal_glmm.cpp`, `RcppExports.cpp`; run the new test file **and** `test-ordinal-glmm-optimizer-robustness.R`, `test-ordinal-glmm-alpha-buf.R`. Expected: all PASS, identical numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/fast_ordinal_glmm.cpp",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/src/RcppExports.cpp",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-ordinal-glmm-optimizer-robustness.R",
+     "exists": true,
+     "last_commit": "adffe077 2026-11-26 v1.0.6 todos getting started"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-ordinal-glmm-alpha-buf.R",
+     "exists": true,
+     "last_commit": "5039bbf9 2026-08-27 moved test files around, added new plans"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-262c1c3e",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "569-569",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 5: Run the bulk suite for the touched families** \u2014 `R/package_tests/testthat_bulk` files matching `ordinal|count|proportion|survival|glmm|robust` (see `run_comprehensive_suite.R` for the invocation). Any numeric diff must be a fit where `multistart_selected != 0`; inspect each and confirm `multistart_improvement > 1e-6`. A diff on a fit with `multistart_selected == 0` is a bug \u2014 stop and fix.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_tests/run_comprehensive_suite.R",
+     "exists": true,
+     "last_commit": "ff5486d7 2026-11-18 R tests fixed, prepush sped up using parallelization"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-28f7c79f",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "451-451",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 2: Write the failing test:**",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-34c18bc4",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "491-491",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 3: wire** \u2014 include, three arguments, D2 block with `variance_component_starts(...)`, four provenance fields (both success and error branches), `compileAttributes`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-3d106667",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "489-489",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 1 (per kernel): baseline fixture** \u2014 a small deterministic dataset in the test file (grouped design, `n \u2248 160`, `set.seed`) and the current build's `params` / `neg_loglik` saved to `fixtures/multistart_<kernel>_baseline.rds`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

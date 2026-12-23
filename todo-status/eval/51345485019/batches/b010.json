@@ -1,0 +1,136 @@
+{
+ "audit": "todo-status",
+ "batch": "b010",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-740dc6a7",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "579-579",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 2: Baseline** \u2014 `set.seed(5); n = 120; x = rnorm(n); y = 1 + 2 * x + rnorm(n); y[1:12] = y[1:12] + 15` (10% gross outliers); save the current bisquare fit's `b`, `scale`, `num_iter`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-89e2e0ac",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "606-606",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] Re-run the full `R/EDI/tests/testthat` suite and the bulk suite (`run_comprehensive_suite.R`); paste the summary line into this file under \"Results\".",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_tests/run_comprehensive_suite.R",
+     "exists": true,
+     "last_commit": "ff5486d7 2026-11-18 R tests fixed, prepush sped up using parallelization"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d3ad763",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "470-470",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 3: Run to confirm failure** (`multistart_n_tried` is `NULL`). ",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d726441",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "529-529",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 1: Write the failing tests:**",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-98d04054",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "435-435",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 6: Targeted compile** \u2014 only `fast_logistic_glmm.cpp` and `RcppExports.cpp`, relink, `pkgload::load_all(\"R/EDI\", compile = FALSE)` (memory `feedback_targeted_compile_only`). Never a full build.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/fast_logistic_glmm.cpp",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/src/RcppExports.cpp",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9aaaf34f",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "505-505",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 2: failing tests** \u2014 the three standard assertions, plus for ZINB: `expect_true(fit$multistart_n_tried >= 6L)` (primary + 4 \u03b8 + 1 ZI-intercept).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9b55b392",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "578-578",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 1: Audit first.** Read `:22-60` and `:301-340` and write down, in the test file's header comment, what `method = \"MM\"` and `c` actually do today (does a Huber stage precede bisquare? which `c` applies to which \u03c8?). The rest of this task assumes bisquare starts from OLS; if the audit shows a Huber stage already exists, skip Step 4's Huber addition and keep the rest.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-a3e96c3e",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "570-570",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 6: Commit** \u2014 `git commit -m \"feat(multistart): policy table, set_multistart(), kernel call sites\"`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

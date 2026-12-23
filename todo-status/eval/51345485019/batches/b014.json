@@ -1,0 +1,152 @@
+{
+ "audit": "todo-status",
+ "batch": "b014",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-138",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2505-2505",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-138",
+   "text": "- [ ] **TODO-138: Profile-guided optimization (PGO) A/B.** Never tried. Build with `-fprofile-generate`, run `benchmark/comprehensive_benchmark.R` as the training workload, rebuild with `-fprofile-use -fprofile-partial-training`, and run the paired benchmark table. PGO mostly helps branchy, call-heavy code (optimizer loops, link dispatch, ordinal thresholds), which is exactly what the GLMM engine is. Inspect what changed with `-fopt-info-inline` and `bloaty -- EDI.so.pgo EDI.so` (code-size delta). If the win is \u226510% on the inference-weighted total, add an `EDI_PGO=1` configure option and a `benchmark/pgo_train.sh` (the `.gcda` files would be build-machine specific, so this is a developer/benchmark option, not a CRAN default).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/benchmark/comprehensive_benchmark.R",
+     "exists": true,
+     "last_commit": "124770d7 2026-12-06 unified verb API half done"
+    },
+    {
+     "path": "benchmark/pgo_train.sh",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-139",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2507-2507",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-139",
+   "text": "- [ ] **TODO-139: `-O2` vs `-O3`, and unity-build inlining effects.** `-O3` is assumed, never measured; `-O3`'s aggressive unrolling/vectorization sometimes loses to `-O2` on branchy scalar code by i-cache pressure. `EDI_UNITY=1` is the default \u2014 it changes inlining decisions across what used to be translation-unit boundaries and can interact with `-O3` either way. Run the 2\u00d72 (`O2`/`O3` \u00d7 unity on/off) on the comprehensive benchmark; record `.text` size per build (`size EDI.so`) and `L1-icache-load-misses` per kernel to explain any result. Also confirm what R's own `CXXFLAGS` contribute on the build machines (Debian/Ubuntu R adds `-fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wformat`; `-fstack-protector-strong` costs a few % on small hot functions) \u2014 `R CMD config CXXFLAGS` \u2014 and decide whether `override CXXFLAGS` should strip or keep them.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-140",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2509-2509",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-140",
+   "text": "- [ ] **TODO-140: Subnormal / FP-assist audit.** GLMM quadrature and hurdle/ZI likelihoods evaluate `exp()` of large-negative arguments routinely, producing subnormals that cost ~100\u00d7 a normal FP op via microcode assists. Count them: `perf stat -e assists.fp` (Intel) / `fp_assist.any`, or `likwid-perfctr -g FLOPS_DP` which exposes the assist counters on most uarches. Where non-zero, the fix is algorithmic (clamp `exp` arguments below \u2212708 \u2192 0, or skip quadrature nodes whose log-weight is < lse \u2212 40), not FTZ/DAZ \u2014 setting MXCSR flags inside an R process is not acceptable.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-141",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2521-2521",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-141",
+   "text": "- [ ] **TODO-141: Hidden Eigen temporaries \u2014 `EIGEN_RUNTIME_NO_MALLOC` sweep.** TODO-9/13/51/69/70 chased allocations by reading `perf` for `_int_malloc`; Eigen can instead *assert* on any heap allocation inside a region. Build a debug variant with `-DEIGEN_RUNTIME_NO_MALLOC`, wrap each objective's `operator()`/`hessian()` body in `Eigen::internal::set_is_malloc_allowed(false/true)`, and run the smoke tests. Every assertion is a temporary in a hot path (aliasing products without `.noalias()`, `auto` capturing an expression, `.transpose() * v` materializing, `VectorXd::Zero(n)` re-created per step). Deliverable: a per-kernel list of temporaries per optimizer step, fixed where the count is > 0.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-142",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2523-2523",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-142",
+   "text": "- [ ] **TODO-142: Allocator and malloc-count audit per kernel; allocator A/B.** Complement TODO-141 at the process level: `heaptrack Rscript profile/edi_kernel_profiler.R <kernel>` (allocation count/size/site, peak heap; `heaptrack_gui` flame graph) or `ltrace -c -e malloc+free+realloc` for a cheap count; `perf probe -x libc.so.6 malloc` + `perf record -e probe_libc:malloc` if uprobes are available. Then an `LD_PRELOAD` A/B of glibc malloc vs `libjemalloc.so` vs `libtcmalloc.so` on the comprehensive benchmark (pin with `taskset`, use `hyperfine` for the outer loop) \u2014 if a different allocator buys \u22655% across the board, the allocator-churn fixes above were treating symptoms and the kernels should pool their scratch buffers (one arena per fit, not per objective).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-143",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2527-2527",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-143",
+   "text": "- [ ] **TODO-143: Cache-miss and false-sharing counters.** `perf stat` runs so far captured instructions/cycles/branches only. Add `L1-dcache-load-misses,LLC-load-misses,LLC-store-misses,dTLB-load-misses` per kernel (or `likwid-perfctr -g L2CACHE`/`-g MEM` for the derived miss *ratios* and bandwidth), `perf mem record`/`perf mem report` for load-latency attribution to source lines on the worst ones, and `perf c2c record`/`perf c2c report` on the OpenMP kernels (`kk_compound_distr_parallel.cpp`, `fast_bai_parallel.cpp`, `kk_bootstrap_loop.cpp`, `compute_*_rand_bootstrap_parallel_cpp`) specifically to detect false sharing on per-thread accumulators / result columns written by adjacent threads. Any HITM on a shared cacheline is a fix (pad per-thread accumulators to 64 B or accumulate in thread-local and reduce once).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/kk_compound_distr_parallel.cpp",
+     "exists": true,
+     "last_commit": "adffe077 2026-11-26 v1.0.6 todos getting started"
+    },
+    {
+     "path": "R/EDI/src/fast_bai_parallel.cpp",
+     "exists": true,
+     "last_commit": "39ee46bd 2026-11-18 Audit decisions triage: 143 doc fixes, Rd regenerated, 3 dismissals"
+    },
+    {
+     "path": "kk_bootstrap_loop.cpp",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-144",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2529-2529",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-144",
+   "text": "- [ ] **TODO-144: Systematic `.row(i)` / strided-access audit.** TODO-15/16 found that `m_X.row(i)` on a column-major matrix was a 5\u00d7 regression in ZAP/ZINB. There are still 75 `.row(` sites in `src/`. Classify each: inside a per-observation loop (strided, fix via weight-vector + GEMV or by storing a row-major copy at construction) vs one-off setup (fine). Same pass for `NumericMatrix(i, j)` Rcpp accessors in inner loops (the pattern `pair_dist_helpers.cpp` was rewritten away from) and for `std::vector<std::vector<double>>` jagged storage in hot code. `cachegrind`'s D1mr per line (TODO-133) and `-fopt-info-vec-missed`'s `unsupported data-ref` (TODO-168) are the two tools that find these without reading all 75 by hand.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/pair_dist_helpers.cpp",
+     "exists": true,
+     "last_commit": "413aeb78 2026-10-15 cross platform work, R optimization work, tried to fix CI on github"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-145",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2531-2531",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-145",
+   "text": "- [ ] **TODO-145: R\u2194C++ boundary copies.** 33 `as<Eigen::MatrixXd>`/`as<Eigen::VectorXd>` deep-copy sites vs 1060 `Eigen::Map`s. List the 33, and for each decide whether a `Map` (or `Map` + explicit `.eval()` only when mutation is needed) suffices. Also audit the *return* direction: `Rcpp::wrap` of large matrices, `Rcpp::List` with many named members built per bootstrap replicate, and `NumericMatrix` result objects allocated inside loops rather than once \u2014 measure with `bench::mark(memory = TRUE)` on the R side (`mem_alloc` column) for the 20 most-called exports, and `tracemem()` on the R objects passed in to catch R-side copies triggered by the call.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

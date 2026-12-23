@@ -1,0 +1,147 @@
+{
+ "audit": "todo-status",
+ "batch": "b009",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-415c5db9",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "429-429",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 3: Run the tests to confirm they fail** \u2014 `Rscript -e 'pkgload::load_all(\"R/EDI\", compile = FALSE); testthat::test_file(\"R/EDI/tests/testthat/test-multistart-nonconcave.R\")'`. Expected: FAIL \u2014 `unused argument (n_random_starts = 0)`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-452ec513",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "439-439",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 8: Commit** \u2014 `git add R/EDI/src/optimization_multistart.h R/EDI/src/fast_logistic_glmm.cpp R/EDI/R/RcppExports.R R/EDI/src/RcppExports.cpp R/EDI/tests/testthat/test-multistart-nonconcave.R R/EDI/tests/testthat/fixtures/multistart_logistic_glmm_baseline.rds` ; `git commit -m \"feat(multistart): shared multistart helper, wired into the logistic GLMM kernel\"`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-499268a2",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "433-433",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 5: Wire `fast_logistic_glmm.cpp`.** Add `#include \"optimization_multistart.h\"` after its existing helper include. Add the three arguments to the exported signature and to the internal function it forwards to (the pattern at `:478`; keep them **before** `warm_start_fisher_info`). Replace the `optimize_fixed_likelihood(...)` call at `:514` with the D2 block, using `extra = variance_component_starts(par, total - 1, fixed_spec, 8.0)`. Add the four provenance `.set(...)` fields to both the success and the `catch (...)` result maps (zeros / `NA` in the catch branch). Run `Rcpp::compileAttributes(\"R/EDI\")` so `RcppExports.R/.cpp` pick up the new arguments.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/fast_logistic_glmm.cpp",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "RcppExports.R/.cpp",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-55fb65c9",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "504-504",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 1: baselines** (per kernel; count fixtures with ~60% zeros for ZINB/ZIP so the mixture is live; `y \u2208 (0,1)` from a beta with `\u03c6 = 5` for beta / ZOIB).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-64c98f5e",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "490-490",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 2: failing tests** \u2014 the same three assertions as TODO-1's first three tests (`n_random_starts = 0` bit-for-bit; reproducible and never worse; warm start skips), with the kernel's own argument names.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6a344e26",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "362-362",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 2: Write the failing tests** in `test-multistart-nonconcave.R`:",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "test-multistart-nonconcave.R",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6ece97e3",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "566-566",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 2: Run to confirm failure** (`could not find function \"edi_multistart_dispatch_policy\"`).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-72a903f2",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "582-582",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 5: Targeted compile (`fast_robust_regression.cpp`, `RcppExports.cpp`), tests, commit** `feat(multistart): bisquare robust regression starts from Huber, with multistart`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/fast_robust_regression.cpp",
+     "exists": true,
+     "last_commit": "ea8c6292 2026-12-16 more work on HC/CR feature"
+    },
+    {
+     "path": "R/EDI/src/RcppExports.cpp",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

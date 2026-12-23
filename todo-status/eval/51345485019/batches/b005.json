@@ -1,0 +1,165 @@
+{
+ "audit": "todo-status",
+ "batch": "b005",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-2",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md",
+   "lines": "122-127",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-2",
+   "text": "- [ ] **TODO-2 \u2014 `README.md`.** Refine the \u201cDesigns and inference that\n  match\u201d Highlights bullet or its immediate context. Use one or two direct\n  sentences explaining that designs retain the experimental structure and\n  inference procedures analyze compatible designs. Mention multiple analyses\n  only if it adds information not already present. No metaphor heading is\n  needed.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "README.md",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-3",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md",
+   "lines": "129-133",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-3",
+   "text": "- [ ] **TODO-3 \u2014 pkgdown site.** Keep `R/EDI/_pkgdown.yml`'s\n  `home: description` focused on task keywords, consistent with its existing\n  discoverability guidance. Use the same factual pairing language in home\n  content where useful. Do not require a second tagline or repeat content\n  already supplied by the README.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/_pkgdown.yml",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-4",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md",
+   "lines": "135-143",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] **TODO-4 \u2014 `R/EDI/vignettes/extending-edi.Rmd`.** Add or refine a\n  short framing passage in \u201cHow EDI classes are built.\u201d Explain the roles\n  of `Design` and `Inference`, candidate discovery, checked requirements,\n  and constructing and using an inference object. Distinguish the pairing\n  interface from each class's internal composition. Verify the relevant\n  source behavior before describing exact checks. Include a brief note\n  that compatibility does not establish all statistical assumptions. The\n  optional instrument analogy may appear once; no metaphor glossary is\n  needed.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-5",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md",
+   "lines": "145-150",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] **TODO-5 \u2014 `R/EDI/R/EDI.R` package-level `@name EDI` roxygen block.**\n  Add or refine one sentence about pairing designs with compatible inference\n  procedures, consistent with the README. Parse-check the file after editing.\n  Keep documentation generation as a separate step after the documentation\n  edits are complete; do not run `roxygenize()` or `devtools::document()` as\n  part of this batch.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/EDI.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-6",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md",
+   "lines": "152-157",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] **TODO-6 \u2014 `R/EDI/DESCRIPTION` `Description:` field.** Add a concise,\n  factual clause if the existing description does not already cover pairing.\n  Suggested wording, subject to source verification: \u201cInference procedures\n  are matched to designs through explicit compatibility checks.\u201d Avoid\n  slogans, instrument language, and any implication that these checks alone\n  guarantee statistical validity.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-7",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md",
+   "lines": "159-162",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-7",
+   "text": "- [ ] **TODO-7 \u2014 `CITATION.cff` / `R/EDI/inst/CITATION`.** Optional, lowest\n  priority: use a short factual pairing clause only if an existing free-text\n  abstract or description provides a natural place. Preserve citation\n  metadata structure and skip this item if there is no useful addition.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "CITATION.cff",
+     "exists": true,
+     "last_commit": "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-8",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md",
+   "lines": "164-168",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-8",
+   "text": "- [ ] **TODO-8 \u2014 `future_release_plans` placement.** The v1.1.0 placement\n  was recorded on 2026-09-08 in `release_v1_1_0.md \u2192 TODO-19` and `_master.md`'s\n  Phase 3, item 4. When implementing the documentation rollout, align any\n  descriptions of this task with the revised framing. Preserve the release\n  placement and existing links to this file.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/_master.md",
+     "exists": true,
+     "last_commit": "a3059659 2026-12-12 v1.0.5 released, doc cleanup before dev branch merge"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-1",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "589-651",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1",
+   "text": "- [ ] TODO-1: **Decision gate (ask the user, no code).** (a) Standalone\n  object vs. a verb on `InferenceSuite`; (b) ~~`blind` default (`\"omit_w\"`\n  proposed, shared with the sibling) and whether `\"none\"` requires an\n  explicit acknowledgment argument~~ **moot (2026-09-06, user): blinding\n  is stripped from this plan and will never be implemented \u2014 see \u00a75's\n  removal note**; (c) ratify \u00a73's tier-gated criteria\n  table; (d) ~~default formula grid~~ **decided (2026-09-06, user\n  question: \"should formula \u2208 {~1+w, ~.+w, ~.*w} be the default\"):\n  `w` is written explicitly in every candidate (`~1+w`, `~.+w`), not\n  auto-appended to a `w`-free skeleton \u2014 uniform across the grid, and it\n  leaves room for a genuinely `w`-free prognostic-only candidate as a\n  distinct (if unusual) entry, which the auto-append convention couldn't\n  express. **Default grid \u2014 revised the same day (2026-09-06, user\n  decision, superseding the two-formula default recorded earlier that\n  day): `list(~w, ~w + ., ~w * .)`**, i.e. unadjusted, additively\n  adjusted, and the Lin-style interaction (covariates centered first per\n  Lin 2013 so `w`'s coefficient in the interacted fit reads as the ATE at\n  the covariate mean). ~~`~w`/`~w + .` were \"blindable under `omit_w`\"\n  and `~w * .` was not (under `omit_w` it collapsed to `~w + .`), so an\n  earlier same-day decision kept `~.*w` opt-in (`include_interactions =\n  TRUE`) to keep the default on the free-lunch blinded path.~~ **The\n  user overrode that on cost grounds (\"who cares about affordability? \u2026\n  all embarrassingly parallelizable\"), and then removed blinding from\n  the plan altogether the same day \u2014 so the distinction that motivated\n  the opt-in no longer exists: all three cells are ordinary grid entries\n  fit on `(X, y, w)`, ranked afresh on every replicate, parallelized\n  over `set_num_cores()`'s pool. There is no `include_interactions`\n  argument. A funding proposal\n  (worked ordinal example) carries the same three-formula default (16 regression\n  classes \u00d7 3 = 48 cells + 3 rank-based = 51).**; (e) ~~assumption-gate semantics (hard\n  gate vs. flag)~~ **decided (2026-09-02, user): hard gate is the\n  default, penalty-flag ranking is the offered option; gates are\n  pre-specified constants in the sibling's typed check contract; the\n  candidate universe must include an assumption-light\n  (`likelihood_tier = \"none\"`) fallback class so the qualified set is\n  non-empty by construction \u2014 see \u00a75**; (f) ~~does \u00a75 split into its own\n  plan file~~ **decided (2026-09-05, user): no \u2014 \u00a75 stays here as the\n  core of Phase A**; (g) ~~confirm v2.0.0 slating against 5AE's timeline\n  since they share substrate~~ **decided (2026-09-05, user), then\n  corrected (2026-09-06, user question): Phase A moves to v1.1.0\n  (`TODO-17y`) because the selection-inclusive test needs no `Design`\n  substrate at all, and \u2014 corrected 2026-09-06 \u2014 this plan's CV-fold need\n  is not actually shared with `sample_splitting_model_selection.md`\n  either; `resolve_resampling_unit()` already covers every design family\n  on its own. Phase A therefore covers every design family, not just\n  fixed ones; Phase B (TODO-9) narrows to response-type coverage only,\n  no longer \"coordinated with 5AE in 2.0.0\"** \u2014 see the header and \u00a77;\n  (h) ~~how does one global winner come out of a table whose per-tier\n  criteria (AIC/QIC/partial-AIC) are on non-comparable scales~~\n  **decided (2026-09-06, user-proposed, ratified; widened same day, user\n  decision): the two-stage aggregation algorithm in \u00a73 \u2014 Stage 1 keeps\n  every formula within a `delta_threshold` (default 2, Burnham & Anderson\n  2002) of each represented tier's best under that tier's native\n  criterion, no CV; Stage 2 runs the CV/scoring-rule bake-off over the\n  union of Stage-1 survivors only \u2014 never CV over the whole grid, and\n  never trusting a single native-criterion argmin to settle a close call\n  on its own.**; (i) ~~should RANK use stacking/ensemble weighting over\n  the survivors instead of discrete pick-one-winner selection~~\n  **decided (2026-09-06, user): no \u2014 validated as a sound generalization\n  (\u00a75b: exact under FSN for the same structural reason as discrete\n  selection, provided the weight-fitting objective never rewards the treatment effect and\n  a scalar contrast definition is picked), but explicitly out of scope\n  for this plan's implementation. TODO-7 builds discrete selection only.**",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/v2_0_0/sample_splitting_model_selection.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

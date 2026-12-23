@@ -1,0 +1,179 @@
+{
+ "audit": "todo-status",
+ "batch": "b006",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-2",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "652-661",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-2",
+   "text": "- [ ] TODO-2: **Comparative-criteria layer**, tier-gated and\n  registry-driven: log-lik/AIC/BIC extraction where\n  `likelihood_tier = \"full\"`, QIC for `\"quasi\"`, partial-likelihood AIC\n  + C-index for `\"partial\"`, scoring rules for all tiers; per-cell typed\n  statuses; gate wiring per TODO-1(e); **the two-stage aggregation\n  (\u00a73, TODO-1(h)) that turns this table into one global winner \u2014 Stage 1\n  within-tier ranking with the `delta_threshold` band kept per tier,\n  Stage 2 CV/scoring-rule bake-off restricted to the union of Stage-1\n  survivors, never CV over the full grid. `delta_threshold` is a\n  `run_all_selection()` argument, default `2`.**",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-3",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "662-683",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-3",
+   "text": "- [ ] TODO-3: **Fold machinery** (unified across every design family,\n  2026-09-06 \u2014 no longer split into a Phase A stub and a Phase B build;\n  see the header and \u00a77 for why). A seed-pinned fold-builder over\n  `resolve_resampling_unit()`'s existing categories: `observation` under\n  completely randomized, blocked, and stratified designs (plain row/\n  stratum subsetting); `pair` or `matched_set` under fixed matched-pair\n  and KK-family sequential matching-on-the-fly designs (intact pairs/sets\n  per fold, never split); `cluster` under cluster designs (intact\n  clusters per fold). No new `Design`-side API is needed \u2014 this consumes\n  `resolve_resampling_unit()` exactly as it already exists\n  (`inference_ext_exchangeable_resampling_units.R:15-33`) and already\n  serves the bootstrap for every one of these design families, regardless\n  of whether treatment assignment was fixed-upfront or sequential.\n  ~~Earlier drafts (through 2026-09-05) split this into a Phase-A helper\n  covering fixed designs only, typed-refusing any design whose\n  `resolve_resampling_unit()` returned a matched pair, a cluster, or \"an\n  arrival sequence\" (not a real category \u2014 the function's actual valid\n  set is `observation`, `cluster`, `block`, `pair`, `matched_set`,\n  nothing else), deferring everything else to a Phase B described as\n  \"shared with `sample_splitting_model_selection.md`.\" Both the refusal\n  category and the shared-substrate claim were wrong \u2014 see the header's\n  2026-09-06 correction.~~",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_ext_exchangeable_resampling_units.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/v2_0_0/sample_splitting_model_selection.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-4",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "684-691",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] TODO-4: **Formula-grid engine** with rank/collinearity guardrails\n  and typed `rank_deficient` downgrades; spline entries; flexible-model\n  entries deferred to `causal_forest_inference.md` coordination. Default\n  grid `list(~ w, ~ w + ., ~ w * .)` per TODO-1(d); the `~ w * .` cell\n  (Lin-style, covariates centered first) is an ordinary grid entry;\n  there is no `include_interactions` argument. (The\n  sibling plan consumes this engine; if its pilots ship first per its\n  TODO-1(e), it carries a minimal local grid until this lands.)",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/new_feature_plans/v2_0_0/causal_forest_inference.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-6",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "697-698",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: **Reporting**: selection table, criterion-profile and\n  calibration plots, HTML report, and the \u00a72 rule-2 handoff footer.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-7",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "699-742",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-7",
+   "text": "- [ ] TODO-7 *(Phase A \u2014 the core deliverable)*: **Selection-inclusive\n  randomization statistic**: pipeline wrapper built as an\n  `InferenceRandCustom` instance (`inference_rand_custom.R`) over the\n  design, its `custom_randomization_statistic_function` the\n  choose-then-fit pipeline itself, the per-replicate\n  full re-run of steps 1\u20135 dispatched over `set_num_cores()`'s\n  persistent pool (fork on Unix, `mirai` on Windows \u2014 `globals.R:533`)\n  across both replicates and cells, the provenance-driven dispatch and\n  the typed refusal of naive inference on a selection-tainted winner (the\n  verbs refuse `edi_wald()` / `edi_asymp()` on it; `procedure = \"auto\"`\n  resolves to `edi_randomization()` there),\n  warm-start and shared-design-matrix wiring so each replicate is cheap,\n  and the level simulation study (naive inflation \u2192 exact size \u2192 power\n  vs. a pre-specified model). **CI inversion for the selection-inclusive\n  test is post-grant (descoped from the ISC proposal 2026-09-07, user\n  decision: the p-value is already the expensive object, and naive\n  inversion multiplies it by the 10\u201315 \u03b4 evaluations a bisection needs\n  per bound) and pairs with the Garthwaite\u2013Buckland driver\n  (`garthwaite_buckland_ci_search.md`), which converges each bound in\n  roughly one p-value's cost by updating after every single redraw; the\n  provenance object's replayable statistic is the seam it plugs into.\n  The second, deeper reason (user, 2026-09-07): the shift null is\n  response-type specific \u2014 additive on `y` for continuous, multiplicative\n  on the time scale for survival (`inference_class_registry.R:61-65`),\n  no additive shift at all for binary (its own literature: Rigdon &\n  Hudgens 2015, *Stat Med* 34(6):924\u2013935), and for ordinal\n  model-coefficient estimands adding \u03b4 to category codes changes the\n  response support and is not a sharp-null transformation\n  (`inference_class_registry.R:32-37`,\n  `EDI_ORDINAL_MODEL_COEFFICIENT_INFERENCE_CLASSES`) \u2014 an open problem.\n  The p-value needs none of this; the interval needs all of it settled\n  per type first.**\n  Pilot scope:\n  every design family EDI supports (fixed, matched-pair, cluster,\n  sequential matching-on-the-fly \u2014 widened 2026-09-06 from the original\n  fixed-designs-only scope, see the header), continuous + incidence,\n  default grid `~ w`/`~ w + .`/`~ w * .` per TODO-1(d). The BRT\n  variant and the simultaneous max-|t| bands are stretch items within\n  this TODO. The rejection-sampled conditional variant is owned by\n  `selective_inference_post_selection.md \u2192 TODO-7` and is unblocked by\n  this item. **Discrete pick-one-winner only** \u2014 stacking/ensemble\n  weighting over the survivors was worked through and validated as an\n  equally-exact alternative (\u00a75b) but is explicitly not part of this\n  item's scope (TODO-1(i)).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_rand_custom.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/globals.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/v1_2_0/garthwaite_buckland_ci_search.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    },
+    {
+     "path": "R/EDI/R/inference_class_registry.R",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/v1_4_0/selective_inference_post_selection.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-8",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "743-758",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-8",
+   "text": "- [ ] TODO-8: **Documentation**: vignette with the pre-specification\n  workflow as the front door, the \u00a72 \"one unsupported workflow\"\n  statement, roxygen, and a JSS-manuscript sentence when shipped (the\n  paper's `InferenceSuite` section is the natural attachment point).\n  *(Phase A: the vignette and roxygen ship with the pilot; the JSS\n  sentence when the manuscript next revises.)* **The two-stage\n  aggregation algorithm's roxygen (whichever method documents Stage 1)\n  must cite both (a) Stone (1977) for the AIC \u2248 leave-one-out-CV\n  equivalence backing the use of a native criterion at all, and (b)\n  Burnham & Anderson (2002) for the \u0394AIC/\u0394QIC/\u0394(partial-AIC) < 2\n  supported-band convention `delta_threshold` implements \u2014 verify both\n  against their primary sources first (currently tagged `NEEDS\n  VERIFICATION` in this plan's References), and add both to\n  `REFERENCES.md` alongside the existing Akaike/Schwarz/Pan entries this\n  plan already cites** \u2014 do not let either citation ship as prose in\n  this plan file only.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/REFERENCES.md",
+     "exists": true,
+     "last_commit": "023a096f 2026-12-15 REFERENCES.md: index the forest-imputation citations (missForest, ranger, missRanger)"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-9",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md",
+   "lines": "759-772",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-9",
+   "text": "- [ ] TODO-9 *(narrowed 2026-09-06 \u2014 no longer \"Design extensions\";\n  release decided 2026-11-27: v1.4.0, `release_v1_4_0.md \u2192 TODO-21`, after Phase A)*: **Response-type\n  coverage.** Roll out `ModelSelection` and the selection-inclusive\n  randomization test to the response types not reached in the v1.1.0\n  pilot (count, proportion, survival, ordinal): registry-driven per-tier\n  criteria and per-type g-computation/scoring rules already exist\n  elsewhere in the package for these types; this item wires\n  `ModelSelection`'s grid/criteria/reporting layer to them, using the\n  same TODO-3 fold machinery and TODO-7 randomization-test machinery\n  every other design family already uses (nothing design-specific left\n  to build for this item \u2014 design coverage moved to TODO-3/TODO-7 as\n  part of Phase A). Whether that makes this a 1.4.0-shaped item (response\n  extensions) rather than a 2.0.0-shaped one was unresolved; decided\n  2026-11-27 (owner, DECISION-v2.0.0-TODO-6h): v1.4.0.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/future_release_plans/release_v1_4_0.md",
+     "exists": true,
+     "last_commit": "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1b",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md",
+   "lines": "915-917",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1b",
+   "text": "  - [ ] TODO-1b: switch `private$w`'s storage type from `numeric` to\n    `integer` (\u00a73d) \u2014 still not done; independent of TODO-1a and can land\n    separately.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

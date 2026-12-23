@@ -1,0 +1,227 @@
+{
+ "audit": "todo-status",
+ "batch": "b001",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-277",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_0_7.md",
+   "lines": "8285-8291",
+   "release": "v1.0.7",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-277",
+   "text": "- [ ] TODO-277 (added 2026-12-22, from TODO-99): **Combined conditional-Poisson Newton reports nonconvergence with large reservoir counts.**\n  - The unrestricted fit reaches the optimum with reservoir counts around 1e8, but a one-ulp coefficient change can\n    move the absolute score by about 1e-6. This reproduces on the installed EDI. It is distinct from TODO-90, which\n    concerned counting fixed-parameter gradients in the restricted fit.\n  - Test: `R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R`.\n    Done when the convergence flag and estimates pass the regression without loosening the fit enough to accept\n    materially nonstationary solutions.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-278",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_0_7.md",
+   "lines": "8295-8299",
+   "release": "v1.0.7",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-278",
+   "text": "- [ ] TODO-278 (added 2026-12-22, from TODO-99): **Negative-binomial log density loses precision near the Poisson limit.**\n  - At size 1e15 and mean 3, all five native log-density results for counts 0 through 4 differ from\n    `stats::dnbinom`. The zero-count result is about -7.11, versus -3 in the reference.\n  - Test: `R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R`.\n    Done when the native kernel agrees with the R reference in the near-Poisson and ordinary regimes.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-279",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_0_7.md",
+   "lines": "8303-8307",
+   "release": "v1.0.7",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-279",
+   "text": "- [ ] TODO-279 (added 2026-12-22, from TODO-99): **KK Wilcoxon reservoir rank variance overflows for large arms.**\n  - Both reservoir expressions in `fast_kk_wilcox_parallel.cpp` multiply the arm counts as integers. In the\n    50,000-per-arm regression the statistic is NaN instead of the reference value of approximately 1.59.\n  - Test: `R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R`.\n    Done when both paths promote the counts before multiplication and the native regression passes.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/fast_kk_wilcox_parallel.cpp",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    },
+    {
+     "path": "R/package_tests/testthat_bulk/test-kk-wilcox-reservoir-large-arm-variance-overflow.R",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-280",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_0_7.md",
+   "lines": "8313-8333",
+   "release": "v1.0.7",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-280",
+   "text": "- [ ] TODO-280 (added 2026-12-22, agent, owner request; found by the triage of R-CMD-check run 51097877263): **Fits whose\n  maximum lies on a boundary became NA under the stricter stopping rule.** The rule needs a positive definite\n  information matrix, so a kernel must certify its own boundary optima. Found and fixed (uncommitted):\n  - `InferenceCountHurdleNegBin` without overdispersion: the Poisson limit was judged only after every retry, by which\n    time theta had lost all precision (91 of 300 Poisson samples not converged, now 0), and weighted refits with large\n    weights could land there on the first attempt. `fast_hurdle_negbin.cpp`.\n  - `InferenceSurvivalDepCensTransformRegr`: atanh(rho) on its clamp, alone or with a censoring coefficient running to\n    infinity. `dep_cens_finish_at_boundary()` in `fast_survival_models_optim.cpp`.\n  - The matched part of `InferenceCountKKHurdlePoissonIVWC`: pair variance 0, or a stall at the starting sigma.\n    `fast_hurdle_poisson_glmm.cpp`, through `certify_variance_lower_bound()`.\n  - Not a boundary: `InferenceCountKKCondPoissonOneLik` returned NA from the default Wald on fully matched designs,\n    because the sandwich helper required a combined model that the pairs-only fit does not store.\n  - The same change updates the tests that still assumed the old rule, the model-based Wald default or public\n    resampling methods.\n  - Decided 2026-12-22 (owner): report the DepCens treatment estimate when only the censoring part runs off; see\n    [DECISION-v1.0.7-TODO-280](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-280).\n  - Decided 2026-12-22 (owner): (b), report a DepCens fit with rho on its clamp, with a classed warning; see\n    [DECISION-v1.0.7-TODO-280b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-280b). Implemented the same day, R only\n    (`edi_dep_cens_rho_boundary_warning`, once per object). The clamp is not only a small-sample event: with true\n    rho = 0.4 it was reached in 5 of 12 simulated datasets at n = 200 and 2 of 12 at n = 1000.\n  - Done when, after the owner's rebuild, the 38 files that failed in run 51097877263 pass and R-CMD-check is green.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_count_hurdle.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/src/fast_hurdle_negbin.cpp",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    },
+    {
+     "path": "R/EDI/R/inference_survival_dep_cens_transform.R",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    },
+    {
+     "path": "R/EDI/src/fast_survival_models_optim.cpp",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    },
+    {
+     "path": "R/EDI/R/inference_count_KK_cond_poisson.R",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    },
+    {
+     "path": "R/EDI/src/fast_hurdle_poisson_glmm.cpp",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-336",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "5589-5607",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-336",
+   "text": "- [ ] TODO-336 (added 2026-12-22, Claude, owner request; from v1.0.7-TODO-236): **Speed up the dependent-censoring\n  multistart search and the log-binomial refits, the last slow fits in the real-data crash corpus that have no other\n  TODO.** Five corpus cases exceed the 120 s per-case limit; their 25 rows in\n  `R/package_tests/ci/real_data_crash_corpus_baseline.csv` cite this TODO. A case makes one estimate plus about 98 refits\n  (r = B = 49), so a fit slower than about 1.2 s cannot finish.\n  - `InferenceSurvivalDepCensTransformRegr` on `pbc`, `Gbsg_df`, `LongCART::ACTG175` and `quantreg::uis`. Every fit,\n    including every resample, runs up to 8 optimizations (`dep_cens_multistart_fit()` in\n    `R/EDI/R/inference_survival_dep_cens_transform.R`) because the likelihood can be bimodal in rho\n    (v1.0.5-TODO-188). On `pbc` (n = 312, 20 model columns, 43 parameters) one estimate takes 13.5 s on one core, 90% of\n    it in that search (profiled 2026-12-18). Only `pbc` was profiled. Ten resamples still exceed 120 s in all four.\n  - `InferenceIncidLogBinomial` on `ResumeNames` (n = 4,870): about 4.4 s per fit, so about 220 s each for the\n    randomization and bootstrap loops.\n  - Ideas, none tried: run the screening starts without the Fisher information and compute it once for the winner; stop\n    the search early when starts agree; use fewer starts on resamples, warm-started from the full-data fit.\n  - Watch out: fewer starts can land a resample in the wrong mode, which changes p-values and intervals. Any change to\n    the set of starts needs a check of the fitted modes against the full search, then a calibration check. Start from the\n    boundary handling of v1.0.7-TODO-280, which edits the same fit, and re-profile first.\n  - Done when: the five cases finish within 120 s, resampled fits reach the same optimum as the full search (or the\n    differences are measured and accepted by the owner), calibration is unchanged, and the baseline rows are refreshed.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_tests/ci/real_data_crash_corpus_baseline.csv",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    },
+    {
+     "path": "R/EDI/R/inference_survival_dep_cens_transform.R",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_log_binomial.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-337",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "5611-5630",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-337",
+   "text": "- [ ] TODO-337 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceCountZeroInflatedPoisson`:\n  the gradient test is badly anti-conservative because it alone still uses the model-based variance.**\n  - Real data `hnp_cbb` (n = 192, Bernoulli redraws, no effect), confirmed on 5,000 replicates: size 0.849 (`~.`) and\n    0.851 (`~1`), coverage 0.151 and 0.149. In the 500 screening replicates the score and LR tests, robust by default,\n    have size 0.044-0.048 and `rand_score` 0.050. Mean CI-implied SE: gradient 0.023, against 0.25 for score / LR.\n  - Simulated `~1`: mean gradient size over 33 design cells is 0.148 / 0.137 / 0.137 at n = 50 / 200 / 1000 (LR\n    0.039-0.041). Most of these cells pass only through accepted rows citing v1.1.0-TODO-216, which is closed. The one\n    simulated failure is FixedOptimalBlocks@0.2, n = 50: size 0.150, coverage 0.850 on 5,000 replicates; it has no row.\n  - Cause: overdispersion, as in v1.1.0-TODO-216 and v1.1.0-TODO-174. `EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES`\n    (`inference_class_registry.R`) resolves `variance = \"auto\"` to `\"robust\"` for ZIP score and LR but leaves the\n    gradient on `\"model\"`. The Kent-scaled robust gradient already exists for this class\n    (`edi_asymp(test = \"gradient\", variance = \"robust\")`), and hurdle Poisson uses it by default: size 0.054 on the\n    same data.\n  - Fix (candidate): make the robust gradient ZIP's default, as for hurdle Poisson. Calibrate it first at n = 50, 200\n    and 1000 and on `hnp_cbb`. This touches [DECISION-v1.1.0-TODO-294ao](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ao)\n    (pending). The general robust gradient for the other classes stays with v1.2.0-TODO-272.\n  - `~.` at n = 50 (mean size 0.116, no overdispersion) is the separate small-sample case.\n  - Done when: the `hnp_cbb` and `~1` gradient cells pass at their levels, and the ZIP gradient rows citing\n    v1.1.0-TODO-216 in `R/package_tests/calibration/calibration_study_accepted.csv` are pruned; or the owner keeps the\n    model-based default and the rows cite this TODO.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_count_zero_inflated.R",
+     "exists": true,
+     "last_commit": "602c6f98 2026-12-22 more v1.0.7 fixes"
+    },
+    {
+     "path": "R/EDI/R/inference_class_registry.R",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    },
+    {
+     "path": "R/package_tests/calibration/calibration_study_accepted.csv",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-338",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "5634-5651",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-338",
+   "text": "- [ ] TODO-338 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceCountZeroInflatedNegBin`:\n  likelihood-ratio, gradient, score and Wald intervals under-cover at n = 50.**\n  - 26 failing null cells, all n = 50: 21 LR `~.`, 3 gradient `~.`, 1 score `~1` (SeqOneByOneiBCRD), 1 Wald `~1`\n    (SeqOneByOneBernoulli@0.2). Confirmed LR coverage is 0.839-0.861 against 0.90 (about 4,900 replicates each). There\n    are also failures at the power effects (coverage 0.849-0.864 where confirmed; others are pending).\n  - Follows v1.1.0-TODO-217 (closed; [ruled inherent](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-217)): 15 parameters\n    for 50 subjects, 68% of fits degenerate. Most of these cells already have an accepted size row but no coverage row,\n    so the gate still fails them. An accepted row needs an open TODO to cite, which is this one.\n  - Not explained by that ruling: the two `~1` cells, which have far fewer parameters (score size 0.133, Wald size\n    0.129, confirmed).\n  - Investigate first: the degenerate share in the two `~1` cells; whether the robust score / LR of v1.1.0-TODO-294\n    (plan `hc_sandwich_standard_errors_all_classes.md` TODO-25; available per call, not yet the default) help at n = 50; whether the ZINB multistart of v1.1.0-TODO-326 changes\n    the LR.\n  - Fix (candidates): pass the small-n gate and make robust score / LR the default; a bootstrap-calibrated LR at small\n    n; or accept and document.\n  - Done when: the cells pass, or the owner confirms the ruling covers them and the missing rows are added citing this\n    TODO.\n  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design DesignFixedBernoulli --n 50 --effect null --only InferenceCountZeroInflatedNegBin --reps 1:200 --out-dir \"$TMPDIR/cal_repro\"`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_count_zero_inflated.R",
+     "exists": true,
+     "last_commit": "602c6f98 2026-12-22 more v1.0.7 fixes"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-339",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "5655-5681",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-339",
+   "text": "- [ ] TODO-339 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceCountHurdleNegBin` `~.`:\n  the gradient test is oversized, and only about half of the replicates give a p-value.**\n  - 10 failing null cells: 8 at n = 200 (screening size 0.110-0.125, level 0.0625) and 2 at n = 1000 (0.093-0.096, level\n    0.05). As of wave 24, 9 are confirmed (0.077-0.104 on about 2,500 finite replicates) and\n    FixedMatchingGreedyPairSwitching (n = 1000, 0.071) was cleared.\n  - Every `~.` cell is affected, not only the failing ones. Campaign means over 33 design cells:\n\n    | n | Gradient size, `2026-11-15-e36c7710` | Gradient size, `2026-12-16-07f89a8a` | Replicates with a p-value, old -> new |\n    |---|---|---|---|\n    | 50 | 0.048 | 0.124 | 1.00 -> 0.54 |\n    | 200 | 0.049 | 0.098 | 1.00 -> 0.51 |\n    | 1000 | 0.049 | 0.077 | 1.00 -> 0.52 |\n\n  - `~1` is unaffected (yield 0.98-1.00, gradient size 0.037-0.040). LR, score and Wald `~.` hold their size but lose\n    the same replicates.\n  - Likely cause (not verified): unconverged fits have been rejected since `239dc517` (2026-12-15,\n    [DECISION-v1.1.0-TODO-321e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-321e)), and fits at the Poisson limit did\n    not certify as converged. The size would then be measured on a non-random half of the data sets. v1.0.7-TODO-280\n    fixed that certification in `fast_hurdle_negbin.cpp` (`83314c05`, 2026-12-22), after this campaign's commit.\n    Related: [DECISION-v1.1.0-TODO-325g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325g).\n  - The score, LR and gradient tests of this class also became much slower: at n = 50 the score test went from 0.08 to\n    7.9 s per replicate, the gradient from 0.03 to 4.2 s. Re-time them on the fixed kernel.\n  - First step: rerun one n = 200 cell on a build that has `83314c05`. If the yield is back near 1 and the gradient\n    size near 0.05, close this. If the yield is back but the size is not, look at the gradient statistic at the Poisson\n    limit.\n  - Done when: `~.` yield is at least 0.95 and the gradient cells pass, in a campaign pinned after the fix.\n  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design DesignFixedBlocking --n 200 --effect null --only InferenceCountHurdleNegBin --reps 1:200 --out-dir \"$TMPDIR/cal_repro\"`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_count_hurdle.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/src/fast_hurdle_negbin.cpp",
+     "exists": true,
+     "last_commit": "83314c05 2026-12-22 more tests, more decisions made"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

@@ -1,0 +1,153 @@
+{
+ "audit": "todo-status",
+ "batch": "b011",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afa7ab88",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "607-607",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] Tick the TODOs above, add a \"Results\" section here with the TODO-6 Step 5 diff inventory (which fits changed, by how much), and update `release_v1_1_0.md \u2192 TODO-17s` and `_master.md` Phase 4 to \"done\".",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+     "exists": true,
+     "last_commit": "b957024d 2026-12-22 more v1.0.7 fixes, more decisions made"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/_master.md",
+     "exists": true,
+     "last_commit": "a3059659 2026-12-12 v1.0.5 released, doc cleanup before dev branch merge"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afeecc62",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "476-476",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 6: Commit** \u2014 `git commit -m \"refactor(multistart): ordinal GLMM sweep onto the shared helper, bit-for-bit\"`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b0823cea",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "580-580",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 3: Failing tests** \u2014 `n_random_starts = 0` is bit-for-bit **only when the Huber stage already existed** (otherwise this test asserts the *new* Huber-started result equals a recorded MASS::rlm(method = \"MM\") reference to `tolerance = 1e-4`, and the roxygen documents the change); reproducibility; warm-start skip; and `expect_lt(objective(multi), objective(single) + 1e-8)` where `objective` is `\u03a3 \u03c1_bisquare(r / s)` computed in R.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b5e4f67e",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "431-431",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 4: Create `src/optimization_multistart.h`** with the D1 content.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "src/optimization_multistart.h",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-baedbe4b",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "568-568",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 4: `pkgload::load_all(\"R/EDI\", compile = FALSE)`; run `test-multistart-policy.R` and `test-multistart-nonconcave.R`.** Expected: PASS.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "test-multistart-policy.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "test-multistart-nonconcave.R",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-bcbaeac7",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "437-437",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 7: Run the tests** \u2014 same command as Step 3. Expected: 4 PASS. If test 4's `if` branch is skipped, tune the fixture as its comment says.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-ce8a145c",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "449-449",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 1: Record the baseline** with the current build, using `make_ordinal_glmm_optimizer_fixture()` from `test-ordinal-glmm-optimizer-robustness.R:4-18` (copy the function into the new test file) at `eps_g = 1e-6`, both with `warm_start_params = c(0, 0, 0, 0, -3)` and with the smart cold start; save `params`, `neg_loglik`, `b`, `log_sigma` for both to the fixture `.rds`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/tests/testthat/test-ordinal-glmm-optimizer-robustness.R",
+     "exists": true,
+     "last_commit": "adffe077 2026-11-26 v1.0.6 todos getting started"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-d0646e86",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "516-516",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] Steps as TODO-3 (baseline, failing tests, wire, targeted compile, test, commit) per kernel.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

@@ -1,4 +1,25 @@
 {
+ "todo-status-d2df7e34f": {
+  "first_seen": "2026-12-23T13:46:44+00:00",
+  "key": "unclear",
+  "last_seen": "2026-12-23T13:46:44+00:00",
+  "text": "`R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-3`: status unclear from the code. Unclear. It depends on a sanitizer build and a CI run at the v1.1.0 release SHA, and neither can be seen from the checkout. Tick or reword the TODO, or dismiss this id.",
+  "unit": "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-3"
+ },
+ "todo-status-d576d7333": {
+  "first_seen": "2026-12-23T13:46:44+00:00",
+  "key": "unclear",
+  "last_seen": "2026-12-23T13:46:44+00:00",
+  "text": "`R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-2`: status unclear from the code. Unclear. This is a standing rule to apply when a source plan slips out of v1.1.0, and the release is not closed, so it cannot be judged yet. No equivalent plan for a later release was found that holds moved targets. Tick or reword the TODO, or dismiss this id.",
+  "unit": "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-2"
+ },
+ "todo-status-d6877b2d6": {
+  "first_seen": "2026-12-23T13:46:44+00:00",
+  "key": "unclear",
+  "last_seen": "2026-12-23T13:46:44+00:00",
+  "text": "`R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-7`: status unclear from the code. This is an optional item that may be skipped. CITATION.cff:25-29 already has an abstract saying designs are \"paired with inference procedures ... tailored to each design and response type\". R/EDI/inst/CITATION has no free-text abstract. The item may simply not need doing, but no skip decision is recorded, so its status cannot be judged. Tick or reword the TODO, or dismiss this id.",
+  "unit": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-7"
+ },
  "todo-status-de79a98af": {
   "first_seen": "2026-12-03T07:11:08+00:00",
   "key": "unclear",
@@ -12,5 +33,12 @@
   "last_seen": "2026-12-03T07:11:08+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-163`: status unclear from the code. Whether this TODO is done turns on whether the campaign's confirmation stage clears or confirms the one FixedBernoulli@0.2 n = 1000 cell. That result lives on the calibration-results branch and is not in this checkout. Nothing in the checkout records a confirmation, a fix, or an accepted row for InferencePropQuantileRegr. Tick or reword the TODO, or dismiss this id.",
   "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-163"
+ },
+ "todo-status-dfdc81bf9": {
+  "first_seen": "2026-12-23T13:46:44+00:00",
+  "key": "unclear",
+  "last_seen": "2026-12-23T13:46:44+00:00",
+  "text": "`R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-6`: status unclear from the code. The Description: field in R/EDI/DESCRIPTION:17-21 already says EDI \"provides the corresponding inference procedures ... so that estimation and testing are always matched to how the data were generated\". That may count as already covering pairing, which the TODO's condition allows. Nobody has recorded that judgment, and the wording \"always matched\" leans toward the validity guarantee the TODO sa... Tick or reword the TODO, or dismiss this id.",
+  "unit": "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-6"
  }
 }

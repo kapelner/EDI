@@ -1,0 +1,147 @@
+{
+ "audit": "todo-status",
+ "batch": "b016",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-154",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2557-2557",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-154",
+   "text": "- [ ] **TODO-154: Branch-free observation ordering.** ZINB/ZAP/hurdle objectives branch per observation on `y == 0`; ordinal objectives on the category; the `perf stat` branch-miss counts collected in July, `cachegrind --branch-sim=yes` per line (TODO-133), and the TMA bad-speculation bucket (TODO-134) identify which kernels pay for it; `-fopt-info-vec-missed`'s `control flow in loop` (TODO-168) tells you which of those also lost vectorization to the branch. Fix is layout, not arithmetic: permute observations once at construction so zeros are contiguous (and categories are contiguous), then run separate branch-free loops over each segment. Verify with the branch-miss counter dropping and the paired benchmark.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-155",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2559-2559",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-155",
+   "text": "- [ ] **TODO-155: Linear-algebra choices at the actual sizes.** Audit every `.inverse()`, `.ldlt()`, `.llt()`, `ColPivHouseholderQR`, `FullPivLU` use: explicit `.inverse()` where only a solve is needed; pivoted QR where Cholesky suffices (SPD information matrices); full Hessian inversion each iteration where a rank-1 update or a fixed-size `Matrix<double,2,2>` would do (the Gaussian LMM m=1/m=2 finding in TODO-11 generalizes). Then see what actually reaches BLAS/LAPACK: `MKL_VERBOSE=1 Rscript \u2026` (or `OPENBLAS_VERBOSE=2`) logs every `dgemm`/`dgemv`/`dpotrf`/`dsyevr` call with dimensions and time \u2014 confirm no small-p (p \u2264 20) products are being dispatched to BLAS where the call overhead exceeds the multiply (`EIGEN_USE_BLAS` is not set, good; the log tells you what R's own `solve`/`chol`/`qr` calls on the R side add). `flexiblas` lets the whole comparison NETLIB vs OpenBLAS vs MKL vs BLIS run without rebuilding R (TODO-176).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-156",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2561-2561",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-156",
+   "text": "- [ ] **TODO-156: Early stopping for Monte-Carlo p-values and CIs.** Randomization/permutation p-values run a fixed `B` replicates. Sequential stopping (Besag\u2013Clifford; or a CI on the p-value crossing the decision threshold) cuts the expected `B` by 5\u201310\u00d7 for clearly-significant or clearly-null cases with controlled error. This is a statistical-policy change, so: audit where a fixed `B` is used, estimate the expected savings from existing benchmark workloads, and write it up as a proposal entry (opt-in argument), not a silent default.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-157",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2563-2563",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-157",
+   "text": "- [ ] **TODO-157: Bootstrap-replicate reuse audit.** For every bootstrap/permutation loop: is the model matrix rebuilt per replicate (`model.matrix()` in R is expensive \u2014 `profvis` will show it), is the fit warm-started from the full-data estimate, is a per-replicate `Rcpp::List` result built and then post-processed in R when a single preallocated matrix would do, and is the design matrix copied into C++ once per replicate rather than once per call with an index vector (`tracemem()` / `bench::mark(memory=TRUE)` per replicate)? Cross-reference `benchmark/benchmark_warm_starts.R` and its siblings so this does not duplicate the existing benchmark coverage (the old `run_all_warm_starts.sh` pipeline was removed 2026-11-11).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/benchmark/benchmark_warm_starts.R",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    },
+    {
+     "path": "run_all_warm_starts.sh",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-158",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2569-2569",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-158",
+   "text": "- [ ] **TODO-158: End-to-end profile of the user-facing workflows.** Every profile in this document is of a C++ kernel in isolation. Profile the full `InferenceSuite` / `compute_ci(procedure = edi_rand_bootstrap())` (and the other verb + spec paths) / design-generation workflows end-to-end, including the new per-call R overhead of the unified API (`edi_resolve_spec()`, the registry lookups, and hashing the resolved spec for the memoization key, `unified_procedure_api.md` \u00a78), which runs on every call and inside CI-inversion loops with `profvis`/`Rprof(line.profiling = TRUE)` (flame graph via `proftools::flameGraph`) and, in the same run, `perf record -g` on the whole R process (`perf report --sort dso` first: what fraction is `EDI.so` vs `libR.so` vs `libopenblas`/`libmkl` vs `libgomp` vs kernel). If `libR.so` (`bcEval_loop`, `R_gc_internal`, `Rf_eval`, method dispatch) is a large share \u2014 which the TODO-11 note about \"R-overhead-bound\" suggests for some paths \u2014 then no further kernel work moves the user-visible number and the next targets are in `EDI/R/`. Without a harness or rebuild, `bpftrace` uprobes on the installed `EDI.so` (`uprobe:\u2026:*_cpp { @s[tid]=nsecs } uretprobe:\u2026:*_cpp /@s[tid]/ { @lat[probe]=hist(nsecs-@s[tid]); delete(@s[tid]); }`) give per-export latency *distributions* (tails, not medians) and `funccount` gives call counts \u2014 a real workload weighting to replace the \"Initial Kernel Weights\" estimate at the top of this document.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/v1_1_0/unified_procedure_api.md",
+     "exists": true,
+     "last_commit": "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-159",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2573-2573",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-159",
+   "text": "- [ ] **TODO-159: R-side hot spots: dispatch, validation, and allocation.** From TODO-158/177's profile, rank R functions by inclusive time and check the usual suspects: R5/R6 method dispatch in tight loops (`$method()` lookups each call), `match.arg`/argument validation repeated per replicate, `data.frame` \u2192 `matrix` coercion per call, `model.matrix` rebuilds, `lapply` + `do.call(rbind, \u2026)` result assembly, and GC pressure (`bench::mark(..., memory = TRUE)`; `Rprof(gc.profiling = TRUE)`; `gcinfo(TRUE)` count per workflow; `tracemem()` for unexpected copies). Also measure the result-key-store cache (hit rate per workflow; whether the keying itself \u2014 `digest`/`serialize` of a large object \u2014 costs more than it saves). `lintr` with the performance-oriented linters (`seq_linter`, `vector_logic_linter`, `unnecessary_lapply_linter`, `paste_linter`) as the mechanical first pass over 93k lines.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-160",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2575-2575",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-160",
+   "text": "- [ ] **TODO-160: Package load time and binary size.** `system.time(library(EDI))` cold and warm, `strace -c -e trace=openat,read,mmap Rscript -e 'library(EDI)'` (file-touch storm from the lazy-load DB and `.so` deps), `LD_DEBUG=statistics` (relocation count/time for `EDI.so`, TODO-169), `R CMD INSTALL --byte-compile` status, size of the lazy-load DB, `.onLoad` work (class generation, registry builds, reading the tuning config). Plus `EDI.so` size (`size`, `bloaty -d symbols,sections EDI.so`) and `nm -C --size-sort EDI.so | tail -40`: the GLMM engine is a template instantiated per link \u00d7 per family and the unity build can multiply that; a large `.text` shows up as frontend/i-cache stalls in TODO-134 and as slow load. If big, consider explicit instantiation in one TU or non-template link dispatch on cold paths, and `-ffunction-sections -Wl,--gc-sections` to drop unreferenced instantiations.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-161",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2577-2577",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-161",
+   "text": "- [ ] **TODO-161: Forked-worker serialization costs.** For `mclapply`/fork-cluster paths (`parallel_fork_cluster_test_safety.md`, `benchmark_*_cores.R`): measure what is serialized to workers (`lobstr::obj_size` of the closure environment captured; `strace -f -e trace=write,read -c` on the pipes), whether large `X`/`y` are copied per task rather than inherited via fork CoW (`/proc/<pid>/smaps` `Private_Dirty` growth in the child; `tracemem`), and whether results are returned as large lists per task. A 1 ms kernel parallelized over 8 workers with 20 ms of serialization per task is a net loss; this is the kind of effect `tune_EDI_for_this_machine()` will otherwise mis-attribute to \"parallelism doesn't pay on this machine\".",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/finished_features/v1_0_0/parallel_fork_cluster_test_safety.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

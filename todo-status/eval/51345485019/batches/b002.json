@@ -1,0 +1,311 @@
+{
+ "audit": "todo-status",
+ "batch": "b002",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-340",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "5685-5710",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-340",
+   "text": "- [ ] TODO-340 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **`InferenceSurvivalRestrictedMeanDiff`:\n  the randomization test exceeds its size, because the default horizon is taken from the observed assignment.**\n  - As of wave 24, one finding is confirmed: FixediBCRD at prob_T = 0.2, n = 50, size 0.0686 on 5,000 replicates (`~.`\n    and `~1` give the same numbers). FixedGreedy (0.0592) and FixedGreedyDOptimal (0.0588) at n = 200 were cleared: over\n    0.05, but not significant at the gate's strict confirmation level.\n  - The excess is general. Mean size over designs (`~1`), old campaign -> this one:\n\n    | prob_T | n = 50 | n = 200 | n = 1000 |\n    |---|---|---|---|\n    | 0.2 | 0.055 -> 0.068 | 0.051 -> 0.061 | 0.052 -> 0.053 |\n    | 0.5 | 0.051 -> 0.059 | 0.054 -> 0.056 | 0.050 -> 0.053 |\n\n  - Likely cause (from the code and timing, not yet tested): since `abd7e49d` (2026-11-18, v1.0.6-TODO-69) the default\n    horizon is set once from the observed arms (`rmst_default_horizon()`) and held fixed in every draw. The statistic\n    then depends on the observed assignment, so the observed value is not exchangeable with the redraws and the test is\n    not exact. The old campaign predates that commit. A horizon chosen without the assignment (a user `tau`, or a\n    pooled rule) would restore exactness.\n  - Watch out: recomputing the horizon in each draw is exact, but v1.0.6-TODO-69 dropped it because the test could lose\n    almost all its power (see the class roxygen).\n  - Decide together with [DECISION-v1.1.0-TODO-263](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-263), which asks about the\n    same default horizon because of its null bias: an assignment-free default could fix both. Documenting the bias only\n    would leave this test inexact.\n  - First step: rerun FixediBCRD@0.2 n = 50 three ways: the default horizon, a prespecified `tau`, and a pooled rule.\n  - Done when: the randomization test holds 0.05 at every n under the default horizon, or the class documents that it is\n    exact only with a prespecified `tau` and its regime in the calibration gate says so.\n  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type survival --design 'DesignFixediBCRD@prob_T=0.2' --n 50 --effect null --only InferenceSurvivalRestrictedMeanDiff --reps 1:1000 --out-dir \"$TMPDIR/cal_repro\"`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_survival_rmst.R",
+     "exists": true,
+     "last_commit": "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-341",
+   "reason": "new",
+   "file": "R/package_metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "5714-5740",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-341",
+   "text": "- [ ] TODO-341 (added 2026-12-22, Claude, owner request; found by calibration campaign `2026-12-16-07f89a8a`, wave 23, results commit `cd363acd`): **Cox, stratified Cox and Weibull\n  Wald intervals under-cover on the greedy designs.**\n  - `InferenceSurvivalCoxPHRegr`, `InferenceSurvivalStratCoxPHRegr`, `InferenceSurvivalWeibullRegr`, `~.`, n = 200,\n    prob_T = 0.2, FixedGreedy and FixedGreedyDOptimal. As of wave 24, five tests are confirmed at power20 on 5,000\n    replicates: Weibull 0.930 / 0.931, stratified Cox 0.930 / 0.931 and Cox FixedGreedy 0.933, against 0.95. Cox\n    FixedGreedyDOptimal power20 (0.933) and five of the six power50 tests (0.933-0.936) were cleared; Weibull\n    FixedGreedy power50 (0.938 so far) is pending. The cleared values are about as low, so the split is mostly the\n    strict confirmation level.\n  - The SE is too small on these designs. Mean SE / sd(estimate) at prob_T = 0.2, `~.`:\n\n    | n, effect | Greedy designs (2 cells) | Other designs (10 cells) |\n    |---|---|---|\n    | 200, null | 0.90-0.91 | 0.94-0.95 |\n    | 200, power20 | 0.87 | 0.95-0.97 |\n    | 1000, null | 0.94-0.96 | 0.99-1.00 |\n\n  - prob_T = 0.5 shows a smaller gap in the same direction (n = 200: 0.90-0.94 against 0.95-0.98).\n  - Caveat: the two greedy designs give identical results in most of these cells, and the three classes share data sets.\n    This may be one unlucky set of replicates seen several times. The confirmation runs use fresh replicates and still\n    show about 0.93, so part of the gap is real; the other designs at n = 200 are also slightly low (0.936-0.942).\n  - Investigate first: whether the other designs' confirmation-size runs also give about 0.93 (then it is ordinary\n    small-sample SE bias with few treated events, about 40 treated subjects); why the two designs coincide at\n    prob_T = 0.2; treated event counts by design.\n  - Fix (candidates): a small-sample SE correction or t reference for the three classes; or accept and document. Related:\n    v1.1.0-TODO-294 (HC0-HC5 sandwich SEs) and v1.1.0-TODO-188 (Weibull score at n = 50).\n  - Done when: the cells pass, or the excess is shown to be inherent and accepted rows cite this TODO.\n  - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type survival --design 'DesignFixedGreedy@prob_T=0.2' --n 200 --effect power20 --only InferenceSurvivalWeibullRegr --reps 1:500 --out-dir \"$TMPDIR/cal_repro\"`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_survival_coxph.R",
+     "exists": true,
+     "last_commit": "3393c664 2026-12-16 more bug fixing from previous commit"
+    },
+    {
+     "path": "R/EDI/R/inference_survival_strat_cox.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/R/inference_survival_weibull.R",
+     "exists": true,
+     "last_commit": "3393c664 2026-12-16 more bug fixing from previous commit"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-7",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md",
+   "lines": "704-802",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-7",
+   "text": "- [ ] TODO-7: The `se =` argument (same vocabulary and `\"auto\"` resolution as `edi_wald()`, design point 1) on\n  `edi_bootstrap()` (studentized, bootstrap-t, symmetric-percentile-t; Bayesian wald / studentized / bootstrap-t),\n  `edi_rand_bootstrap()` (studentized, symmetric-percentile-t) and `edi_randomization(statistic = \"studentized\")`:\n  the worker hooks receive the resolved `se` as an argument (the unified plan's rule for per-call settings, its \u00a710)\n  and the memoized draws are keyed on it. The schema already carries `se` on these specs (resolving to\n  `\"class_default\"` for the studentized types, `\"not_applicable\"` otherwise); this TODO adds the HC / CR values to\n  their class support. Test 5. Then update `studentized_randomization_test_weak_null.md` \u00a72c, moving each class from \"Yes after an SE fix\"\n  to \"Yes\".\n  - 2026-12-16 (agent), built for `edi_bootstrap()` and `edi_rand_bootstrap()`; `edi_randomization(statistic =\n    \"studentized\")` gets the same `se` hooks but its statistic is still the studentized plan's TODO-2, so it stays\n    refused. **Class support:** the `se` values of the studentized types are exactly `edi_wald()`'s `wald_se_types`\n    (generated from the robust-SE registry), less `\"jackknife\"` (`edi_unified_studentized_se_values()` /\n    `edi_unified_studentized_se_types()`), so every tier's types reach these specs in the change that ships them for\n    `edi_wald()`; nothing lists a class. Today: the 18 tier 1-2 classes with a `sandwich_fit` (the five OLS classes,\n    the ten GLM classes, the three G-computation classes; `InferenceCountNegBin` without the jackknife) take\n    `\"classical\"`, HC0-HC5 / HC4m (unit designs) and CR0a / CR0b / CR1 / CR2a / CR2b / CR3 (cluster and pair designs),\n    with `edi_wald()`'s named predicates (`cluster_design`, `no_cluster_design`) as value predicates of both families.\n    **Flow:** the family dispatch hook hands the resolved `se` to the computation for that call only\n    (`edi_with_studentized_se()`, private field `unified_studentized_se`, restored on exit); the worker hooks take it as\n    an argument (`bootstrap_replication_stats(se_type = )`, `run_rand_bootstrap_iteration_with_se(se_type = )`) and\n    compute each replicate's SE with `edi_studentized_replicate_se()`: `\"class_default\"` reads `s_beta_hat_T` as in 1.0.x,\n    every other value runs the class's sandwich implementation (`edi_unified_wald_sandwich_fit()`, numbers from\n    `hc_meat_cpp()`, no R variance code) on that replicate's fit, after clearing the worker's sandwich memo. A replicate's\n    CR clusters are its own (`edi_resampling_draw_cluster_ids()`: a KK / matching draw's `m_vec_b`; a cluster design's\n    contiguous drawn clusters), so a cluster drawn twice counts twice. The observed SE is the same type on the object's\n    fit (`infer_original_se()`, memoized with the `edi_wald()` sandwich). Bootstrap-randomization draws under a sandwich\n    type use one fresh subset per draw (`edi_brt_null_statistics()`, no warm starts carried between replicates); the\n    class's own C++ fast paths keep `\"class_default\"`. **Memo:** the unified memo keys the resolved spec (so each `se` is\n    its own entry); the internal bootstrap statistics cache appends `::se_type=<se>` for a sandwich type and keeps the\n    1.0.x key for `\"class_default\"`. **`\"auto\"`:** still `\"class_default\"`. The resolver is built\n    (`edi_unified_studentized_auto_se()`, through `edi_unified_wald_auto_se()`, the `edi_wald()` resolver) behind one\n    switch, `EDI_UNIFIED_STUDENTIZED_SE_AUTO_FOLLOWS_WALD = FALSE`: DECISION-v1.1.0-TODO-299ar makes the resampling\n    `\"auto\"` flip its own commit with golden regeneration and a calibration subset run, so it is not flipped in this\n    change (the test checks both settings). **Refusals** (`edi_unified_studentized_refuse_unsupported()`, before\n    resolution): a type the class does not list (with `hc_note` and \"not shipped yet\" where applicable), a sandwich `se`\n    on a type that divides by no SE, any sandwich `se` on the Bayesian bootstrap (weighted refits; see\n    [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ac)), and\n    `se = \"jackknife\"`, which used to be accepted and silently ignored (checked: same interval as `\"class_default\"`;\n    [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ad)); after\n    resolution, an estimand whose sandwich the class does not compute. A studentized bootstrap-randomization p-value\n    whose observed sandwich SE is NA returns NA instead of the 1.0.x silent fallback to the percentile test\n    ([DECISION-v1.1.0-TODO-294ae](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ae)). Docs:\n    the `se` paragraph of `edi_wald()`'s roxygen (not regenerated). Files: `unified_api_family_bootstrap.R` (helpers and\n    hooks), `unified_api_family_randomization.R`, `unified_api_family_wald_asymp.R` (`edi_unified_studentized_se_types()`,\n    replicate cluster ids in `edi_unified_wald_cluster_ids()`), `inference_all_abstract.R` (field),\n    `inference_all_abstract_non_param_boot.R`, `inference_all_abstract_rand_bootstrap.R`,\n    `inference_all_abstract_rand_bootstrap_ci.R`. Test: `test-studentized-resampling-se-per-replicate-sandwich.R` (426\n    expectations, 0 failures: per-replicate SE = `sandwich::vcovHC` for OLS / logit on unit designs, `vcovCL` /\n    `clubSandwich::vcovCR` with the replicate's clusters on a cluster design, a pair design and a `DesignFixedBinaryMatch`\n    draw, the same for bootstrap-randomization draws; the interval equals the pivot formula with the named SE; memo and\n    engine-call counts per `se`; `\"class_default\"` / `\"auto\"` equal goldens captured from the tree before this change on\n    four cases; refusals). Updated `test-robust-se-per-call-selection-and-refusals.R` (794, 0 failures); 12 related files\n    green (2250 expectations, 0 failures). **Test 5** (`R/package_tests/studentized_rand_weak_null_prototype/harness_hc_types.R`,\n    `res_hc/`): size at n_T = 24 with HC0 / HC2 / HC3 from the worker hook, Poisson 0.075 / 0.070 / 0.065, quasi-Poisson\n    0.08 (all three), robust Poisson 0.085 (all three), NegBin 0.04, fractional logit 0.07, against 0.17-0.20 for the\n    model SE; HC2 / HC3 no better than HC0 in the permutation test (written up in the studentized plan's \u00a72c, which now\n    lists the tier 1-2 classes under \"Yes\"). Not done: the tier-3 HC1 runs at n_T = 24 and 48 (the studentized plan's\n    TODO-7d gate) wait for TODO-5; the `\"auto\"` flip commit (with its goldens); the studentized randomization statistic\n    (studentized plan TODO-2).\n  - 2026-12-16 (agent, second pass), the three open pieces:\n    **(1) Tier-3 HC1 size runs** (studentized plan TODO-7d, first pass at n_T = 24 and 48): `harness_hc_types.R` now\n    runs several (job, n_T) cells in one R process, takes `HC_HARNESS_SE` / `_NT` / `_BUDGET_S` / `_TAG` /\n    `_SEED_OFFSET`, n = 4 n_T, checkpoints every 5 data sets, and reports observed-SE failures; `jobs.csv` gained\n    `InferenceOrdinalGCompMeanDiff` (48) and `InferenceContinRobustRegr` (49). One 2-core process, r = 39, 720 s per\n    cell at n_T = 24 (118-400 data sets, MC SE 0.011-0.023) and 560 s at n_T = 48 (60-176, MC SE 0.016-0.039). HC1 size\n    at n_T = 24 / 48: beta 0.068 / 0.028, PO 0.048 / 0.045, PPO 0.049 / 0.054, adjacent-category 0.027 / 0.100, ordered\n    probit 0.055 / 0.012, ordinal G-computation 0.065 / 0.049 (pass; class SE 0.11-0.29); cauchit 0.210 / 0.146 and\n    robust regression 0.125 / 0.100 (fail; DECISION-v1.1.0-TODO-294at). HC0 = HC1 exactly in a permutation test (one\n    constant factor). No dropped draws. Written into the studentized plan's \u00a72c (table), \u00a72d and TODO-7d; the six\n    passing classes moved to \"Yes\". Not run: hurdle / ZI / ZOIB / continuation-ratio / stereotype / cloglog (no\n    weak-null cell on the harness), the n_min grid and power cell. Per-cell CSVs stay gitignored (`res_hc/job_*.csv`).\n    **(2) Studentized randomization statistic:** studentized plan TODO-2 is not built\n    (`edi_randomization(statistic = \"studentized\")` still raises\n    `randomization_studentized_statistic_not_yet_available`); its `se` hooks exist, so this piece stays gated on TODO-2.\n    **(3) The `\"auto\"` flip:** prepared, not applied: the switch stays `FALSE` in the tree and the flip (switch to TRUE\n    plus the NEWS sentence) is a patch, because the ruled calibration subset has no studentized resampling cell to\n    measure it and the owner's tooling commits the working tree periodically (it committed this TODO's test edits in\n    `1ff120f8`), so a TRUE switch would land without its golden commit; see\n    [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ar). Tests pass\n    under both settings (the per-replicate file sets the switch each way; with it forced on, 18 bootstrap /\n    rand-bootstrap / unified-API files were run; the one parity test that compared the default studentized interval\n    to the 1.0.x method, `test-unified-api-family-bootstrap-resample-and-registry.R`, now names\n    `se = \"class_default\"`). A resolved `\"auto\"` is cached with the call, so the switch must stay a load-time constant\n    (the test builds fresh objects per setting). Would move with the flip (not regenerated): 350 of the 566 studentized-type rows of\n    `R/package_tests/unified_api_golden/unified_api_golden_verbs.rds` (312 status ok; HC2 on 16 tier 1-2 classes, HC1 on\n    19 tier-3 classes, `\"classical\"` on `InferenceAllSimpleMeanDiffPooledVar`, numerically its own pooled SE); the\n    comprehensive-suite CSV columns of the studentized / bootstrap-t / symmetric-percentile-t bootstrap and the\n    studentized / symmetric-percentile-t randomization-bootstrap procedures of the same classes and of the tier-4 KK\n    classes on KK designs; no calibration baseline (none uses these procedures); no Python fixture. Tests:\n    `test-studentized-resampling-se-per-replicate-sandwich.R` gained tier 3 (beta: each bootstrap and\n    bootstrap-randomization replicate's HC0 / HC1 equals `edi_wald(se = )` refitted on that replicate's rows; the pivot\n    formula; HC2 refused), tier 4 (KK GEE on `DesignFixedBinaryMatch` pairs: CR1 / CR2b pivots, CR1 / CR0a replicate\n    ratio, HC refused) and the `\"auto\"` resolution after the flip on both (HC1 for beta, the class's CR default for the\n    GEE); 460 expectations with the switch off, 441 with it on, 0 failures.\n  - Decided 2026-12-22 (owner): add a bootstrap-t cell to the calibration fast tier, run it off and on, then flip; see [DECISION-v1.1.0-TODO-294ar](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ar).\n  - Owner decision pending: [DECISION-v1.1.0-TODO-294at](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294at) (cauchit and robust regression fail the tier-3 HC1 size gate: keep `\"estimate\"`, add a minimum-n rule, or try another SE?).\n  - Decided 2026-12-22 (owner): refuse a sandwich `se` on the studentized Bayesian bootstrap in v1.1.0, as built; weighted sandwiches move to v1.2.0-TODO-293; see [DECISION-v1.1.0-TODO-294ac](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ac).\n  - Decided 2026-12-22 (owner): refuse `se = \"jackknife\"` on the studentized resampling specs in v1.1.0, as built; a per-replicate jackknife SE moves to v1.2.0-TODO-294; see [DECISION-v1.1.0-TODO-294ad](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ad).\n  - Owner decision pending: [DECISION-v1.1.0-TODO-294ae](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ae) (studentized bootstrap-randomization with an NA observed sandwich SE: NA, as built, or the percentile fallback?).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md",
+     "exists": true,
+     "last_commit": "774ed497 2026-12-17 fixes to last commit"
+    },
+    {
+     "path": "R/EDI/R/inference_count_negbin.R",
+     "exists": true,
+     "last_commit": "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api"
+    },
+    {
+     "path": "R/EDI/R/unified_api_family_bootstrap.R",
+     "exists": true,
+     "last_commit": "ea8c6292 2026-12-16 more work on HC/CR feature"
+    },
+    {
+     "path": "R/EDI/R/unified_api_family_randomization.R",
+     "exists": true,
+     "last_commit": "ea8c6292 2026-12-16 more work on HC/CR feature"
+    },
+    {
+     "path": "R/EDI/R/unified_api_family_wald_asymp.R",
+     "exists": true,
+     "last_commit": "b77ea9f9 2026-12-16 more bug fixing from previous commit"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract.R",
+     "exists": true,
+     "last_commit": "ea8c6292 2026-12-16 more work on HC/CR feature"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_non_param_boot.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_rand_bootstrap.R",
+     "exists": true,
+     "last_commit": "e0b25646 2026-12-16 more prepush fixes"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_rand_bootstrap_ci.R",
+     "exists": true,
+     "last_commit": "e0b25646 2026-12-16 more prepush fixes"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-studentized-resampling-se-per-replicate-sandwich.R",
+     "exists": true,
+     "last_commit": "4e346f7c 2026-12-16 more HC/CR fixes"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_binary_match.R",
+     "exists": true,
+     "last_commit": "07b82ff9 2026-11-30 more docs, tests"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/package_tests/studentized_rand_weak_null_prototype/harness_hc_types.R",
+     "exists": true,
+     "last_commit": "4e346f7c 2026-12-16 more HC/CR fixes"
+    },
+    {
+     "path": "R/package_tests/studentized_rand_weak_null_prototype/jobs.csv",
+     "exists": true,
+     "last_commit": "1ff120f8 2026-12-16 slight bug fixes"
+    },
+    {
+     "path": "R/EDI/R/inference_ordinal_gcomp.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-9",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md",
+   "lines": "821-919",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-9",
+   "text": "- [ ] TODO-9: Docs. The `edi_wald()` spec page documents `se` and `df` (the vocabulary, `\"auto\"`, the pairing rules);\n  each class page lists its tier, its accepted and refused `se` values and its defaults (generated from the registry,\n  with the unified plan's TODO-10 Rd work, regenerated once in its Phase 4). The \"Which robust SE?\" vignette is\n  TODO-27 (tier 5, closeout; moved there by the owner 2026-12-12).\n  Each class's help page states its default `se` and `df` (and links the TODO-27 vignette once it exists); every result prints its resolved\n  `se` / `df`.\n  Python parity: not applicable in v1.1.0 (DECISION-v1.1.0-TODO-294v); `ols_hc2_post_fit`'s docstring is updated.\n  - 2026-12-12 (agent), partial: the `edi_wald()` spec page (`edi_wald.Rd`, roxygen in\n    `unified_api_family_wald_asymp.R`) now documents the full `se` vocabulary (`\"auto\"`, `\"class_default\"`,\n    `\"classical\"`, HC0\u2013HC5 / HC4m, CR0a/CR0\u2013CR3 with the CR0b / CR1 / CR2a / CR2b conventions, the jackknife,\n    `\"bootstrap\"` not yet accepted), the `\"auto\"` resolution written for after TODO-10 (HC2 + Bell\u2013McCaffrey on tier 1,\n    HC2 + normal on the ten tier-2 GLM classes, PooledVar `\"classical\"` + residual df per DECISION-v1.1.0-TODO-295,\n    class default elsewhere until its tier ships), which classes support the sandwich types, the 294l / 294p boundary\n    NA, that `se` changes only SE-based procedures; `df` (each rule with its references, the `\"auto\"` pairing, the\n    pair-legality rules, explicit df per 294g / 294j / 294o); `nuisance` (HC1 k = p held fixed, p + 1 estimated, 294n).\n    Not regenerated yet (one roxygenize after TODO-10 lands). Still open: the per-class pages listing tier, accepted\n    / refused `se` and defaults (with the unified plan's TODO-10 Rd work); confirming every result's print shows the resolved `se` /\n    `df` (`procedure_used()` and the Wald diagnostics record them; print not audited);\n    Python parity. (The NEWS entry moved to TODO-10, owner 2026-12-12.)\n  - 2026-12-12 (agent), per-class pages done in source (not regenerated: one roxygenize after all agents finish):\n    `rd_wald_se_section()` (end of `R/EDI/R/inference_small_sample_doc.R`) renders a \"Wald standard errors\" section\n    that `rd_small_sample_section()` appends to every class page carrying its `@eval` tag (the 88 public classes; the\n    legacy IVWC classes, `InferenceRandCustom` and `InferenceSuite` have no such tag). Per class it shows the\n    robust-SE tier (1-4 or none; labelled so it is not confused with the inference registry's likelihood tier),\n    the class's own SE (`robust_se_current`), the accepted `se` values (with the cluster-design / unit-only\n    restrictions), the refused ones (split into \"applies, waits for tier 3 / 4 or the class's sandwich\" and the\n    rest), what `se = \"auto\"` / `df = \"auto\"` give on unit and on cluster / KK-pair designs, the accepted `df`, and\n    the `df = \"auto\"` pairing for each explicit sandwich type; it links `edi_wald()`, not a vignette. Nothing is\n    hand-listed: it reads `EDI_INFERENCE_ROBUST_SE_PROPERTIES`, `EDI_UNIFIED_CLASS_SUPPORT` (`wald_se_types`,\n    `wald_df_types`, capabilities) and calls `edi_unified_wald_auto_se()` (with the design's cluster status supplied,\n    the one fit-time input) and `edi_unified_wald_default_df()`, so TODO-10's and the tier TODOs' changes flow in\n    at the next roxygenize. The tier is derived (`rd_wald_se_tier()`: `sandwich_fit` \"ols\" / \"glm\", else the\n    applicable types), since the registry has no tier field. Test:\n    `test-rd-wald-se-section-matches-registry.R` (OLS, logit, PooledVar, proportional odds; every tagged class\n    renders; tier derivation pinned; checkRd clean). Still open from TODO-9: the result print audit and Python parity.\n  - 2026-12-12 (agent), Python parity audit: `edi_kernels` exposes raw model-fitting kernels only. It has no\n    inference classes, no `edi_wald()` or other procedure spec, no `se` / `df` / `nuisance` argument, and does not bind\n    the sandwich engine (`robust_sandwich_engine.cpp` is not in `python/cmake/edi_core_sources.cmake`; TODO-13 defers\n    it). So test 6's \"classes exposed there\" is empty. The one robust-SE function is `ols_hc2_post_fit` (HC2 on\n    unweighted OLS, `z_vals` = coefficient / SE, no df, 1 \u2212 h clamped at eps). Its docstring (`python/cpp/bindings_continuous.cpp`\n    and `python/src/edi_kernels/_core.pyi`) now places it in R's vocabulary: the `\"HC2\"` type, R's tier-1 default\n    pairs it with the Bell\u2013McCaffrey df that Python does not compute, a leverage-1 unit is finite here and NA in\n    `edi_wald(se = \"HC2\")`, and nothing else of `se` / `df` / `nuisance` exists in Python. `python/CHANGELOG.md`\n    Unreleased \u2192 Documentation has the entry. The installed `_core` keeps the old runtime docstring until the next\n    wheel build (none run). Tests against the existing editable install in `~/.venvs/edi-py`:\n    `test_ols_hc2_post_fit.py` 6, `test_input_checks.py` 598, `test_binding_defaults_match_r.py` 6 passed; no new test\n    (docs only). The docstring's \"default on InferenceContinOLS / InferenceContinLin from EDI 1.1.0\" sentence follows\n    TODO-10's tier-1 rule; recheck it if that rule changes.\n  - Decided 2026-12-12 (owner): R-only for v1.1.0; Python parity (test 6 and this TODO's item) not applicable; see [DECISION-v1.1.0-TODO-294v](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294v).\n  - 2026-12-12 (agent), result print audit. Every display path checked on InferenceContinOLS (unit and cluster),\n    InferenceIncidLogRegr, InferenceCountNegBin (`nuisance = \"estimated\"`), PooledVar and InferenceOrdinalPropOddsRegr\n    (own SE). `print()` / `format()` of an `edi_result` (compute_se / compute_pval / compute_ci) and `procedure_used()`\n    already showed the resolved spec, never `\"auto\"` (`se = \"HC2\"` / `\"CR2b\"` / `\"classical\"` / `\"class_default\"` /\n    `edi_jackknife(...)`, `df = \"bell_mccaffrey\"` / `\"normal\"` / `\"residual\"` / a number, `\"not_applicable\"` on\n    compute_se()), and `nuisance` only when `\"estimated\"` (294m). Gap fixed: the numeric df of a df rule was not\n    printed; `format.edi_result()` (`R/EDI/R/unified_api_result.R`, helper `edi_result_wald_reference()`) now appends\n    `reference: t(30.16)` / `normal` to an `edi_wald()` result whose df is a rule, from `attr(, \"diagnostics\")$df`, else\n    the test statistic's df (so the class's own p-value prints `reference: t(37)`). `get_summary(procedure = )` already\n    showed the resolved spec and the treatment's df number (its note). The no-argument `get_summary()` header line is\n    DECISION-v1.1.0-TODO-294u's (TODO-10's agent). Test: `test-wald-result-print-shows-resolved-se-df-and-nuisance.R`\n    (417 expectations; the printed se / df are checked against `procedure_used()` and the diagnostics, not hard-coded).\n    Not changed, owner decisions raised:\n  - Decided 2026-12-12 (owner): the class's own Wald records its reference df so its CI prints it; see [DECISION-v1.1.0-TODO-294w](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294w).\n  - 2026-12-12 (agent), DECISION-v1.1.0-TODO-294w (b) implemented: the class-default / jackknife-Wald branch of the\n    Wald dispatch (`unified_api_family_wald_asymp.R`, its final return; helper `edi_unified_wald_own_reference_diag()`)\n    records `df_type = \"class_default\"` and `df` (Inf = normal) in the diagnostics. The p-value takes its validated test\n    statistic's df; the interval takes the class's reference df (`cached_values$df`, or the jackknife summary's df; Inf\n    when not finite) only when the class's interval equals estimate -/+ q * SE with that reference, so an interval with\n    no single t / normal reference records nothing and prints as before. Checked: OLS `t(37)` and jackknife `normal`,\n    InferenceIncidLogRegr / InferenceCountQuasiPoisson `normal`; InferenceCountPoisson (design-conservative union),\n    InferenceIncidGCompRiskRatio (log scale) and PooledVar's own Wald record nothing, on interval and p-value alike.\n    Test: the print test gained one block (462 expectations in all). Green with NOT_CRAN=true:\n    `test-wald-explicit-df-with-class-or-jackknife-se.R` 567, `test-robust-se-tier2-class-default-unchanged.R` 292,\n    `test-unified-api-verbs-dispatch-to-existing-procedures.R` 45, `test-unified-api-family-wald-asymp-one-sided-pvalues.R`\n    112, `test-unified-api-family-wald-asymp-variance-and-registry.R` 525, `test-information-provenance-labels.R` 250,\n    `test-robust-se-tier1-class-default-unchanged.R` 261, `test-unified-api-family-exact-jackknife-model-free-and-jackknife.R`\n    453, `test-unified-api-missing-se-returns-na-with-reason.R` 84; 0 failures.\n  - Decided 2026-12-12 (owner): InferenceSuite gets a key of the resolved se / df under its table, and its se row follows the request's se (built 2026-12-16); see [DECISION-v1.1.0-TODO-294x](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294x).\n  - 2026-12-16 (agent), DECISION-v1.1.0-TODO-294x built (`R/EDI/R/inference_suite.R` only). The wide view carries\n    each task's resolved `se` / `df` as an attribute (`se_df`, from `run_all_inference_task_se_df()`: the `se` / `df`\n    arguments of `procedure_used()` of the task's p-value, else CI, result, `\"not_applicable\"` dropped, plus\n    `reference: t(<df>)` / `normal` from `edi_result_wald_reference()`; the `procedure` text when the `result` column is\n    gone), so its columns are unchanged. `run_all_inference_build_display_table()` returns `se_df_key` (one entry per\n    class / request in table order, `\"<class> / <request>\"`; requests with no SE, such as a randomization test, left\n    out) and the text table (`print()`), the live `screen = TRUE` table (`run_all_inference_print_live_se_df_key()`,\n    after the cov mod key) and the HTML report (`<h2>SE / df key</h2>` after the cov mod key) print it under the table;\n    column widths and caps untouched. The `se` row of a request whose spec is an `edi_wald()` (the jackknife request\n    included) is `compute_se(procedure = edi_unified_se_spec_of(<task spec>))` (`run_all_inference_se_row_spec()`);\n    other requests, and a request the class does not offer, keep `compute_se(procedure = edi_wald())`\n    (DECISION-v1.1.0-TODO-294as pending). Roxygen (`run_all_inference()` `screen` / `quantity = \"se\"`,\n    `print.EDIInferenceSuiteResults()`) describes the key; parse-checked, not regenerated. Test:\n    `test-inference-suite-se-df-key-and-request-se-row.R` (7 tests, 76 expectations: wald + hc1 on OLS / PooledVar,\n    randomization omitted, a KK21 design with CR1 / CR2b, the HTML report, a hand-built table with no key, a request the\n    class does not offer, the jackknife; key text checked against `procedure_used()` / `format()` of each result, `se`\n    rows against `compute_se()` of the request). No existing print / golden test pinned the old `se` row; the\n    reference tests of the display builder, pretty / HTML tables, live cov key and print / summary, and the suite tests\n    listed in the hand-off, pass unchanged. With this, nothing in TODO-9 is open but the one roxygenize (the edi_wald\n    page, the per-class \"Wald standard errors\" sections and this key's docs); the vignette link waits on TODO-27.\n  - Owner decision pending: [DECISION-v1.1.0-TODO-294as](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294as) (the suite's `se` row of a Wald request the class does not offer: the class's default SE, as built, or refused?).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/man/edi_wald.Rd",
+     "exists": true,
+     "last_commit": "bad34036 2026-12-16 pre-push: regenerate roxygen docs and Rcpp exports"
+    },
+    {
+     "path": "R/EDI/R/unified_api_family_wald_asymp.R",
+     "exists": true,
+     "last_commit": "b77ea9f9 2026-12-16 more bug fixing from previous commit"
+    },
+    {
+     "path": "R/EDI/R/inference_small_sample_doc.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/R/inference_rand_custom.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-rd-wald-se-section-matches-registry.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/src/robust_sandwich_engine.cpp",
+     "exists": true,
+     "last_commit": "825003a9 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "python/cpp/bindings_continuous.cpp",
+     "exists": true,
+     "last_commit": "f0bc7378 2026-12-14 unified API almost done, solver diagnostics for numerical convergence tracking started"
+    },
+    {
+     "path": "python/CHANGELOG.md",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "python/tests/test_ols_hc2_post_fit.py",
+     "exists": true,
+     "last_commit": "0b08006f 2026-08-05 python package awaiting release, added some slow skip paths, worked more on the timeout interruption, did some renames, some cleanup"
+    },
+    {
+     "path": "python/tests/test_input_checks.py",
+     "exists": true,
+     "last_commit": "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+    },
+    {
+     "path": "python/tests/test_binding_defaults_match_r.py",
+     "exists": true,
+     "last_commit": "e8054fe8 2026-11-28 lots of new v1.0.6,1.1.0 bugs squashed"
+    },
+    {
+     "path": "R/EDI/R/unified_api_result.R",
+     "exists": true,
+     "last_commit": "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-wald-result-print-shows-resolved-se-df-and-nuisance.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-wald-explicit-df-with-class-or-jackknife-se.R",
+     "exists": true,
+     "last_commit": "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-1",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md",
+   "lines": "49-50",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1",
+   "text": "- [ ] TODO-1: Extract the HC sandwich helper from `inference_continuous_lin.R`\n  (behavior-preserving, golden test).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_lin.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-2",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md",
+   "lines": "51-51",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-2",
+   "text": "- [ ] TODO-2: `se_type` on `InferenceContinOLS`; parity + no-op tests.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_ols.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-3",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md",
+   "lines": "52-52",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-3",
+   "text": "- [ ] TODO-3: `se_type` on `InferenceIncidRiskDiff`; parity tests.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_incidence_risk_diff.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-4",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md",
+   "lines": "53-53",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] TODO-4 (optional): pass-through on KK OLS IVWC/OneLik reservoir fits.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

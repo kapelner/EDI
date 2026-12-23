@@ -1,6 +1,6 @@
 {
  "issue_hash": "676b561587366b3b",
- "last_run": "2026-12-16T17:42:58+00:00",
+ "last_run": "2026-12-23T13:46:44+00:00",
  "open_pr": 119,
  "units": {
   "R/package_metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-1": {
@@ -1858,12 +1858,40 @@
    "open_findings": 0,
    "run": "49853911511"
   },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-277": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "00ec024f3caada94",
+   "hash": "cfba721cf72dc5d9",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-278": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "7656b09fa32eb5db",
+   "hash": "2be4216f29d5ff36",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-279": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "11f51cf076161a67",
+   "hash": "c11df48d4be631ac",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
   "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-28": {
    "audited_at": "2026-12-03T07:11:08+00:00",
    "deps": "33ab2fc37d5da5d4",
    "hash": "581c5c73ebb28033",
    "open_findings": 0,
    "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-280": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "00a658852710ac9c",
+   "hash": "b7431613a6c1a4ee",
+   "open_findings": 0,
+   "run": "51345485019"
   },
   "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-29": {
    "audited_at": "2026-12-03T07:11:08+00:00",
@@ -2984,6 +3012,48 @@
    "hash": "c65a7d67b00ab3c7",
    "open_findings": 0,
    "run": "49853911511"
+  },
+  "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-336": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "bbbe5d4bc35daf1f",
+   "hash": "a55b611ea65bd894",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-337": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "5afdbe0ca5baf31f",
+   "hash": "bd05bdbc36684377",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-338": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "d80571d27b67150e",
+   "hash": "c77d7c802576cbbc",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-339": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "7896ccf735e130cd",
+   "hash": "6b8e55f013a8a135",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-340": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "78eb1f1a9cd449fc",
+   "hash": "17774ea16df23f54",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-341": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "34f05d5b5e4454fb",
+   "hash": "529a52d67785885e",
+   "open_findings": 0,
+   "run": "51345485019"
   },
   "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-3a": {
    "audited_at": "2026-11-18T15:36:10+00:00",
@@ -4139,6 +4209,832 @@
    "hash": "aab8dc57eefc9741",
    "open_findings": 1,
    "run": "49853911511"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-7": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "cdb4856d58c253d5",
+   "hash": "cb8cece7a7fe9662",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-9": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "0dcc056001948857",
+   "hash": "5aabe2c67651ba1a",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-1": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "b61ae600b186f394",
+   "hash": "abeb9285cb1c37a0",
+   "open_findings": 1,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "ded8f26f6c765025",
+   "hash": "ab03d144bdecf782",
+   "open_findings": 1,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c3b3966550bf7c46",
+   "hash": "af1c5166bba289f3",
+   "open_findings": 1,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-4": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "2b11f566adc7c636",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "5198dee27048200e",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "057e9db0bd5225ae",
+   "hash": "4809be0c750b4b5c",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-10": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "dfb968ff318d3943",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-11": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "a1031181c1df0490",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-12": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "15fa89902e217699",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-13": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "f35bd0b0127fbc83",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-14": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "1561aa1f30049233",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1b": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "2f03ae11f52de840",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "6167719e7cd7f613",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "39869ba2f06d3189",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-4": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "a5e59ce882f879e0",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "cec41ff1d0560f0a",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-6": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "6f6587db3f20557b",
+   "hash": "0890ac1f8bafe45d",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-7": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "f3cbe3bf2c0b3ce8",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-8": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "3afd10029cf65d43",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-9": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "6f6587db3f20557b",
+   "hash": "6953bfadf104cef2",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "3500785979e7a3cd",
+   "hash": "e1b8a69172b0a9ca",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "e3bda0a95991ee0f",
+   "hash": "8702550bc3ee4b05",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-4": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "95356951d28713d3",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "20277f27e1ec4268",
+   "hash": "caf0e5d450328294",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-6": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "6d16a65b8e80cdd2",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-7": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "75b7ae359d0186e6",
+   "hash": "b752541a2f89a73d",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-8": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c063f1118a6b8390",
+   "hash": "aaab5e5428180156",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-1": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "9e53ad176942d93f",
+   "hash": "4096c8488b45f44b",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "f82549d2b964c6f0",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "ebc3e960b1bd08da",
+   "hash": "4e96b6a9d6c77b24",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-4": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "741190199d426bab",
+   "hash": "702dceffd70fda65",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-6": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "4ed221214b0b8370",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-7": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "61b9a2df7ab1da5f",
+   "hash": "973984ccb03180f5",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-8": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "83e3377a633ca364",
+   "hash": "6330e9a140091f54",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-9": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "f0aa398495d7fcc8",
+   "hash": "b44f6b7ab9a39d48",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1b": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "a2bc1d6076704dcf",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1c": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "0221bd9b8bdb0b74",
+   "hash": "fee7f80a45af16c8",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "11d2bb171f71c332",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "08d1d8c1c2712ae3",
+   "hash": "e85695fc4064ccdf",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "58b8f7f0a8171e19",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4b": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "26f1d84bdd793bc2",
+   "hash": "5dd895863067f897",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "0909a6c1b77f6beb",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-06ed5fa5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "c728813d2e9d27d9",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-07cd663f": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "a01d683cb4351f52",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-15f397ba": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "6b1f5e715f773b84",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1a92a5ee": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "8a31dd9164d0c066",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1f9273d5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "8c35d85acf3cbcb7",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-211dd14d": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "97e4bb1564df8762",
+   "hash": "d5c0c44b69e4a5fc",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-262c1c3e": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "5fb73b0a484708fb",
+   "hash": "b9357b80ce387ce0",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-28f7c79f": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "dec757faf815fa47",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-34c18bc4": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "52161ef34ee344b1",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-3d106667": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "26b0c2e7a9a16581",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-415c5db9": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "7595f58f88631aac",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-452ec513": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "d2eb3d1c3e7981af",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-499268a2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "6596e0cfd42b3851",
+   "hash": "77250b6468334fe8",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-55fb65c9": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "33f43d2172726bde",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-64c98f5e": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "169efb1d579f0f33",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6a344e26": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "36e71bc0cc3c496f",
+   "hash": "e47b1b5a3d70bbec",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6ece97e3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "6029ea9f2df1024e",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-72a903f2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "0f46e4d1f610e85c",
+   "hash": "bc40fe9e1552eefa",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-740dc6a7": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "839c472f9e9381c0",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-89e2e0ac": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "5fb73b0a484708fb",
+   "hash": "a565b051830ffbd4",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d3ad763": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "f7cad6517a9b726e",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d726441": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "5160aee5cd3536d2",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-98d04054": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "442b0f71846a68c0",
+   "hash": "d5556fa2ae995110",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9aaaf34f": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "84bc8dac2de273ee",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9b55b392": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "07a0125f5870574b",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-a3e96c3e": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "9668dff138c5606c",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afa7ab88": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c063f1118a6b8390",
+   "hash": "38de0a9fa59b9d47",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afeecc62": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "128fccc93f8888f4",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b0823cea": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "5fdf8ec8161ab856",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b5e4f67e": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "26c33b7d0f181462",
+   "hash": "07b984aacfe353e7",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-baedbe4b": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "d3e5dd062f83883c",
+   "hash": "adfdbe4a194ee626",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-bcbaeac7": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "955f119f53d4925d",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-ce8a145c": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "6aacaa794aabb4ca",
+   "hash": "f56975c4971b9e81",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-d0646e86": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "a0b333ff71b09c7c",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-f533a5b5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "03a74e5061a7bf13",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-f7ead384": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "eaedf9068c9dc811",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-ff40cfc2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "4e8f50ecfadaa9dc",
+   "hash": "5afd00de8c844392",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-1": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "c36f14e072afa273",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-2": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "2653a9a1a6a32b50",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "145de1b08cb3de93",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-3": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "bf31650ee73a3f19",
+   "hash": "09b4ced8139bd240",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-5": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c128c9a3fa15a70a",
+   "hash": "78978369c9aea30b",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-6": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "d89e0d11bdad80e3",
+   "hash": "3a416719048ee46b",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-131": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "6b2889e56a391f60",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-132": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "3b78c5c334fe8402",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-133": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "738462dcf7a8b3ae",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-134": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "3798ff24943c111c",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-135": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "a63f869ce102a2e2",
+   "hash": "f60bfda1cf7b3b6c",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-136": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "c905bfd0ec01dd5f",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-137": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "d400cf36e06b6719",
+   "hash": "31b404efc33bf380",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-138": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "62cf2eb9c7d835a5",
+   "hash": "8d4da03aeef9e327",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-139": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "20e3b2ad1f43dbfa",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-140": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "72c8716ca9c1bbf0",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-141": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "113dd556bc63d60b",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-142": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "f09bf9554b3086a7",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-143": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "d4aab70b14aee9e1",
+   "hash": "b2b86531a1f80e1b",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-144": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "9940d364ead08c5e",
+   "hash": "e80db767e7e72940",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-145": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "5cf2b3e93629f2d8",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-146": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "057e9db0bd5225ae",
+   "hash": "3ce7d140e7848d5e",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-147": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "3211cba1c9124157",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-148": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "84346798e796236f",
+   "hash": "1b7b98e09c665c93",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-149": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "df9d23674ac2f382",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-150": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "6b66a8d0fa5228a3",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-151": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "6ffeb695200ab1cf",
+   "hash": "8449218fbe51e909",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-152": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "957bf52f3fa764e7",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-153": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "57146512608ac8d3",
+   "hash": "4723cd0a680144c7",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-154": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "744ca8158135bfd5",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-155": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "21dc1e7f959ccf39",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-156": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "781e49aa9339f50a",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-157": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "8ebe1aefacd4044d",
+   "hash": "452438c9f51718c0",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-158": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "dd63f566411b65cf",
+   "hash": "71f2b23f32748ea8",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-159": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "9bae7cb0d85a3da1",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-160": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "61c0789903900302",
+   "open_findings": 0,
+   "run": "51345485019"
+  },
+  "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-161": {
+   "audited_at": "2026-12-23T13:46:44+00:00",
+   "deps": "5e7c3a46c834bb0a",
+   "hash": "0d1177ef21604cec",
+   "open_findings": 0,
+   "run": "51345485019"
   }
  }
 }

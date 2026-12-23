@@ -1,0 +1,125 @@
+{
+ "audit": "todo-status",
+ "batch": "b003",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-5",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md",
+   "lines": "54-54",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] TODO-5: roxygen; note in the OLS docs that HC1 is the econ default.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md",
+   "lines": "473-481",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1",
+   "text": "- [ ] TODO-1: `design_strip_w()`, `Design` recording its constructor arguments plus the read-only `get_design_spec()`, and `Design`'s private `reset_assignment_state()` (one override per design family\n  with `w`-derived state; assigning methods clear the stripped flag). Tests: (i) **no dependence on `w`**: two finished\n  copies of the same design with the same `X` and `y` but different `w` give `identical()` private state after\n  `design_strip_w()`, for every design class (catches any forgotten `w`-derived field, including in future classes);\n  (ii) **inert**: on a stripped instance of every design class, every public method outside the read-only allowlist\n  errors with the design_strip_w() message, and `Inference*$new()`, `InferenceSuite$new()` and\n  `SimulationFramework$new()` refuse it; `$clone()` stays inert; (iii) `get_design_spec()` round-trips: for every class,\n  a design rebuilt by `SimulationFramework` from the spec redraws with the same distribution as the original (same\n  constructor arguments, no auto-injected defaults); (iv) the user's original object is unchanged.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-10",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md",
+   "lines": "523-524",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-10",
+   "text": "- [ ] TODO-10: Sequential designs: verify the treatment hook timing for `DesignSeqOneByOne*`; per-arrival outcome\n  generation for response-adaptive designs (KK21); arrival-order replay in after mode.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-11",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md",
+   "lines": "525-525",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-11",
+   "text": "- [ ] TODO-11: Calibration validator cells (\u00a710).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-12",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md",
+   "lines": "526-528",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-12",
+   "text": "- [ ] TODO-12: Vignette section and help page: the information rule table, the two modes, the blind-review framing\n  (\u00a711), the one condition the user must meet (run the advisor before anyone sees results that depend on `w`), and\n  the limits (asymptotic size is measured not guaranteed; weak null; censoring caveat; estimand choice).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-13",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md",
+   "lines": "532-533",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-13",
+   "text": "- [ ] TODO-13: Count (log-linear thinning / added events), ordinal (cumulative-link shift), proportion, survival (AFT\n  with potential censoring times; Cox PH via pooled baseline hazard).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-14",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md",
+   "lines": "537-539",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-14",
+   "text": "- [ ] TODO-14: Randomization LR and gradient statistics (as `edi_randomization(statistic = \"lik_ratio\" |\n  \"gradient\")` values: registry entries + private implementations, or via `InferenceRandCustom`), and\n  studentized variants where missing.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1b",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md",
+   "lines": "482-489",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1b",
+   "text": "- [ ] TODO-1b: `InferenceAdvisor` R6 class skeleton: constructor contract (required `design` via\n  `checkmate::assertR6`; accept only a `design_strip_w()` design (flag and all-`NA` `w`); `X` / `y` only when the design\n  lacks them; refuse `custom_dgp`; `cross_estimand` / `estimand` validation\n  of \u00a72), modes, `$advise()`, print/summary. Tests: missing design errors; an unstripped design errors with the\n  `design_strip_w()` hint; `X` or `y` passed when the design has them errors; outside the constructor check, no code\n  path calls `get_w()` (a test double throws); `cross_estimand = FALSE` with no estimand, or one not valid for the design's response type (e.g.\n  `\"log_hazard_ratio\"` on an incidence design), errors with the valid choices listed; `cross_estimand = TRUE` with an\n  estimand errors; `cross_estimand = FALSE` restricts candidates to that tag.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

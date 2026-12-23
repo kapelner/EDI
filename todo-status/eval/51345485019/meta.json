@@ -1,0 +1,231 @@
+{
+ "run": "51345485019",
+ "sha": "b957024d04fd7b8b8124da96fde696fc2becd22f",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-277",
+    "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-278",
+    "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-279",
+    "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-280",
+    "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-336",
+    "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-337",
+    "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-338",
+    "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-339"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-340",
+    "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-341",
+    "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-7",
+    "R/package_metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md::TODO-9",
+    "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-1",
+    "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-2",
+    "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-3",
+    "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-4"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md::TODO-5",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-10",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-11",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-12",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-13",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-14",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-1b"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-2",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-3",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-4",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-5",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-6",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-7",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-8",
+    "R/package_metadata/new_feature_plans/v1_1_0/inference_advisor.md::TODO-9"
+   ]
+  },
+  {
+   "id": "b005",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-2",
+    "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-3",
+    "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-4",
+    "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-5",
+    "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-6",
+    "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-7",
+    "R/package_metadata/new_feature_plans/v1_1_0/lock_key_metaphor.md::TODO-8",
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-1"
+   ]
+  },
+  {
+   "id": "b006",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-2",
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-3",
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-4",
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-6",
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-7",
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-8",
+    "R/package_metadata/new_feature_plans/v1_1_0/model_selection_framework.md::TODO-9",
+    "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1b"
+   ]
+  },
+  {
+   "id": "b007",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1c",
+    "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-2",
+    "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-3",
+    "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4",
+    "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4b",
+    "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-5",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-06ed5fa5",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-07cd663f"
+   ]
+  },
+  {
+   "id": "b008",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-15f397ba",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1a92a5ee",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-1f9273d5",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-211dd14d",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-262c1c3e",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-28f7c79f",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-34c18bc4",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-3d106667"
+   ]
+  },
+  {
+   "id": "b009",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-415c5db9",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-452ec513",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-499268a2",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-55fb65c9",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-64c98f5e",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6a344e26",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-6ece97e3",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-72a903f2"
+   ]
+  },
+  {
+   "id": "b010",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-740dc6a7",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-89e2e0ac",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d3ad763",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-8d726441",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-98d04054",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9aaaf34f",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-9b55b392",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-a3e96c3e"
+   ]
+  },
+  {
+   "id": "b011",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afa7ab88",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-afeecc62",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b0823cea",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-b5e4f67e",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-baedbe4b",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-bcbaeac7",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-ce8a145c",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-d0646e86"
+   ]
+  },
+  {
+   "id": "b012",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-f533a5b5",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-f7ead384",
+    "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-ff40cfc2",
+    "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-1",
+    "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-2",
+    "R/package_metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md::TODO-3",
+    "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-3",
+    "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-5"
+   ]
+  },
+  {
+   "id": "b013",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-6",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-131",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-132",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-133",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-134",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-135",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-136",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-137"
+   ]
+  },
+  {
+   "id": "b014",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-138",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-139",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-140",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-141",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-142",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-143",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-144",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-145"
+   ]
+  },
+  {
+   "id": "b015",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-146",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-147",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-148",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-149",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-150",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-151",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-152",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-153"
+   ]
+  },
+  {
+   "id": "b016",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-154",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-155",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-156",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-157",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-158",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-159",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-160",
+    "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-161"
+   ]
+  }
+ ],
+ "prompt_hash": "d181eb72940c2aa8"
+}

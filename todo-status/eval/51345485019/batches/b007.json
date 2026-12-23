@@ -1,0 +1,167 @@
+{
+ "audit": "todo-status",
+ "batch": "b007",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-1c",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md",
+   "lines": "918-928",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1c",
+   "text": "  - [ ] TODO-1c: extend the `{0,1}` convention to raw `{0,...,K-1}` labels\n    for `K > 2` \u2014 still not done. Add `K`/`prob_T_vec` to the shared\n    `Design`/`DesignFixed`/`DesignSeqOneByOne` base classes (\u00a73c) with\n    `K = 2` as the default so every design's *internal* assignment mechanics\n    stay unaffected; wire `K`-arm support into the four `randomizr`-backed\n    designs first (\u00a73a, near-zero new C++); then the remaining non-KK\n    designs one at a time (\u00a73b, each needs a new C++ kernel); add\n    `is_a_multi_arm_capable()` mirroring the existing `is_a_*_capable()`\n    characterization pattern. `DesignFixedFactorial`'s\n    `prod(unlist(factors)) == 2` stopgap assertion (\u00a72) should be lifted\n    once this lands.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/design_fixed_abstract.R",
+     "exists": true,
+     "last_commit": "c86843dd 2026-12-16 more bug fixing from previous commit"
+    },
+    {
+     "path": "R/EDI/R/design_seq_one_by_one_abstract.R",
+     "exists": true,
+     "last_commit": "c86843dd 2026-12-16 more bug fixing from previous commit"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_factorial.R",
+     "exists": true,
+     "last_commit": "e8054fe8 2026-11-28 lots of new v1.0.6,1.1.0 bugs squashed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-2",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md",
+   "lines": "929-936",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-2",
+   "text": "- [ ] TODO-2: **Phase 1b (Inference, arm selection):** add `arm_treated`/`arm_control`\n  parameters to `Inference$initialize()` (\u00a74), defaulting to `NULL` and\n  auto-resolving when exactly two arms are present so every existing call\n  site is unaffected; ship with documentation and an example showing\n  \"`K`-arm design \u2192 `SomeInference$new(des_obj, arm_treated=.., arm_control=..)`\n  \u2192 identical behavior to a design that was always two-arm\" as the\n  supported Phase-1 workflow; document (don't yet solve) the multiplicity\n  caveat from \u00a74 and the randomization-test validity gap from \u00a77.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-3",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md",
+   "lines": "937-941",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-3",
+   "text": "- [ ] TODO-3: **Phase 2 (KK matching, K arms):** simulation-only prototype comparing\n  `K`-tuple vs. recursive-pairwise matching (\u00a75) before writing package\n  code; then `DesignSeqOneByOneKK14`; then `DesignFixedBinaryMatch`/\n  `DesignFixedMatchingGreedyPairSwitching`; then `KK21`/`KK21stepwise`'s\n  response-adaptive weight generalization, strictly after KK14 lands.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/design_seq_one_by_one_KK14.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_binary_match.R",
+     "exists": true,
+     "last_commit": "07b82ff9 2026-11-30 more docs, tests"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_matching_greedy_pair_switching.R",
+     "exists": true,
+     "last_commit": "07b4e391 2026-12-03 new feature plans mostly"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md",
+   "lines": "942-946",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] TODO-4: **Phase 3a (Inference, orchestration):** `MultiArmInference`-style\n  pairwise/Dunnett orchestration layer over Phase 1b's `arm_treated`/\n  `arm_control` selection (\u00a76a), plus a real multiplicity-correction\n  implementation \u2014 the first place in this plan that needs genuinely new\n  statistical code rather than generalizing an existing mechanism.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-4b",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md",
+   "lines": "947-953",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4b",
+   "text": "- [ ] TODO-4b (added 2026-09-10, user decision; **release target\n  `release_v3_0_0.md`**, not this plan's otherwise-v2.0.0 target): **\u00a76c\n  visualization** \u2014 the `multcomp`-style pairwise-comparison plot over\n  TODO-4's orchestrated output, reusing `InferenceSuite`'s forest-plot\n  conventions and `inference_suite_interactive_reporting.md`'s\n  `ggplot2`/`plotly`/`DT` stack. Depends on TODO-4's result contract\n  existing first.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/future_release_plans/release_v3_0_0.md",
+     "exists": true,
+     "last_commit": "e8054fe8 2026-11-28 lots of new v1.0.6,1.1.0 bugs squashed"
+    },
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/package_metadata/new_feature_plans/v2_0_0/inference_suite_interactive_reporting.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md::TODO-5",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multi_arm_designs.md",
+   "lines": "954-957",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] TODO-5: **Phase 3b (Inference, native \u2014 demand-gated):** purpose-written\n  native `K`-arm `Inference` classes for continuous and incidence responses\n  only (\u00a76b), gated on demonstrated need beyond what Phase 3a's pairwise\n  output provides.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-06ed5fa5",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "492-492",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 4: targeted compile, run tests, commit** `feat(multistart): <kernel>`.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md::cb-07cd663f",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+   "lines": "343-343",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] **Step 1: Record the baseline.** Before touching code, with the *current* build loaded (`pkgload::load_all(\"R/EDI\", compile = FALSE)`), run the fixture below and save the result:",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  }
+ ]
+}

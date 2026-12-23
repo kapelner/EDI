@@ -2,70 +2,70 @@
  "todo-status-m18baca19": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
-  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2872 (TODO-192) points to `release_v1_0_7.md \u2192 TODO-9`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "last_seen": "2026-12-23T13:46:44+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2953 (TODO-192) points to `release_v1_0_7.md \u2192 TODO-9`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-192"
  },
  "todo-status-m287664db": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
-  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2424 (TODO-190) points to `release_v1_0_7.md \u2192 TODO-8`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "last_seen": "2026-12-23T13:46:44+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2427 (TODO-190) points to `release_v1_0_7.md \u2192 TODO-8`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-190"
  },
  "todo-status-m4286bc57": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
+  "last_seen": "2026-12-23T13:46:44+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 456 (TODO-74) points to `release_v1_0_7.md \u2192 TODO-1`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-74"
  },
  "todo-status-m582a26d6": {
   "first_seen": "2026-11-25T17:15:18+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
+  "last_seen": "2026-12-23T13:46:44+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 1837 (TODO-71) points to `release_v1_0_6.md \u2192 TODO-2`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-71"
  },
  "todo-status-m9b77f671": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
+  "last_seen": "2026-12-23T13:46:44+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2011 (TODO-169) points to `release_v1_0_7.md \u2192 TODO-6`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-169"
  },
  "todo-status-ma14959ec": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
+  "last_seen": "2026-12-23T13:46:44+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 1933 (TODO-160) points to `release_v1_0_7.md \u2192 TODO-3`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-160"
  },
  "todo-status-mda14f598": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
-  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2193 (TODO-178) points to `release_v1_0_7.md \u2192 TODO-4`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "last_seen": "2026-12-23T13:46:44+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2196 (TODO-178) points to `release_v1_0_7.md \u2192 TODO-4`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-178"
  },
  "todo-status-meccc598d": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
+  "last_seen": "2026-12-23T13:46:44+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 2000 (TODO-167) points to `release_v1_0_7.md \u2192 TODO-5`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-167"
  },
  "todo-status-mee9a2cae": {
   "first_seen": "2026-12-16T17:42:58+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
+  "last_seen": "2026-12-23T13:46:44+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 1993 (TODO-165) points to `release_v1_0_7.md \u2192 TODO-4`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-165"
  },
  "todo-status-mf5e888b1": {
   "first_seen": "2026-11-25T17:15:18+00:00",
   "key": "pointer-target-ticked:`R/package_metadata/future_release_plans/release_v#_#_#.md` line # (TODO-#) points to `release_v#_#_#.md \u2192 TODO-#`, which is ticked; the pointer is left as it is (pointers are never ticked).",
-  "last_seen": "2026-12-16T17:42:58+00:00",
+  "last_seen": "2026-12-23T13:46:44+00:00",
   "text": "`R/package_metadata/future_release_plans/release_v1_1_0.md` line 1960 (TODO-162) points to `release_v1_0_6.md \u2192 TODO-1`, which is ticked; the pointer is left as it is (pointers are never ticked).",
   "unit": "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-162"
  }

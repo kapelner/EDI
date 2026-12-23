@@ -1,0 +1,152 @@
+{
+ "audit": "todo-status",
+ "batch": "b013",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md::TODO-6",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/optimizer_diagnostics_report.md",
+   "lines": "369-369",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: Then unblock `public_diagnostics_api_spec.md`'s TODO-9..12, which consume `get_last_fit_diagnostics()` from this layer. Deferred to 1.x per `release_v1_0_0.md` \u2014 not release-scoped (blocked on TODO-3 anyway, which is itself deferred).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/package_metadata/new_feature_plans/v1_1_0/public_diagnostics_api_spec.md",
+     "exists": true,
+     "last_commit": "a3059659 2026-12-12 v1.0.5 released, doc cleanup before dev branch merge"
+    },
+    {
+     "path": "R/package_metadata/future_release_plans/release_v1_0_0.md",
+     "exists": true,
+     "last_commit": "fe267250 2026-11-11 refactors, v1.0.6 plan, more calibration plan, more v1.0.5 bug fixes"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-131",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2343-2343",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-131",
+   "text": "- [ ] TODO-131: Run a Phase-6-style parallel kernel sweep scoped to the two families most likely to matter \u2014 the 21 `*_weighted_*` kernels and the 67 `get_*_score_cpp`/`get_*_hessian_cpp` pairs (88 kernels total) \u2014 profiling each under realistic `n`/`p` per the existing benchmark harness conventions (`benchmark/comprehensive_benchmark.R`, `benchmark/benchmark_inference_all.R`), and append real TODO-132+ entries here only for kernels that show a genuine bottleneck, following this document's established \"root cause \u2192 fix \u2192 correctness \u2192 paired-benchmark\" format. Do not profile the `test_*_cpp` scaffolding or the ~150 trivial utility kernels as part of this sweep.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-132",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2481-2481",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-132",
+   "text": "- [ ] **TODO-132: Line-level and inclusive-time attribution via a debug-symbol build.** The \"Important caveat\" at the top of this document \u2014 no clean line-level attribution, loop ranking is inferred \u2014 has never been fixed, and every `perf report` here is `--no-children` self-time, so a kernel whose cost is spread over many small callees (Eigen expression templates, inlined link functions) never shows up as a single hot symbol. Build once with `EDI_DEBUG_SYMBOLS=1` (adds `-g`; confirm `configure` also emits `-fno-omit-frame-pointer`, add it if not) into a throwaway lib dir, then re-run the Phase 6 harness with `perf record -g --call-graph dwarf -F 499` and `perf report --children --sort dso,symbol,srcline`, browse in `hotspot`, and produce one flamegraph per kernel (`perf script | stackcollapse-perf.pl | flamegraph.pl`, or `speedscope`). For one representative fit per family also capture an *exact* trace \u2014 `perf record -e intel_pt//u` + `perf script --insn-trace --xed` (or `magic-trace`) on Intel, `uftrace record -P.` on any host \u2014 so evaluation counts and per-call durations are measured, not sampled. Deliverable: a table of the top-5 *inclusive* frames per kernel alongside the existing self-time tables; any kernel where inclusive and self rankings disagree is a new finding.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-133",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2483-2483",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-133",
+   "text": "- [ ] **TODO-133: Deterministic instruction/cache accounting with callgrind + cachegrind on the top-10 kernels.** `perf` at `-F 199` on a 1\u20135 ms kernel collects a few hundred samples per run; several entries above (TODO-69/70 rejections, the TODO-18 batch-exp reversal) were decided on differences within sampling noise. Run `valgrind --tool=callgrind --dump-instr=yes --collect-jumps=yes` and `--tool=cachegrind --cache-sim=yes --branch-sim=yes` once per kernel at the Phase 6 `n`/`p`, then `callgrind_annotate --auto=yes` (or `kcachegrind`) for exact per-line Ir/D1mr/LLmr/Bcm counts. Deterministic counts also give a noise-free \"before/after\" (`cg_diff`, `callgrind_annotate` on two runs) for micro-optimizations that are too small to resolve with wall-clock timing.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-134",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2485-2485",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-134",
+   "text": "- [ ] **TODO-134: Top-down microarchitecture analysis per kernel.** The IPC-only interpretation table in the July 2026 section (IPC < 1.5 \u2192 \"memory-bound\") is a heuristic; TMA gives the real bottleneck class. Run `toplev.py -l3 --no-desc -- Rscript profile/edi_kernel_profiler.R <kernel>` (pmu-tools; falls back to `perf stat --topdown -r 10` if pmu-tools is unavailable) and record the L1 buckets (frontend-bound, bad-speculation, backend-bound split into memory vs core) and the L3 leaf per kernel. Cross-check the worst 5 with `vtune -collect uarch-exploration` (TODO-172). Frontend-bound kernels \u2192 TODO-160/169; backend-memory \u2192 TODO-141/143; bad-speculation \u2192 TODO-154; backend-core \u2192 TODO-166.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-135",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2487-2487",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-135",
+   "text": "- [ ] **TODO-135: Benchmark noise floor and regression gate.** `benchmark/benchmark_model_fits.R` reports medians but there is no documented noise floor, no CPU pinning, and no automated regression check \u2014 a 10% regression in a 1 ms kernel would currently be invisible until someone re-reads `benchmark_model_fits.md`. (a) Measure the noise floor: run the full table 5\u00d7 back-to-back pinned (`taskset -c 2`, `cpupower frequency-set -g performance`, turbo off, `OMP_NUM_THREADS=1`, `setarch -R`, a `turbostat` log running alongside to prove no throttling) and record per-kernel CV. (b) Add a gate \u2014 `touchstone` (PR-vs-main statistical comparison, built for R packages) or a hand-rolled threshold (fail if median > 1.15\u00d7 baseline *and* outside the measured CI) \u2014 to the existing benchmark workflow. (c) Persist raw timings (not just medians) so the ABBA/BAAB paired-Wilcoxon methodology from TODO-129/130 can be applied retroactively; use `hyperfine --export-json` for the CLI-level runs and `perf stat -r 30 --table` + `perf diff` for counter-level before/after. (d) Consider porting the `benchmark/*.cpp` hand-rolled `std::chrono` harnesses to Google Benchmark / nanobench, which report CV and handle warmup/repetition properly.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/benchmark/benchmark_model_fits.R",
+     "exists": true,
+     "last_commit": "124770d7 2026-12-06 unified verb API half done"
+    },
+    {
+     "path": "R/package_metadata/benchmark_model_fits.md",
+     "exists": true,
+     "last_commit": "0c7cb355 2026-12-06 v1.0.5 release cut step 3e: tables, audits, path audits and benchmark reports from the 50-rep regeneration at f4eb9cd2 [skip ci]"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-136",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2501-2501",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-136",
+   "text": "- [ ] **TODO-136: Re-verify the vectorization story now that `EIGEN_DONT_VECTORIZE` is opt-in.** TODO-18 documents that Eigen `array().exp()` segfaulted without `EIGEN_DONT_VECTORIZE` (R's 8-byte heap vs 32-byte AVX2 alignment) and that the define \"prevents Eigen's internal pexp SIMD kernel from activating\". `configure` now sets it only under `EDI_DISABLE_VECTORIZATION=1`. Audit: (a) confirm the default build is Eigen-vectorized \u2014 `objdump -d EDI.so | grep -c vfmadd`, `grep -c 'ymm\\|zmm'`, `sde64 -mix` for the dynamic share of packed-double instructions (TODO-167), `EDI:::build_info()` for the flags; (b) confirm no alignment crash is possible \u2014 every `Eigen::Map` over R memory must be `Eigen::Unaligned` (the default for `Map`) and every owning `MatrixXd`/`VectorXd` is Eigen-allocated and therefore aligned; grep for `Map<..., Aligned>`; run the smoke tests under `-fsanitize=undefined` (alignment checks) once; (c) re-run the reverted TODO-18 bulk `array().exp()` experiment, since the reason it was reverted (scalar fallback under `EIGEN_DONT_VECTORIZE`) no longer applies; (d) check whether `-march=native` on an AVX-512 host triggers frequency licensing downclock on the small kernels \u2014 `turbostat --show Core,Avg_MHz,Bzy_MHz,PkgTmp` logged during the benchmark, compare `-march=native` vs `-march=native -mprefer-vector-width=256`; (e) use Intel SDE ISA emulation (`-hsw`, `-skl`) to confirm the `EDI_PORTABLE=1` build really contains no illegal instructions for older CPUs.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md::TODO-137",
+   "reason": "new",
+   "file": "R/package_metadata/new_feature_plans/v1_1_0/performance_profiling_and_upgrades.md",
+   "lines": "2503-2503",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-137",
+   "text": "- [ ] **TODO-137: Vectorized `exp`/`log`/`log1p` via libmvec without `-ffast-math`.** TODO-68 dropped `-ffast-math` (correct \u2014 it changes NaN/Inf semantics the likelihoods rely on), but the *subset* `-fno-math-errno -fno-trapping-math` is semantics-preserving for this code (no `errno` checks, no FP traps) and is what GCC needs to emit glibc's `_ZGVdN4v_exp`/`_ZGVdN8v_log` SIMD variants for loops marked `#pragma omp simd` (or auto-vectorized at `-O3`). exp/log/log1p are the top symbol in most GLMM, hurdle, and ZINB profiles above, so this is potentially the largest remaining single lever. Audit: compile one hot file (e.g., `fast_weibull_frailty.cpp`, `fast_zero_augmented_poisson.cpp`) with those two flags plus `-fopt-info-vec-all` to see which loops now vectorize and which still report `not vectorized: function call` (Clang cross-check: `-Rpass-analysis=loop-vectorize`); confirm in the asm (`objdump` / `gcc -S`) that `_ZGVdN4v_exp` is actually called; A/B with the paired methodology; verify bitwise-identical results are *not* expected (libmvec has \u22644 ulp error) and decide whether the existing tolerance tests (`test-*-cpp-equivalence.R`) cover it. Note the n\u226510\u2074 caveat from the MKL `vdExp` experiment in TODO-18 \u2014 the win may be size-dependent, so test at n \u2208 {200, 1000, 10000}.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/src/fast_weibull_frailty.cpp",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/src/fast_zero_augmented_poisson.cpp",
+     "exists": true,
+     "last_commit": "b77ea9f9 2026-12-16 more bug fixing from previous commit"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}
