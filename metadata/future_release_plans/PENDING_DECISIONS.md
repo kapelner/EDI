@@ -45,19 +45,6 @@ Last updated 2026-12-23.
 | [DECISION-v1.1.0-TODO-318b](#DECISION-v1.1.0-TODO-318b) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson: add a guard for separated / flat matched likelihoods that the count guards miss? |
 | [DECISION-v1.1.0-TODO-318a](#DECISION-v1.1.0-TODO-318a) | [v1.1.0-TODO-318](release_v1_1_0.md) | KK hurdle-Poisson native kernel: keep the shared log-sigma barrier at the sigma -> 0 boundary, or fit the sigma = 0 limit exactly? |
 | [DECISION-v1.1.0-TODO-317](#DECISION-v1.1.0-TODO-317) | [v1.1.0-TODO-317](release_v1_1_0.md) | MM robust regression: should every resampling draw run the full S-estimator search? |
-| [DECISION-v1.1.0-TODO-294au](#DECISION-v1.1.0-TODO-294au) | [v1.1.0-TODO-294](release_v1_1_0.md) | ZINB robust score / LR at a null fit on the zero-inflation-off or Poisson boundary: hold the pinned parameters (zero their score columns, as built, mirroring the model-based information), or give no robust p-value there (NA, model-based fallback)? |
-| [DECISION-v1.1.0-TODO-294at](#DECISION-v1.1.0-TODO-294at) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceOrdinalCauchitRegr` and `InferenceContinRobustRegr` fail the tier-3 HC1 weak-null size gate (studentized plan TODO-7d): keep `"estimate"` as their randomization default (the plan's rule), add a minimum-n rule, or try another SE first? |
-| [DECISION-v1.1.0-TODO-294as](#DECISION-v1.1.0-TODO-294as) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceSuite` `se` row of a Wald request the class does not offer (its p-value / CI rows refused): keep the class's default SE (built), or refuse the `se` row too? |
-| [DECISION-v1.1.0-TODO-294aq](#DECISION-v1.1.0-TODO-294aq) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effects cluster sandwich: in CR1's (n - 1) / (n - k), is n the data rows the likelihood is fitted on (built) or the number of clusters G (what `sandwich::vcovCL(type = "HC1")` gives on merDeriv's cluster-level scores)? |
-| [DECISION-v1.1.0-TODO-294ap](#DECISION-v1.1.0-TODO-294ap) | [v1.1.0-TODO-294](release_v1_1_0.md) | Cox / stratified Cox: the robust (Lin-Wei) score / LR passed the calibration gate but was not better than the model-based tests and slightly larger at n = 200 with covariates: make it the `variance = "auto"` default (built), or keep `"model"` for the Cox classes? |
-| [DECISION-v1.1.0-TODO-294an](#DECISION-v1.1.0-TODO-294an) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-3 classes whose own SE is already a sandwich (hurdle Poisson / ZIP count-block HC0, robust regression's M-estimator SE): default HC1 (built, the tier rule) or keep their own SE? |
-| [DECISION-v1.1.0-TODO-294am](#DECISION-v1.1.0-TODO-294am) | [v1.1.0-TODO-294](release_v1_1_0.md) | Random-effect cluster sandwich: when is the variance-component row dropped (held at its estimate)? At \|log sigma\| >= 5 (Clayton: log theta <= -5 or at its clamp 6) plus a not-positive-definite fallback (built), only on a not-positive-definite information, or on each kernel's own boundary flag? |
-| [DECISION-v1.1.0-TODO-294ak](#DECISION-v1.1.0-TODO-294ak) | [v1.1.0-TODO-294](release_v1_1_0.md) | KK conditional-Poisson and KK hurdle-Poisson: the tier-4 default flip makes `edi_wald()` CR1 + t(G - 1) there, dropping their max(model SE, one-step pair-jackknife CR3) floor (DECISION-v1.2.0-TODO-269b): keep the flip (built, TODO-10's rule), or keep their own SE as the default? |
-| [DECISION-v1.1.0-TODO-294aj](#DECISION-v1.1.0-TODO-294aj) | [v1.1.0-TODO-294](release_v1_1_0.md) | `InferenceContinKKRobustRegrOneLik`'s bootstrap-weighted refit computes its per-replicate SE as an OLS HC2 on the weighted rows while its own SE is the M-estimator variance: leave it (built; the resampling `se` is plan TODO-7's), or switch the replicate SE to the M-estimator variance? |
-| [DECISION-v1.1.0-TODO-294ai](#DECISION-v1.1.0-TODO-294ai) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 cluster classes: offer only the CR types (built), or also `se = "classical"` (the model-based SE from the fit's bread) where the bread is an inverse information? |
-| [DECISION-v1.1.0-TODO-294ah](#DECISION-v1.1.0-TODO-294ah) | [v1.1.0-TODO-294](release_v1_1_0.md) | Tier-4 fits on differenced / per-unit rows (conditional logit, conditional adjacent-category logit, conditional Poisson, KK hurdle, KK robust regression): G = the units that enter the likelihood (built), or every KK unit including pairs with no information (the class's own jackknife / CR3 convention)? |
-| [DECISION-v1.1.0-TODO-294af](#DECISION-v1.1.0-TODO-294af) | [v1.1.0-TODO-294](release_v1_1_0.md) | ZINB HC0 / HC1 when the zero part is on a separation ridge or the information is singular: no sandwich (fall back to the model-based SE with a recorded reason, as built), or a ridge-limit / pseudo-inverse sandwich? |
-| [DECISION-v1.1.0-TODO-294ae](#DECISION-v1.1.0-TODO-294ae) | [v1.1.0-TODO-294](release_v1_1_0.md) | Studentized bootstrap-randomization with a named sandwich `se` whose observed SE is NA: return NA (built) or fall back to the percentile test as the class's own SE does? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
@@ -85,9 +72,9 @@ Last updated 2026-12-23.
 | [DECISION-v1.0.7-TODO-281b](#DECISION-v1.0.7-TODO-281b) | [v1.0.7-TODO-281](release_v1_0_7.md) | Remove the unused kernel `neg_loglik_nb_cpp()` (`log_lik_nb.cpp`), or keep and fix it? |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
 | [DECISION-v1.0.7-TODO-269b](#DECISION-v1.0.7-TODO-269b) | [v1.0.7-TODO-269](release_v1_0_7.md#todo-269) | Dismiss `compiled-code-d0a2f4b8c` (`cdf_pdf_fpdf`), or open a TODO for it? |
-| [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-253](#DECISION-v1.0.7-TODO-253) | [v1.0.7-TODO-253](release_v1_0_7.md#todo-253) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
 | [DECISION-v1.0.7-TODO-244](#DECISION-v1.0.7-TODO-244) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | Add a model-plus-jackknife floor to ordinal Wald, including missing-SE cases? |
+| [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-184](#DECISION-v1.0.7-TODO-184) | [v1.0.7-TODO-184](release_v1_0_7.md) | Bootstrap p-values and `InferenceContinLin` with too many parameters per unit: refuse (NA with a warning) or only warn? |
 | [DECISION-v1.0.7-TODO-164](#DECISION-v1.0.7-TODO-164) | [v1.0.7-TODO-164](release_v1_0_7.md#todo-164) | Source tarball at 4.88 MB (CRAN limit 5 MB) and macOS tests at 38 min: what leaves the shipped tests? |
 | [DECISION-v1.0.7-TODO-148c](#DECISION-v1.0.7-TODO-148c) | [v1.0.7-TODO-148](release_v1_0_7.md#todo-148) | Confirm the two test expectations changed with the ordinal L-BFGS tolerance (polr reference now `y ~ w + x`; pass-through test at the ordinal tolerance)? |
@@ -110,7 +97,6 @@ Last updated 2026-12-23.
 | [DECISION-v1.0.6-TODO-106](#DECISION-v1.0.6-TODO-106) | [v1.0.6-TODO-60](release_v1_0_6.md#todo-60) | Add `# checkmate-loose` opt-outs and put the explicit-defaults check in the pre-push hook? |
 | [DECISION-v1.0.6-TODO-74](#DECISION-v1.0.6-TODO-74) | [v1.0.7-TODO-37](release_v1_0_7.md#todo-37) | Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both? |
 | [DECISION-v1.0.6-TODO-43](#DECISION-v1.0.6-TODO-43) | [v1.0.7-TODO-34](release_v1_0_7.md#todo-34) | Delete the exported dead kernel `compute_coxph_rand_bootstrap_cpp`, or deprecate it first? |
-
 
 ## v4.0.0
 
@@ -1861,56 +1847,6 @@ Last updated 2026-12-23.
 - **Options:** (a) dismiss the id; (b) open a TODO to time the probit reuse and keep it if it is at least 2% faster.
 - **Raised:** 2026-12-23, by the agent working v1.0.7-TODO-262, inside DECISION-v1.0.7-TODO-262a; split off when that was ruled.
 
-<a id="DECISION-v1.0.7-TODO-219"></a>
-### DECISION-v1.0.7-TODO-219: Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor?
-
-- **TODO:** [v1.0.7-TODO-219](release_v1_0_7.md#todo-219): **The calibration gate does not track yield: cells whose p-value
-  or CI is NA in every replicate are silently untested, and the roster plans procedures some classes never support.**
-- **Context:** the gate tests a cell only on its finite results (at least 30), so a cell whose p-values or CIs are mostly NA
-  drops out unseen. v1.0.7-TODO-219 (2026-12-02, agent, uncommitted) stopped planning the tasks classes declare never
-  estimable and added a low-yield report: a cell with at least 30 replicates whose finite p-value share, or (null cells of a
-  procedure with a CI) finite CI share, is below 0.5 is listed in `low_yield_summary.csv`, the summary's "Low yield"
-  section and the README's `low-yield.md`. It is reported only; `analyze_calibration_study.R --gate-yield` also counts
-  these cells in `gate_failures.txt` (the number the workflow's Gate verdict fails on), and `--min-yield` sets the floor.
-  The workflow passes neither flag today.
-- **Options:**
-  (a) Report only (current default). The campaign's verdict is unchanged; low yield is visible on its own README page and
-  in the summary line, but a class that silently stops producing results does not turn the campaign red.
-  (b) Gate at 0.5: add `--gate-yield` to the workflow's analyze step. A low-yield cell fails like a size / coverage
-  failure. Needs a way to exempt the by-design low-yield cells first (a yield exemption list, not built yet, or roster
-  skips), or the campaign is red for known reasons: e.g. KMDiff's small-arm Wald and LogBinomial's boundary NAs.
-  (c) Gate with a lower floor (e.g. 0.2, `--min-yield 0.2 --gate-yield`), so only near-total loss fails, and report the
-  0.2-0.5 band.
-  (d) Gate only cells that fall from adequate yield in the previous campaign (a regression check). Needs a comparison
-  against the previous campaign's statistics; not built.
-- **Evidence:** re-analysis of campaign 2026-11-15-e36c7710 with the new code: 1,499 low-yield cells at floor 0.5, of which
-  1,254 belong to tasks the new roster no longer plans. The remaining 245 would fail under (b): LogBinomial Wald `~.` 101
-  (NA at boundary MLEs by design, v1.0.7-TODO-7), BetaRegr rand `~1` 62 (fixed since that campaign's pin), KMDiff Wald 44
-  (small treated arm, by design since v1.0.6-TODO-225), KKCondAdjCat 26 (bug, v1.0.7-TODO-220), CMH Wald 6 (design no
-  longer planned), KKCondLogitGLMMOneLik 6 (v1.0.7-TODO-21). Size / coverage gate unchanged (177 failing cells before and
-  after, same accepted file).
-- **Local validation (2026-12-12).** Replayed wave 63 of `2026-11-15-e36c7710` (results commit `d31748b2`) using
-  `analyze_calibration_study.R --final --min-yield 0.8`, the archived `stats/`, `plan.csv` and
-  `summary/convergence_summary.csv`, and the checkout's accepted ledger. The comparison uses the screening yield shares
-  from the null and power summaries and counts cells already failing size or coverage only once. The 3,807 archived
-  cells matching today's procedure exclusions are treatment-only stereotype (1,467), dependent-censoring transform
-  randomization (558), and fractional-logit score, LR or gradient (1,782).
-
-  | Yield floor | Archived cells below floor | After those procedure exclusions | Extra gate failures on the unfiltered archive |
-  |---|---:|---:|---:|
-  | 10% | 4,152 | 345 | 4,147 |
-  | 20% | 4,208 | 401 | 4,203 |
-  | 50% | 4,540 | 733 | 4,533 |
-  | 80% | 4,709 | 902 | 4,700 |
-
-  The report-only replay had 822 failing cells. Rerunning with `--min-yield 0.2 --gate-yield` produced 5,025,
-  matching the 4,203 additional cells in the table. Even at 10%, 100 archived Kaplan–Meier median-difference
-  Wald cells fall below the floor. At 20%, all 148 flagged cells for that procedure have nominal n = 50.
-  These counts describe the archived fits and roster. The focused synthetic and roster tests passed locally.
-- **Recommendation (agent).** Use the 50% report-only default for the next campaign. Review that campaign's report
-  for unexpected low yield and quantify the cells with documented data-dependent behavior before adopting a gate.
-- **Raised:** 2026-12-02, by the agent implementing v1.0.7-TODO-219.
-
 <a id="DECISION-v1.0.7-TODO-253"></a>
 ### DECISION-v1.0.7-TODO-253: Scope of the native QR tolerance change
 
@@ -1981,6 +1917,56 @@ Recommendation: A for v1.0.7. In the local n = 50 study (400 trials per design),
 floor reduced null rejection from 18/400 to 8/400 in the fully paired design and from 27/399 to
 10/399 on KK14. Ordinal Wald availability was identical under both rules. The study observed no case
 where a usable jackknife SE could rescue a missing model SE. See the [simulation results](release_v1_0_7.md#todo-244).
+
+<a id="DECISION-v1.0.7-TODO-219"></a>
+### DECISION-v1.0.7-TODO-219: Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor?
+
+- **TODO:** [v1.0.7-TODO-219](release_v1_0_7.md#todo-219): **The calibration gate does not track yield: cells whose p-value
+  or CI is NA in every replicate are silently untested, and the roster plans procedures some classes never support.**
+- **Context:** the gate tests a cell only on its finite results (at least 30), so a cell whose p-values or CIs are mostly NA
+  drops out unseen. v1.0.7-TODO-219 (2026-12-02, agent, uncommitted) stopped planning the tasks classes declare never
+  estimable and added a low-yield report: a cell with at least 30 replicates whose finite p-value share, or (null cells of a
+  procedure with a CI) finite CI share, is below 0.5 is listed in `low_yield_summary.csv`, the summary's "Low yield"
+  section and the README's `low-yield.md`. It is reported only; `analyze_calibration_study.R --gate-yield` also counts
+  these cells in `gate_failures.txt` (the number the workflow's Gate verdict fails on), and `--min-yield` sets the floor.
+  The workflow passes neither flag today.
+- **Options:**
+  (a) Report only (current default). The campaign's verdict is unchanged; low yield is visible on its own README page and
+  in the summary line, but a class that silently stops producing results does not turn the campaign red.
+  (b) Gate at 0.5: add `--gate-yield` to the workflow's analyze step. A low-yield cell fails like a size / coverage
+  failure. Needs a way to exempt the by-design low-yield cells first (a yield exemption list, not built yet, or roster
+  skips), or the campaign is red for known reasons: e.g. KMDiff's small-arm Wald and LogBinomial's boundary NAs.
+  (c) Gate with a lower floor (e.g. 0.2, `--min-yield 0.2 --gate-yield`), so only near-total loss fails, and report the
+  0.2-0.5 band.
+  (d) Gate only cells that fall from adequate yield in the previous campaign (a regression check). Needs a comparison
+  against the previous campaign's statistics; not built.
+- **Evidence:** re-analysis of campaign 2026-11-15-e36c7710 with the new code: 1,499 low-yield cells at floor 0.5, of which
+  1,254 belong to tasks the new roster no longer plans. The remaining 245 would fail under (b): LogBinomial Wald `~.` 101
+  (NA at boundary MLEs by design, v1.0.7-TODO-7), BetaRegr rand `~1` 62 (fixed since that campaign's pin), KMDiff Wald 44
+  (small treated arm, by design since v1.0.6-TODO-225), KKCondAdjCat 26 (bug, v1.0.7-TODO-220), CMH Wald 6 (design no
+  longer planned), KKCondLogitGLMMOneLik 6 (v1.0.7-TODO-21). Size / coverage gate unchanged (177 failing cells before and
+  after, same accepted file).
+- **Local validation (2026-12-12).** Replayed wave 63 of `2026-11-15-e36c7710` (results commit `d31748b2`) using
+  `analyze_calibration_study.R --final --min-yield 0.8`, the archived `stats/`, `plan.csv` and
+  `summary/convergence_summary.csv`, and the checkout's accepted ledger. The comparison uses the screening yield shares
+  from the null and power summaries and counts cells already failing size or coverage only once. The 3,807 archived
+  cells matching today's procedure exclusions are treatment-only stereotype (1,467), dependent-censoring transform
+  randomization (558), and fractional-logit score, LR or gradient (1,782).
+
+  | Yield floor | Archived cells below floor | After those procedure exclusions | Extra gate failures on the unfiltered archive |
+  |---|---:|---:|---:|
+  | 10% | 4,152 | 345 | 4,147 |
+  | 20% | 4,208 | 401 | 4,203 |
+  | 50% | 4,540 | 733 | 4,533 |
+  | 80% | 4,709 | 902 | 4,700 |
+
+  The report-only replay had 822 failing cells. Rerunning with `--min-yield 0.2 --gate-yield` produced 5,025,
+  matching the 4,203 additional cells in the table. Even at 10%, 100 archived Kaplan–Meier median-difference
+  Wald cells fall below the floor. At 20%, all 148 flagged cells for that procedure have nominal n = 50.
+  These counts describe the archived fits and roster. The focused synthetic and roster tests passed locally.
+- **Recommendation (agent).** Use the 50% report-only default for the next campaign. Review that campaign's report
+  for unexpected low yield and quantify the cells with documented data-dependent behavior before adopting a gate.
+- **Raised:** 2026-12-02, by the agent implementing v1.0.7-TODO-219.
 
 <a id="DECISION-v1.0.7-TODO-184"></a>
 ### DECISION-v1.0.7-TODO-184: Bootstrap p-values and `InferenceContinLin` with too many parameters per unit: refuse (NA with a warning) or only warn?
@@ -2164,8 +2150,6 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
   post-processing. Leave existing zero-based arguments in their current units. Keep legacy positional index meanings
   during the warning release. Confirm the minor version before switching defaults.
 - **Raised:** 2026-12-03, during the Python public API inventory.
-
-
 
 ## v1.0.6
 
@@ -2394,4 +2378,3 @@ where a usable jackknife SE could rescue a missing model SE. See the [simulation
 - **Options:** (a) delete it, its export, Rd page and test case, with a NEWS line (an exported internal kernel is
   removed): the entry's default; (b) deprecate it first, as v1.0.7-TODO-30 does for `robust_negbinreg`.
 - **Raised:** 2026-11-17, by the agent that filed the TODO ("if the owner prefers").
-
