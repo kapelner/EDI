@@ -431,6 +431,9 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 				}
 			}
 			X_cov = private$get_X()
+			# v1.0.7-TODO-187: the columns the full fit kept; a weighted fit on collinear covariates is singular.
+			kept_cols = private$best_X_colnames
+			if (!is.null(kept_cols)) X_cov = as.matrix(X_cov)[, intersect(kept_cols, colnames(X_cov)), drop = FALSE]
 			X_fit = if (ncol(as.matrix(X_cov)) > 0) cbind(treatment = private$w, X_cov) else matrix(private$w, ncol = 1, dimnames = list(NULL, "treatment"))
 			m_vec = private$m
 			if (is.null(m_vec)) m_vec = rep(NA_integer_, private$n)
@@ -443,7 +446,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 			}
 			fit = weighted_weibull_bootstrap_surrogate_fit(private$y, private$dead, X_fit, row_weights, cluster = cluster_ids)
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
-			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se) else NA_real_
+			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se_bootstrap) else NA_real_
 			private$cached_values$beta_hat_T
 		}
 		# 2026-08-19 (fix_inference_hierarchy.md "Static Cleanup", "Ban
@@ -492,6 +495,10 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 				private$w,
 				if (ncol(as.matrix(private$get_X())) == 0L) NULL else private$get_X()
 			)
+			if (!isTRUE(private$has_general_censoring) && isTRUE(edi_treatment_separated(X_full, private$dead, 1L, "survival"))) { # v1.0.7-TODO-287
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_weibull_frailty_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
 				required_cols = c(1L, 2L),
@@ -520,6 +527,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 			if (!is.null(res) && (!isFALSE(attempt$fit_accepted) ||
 					(isTRUE(res$converged) && is.finite(beta) && abs(beta) <= private$max_abs_reasonable_coef))){
 				private$cached_values$best_X_colnames = setdiff(colnames(attempt$X), c("w", "(Intercept)"))
+				private$best_X_colnames = private$cached_values$best_X_colnames # the bootstrap refits run with their own cached_values
 				private$cached_mod = res
 				if (!is.null(res$log_sigma_eps) && !is.null(res$log_sigma_u))
 					private$cached_vc_params = as.numeric(c(res$log_sigma_eps, res$log_sigma_u))

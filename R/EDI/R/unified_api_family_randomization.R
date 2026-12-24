@@ -285,8 +285,9 @@ edi_unified_score_statistic_by_default = function(ctx, a) {
 	}
 	# class-specific refusals of the score hook itself (found by the DECISION-v1.1.0-TODO-300w (c) test sweep: the default
 	# raised them where the refit statistic runs): the Cox and Weibull frailty hooks score right-censored data only
-	# (rand_score_cox_requires_right_censoring / rand_score_frailty_requires_right_censoring), and the KK quantile
-	# classes with matched pairs need tau = 0.5 (rand_score_kk_quantile_requires_median, DECISION-v1.1.0-TODO-300i)
+	# (rand_score_cox_requires_right_censoring / rand_score_frailty_requires_right_censoring). The KK quantile classes at
+	# tau != 0.5 keep the refit statistic as their default; only reservoir-only designs get here, since the constructor
+	# refuses that tau with matched pairs (DECISION-v1.0.7-TODO-286)
 	if (isTRUE(priv$has_general_censoring) && class(inf)[1L] %in% EDI_RAND_SCORE_RIGHT_CENSORED_ONLY_CLASSES) return(FALSE)
 	if (class(inf)[1L] %in% c("InferenceContinKKQuantileRegrOneLik", "InferencePropKKQuantileRegrOneLik") &&
 			isTRUE(priv$has_match_structure) && !isTRUE(all.equal(as.numeric(priv$tau), 0.5))) return(FALSE)
@@ -414,6 +415,14 @@ edi_register_unified_family("randomization",
 			edi_unified_check_rand_shift_domain(inf, spec, verb)
 			if (!identical(verb, "ci")) return(invisible(NULL))
 			if (identical(spec$args$statistic, "score")) return(invisible(NULL))
+			# v1.0.7-TODO-284: an interval that draws its own sign flips and permutations (the quantile classes' exact
+			# combined interval) cannot use the caller's assignments; edi_unified_call_old() would drop them silently.
+			if (!is.null(spec$args$permutations) && !("permutations" %in%
+					names(formals(edi_procedure_impl(inf, "randomization:ci") %||% function(permutations) NULL)))) {
+				edi_unified_raise(inf, "randomization", "randomization_ci_supplied_permutations_not_supported",
+					why = "edi_randomization(permutations = ) for compute_ci(): this class's interval combines an exact matched-pair sign-flip test and a reservoir permutation test that draw their own reassignments, so supplied assignments cannot be used; leave permutations = NULL (a p-value does use them)",
+					label = "a randomization interval on supplied permutations")
+			}
 			response_type = inf$get_response_type()
 			if (!(response_type %in% c("count", "proportion"))) return(invisible(NULL))
 			if (!("randomization_ci" %in% get_effective_capabilities(class(inf)[1L]))) return(invisible(NULL))
@@ -491,6 +500,8 @@ edi_register_unified_family("randomization",
 				x = add(x, "pval_epsilon", a$pval_epsilon, ex("pval_epsilon"))
 				cs = edi_unified_ci_search_control(ctx$numerics, a$on_search_failure)
 				x = add(x, "ci_search_control", cs, !is.null(cs))
+				# v1.0.7-TODO-284: the interval inverts the test on the caller's draws (it silently drew its own)
+				x = add(x, "permutations", a$permutations, !is.null(a$permutations))
 			}
 			x
 		},
@@ -561,7 +572,9 @@ edi_register_unified_family("randomization",
 #'   above \code{max_N_W_exact_enumeration}, if that is larger), is refused.
 #' @param max_N_W_exact_enumeration The largest \eqn{N_W} that \code{enumeration = "auto"} enumerates exactly
 #'   (default 10,000). The enumeration is held in memory as an \eqn{n \times N_W}{n x N_W} matrix.
-#' @param permutations Optional pre-drawn assignment matrix.
+#' @param permutations Optional pre-drawn assignments, used for the p-value and the interval in place of the design's
+#'   own draws: a 0/1 matrix with one row per subject and at least \code{r} columns, or a list with that matrix as
+#'   \code{w_mat}. An interval of the legacy IVWC quantile classes draws its own sign flips and refuses it.
 #' @param pval_epsilon Tolerance of the CI inversion (\code{"auto"}: the class's default).
 #' @details \code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
 #'   (1.0.x \code{transform_responses} is removed). The

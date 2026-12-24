@@ -65,8 +65,11 @@ test_that("the fast C++ path closely approximates the same independent MASS::rlm
 	res <- f$priv$fit_weighted_combined(row_weights, estimate_only = TRUE)
 
 	d <- robust_combined_design(f$priv, row_weights)
-	ref <- MASS::rlm(x = d$X, y = d$y, weights = d$w, method = "M", maxit = 20, acc = 1e-4)
-	expect_equal(res, unname(coef(ref)[d$j_treat]), tolerance = 0.01)
+	ref <- MASS::rlm(x = d$X, y = d$y, weights = d$w / mean(d$w), wt.method = "case", method = "M", maxit = 100, acc = 1e-4)
+	expect_equal(res, unname(coef(ref)[d$j_treat]), tolerance = 1e-6)
+	# v1.0.7-TODO-184: bootstrap weights are row multiplicities, for the standard error too.
+	se <- f$priv$fit_weighted_combined(row_weights, estimate_only = FALSE)$se
+	expect_equal(se, unname(summary(ref)$coefficients[d$j_treat, "Std. Error"]), tolerance = 1e-6)
 })
 
 test_that("estimate_only = FALSE on the MASS tier returns list(beta, se) matching summary(rlm_fit)'s own reported SE", {

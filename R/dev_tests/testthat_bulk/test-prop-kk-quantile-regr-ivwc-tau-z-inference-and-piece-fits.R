@@ -10,10 +10,11 @@ library(EDI)
 
 skip_if_not_installed("quantreg")
 
-prop_kk_qr_fixture <- function() {
+# lambda = 1e-6 forms no pairs: with pairs tau != 0.5 is refused (v1.0.7-TODO-286).
+prop_kk_qr_fixture <- function(lambda = NULL) {
 	set.seed(4)
 	n <- 120L
-	des <- DesignSeqOneByOneKK14$new(response_type = "proportion", n = n, verbose = FALSE)
+	des <- DesignSeqOneByOneKK14$new(response_type = "proportion", n = n, lambda = lambda, verbose = FALSE)
 	X <- data.frame(x = rnorm(n))
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 	w <- des$get_w()
@@ -23,6 +24,7 @@ prop_kk_qr_fixture <- function() {
 	des$add_all_subject_responses(y)
 	d <- data.frame(y = y, w = w, x = X$x, m = m)
 	pr <- d[d$m > 0, ]
+	if (nrow(pr) == 0L) return(list(des = des, d = d, res = d))
 	dd <- t(vapply(sort(unique(pr$m)), function(k) {
 		a <- pr[pr$m == k, ]; t1 <- a[a$w == 1, ]; t0 <- a[a$w == 0, ]
 		c(qlogis(t1$y) - qlogis(t0$y), t1$x - t0$x)
@@ -31,7 +33,8 @@ prop_kk_qr_fixture <- function() {
 }
 
 test_that("default tau is 0.5: same estimate as explicit tau = 0.5, different from tau = 0.25", {
-	f <- prop_kk_qr_fixture()
+	f <- prop_kk_qr_fixture(lambda = 1e-6)
+	expect_identical(sum(f$d$m > 0), 0L)
 	inf <- InferencePropKKQuantileRegrIVWC$new(f$des)
 	expect_identical(inf$.__enclos_env__$private$tau, 0.5)
 	est <- inf$compute_estimate()
@@ -40,7 +43,7 @@ test_that("default tau is 0.5: same estimate as explicit tau = 0.5, different fr
 })
 
 test_that("tau = 0 and tau = 1 are rejected; tau = 0.25 and 0.75 give finite estimates", {
-	f <- prop_kk_qr_fixture()
+	f <- prop_kk_qr_fixture(lambda = 1e-6)
 	expect_error(InferencePropKKQuantileRegrIVWC$new(f$des, tau = 0), "tau")
 	expect_error(InferencePropKKQuantileRegrIVWC$new(f$des, tau = 1), "tau")
 	expect_true(is.finite(InferencePropKKQuantileRegrIVWC$new(f$des, tau = 0.25)$compute_estimate()))

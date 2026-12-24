@@ -24,6 +24,19 @@
 #' \code{compute_z_or_t_ci_from_s_and_df}) rather than a plain normal reference, so the
 #' interval/test remain slightly conservative in small samples relative to a bare Wald z.
 #'
+#' \strong{Responses of exactly 0 or 1.} Their log-odds are infinite, so the fit uses
+#' \eqn{\pm 36} instead (the logit at machine epsilon from the boundary), and the constructor
+#' warns with their counts. A quantile depends on such a response only through its side of
+#' the fitted quantile, so the estimate is essentially unaffected while the \code{tau}-quantile is
+#' well inside the interior responses in both arms. The standard error is reached sooner: it uses fits
+#' at quantiles around \code{tau}, so it can become very large while the estimate is still sound. When the
+#' \code{tau}-quantile of one arm is itself 0 or 1, the log-odds shift is infinite, and the reported
+#' value of about \eqn{\pm 35}, with its tiny p-value, comes from the stand-in value; when both arms'
+#' quantiles are at the same boundary the shift is not defined and the reported value is about 0.
+#' \code{\link[EDI:InferencePropFractionalLogit]{InferencePropFractionalLogit}} and
+#' \code{\link[EDI:InferencePropGCompMeanDiff]{InferencePropGCompMeanDiff}} fit exact 0s and
+#' 1s as they are, for a different treatment effect.
+#'
 #' This class requires the \pkg{quantreg} package, which is listed under
 #' \code{Suggests} and is not installed automatically with \pkg{EDI}.
 #' Install \pkg{quantreg} manually before use. Only uncensored proportion responses are
@@ -115,9 +128,8 @@ InferencePropQuantileRegr = define_inference_class(
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
-
-
 			private$tau = tau
+			.warn_quantile_logit_exact_zero_one(private$y, tau, "InferencePropFractionalLogit or InferencePropGCompMeanDiff")
 		},
 		#' @description Computes the fitted treatment coefficient of the \code{tau}-quantile
 		#'   regression of \code{logit(y)} on the treatment indicator (plus any adjustment

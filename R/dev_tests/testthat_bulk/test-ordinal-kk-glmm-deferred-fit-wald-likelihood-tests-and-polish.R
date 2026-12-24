@@ -42,14 +42,15 @@ test_that("construction defers the fit to the first compute_estimate()", {
 	expect_false(is.null(p$cached_mod))
 })
 
+# The class's own SE is the model SE (the default edi_wald() is CR1 with t(G - 1) on KK designs).
 test_that("Wald CI / p-value are beta_hat +/- z * SE from the cached fit and match ordinal::clmm", {
 	skip_if_not_installed("ordinal")
 	f <- f0; inf <- inf0; p <- p0
 	b <- inf$compute_estimate()
 	se <- p$cached_values$s_beta_hat_T
 	expect_identical(p$cached_values$df, Inf)
-	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
-	expect_equal(edi_result_strip(inf$compute_pval(delta = 0.3, procedure = edi_wald())), 2 * pnorm(-abs((b - 0.3) / se)), tolerance = 1e-10)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = "class_default")))), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0.3, procedure = edi_wald(se = "class_default"))), 2 * pnorm(-abs((b - 0.3) / se)), tolerance = 1e-10)
 	ref <- summary(ref_clmm)$coefficients["w", ]
 	expect_equal(b, unname(ref["Estimate"]), tolerance = 1e-4)
 	expect_equal(se, unname(ref["Std. Error"]), tolerance = 1e-3)
@@ -83,7 +84,7 @@ test_that("Newton polish is skipped when the tolerance already holds and never r
 	# restarted at the converged point the projected score already meets the tolerance: no polish
 	ctx <- p$cached_values$likelihood_test_context
 	refit <- EDI:::fast_ordinal_glmm_cpp(X = ctx$X, y = ctx$y, group_id = ctx$group_id, K = ctx$K, j_T = 0L,
-		warm_start_params = ctx$start, eps_g = 1e-6)
+		warm_start_params = ctx$start, eps_g = 1e-6, n_gh = ctx$n_gh)
 	expect_true(refit$converged)
 	expect_false(refit$newton_polish_attempted)
 	expect_false(refit$newton_polish_accepted)

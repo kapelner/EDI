@@ -133,7 +133,7 @@ default_triage = function(file, coverage_percent) {
 		"kk_bootstrap_reservoir_stats.cpp", "kk_lin_match_data.cpp",
 		"kk21_stepwise_survival.cpp", "random_block_size_speedups.cpp",
 		"which_cols_vary.cpp", "match_data_compute_speedup.cpp",
-		"build_kk_combined_ols_design.cpp", "log_lik_nb.cpp",
+		"build_kk_combined_ols_design.cpp",
 		"fast_jonckheere_terpstra.cpp", "fast_ordinal_clmm.cpp",
 		"fast_scale_cols.cpp", "fast_shuffle.cpp", "fast_math_utils.cpp",
 		"beta_regression_helpers.cpp", "_glmm_links.h", "zero_one_logit_transform.h"

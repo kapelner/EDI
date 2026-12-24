@@ -348,6 +348,22 @@ KKSurvivalRankRegressionSource = list(
 	)
 )
 
+# Variance of coefficient `j_treat` of a weighted Gehan fit with the (bootstrap) weights as cluster
+# multiplicities (v1.0.7-TODO-184). The kernel's cluster scores s_g contain the weight w_g, so its meat
+# sum_g s_g s_g' has w_g^2; a sample holding w_g copies of cluster g, each its own cluster, has
+# sum_g s_g s_g' / w_g. The kernel returns the scores in order of the clusters' first rows,
+# zero-weight clusters included.
+gehan_aft_bootstrap_variance = function(res, weights, cluster, j_treat){
+	tryCatch({
+		w_g = if (is.null(cluster)) as.numeric(weights) else as.numeric(weights)[!duplicated(cluster)]
+		S = as.matrix(res$cluster_scores)
+		stopifnot(nrow(S) == length(w_g))
+		keep = w_g > 0
+		hc_meat_cpp(S[keep, , drop = FALSE] / sqrt(w_g[keep] / mean(w_g)), NULL, NULL, solve(res$information),
+			"HC0", warn = FALSE)$vcov[j_treat, j_treat]
+	}, error = function(e) NA_real_)
+}
+
 # v1.2.0-TODO-281: one induced-smoothed Gehan AFT fit through the native kernel
 # fast_gehan_aft_regression_cpp() (src/survival_gehan_aft.h), shared by
 # InferenceSurvivalKKRankRegrOneLik (every subject, pairs as clusters) and
@@ -399,7 +415,7 @@ edi_gehan_aft_fit = function(y, dead, X, j_treat = 1L, weights = NULL, cluster =
 	if (abs(beta_T) > max_abs_coef) return(NULL)
 	se_T = NA_real_
 	if (!isTRUE(estimate_only) && is.matrix(res$vcov)) {
-		v = res$vcov[j_treat, j_treat]
+		v = if (is.null(weights)) res$vcov[j_treat, j_treat] else gehan_aft_bootstrap_variance(res, weights, cluster, j_treat)
 		if (is.finite(v) && v > 0) se_T = sqrt(v)
 	}
 	list(beta_T = beta_T, se_T = se_T, b = b, fit = res)

@@ -57,14 +57,13 @@ InferenceMixinKKGEEShared = list(
 		#'   and \code{df} is left \code{Inf} regardless of the \code{estimate_only}
 		#'   argument, since this weighted-refit path does not compute a variance.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
-		#' @param estimate_only Present for interface parity; this method never
-		#'   computes variance components regardless of its value.
+		#' @param estimate_only If \code{TRUE}, skip the standard error of the reweighted fit.
 		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			beta_hat_T = private$fit_weighted_gee_with_fallback(row_weights)
 			private$cached_values$beta_hat_T = as.numeric(beta_hat_T)[1L]
-			private$cached_values$s_beta_hat_T = NA_real_
+			private$cached_values$s_beta_hat_T = if (estimate_only || !is.finite(private$cached_values$beta_hat_T)) NA_real_ else private$weighted_gee_bootstrap_se()
 			private$cached_values$df = Inf
 			private$cached_values$summary_table = NULL
 			private$cached_values$nonestimable = !is.finite(private$cached_values$beta_hat_T)
@@ -524,7 +523,7 @@ InferenceMixinKKGEEShared = list(
 			X_rcpp = cbind(`(Intercept)` = 1, as.matrix(dat_kept))
 			ws_args = private$gee_warm_start_args(ncol(X_rcpp))
 			tryCatch({
-				gee_pairs_singletons_weighted_cpp(
+				mod = gee_pairs_singletons_weighted_cpp(
 					X = X_rcpp,
 					y = as.numeric(y_kept),
 					group_id = as.integer(id_sorted),
@@ -533,9 +532,34 @@ InferenceMixinKKGEEShared = list(
 					warm_start_beta = ws_args$warm_start_beta,
 					warm_start_fisher_info = ws_args$warm_start_fisher_info
 				)
+				mod$row_weights = weights_kept
+				mod$n_clusters = length(unique(fit_data$id_sorted))
+				mod
 			}, error = private$kk_gee_error_to_null)
 		},
+		# Standard error of the treatment coefficient at the last weighted refit, for the studentized Bayesian
+		# bootstrap (v1.0.7-TODO-185: it was never computed, so that interval and p-value were always NA). The
+		# weights are cluster multiplicities, as in v1.0.7-TODO-184: meat sum_g w_g s_g s_g' with s_g the cluster's
+		# unweighted score (the kernel's own `vcov` squares w_g, as for sampling weights). Weights are rescaled to mean one
+		# over all clusters. NA when the weights differ within a cluster, where a cluster has no single multiplicity.
+		weighted_gee_bootstrap_se = function(){
+			mod = private$cached_values$weighted_gee_fit
+			parts = mod$sandwich_parts
+			if (is.null(parts)) return(NA_real_)
+			w = mod$row_weights
+			cl = as.integer(parts$cluster_index)
+			w_g = w[!duplicated(cl)]
+			if (any(abs(w - w_g[match(cl, unique(cl))]) > 1e-8 * max(w))) return(NA_real_)
+			w_scale = sum(w_g) / mod$n_clusters
+			j = private$gee_treatment_index(mod$beta)
+			v = tryCatch(
+				hc_meat_cpp(parts$scores / sqrt(w * w_scale), NULL, NULL, parts$bread * w_scale, "CR0a", cluster_ids = cl, warn = FALSE)$vcov[j, j],
+				error = function(e) NA_real_
+			)
+			if (is.finite(v) && v > 0 && sqrt(v) <= private$max_abs_reasonable_coef) sqrt(v) else NA_real_
+		},
 		fit_weighted_gee_with_fallback = function(row_weights){
+			private$cached_values$weighted_gee_fit = NULL
 			gee_fit_ok = function(mod){
 				if (is.null(mod)) return(FALSE)
 				beta = tryCatch(
@@ -559,6 +583,7 @@ InferenceMixinKKGEEShared = list(
 				mod = private$fit_weighted_gee_on_data(fit_data)
 				if (gee_fit_ok(mod)) {
 					private$set_fit_warm_start(mod$beta, "beta", fisher = mod$fisher_information)
+					private$cached_values$weighted_gee_fit = mod
 					return(private$extract_gee_treatment_estimate(mod))
 				}
 				if (private$gee_has_reservoir()) {
@@ -570,6 +595,7 @@ InferenceMixinKKGEEShared = list(
 					mod_fb = private$fit_weighted_gee_on_data(fit_data_fb)
 					if (gee_fit_ok(mod_fb)) {
 						private$set_fit_warm_start(mod_fb$beta, "beta", fisher = mod_fb$fisher_information)
+						private$cached_values$weighted_gee_fit = mod_fb
 						return(private$extract_gee_treatment_estimate(mod_fb))
 					}
 				}

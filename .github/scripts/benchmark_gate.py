@@ -63,7 +63,7 @@ FAMILY_KEYS = {
                  "gehan", "frailty", "clayton", "interval_cens", "kmdiff", "km_diff"],
     "incidence": ["logistic", "probit", "binomial", "incid", "indicidence", "miettinen", "newcombe",
                   "zhang", "cmh", "clogit", "fisher", "riskdiff", "risk_diff"],
-    "count": ["poisson", "negbin", "zinb", "zero_augmented", "hurdle", "count", "log_lik_nb"],
+    "count": ["poisson", "negbin", "zinb", "zero_augmented", "hurdle", "count"],
     "proportion": ["beta", "zero_one", "zoib", "fractional", "proportion"],
     "continuous": ["fast_ols", "quantile", "gaussian_lmm", "robust_regression", "continuous", "fast_bai"],
 }

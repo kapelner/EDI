@@ -143,7 +143,7 @@ CountLikelihoodPlumbingSource = list(
 			private$invert_test_pval_confidence_interval(alpha, testing_type = "lik_ratio")
 		},
 		count_likelihood_block_asymp_unsupported = function(){
-			private$jackknife_block_size_gt_one_unsupported(unit = "auto")
+			edi_bca_jackknife_unsupported(private)
 		},
 		mark_count_likelihood_block_asymp_nonestimable = function(){
 			if (!private$count_likelihood_block_asymp_unsupported()) return(FALSE)

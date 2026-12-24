@@ -63,6 +63,7 @@
 		private$m = des_obj$.__enclos_env__$private$m
 		private$compute_basic_match_data()
 	}
+	.stop_kk_quantile_pairs_need_median(self, private)
 	invisible(NULL)
 }
 

@@ -109,6 +109,41 @@ test_that("QuasiPoisson and RobustPoisson invert the count test on the log rate 
 	}
 })
 
+# v1.0.7-TODO-132: finite is not enough. The three classes share the log-link treatment coefficient, so with ~1 their
+# refit statistic is the same log ratio of arm means and their intervals must agree up to the search tolerance; and
+# each endpoint must be where the class's own test, on the same draws (same r and seed), crosses alpha.
+test_that("QuasiPoisson and RobustPoisson randomization intervals invert their own test and match Poisson's", {
+	skip_on_cran()
+	set.seed(132L)
+	n = 60L
+	w = rep(0:1, each = n / 2)
+	y = rpois(n, exp(2 + .5 * w))
+	des = DesignFixediBCRD$new(n = n, response_type = "count", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x = seq_len(n) / n))
+	des$overwrite_all_subject_assignments(w)
+	des$add_all_subject_responses(y)
+	ctl = edi_control(show_progress = FALSE)
+	for (statistic in c("estimate", "score")) {
+		procedure = edi_randomization(r = 199L, seed = 132L, statistic = statistic)
+		cis = list()
+		for (cls in c("InferenceCountPoisson", "InferenceCountQuasiPoisson", "InferenceCountRobustPoisson")) {
+			inf = get(cls, envir = asNamespace("EDI"))$new(des, model_formula = ~1, verbose = FALSE)
+			ci = as.numeric(inf$compute_ci(procedure = procedure, control = ctl))
+			p = function(delta) as.numeric(inf$compute_pval(delta = delta, procedure = procedure, control = ctl))
+			lab = paste(cls, statistic)
+			# 0.03 is wider than the search tolerance (0.005 on delta) plus the jumps of the rounded count shift
+			expect_lt(p(ci[[1L]] - 0.03), 0.05, label = paste(lab, "p below the lower endpoint"))
+			expect_gte(p(ci[[1L]] + 0.03), 0.05, label = paste(lab, "p above the lower endpoint"))
+			expect_gte(p(ci[[2L]] - 0.03), 0.05, label = paste(lab, "p below the upper endpoint"))
+			expect_lt(p(ci[[2L]] + 0.03), 0.05, label = paste(lab, "p above the upper endpoint"))
+			cis[[cls]] = ci
+		}
+		for (cls in names(cis)[-1L]) {
+			expect_lt(max(abs(cis[[cls]] - cis[["InferenceCountPoisson"]])), 0.02, label = paste(cls, statistic, "vs Poisson"))
+		}
+	}
+})
+
 test_that("des_obj-aware and live capability lookups agree with the refusal the CI itself raises", {
 	skip_on_cran()
 	ys = cap_response_draws()

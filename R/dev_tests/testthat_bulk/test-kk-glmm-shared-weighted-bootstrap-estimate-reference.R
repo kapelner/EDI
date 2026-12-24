@@ -68,14 +68,16 @@ test_that("ordinal KK GLMM weighted refits retain the random intercept", {
 	unit_weights <- seq(0.4, 1.6, length.out = context$n_units)
 	row_weights <- priv$expand_subject_or_block_weights_to_row_weights(unit_weights)
 	got <- inf$compute_estimate_with_bootstrap_weights(unit_weights, estimate_only = TRUE)
-	expect_equal(got, 1.38350066205, tolerance = 1e-6)
+	# the maximum of the weighted likelihood by direct (trapezoid) integration in R, optim + Newton to |gradient| 2e-9
+	# (60 nodes since DECISION-v1.0.7-TODO-244b; the 20-node rule gave 1.38350066205)
+	expect_equal(got, 1.38333715774, tolerance = 1e-6)
 	pdf <- priv$glmm_predictors_df()
 	g <- priv$glmm_group_id()
 	dat <- data.frame(y = ordered(priv$y), pdf, grp = factor(g), wt = row_weights)
 	fixed <- suppressWarnings(ordinal::clm(y ~ w + x1, weights = wt, data = dat, link = "logit"))
 	expect_gt(abs(got - unname(coef(fixed)["w"])), 0.01)
-	# Golden: integer pair weights == ordinal::clmm on the pair-replicated data (observed gap 5.4e-5: the
-	# native 20-node fixed rule vs clmm's 20-node adaptive rule on the heavier replicated clusters).
+	# Golden: integer pair weights == ordinal::clmm on the pair-replicated data (the
+	# native 60-node fixed rule vs clmm's 20-node adaptive rule on the heavier replicated clusters).
 	k <- rep(c(1L, 2L, 3L), length.out = context$n_units)
 	got_k <- inf$compute_estimate_with_bootstrap_weights(k, estimate_only = TRUE)
 	rr <- kk_glmm_replicate_units(context$row_to_unit, k)

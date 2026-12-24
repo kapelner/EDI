@@ -1062,8 +1062,8 @@ sanitize_beta_response = function(y){
 #' @param  X A numeric matrix of predictor variables. It is assumed that an intercept column
 #'   (e.g., a column of ones) is already included in \code{X} if desired.
 #' @param  y A numeric vector of the response variable, with values strictly between 0 and 1.
-#'   See \code{sanitize_beta_response()} (internal) for how boundary values (exact 0s/1s)
-#'   are handled before fitting.
+#'   When any value is exactly 0 or 1, every value is first replaced by
+#'   \eqn{\{y (n - 1) + 1/2\} / n} (Smithson and Verkuilen 2006), without a warning.
 #' @param  start_phi A numeric value, the starting value for the precision parameter phi.
 #'   Defaults to 10.
 #' @param optimization_alg Optimization algorithm: \code{"lbfgs"} (default) or
@@ -1122,7 +1122,8 @@ fast_beta_regression = function(X, y, start_phi = 10, optimization_alg = "lbfgs"
 #' @param  X A numeric matrix of predictor variables. It is assumed that an intercept column
 #'   (e.g., a column of ones) is already included in \code{X} if desired.
 #' @param  y A numeric vector of the response variable, with values strictly between 0 and 1.
-#'   See \code{sanitize_beta_response()} (internal) for boundary-value handling.
+#'   When any value is exactly 0 or 1, every value is first replaced by
+#'   \eqn{\{y (n - 1) + 1/2\} / n} (Smithson and Verkuilen 2006), without a warning.
 #' @param  start_phi A numeric value, the starting value for the precision parameter phi.
 #'   Defaults to 10.
 #' @param  j The 1-based index (into \code{X}'s columns, i.e. into \eqn{\beta}) of
@@ -1631,7 +1632,6 @@ fast_negbin_regression_with_var <- function(X, y, j = 2, optimization_alg = "lbf
 #
 #    if (any(is.na(beta_new))) stop("NA in coefficients; possibly singular matrix")
 #
-#	opt <- optim(par = theta, fn = neg_loglik_nb_cpp, beta = beta_new, X = X, y = y, method = "L-BFGS-B", lower = 1e-8)
 #    theta_new <- opt$par
 #
 #    if (trace) cat(sprintf("Iter %d: logLik=%.4f  theta=%.4f\n", i, loglik_nb(beta_new, theta_new), theta_new))

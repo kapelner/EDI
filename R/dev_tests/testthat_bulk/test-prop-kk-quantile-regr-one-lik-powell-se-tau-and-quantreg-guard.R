@@ -9,10 +9,11 @@ library(EDI)
 
 skip_if_not_installed("quantreg")
 
-prop_kk_onelik_fixture <- function() {
+# lambda = 1e-6 forms no pairs: with pairs tau != 0.5 is refused (v1.0.7-TODO-286).
+prop_kk_onelik_fixture <- function(lambda = NULL) {
 	set.seed(4)
 	n <- 120L
-	des <- DesignSeqOneByOneKK14$new(response_type = "proportion", n = n, verbose = FALSE)
+	des <- DesignSeqOneByOneKK14$new(response_type = "proportion", n = n, lambda = lambda, verbose = FALSE)
 	X <- data.frame(x = rnorm(n))
 	for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 	w <- des$get_w()
@@ -22,6 +23,7 @@ prop_kk_onelik_fixture <- function() {
 	des$add_all_subject_responses(y)
 	d <- data.frame(y = y, w = w, x = X$x, m = m)
 	pr <- d[d$m > 0, ]
+	if (nrow(pr) == 0L) return(list(des = des, Xs = cbind(1, d$w, d$x), ys = qlogis(d$y), n_pairs = 0L))
 	dd <- t(vapply(sort(unique(pr$m)), function(k) {
 		a <- pr[pr$m == k, ]; t1 <- a[a$w == 1, ]; t0 <- a[a$w == 0, ]
 		c(qlogis(t1$y) - qlogis(t0$y), t1$x - t0$x)
@@ -63,8 +65,9 @@ test_that("InferencePropKKQuantileRegrOneLik errors with the quantreg message wh
 	)
 })
 
-test_that("tau = 0 and 1 are rejected; tau = 0.75 matches the stacked rq at tau = 0.75", {
-	f <- prop_kk_onelik_fixture()
+test_that("tau = 0 and 1 are rejected; tau = 0.75 matches the rq of a reservoir-only design", {
+	f <- prop_kk_onelik_fixture(lambda = 1e-6)
+	expect_identical(f$n_pairs, 0L)
 	expect_error(InferencePropKKQuantileRegrOneLik$new(f$des, tau = 0), "tau")
 	expect_error(InferencePropKKQuantileRegrOneLik$new(f$des, tau = 1), "tau")
 	Xs <- f$Xs

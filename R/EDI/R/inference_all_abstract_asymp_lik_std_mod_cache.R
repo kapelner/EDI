@@ -255,6 +255,12 @@ edi_nonestimable_estimate_detail = function(reason) {
 			"events; its maximum likelihood estimate is not finite. Use an exact test (InferenceIncidExactZhang or ",
 			"InferenceIncidExactFisher) or a risk difference (InferenceIncidKKNewcombeRiskDiff) instead."))
 	}
+	if (reason %in% c("kk_weibull_frailty_extreme_treatment_coefficient", "kk_glmm_extreme_treatment_coefficient",
+			"kk_clmm_extreme_treatment_coefficient", "dep_cens_extreme_treatment_coefficient")) { # v1.0.7-TODO-287
+		return(paste0("The treatment separates the responses (for example, no events in one arm, or every treated subject in a ",
+			"higher category than every control), so the likelihood keeps rising as the treatment coefficient grows and has no ",
+			"maximum. Use a randomization test (compute_pval(procedure = edi_randomization(statistic = \"score\"))) or a rank test."))
+	}
 	if (identical(reason, "ordinal_kk_gee_association_infinite")) {
 		return(paste0("Within the matched pairs the two responses are perfectly ordered (for example, one member of ",
 			"every pair is in the top category), so the local odds ratio of the GEE's working association is ",

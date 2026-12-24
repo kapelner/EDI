@@ -253,6 +253,7 @@ ContinKKRobustRegrOneLikSource = list(
 			}
 			ok = is.finite(w_comb) & w_comb > 0 & is.finite(y_comb)
 			if (!any(ok)) return(NA_real_)
+			w_scale = sum(w_comb[ok]) / length(w_comb)
 			X_comb = X_comb[ok, , drop = FALSE]
 			y_comb = y_comb[ok]
 			w_comb = w_comb[ok]
@@ -262,35 +263,24 @@ ContinKKRobustRegrOneLikSource = list(
 			reduced = private$reduce_design_matrix_once(X_comb, j_treat, cache_key = "kk_robust_combined_reduced_design_weighted")
 			X_comb = reduced$X
 			j_treat = reduced$j_treat
-			# MASS::rlm's default wt.method = "inv.var" transforms (X, y) by sqrt(weight)
-			# and runs ordinary (unweighted) M-estimation on the transformed data; this
-			# reproduces that exactly using the existing unweighted C++ IRLS kernel.
-			sw = sqrt(w_comb)
-			Xs = X_comb * sw
-			ys = as.numeric(y_comb * sw)
-			# Bootstrap replicates must target the same configured robust
-			# estimator as the observed fit.
-			method_to_try = private$rlm_method
+			# The bootstrap weights are row multiplicities, MASS::rlm's wt.method = "case" (v1.0.7-TODO-184).
+			# Its default "inv.var" (rows scaled by sqrt(weight)) treats a heavily weighted row as an outlier and
+			# weights it down, which made the draws too narrow. Weights of mean one over all rows; same
+			# estimator, tolerance and standard-error formula as the observed fit.
+			ctrl = private$resolve_rlm_control(X_comb)
 			fit_cpp = tryCatch(
-				fast_robust_regression_cpp(X = Xs, y = ys, method = method_to_try, j = j_treat, maxit = 20L, tol = 1e-4, estimate_only = estimate_only),
+				fast_robust_regression_cpp(X = X_comb, y = as.numeric(y_comb), method = private$rlm_method, j = j_treat,
+					maxit = ctrl$maxit, tol = ctrl$acc, estimate_only = estimate_only, weights = w_comb / w_scale),
 				error = function(e) NULL
 			)
-			if (!is.null(fit_cpp)) {
+			if (!is.null(fit_cpp) && isTRUE(fit_cpp$converged)) {
 				coef_vec_cpp = as.numeric(fit_cpp$coefficients)
 				if (length(coef_vec_cpp) >= j_treat && is.finite(coef_vec_cpp[j_treat])) {
 					private$clear_nonestimable_state()
 					beta = coef_vec_cpp[j_treat]
 					if (estimate_only) return(beta)
-					se = NA_real_
-					df = nrow(X_comb) - ncol(X_comb)
-					if (df > 0) {
-						post_fit = tryCatch(ols_hc2_post_fit_cpp(Xs, ys, coef_vec_cpp, j_treat), error = function(e) NULL)
-						if (!is.null(post_fit)) {
-							se_val = as.numeric(post_fit$std_err[j_treat])
-							if (is.finite(se_val) && se_val > 0) se = se_val
-						}
-					}
-					return(list(beta = beta, se = se))
+					ssq = fit_cpp$ssq_b_j
+					return(list(beta = beta, se = if (is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_))
 				}
 			}
 			# v1.1.0-TODO-321: a failed native weighted fit is nonestimable; neither MASS::rlm nor weighted

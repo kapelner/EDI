@@ -52,7 +52,7 @@ test_that("source order and active dispatch distinguish aliases, host overrides,
 
 	alias <- component_graph$methods[
 		component_graph$methods$class == "InferenceAllKKMeanDiffIVWC" &
-			component_graph$methods$method == "compute_rand_two_sided_pval", , drop = FALSE]
+			component_graph$methods$method == "compute_rand_two_sided_pval_private", , drop = FALSE]
 	expect_identical(nrow(alias), 1L)
 	expect_identical(alias$dispatch_owner, "InferenceAllKKMeanDiffIVWC")
 	expect_identical(alias$body_origin, "RandomizationTest")
@@ -71,7 +71,7 @@ test_that("source order and active dispatch distinguish aliases, host overrides,
 
 	raw_bridge <- component_graph$methods[
 		component_graph$methods$class == "InferenceIncidKKModifiedPoisson" &
-			component_graph$methods$method == "compute_rand_two_sided_pval", , drop = FALSE]
+			component_graph$methods$method == "compute_rand_two_sided_pval_private", , drop = FALSE]
 	expect_identical(nrow(raw_bridge), 1L)
 	expect_identical(raw_bridge$dispatch_owner, "InferenceAbstractKKMarginalIncid")
 	expect_identical(raw_bridge$body_origin, "RandomizationCI")

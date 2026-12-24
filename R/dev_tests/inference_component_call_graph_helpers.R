@@ -6,11 +6,31 @@
 inference_component_source_ast_index <- function(source_root) {
 	files <- list.files(source_root, pattern = "\\.R$", full.names = TRUE)
 	index <- list()
-	for (path in files) {
-		exprs <- tryCatch(parse(path, keep.source = TRUE), error = function(e) {
-			stop("Could not parse inference source ", path, ": ", conditionMessage(e), call. = FALSE)
-		})
-		for (expr in exprs) {
+	parsed <- lapply(files, function(path) tryCatch(parse(path, keep.source = TRUE), error = function(e) {
+		stop("Could not parse inference source ", path, ": ", conditionMessage(e), call. = FALSE)
+	}))
+	# Shared factories (define_incidence_likelihood_class() and the like): functions whose last expression is one
+	# define_inference_class() call. A class built by one is indexed as that call with the arguments filled in.
+	factories <- list()
+	for (expr in unlist(lapply(parsed, as.list), recursive = FALSE)) {
+		if (!is.call(expr) || !as.character(expr[[1L]])[1L] %in% c("<-", "=") || !is.symbol(expr[[2L]])) next
+		def <- expr[[3L]]
+		if (!is.call(def) || !identical(def[[1L]], as.name("function"))) next
+		last <- def[[3L]]
+		if (is.call(last) && identical(last[[1L]], as.name("{"))) last <- last[[length(last)]]
+		if (is.call(last) && identical(last[[1L]], as.name("define_inference_class"))) {
+			factories[[as.character(expr[[2L]])]] <- list(formals = as.list(def[[2L]]), call = last)
+		}
+	}
+	expand_factory_call <- function(factory, call) {
+		fn <- function() NULL
+		formals(fn) <- factory$formals
+		supplied <- as.list(match.call(fn, call))[-1L]
+		do.call(substitute, list(factory$call, utils::modifyList(factory$formals, supplied)))
+	}
+	for (i in seq_along(files)) {
+		path <- files[[i]]
+		for (expr in parsed[[i]]) {
 			if (!is.call(expr) || !is.symbol(expr[[1L]])) next
 			operator <- as.character(expr[[1L]])
 			if (!(operator %in% c("<-", "=", "assign"))) next
@@ -26,6 +46,8 @@ inference_component_source_ast_index <- function(source_root) {
 			) as.character(fun[[3L]]) else ""
 			if (fun_name %in% c("define_inference_class", "R6Class")) {
 				index[[class_name]] <- list(path = normalizePath(path), call = rhs)
+			} else if (fun_name %in% names(factories)) {
+				index[[class_name]] <- list(path = normalizePath(path), call = expand_factory_call(factories[[fun_name]], rhs))
 			}
 		}
 	}
@@ -1008,6 +1030,17 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 	expect_false(any(mapply(identical, without_core[reordered], old_components[reordered])),
 		info = "a listed reordered class is back in its old order; drop it from todo97_reordered")
 	actual$components <- baseline$components <- NULL
+	# v1.0.7-TODO-186 (2026-12-24): the no-width bootstrap interval check became the shared private helper
+	# bootstrap_confidence_interval_degenerate of the nonparametric bootstrap, on every class that has one.
+	baseline <- reviewed_gain(baseline, "bootstrap_confidence_interval_degenerate", 101L, "v1.0.7-TODO-186")
+	# v1.0.7-TODO-185 (2026-12-24) added weighted_gee_bootstrap_se, the reweighted refit's standard error for the
+	# studentized Bayesian bootstrap, beside fit_weighted_gee_with_fallback. Reviewed additive delta on that host.
+	baseline$private_methods <- vapply(baseline$private_methods, function(s) {
+		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
+		anchor <- grep("^fit_weighted_gee_with_fallback@", x, value = TRUE)
+		if (!length(anchor)) return(s)
+		paste(sort(unique(c(x, sub("^[^@]*", "weighted_gee_bootstrap_se", anchor[1L])))), collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
 	expect_identical(actual, baseline)
 	invisible(TRUE)
 }

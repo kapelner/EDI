@@ -174,9 +174,6 @@
 "public_workflow_coverage","smoke","InferenceSurvivalKKWeibullMarginal","exempted","InferenceSurvivalKKWeibullMarginal requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.",NA
 "public_workflow_coverage","smoke","inv_logit","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","logit","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
-"public_workflow_coverage","smoke","ObservationalDesign","exempted","This operation is not supported. Observational designs are not controlled designs based on randomized allocations.",NA
-"public_workflow_coverage","smoke","ObservationalDesignBlocks","exempted","unused argument (n = 8)",NA
-"public_workflow_coverage","smoke","ObservationalDesignMatching","exempted","This operation is not supported. Observational designs are not controlled designs based on randomized allocations.",NA
 "public_workflow_coverage","smoke","procedure_used","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","resampled_draws","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA
 "public_workflow_coverage","smoke","sample_mode","exempted","Requires targeted inputs; classified for Phase 4 and deferred to focused workflow coverage.",NA

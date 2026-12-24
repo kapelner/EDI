@@ -27,14 +27,16 @@
 #'
 #' \strong{Wald standard error.} The model standard error is from the inverse
 #' of the observed information (the negative Hessian of the quadrature
-#' marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling,
-#' the class uses the larger usable model and CR3-type standard errors. The
+#' marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). The default
+#' \code{edi_wald()} uses the class's own standard error (also \code{edi_wald(se = "class_default")}),
+#' with a normal reference: the larger usable one of the model and CR3-type standard errors. The
 #' CR3-type estimate approximates deleting one matched pair or reservoir subject at a time.
-#' Where that calculation is inapplicable, the class uses the refitted jackknife for
-#' the same comparison. The same
-#' standard error is used by every Wald interval and p-value
-#' (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
-#' \code{InferenceSuite}'s \code{se} column.
+#' Where that calculation is inapplicable, the refitted jackknife takes its place in
+#' the comparison. The pair-clustered types \code{"CR0"} and \code{"CR1"} are available per
+#' call (\code{edi_wald(se = "CR1")}, t reference). They are not the default here, unlike in the other KK
+#' count likelihood classes, because CR1 intervals were too short when the pairs differ strongly (13.8\% of
+#' nominal 95\% intervals missed the true effect at a random-intercept standard deviation of 2 and
+#' 100 subjects, against 4.1\% with this rule).
 #'
 #' \strong{Assumptions.} Count response modeled as conditionally Poisson given
 #' the random intercept (equidispersion conditional on \eqn{b_i}); pair-level
@@ -236,6 +238,10 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			rw_ok = as.numeric(row_weights)[ok]
 			j_T = 1L
 			n_params = ncol(X_fit) + 1L
+			if (isTRUE(edi_treatment_separated(X_fit, y_ok, j_T + 1L, "poisson"))) {
+				private$cache_nonestimable_estimate("kk_glmm_extreme_treatment_coefficient")
+				return(NA_real_)
+			}
 			fit = tryCatch(
 				fast_poisson_glmm_cpp(
 					X        = X_fit,
@@ -275,6 +281,12 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 				kk_glmm_sync_summary_treatment_se(private)
 			}
 		},
+		# DECISION-v1.1.0-TODO-294ak: edi_bootstrap(type = "studentized", se = "auto") divides by the class's own SE. The
+		# replicate fits cache the model SE only, so the larger-of-two rule is applied here, as on the observed fit.
+		studentized_replicate_own_se = function(){
+			.inflate_kk_onelik_standard_error_with_jackknife(private, self, in_resampling = TRUE)
+			as.numeric(private$cached_values$s_beta_hat_T %||% NA_real_)[1L]
+		},
 		shared_rcpp = function(estimate_only = FALSE){
 			if (!prepare_kk_glmm_fit(private, estimate_only)) return(invisible(NULL))
 			group_id = kk_glmm_group_ids(private$m, private$n)
@@ -289,6 +301,10 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			j_T_r = which(colnames(X_fit) == "w")
 			if (length(j_T_r) == 0L) j_T_r = 2L
 			j_T = as.integer(j_T_r - 1L)
+			if (isTRUE(edi_treatment_separated(X_fit, private$y, j_T_r, "poisson"))) { # v1.0.7-TODO-287
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 
 			n_params = ncol(X_fit) + 1L
 			fit = tryCatch(

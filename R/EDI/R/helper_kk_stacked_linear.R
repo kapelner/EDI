@@ -1,3 +1,18 @@
+# HC2 standard error of coefficient `j_treat` of a weighted least-squares refit of one
+# bootstrap draw, with the weights as row multiplicities (v1.0.7-TODO-184): meat
+# sum_i w_i x_i x_i' e_i^2 / (1 - h_i), h_i = w_i x_i' (X'WX)^-1 x_i the weighted leverage.
+# The HC2 sandwich of the sqrt(w)-scaled rows has w_i^2 instead; E[w_i^2] = 2 for Dirichlet
+# weights, so its variance is about twice the observed fit's. `row_weights` has mean one
+# over all rows of the draw.
+kk_stacked_bootstrap_hc2_se = function(X, y, coefficients, row_weights, j_treat) {
+	Xw = X * sqrt(row_weights)
+	v = tryCatch(
+		hc_meat_cpp(NULL, as.numeric(y - X %*% coefficients), Xw, solve(crossprod(Xw)), "HC2", warn = FALSE)$vcov[j_treat, j_treat],
+		error = function(e) NA_real_
+	)
+	if (is.finite(v) && v > 0) sqrt(v) else NA_real_
+}
+
 kk_stacked_weighted_estimate = function(self, private, subject_or_block_weights, estimate_only, fit_weighted) {
 	row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 	if (weights_are_effectively_constant(row_weights)) {

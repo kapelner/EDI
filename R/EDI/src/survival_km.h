@@ -26,7 +26,7 @@
 // The boundary conventions (midpoint rule when the curve sits at 0.5 over an
 // interval, the tolerance sqrt(DBL_EPSILON), reading the median interval off the
 // pointwise band) were matched to survival::quantile.survfit by golden tests
-// (R/package_tests/testthat_bulk/test-native-kaplan-meier-*.R), not copied.
+// (R/dev_tests/testthat_bulk/test-native-kaplan-meier-*.R), not copied.
 // One documented difference: survfit()/survdiff() first merge times that agree
 // to about 1e-8 relative (survival::aeqSurv, timefix = TRUE); these kernels tie
 // only exactly equal times.

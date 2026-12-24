@@ -181,6 +181,9 @@ SurvivalDepCensTransformSource = list(
 			# feasibility of A (beta0 + N z) >= b) run in C++; see
 			# dep_cens_unbounded_likelihood_code_internal() in fast_survival_models_optim.cpp.
 			if (!is.double(X)) storage.mode(X) = "double"
+			# v1.0.7-TODO-287: a separated treatment (e.g. every treated subject censored): a censored row's factor
+			# P(T > c | C = c) keeps rising with its event-time predictor while the event rows stay put.
+			if (isTRUE(edi_treatment_separated(X, private$dead, 2L, "survival"))) return("dep_cens_extreme_treatment_coefficient")
 			code = dep_cens_unbounded_likelihood_code_cpp(X, as.numeric(private$y), as.numeric(private$dead))
 			switch(as.character(code),
 				"1" = "dep_cens_censoring_times_fit_exactly",

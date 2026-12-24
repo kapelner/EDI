@@ -255,22 +255,100 @@ public:
         return -loglik;
     }
     
+    // Closed-form Hessian of the negative log-likelihood. As theta -> 0 the information about log(theta) shrinks like
+    // theta^2, below the rounding noise of a differenced score (v1.0.7-TODO-158), so the pair terms are written in
+    // forms that do not cancel there. With u_i = theta h_i, L = logA and r_i = exp(u_i - L):
+    //   1 - r_1 = r_2 (1 - e^{-u_2}),  1 - r_2 = r_1 (1 - e^{-u_1}),
+    //   L = u_1 + u_2 + log(1 - c),    c = (1 - e^{-u_1})(1 - e^{-u_2}).
+    // A pair's log-likelihood is sum_i d_i (log h_i - log sigma - log y_i - h_i) + G(h_1, h_2, theta), with
+    //   G = -(1/theta + m) L + (theta + 1) sum_i d_i h_i + 1{m = 2} log(1 + theta),  m = d_1 + d_2.
     Eigen::MatrixXd hessian(const Eigen::Ref<const Eigen::VectorXd>& params) {
-        int total_p = params.size();
-        Eigen::MatrixXd H(total_p, total_p);
-        H.setZero();
-        double h = 1e-6;
-        Eigen::VectorXd grad_at_params(total_p);
-        operator()(params, grad_at_params);
+        const int total_p = params.size();
+        const double log_sigma = params[m_p];
+        const double sigma = std::exp(log_sigma);
+        const double theta = std::exp(clamp_clayton_log_theta(params[m_p + 1]));
+        const bool theta_free = params[m_p + 1] < CLAYTON_MAX_LOG_THETA; // flat in log(theta) at the clamp
+        const Eigen::VectorXd v = (m_log_y - m_X * params.head(m_p)) / sigma; // log h
 
-        for (int i = 0; i < total_p; ++i) {
-            Eigen::VectorXd p_plus = params;
-            p_plus[i] += h;
-            Eigen::VectorXd g_plus(total_p);
-            operator()(p_plus, g_plus);
-            H.col(i) = (g_plus - grad_at_params) / h;
+        Eigen::VectorXd w_eta = Eigen::VectorXd::Zero(m_n);       // d2 loglik / d eta_i^2
+        Eigen::VectorXd w_eta_sigma = Eigen::VectorXd::Zero(m_n); // d2 loglik / d eta_i d log(sigma)
+        Eigen::VectorXd w_eta_theta = Eigen::VectorXd::Zero(m_n); // d2 loglik / d eta_i d log(theta)
+        Eigen::MatrixXd cross = Eigen::MatrixXd::Zero(m_n, m_p);  // within-pair eta_1, eta_2 terms times X
+        double h_ss = 0.0, h_st = 0.0, h_tt = 0.0;
+
+        // Terms of one subject, given the first derivative f of G - sum_i d_i h_i in h_i.
+        const auto add_subject = [&](int i, double h, double dead, double f) {
+            w_eta[i] += f * h / (sigma * sigma);
+            w_eta_sigma[i] += (f * h * (v[i] + 1.0) + dead) / sigma;
+            h_ss += f * h * v[i] * (v[i] + 1.0) + dead * v[i];
+        };
+
+        if (m_has_pairs) {
+            for (int k = 0; k < m_pair_idx.rows(); ++k) {
+                const int i1 = m_pair_idx(k, 0), i2 = m_pair_idx(k, 1);
+                const double h1 = std::exp(std::min(v[i1], 700.0)), h2 = std::exp(std::min(v[i2], 700.0));
+                const double d1 = m_dead[i1] > 0.5 ? 1.0 : 0.0, d2 = m_dead[i2] > 0.5 ? 1.0 : 0.0;
+                const double m = d1 + d2;
+                const double u1 = theta * h1, u2 = theta * h2;
+                const double L = log_sum_exp_clayton(u1, u2);
+                const double r1 = std::exp(u1 - L), r2 = std::exp(u2 - L);
+                const double e1 = -std::expm1(-u1), e2 = -std::expm1(-u2);
+                const double q1 = r2 * e2, q2 = r1 * e1; // 1 - r1, 1 - r2
+                const double c = e1 * e2;
+                // Two evaluations of the same number; each is accurate to rounding on its side.
+                const double log_1mc = c < 0.5 ? std::log1p(-c) : L - u1 - u2;
+                const double b = 1.0 + m * theta;
+
+                add_subject(i1, h1, d1, theta * d1 - b * r1);
+                add_subject(i2, h2, d2, theta * d2 - b * r2);
+                // h_i h_j d2 G / d h_i d h_j
+                const double g11 = -b * r1 * (u1 * q1) * h1;
+                const double g22 = -b * r2 * (u2 * q2) * h2;
+                const double g12 = b * r1 * (u1 * r2) * h2;
+                w_eta[i1] += g11 / (sigma * sigma);
+                w_eta[i2] += g22 / (sigma * sigma);
+                cross.row(i1) += (g12 / (sigma * sigma)) * m_X.row(i2);
+                cross.row(i2) += (g12 / (sigma * sigma)) * m_X.row(i1);
+                w_eta_sigma[i1] += (g11 * v[i1] + g12 * v[i2]) / sigma;
+                w_eta_sigma[i2] += (g12 * v[i1] + g22 * v[i2]) / sigma;
+                h_ss += g11 * v[i1] * v[i1] + 2.0 * g12 * v[i1] * v[i2] + g22 * v[i2] * v[i2];
+
+                if (theta_free) {
+                    // d r_i / d log(theta)
+                    const double r1_t = r1 * (u1 * q1 - u2 * r2);
+                    const double r2_t = r2 * (u2 * q2 - u1 * r1);
+                    // h_i d2 G / d h_i d log(theta)
+                    const double g1t = h1 * (theta * (d1 - m * r1) - b * r1_t);
+                    const double g2t = h2 * (theta * (d2 - m * r2) - b * r2_t);
+                    w_eta_theta[i1] -= g1t / sigma;
+                    w_eta_theta[i2] -= g2t / sigma;
+                    h_st -= g1t * v[i1] + g2t * v[i2];
+                    // D = u1 r1 + u2 r2 - L and its log(theta) derivative, both of order u1 u2
+                    const double D = -(u1 * q1 + u2 * q2 + log_1mc);
+                    const double D_t = u1 * r1_t + u2 * r2_t;
+                    h_tt += (D - D_t) / theta - m * (u1 * r1 + u2 * r2 + D_t) + d1 * u1 + d2 * u2;
+                    if (m > 1.5) h_tt += theta / ((1.0 + theta) * (1.0 + theta));
+                }
+            }
         }
-        H = (0.5 * (H + H.transpose())).eval();
+        if (m_has_singletons) {
+            for (int k = 0; k < m_singleton_rows.size(); ++k) {
+                const int i = m_singleton_rows[k];
+                add_subject(i, std::exp(std::min(v[i], 700.0)), m_dead[i] > 0.5 ? 1.0 : 0.0, -1.0);
+            }
+        }
+
+        Eigen::MatrixXd H(total_p, total_p);
+        cross += w_eta.asDiagonal() * m_X;
+        H.topLeftCorner(m_p, m_p) = m_X.transpose() * cross;
+        H.col(m_p).head(m_p) = m_X.transpose() * w_eta_sigma;
+        H.col(m_p + 1).head(m_p) = m_X.transpose() * w_eta_theta;
+        H.row(m_p).head(m_p) = H.col(m_p).head(m_p).transpose();
+        H.row(m_p + 1).head(m_p) = H.col(m_p + 1).head(m_p).transpose();
+        H(m_p, m_p) = h_ss;
+        H(m_p, m_p + 1) = H(m_p + 1, m_p) = h_st;
+        H(m_p + 1, m_p + 1) = h_tt;
+        H = (-0.5 * (H + H.transpose())).eval();
         return H;
     }
 };

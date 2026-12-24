@@ -379,6 +379,7 @@ EDI_COMPONENT_SPECS = list(
 			"missing_bootstrap_ci", "check_bootstrap_replicate_deadline",
 			"is_resampling_control_condition", "resampling_error_to_na",
 			"bootstrap_outcome_scale", "bootstrap_confidence_interval_extreme",
+			"bootstrap_confidence_interval_degenerate",
 			"bootstrap_estimand_on_link_scale", "bootstrap_link_scale_ci_plausible",
 			"bootstrap_estimand_is_raw_ratio", "bootstrap_ci_estimates_extreme",
 			"supports_reusable_bootstrap_worker",

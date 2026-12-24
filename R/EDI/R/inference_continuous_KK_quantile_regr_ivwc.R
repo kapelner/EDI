@@ -12,22 +12,26 @@
 #' \strong{Default quantile: \code{tau = 0.5} (median regression).}
 #' At \code{tau = 0.5} this estimates the median treatment effect, which is the canonical
 #' nonparametric location estimator and is more robust to outliers and heavy-tailed
-#' response distributions than the OLS mean-based estimator. To target a different
-#' quantile of the treatment effect distribution --- for example the 25th or 75th
-#' percentile --- pass \code{tau = 0.25} or \code{tau = 0.75} to the constructor:
-#' \preformatted{
-#'   inf = InferenceContinKKQuantileRegrIVWC$
-#'   new(seq_des, tau = 0.75)
-#' }
-#' Any value strictly between 0 and 1 is accepted.
+#' response distributions than the OLS mean-based estimator.
+#'
+#' \strong{Matched pairs need \code{tau = 0.5}.} With matched pairs, a \code{tau} other than 0.5
+#' is refused when the object is built (an error of class \code{edi_unsupported_procedure_error},
+#' reason \code{"kk_quantile_pairs_require_median"}). The matched-pair half fits the pairs'
+#' treated-minus-control differences. Without a treatment effect those are symmetric about 0,
+#' so their median is 0 but their other quantiles are not, and at another \code{tau} the coefficient
+#' reflects their spread rather than an effect. For another quantile on a matched design use
+#' \code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}}, which fits the subjects rather than
+#' the differences and whose default \code{\link{edi_wald}()} standard error is clustered by pair. A
+#' design whose subjects are all in the reservoir (no pair was formed) accepts any \code{tau} strictly
+#' between 0 and 1.
 #'
 #' Standard errors use Powell's "nid" sandwich estimator (non-iid), which is more robust
 #' than the "iid" (constant-density) assumption; the implementation falls back to "iid"
 #' on failure. Asymptotic z-based inference is used throughout.
 #'
 #' The randomization-based confidence interval is inherited from the base class and is
-#' valid for location-shift models at all quantiles: shifting y by delta maps the
-#' tau-th quantile treatment effect to delta under the null.
+#' valid for location-shift models: shifting y by delta maps the treatment effect to
+#' delta under the null.
 #'
 #' This class requires the \pkg{quantreg} package, which is listed in Suggests
 #' and is not installed automatically with \pkg{EDI}.
@@ -119,9 +123,7 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		#' @param tau                             The quantile level for regression, strictly between
 		#'   0 and 1. The default \code{tau = 0.5}
 		#'                                                         estimates the median treatment
-		#' effect. Pass a different value (e.g. \code{tau = 0.25} or
-		#'                                                         \code{tau = 0.75}) to target the
-		#' corresponding percentile of the treatment effect distribution.
+		#' effect. With matched pairs only 0.5 is accepted.
 		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the

@@ -91,7 +91,9 @@ bool validate_start_vector(const Eigen::Ref<const VectorXd>& params,
 	}
 	const double log_theta = params[expected_size - 1];
 	// Fits at the theta -> 0 limit stop near log(theta) = -23, and their parameters are the starts of later refits.
-	if (!std::isfinite(log_theta) || log_theta < -40.0 || log_theta > 20.0) {
+	// Poisson-limit fits can stop anywhere on the flat side (log(theta) up to 77.5 was seen); 700 is where the
+	// large-theta forms cap log(theta) (large_theta()), so no finite fit of this kernel is refused as a start.
+	if (!std::isfinite(log_theta) || log_theta < -40.0 || log_theta > 700.0) {
 		return fail("start vector log-theta is outside the supported range");
 	}
 	return true;
@@ -295,6 +297,7 @@ LikelihoodFitResult fit_truncated_negbin_with_fallback(TruncatedNegBinCount& fun
 			// a corrupted objective would win maybe_keep() and fail the boundary check after the loop.
 			if (!accept_negbin_poisson_boundary_convergence(fun, fixed_spec, expected_size - 1, tol, fit))
 				finish_at_safe_poisson_limit(fun, fixed_spec, maxit, tol, fit);
+			flag_negbin_converged_past_poisson_boundary(fixed_spec, expected_size - 1, fit);
 			maybe_keep(fit);
 			return fit.converged;
 		} catch (const std::exception& e) {
@@ -446,6 +449,110 @@ private:
 	// `expected_information_terms`.
 	double m_expected_terms = 0.0;
 
+	// v1.0.7-TODO-281: theta past 1e4 (see nb_use_large_theta_forms()). The same functions as below, rearranged so that
+	// no terms of order theta * log(theta) are subtracted; 1 - P(0) comes from expm1, so it needs no clamp.
+	struct LargeThetaRow {
+		double wi, yi, mu, eta, t, mu_ratio;  // t = theta / (theta + mu), mu_ratio = mu / (theta + mu)
+		double log_p0, p0, q0;                // P(Y = 0), 1 - P(Y = 0)
+		double l1;                            // d log p0 / d log(theta)
+		int slot;
+	};
+	static double large_theta(const Eigen::Ref<const VectorXd>& params, int index) {
+		return std::exp(std::min(params[index], 700.0));
+	}
+	LargeThetaRow large_theta_row(int i, double theta, double eta_i) const {
+		LargeThetaRow r;
+		r.wi = m_wt.size() ? m_wt[i] : 1.0;
+		r.slot = m_y_slot[i];
+		r.yi = m_distinct_y[r.slot];
+		// operator()'s bounds: eta at most 700, mu at least kHnbMinMu.
+		r.mu = std::max(std::exp(std::min(eta_i, 700.0)), kHnbMinMu);
+		r.eta = std::log(r.mu);
+		r.t = theta / (theta + r.mu);
+		r.mu_ratio = r.mu / (theta + r.mu);
+		r.log_p0 = nb_log_phi_large(theta, r.mu);
+		r.p0 = std::exp(r.log_p0);
+		r.q0 = -std::expm1(r.log_p0);
+		r.l1 = nb_dlogp0_dlogtheta_large(theta, r.mu);
+		return r;
+	}
+	std::vector<NbLargeThetaCountTerms> count_terms_large_theta(double theta) const {
+		std::vector<NbLargeThetaCountTerms> terms(m_distinct_y.size());
+		for (std::size_t k = 0; k < terms.size(); ++k) terms[k] = nb_count_terms_large(m_distinct_y[k], theta);
+		return terms;
+	}
+	static double eta_score_large_theta(const LargeThetaRow& r) {
+		return r.t * ((r.yi - r.mu) - r.mu * (r.p0 / r.q0));
+	}
+	static double log_theta_score_large_theta(const LargeThetaRow& r, const NbLargeThetaCountTerms& c) {
+		return c.d1 + r.l1 + r.yi * r.mu_ratio + (r.p0 / r.q0) * r.l1;
+	}
+
+	EDI_NB_NOINLINE double value_gradient_large_theta(const Eigen::Ref<const VectorXd>& params, Eigen::Ref<VectorXd> grad) const {
+		const double theta = large_theta(params, m_p);
+		const VectorXd eta = m_X * params.head(m_p);
+		const std::vector<NbLargeThetaCountTerms> terms = count_terms_large_theta(theta);
+		VectorXd eta_score = VectorXd::Zero(m_n);
+		double neg_ll = 0.0, score_log_theta = 0.0;
+		for (int i = 0; i < m_n; ++i) {
+			const LargeThetaRow r = large_theta_row(i, theta, eta[i]);
+			if (r.wi == 0.0) continue;
+			const double log_q0 = r.p0 < 0.5 ? std::log1p(-r.p0) : std::log(r.q0);
+			neg_ll -= r.wi * (nb_pos_loglik_large(r.yi, theta, r.mu, r.eta, terms[r.slot].sum_log1p) - m_lgamma_y1[r.slot] - log_q0);
+			eta_score[i] = r.wi * eta_score_large_theta(r);
+			score_log_theta += r.wi * log_theta_score_large_theta(r, terms[r.slot]);
+		}
+		grad.head(m_p) = -(m_X.transpose() * eta_score);
+		grad[m_p] = -score_log_theta;
+		return neg_ll;
+	}
+
+	EDI_NB_NOINLINE MatrixXd score_contributions_large_theta(const Eigen::Ref<const VectorXd>& params) const {
+		const double theta = large_theta(params, m_p);
+		const VectorXd eta = m_X * params.head(m_p);
+		const std::vector<NbLargeThetaCountTerms> terms = count_terms_large_theta(theta);
+		MatrixXd S = MatrixXd::Zero(m_n, m_p + 1);
+		for (int i = 0; i < m_n; ++i) {
+			const LargeThetaRow r = large_theta_row(i, theta, eta[i]);
+			if (r.wi == 0.0) continue;
+			S.row(i).head(m_p) = (r.wi * eta_score_large_theta(r)) * m_X.row(i);
+			S(i, m_p) = r.wi * log_theta_score_large_theta(r, terms[r.slot]);
+		}
+		return S;
+	}
+
+	// Observed information, or (expected) its mean over the zero-truncated NB distribution of y: E(y) = mu / q0, and
+	// the log(theta) entry is the mean squared log(theta) score.
+	EDI_NB_NOINLINE MatrixXd information_large_theta(const Eigen::Ref<const VectorXd>& params, bool expected) {
+		const double theta = large_theta(params, m_p);
+		const VectorXd eta = m_X * params.head(m_p);
+		const std::vector<NbLargeThetaCountTerms> terms = count_terms_large_theta(theta);
+		VectorXd beta_weights = VectorXd::Zero(m_n), cross_weights = VectorXd::Zero(m_n);
+		double h_tt = 0.0;
+		for (int i = 0; i < m_n; ++i) {
+			LargeThetaRow r = large_theta_row(i, theta, eta[i]);
+			if (r.wi == 0.0) continue;
+			if (expected) r.yi = r.mu / r.q0;
+			const double odds0 = r.p0 / r.q0;
+			const double c_eta = r.t * r.mu;
+			beta_weights[i] = r.wi * c_eta * ((r.yi + theta) / (theta + r.mu) + odds0 * (r.t - c_eta / r.q0));
+			// The first term's expectation is 0.
+			cross_weights[i] = -r.wi * r.t * ((expected ? 0.0 : r.mu_ratio * ((r.yi - r.mu) - r.mu * odds0)) - r.mu * odds0 * r.l1 / r.q0);
+			if (expected) {
+				h_tt += r.wi * nb_expected_sq_dispersion_score_large(theta, r.mu, odds0 * r.l1, 1, &m_expected_terms) / r.q0;
+			} else {
+				const double l2 = nb_d2logp0_dlogtheta2_large(theta, r.mu, r.l1);
+				h_tt -= r.wi * (terms[r.slot].d2 + l2 - r.yi * r.t * r.mu_ratio + odds0 * (l2 + r.l1 * r.l1 / r.q0));
+			}
+		}
+		MatrixXd H(m_p + 1, m_p + 1);
+		H.topLeftCorner(m_p, m_p) = weighted_crossprod(m_X, beta_weights);
+		H.topRightCorner(m_p, 1).noalias() = m_X.transpose() * cross_weights;
+		H.bottomLeftCorner(1, m_p) = H.topRightCorner(m_p, 1).transpose();
+		H(m_p, m_p) = h_tt;
+		return H;
+	}
+
 public:
 	double expected_terms() const { return m_expected_terms; }
 
@@ -474,6 +581,7 @@ public:
 	}
 
 	double operator()(const Eigen::Ref<const VectorXd>& params, Eigen::Ref<VectorXd> grad) {
+		if (nb_use_large_theta_forms(params[m_p])) return value_gradient_large_theta(params, grad);
 		const VectorXd beta = params.head(m_p);
 		const double theta = std::exp(params[m_p]);
 		const double log_r = std::log(theta);
@@ -547,6 +655,7 @@ public:
 	// was built on), times the case weight: row i is d log f_i / d(beta, log theta), so the
 	// column sums are minus operator()'s gradient (same guards on mu and p0).
 	MatrixXd score_contributions(const Eigen::Ref<const VectorXd>& params) const {
+		if (nb_use_large_theta_forms(params[m_p])) return score_contributions_large_theta(params);
 		const double theta = std::exp(params[m_p]);
 		const double log_r = std::log(theta);
 		const double digamma_r = fast_digamma(theta);
@@ -572,6 +681,7 @@ public:
 	}
 
 	MatrixXd hessian(const Eigen::Ref<const VectorXd>& params) {
+		if (nb_use_large_theta_forms(params[m_p])) return information_large_theta(params, false);
 		const int total_p = m_p + 1;
 		MatrixXd H = MatrixXd::Zero(total_p, total_p);
 		const VectorXd beta = params.head(m_p);
@@ -659,6 +769,7 @@ public:
 	// hnb_expected_row_long(), which gives the same quantities. Short rows cover the Poisson limit (large theta), where rounding decides
 	// whether this matrix is positive definite: they keep the series so that those fits do not change.
 	MatrixXd expected_hessian(const Eigen::Ref<const VectorXd>& params) {
+		if (nb_use_large_theta_forms(params[m_p])) return information_large_theta(params, true);
 		const int total_p = m_p + 1;
 		MatrixXd H = MatrixXd::Zero(total_p, total_p);
 		const VectorXd beta = params.head(m_p);

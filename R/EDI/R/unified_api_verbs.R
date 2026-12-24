@@ -746,6 +746,57 @@ edi_unified_record_warnings = function(fn) {
 	list(value = value, warnings = collected)
 }
 
+# Warnings that describe the data or the fit but do not say why a result is NA.
+EDI_UNIFIED_NOT_NA_WARNINGS = c("edi_cluster_independence_warning", "edi_cluster_col_in_model_formula_warning",
+	"edi_covariate_dropped_warning", "edi_no_covariates_left_warning", "edi_zero_part_separation_warning",
+	"edi_perfect_predictor_warning", "edi_binomial_mle_boundary_warning",
+	"edi_dep_cens_rho_boundary_warning", "edi_rand_bootstrap_high_dimension_warning", "edi_kk_no_matched_pairs_warning")
+
+edi_warnings_explain_na = function(classes) any(startsWith(classes, "edi_") & !(classes %in% EDI_UNIFIED_NOT_NA_WARNINGS))
+
+# Refs: v1.0.7-TODO-230; DECISION-v1.0.7-TODO-234 (a)
+#' The same check for a plain compute_estimate() call: an NA that no warning of this call (`classes`) explains warns
+#' through edi_estimate_unavailable_na(). Called from the installed wrapper only, never inside resampling; silent when
+#' another method of an inference object made the call (that method explains its own result).
+#' @keywords internal
+#' @noRd
+edi_explain_silent_na_estimate = function(self, private, classes) {
+	if (edi_warnings_explain_na(classes)) return(invisible(NULL))
+	wrapper_frame = sys.parent()
+	for (i in seq_len(wrapper_frame - 1L)) {
+		fn = sys.function(i)
+		if (!is.null(attr(fn, "inference_lazy_component_stub", exact = TRUE))) next # the stub that installed this method
+		env = environment(fn)
+		if (is.environment(env) && inherits(get0("self", envir = env, inherits = FALSE), "Inference")) return(invisible(NULL))
+	}
+	edi_estimate_unavailable_na(self, private)
+	invisible(NULL)
+}
+
+# Refs: v1.0.7-TODO-230; DECISION-v1.0.7-TODO-234 (a)
+#' The last check of a verb: a result that is NA although nothing raised during the call says why gets one
+#' `edi_procedure_na_warning` naming the recorded reason (e.g. a score test on a fit whose estimate is not
+#' estimable). Silent inside resampling. Returns `warnings`, with the new one added so a memo hit replays it.
+#' @keywords internal
+#' @noRd
+edi_unified_explain_silent_na = function(self, private, call, out, warnings) {
+	value = suppressWarnings(as.numeric(out$value))
+	if ((length(value) && !anyNA(value)) || !is.null(private$active_resampling_operation)) return(warnings)
+	if (edi_warnings_explain_na(vapply(warnings, function(w) class(w)[1L], ""))) return(warnings)
+	reason = as.character(c(out[["nonest", exact = TRUE]], unlist(out[["diagnostics", exact = TRUE]]$procedure_failure_reason),
+		"no_reason_recorded"))[1L]
+	a = call$spec$args
+	arg = intersect(c("test", "statistic", "type"), names(a))[1L]
+	procedure = if (is.null(call$spec)) sprintf("compute_%s()", call$verb) else sprintf("compute_%s(procedure = edi_%s(%s))", call$verb, call$spec$family,
+		if (is.na(arg) || !is.character(a[[arg]])) "" else sprintf("%s = \"%s\"", arg, a[[arg]][1L]))
+	w = structure(class = c("edi_procedure_na_warning", "warning", "condition"), list(
+		message = paste0(class(self)[1L], ": ", procedure, " returned NA (reason: ", reason,
+			"). Suppress with suppressWarnings(expr, classes = \"edi_procedure_na_warning\")."),
+		call = NULL, procedure = procedure, reason = reason))
+	warning(w)
+	c(warnings, list(w))
+}
+
 # ---- the verbs -----------------------------------------------------------------------------------------
 
 #' The shared body of compute_se() / compute_pval() / compute_ci().
@@ -772,6 +823,7 @@ edi_unified_verb = function(self, private, verb, procedure, estimate_type, estim
 	rec = edi_unified_record_warnings(function() edi_unified_run_isolated(work, state,
 		function() edi_unified_verb_compute(self, private, work, wp, call, state, support, plan)))
 	out = rec$value
+	rec$warnings = edi_unified_explain_silent_na(self, private, call, out, rec$warnings)
 	spec = call$spec
 	lik_test = isTRUE(edi_unified_family_hook(spec$family, "ignores_estimate_type")(spec))
 	# Phase 2 (families (b), (c)): a dispatch may report that another procedure produced the value
@@ -892,6 +944,7 @@ edi_unified_verb_estimate = function(self, private, estimate_type = "auto", esti
 		list(value = value, bias = bias, nonest = nonest, diagnostics = diagnostics)
 	}))
 	out = rec$value
+	rec$warnings = edi_unified_explain_silent_na(self, private, call, out, rec$warnings)
 	res = new_edi_result(out$value, quantity = "estimate", spec = spec, estimand = call$estimand, estimand_spec = call$estimand_spec, estimate_type = et,
 		seed = seed, control = call$control[EDI_UNIFIED_RESULT_CHANGING_CONTROLS],
 		nonestimable_reason = out$nonest, bias = out$bias, diagnostics = out$diagnostics, inference_class = class(self)[1L], fit = fit)
@@ -918,7 +971,11 @@ edi_unified_install_estimate_verb = function(self, private) {
 	# that overrides compute_estimate(): so the package internals are reached through the namespace.
 	wrapper = function(estimate_type = "auto", estimand = "auto", procedure = "auto", control = NULL, fit = NULL, ...) {
 		if (missing(estimate_type) && missing(estimand) && missing(procedure) && missing(control) && missing(fit)) {
-			return(private$compute_estimate_impl(...))
+			if (!is.null(private$active_resampling_operation)) return(private$compute_estimate_impl(...)) # inner loops: no NA check
+			classes = character()
+			est = withCallingHandlers(private$compute_estimate_impl(...), warning = function(w) classes <<- c(classes, class(w)[1L]))
+			if (length(est) == 1L && is.na(est)) asNamespace("EDI")$edi_explain_silent_na_estimate(self, private, classes)
+			return(est)
 		}
 		# 1.0.x positional form compute_estimate(TRUE) / compute_estimate(FALSE): estimate_only.
 		if (!missing(estimate_type) && is.logical(estimate_type) && length(estimate_type) == 1L && !is.na(estimate_type) &&

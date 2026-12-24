@@ -605,7 +605,12 @@ edi_binary_data_separated = function(X, y, tol = 1e-7) {
 	A = A[row_norm > 0, , drop = FALSE] / row_norm[row_norm > 0]
 	if (!nrow(A)) return(FALSE)
 	M = t(A)
-	target = -rowSums(M)
+	edi_nnls_residual_positive(M, -rowSums(M), tol)
+}
+
+# Lawson-Hanson nonnegative least squares: TRUE when min_{x >= 0} ||M x - target|| > 0, i.e. target is not in the
+# cone of M's columns.
+edi_nnls_residual_positive = function(M, target, tol = 1e-7) {
 	m = ncol(M)
 	scale_tol = tol * max(1, sqrt(sum(target^2)))
 	maxit = 3L * (m + nrow(M)) + 30L
@@ -634,6 +639,48 @@ edi_binary_data_separated = function(X, y, tol = 1e-7) {
 		grad = drop(crossprod(M, target - M %*% x))
 	}
 	sqrt(sum((M %*% x - target)^2)) > scale_tol
+}
+
+# v1.0.7-TODO-287: does the TREATMENT coefficient diverge? The check above asks for any separating direction d; this one
+# asks for one with d_j != 0, so a covariate that separates on its own (treatment effect finite) is not flagged.
+# `lower` / `upper` list the rows (of the linear predictor's design matrix) whose predictor the likelihood does not
+# penalize for rising / falling: a separating d has lower %*% d >= 0 and upper %*% d <= 0 (a row in both is held fixed).
+# By Farkas' lemma a d with s d_j > 0 (s = 1 or -1) exists iff -s e_j is not a nonnegative combination of the rows of
+# A = rbind(lower, -upper), one nonnegative least-squares problem per sign. A random intercept does not matter: along d
+# the conditional likelihood rises for every value of it, so the integrated likelihood rises too. This is a proof from
+# the data, not a ceiling on the fitted coefficient; no threshold on its size is used.
+edi_coefficient_separated = function(lower, upper, j, tol = 1e-7) {
+	A = rbind(lower, -upper)
+	if (!ncol(A) || any(!is.finite(A))) return(NA)
+	# rescaling columns and rows changes neither the signs nor which coefficients are zero
+	col_max = apply(abs(A), 2L, max)
+	A = sweep(A, 2L, ifelse(col_max > 0, col_max, 1), "/")
+	row_norm = sqrt(rowSums(A^2))
+	A = A[row_norm > 0, , drop = FALSE] / row_norm[row_norm > 0]
+	if (!nrow(A)) return(FALSE)
+	A = unique(A)
+	e_j = replace(numeric(ncol(A)), j, 1)
+	edi_nnls_residual_positive(t(A), -e_j, tol) || edi_nnls_residual_positive(t(A), e_j, tol)
+}
+
+# The rows of edi_coefficient_separated() per model. X holds the intercept except for "ordinal" (cutpoints); `y` is the
+# count, the 1-based or any ordered category, or for "survival" the event indicator (0 = right-censored).
+#   poisson:  exp(-mu) rises as mu falls, so a zero count lets the predictor fall; a positive count holds it.
+#   survival: a censored time's S(t) rises as the predictor (log time) rises; an event holds it.
+#   ordinal:  cumulative link; category k holds cut_k - x'b from below and cut_(k-1) - x'b from above.
+edi_treatment_separated = function(X, y, j, model = c("poisson", "survival", "ordinal")) {
+	model = match.arg(model)
+	X = tryCatch(as.matrix(X), error = function(e) NULL)
+	if (is.null(X) || nrow(X) != length(y) || anyNA(y)) return(NA)
+	if (identical(model, "poisson")) return(edi_coefficient_separated(X[y > 0, , drop = FALSE], X, j))
+	if (identical(model, "survival")) return(edi_coefficient_separated(X, X[y != 0, , drop = FALSE], j))
+	level = match(y, sort(unique(y)))
+	K = max(level)
+	if (K < 2L) return(NA)
+	X = sweep(X, 2L, colMeans(X)) # the cutpoints absorb a shift of a covariate
+	cut_rows = function(rows, cut) cbind(diag(K - 1L)[cut, , drop = FALSE], -X[rows, , drop = FALSE])
+	top = which(level < K); bottom = which(level > 1L)
+	edi_coefficient_separated(cut_rows(top, level[top]), cut_rows(bottom, level[bottom] - 1L), K - 1L + j)
 }
 
 # In the proportional-odds model (McCullagh 1980, doi:10.1111/j.2517-6161.1980.tb01109.x),
@@ -740,6 +787,18 @@ edi_poisson_wald_separated = function(X, y, b, eps = 1e-8) {
 	if (is.null(X) || length(b) != ncol(X) || any(!is.finite(b))) return(FALSE)
 	saw_boundary = any(drop(X %*% b)[y == 0] < log(eps))
 	isTRUE(saw_boundary) && isTRUE(edi_binary_data_separated(X, ifelse(y > 0, 0.5, 0)))
+}
+
+count_arm_without_events = function(y, w) sum(y[w == 1], na.rm = TRUE) <= 0 || sum(y[w == 0], na.rm = TRUE) <= 0
+
+# v1.0.7-TODO-186: why a log-link count model has no Wald inference for treatment, or NULL. With no events in one arm the
+# rate ratio's estimate is 0 or infinite; IRLS stops near -21 on the log scale, and the sandwich there leaves out that
+# arm's uncertainty (an interval such as [-21.7, -20.2] and p = 0 on null data). Separation of the covariates alone keeps
+# a finite treatment coefficient and its Wald result.
+edi_poisson_treatment_na_reason = function(X, y, w, b, j) {
+	if (count_arm_without_events(y, w)) return("count_arm_without_events")
+	if (length(b) >= j && is.finite(b[j]) && abs(b[j]) > POISSON_WARM_START_COEF_EDGE && edi_poisson_wald_separated(X, y, b)) return("count_treatment_effect_separated")
+	NULL
 }
 
 edi_warn_modified_poisson_separation_once = function(self, private) {

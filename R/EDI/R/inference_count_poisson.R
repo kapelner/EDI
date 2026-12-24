@@ -480,7 +480,10 @@ InferenceCountPoisson = define_inference_class(
 		# Since v1.0.6-TODO-165 / v1.0.7-TODO-122 SPBR and RandomBlockSize resolve "auto" to "permuted_block"
 		# or, with fewer than EDI_JACKKNIFE_MIN_PERMUTED_BLOCKS_PER_STRATUM blocks in a stratum, to
 		# "observation_within_block" itself, so the fallback (which needs "block") does not fire on them.
+		# v1.0.7-TODO-186: with no events in one arm every delete-one estimate also sits near -21, so the jackknife spread says
+		# nothing about the treatment effect: no design-based result, and the model's own result (or NA) stands.
 		design_jackknife_pval = function(delta = 0){
+			if (count_arm_without_events(private$y, private$w)) return(NA_real_)
 			jackknife_p = function(unit) tryCatch({
 				# An NA here falls back to the model result, so its v1.0.6-TODO-67 warning is noise.
 				p = suppressWarnings(private$compute_jackknife_wald_two_sided_pval_private(delta = delta, unit = unit), classes = "edi_procedure_na_warning")
@@ -495,6 +498,7 @@ InferenceCountPoisson = define_inference_class(
 			p
 		},
 		design_jackknife_ci = function(alpha = 0.05){
+			if (count_arm_without_events(private$y, private$w)) return(c(NA_real_, NA_real_))
 			jackknife_ci = function(unit) tryCatch({
 				ci = as.numeric(suppressWarnings(private$compute_jackknife_wald_confidence_interval_private(alpha = alpha, unit = unit), classes = "edi_procedure_na_warning"))
 				if (length(ci) >= 2L && all(is.finite(ci[1:2])) && ci[1L] <= ci[2L]) ci[1:2] else c(NA_real_, NA_real_)
@@ -690,7 +694,11 @@ InferenceCountPoisson = define_inference_class(
 		# "classical" is the class's own model-based SE.
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
-			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+			mod = private$cached_mod
+			na_reason = if (is.null(mod$b)) NULL else edi_poisson_treatment_na_reason(
+				mod$X %||% private$cached_values$likelihood_test_context$X, private$y, private$w, as.numeric(mod$b), mod$j_treat %||% 2L)
+			if (!is.null(na_reason)) return(list(na_reason = na_reason))
+			edi_wald_glm_parts_from_mod(private, mod, classical_variance = edi_wald_glm_class_variance(private))
 		},
 		# v1.1.0-TODO-314 (DECISION-v1.1.0-TODO-314): the same fit's parts under estimand = "marginal_mean_diff": the C++
 		# gradient of the g-computation mean difference (gcomp_log_link_marginal_mean_diff_cpp()) as the sandwich

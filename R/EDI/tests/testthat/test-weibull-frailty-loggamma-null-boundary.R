@@ -74,19 +74,13 @@ test_that("pairs + reservoir KK14 fixture is unchanged by the robust null refit"
 	inf = InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$new(make_t121c(~ x1, kk14 = TRUE), verbose = FALSE)
 	inf$compute_estimate()
 	p = pv4(inf)
-	# 2026-10-23 post-build verification (G1, cpp patch 03 / TODO-121 3rd batch): Wald was
-	# 0.50572. This fit sits at log(theta) = -8.92, inside patch 03's stable-logA gate; the old
-	# logA cancellation noise swamped the tiny log-theta information (I_tt ~ 1.7e-7), so the
-	# finite-difference Hessian effectively dropped the beta_T/log-theta coupling (SE 0.3165,
-	# = survreg's conditional-on-theta SE 0.31683). The patched kernel gives the full-information
-	# SE 0.32638, matching an R central-difference Hessian of the score (0.32655, stable for
-	# h = 1e-2..1e-5). Score / LR / gradient are unchanged.
-	# Wald rests on that tiny I_tt, so it moves ~5e-4 across BLAS / compiler flags (Windows,
-	# -march=native builds in CI): looser tolerance, still ~10x tighter than the 0.0128 gap to
-	# the pre-patch 0.50572.
+	# Re-pinned 2026-12-24 (v1.0.7-TODO-158). The fit sits near the no-frailty boundary (log theta about -10), where the
+	# information about log(theta) is about 2e-8. The Hessian used to be a differenced score, whose rounding noise there
+	# moved this p-value between 0.512 and 0.519 across compilers; it is now a closed form. The value is independent of
+	# the kernel: a 90-digit Hessian of the log-likelihood at the fit gives SE 0.324892983, p = 0.516578595.
 	# The class's own SE (the default edi_wald() is a cluster sandwich, DECISION-v1.1.0-TODO-294).
 	p_wald = as.numeric(suppressWarnings(inf$compute_pval(procedure = edi_wald(se = "class_default"))))
-	expect_equal(p_wald, 0.51851, tolerance = 2e-3)
+	expect_equal(p_wald, 0.5165786, tolerance = 2e-3)
 	# Re-pinned 2026-12-22: under the stopping rule of DECISION-v1.1.0-TODO-325 the warm-started null refit,
 	# which stops on the flat log(theta) plateau (nll 49.566), is no longer accepted, and the robust refit finds
 	# the null maximum at log(theta) = -2.38 (nll 49.550). LR = 2 (49.5498 - 49.3483), checked on a grid of

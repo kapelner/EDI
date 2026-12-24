@@ -5,8 +5,8 @@
 // core functions build a ResultMap; the thin exported wrapper converts it to
 // an Rcpp::List via result_map_rcpp.h's to_rcpp_list() (Python's pybind11
 // wrapper does the analogous thing via result_map_pybind.h's to_py_dict()).
-// See package_metadata/sexp_removal_rcppeigen_conversion_spec.md and
-// package_metadata/python_bindings_package_spec.md.
+// See metadata/finished_features/v1_0_0/sexp_removal_rcppeigen_conversion_spec.md and
+// metadata/finished_features/v1_0_0/python_bindings_package_spec.md.
 //
 // EDI_CORE_ONLY: see fast_gamma_functions.h for the convention. This header
 // only ever needed Eigen::VectorXd/MatrixXd (never SEXP), so the two
@@ -65,7 +65,7 @@ public:
 	// to_rcpp_list()'s wrap() copies again into the SEXP) inherent to
 	// ResultMap's deliberate Rcpp-free two-stage design -- reserve() only
 	// recovers the reallocation share of that gap (~16% of it, measured).
-	// See package_metadata/perf_experiments_final.md TODO-130 follow-up.
+	// See perf_experiments_final.md TODO-130 follow-up (removed file; in git history).
 	ResultMap() { entries_.reserve(100); }
 
 	template <typename T>

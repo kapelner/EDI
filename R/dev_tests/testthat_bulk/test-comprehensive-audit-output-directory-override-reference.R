@@ -246,7 +246,9 @@ test_that("the baseline CLI writes a complete synthetic artifact set only to its
 	expect_equal(nrow(read_csv_fast(baseline, check.names = FALSE)), 0L)
 	expect_identical(
 		readLines(stamp),
-		paste(c(unname(tools::md5sum(file.path(runner_dir, c("audit_comprehensive_results.R", "comprehensive_rand_ci_eligibility.R")))),
+		# the class registry too: it says which classes are on a log-ratio scale (DECISION-v1.0.7-TODO-186)
+		paste(c(unname(tools::md5sum(c(file.path(runner_dir, c("audit_comprehensive_results.R", "comprehensive_rand_ci_eligibility.R")),
+			test_path("..", "..", "EDI", "R", "inference_class_registry.R")))),
 			sprintf("%s:%d:%d", basename(paths), as.integer(file.size(paths)), as.integer(file.mtime(paths)))), collapse = "|")
 	)
 	expect_false(file.exists(file.path(runner_dir, "comprehensive_results_audit_baseline.csv")))
@@ -359,6 +361,10 @@ test_that("coverage audit counts returned invalid intervals as noncoverage", {
 	coverage_finding <- baseline[baseline$check == "low_coverage", , drop = FALSE]
 	expect_equal(nrow(coverage_finding), 1L)
 	expect_match(coverage_finding$detail, "coverage 0.484 over 62 rows, UNDER")
+	# Failed calls count as misses; the finding says how many there were.
+	expect_match(coverage_finding$detail, sprintf(
+		"%d of the rows gave no valid interval, coverage 1.000 over the other %d", n_invalid + n_error, n_valid
+	), fixed = TRUE)
 
 	attempts <- read_csv_fast(
 		file.path(output_dir, "comprehensive_coverage_attempt_summary.csv"),
@@ -379,4 +385,25 @@ test_that("coverage audit counts returned invalid intervals as noncoverage", {
 		stats::binom.test(n_valid, n_valid + n_invalid + n_error, p = 0.95)$p.value,
 		tolerance = 1e-15
 	)
+})
+
+# v1.0.7-TODO-186: a few boundary estimates (an arm without events) made a mean bias of -0.4 in the count classes.
+# Since DECISION-v1.0.7-TODO-186 they are left out of the bias test and reported as their own finding.
+test_that("boundary estimates are reported as their share and do not make a biased_estimate finding", {
+	skip_if_not(nzchar(Sys.which("Rscript")), "Rscript is required for the CLI check")
+	scratch <- tempfile("comprehensive-audit-bias-")
+	dir.create(scratch)
+	withr::defer(unlink(scratch, recursive = TRUE), envir = parent.frame())
+	est <- c(rep(-21, 30), rep(c(-0.5, 0.52), 300))
+	utils::write.csv(data.frame(
+		inference_class = "InferenceCountPoisson (model_formula=~1)", function_run = "compute_estimate", status = "ok",
+		result = est, result_1 = est, result_2 = NA_real_, beta_T = 0, coverage_truth = 0,
+		beta_T_in_confidence_interval = NA, error_message = NA_character_
+	), file.path(scratch, "comprehensive_tests_results_nc_1_count.csv"), row.names = FALSE)
+	script <- normalizePath(test_path("..", "audit_comprehensive_results.R"), mustWork = TRUE)
+	output <- suppressWarnings(system2(Sys.which("Rscript"), c(shQuote(script), "--force"), stdout = TRUE, stderr = TRUE,
+		env = paste0("EDI_COMPREHENSIVE_RESULTS_DIR=", shQuote(scratch))))
+	output <- paste(output, collapse = "\n")
+	expect_match(output, "boundary_estimates.*30 of 630 null estimates \\(4.8%\\)")
+	expect_no_match(output, "biased_estimate")
 })

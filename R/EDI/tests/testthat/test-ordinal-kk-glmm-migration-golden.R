@@ -23,6 +23,12 @@ library(EDI)
 # `InferenceMixinKKGLMMShared` etc. resolve normally.
 make_ordinal_kk_glmm_legacy_generator = function() {
 	env = new.env(parent = asNamespace("EDI"))
+	# The class integrates on 60 nodes since DECISION-v1.0.7-TODO-244b, the legacy file on the kernel's default 20: give the
+	# legacy fits the class's rule, so the comparison stays one of code paths.
+	env$fast_ordinal_glmm_cpp = function(...) {
+		args = list(...); args$n_gh = 60L
+		do.call(EDI:::fast_ordinal_glmm_cpp, args)
+	}
 	sys.source(testthat::test_path("fixtures", "legacy_ordinal_kk_glmm.R"), envir = env)
 	get("InferenceOrdinalKKGLMMLegacyOrig", envir = env)
 }

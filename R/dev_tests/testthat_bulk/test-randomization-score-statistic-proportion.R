@@ -264,13 +264,12 @@ test_that("quantile classes: rank scores of the null quantile fit of logit(y) (q
 	expect_equal(sum(scores_of(ik)[EDI:::kk_rand_score_pair_ids(pk) > 0L]), 0, tolerance = 1e-10)
 })
 
-test_that("the KK quantile class with pairs at tau != 0.5 refuses (DECISION-v1.1.0-TODO-300i)", {
+test_that("the KK quantile class with pairs at tau != 0.5 refuses (DECISION-v1.0.7-TODO-286)", {
 	skip_if_not_installed("quantreg")
 	dk <- prop_kk14(11)
-	inf <- InferencePropKKQuantileRegrOneLik$new(dk, tau = 0.3, verbose = FALSE)
-	err <- tryCatch(verb_score(inf, r = 51L), error = function(e) e)
+	err <- tryCatch(InferencePropKKQuantileRegrOneLik$new(dk, tau = 0.3, verbose = FALSE), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
-	expect_identical(err$reason, "rand_score_kk_quantile_requires_median")
+	expect_identical(err$reason, "kk_quantile_pairs_require_median")
 })
 
 test_that("the scores do not depend on w (another assignment, same y and X: identical r); KK: flips within pairs", {

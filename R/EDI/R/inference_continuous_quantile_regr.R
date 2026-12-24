@@ -188,7 +188,7 @@ QuantileRegrSharedPrivate = list(
 		private$cached_values$full_vcov = NULL
 		if (!estimate_only) {
 			coef_name = if (!is.null(colnames(X_fit)) && length(colnames(X_fit)) >= j_treat) colnames(X_fit)[j_treat] else NA_character_
-			se = if (!is.null(fit) && !is.na(coef_name)) .extract_se_from_rq_fit(fit, coef_name) else NA_real_
+			se = if (!is.null(fit) && !is.na(coef_name)) .extract_se_from_rq_fit(fit, coef_name, X = X_fit, row_weights = row_weights) else NA_real_
 			private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
 			private$cached_values$df = nrow(X_fit) - ncol(X_fit)
 		} else {

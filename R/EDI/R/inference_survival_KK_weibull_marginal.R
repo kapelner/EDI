@@ -49,6 +49,10 @@ SurvivalKKWeibullMarginalSource = list(
 				return(NA_real_)
 			}
 			X_cov = private$get_X()
+			# v1.0.7-TODO-187: the columns the full fit kept; a weighted fit on collinear covariates is singular.
+			if (!is.null(private$best_X_colnames) && !is.null(X_cov)) {
+				X_cov = as.matrix(X_cov)[, intersect(private$best_X_colnames, colnames(X_cov)), drop = FALSE]
+			}
 			X_fit = if (!is.null(X_cov) && ncol(as.matrix(X_cov)) > 0L) {
 				cbind(treatment = private$w, X_cov)
 			} else {
@@ -59,7 +63,7 @@ SurvivalKKWeibullMarginalSource = list(
 				warm_start_params = private$get_fit_warm_start_for_length("params", ncol(X_fit) + 2L)
 			)
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
-			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se) else NA_real_
+			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se_bootstrap) else NA_real_
 			private$cached_values$beta_hat_T
 		},
 		# The old evaluated-body override of the mixin's

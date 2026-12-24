@@ -8,8 +8,9 @@
 # of 0.996 on calibration data. The jackknife is still used where the CR3 kernel does not
 # apply (.kk_count_cluster_cr3_standard_error() returns NULL): callers without a class object
 # or without a native likelihood context. The function keeps its old name.
-.inflate_kk_onelik_standard_error_with_jackknife = function(private_env, self_obj){
-	if (!is.null(private_env$active_resampling_operation)) return(invisible(NULL))
+# in_resampling = TRUE applies the rule to a resampling replicate's fit (a studentized replicate's SE): CR3 only, no refits.
+.inflate_kk_onelik_standard_error_with_jackknife = function(private_env, self_obj, in_resampling = FALSE){
+	if (!is.null(private_env$active_resampling_operation) && !in_resampling) return(invisible(NULL))
 	theta_hat = as.numeric(private_env$cached_values$beta_hat_T %||% NA_real_)[1L]
 	if (!is.finite(theta_hat)) return(invisible(NULL))
 	se_model = as.numeric(private_env$cached_values$s_beta_hat_T %||% NA_real_)[1L]
@@ -21,6 +22,8 @@
 		private_env$cached_values$cluster_cr3 = cr3
 		se_robust = as.numeric(cr3$se %||% NA_real_)[1L]
 		source = "cluster_cr3"
+	} else if (in_resampling) {
+		return(invisible(NULL))
 	} else {
 		jack_summary = tryCatch(private_env$compute_jackknife_summary(unit = "auto"), error = function(e) NULL)
 		se_robust = as.numeric(jack_summary$std_error %||% NA_real_)[1L]
@@ -1324,11 +1327,9 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 			split = split_kk_matched_reservoir_idx(private$m, nrow(X_fit))
 			guard = kk_hurdle_count_guard(X_fit, private$y, reduced$j_treat, split$matched_idx, split$reservoir_idx,
 				harden = private$harden, matched_needs_more_rows_than_coefs = TRUE)
-			if (length(guard$dropped)) {
-				edi_warn_covariate_dropped_once(self, private, guard$dropped, "aliased_on_positive_rows")
-				X_fit = guard$X
-			}
+			if (length(guard$dropped)) X_fit = guard$X
 			if (!is.null(guard$reason)) {
+				edi_warn_covariate_dropped_once(self, private, guard$dropped, "aliased_on_positive_rows")
 				private$cache_nonestimable_estimate(guard$reason)
 				if (identical(guard$reason, "kk_hurdle_count_mle_not_finite")) {
 					edi_warn_hurdle_count_mle_not_finite(self, private, guard$arms, reason = guard$reason,
@@ -1360,6 +1361,13 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 						}
 					}
 				}
+			}
+			# One warning per object, so it waits until the final model is known: the treatment-only refit
+			# leaves out every covariate, not just the aliased ones (v1.0.7-TODO-185: it was silent).
+			if (fallback_used) {
+				edi_warn_covariate_dropped_once(self, private, setdiff(colnames(X_model), colnames(X_fit)), "treatment_only_fallback")
+			} else {
+				edi_warn_covariate_dropped_once(self, private, guard$dropped, "aliased_on_positive_rows")
 			}
 			if (is.null(fit) || !isTRUE(fit$converged) || length(fit$b) < dat$j_treat || !is.finite(fit$b[dat$j_treat])) {
 				private$cache_nonestimable_estimate("kk_hurdle_poisson_onelik_fit_failed")

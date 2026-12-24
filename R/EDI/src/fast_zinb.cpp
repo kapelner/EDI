@@ -31,72 +31,8 @@ using namespace Rcpp;
 
 namespace {
 
-// v1.0.6-TODO-240, DECISION-v1.0.6-TODO-240c (b): stable NegBin pieces for large theta.
-// Past theta = 1e4 (kNegBinPoissonBoundaryLogTheta) the direct forms
-// lgamma(y + theta) - lgamma(theta), theta * (log theta - log(theta + mu)) and the
-// digamma difference cancel catastrophically: by log(theta) ~ 25 they are noise and by
-// 35 they are wildly wrong (a ZINB fit reported nll -8664.5 where the true value was
-// 215.85), and L-BFGS followed that noise. Above the threshold the loops below use these
-// rearrangements (x = mu / theta); below it they keep the direct forms, bit for bit. Each
-// likelihood branches once, at its top, into a separate never-inlined large-theta function,
-// so the small-theta code is compiled exactly as before (restructuring it in place changed
-// the compiler's floating-point contraction and moved small-theta fits in the last bits).
-#if defined(__GNUC__) || defined(__clang__)
-#define EDI_ZINB_NOINLINE __attribute__((noinline))
-#else
-#define EDI_ZINB_NOINLINE
-#endif
-inline bool nb_use_large_theta_forms(double log_theta) {
-    return log_theta > kNegBinPoissonBoundaryLogTheta;
-}
-// x - log1p(x) for x >= 0, without cancellation near 0.
-inline double nb_x_minus_log1p(double x) {
-    if (x < 1e-2) {
-        double term = x, s = 0.0;
-        for (int k = 2; k <= 10; ++k) {
-            term *= -x;                         // (-1)^(k-1) x^k
-            s -= term / static_cast<double>(k); // + x^2/2 - x^3/3 + ...
-        }
-        return s;
-    }
-    return x - std::log1p(x);
-}
-// log P_NB(Y = 0) = theta * log(theta / (theta + mu)) = -theta * log1p(mu / theta).
-inline double nb_log_phi_large(double theta, double mu) {
-    return -theta * std::log1p(mu / theta);
-}
-// theta * d log(phi) / d theta = theta * (log theta - log(theta + mu) + 1 - theta / (theta + mu))
-// = theta * (g(x) - x^2 / (1 + x)), g(x) = x - log1p(x).
-inline double nb_dlogphi_dlogtheta_large(double theta, double mu) {
-    const double x = mu / theta;
-    return theta * (nb_x_minus_log1p(x) - x * x / (1.0 + x));
-}
-// sum_{j < y} log1p(j / theta) = lgamma(y + theta) - lgamma(theta) - y log(theta).
-inline double nb_sum_log1p_j_over_theta(double y, double theta) {
-    double s = 0.0;
-    const int yi = static_cast<int>(y);
-    for (int j = 1; j < yi; ++j) s += std::log1p(static_cast<double>(j) / theta);
-    return s;
-}
-// -sum_{j < y} j / (theta + j) = theta * (digamma(y + theta) - digamma(theta)) - y.
-inline double nb_neg_sum_j_over_theta_plus_j(double y, double theta) {
-    double s = 0.0;
-    const int yi = static_cast<int>(y);
-    for (int j = 1; j < yi; ++j) s -= static_cast<double>(j) / (theta + static_cast<double>(j));
-    return s;
-}
-// NegBin log-density of y > 0 without -lgamma(y + 1), from the table value
-// sum_log1p = nb_sum_log1p_j_over_theta(y, theta):
-// sum_log1p - (theta + y) log1p(mu / theta) + y * eta_c.
-inline double nb_pos_loglik_large(double y, double theta, double mu, double eta_c, double sum_log1p) {
-    return sum_log1p - (theta + y) * std::log1p(mu / theta) + y * eta_c;
-}
-// Its derivative in log(theta), from neg_sum_j = nb_neg_sum_j_over_theta_plus_j(y, theta):
-// theta * (digamma(y + theta) - digamma(theta) + log theta - log(theta + mu) + 1 - (y + theta) / (theta + mu))
-// = neg_sum_j + theta * g(mu / theta) - (mu - y) * mu / (theta + mu).
-inline double nb_pos_dloglik_dlogtheta_large(double y, double theta, double mu, double neg_sum_j) {
-    return neg_sum_j + theta * nb_x_minus_log1p(mu / theta) - (mu - y) * mu / (theta + mu);
-}
+// The large-theta NegBin pieces (nb_use_large_theta_forms() and the nb_*_large() helpers) are in
+// _negbin_boundary_convergence.h, shared with the NegBin and hurdle NegBin kernels.
 
 class ZeroInflatedNegBin {
     const Eigen::Ref<const Eigen::VectorXd> m_y;
@@ -160,7 +96,7 @@ public:
     }
 
     // DECISION-v1.0.6-TODO-240c (b): theta past 1e4 (see nb_use_large_theta_forms()).
-    EDI_ZINB_NOINLINE double value_gradient_large_theta(const Eigen::VectorXd& par, Eigen::VectorXd& grad) {
+    EDI_NB_NOINLINE double value_gradient_large_theta(const Eigen::VectorXd& par, Eigen::VectorXd& grad) {
         const double log_theta = par[m_pc + m_pz];
         const double theta = std::exp(std::min(log_theta, 700.0));
         const Eigen::VectorXd eta_c = m_Xc * par.head(m_pc);
@@ -207,7 +143,7 @@ public:
         return nll;
     }
 
-    EDI_ZINB_NOINLINE Eigen::MatrixXd score_contributions_large_theta(const Eigen::VectorXd& par) const {
+    EDI_NB_NOINLINE Eigen::MatrixXd score_contributions_large_theta(const Eigen::VectorXd& par) const {
         const double log_theta = par[m_pc + m_pz];
         const double theta = std::exp(std::min(log_theta, 700.0));
         const Eigen::VectorXd eta_c = m_Xc * par.head(m_pc);
@@ -554,7 +490,7 @@ public:
     }
 
     // DECISION-v1.0.6-TODO-240c (b): theta past 1e4 (see nb_use_large_theta_forms()).
-    EDI_ZINB_NOINLINE double value_gradient_large_theta(const Eigen::VectorXd& par, Eigen::VectorXd& grad) {
+    EDI_NB_NOINLINE double value_gradient_large_theta(const Eigen::VectorXd& par, Eigen::VectorXd& grad) {
         const double theta = std::exp(std::min(par[m_pc], 700.0));
         const Eigen::VectorXd eta = m_Xc * par.head(m_pc);
         double nll = 0.0, d_log_theta = 0.0;
@@ -2200,7 +2136,7 @@ public:
 
     // DECISION-v1.0.6-TODO-240c (b): theta past 1e4 off the exact Poisson limit
     // (see nb_use_large_theta_forms()).
-    EDI_ZINB_NOINLINE double value_gradient_large_theta(const Eigen::VectorXd& par, Eigen::VectorXd& grad) {
+    EDI_NB_NOINLINE double value_gradient_large_theta(const Eigen::VectorXd& par, Eigen::VectorXd& grad) {
         const double theta = std::exp(std::min(par[m_pc + m_r], 700.0));
         const Eigen::VectorXd eta_c = m_Xc * par.head(m_pc);
         const Eigen::VectorXd eta_z = m_r > 0 ? Eigen::VectorXd(m_Z * par.segment(m_pc, m_r))

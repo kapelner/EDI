@@ -33,8 +33,12 @@ import pytest
 
 from edi_kernels import fast_logistic_glmm
 
+# The optimizer stops once the Newton decrement is at most 1e-6, that is within about 1e-6 standard errors of the
+# maximum. Builds with different compilers stop at slightly different points inside that range, so each parameter is
+# compared within 1e-6 times its standard error (DECISION-v1.0.7-TODO-177b); a 1e-9 comparison would test the platform,
+# not the fit. The log-likelihood is flat at the maximum, so it stays at 1e-9.
 ATOL = 1e-9
-RTOL = 1e-9
+SE_TOL = 1e-6
 
 
 def _synthetic_data():
@@ -54,15 +58,14 @@ def _synthetic_data():
     return X, y, group_id
 
 
-# Re-pinned 2026-12-15 from the installed R package after DECISION-v1.1.0-TODO-325 (the shared optimizers
-# now stop at Newton decrement <= 1e-6, i.e. at the MLE; every re-fit's log-likelihood is equal or better).
-# R reference, EDI 1.0.5, re-pinned 2026-10-11 after the log-sigma Hessian
-# chain-rule fix + multistart over log_sigma (e706c6f6); the old 2026-08-04
-# fixture had sigma stuck at its -3 start (neg_loglik 184.90 vs 183.78 now). Via:
+# R reference, EDI 1.0.6, re-pinned 2026-12-24 from the installed R package (build of 2026-12-24) after the kernel
+# moved to adaptive Gauss-Hermite quadrature (DECISION-v1.0.7-TODO-177); the values before that differ by up to 1.6e-9. Via:
 #   EDI:::fast_logistic_glmm_cpp(X, y, group_id, j_T = 1L)
-R_B = np.array([0.527177868213745, 0.471144115147023, -0.578377736643741])
-R_LOG_SIGMA = -0.152196976523105
-R_NEG_LOGLIK = 183.783659517055
+R_B = np.array([0.52717786812305, 0.471144115017332, -0.578377736345925])
+R_LOG_SIGMA = -0.152196978034868
+R_SE_B = np.array([0.203323, 0.290356, 0.159668])
+R_SE_LOG_SIGMA = 0.423183
+R_NEG_LOGLIK = 183.783659517574
 
 
 def test_matches_r_fixture():
@@ -73,9 +76,9 @@ def test_matches_r_fixture():
     # machinery's gradient-norm-based redefinition (optimizer_diagnostics_
     # report.md TODO-4) -- re-verify against a fresh R run once compiled.
     assert res["converged"] is True
-    assert res["b"] == pytest.approx(R_B, abs=ATOL, rel=RTOL)
-    assert res["log_sigma"] == pytest.approx(R_LOG_SIGMA, abs=ATOL, rel=RTOL)
-    assert res["neg_loglik"] == pytest.approx(R_NEG_LOGLIK, abs=ATOL, rel=RTOL)
+    assert np.all(np.abs(res["b"] - R_B) <= SE_TOL * R_SE_B)
+    assert abs(res["log_sigma"] - R_LOG_SIGMA) <= SE_TOL * R_SE_LOG_SIGMA
+    assert res["neg_loglik"] == pytest.approx(R_NEG_LOGLIK, abs=ATOL, rel=ATOL)
 
 
 def test_result_shape_and_types():

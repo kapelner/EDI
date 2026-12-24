@@ -378,6 +378,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 			}
 			ok = is.finite(w_comb) & w_comb > 0 & is.finite(y_comb)
 			if (!any(ok)) return(NA_real_)
+			w_scale = sum(w_comb[ok]) / length(w_comb)
 			X_comb = X_comb[ok, , drop = FALSE]
 			y_comb = y_comb[ok]
 			w_comb = w_comb[ok]
@@ -393,18 +394,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 			beta = coef_vec[j_treat]
 			if (estimate_only) return(beta)
 			df = nrow(X_comb) - ncol(X_comb)
-			se = NA_real_
-			if (df > 0) {
-				sw = sqrt(w_comb)
-				post_fit = tryCatch(
-					ols_hc2_post_fit_cpp(X_comb * sw, as.numeric(y_comb * sw), coef_vec, j_treat),
-					error = function(e) NULL
-				)
-				if (!is.null(post_fit)) {
-					se_val = as.numeric(post_fit$std_err[j_treat])
-					if (is.finite(se_val) && se_val > 0) se = se_val
-				}
-			}
+			se = if (df > 0) kk_stacked_bootstrap_hc2_se(X_comb, y_comb, coef_vec, w_comb / w_scale, j_treat) else NA_real_
 			list(beta = beta, se = se)
 		},
 		# @description Two-sided \eqn{(1-\alpha)} confidence interval for the treatment

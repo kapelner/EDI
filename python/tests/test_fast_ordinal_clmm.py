@@ -24,6 +24,8 @@ numpy.random.default_rng(41). Do not regenerate this fixture casually -- if
 it needs updating, regenerate from R and update the comment with the
 date/EDI version.
 """
+import warnings
+
 import numpy as np
 import pytest
 
@@ -102,3 +104,15 @@ def test_rejects_wrong_length_warm_start_params(size):
             X, y, group_id, K=3, j_T=0,
             warm_start_params=np.zeros(size),
         )
+
+
+@pytest.mark.parametrize("link, size, warns", [
+    ("cauchit", 3, True), ("cauchit", 2, False), ("logit", 3, False), ("probit", 3, False), ("cloglog", 3, False)])
+def test_cauchit_warns_on_groups_larger_than_two(link, size, warns):
+    # The cauchit integral is only approximate on larger groups; the other links use an accurate rule there.
+    X, y, _ = _synthetic_data()
+    group_id = np.asarray(np.arange(len(y)) // size + 1, dtype=np.int32)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fast_ordinal_clmm(X, y, group_id, K=3, j_T=0, link=link)
+    assert any("random-effect integral is approximate" in str(w.message) for w in caught) == warns

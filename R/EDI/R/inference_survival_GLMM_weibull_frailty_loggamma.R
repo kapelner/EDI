@@ -801,6 +801,12 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 				}
 				candidates[[length(candidates) + 1L]] = w_only
 			}
+			# v1.0.7-TODO-287: a separated treatment has no estimate, with the covariates or in the smaller fits below.
+			if (!isTRUE(private$has_general_censoring) &&
+					isTRUE(edi_treatment_separated(cbind(1, candidates[[1L]]), private$dead, 2L, "survival"))) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_weibull_frailty_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 			for (X in candidates){
 				n_params = ncol(X) + 2L
 				fit = .fit_clayton_weibull_aft(

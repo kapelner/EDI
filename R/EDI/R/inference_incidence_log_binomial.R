@@ -772,9 +772,15 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' classes; \code{edi_wald(information = "fisher")} gives the expected (Fisher)
 #' information \eqn{X^\top W X},
 #' \eqn{W = \mathrm{diag}\{\hat\mu_i / (1 - \hat\mu_i)\}}, which
-#' \code{glm()} reports. The same standard error is used by every Wald interval and p-value
-#' (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
-#' \code{InferenceSuite}'s \code{se} column.
+#' \code{glm()} reports. That standard error is what
+#' \code{edi_wald(se = "class_default")} uses, and an explicit
+#' \code{information} selects its information matrix. By default
+#' (\code{edi_wald()}, \code{se = "auto"}) the Wald p-value and interval
+#' use a robust sandwich standard error instead: \code{"HC2"} with the normal
+#' reference, or \code{"CR2b"} with the Bell-McCaffrey t reference on
+#' cluster-randomized and matched-pair designs (see \code{\link{edi_wald}()}).
+#' The \code{se} column of \code{InferenceSuite} is the standard error of the
+#' requested procedure.
 #'
 #' \strong{Wald at a boundary MLE.} When the full-data MLE has a subject at
 #' fitted probability \eqn{\exp(X\hat\beta) = 1} (a linear predictor within

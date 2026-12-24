@@ -407,8 +407,11 @@ InferenceOrdinalKKGEE = define_inference_class(
 #' w_i + x_i^\top \gamma) - b_{g(i)}}, for cutpoints \eqn{\alpha_1 < \cdots <
 #' \alpha_{K-1}}, treatment indicator \eqn{w_i}, covariates \eqn{x_i}, and a
 #' matched-pair random intercept \eqn{b_g \sim N(0, \sigma_b^2)} that is
-#' integrated out of the marginal likelihood by adaptive Gauss-Hermite
-#' quadrature. The default native implementation is documented in
+#' integrated out of the marginal likelihood by Gauss-Hermite quadrature with
+#' 60 fixed nodes (the rule of \code{\link[EDI:InferenceOrdinalKKCLMM]{InferenceOrdinalKKCLMM}}) in every
+#' fit, test and resampling refit. Fixed nodes are inaccurate when \eqn{\sigma_b} is very large, so in
+#' small samples with strong pair effects a fit, or a jackknife or bootstrap refit, can stop at an
+#' extreme estimate. The native implementation is documented in
 #' \code{\link{fast_ordinal_glmm_cpp}}. \eqn{g(i)} is
 #' subject \eqn{i}'s matched-pair group id; reservoir
 #' (unmatched) subjects each get their own singleton group, contributing no
@@ -457,7 +460,7 @@ InferenceOrdinalKKGEE = define_inference_class(
 #'   "Approximations to the Log-Likelihood Function in the Nonlinear
 #'   Mixed-Effects Model." \emph{Journal of Computational and Graphical
 #'   Statistics}, 4(1), 12-35, \doi{10.1080/10618600.1995.10474663}, for the
-#'   adaptive Gauss-Hermite quadrature approximation used to integrate out the
+#'   Gauss-Hermite quadrature approximations used to integrate out the
 #'   random intercept.
 #'
 #' @seealso Comparable Python API:
@@ -548,16 +551,19 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			private$kk_ordinal_no_pairs = kk_ordinal_design_has_no_pairs(private$m, private$n)
 		},
 		#' @description Fits the cumulative-logit random-intercept mixed model by
-		#'   adaptive Gauss-Hermite quadrature and
+		#'   60-node Gauss-Hermite quadrature and
 		#'   returns \eqn{\hat\beta_T}, the estimated treatment log-odds-ratio,
 		#'   conditional on the matched-pair random intercept. The fit caches
 		#'   the estimate and, when requested, the Wald standard error, and also
 		#'   caches the fitted model and full parameter vector for
 		#'   likelihood tests. A native fit that fails the projected-gradient convergence check,
 		#'   produces non-finite parameters, reaches the upper random-effect variance
-		#'   boundary, exceeds \code{private$max_abs_reasonable_coef}, or lacks a
-		#'   finite positive treatment-coefficient variance is cached as nonestimable
-		#'   rather than returned. A valid near-zero random-effect variance boundary
+		#'   boundary, or has an estimate or standard error above
+		#'   \code{private$max_abs_reasonable_coef} is cached as
+		#'   nonestimable rather than returned. A valid fit without a finite positive
+		#'   model variance for the treatment coefficient keeps its estimate; its Wald
+		#'   standard error, p-value and interval are \code{NA}, with a warning of class
+		#'   \code{edi_wald_unavailable_warning}. A valid near-zero random-effect variance boundary
 		#'   is accepted using conditional fixed-effect information. The native
 		#'   optimizer retains multistart L-BFGS for basin selection and, only when
 		#'   its finite selected point fails the projected-score tolerance, applies
@@ -585,7 +591,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   draw weights, expanded from subject/block level to individual rows via
 		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}). The
 		#'   weighted refit is the same native cumulative-logit random-intercept fit
-		#'   (20-point Gauss-Hermite quadrature) as the unweighted one, with each row's
+		#'   (60-point Gauss-Hermite quadrature) as the unweighted one, with each row's
 		#'   conditional log-likelihood term multiplied by its weight, so it keeps the
 		#'   conditional treatment-coefficient estimand reported by the unweighted fit.
 		#'   A failed weighted fit is nonestimable (\code{NA}, reason
@@ -655,6 +661,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			}
 			rows = kk_ordinal_weighted_refit_rows(private$y, X_all, kk_glmm_group_ids(private$m, private$n), row_weights)
 			if (is.null(rows)) return(nonestimable("kk_glmm_weighted_too_few_levels"))
+			if (isTRUE(edi_treatment_separated(rows$X, rows$y, 1L, "ordinal"))) return(nonestimable("kk_glmm_extreme_treatment_coefficient"))
 			n_alpha = rows$K - 1L
 			start = tryCatch({
 				nore = fast_ordinal_regression_cpp(rows$X, as.numeric(rows$y) - 1L)
@@ -681,6 +688,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					smart_cold_start = private$smart_cold_start_default,
 					estimate_only = estimate_only,
 					warm_start_params = start,
+					n_gh       = KK_ORDINAL_GLMM_N_GH,
 					eps_g      = 1e-6,
 					optimization_alg = private$optimization_alg,
 					weights    = rows$weights
@@ -711,7 +719,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		supports_likelihood_tests = function() TRUE,
 		# v1.1.0-TODO-294 plan TODO-11: edi_wald(se = "CR0" / "CR0b" / "CR1") on KK designs, the cluster sandwich of the
 		# cumulative-logit GLMM's marginal likelihood (ordinal_glmm_cluster_sandwich_parts_cpp(), plan TODO-22, the fit's
-		# rule: 20 nodes, or the one-node sigma_b = 0 rule without pairs); params [K - 1 thresholds, beta, log sigma], log
+		# rule: KK_ORDINAL_GLMM_N_GH nodes, or the one-node sigma_b = 0 rule without pairs); params [K - 1 thresholds, beta, log sigma], log
 		# sigma held at its estimate at its boundary (DECISION-v1.1.0-TODO-294am pending).
 		# v1.1.0-TODO-25: `params` (default the class fit's) evaluates the parts at another fit, a null fit of the robust
 		# score / LR (the spec's robust_cluster_parts()), so those tests and the Wald CR types share one layout.
@@ -724,7 +732,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			j = as.integer(ctx$j_treat)
 			if (length(params) != as.integer(ctx$K) - 1L + ncol(ctx$X) + 1L) return(edi_wald_cluster_parts(private, NULL))
 			sp = tryCatch(ordinal_glmm_cluster_sandwich_parts_cpp(as.matrix(ctx$X), as.numeric(ctx$y), as.integer(ctx$group_id), params,
-				as.integer(ctx$K), as.integer(ctx$n_gh %||% 20L), 8.0), error = function(e) NULL)
+				as.integer(ctx$K), as.integer(ctx$n_gh %||% KK_ORDINAL_GLMM_N_GH), 8.0), error = function(e) NULL)
 			edi_wald_random_effect_parts(private, sp, n_rows = length(ctx$y), j = j, estimate = params[j])
 		},
 		shared = function(estimate_only = FALSE){
@@ -746,6 +754,10 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			n_alpha = K - 1L
 			# Treatment is always the first column of X_fit (j_T = 0, 0-based)
 			j_T = 0L
+			if (isTRUE(edi_treatment_separated(X_fit, y, 1L, "ordinal"))) { # v1.0.7-TODO-287
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 			
 			start_len = n_alpha + ncol(X_fit) + 1L
 			warm_start = private$get_fit_warm_start_for_length("params", start_len)
@@ -778,6 +790,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 					smart_cold_start = private$smart_cold_start_default,
 					estimate_only = estimate_only,
 					warm_start_params = start,
+					n_gh       = KK_ORDINAL_GLMM_N_GH,
 					eps_g      = 1e-6,
 					warm_start_fisher_info = private$get_fit_warm_start_fisher(start_len),
 					optimization_alg = private$optimization_alg
@@ -822,7 +835,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				K = K,
 				j_treat = length(fit$alpha) + 1L,
 				# v1.0.6-TODO-238: the one-node (sigma_b = 0) rule when the design formed no matched pair.
-				n_gh = if (isTRUE(private$kk_ordinal_no_pairs)) 1L else 20L,
+				n_gh = if (isTRUE(private$kk_ordinal_no_pairs)) 1L else KK_ORDINAL_GLMM_N_GH,
 				start = full_params
 			)
 			private$cached_values$beta_hat_T = beta_hat_T
@@ -843,10 +856,16 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 				}
 				private$cached_values$s_beta_hat_T = se_fallback
 			}
-			if (!is.finite(private$cached_values$s_beta_hat_T) ||
-				private$cached_values$s_beta_hat_T <= 0 ||
-				private$cached_values$s_beta_hat_T > private$max_abs_reasonable_coef) {
+			# A finite SE beyond the plausibility cap is a diverged fit (sigma_b and the coefficients running off together),
+			# not a missing SE: refused.
+			if (isTRUE(is.finite(private$cached_values$s_beta_hat_T) && private$cached_values$s_beta_hat_T > private$max_abs_reasonable_coef)) {
 				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_glmm_rcpp_variance_nonestimable")
+				return(invisible(NULL))
+			}
+			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
+				# DECISION-v1.0.7-TODO-244 (M2): the fit is valid, only its model SE is missing, so the estimate stays and
+				# Wald is unavailable, as in the KK CLMM classes.
+				private$cache_nonestimable_se("kk_glmm_standard_error_unavailable")
 				return(invisible(NULL))
 			}
 		},
@@ -859,7 +878,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			group_id = as.integer(ctx$group_id)
 			K = as.integer(ctx$K)
 			j_treat = as.integer(ctx$j_treat)
-			n_gh = as.integer(ctx$n_gh %||% 20L)
+			n_gh = as.integer(ctx$n_gh %||% KK_ORDINAL_GLMM_N_GH)
 			list(
 				X = X_fit,
 				y = y,
@@ -949,7 +968,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			n = nrow(X_fit)
 			G = max(group_id)
 			n_alpha = K - 1L
-			n_gh = as.integer(spec$n_gh %||% 20L)
+			n_gh = as.integer(spec$n_gh %||% KK_ORDINAL_GLMM_N_GH)
 			n_params = length(params_null)
 
 			alpha_par = params_null[seq_len(n_alpha)]

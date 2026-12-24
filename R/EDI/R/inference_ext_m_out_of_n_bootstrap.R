@@ -156,6 +156,9 @@ InferenceExtMOutOfNBootstrap = list(
 			if (!all(is.finite(ci[1:2])) || private$bootstrap_confidence_interval_extreme(ci, est = pivot$est)) {
 				if (isTRUE(private$harden)) return(private$missing_bootstrap_ci(alpha, "m_out_of_n_extreme_confidence_interval", stage = "estimate"))
 			}
+			if (private$bootstrap_confidence_interval_degenerate(ci) && isTRUE(private$harden)) {
+				return(private$missing_bootstrap_ci(alpha, "m_out_of_n_degenerate_confidence_interval", stage = "se"))
+			}
 			ci
 		},
 		#' @description Selects an m-out-of-n bootstrap size by minimum volatility.

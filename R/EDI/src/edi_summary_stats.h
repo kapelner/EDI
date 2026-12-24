@@ -25,7 +25,7 @@
 //   * ave_mean()   R stats::ave(x, g) with FUN = mean
 // The R-level semantics reproduced are those of R 4.7.0-devel r90668; the
 // golden tests in
-// R/package_tests/testthat_bulk/test-native-summary-statistics-match-stats.R
+// R/dev_tests/testthat_bulk/test-native-summary-statistics-match-stats.R
 // pin them bit for bit.
 //
 // Floating point: every accumulation is in long double exactly where R uses

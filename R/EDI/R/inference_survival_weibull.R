@@ -154,6 +154,11 @@ SurvivalWeibullLikelihoodSource = list(
 			}
 			X_fit = private$build_design_matrix()[, -1, drop = FALSE]
 			colnames(X_fit)[1L] = "treatment"
+			# v1.0.7-TODO-187: refit on the columns the full fit kept, as InferenceOrdinalPropOddsRegr does. With
+			# covariates collinear with the intercept, a weighted fit on every column was singular and mostly gave no draw.
+			if (!is.null(private$best_X_colnames)) {
+				X_fit = X_fit[, c("treatment", intersect(private$best_X_colnames, colnames(X_fit))), drop = FALSE]
+			}
 			fit = weighted_weibull_bootstrap_surrogate_fit(private$y, private$dead, X_fit, row_weights)
 			private$cached_values$beta_hat_T = if (is.null(fit)) NA_real_ else as.numeric(fit$beta_hat)
 			private$cached_values$s_beta_hat_T = if (!estimate_only && !is.null(fit)) as.numeric(fit$se) else NA_real_
@@ -388,10 +393,18 @@ SurvivalWeibullLikelihoodSource = list(
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
+			# v1.0.7-TODO-134: with every time right-censored the likelihood has no maximum (later is always better),
+			# and the point where the fitter stopped had a tiny Wald p-value.
+			if (!any(private$dead == 1) && (!isTRUE(private$has_general_censoring) || !any(is.finite(private$y_R)))) {
+				private$cached_values$likelihood_test_context = NULL
+				return(NULL)
+			}
 			X_full = private$build_design_matrix()
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
-				required_cols = 2L,
+				# v1.0.7-TODO-134: never drop the intercept: without it the null of the score / LR tests is a log-time
+				# mean of 0, not "no treatment effect" (an arm with no events got p = 0.81; a full-model LR gives 1.6e-6).
+				required_cols = c(1L, 2L),
 				fit_fun = function(X_fit){
 					n_params = ncol(X_fit) + 1L
 					ws_args = private$get_backend_warm_start_args(n_params)
@@ -427,6 +440,9 @@ SurvivalWeibullLikelihoodSource = list(
 					is.finite(mod$ssq_b_2) && mod$ssq_b_2 > 0
 				}
 			)
+			# Every covariate subset failed the fit checks (e.g. an arm with no events, whose coefficient diverges):
+			# there is no usable fit, so nothing is reported from the last rejected one.
+			if (private$harden && !isTRUE(attempt$fit_accepted)) attempt["fit"] = list(NULL) # keeps the element: `$fit` would partially match `fit_accepted`
 			if (!is.null(attempt$fit)){
 				private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$fisher_information)
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))

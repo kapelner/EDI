@@ -921,7 +921,6 @@ R/dev_tests/testthat_bulk/test-native-turnbull-npmle-icfit-golden.R,correctness,
 R/dev_tests/testthat_bulk/test-native-weighted-cox-weibull-bootstrap-refits-match-survival.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-native-weighted-iqr-matches-approx-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-native-wilcox-test-matches-stats-wilcox-test.R,correctness,120,bootstrap
-R/dev_tests/testthat_bulk/test-negative-binomial-empty-and-dispersion-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-and-beta-regression-weighted-kernel-weights-vector-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-bootstrap-weights-glm-nb-and-row-replication-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-cox-hessian-kernels-and-test-statistic-helpers-reference.R,correctness,5.5,measured_with_30_percent_headroom
@@ -3020,7 +3019,6 @@ R/dev_tests/testthat_bulk/test-native-turnbull-npmle-icfit-golden.R,coverage,240
 R/dev_tests/testthat_bulk/test-native-weighted-cox-weibull-bootstrap-refits-match-survival.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-native-weighted-iqr-matches-approx-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-native-wilcox-test-matches-stats-wilcox-test.R,coverage,240,bootstrap
-R/dev_tests/testthat_bulk/test-negative-binomial-empty-and-dispersion-reference.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-and-beta-regression-weighted-kernel-weights-vector-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-bootstrap-weights-glm-nb-and-row-replication-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-cox-hessian-kernels-and-test-statistic-helpers-reference.R,coverage,240,bootstrap

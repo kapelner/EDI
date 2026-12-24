@@ -79,19 +79,15 @@ test_that("InferenceContinKKRobustRegrOneLik: the bootstrap-weighted native esti
 	real <- get("fast_robust_regression_cpp", asNamespace("EDI"))
 	est_fast <- testthat::with_mocked_bindings(
 		inf$compute_estimate_with_bootstrap_weights(weights, estimate_only = TRUE),
-		fast_robust_regression_cpp = function(X, y, ...) { seen$X <- X; seen$y <- y; real(X, y, ...) },
+		fast_robust_regression_cpp = function(X, y, ..., weights) { seen$X <- X; seen$y <- y; seen$w <- weights; real(X, y, ..., weights = weights) },
 		.package = "EDI"
 	)
 	expect_true(is.finite(est_fast))
-	# The stacked design: pair rows have (0, 1, ...) in their first two columns and reservoir rows
-	# (1, w, ...), so sqrt(weight) is the first nonzero of the two transformed columns.
-	sw <- ifelse(seen$X[, 1] != 0, seen$X[, 1], seen$X[, 2])
-	X_comb <- seen$X / sw
-	y_comb <- seen$y / sw
-	ref <- suppressWarnings(MASS::rlm(x = X_comb, y = y_comb, weights = sw^2, method = "M", maxit = 20L, acc = 1e-4))
-	# Same estimator (MASS::rlm's wt.method = "inv.var" is the sqrt(weight) transform); the two stop at
-	# different points of the same 1e-4 relative tolerance.
-	expect_equal(est_fast, unname(stats::coef(ref)[2L]), tolerance = 1e-3)
+	# Bootstrap weights are row multiplicities, rlm's wt.method = "case" (v1.0.7-TODO-184); both start from the
+	# weighted least-squares fit and stop at the same relative residual change.
+	expect_true(length(seen$w) == nrow(seen$X) && all(seen$w > 0))
+	ref <- suppressWarnings(MASS::rlm(x = seen$X, y = seen$y, weights = seen$w, wt.method = "case", method = "M", maxit = 100L, acc = 1e-4))
+	expect_equal(est_fast, unname(stats::coef(ref)[2L]), tolerance = 1e-6)
 })
 
 test_that("InferenceContinRobustRegr (non-KK): the bootstrap-weighted estimate matches a weighted MASS::rlm fit", {
@@ -116,7 +112,7 @@ test_that("InferenceContinRobustRegr (non-KK): the bootstrap-weighted estimate m
 
 	weights <- runif(n, 0.5, 1.5)
 	est_fast <- inf$compute_estimate_with_bootstrap_weights(weights)
-	ref <- suppressWarnings(MASS::rlm(x = cbind(1, w, x1), y = y, weights = weights, method = "M"))
+	ref <- suppressWarnings(MASS::rlm(x = cbind(1, w, x1), y = y, weights = weights / mean(weights), wt.method = "case", method = "M"))
 	expect_true(is.finite(est_fast))
 	expect_equal(est_fast, unname(stats::coef(ref)[2]), tolerance = 1e-3)
 })

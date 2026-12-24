@@ -221,18 +221,27 @@ IncidenceProbitLikelihoodSource = list(
 				full_fit = private$cached_mod,
 				fit_null = function(delta, start = NULL){
 					ws_args = private$get_backend_warm_start_args(ncol(X_fit))
-					fast_probit_regression_with_var_cpp(
+					fit_from = function(beta, weights, fisher) fast_probit_regression_with_var_cpp(
 						X = X_fit,
 						y = y,
 						j = j_treat,
-						warm_start_beta = start %||% ws_args$warm_start_beta,
+						warm_start_beta = beta,
 						smart_cold_start = private$smart_cold_start_default,
-						warm_start_weights = ws_args$warm_start_weights,
-						warm_start_fisher_info = ws_args$warm_start_fisher_info,
+						warm_start_weights = weights,
+						warm_start_fisher_info = fisher,
 						fixed_idx = j_treat,
 						fixed_values = delta,
 						optimization_alg = private$optimization_alg
 					)
+					fit = fit_from(start %||% ws_args$warm_start_beta, ws_args$warm_start_weights, ws_args$warm_start_fisher_info)
+					# v1.0.7-TODO-134: started at a separated full fit (a control arm with no events puts the intercept
+					# far out) the null fit can run off to coefficients near 1e10 without converging, and the
+					# likelihood-ratio p-value came out 0. Refit cold.
+					if (!isTRUE(fit$converged)) {
+						cold = fit_from(NULL, NULL, NULL)
+						if (isTRUE(cold$converged)) fit = cold
+					}
+					fit
 				},
 				extract_start = function(fit){
 					as.numeric(fit$b)

@@ -31,6 +31,11 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_fit = private$build_design_matrix()
+			# v1.0.7-TODO-186: refit on the columns the full fit kept, as the other cumulative-link classes do. A
+			# covariate set collinear with the cutpoints made every weighted fit singular (no draw, or identical draws).
+			if (!is.null(private$best_X_colnames)) {
+				X_fit = X_fit[, c("treatment", intersect(private$best_X_colnames, colnames(X_fit))), drop = FALSE]
+			}
 			n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
 			ws_args = private$get_backend_warm_start_args(n_params)
 			res = tryCatch(

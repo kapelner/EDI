@@ -352,6 +352,57 @@
 
 ## Changes that alter results
 
+* **`InferenceSuite` leaves separated and boundary fits out of the combined
+  p-value.** When one arm has no events, or a covariate separates the outcome,
+  a regression has no finite estimate. Its Wald p-value is then often exactly
+  0, and one such row decided the Combined Evidence p-value: with 25 subjects
+  per arm, an event rate of 5% and no effect, the combined test at level 5%
+  rejected in 41% of simulated datasets. All rows of a separated fit, or of one
+  whose estimate is on a boundary of the parameter space, are now left out of the
+  combination: Wald, score, likelihood-ratio and resampling rows, and the
+  G-computation rows built on the fit. The rows stay in the results, the printed
+  table (weight `excl`, with the reason under the table) and the plots
+  (labelled "not combined"). The new column `combined_evidence_exclusion` and
+  the new element `combined_evidence$excluded` say why each one was left out. Rows
+  without such a fit, such as an exact test, stay in. An estimand with no row
+  left is dropped. When fewer than two rows are left the combined p-value is
+  `NA`, with a warning of class `edi_combined_evidence_unavailable_warning`.
+  Estimates, intervals and p-values of the individual rows are unchanged
+  (v1.0.7-TODO-134).
+
+* **All count models share one estimand group in `InferenceSuite`.**
+  `InferenceCountPoisson`, `InferenceCountQuasiPoisson`,
+  `InferenceCountRobustPoisson`, `InferenceCountNegBin` and
+  `InferenceCountPoissonKKGEE` were tagged `log_rate_ratio_marginal`, although
+  the coefficient they report is their conditional log rate ratio. They are now
+  tagged `log_rate_ratio_conditional`, like the zero-inflated, hurdle and
+  matched-pair count models. Combined Evidence gives each estimand group the
+  same weight, so count models now have the weight of one group instead of two
+  and the combined p-value changes; labels and plots follow. The marginal
+  estimands chosen per call (`estimand = "marginal_mean_diff"` or
+  `"marginal_ratio"`) keep their own groups. `run_all_inference()` no longer accepts
+  `combined_evidence_estimands = "log_rate_ratio_marginal"`: use
+  `"log_rate_ratio_conditional"` (v1.0.7-TODO-132).
+
+* KK quantile regression with matched pairs accepts only `tau = 0.5`.
+  `InferenceContinKKQuantileRegrOneLik`, `InferencePropKKQuantileRegrOneLik` and
+  the legacy `InferenceContinKKQuantileRegrIVWC` and
+  `InferencePropKKQuantileRegrIVWC` now refuse any other `tau` when they are
+  built on a design with matched pairs, so every estimate, p-value and interval
+  is refused (error class `edi_unsupported_procedure_error`, reason
+  `"kk_quantile_pairs_require_median"`). Pairs enter these fits as
+  treated-minus-control differences, which without an effect are symmetric about
+  0: only their median is then 0, and at another `tau` the coefficient measured
+  their spread. With no effect, the default Wald test at level 5% rejected in 40
+  of 40 simulated datasets at `tau = 0.1` and 28 of 40 at 0.25 for the first two
+  classes, and in 87 and about 75 of 100 for the legacy ones. For another
+  quantile on a matched design use
+  `InferenceContinQuantileRegr` or `InferencePropQuantileRegr`, whose default
+  Wald standard error is clustered by pair. Results at `tau = 0.5`, and at any
+  `tau` on a design where no pair was formed, are unchanged. In
+  `SimulationFramework`, a class that refuses a replication's design this way
+  gives `refused` rows and the run continues (v1.0.7-TODO-286).
+
 * Continuous-outcome likelihood intervals respect the response scale. The
   stability limit now grows with the outcome standard deviation where needed,
   so a valid interval in units such as dollars can exceed ten units
@@ -359,6 +410,40 @@
 
 * Bayesian bootstrap confidence intervals with identical endpoints now return
   `NA` bounds with a classed warning (v1.0.7-TODO-186).
+
+* **Randomization intervals ignored the permutations you supplied.**
+  `compute_ci(procedure = edi_randomization(statistic = "estimate", permutations = W))`
+  drew the design's own assignments instead, without a warning. The interval now
+  inverts the test on your draws, as the p-value and the score-statistic interval
+  already did. The legacy IVWC quantile classes, whose interval draws its own
+  sign flips and permutations, refuse `permutations` with an error
+  (v1.0.7-TODO-284).
+
+* **No more tiny p-values from separated mixed-model and frailty fits.** When the
+  treatment separates the responses (no events in one arm, or every treated
+  subject in a higher category than every control) the likelihood has no maximum,
+  but these fits were reported as converged: Wald p-values as small as 1e-60, with
+  estimates such as 47 or -33. `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`,
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik`,
+  `InferenceSurvivalDepCensTransformRegr`, `InferenceCountKKGLMM`,
+  `InferenceOrdinalKKGLMM` and the four `InferenceOrdinalKKCLMM*` classes now
+  return `NA` with a warning whose reason ends in `extreme_treatment_coefficient`.
+  Separation is decided from the data, not from the size of the coefficient, so a
+  large but finite effect is still reported. The score randomization test still
+  works on such data (v1.0.7-TODO-287).
+
+* **`edi_wald(information = "fisher")` gives no interval at a boundary fit.**
+  When the maximum-likelihood estimate of `InferenceIncidBinomialIdentityRiskDiff`
+  (with covariates) or `InferenceIncidLogBinomial` lies on the boundary of the
+  parameter space, the p-value and interval are now `NA` with a warning, as for
+  every other choice of Wald standard error (v1.0.7-TODO-291).
+
+* **Studentized Bayesian bootstrap refused where it could only return `NA`.** For
+  33 classes, `edi_bootstrap(weights = "bayesian", type = "studentized")` (or
+  `"bootstrap-t"`) ran every refit and then returned `NA`, because their
+  reweighted refit computes no standard error. The call now stops at once with an
+  error that names the types the class does offer, and `InferenceSuite` no longer
+  tries it (v1.0.7-TODO-289).
 
 * The random-intercept logistic GLMM kernel (`fast_logistic_glmm_cpp()`, and
   `fast_logistic_glmm` in the Python `edi_kernels` module) now uses adaptive
@@ -375,7 +460,9 @@
 * The ordinal GLMM, ordinal CLMM (logit, probit and cloglog links) and
   conditional-logit + GLMM kernels use the same adaptive quadrature for
   random-effect groups larger than two (cumulative-link CLMM with the cauchit
-  link keeps the plain rule: its group posterior is not log-concave). On
+  link keeps the plain rule: its group posterior is not log-concave; such a
+  fit now warns that it can be inaccurate, because even 300 nodes were not
+  enough at a random-effect SD of 5). On
   groups of 3 to 6 at random-effect SD 3, the likelihood error against
   numerical integration fell from 0.24 to 1.4e-5 (ordinal GLMM). Pairs and
   singletons, the only groups KK designs form, keep the plain rule, so every
@@ -415,6 +502,20 @@
   never reach theta = 1e4 are unchanged bit for bit. The likelihood-based
   tests also no longer call ZINB helper functions that had been removed
   (DECISION-v1.0.6-TODO-240c (b), v1.0.6-TODO-240).
+
+* `InferenceCountNegBin`, `InferenceCountHurdleNegBin` and their kernels
+  (`fast_neg_bin_cpp()`, `fast_hurdle_negbin_cpp()`,
+  `fast_truncated_negbin_count_cpp()` and variants): the likelihood, score and
+  information are now computed accurately when the dispersion parameter theta
+  is past 1e4 (counts with little or no overdispersion, the approach to the
+  Poisson limit), as for the zero-inflated negative binomial. Before, rounding
+  error grew with theta: some fits reported a wrong log-likelihood or did not
+  converge. Every converged fit with an estimated theta past 1e4 is now
+  reported at the Poisson limit (`dispersion_at_poisson_boundary = TRUE`), so
+  theta is left out of its covariance. The reported theta, which is arbitrary
+  there, can be much larger than before. In simulations the treatment
+  estimates of such fits moved by about 1e-5 or less with the default optimizer;
+  fits that never reach theta = 1e4 are unchanged.
 
 * `InferenceCountZeroInflatedNegBin`: when the zero-inflation part is
   separated (its coefficients have no finite maximum, so some fitted
@@ -755,7 +856,8 @@
   `clubSandwich::vcovCR()` on `lme4::lmer(REML = FALSE)`, and for
   `InferenceIncidKKCondLogitGLMMOneLik`, a logistic fit on independent rows), and
   their default `edi_wald()` on KK designs is now CR2 with the Bell-McCaffrey df
-  for those two and CR1 with t(G - 1) for the others.
+  for those two and CR1 with t(G - 1) for the others, except
+  `InferenceCountKKGLMM`, which keeps its own SE by default (below).
   The likelihood and M-estimator classes without a hat matrix (tier 3:
   `InferencePropBetaRegr`, `InferencePropZeroOneInflatedBetaRegr`,
   `InferenceCountHurdlePoisson`, `InferenceCountHurdleNegBin`,
@@ -860,6 +962,34 @@
   random-effects classes use per-cluster scores and the same CR1 sandwich as
   `edi_wald(se = "CR1")`; a ZINB fit whose zero part is on a separation ridge
   has no robust p-value and reports the model-based one.
+
+* **`InferenceOrdinalKKGLMM` integrates the pair random intercept on 60 nodes**
+  (alters results). It used 20 Gauss-Hermite nodes; every fit, null fit, sandwich,
+  score randomization and resampling refit now uses 60, as `InferenceOrdinalKKCLMM`
+  does. The 20-node likelihood has false optima when the random-intercept standard
+  deviation is large: in one 50-subject data set a single leave-one-pair-out refit
+  went to -167 and made the jackknife SE 160.7; it is now 0.87. A fixed 60-node rule is
+  still inaccurate at a very large SD, so extreme refits remain possible in small
+  samples. A fit takes about twice as long. Estimates move little otherwise
+  (at most 0.057 in 78 data sets with a true random-intercept SD of 2)
+  (DECISION-v1.0.7-TODO-244b).
+
+* `InferenceOrdinalKKGLMM` keeps a valid estimate when the fit gives no usable model
+  standard error. It used to return `NA` for the estimate too. Wald standard errors,
+  p-values and intervals are then `NA`, with an `edi_wald_unavailable_warning` and the
+  reason `"kk_glmm_standard_error_unavailable"`, as in the KK CLMM classes. A failed,
+  diverged or separated fit is still refused (DECISION-v1.0.7-TODO-244).
+
+* `InferenceCountKKGLMM`'s default `edi_wald()` is its own SE, the larger of the model SE
+  and the one-step delete-one-pair jackknife SE, with a normal reference. Studentized
+  bootstrap and randomization-bootstrap procedures with `se = "auto"` follow it. The
+  studentized bootstrap now uses that SE in every replicate; the replicates used to take the
+  model SE alone, which made the interval too wide. During
+  this development version the default was CR1 with t(G - 1), whose nominal 95% intervals
+  missed the true effect 13.8% of the time at a random-intercept SD of 2 and 100
+  subjects, against 4.1% for this SE. `"CR0"` and `"CR1"` stay available per call.
+  `InferenceCountKKCondPoissonOneLik` and `InferenceCountKKHurdlePoissonOneLik` keep CR1
+  (DECISION-v1.1.0-TODO-294ak).
 
 * **`InferenceCountZeroInflatedPoisson`'s gradient test is robust by default**,
   like its score and likelihood-ratio tests and like
@@ -1533,9 +1663,27 @@
   (v1.0.7-TODO-132).
 * `InferenceSuite` retains valid exact intervals with unbounded endpoints and
   uses successful p-value calls in Combined Evidence even when the point
-  estimate is unavailable (v1.0.7-TODO-134).
+  estimate is unavailable. The confidence interval plots draw such intervals
+  and `summary()` counts such p-values as significant rows
+  (v1.0.7-TODO-134).
+* When one arm has no events, `InferenceCountNegBin` and
+  `InferenceSurvivalWeibullRegr` no longer return p-values from a model that
+  had lost its intercept. The Weibull results are `NA`, like the estimate, also
+  when no subject has an event. The negative binomial Wald interval and p-value
+  are `NA`; its likelihood-ratio p-value, now from the right model, is given
+  when the fit converges. The randomization intervals of
+  `InferenceCountZeroInflatedPoisson` and `InferenceCountZeroInflatedNegBin`
+  are `NA` when only one arm has positive counts (v1.0.7-TODO-134).
+* `InferenceIncidProbitRegr`: with no events in the control arm the
+  likelihood-ratio p-value was 0 and the score p-value `NA`, because the null
+  model's fit had diverged. Both now match `glm()` (v1.0.7-TODO-134).
 * `InferencePropBetaRegr` warns with the counts of exact zeros and ones when
   the recorded data require the Smithson–Verkuilen adjustment (v1.0.7-TODO-151).
+* `InferencePropQuantileRegr`, `InferencePropKKQuantileRegrOneLik` and
+  `InferencePropKKQuantileRegrIVWC` warn with the counts of exact zeros and
+  ones, whose log-odds are infinite and enter the fit as about -36 and +36.
+  Results are unchanged. `InferenceSuite` no longer raises such construction
+  warnings outside the class's own rows (v1.0.7-TODO-151).
 * Bayesian bootstrap requests for `InferenceOrdinalKKCLMMCauchit` and
   `InferenceOrdinalKKCLMMCloglog` raise a classed unsupported-procedure error
   while the weighted fits are being qualified (v1.0.7-TODO-232).
@@ -1643,6 +1791,44 @@
   a full-rank design (else all positive times, else the zero start), and a
   start far worse than the zero start is dropped. Fits whose event rows were
   already full rank are unchanged (v1.0.7-TODO-217).
+
+* **Log-gamma frailty Weibull standard errors no longer depend on the compiler near
+  zero frailty** (`InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` and its IVWC
+  relative, `fast_clayton_weibull_aft_optim_cpp()`). The information matrix was a
+  differenced score, which is rounding noise when the estimated frailty is almost
+  zero; it is now computed in closed form. On one such dataset the model-based Wald
+  p-value was 0.512 to 0.519 depending on the platform; it is now 0.5166 on both
+  a native and a portable build. In fits with clear frailty, standard errors change
+  by about 1e-6 relative
+  (v1.0.7-TODO-158).
+
+* **Studentized Bayesian bootstrap: p-values were too small and intervals too narrow**
+  in `InferenceContinKKOLSOneLik`, `InferenceContinQuantileRegr`,
+  `InferenceContinKKQuantileRegrOneLik`, `InferencePropQuantileRegr`,
+  `InferencePropKKQuantileRegrOneLik`, `InferenceSurvivalKKWeibullMarginal` and
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` (types `"studentized"`,
+  `"bootstrap-t"` and the symmetric version). Each replicate's standard error squared the
+  bootstrap weights, which made it about 1.4 times too large. In simulations with no
+  treatment effect the two Weibull classes rejected about 17% of the time at the 5%
+  level; they now reject about 9% (v1.0.7-TODO-184).
+  `InferenceSurvivalKKRankRegrOneLik` had the same error and is fixed too.
+
+* **Bayesian bootstrap for robust regression was too narrow**
+  (`InferenceContinRobustRegr`, `InferenceContinKKRobustRegrOneLik`). A subject with a
+  large bootstrap weight was treated as an outlier and weighted down. In simulations with
+  no treatment effect the percentile p-value rejected 18% of the time at the 5% level,
+  against 6% with weights that count a subject several times, which are now used.
+  `fast_robust_regression_cpp()` gains an optional `weights` argument for this; fits
+  without it are unchanged (v1.0.7-TODO-184).
+* **Studentized Bayesian bootstrap for the matched-pairs GEE classes**
+  (`InferencePropKKGEE`, `InferenceIncidKKGEE`, `InferenceCountPoissonKKGEE`):
+  the interval and p-value of types `"studentized"` and `"bootstrap-t"` were
+  always `NA`, because the reweighted fits returned no standard error. They are
+  now computed (v1.0.7-TODO-185).
+* `InferenceCountKKHurdlePoissonOneLik` warns when the covariate-adjusted fit
+  fails and it reports the treatment-only model instead. It did this silently,
+  or named only some of the covariates left out. Results are unchanged
+  (v1.0.7-TODO-185).
 
 ## New features
 
@@ -1759,6 +1945,47 @@
   DECISION-v1.1.0-TODO-5a, DECISION-v1.1.0-TODO-5b).
 
 ## Bug fixes
+
+* **The jackknife works on `DesignFixedBlockedCluster`.** `edi_jackknife()` with
+  `unit = "auto"` or `"cluster"` returned `NA` on this design. It now deletes one
+  cluster at a time with the blocks as strata, and the jackknife-Wald test and interval use a
+  t reference with (clusters - blocks) degrees of freedom. It is still `NA`, with a warning
+  that says so, when a block holds exactly one treated and one control cluster. BCa
+  bootstrap intervals stay unavailable and the default bootstrap type is unchanged
+  (v1.0.7-TODO-37).
+
+* **Every `NA` result now says why.** `compute_pval()`, `compute_ci()`, `compute_se()` and
+  `compute_estimate()` raise an `edi_procedure_na_warning` with the recorded reason whenever they
+  return `NA` and no other warning of the call explained it, on every call. Score, likelihood-ratio
+  and gradient p-values used to be `NA` without a warning when the estimate is not estimable (most
+  often in the zero-inflated and hurdle count classes), and 26 classes returned an `NA`
+  estimate without one on degenerate data. Values are unchanged; resampling stays silent
+  (v1.0.7-TODO-230).
+
+* **`InferenceCountPoisson`, `InferenceCountQuasiPoisson`,
+  `InferenceCountRobustPoisson` and `InferenceCountNegBin` no longer give a Wald
+  interval or p-value when one arm has no events.** The log rate ratio then has
+  no finite estimate; the fit stops near -21 or 21, and the robust Wald interval
+  was narrow around it (for example [-21.7, -20.2], p = 0), without a warning.
+  The result is now `NA` with the usual Wald warning. The Poisson
+  likelihood-ratio, score and gradient intervals also fell back on such an
+  interval from the jackknife; they are `NA` too. The likelihood-ratio and
+  randomization p-values are unchanged.
+
+* `InferenceOrdinalPropOddsRegr`: the Bayesian bootstrap refits now use the
+  covariates the full fit kept. With covariates collinear with the intercept (for
+  example an indicator for every level of a factor) it returned `NA` intervals and
+  p-values.
+
+* `InferenceSurvivalWeibullRegr`, `InferenceSurvivalKKWeibullMarginal` and
+  `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik`: the same correction. With
+  covariates collinear with the intercept most Bayesian bootstrap refits failed, so
+  the result was `NA`, or with `na.rm = TRUE` rested on the few refits that converged.
+
+* Bootstrap intervals on a log-ratio scale whose width is only round-off (below
+  1e-6) are now `NA` with a warning, and the m-out-of-n and subsampling intervals
+  are checked the same way. This happens when a separated model stops at the same
+  arbitrary value in every resample.
 
 * Missing treatment estimates in the KK one-likelihood count, ordinal
   paired-sign, ordinal conditional adjacent-category logit, exact-binomial,

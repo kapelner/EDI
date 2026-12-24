@@ -84,3 +84,51 @@ test_that("a varying Bayesian bootstrap distribution keeps its ordinary percenti
 		control = edi_control(show_progress = FALSE))
 	expect_equal(as.numeric(ci), as.numeric(stats::quantile(draws, c(0.025, 0.975), type = 8)), tolerance = 1e-12)
 })
+
+# v1.0.7-TODO-186: the collapsed intervals of a separated conditional Poisson model had widths of 2e-8 to 8e-8, so a test
+# for identical endpoints let them through.
+log_ratio_inference <- function() {
+	set.seed(4L)
+	des <- DesignFixediBCRD$new(n = 60L, response_type = "count", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(60L)))
+	des$assign_w_to_all_subjects()
+	des$add_all_subject_responses(rpois(60L, 2))
+	InferenceCountPoisson$new(des, model_formula = ~1, verbose = FALSE)
+}
+
+test_that("on a log-ratio scale draws that differ only by round-off give no interval", {
+	draws <- function(B, ...) -1.5 + seq(-1, 1, length.out = B) * 2e-8
+	for (weights in c("bayesian", "multinomial")) for (type in c("percentile", "basic", "wald")) {
+		if (weights == "multinomial" && type == "wald") next
+		inf <- log_ratio_inference()
+		edi_test_removed_method(inf, if (weights == "bayesian") "approximate_bayesian_bootstrap_distribution_beta_hat_T" else
+			"approximate_bootstrap_distribution_beta_hat_T") <- draws
+		p <- if (weights == "bayesian") edi_bootstrap(weights = "bayesian", type = type, B = 50L) else edi_bootstrap(type = type, B = 50L)
+		ci <- suppressWarnings(inf$compute_ci(procedure = p, control = edi_control(show_progress = FALSE)))
+		expect_true(all(is.na(ci)), info = paste(weights, type))
+		expect_match(unname(unlist(attr(ci, "diagnostics")$procedure_failure_reason)), "bootstrap_degenerate_confidence_interval")
+	}
+})
+
+test_that("in outcome units a narrow interval is kept, whatever the units", {
+	priv <- InferenceAllSimpleAverageDiff$new(fx(), verbose = FALSE)$.__enclos_env__$private
+	expect_false(priv$bootstrap_confidence_interval_degenerate(c(1e-9, 3e-9)))
+	expect_true(priv$bootstrap_confidence_interval_degenerate(c(2, 2)))
+	expect_false(priv$bootstrap_confidence_interval_degenerate(c(NA, NA)))
+})
+
+test_that("m-out-of-n and subsampling refuse an interval without width", {
+	for (kind in c("m_out_of_n", "subsampling")) {
+		inf <- log_ratio_inference()
+		p <- if (kind == "subsampling") edi_subsampling(B = 21L, b = 20L) else edi_bootstrap(m = 20L, B = 21L)
+		ok <- suppressWarnings(inf$compute_ci(procedure = p, control = edi_control(show_progress = FALSE)))
+		expect_true(all(is.finite(ok)), info = kind)
+		inf <- log_ratio_inference() # a new object: compute_ci() keeps its results
+		priv <- inf$.__enclos_env__$private
+		unlockBinding("resampling_ci_from_centered_distribution", priv)
+		priv$resampling_ci_from_centered_distribution <- function(centered_scaled, alpha, est, n_units, ...) c(est, est + 1e-8)
+		ci <- suppressWarnings(inf$compute_ci(procedure = p, control = edi_control(show_progress = FALSE)))
+		expect_true(all(is.na(ci)), info = kind)
+		expect_match(unname(unlist(attr(ci, "diagnostics")$procedure_failure_reason)), paste0(kind, "_degenerate_confidence_interval"))
+	}
+})

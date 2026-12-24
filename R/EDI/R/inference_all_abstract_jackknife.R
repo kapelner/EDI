@@ -9,7 +9,12 @@
 #' \itemize{
 #'   \item matching designs: one matched pair (\code{"pair"}), or for KK designs one
 #'     matched set or one reservoir subject (\code{"matched_set"});
-#'   \item cluster designs: one cluster (\code{"cluster"});
+#'   \item cluster designs: one cluster (\code{"cluster"}); on
+#'     \code{\link[EDI:DesignFixedBlockedCluster]{DesignFixedBlockedCluster}}, which
+#'     randomizes whole clusters within blocks, the clusters are grouped by their block as
+#'     strata. If any block holds exactly one treated and one control cluster this unit is
+#'     refused (\code{NA} with a warning): deleting either cluster removes the whole block, so
+#'     that block would add nothing to the standard error;
 #'   \item \code{\link[EDI:DesignSeqOneByOneSPBR]{DesignSeqOneByOneSPBR}}: one permuted
 #'     block (\code{"permuted_block"}), the \code{block_size} consecutive enrollees of
 #'     a stratum that the design randomized together; a trailing partial block of a
@@ -41,8 +46,9 @@
 #' \eqn{\hat\theta_{(i)}} the estimate with unit \eqn{i} deleted, an unstratified unit
 #' (\eqn{G} units, mean \eqn{\bar\theta}) gives bias
 #' \eqn{(G - 1)(\bar\theta - \hat\theta)} and variance
-#' \eqn{\frac{G - 1}{G} \sum_i (\hat\theta_{(i)} - \bar\theta)^2}. The two stratified
-#' units (\code{"permuted_block"}, \code{"observation_within_block"}) use the stratified
+#' \eqn{\frac{G - 1}{G} \sum_i (\hat\theta_{(i)} - \bar\theta)^2}. The
+#' stratified units (\code{"permuted_block"}, \code{"observation_within_block"}, and
+#' \code{"cluster"} on \code{DesignFixedBlockedCluster}) use the stratified
 #' delete-1 ("JKn") jackknife of Wolter (2007, Sec. 4.5). Wolter's replicate deletes unit
 #' \eqn{i} of stratum \eqn{h} and reweights that stratum's other \eqn{n_h - 1} units by
 #' \eqn{n_h/(n_h - 1)}; EDI's replicates are refits on the remaining rows without
@@ -82,8 +88,7 @@
 #' the jackknife standard error. The reference distribution is the normal for the
 #' unstratified units and, since EDI 1.0.6, the t distribution with
 #' \eqn{\sum_h (n_h - 1)} degrees of freedom (the degrees of freedom of the stratified
-#' variance) for the stratified units \code{"permuted_block"} and
-#' \code{"observation_within_block"} (on SPBR with about 31 degrees of
+#' variance) for the stratified units (on SPBR with about 31 degrees of
 #' freedom the normal-reference 95\% interval covered 0.930 and the t interval 0.943).
 #' They are \code{NA} when the variance has fewer than 4 degrees of freedom
 #' (\eqn{G - 1}, or \eqn{\sum_h (n_h - 1)} for the stratified units).

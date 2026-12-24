@@ -168,7 +168,7 @@ Both choices were made on 2026-12-23 under the owner's request to decide and exe
   path audit (Method step 3).
 - [ ] TODO-4: Update the agent/contributor docs and the owner-side memory notes that name the old paths.
 - [ ] TODO-5: Run Verification; record the results here.
-- [ ] TODO-6: Fix the stale plan paths in the C++ header comments, in a change that goes with a user-run build (G1):
+- [x] TODO-6 (edited 2026-12-24, comments only; waits for the owner's build): Fix the stale plan paths in the C++ header comments, in a change that goes with a user-run build (G1):
   - `R/EDI/src/na_real_core.h` L19 → `metadata/finished_features/v1_0_0/unity_build_collision_audit.md`;
   - `R/EDI/src/RNG.h` L17-18 → `metadata/finished_features/v1_0_0/sexp_removal_rcppeigen_conversion_spec.md`
     (already wrong before 2026-11-10);
@@ -182,4 +182,4 @@ The internal README/reference link check, NA-audit smoke test, Python and R cove
 benchmark-gate tests, and real-data catalog lookup passed at the new paths.
 
 The full pre-push, workflow reruns, and zero-warning roxygen regeneration remain release checks.
-The native header reference edits are reserved for the owner-run build.
+The native header reference edits were made on 2026-12-24 and go in with the next owner-run build.

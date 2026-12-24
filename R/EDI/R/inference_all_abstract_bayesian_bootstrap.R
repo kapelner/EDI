@@ -286,7 +286,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "bayesian_boot"
 			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
-			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto")) {
+			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto", for_bca = TRUE)) {
 				return(numeric(0))
 			}
 			jack_cache_key = weighting_unit_type %||% "default"
@@ -700,7 +700,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			}
 			private$clear_nonestimable_state()
 			edi_clear_procedure_failure(private, "bayesian_bootstrap")
-			if (type == "bca" && private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto")) {
+			if (type == "bca" && private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto", for_bca = TRUE)) {
 				return(NA_real_)
 			}
 			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
@@ -913,7 +913,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			if (!is.finite(est)) {
 				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_original_estimate_unavailable", stage = "estimate"))
 			}
-			if (type == "bca" && private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto")) {
+			if (type == "bca" && private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto", for_bca = TRUE)) {
 				return(private$missing_bootstrap_ci(alpha, "jackknife_block_size_gt_one_not_supported", stage = "se"))
 			}
 			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
@@ -933,7 +933,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 					if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
 						return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_standard_error_ci_unavailable", stage = "se"))
 					}
-				if (ci[1L] == ci[2L]) {
+				if (private$bootstrap_confidence_interval_degenerate(ci)) {
 					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_degenerate_confidence_interval", stage = "se"))
 				}
 				if (private$studentized_interval_scale_unstable(theta = boot_stats$theta, ci = ci, est = est, alpha = alpha)) {
@@ -979,7 +979,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 					bca = "bayesian_bootstrap_bca_ci_unavailable", "bayesian_bootstrap_ci_unavailable")
 				return(private$missing_bootstrap_ci(alpha, reason, stage = stage))
 			}
-			if (ci[1L] == ci[2L]) {
+			if (private$bootstrap_confidence_interval_degenerate(ci)) {
 				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_degenerate_confidence_interval", stage = "se"))
 			}
 			if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {

@@ -69,9 +69,13 @@ test_that("compute_estimate_with_bootstrap_weights matches an independent weight
 	# estimate_only=FALSE additionally populates a weighted-fit SE matching the independent reference
 	actual_est_full <- inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = FALSE)
 	se_actual <- private$last_weighted_refit$s_beta_hat_T
-	ref_w_summ <- suppressWarnings(summary(ref_w, se = "nid"))
+	# v1.0.7-TODO-184: a bootstrap draw's weights are multiplicities, so the meat is tau (1 - tau) sum_i w_i x_i x_i'
+	# (summary.rq() squares them, as sampling weights); the density bread is summary.rq()'s own.
+	ref_w_summ <- suppressWarnings(summary(ref_w, se = "nid", covariance = TRUE))
+	X_ref <- cbind(1, w, x1)
+	ref_cov <- 0.25 * mean(wts) * ref_w_summ$Hinv %*% crossprod(X_ref * sqrt(wts)) %*% ref_w_summ$Hinv
 	expect_equal(actual_est_full, actual_est, tolerance = 1e-6)
-	expect_equal(se_actual, unname(ref_w_summ$coefficients["w", "Std. Error"]), tolerance = 1e-6)
+	expect_equal(se_actual, sqrt(ref_cov[2L, 2L]), tolerance = 1e-6)
 
 	# unit weights reproduce the unweighted point estimate exactly (same underlying solver call)
 	expect_equal(inf$compute_estimate_with_bootstrap_weights(rep(1, length(y))),

@@ -14,7 +14,7 @@
 // and absorbable into GPL-3).
 //
 // PURPOSE: a standalone, independently-testable building block for a
-// portable RNG (see package_metadata/new_feature_plans/
+// portable RNG (see metadata/finished_features/v1_0_0/
 // sexp_removal_rcppeigen_conversion_spec.md's TODO-12), used two ways
 // elsewhere in this package:
 //   1. Seed-once-per-call: draw one value from R::unif_rand(), construct

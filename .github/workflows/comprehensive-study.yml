@@ -228,12 +228,12 @@ jobs:
         run: |
           echo "R_LIBS=$GITHUB_WORKSPACE/.edi-install-scratch" >> "$GITHUB_ENV"
           R_LIBS="$GITHUB_WORKSPACE/.edi-install-scratch" Rscript R/dev_tests/cloud/run_comprehensive_shard.R \
-            --plan plan.csv --job "${{ matrix.job }}" --out-dir "out" --reps "$REPS" --deadline-minutes 30 --repo .
+            --plan plan.csv --job "${{ matrix.job }}" --out-dir "$RUNNER_TEMP/out" --reps "$REPS" --deadline-minutes 30 --repo .
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: comp-shard-${{ matrix.job }}
-          path: out
+          path: ${{ runner.temp }}/out
           if-no-files-found: warn
           retention-days: 3
       - name: Flag a bug in the check

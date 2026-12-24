@@ -4215,6 +4215,12 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #' @param warm_start_fisher_info Optional initial curvature (\eqn{X^\top W X}) matrix for the first IRLS iteration.
 #' @param estimate_only If \code{TRUE}, skip the post-fit asymptotic-variance computation
 #'   and return only \code{coefficients}, \code{scale}, \code{converged}, and \code{num_iter} (plus diagnostics).
+#' @param weights Optional nonnegative case weights, one per row: row \eqn{i} counts
+#'   \code{weights[i]} times, as that many copies of it would (\code{MASS::rlm}'s
+#'   \code{wt.method = "case"}). For \code{"MM"} the S-estimate is weighted too, which
+#'   \code{MASS::rlm} does not do. \code{ssq_b_j} is then \code{summary.rlm}'s
+#'   case-weight variance with \eqn{n} the sum of the weights. \code{NULL} (default) or
+#'   all ones: the unweighted fit.
 #'
 #' @return If \code{estimate_only = TRUE}: a list with \code{coefficients}, \code{scale}
 #'   (the robustness scale \eqn{\hat\sigma} used in the last iteration: the MAD for
@@ -4242,10 +4248,11 @@ fast_ridit_analysis_cpp <- function(w, y, reference = "control") {
 #'   free columns covered), \code{method}, \code{psi_function}, \code{tuning_constant},
 #'   \code{scale}. \code{bread} times the crossproduct of \code{scores} times \code{bread}
 #'   is the heteroskedasticity-robust (HC0) M-estimator variance with the scale held fixed.
+#'   \code{sandwich_parts} is not returned with \code{weights} other than all ones.
 #' @export
 #' @keywords internal
-fast_robust_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_start = TRUE, method = "MM", j = 2L, c = 1.345, maxit = 50L, tol = 1e-7, fixed_idx = NULL, fixed_values = NULL, warm_start_weights = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE) {
-    .Call(`_EDI_fast_robust_regression_cpp`, X, y, warm_start_beta, smart_cold_start, method, j, c, maxit, tol, fixed_idx, fixed_values, warm_start_weights, warm_start_fisher_info, estimate_only)
+fast_robust_regression_cpp <- function(X, y, warm_start_beta = NULL, smart_cold_start = TRUE, method = "MM", j = 2L, c = 1.345, maxit = 50L, tol = 1e-7, fixed_idx = NULL, fixed_values = NULL, warm_start_weights = NULL, warm_start_fisher_info = NULL, estimate_only = FALSE, weights = NULL) {
+    .Call(`_EDI_fast_robust_regression_cpp`, X, y, warm_start_beta, smart_cold_start, method, j, c, maxit, tol, fixed_idx, fixed_values, warm_start_weights, warm_start_fisher_info, estimate_only, weights)
 }
 
 compute_robust_rand_bootstrap_parallel_cpp <- function(y0, Xc, i_mat, w_mat, delta, method, noise_mat, num_cores) {
@@ -5812,10 +5819,6 @@ compute_matching_lin_match_data_cpp <- function(X, y, w, m_vec) {
 
 compute_matching_lin_wy_stats_cpp <- function(w, y, m_vec) {
     .Call(`_EDI_compute_matching_lin_wy_stats_cpp`, w, y, m_vec)
-}
-
-neg_loglik_nb_cpp <- function(theta, beta, X, y) {
-    .Call(`_EDI_neg_loglik_nb_cpp`, theta, beta, X, y)
 }
 
 #' LRT confidence interval by Newton-Raphson + bisection (Rcpp implementation)

@@ -38,7 +38,7 @@
 // The R-level semantics reproduced (argument handling, defaults, branch choices,
 // tolerances such as uniroot(tol = 1e-4) and binom.test's relErr = 1 + 1e-7) are
 // those of R 4.7.0-devel r90668 (stats namespace as of 2026-10); the golden tests
-// in R/package_tests/testthat_bulk/test-native-*-matches-stats-*.R pin this.
+// in R/dev_tests/testthat_bulk/test-native-*-matches-stats-*.R pin this.
 //
 // NOTE for later consolidation: zeroin2() below is a private copy of Brent's
 // root finder kept bit-compatible with R's uniroot; a shared edi_brent_root()

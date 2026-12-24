@@ -73,8 +73,9 @@ test_that("the registry records the ruled default: HC2 for tiers 1-2, CR2 on clu
 			# (edi_unified_wald_auto_se() resolves its robust_se_current to "class_default"); on KK pairs / clusters CR2b
 			# with the Bell-McCaffrey df where it has the H_gg blocks, else CR1 with t(G - 1); InferenceCountPoissonKKGEE
 			# keeps its own Wald while DECISION-v1.1.0-TODO-334 is pending
+			# and InferenceCountKKGLMM its max(model SE, one-step jackknife SE) (DECISION-v1.1.0-TODO-294ak)
 			expect_identical(e$se_type_default, e$robust_se_current, info = nm)
-			if (identical(nm, "InferenceCountPoissonKKGEE")) {
+			if (nm %in% c("InferenceCountPoissonKKGEE", "InferenceCountKKGLMM")) {
 				expect_true(is.na(e$cr_type_default), info = nm)
 			} else if ("CR2b" %in% e$cr_types_supported) {
 				expect_identical(c(e$cr_type_default, e$cr_df_type_default), c("CR2b", "bell_mccaffrey"), info = nm)

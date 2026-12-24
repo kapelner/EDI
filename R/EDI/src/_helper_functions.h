@@ -5,7 +5,7 @@
 // dependency). This file adds back just the handful of functions that
 // inherently need Rcpp types (Rcpp::Nullable arguments, Rcpp::List return
 // values) -- everything else lives in the core header. See
-// package_metadata/python_bindings_package_spec.md's "Math-Utility Function
+// metadata/finished_features/v1_0_0/python_bindings_package_spec.md's "Math-Utility Function
 // Exports"/R-dependency-audit sections and perf_experiments_final.md for the
 // rationale; this split lets a future Python/pybind11 build include
 // _helper_functions_core.h directly with zero Rcpp/R headers on the include

@@ -314,6 +314,8 @@ InferenceCountRobustPoisson = define_inference_class(
 			b = as.numeric((mod$mod %||% mod)$b)
 			if (is.null(mod) || is.null(X_fit) || length(b) != ncol(X_fit) || !all(is.finite(b))) return(NULL)
 			j = as.integer(mod$j_treat %||% ctx$j_treat %||% 2L)
+			na_reason = edi_poisson_treatment_na_reason(X_fit, private$y, private$w, b, j)
+			if (!is.null(na_reason)) return(list(na_reason = na_reason))
 			refit = tryCatch(fast_poisson_regression_with_var_cpp(X = X_fit, y = as.numeric(private$y), j = j,
 				warm_start_beta = b), error = function(e) NULL)
 			if (is.null(refit)) return(list(na_reason = "sandwich_fit_unavailable"))

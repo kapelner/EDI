@@ -307,8 +307,27 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		# meaning is unchanged). NULL also when the block ids are unavailable.
 		jackknife_stratified_layout = function(unit = "auto"){
 			unit = private$resolve_jackknife_unit(unit)
-			if (!unit %in% c("permuted_block", "observation_within_block")) return(NULL)
 			design_obj = private$des_obj
+			# v1.0.7-TODO-37 (DECISION-v1.0.6-TODO-74): "cluster" is a stratified unit on a design that randomizes
+			# whole clusters within blocks. The blocks are the strata, so a replicate deletes one cluster and only
+			# the spread between clusters of the same block enters the variance. NULL when the clusters do not nest
+			# in the blocks or an id is missing.
+			if (unit == "cluster" && isTRUE(design_obj$is_blocking_design())) {
+				cluster_ids = private$get_cluster_jackknife_ids(design_obj)
+				block_ids = tryCatch(design_obj$get_block_ids(), error = function(e) {
+					if (private$is_resampling_control_condition(e)) stop(e)
+					NULL
+				})
+				if (is.null(cluster_ids) || length(cluster_ids) != length(block_ids) ||
+					anyNA(cluster_ids) || anyNA(block_ids)) return(NULL)
+				clusters = unique(cluster_ids)
+				cluster_index = match(cluster_ids, clusters)
+				cluster_block = block_ids[match(clusters, cluster_ids)]
+				if (any(cluster_block[cluster_index] != block_ids)) return(NULL)
+				return(list(delete = unname(split(seq_along(cluster_index), factor(cluster_index, levels = seq_along(clusters)))),
+					strata = match(cluster_block, unique(cluster_block))))
+			}
+			if (!unit %in% c("permuted_block", "observation_within_block")) return(NULL)
 			n = design_obj$get_n()
 			if (unit == "permuted_block" && is(design_obj, "DesignSeqOneByOneRandomBlockSize")) {
 				# v1.0.6-TODO-165: DesignSeqOneByOneRandomBlockSize draws each block's size at random,
@@ -408,10 +427,16 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			block_ids = as.integer(block_ids)
 			block_ids = block_ids[is.finite(block_ids) & block_ids > 0L]
 			if (!length(block_ids)) return(FALSE)
+			if (resolved_unit == "cluster") {
+				layout = private$jackknife_stratified_layout("cluster")
+				if (!is.null(layout)) return(edi_jackknife_has_one_cluster_per_arm_block(private, layout))
+			}
 			any(as.integer(table(block_ids)) > 1L)
 		},
-		mark_jackknife_nonestimable_if_block_unsupported = function(unit = "auto"){
-			if (!private$jackknife_block_size_gt_one_unsupported(unit = unit)) return(FALSE)
+		# for_bca = TRUE: the caller needs the jackknife for a BCa acceleration (see edi_bca_jackknife_unsupported()).
+		mark_jackknife_nonestimable_if_block_unsupported = function(unit = "auto", for_bca = FALSE){
+			unsupported = if (isTRUE(for_bca)) edi_bca_jackknife_unsupported(private) else private$jackknife_block_size_gt_one_unsupported(unit = unit)
+			if (!unsupported) return(FALSE)
 			private$cache_procedure_failure("jackknife", "jackknife_block_size_gt_one_not_supported")
 			# Public jackknife methods return NA right after this; say why (v1.0.6-TODO-62,
 			# the v1.0.6-TODO-54 rule). Silent inside resampling (edi_warn_procedure_na()).
@@ -423,16 +448,29 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				"use unit = \"block\" (leave-one-block-out) or unit = \"observation_within_block\" (leave-one-subject-out within blocks)."
 			else paste0("use unit = \"observation_within_block\" (leave-one-subject-out within blocks); unit = \"block\" needs at least ",
 				EDI_JACKKNIFE_MIN_DELETION_UNITS, " blocks and this design has ", n_blocks, ".")
+			why = "blocking design because its blocks hold more than one subject; "
 			if (isTRUE(private$des_obj$is_a_cluster_capable())) {
-				advice = if (is.finite(n_blocks) && n_blocks >= EDI_JACKKNIFE_MIN_DELETION_UNITS)
+				layout = private$jackknife_stratified_layout("cluster")
+				one_per_arm = edi_jackknife_has_one_cluster_per_arm_block(private, layout)
+				if (one_per_arm && identical(private$resolve_jackknife_unit(unit), "cluster")) {
+					why = paste0("design because at least one block holds one treated and one control cluster: deleting ",
+						"either removes the whole block, so that block would add nothing to the standard error; ")
+				}
+				advice = if (!one_per_arm && !isTRUE(for_bca) && !is.null(layout))
+					"use unit = \"cluster\" (leave-one-cluster-out within blocks), or choose a cluster-aware procedure such as randomization."
+				else if (is.finite(n_blocks) && n_blocks >= EDI_JACKKNIFE_MIN_DELETION_UNITS)
 					"use unit = \"block\" (leave-one-block-out), or choose a cluster-aware procedure such as randomization."
 				else paste0("unit = \"block\" needs at least ", EDI_JACKKNIFE_MIN_DELETION_UNITS,
 					" blocks; use a cluster-aware procedure such as randomization.")
+				if (isTRUE(for_bca) && !is.null(layout)) {
+					why = "design for a BCa acceleration, which has not been validated for clusters randomized within blocks; "
+					advice = "use type = \"percentile\" (or another non-BCa type)."
+				}
 			}
 			edi_warn_procedure_na(self, private, procedure = "jackknife",
 				reason = "jackknife_block_size_gt_one_not_supported",
 				detail = paste0("Deletion unit \"", private$resolve_jackknife_unit(unit), "\" is not supported on this ",
-					"blocking design because its blocks hold more than one subject; ", advice))
+					why, advice))
 			TRUE
 		},
 		# `warn = FALSE` records the reason without the generic edi_procedure_na_warning; the
@@ -500,6 +538,14 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			s = edi_sd(y)
 			if (!is.finite(s)) return(1)
 			max(1, s)
+		},
+		# TRUE for an interval with no width. On the link scale (a log ratio), a width below 1e-6 counts too: with a
+		# separated model every weighted refit stops near its warm start, so the draws differ only by round-off and the
+		# interval had a width of about 1e-8 around an arbitrary value (v1.0.7-TODO-186). In outcome units any positive
+		# width is kept, whatever the units.
+		bootstrap_confidence_interval_degenerate = function(ci){
+			width = abs(as.numeric(ci)[2L] - as.numeric(ci)[1L])
+			is.finite(width) && width <= (if (isTRUE(private$bootstrap_estimand_on_link_scale())) 1e-6 else 0)
 		},
 		bootstrap_confidence_interval_extreme = function(ci, est = NA_real_, max_abs = private$bootstrap_extreme_estimate_threshold, theta = NULL){
 			ci = as.numeric(ci)
@@ -1116,14 +1162,14 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			is_cluster_design = design_obj$is_a_cluster_capable()
 			if (unit == "auto") unit = private$resolve_jackknife_unit(unit)
 			private$assert_jackknife_supported(unit = unit)
-			if (unit %in% c("permuted_block", "observation_within_block")) {
+			if (unit %in% c("permuted_block", "observation_within_block") || (unit == "cluster" && is_blocking_design)) {
 				layout = private$jackknife_stratified_layout(unit)
 				if (!is.null(layout) && length(layout$delete) >= 2L) {
 					return(lapply(layout$delete, function(drop_idx) {
 						list(i_b = all_idx[-drop_idx], m_vec_b = NULL)
 					}))
 				}
-				unit = "observation"
+				if (unit != "cluster") unit = "observation"
 			}
 			if (unit == "cluster") {
 				cluster_ids = private$get_cluster_jackknife_ids(design_obj)
@@ -2833,7 +2879,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					if (isTRUE(private$harden)) {
 						stage = if (type %in% c(se_types, "bca")) "se" else "estimate"
 					reason = if (identical(stage, "se")) {
-						if (type == "bca" && private$jackknife_block_size_gt_one_unsupported(unit = "auto")) {
+						if (type == "bca" && edi_bca_jackknife_unsupported(private)) {
 							"jackknife_block_size_gt_one_not_supported"
 						} else {
 							"bootstrap_standard_error_ci_unavailable"
@@ -2845,7 +2891,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					}
 					stop("Bootstrap confidence interval returned NA bounds")
 				}
-				if (isTRUE(all(ci[1:2] == ci[1L]))) {
+				if (private$bootstrap_confidence_interval_degenerate(ci)) {
 					if (isTRUE(private$harden)) {
 						return(private$missing_bootstrap_ci(alpha, "bootstrap_degenerate_confidence_interval", stage = "se"))
 					}
@@ -2911,6 +2957,33 @@ bootstrap_studentized_se_na_detail = function() {
 		"Use type = \"percentile\" (or another non-studentized type).")
 }
 
+# TRUE when some block of a blocked-cluster design holds exactly one treated and one control cluster (`layout` from
+# jackknife_stratified_layout("cluster")). Deleting either one removes the block's whole contribution, so its two
+# replicates are equal and the block adds exactly 0 to the variance: with only such blocks the SE is 0
+# (DECISION-v1.0.6-TODO-74, owner 2026-12-24: refuse).
+edi_jackknife_has_one_cluster_per_arm_block = function(private, layout){
+	if (is.null(layout)) return(FALSE)
+	w = as.numeric(private$des_obj$get_w())
+	w_unit = vapply(layout$delete, function(idx) w[idx[1L]], numeric(1))
+	any(vapply(split(w_unit, layout$strata), function(w_h) length(w_h) == 2L && isTRUE(w_h[1L] != w_h[2L]), logical(1)))
+}
+
+# TRUE when whole clusters are randomized within blocks and EDI can lay out the delete-one-cluster jackknife.
+edi_is_blocked_cluster_design = function(private){
+	des_obj = private$des_obj
+	!is.null(des_obj) && is.function(private$jackknife_stratified_layout) &&
+		isTRUE(tryCatch(des_obj$is_blocking_design() && des_obj$is_a_cluster_capable(), error = function(e) FALSE)) &&
+		!is.null(private$jackknife_stratified_layout("cluster"))
+}
+
+# Whether a BCa acceleration must be refused on this design. DECISION-v1.0.6-TODO-74 added the delete-one-cluster
+# jackknife (v1.0.7-TODO-37) for the jackknife SE only. A BCa acceleration built on those replicates has not been
+# validated, and the default bootstrap type on this design must stay "percentile", so both keep the refusal.
+# The count classes' own Wald / likelihood gate asks the same question (inference_all_abstract_count_likelihood.R).
+edi_bca_jackknife_unsupported = function(private){
+	isTRUE(private$jackknife_block_size_gt_one_unsupported(unit = "auto")) || edi_is_blocked_cluster_design(private)
+}
+
 # Why a BCa CI / p-value cannot use these jackknife replicates for its acceleration, or NULL
 # when it can. jack_all is one replicate per deletion unit (non-finite included), jack_finite
 # its finite subset. Fewer than 2 finite replicates: "<prefix>jackknife_unavailable"
@@ -2921,6 +2994,10 @@ bootstrap_studentized_se_na_detail = function() {
 # block_check = FALSE skips the plain-jackknife block-size check because the Bayesian
 # path has its own weighting units.
 edi_bca_jackknife_gate_reason = function(private, jack_all, jack_finite, reason_prefix, block_check = TRUE){
+	if (isTRUE(block_check) && edi_is_blocked_cluster_design(private)) return("jackknife_block_size_gt_one_not_supported")
+	if (isTRUE(block_check) && length(jack_finite) < 2L && edi_bca_jackknife_unsupported(private)) {
+		return("jackknife_block_size_gt_one_not_supported")
+	}
 	if (length(jack_finite) >= 2L && length(jack_all) >= EDI_JACKKNIFE_MIN_DELETION_UNITS) {
 		des_obj = private$des_obj
 		if (length(jack_all) > 2L && inherits(des_obj, "DesignFixedBlocking") &&
@@ -2928,9 +3005,6 @@ edi_bca_jackknife_gate_reason = function(private, jack_all, jack_finite, reason_
 			return(paste0(reason_prefix, "two_block_acceleration_unvalidated"))
 		}
 		return(NULL)
-	}
-	if (isTRUE(block_check) && length(jack_finite) < 2L && private$jackknife_block_size_gt_one_unsupported(unit = "auto")) {
-		return("jackknife_block_size_gt_one_not_supported")
 	}
 	if (length(jack_finite) < 2L) paste0(reason_prefix, "jackknife_unavailable")
 	else paste0(reason_prefix, "jackknife_too_few_deletion_units")
@@ -2943,7 +3017,7 @@ edi_bca_jackknife_gate_reason = function(private, jack_all, jack_finite, reason_
 edi_warn_bca_jackknife_unavailable = function(self, private, reason, what, n_units = NA_integer_, unit_label = NULL){
 	detail = if (identical(reason, "jackknife_block_size_gt_one_not_supported")) {
 		paste0("The BCa acceleration uses the design's automatic jackknife unit (\"",
-			private$resolve_jackknife_unit("auto"), "\"), which this blocking design does not support. ",
+			private$resolve_jackknife_unit("auto"), "\"), which it cannot use on this blocking design. ",
 			"Use type = \"percentile\" (or another non-BCa type).")
 	} else if (grepl("jackknife_too_few_deletion_units$", reason)) {
 		paste0("The BCa acceleration is estimated from the jackknife replicates, and there are only ",

@@ -243,6 +243,10 @@ kk_glmm_rand_score_glm_start = function(X, y, family) {
 # fast_poisson_glmm_cpp() and fast_weibull_frailty_cpp(), DECISION-v1.1.0-TODO-324a).
 KK_POISSON_GLMM_N_GH = 40L
 KK_WEIBULL_FRAILTY_N_GH = 30L
+# The node count of every InferenceOrdinalKKGLMM fit (full, null, weighted, simulated), its cluster sandwich and its score
+# randomization null fit (DECISION-v1.0.7-TODO-244b), the same plain rule as KK_CLMM_N_GH. The kernel's own default is 20,
+# whose likelihood has false optima at a large random-effect SD, so pass this constant on every call.
+KK_ORDINAL_GLMM_N_GH = 60L
 
 # InferenceCountKKGLMM: the Poisson random-intercept GLMM on the null design, integrated with the class kernel's own rule:
 # adaptive Gauss-Hermite with fast_poisson_glmm_cpp()'s default 40 nodes (DECISION-v1.1.0-TODO-324a), the Poisson rows of
@@ -259,7 +263,7 @@ kk_poisson_glmm_rand_score_residuals = function(private, detail = FALSE) {
 	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, start = start, y = y, n_gh = KK_POISSON_GLMM_N_GH))
 }
 
-# InferenceOrdinalKKGLMM: the cumulative-logit random-intercept GLMM (20-node rule, as fast_ordinal_glmm_cpp; the same
+# InferenceOrdinalKKGLMM: the cumulative-logit random-intercept GLMM (the class's KK_ORDINAL_GLMM_N_GH-node rule; the same
 # model as the KK CLMM logit class) on the null design without intercept; params [K - 1 thresholds, beta, log s];
 # r_i = the posterior mean of d log P(Y_i = y_i | eta_i + b) / d eta_i (larger eta, higher categories). The start: the
 # thresholds at the logits of the cumulative proportions (the core's default), beta 0.
@@ -272,7 +276,7 @@ kk_ordinal_glmm_rand_score_residuals = function(private, detail = FALSE) {
 	y = as.numeric(match(as.numeric(private$y), y_levels))
 	# v1.0.6-TODO-238 (DECISION-v1.0.6-TODO-238 (b)): no matched pair -> the sigma_b = 0 null fit (a one-node rule, whose
 	# only node is 0, so the random intercept drops out and log s has no effect).
-	n_gh = if (isTRUE(private$kk_ordinal_no_pairs)) 1L else 20L
+	n_gh = if (isTRUE(private$kk_ordinal_no_pairs)) 1L else KK_ORDINAL_GLMM_N_GH
 	out = kk_glmm_null_unit_scores_cpp("cumlogit", X0, y, lay$group, n_units = private$n, K = K, n_gh = n_gh)
 	kk_mixed_rand_score_finish(out, detail, list(X = X0, group = lay$group, y = y, K = K, n_gh = n_gh))
 }

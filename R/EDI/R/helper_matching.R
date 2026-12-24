@@ -148,7 +148,12 @@ split_kk_matched_reservoir_idx = function(m_vec, n){
 		compute_matching_lin_match_data_cpp, compute_matching_lin_wy_stats_cpp)
 }
 
-.extract_se_from_rq_fit = function(fit, coef_name){
+# `X`, `row_weights`: the design and weights of one bootstrap draw's refit. summary.rq()
+# reads weights as sampling weights (meat tau (1 - tau) sum_i w_i^2 x_i x_i'); a bootstrap
+# draw's are row multiplicities, so its meat is tau (1 - tau) sum_i w_i x_i x_i'
+# (v1.0.7-TODO-184; with w_i^2 the replicate variance is about twice the observed fit's).
+.extract_se_from_rq_fit = function(fit, coef_name, X = NULL, row_weights = NULL){
+	if (!is.null(row_weights)) return(.extract_bootstrap_se_from_rq_fit(fit, coef_name, X, row_weights))
 	is_bad_se = function(x) !is.finite(x) || x <= 0 || x > EDI_SEPARATION_THRESHOLD
 
 	se = tryCatch({
@@ -165,6 +170,29 @@ split_kk_matched_reservoir_idx = function(m_vec, n){
 		}, error = function(e) NA_real_)
 	}
 
+	if (is_bad_se(se)) NA_real_ else se
+}
+
+.extract_bootstrap_se_from_rq_fit = function(fit, coef_name, X, row_weights){
+	is_bad_se = function(x) length(x) != 1L || !is.finite(x) || x <= 0 || x > EDI_SEPARATION_THRESHOLD
+	j = match(coef_name, names(stats::coef(fit)))
+	if (is.na(j)) return(NA_real_)
+	w = as.numeric(row_weights)
+	w_scale = mean(w)
+	if (!is.finite(w_scale) || w_scale <= 0) return(NA_real_)
+	XtX = crossprod(X * sqrt(w)) # sum_i w_i x_i x_i'
+	tau = fit$tau
+	se = tryCatch({
+		s_fit = suppressWarnings(summary(fit, se = "nid", covariance = TRUE))
+		# Hinv = (sum_i w_i f_i x_i x_i')^-1 and the meat are both linear in the weights' scale
+		sqrt(w_scale * tau * (1 - tau) * (s_fit$Hinv %*% XtX %*% s_fit$Hinv)[j, j])
+	}, error = function(e) NA_real_)
+	if (is_bad_se(se)){
+		se = tryCatch({
+			s_fit = suppressWarnings(summary(fit, se = "iid", covariance = TRUE))
+			sqrt(tau * (1 - tau) * solve(XtX)[j, j] / w_scale) / s_fit$scale # the sparsity is on w * residual
+		}, error = function(e) NA_real_)
+	}
 	if (is_bad_se(se)) NA_real_ else se
 }
 

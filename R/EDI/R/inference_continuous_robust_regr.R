@@ -130,11 +130,9 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   subject/block bootstrap weights, used by the Bayesian bootstrap and
 		#'   related weighted-resampling machinery; see
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-		#'   Reproduces \code{MASS::rlm}'s default
-		#'   \code{wt.method = "inv.var"} weighting exactly by pre-multiplying
-		#'   \code{X} and \code{y} by \eqn{\sqrt{\text{weight}}} and running
-		#'   unweighted M-estimation on the transformed data via the C++ backend
-		#'   (rather than adding native weight support to that backend). If that
+		#'   Each row counts as many times as its weight says, as with
+		#'   \code{MASS::rlm}'s \code{wt.method = "case"}, through the C++
+		#'   backend's \code{weights}. If that
 		#'   fit fails, the draw is nonestimable (\code{NA}, reason
 		#'   \code{"robust_weighted_fit_failed"}); no other fitter is substituted. This variant never populates a standard error or
 		#'   degrees of freedom (both left \code{NA}) — it is estimate-only by
@@ -153,19 +151,22 @@ InferenceContinRobustRegr = define_inference_class(
 				private$set_failed_fit_cache()
 				return(NA_real_)
 			}
-			# MASS::rlm's default wt.method = "inv.var" transforms (X, y) by sqrt(weight)
-			# and runs ordinary (unweighted) M-estimation on the transformed data; this
-			# reproduces that exactly using the existing unweighted C++ IRLS kernel.
-			sw = sqrt(row_weights)
-			Xs = X_fit * sw
-			ys = as.numeric(private$y) * sw
+			# The bootstrap weights are row multiplicities, MASS::rlm's wt.method = "case" (v1.0.7-TODO-184);
+			# its default "inv.var" (rows scaled by sqrt(weight)) weights a heavily drawn row down as if it
+			# were an outlier, which made the draws too narrow.
+			w_scale = mean(row_weights)
+			if (!(w_scale > 0)) {
+				private$set_failed_fit_cache("robust_weighted_fit_failed")
+				return(NA_real_)
+			}
 			fit_cpp = tryCatch(
 				fast_robust_regression_cpp(
-					X = Xs,
-					y = ys,
+					X = X_fit,
+					y = as.numeric(private$y),
 					method = private$rlm_method,
 					warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X_fit)),
-					estimate_only = TRUE
+					estimate_only = TRUE,
+					weights = row_weights / w_scale
 				),
 				error = function(e) NULL
 			)

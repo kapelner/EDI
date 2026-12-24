@@ -272,11 +272,12 @@ test_that("KK ordinal GLMM: = the KK CLMM logit unit scores at the same paramete
 	expect_true(isTRUE(dt$converged) && isTRUE(dt$accepted))
 	al <- dt$params[seq_len(K - 1L)]; be <- dt$params[K - 1L + seq_len(k)]; ls <- dt$params[K + k]
 	raw <- c(al[1L], log(diff(al)))
+	expect_identical(dt$n_gh, 60L) # DECISION-v1.0.7-TODO-244b
 	cl <- EDI:::fast_ordinal_clmm_unit_scores_cpp(X = cbind(w, X0), y = y, group_id = grp, K = K, j_T = 0L,
-		params = c(raw, 0, be, ls), link = "logit", n_gh = 20L)
+		params = c(raw, 0, be, ls), link = "logit", n_gh = 60L)
 	expect_equal(r, ifelse(abs(cl$unit_scores) < 1e-6, 0, cl$unit_scores), tolerance = 1e-9)
 	expect_equal(sum(w * r), cl$total_score, tolerance = 1e-8)
-	expect_equal(sum(w * r), EDI:::get_ordinal_glmm_score_cpp(cbind(w, X0), y, grp, c(raw, 0, be, ls), K)[K], tolerance = 1e-8)
+	expect_equal(sum(w * r), EDI:::get_ordinal_glmm_score_cpp(cbind(w, X0), y, grp, c(raw, 0, be, ls), K, n_gh = 60L)[K], tolerance = 1e-8)
 	skip_if_not_installed("ordinal")
 	cm <- ordinal::clmm(factor(y, ordered = TRUE) ~ X0 + (1 | g), data = data.frame(y = y, g = factor(grp)), nAGQ = 20)
 	expect_equal(unname(cm$beta), be, tolerance = 2e-3)

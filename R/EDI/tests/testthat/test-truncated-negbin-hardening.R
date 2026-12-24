@@ -21,13 +21,16 @@ test_that("fast_truncated_negbin_count_cpp rejects invalid warm starts and input
 		EDI:::fast_truncated_negbin_count_cpp(X, replace(y, 1, 0)),
 		"positive counts"
 	)
-	expect_error(
-		EDI:::fast_truncated_negbin_count_cpp(
-			X, y,
-			warm_start_params = c(rep(0, ncol(X)), 25)
-		),
-		"log-theta"
-	)
+	# DECISION-v1.0.7-TODO-281c: Poisson-limit fits can stop far out in log(theta) and are the starts of later refits,
+	# so starts up to 700 (where the large-theta forms cap log(theta)) are accepted.
+	fit <- EDI:::fast_truncated_negbin_count_cpp(X, y, warm_start_params = c(rep(0, ncol(X)), 25))
+	expect_true(all(is.finite(fit$params)))
+	for (log_theta in c(701, -41)) {
+		expect_error(
+			EDI:::fast_truncated_negbin_count_cpp(X, y, warm_start_params = c(rep(0, ncol(X)), log_theta)),
+			"log-theta"
+		)
+	}
 })
 
 test_that("fast_truncated_negbin_count_cpp survives repeated stale bootstrap-style warm starts", {

@@ -971,7 +971,9 @@ run_all_inference_object_tests = function(inf_obj) {
 inference_class_supported_testing_types = function(nm, des_obj, params = list()) {
 	tryCatch({
 		cls = get(nm, envir = getNamespace("EDI"))
-		inf_obj = do.call(cls$new, c(list(des_obj = des_obj), params))
+		# A constructor's data warning (e.g. exact 0 / 1 proportions) belongs to the class's own rows, which keep it; it
+		# must not also escape from this throwaway instance.
+		inf_obj = suppressWarnings(do.call(cls$new, c(list(des_obj = des_obj), params)))
 		run_all_inference_object_tests(inf_obj)
 	}, error = function(e) NULL)
 }
@@ -1975,7 +1977,7 @@ run_all_inference_fork_dispatch = function(tasks, worker_fn, num_cores, max_secs
 # error / timeout). The wide view (one row per task) is an accessor, run_all_inference_wide().
 
 #' The long results' columns, in order. `result` is a list column of `edi_result` (dropped on CSV / JSON
-#' export); `regime`, `n_eff`, the `measured_*` columns and `weight` are filled on
+#' export); `regime`, `n_eff`, the `measured_*` columns, `weight` and `combined_evidence_exclusion` are filled on
 #' estimate rows only. `cov_model` (the task's
 #' covariate formula) and `tau` (the quantile a quantile-regression class targets) identify the task
 #' alongside the ruling's columns.
@@ -1985,7 +1987,7 @@ EDI_INFERENCE_SUITE_LONG_COLUMNS = c(
 	"inference_class", "response_type", "design_family", "likelihood_tier", "cov_model", "estimand", "tau",
 	"estimate_type", "request", "quantity", "procedure", "family", "alternative", "delta", "alpha", "value", "lower",
 	"upper", "status", "reason", "message", "warnings", "secs", "result", "regime", "n_eff",
-	EDI_INFERENCE_SUITE_MEASURED_COLUMNS, "weight"
+	EDI_INFERENCE_SUITE_MEASURED_COLUMNS, "combined_evidence_exclusion", "weight"
 )
 
 #' Per-call status values of the long results.
@@ -2064,7 +2066,8 @@ run_all_inference_task_rows = function(base, quantities, status = NA_character_,
 		measured_n = rep(NA_real_, n), measured_formula = rep(NA_character_, n), measured_size = rep(NA_real_, n), measured_size_lower = rep(NA_real_, n),
 		measured_size_upper = rep(NA_real_, n), measured_coverage = rep(NA_real_, n),
 		measured_coverage_lower = rep(NA_real_, n), measured_coverage_upper = rep(NA_real_, n),
-		measured_campaign = rep(NA_character_, n), weight = rep(NA_real_, n)
+		measured_campaign = rep(NA_character_, n), weight = rep(NA_real_, n),
+		combined_evidence_exclusion = rep(NA_character_, n)
 	)
 }
 
@@ -2095,16 +2098,140 @@ run_all_inference_task_wide_row = function(rows) {
 	as.list(w[1L, , drop = FALSE])
 }
 
+# DECISION-v1.0.6-TODO-342 (b): the warnings that say a model fit is separated (its likelihood has no finite
+# maximum) or sits on a parameter-space boundary. All rows of such a fit stay out of Combined Evidence. A new
+# separation / boundary warning class, or a new NA reason of that kind, belongs in these tables. Not listed on purpose:
+# the BCa "adjustment on boundary" warning (bootstrap order statistics, not the fit), the perfect-predictor
+# warning (the covariate is dropped, so the fit is ordinary), edi_no_zero_inflation_message (no fault), and an exact
+# test's infinite conditional MLE (its p-value and interval stay valid).
+#' @keywords internal
+#' @noRd
+EDI_FIT_PROBLEM_WARNING_CLASSES = c(
+	edi_logistic_separation_warning = "separation",
+	edi_zero_part_separation_warning = "separation",
+	edi_hurdle_count_mle_not_finite_warning = "separation",
+	edi_coxph_nuisance_diverged_warning = "separation",
+	edi_binomial_mle_boundary_warning = "boundary",
+	edi_dep_cens_rho_boundary_warning = "boundary"
+)
+
+# The same finding reported as the `reason` code of an NA-result warning (edi_procedure_na_warning and subclasses).
+#' @keywords internal
+#' @noRd
+EDI_FIT_PROBLEM_REASONS = c(
+	logistic_regression_extreme_coefficients = "separation",
+	probit_regression_extreme_coefficients = "separation",
+	log_binomial_arm_without_events = "separation",
+	modified_poisson_separation = "separation",
+	kk_clogit_ivwc_separation = "separation",
+	kk_clogit_combined_extreme_treatment_coefficient = "separation",
+	joint_likelihood_extreme_treatment_coefficient = "separation",
+	kk_weibull_frailty_extreme_treatment_coefficient = "separation",
+	kk_glmm_extreme_treatment_coefficient = "separation",
+	kk_clmm_extreme_treatment_coefficient = "separation",
+	dep_cens_extreme_treatment_coefficient = "separation",
+	kk_gee_logistic_separation = "separation",
+	count_arm_without_events = "separation",
+	count_treatment_effect_separated = "separation",
+	hurdle_count_mle_not_finite = "separation",
+	hurdle_negbin_count_mle_not_finite = "separation",
+	kk_hurdle_count_mle_not_finite = "separation",
+	zero_part_separated = "separation",
+	zero_part_separated_count_unidentified = "separation",
+	ordinal_cumulative_separation = "separation",
+	ordinal_kk_gee_separation = "separation",
+	ordinal_kk_gee_association_infinite = "separation",
+	coxph_extreme_coefficients = "separation",
+	coxph_icenreg_extreme_coefficients = "separation",
+	coxph_icenreg_nuisance_diverged = "separation",
+	kk_rank_regr_onelik_treatment_arm_no_events = "separation",
+	kk_weibull_marginal_treatment_arm_no_events = "separation",
+	jackknife_full_data_separation = "separation",
+	wald_mle_on_parameter_space_boundary = "boundary"
+)
+
+#' What a raised warning says about the model fit: `"separation"`, `"boundary"`, or `NA` for any other warning.
+#' Read from the condition's class and its `reason` code, never from its text.
+#' @keywords internal
+#' @noRd
+run_all_inference_fit_problem = function(w) {
+	known = intersect(class(w), names(EDI_FIT_PROBLEM_WARNING_CLASSES))
+	if (length(known)) return(EDI_FIT_PROBLEM_WARNING_CLASSES[[known[[1L]]]])
+	reason = if (inherits(w, "edi_procedure_na_warning")) as.character(w$reason)[1L] else NA_character_
+	if (reason %in% names(EDI_FIT_PROBLEM_REASONS)) EDI_FIT_PROBLEM_REASONS[[reason]] else NA_character_
+}
+
+#' The same finding from the fit diagnostics an inference object recorded: its once-per-object "already warned" flags
+#' and the reason codes of its NA results. Catches a fit whose warning an inner call muffled, or whose NA was
+#' reported under a generic reason. Returns the distinct problems (`character()` for none).
+#' @keywords internal
+#' @noRd
+run_all_inference_object_fit_problem = function(inf_obj) {
+	private = tryCatch(inf_obj$.__enclos_env__$private, error = function(e) NULL)
+	cv = private$cached_values
+	reasons = as.character(unlist(c(cv$nonestimable_reason, cv$generate_mod_nonestimable_reason, cv$estimate_na_reason,
+		cv$wald_na_reason, cv$zero_part_nonestimable_reason, cv$procedure_failure_reason), use.names = FALSE))
+	unique(c(
+		if (isTRUE(cv$logistic_separation_warned)) "separation",
+		if (isTRUE(cv$binomial_mle_boundary_warned) || isTRUE(private$dep_cens_rho_boundary_warned)) "boundary",
+		unname(EDI_FIT_PROBLEM_REASONS[intersect(reasons, names(EDI_FIT_PROBLEM_REASONS))])
+	))
+}
+
+# Model classes that can be separated but have no `mle_nonexistence` entry in EDI_INFERENCE_LIKELIHOOD_PROPERTIES (no
+# likelihood of their own): the Poisson GEE, and the two ordinal classes on a cumulative-logit working fit.
+EDI_SEPARABLE_CLASSES_WITHOUT_LIKELIHOOD_ENTRY = c(
+	InferenceCountPoissonKKGEE = "zero_count_arm",
+	InferenceOrdinalPartialProportionalOddsRegr = "separation",
+	InferenceOrdinalGCompMeanDiff = "separation"
+)
+
+#' Separation read from the data, for model fits that stop at a huge coefficient without a warning (adjacent-category,
+#' continuation-ratio and partial proportional odds, the stratified and KK Cox models, the KK count models, and any
+#' request whose calls need no Wald result). Only for classes whose likelihood has no finite maximum in that
+#' configuration, on the stored fit's own predictors; fits nothing. `estimate` is the task's estimate.
+#'
+#' Count: an arm without events. Survival: the same, or a Cox log hazard ratio beyond the diverged-coefficient
+#' threshold. Ordinal: the exact cumulative check. The adjacent-category and continuation-ratio models are separated
+#' by the same directions: each needs max(x'd | y = k) <= min(x'd | y = k + 1) for all k, that is one ordering of
+#' the categories along d; partial proportional odds contains the proportional odds model.
+#' @return `"separation"` or `character()`.
+#' @keywords internal
+#' @noRd
+run_all_inference_data_separation = function(inf_obj, cls_name, estimate = NA_real_) {
+	causes = c(infer_inference_likelihood_properties(cls_name)$mle_nonexistence,
+		unname(EDI_SEPARABLE_CLASSES_WITHOUT_LIKELIHOOD_ENTRY[intersect(cls_name, names(EDI_SEPARABLE_CLASSES_WITHOUT_LIKELIHOOD_ENTRY))]))
+	private = inf_obj$.__enclos_env__$private
+	w = as.numeric(private$w)
+	separated = switch(as.character(private$des_obj$get_response_type()),
+		count = "zero_count_arm" %in% causes && count_arm_without_events(as.numeric(private$y), w),
+		survival = "monotone_likelihood" %in% causes && (
+			count_arm_without_events(as.numeric(as.numeric(private$dead) == 1 | (length(private$y_R) == length(w) & is.finite(as.numeric(private$y_R %||% NA)))), w) ||
+				(identical(EDI_INFERENCE_ESTIMAND_TAGS[[cls_name]], "log_hazard_ratio") && is.finite(estimate) &&
+					cox_partial_likelihood_coefficients_extreme(estimate))),
+		ordinal = "separation" %in% causes && {
+			X = private$cached_mod$X %||% private$cached_values$likelihood_test_context$X
+			X = if (is.matrix(X) && nrow(X) == length(w) && all(is.finite(X))) cbind(w, X) else matrix(w, ncol = 1L)
+			edi_ordinal_cumulative_data_separated(X, private$y)
+		},
+		FALSE
+	)
+	if (isTRUE(separated)) "separation" else character()
+}
+
 #' Runs one call, collecting its warnings and messages (muffled, so they never break the live
-#' table) and timing it. Returns `list(res, warnings, secs)`; `res` is the condition on error.
+#' table) and timing it. Returns `list(res, warnings, fit_problem, secs)`; `res` is the condition on error,
+#' `fit_problem` the distinct `run_all_inference_fit_problem()` values of its warnings.
 #' @keywords internal
 #' @noRd
 run_all_inference_run_call = function(fn) {
 	warns = character()
+	fit_problem = character()
 	t0 = Sys.time()
 	res = withCallingHandlers(tryCatch(fn(), error = function(e) e),
 		warning = function(w) {
 			warns <<- c(warns, conditionMessage(w))
+			fit_problem <<- c(fit_problem, run_all_inference_fit_problem(w))
 			invokeRestart("muffleWarning")
 		},
 		# Some fit paths report through message() (e.g. the randomization CI's "bound is conservative"
@@ -2114,7 +2241,7 @@ run_all_inference_run_call = function(fn) {
 			invokeRestart("muffleMessage")
 		})
 	list(res = res, warnings = if (length(warns)) paste(unique(warns), collapse = "; ") else NA_character_,
-		secs = as.numeric(difftime(Sys.time(), t0, units = "secs")))
+		fit_problem = unique(fit_problem[!is.na(fit_problem)]), secs = as.numeric(difftime(Sys.time(), t0, units = "secs")))
 }
 
 #' `status` / `reason` / `message` of a call that raised `e`: a time limit is a timeout, a classed
@@ -2212,6 +2339,13 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 		for (nm in names(fields)) rows[[nm]][i] <<- fields[[nm]]
 		rows$warnings[i] <<- call$warnings
 		rows$secs[i] <<- call$secs
+		note_fit_problem(call$fit_problem)
+	}
+	# DECISION-v1.0.6-TODO-342 (b): the finding belongs to the fit, so it goes on the task's estimate row whichever call
+	# raised it; run_all_inference_spread_fit_problems() then carries it to the fit's other tasks.
+	note_fit_problem = function(problem) {
+		seen = c(problem, stats::na.omit(rows$combined_evidence_exclusion))
+		if (length(seen)) rows$combined_evidence_exclusion[quantities == "estimate"] <<- if ("separation" %in% seen) "separation" else seen[[1L]]
 	}
 	timed_out = FALSE
 	mark_rest_timeout = function() {
@@ -2236,6 +2370,7 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 		return(rows)
 	}
 	inf_obj = built$res
+	note_fit_problem(built$fit_problem)
 	# What formula this instance was constructed with (always set by Inference$initialize()); blank for
 	# classes whose registry `adjusts_for_covariates` is FALSE (inference_suite_inspect.md: "formula is
 	# blank for classes that don't take a formula").
@@ -2245,6 +2380,7 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 	# Records a returned value or the condition it raised on row `i`.
 	record = function(i, call, value_fields) {
 		res = call$res
+		note_fit_problem(run_all_inference_object_fit_problem(inf_obj))
 		if (inherits(res, "error")) {
 			out = run_all_inference_error_outcome(res, max_secs_per_class)
 			set_row(i, call, out)
@@ -2363,6 +2499,8 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 		rows$reason[idx] <<- out$reason
 		rows$message[idx] <<- out$message
 	})
+	est = rows$value[quantities == "estimate"]
+	note_fit_problem(tryCatch(run_all_inference_data_separation(inf_obj, cls_name, est), error = function(e) character()))
 	rows
 }
 
@@ -3310,7 +3448,7 @@ run_all_inference_plot_safe_text = function(x) {
 # Annotated CI forest plot for `run_all_inference()`'s `plots`/`pdf`/`html`
 # output -- the merged former p-value/CI plots (user decision, 2026-08-17;
 # see `inference_suite_inspect.md`'s Visualizations section): every
-# `status == "ok"` class with a finite CI, one horizontal segment each
+# row whose CI call succeeded (finite, or an exact one with an infinite endpoint), one horizontal segment each
 # marked with a single letter (not per-point text -- per user request,
 # 2026-08-20, "that will compress the vertical height of the PDFs
 # substantially"), a `"(A) <class> (<method>): p = ..., CI width = ..."`
@@ -3433,9 +3571,13 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 	# p-value to go with it, in the visual report is misleading.
 	# the wide view/`print()`/JSON are untouched -- the row (and its CI)
 	# still exists there; only the plot omits it.
+	# The CI call's own status decides (v1.0.7-TODO-134): a task whose estimate alone is nonestimable keeps
+	# a valid interval, and an exact interval may have an infinite endpoint (drawn to the panel edge, "...").
+	ci_status = results_table$ci_status %||% results_table$status
 	df = results_table[
-		results_table$status == "ok" &
-			is.finite(results_table$ci_lower) & is.finite(results_table$ci_upper) &
+		results_table$status %in% c("ok", "nonest") & ci_status %in% "ok" &
+			!is.na(results_table$ci_lower) & !is.na(results_table$ci_upper) &
+			(is.finite(results_table$ci_lower) & is.finite(results_table$ci_upper) | results_table$family %in% "exact") &
 			!(results_table$family %in% "randomization" & is.na(results_table$pval)),
 		, drop = FALSE
 	]
@@ -3488,6 +3630,9 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 		sprintf("%s / %s", strip_inner_parens_to_comma(ci_disp_na), strip_inner_parens_to_comma(pval_disp_na))
 	)
 	df$class_method_label = sprintf("%s (%s)", df$inference_class_disp, method_paren)
+	df$combinable = run_all_inference_combinable_pvalues(df)
+	left_out = run_all_inference_excluded_rows(df)
+	df$class_method_label[left_out] = sprintf("%s, not combined: %s", df$class_method_label[left_out], df$combined_evidence_exclusion[left_out])
 	df$pval_num = pval_num
 	df$width_num = width_num
 	estimands = sort(unique(df$estimand_facet))
@@ -3498,7 +3643,7 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 		# Box-and-whisker subplot data (drawn as its own panel under the
 		# forest, with a free x-axis -- see the stacking below).
 		box_d = est_df[est_df$estimand_facet == e, , drop = FALSE]
-		box_d$y = 0
+		box_d$y = rep(0, nrow(box_d)) # may have no rows: no estimate of this estimand is finite
 		# Per user request, 2026-08-21: no more letter markers (A,B,C,...)
 		# and no more caption/key -- the full class/method label moves back
 		# into the plot area itself, as a right-aligned column (`x = Inf,
@@ -3533,10 +3678,12 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 		# pvalues()` the per-estimand breakdown lines already use
 		# (`run_all_inference_per_estimand_breakdown_lines()`), just scoped
 		# to this one plot's `d` instead of the whole results table.
-		combined = run_all_inference_combine_pvalues(d$pval[is.finite(d$pval)])
+		# A separated / boundary fit is drawn, labelled "not combined", and kept out of this p-value.
+		combine_p = d$pval[d$combinable]
+		combined = run_all_inference_combine_pvalues(combine_p)
 		# A one-row estimand has nothing to combine: show that row's own p-value rather than the
 		# combiner's NA, as the per-estimand breakdown lines do (v1.0.6-TODO-194, v1.0.7-TODO-133).
-		if (sum(is.finite(d$pval)) == 1L) combined$pval = d$pval[is.finite(d$pval)]
+		if (length(combine_p) == 1L) combined$pval = combine_p
 		combined_str = if (is.na(combined$pval)) "NA" else formatC(combined$pval, digits = 3, format = "g")
 		# This estimand's representative `tau` -- same "collapse to a single
 		# value if uniform, else NA" logic as `run_all_inference_per_
@@ -3551,9 +3698,9 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 		# per-class scale declaration") for the two raw-ratio-scale
 		# estimands (`EDI_INFERENCE_LOG_SCALE_ESTIMANDS`) -- log10 x-axis,
 		# null reference line at 1 instead of 0.
-		use_log10 = run_all_inference_estimand_use_log10(e, c(d$ci_lower, d$ci_upper, d$estimate))
+		axis_values = c(d$ci_lower, d$ci_upper, d$estimate)
+		use_log10 = run_all_inference_estimand_use_log10(e, axis_values[is.finite(axis_values)])
 		null_x = if (use_log10) 1 else 0
-		d$mid_x = d$estimate
 		# Outlier-width CI clipping (per user request, 2026-08-23): one row's
 		# CI can be so much wider than the rest that letting the x-axis
 		# stretch to fit it compresses every other row's CI into an
@@ -3588,16 +3735,9 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 				}
 			}
 		}
-		xlim_clip = if (any(is_width_outlier)) {
-			keep = c(d$estimate, d$ci_lower[!is_width_outlier], d$ci_upper[!is_width_outlier], null_x)
-			keep = keep[is.finite(keep)]
-			if (length(keep) > 0L) range(keep) else NULL
-		} else {
-			NULL
-		}
 		# Keep a width-outlier row's own CI from dominating the axis range
 		# and squashing every other row's CI into an unreadable sliver
-		# (`xlim_clip`'s own comment above); `panel_range` mirrors that same
+		# (see the comment above); `panel_range` applies that same
 		# outlier exclusion for the *segments actually drawn*, so an
 		# outlier's line is clipped to the zoomed-in axis range (marked
 		# truncated with "...") instead of being silently invisible past the
@@ -3626,10 +3766,21 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 			keep = keep[is.finite(keep)]
 			if (length(keep) > 0L) range(keep) else c(null_x, null_x)
 		}
-		d$ci_a_draw = ifelse(is.finite(d$ci_lower), pmax(d$ci_lower, panel_range[1]), d$ci_lower)
-		d$ci_b_draw = ifelse(is.finite(d$ci_upper), pmin(d$ci_upper, panel_range[2]), d$ci_upper)
-		d$truncated_left = is.finite(d$ci_lower) & d$ci_lower < panel_range[1]
-		d$truncated_right = is.finite(d$ci_upper) & d$ci_upper > panel_range[2]
+		# An infinite endpoint has no position of its own: widen the panel on that side, so its segment
+		# visibly runs past every finite value before the "..." marker.
+		to_axis = if (use_log10) log10 else identity
+		from_axis = if (use_log10) function(v) 10^v else identity
+		pad = 0.15 * diff(to_axis(panel_range))
+		if (pad == 0) pad = 1
+		if (any(d$ci_lower == -Inf)) panel_range[1] = from_axis(to_axis(panel_range[1]) - pad)
+		if (any(d$ci_upper == Inf)) panel_range[2] = from_axis(to_axis(panel_range[2]) + pad)
+		xlim_clip = if (any(is_width_outlier)) panel_range else NULL
+		d$ci_a_draw = pmax(d$ci_lower, panel_range[1])
+		d$ci_b_draw = pmin(d$ci_upper, panel_range[2])
+		d$truncated_left = d$ci_lower < panel_range[1]
+		d$truncated_right = d$ci_upper > panel_range[2]
+		# The label sits over the estimate, or over the drawn segment's middle when there is no estimate.
+		d$mid_x = ifelse(is.finite(d$estimate), d$estimate, from_axis((to_axis(d$ci_a_draw) + to_axis(d$ci_b_draw)) / 2))
 		# Right expansion reserves panel room for the right-aligned
 		# class/method label column (`x = Inf, hjust = 1` below) -- per user
 		# request, 2026-08-21, originally much wider (`1.6`) than the old
@@ -3674,7 +3825,10 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 				ggplot2::aes(x = ci_a_draw, label = "...", color = significant),
 				hjust = 1, size = 2.6, fontface = "bold"
 			) +
-			ggplot2::geom_point(ggplot2::aes(x = estimate, color = significant), size = 1.6) +
+			ggplot2::geom_point(
+				data = d[is.finite(d$estimate), , drop = FALSE],
+				ggplot2::aes(x = estimate, color = significant), size = 1.6
+			) +
 			# One combined "pval = ..., width = ..." label above the line --
 			# see this estimand-loop's own `d$label_above`/`d$mid_x` comment
 			# above for why (per user request, 2026-08-24).
@@ -4602,9 +4756,11 @@ run_all_inference_build_display_table = function(results_table) {
 		display[["pval method"]] = pval_disp
 	}
 	display[["weight"]] = run_all_inference_sigfig(tbl$weight, 2L)
+	display[["weight"]][run_all_inference_excluded_rows(tbl)] = "excl"
 	display[["status"]] = tbl$status
 
-	list(tbl = tbl, display = display, cov_key = cov$key, se_df_key = se_df_key)
+	list(tbl = tbl, display = display, cov_key = cov$key, se_df_key = se_df_key,
+		exclusion_key = run_all_inference_exclusion_key_lines(tbl))
 }
 
 #' Renders the wide view as an aligned, left-justified text table for
@@ -4660,6 +4816,9 @@ run_all_inference_format_pretty_table = function(results_table) {
 		for (f in names(cov_key)) {
 			lines = c(lines, sprintf('  (%s)  "%s"', cov_key[[f]], f))
 		}
+	}
+	if (length(built$exclusion_key)) {
+		lines = c(lines, "", paste0(EDI_INFERENCE_SUITE_EXCLUSION_KEY_HEADING, ":"), paste0("  ", built$exclusion_key))
 	}
 	c(lines, run_all_inference_se_df_key_lines(built$se_df_key))
 }
@@ -4726,6 +4885,10 @@ run_all_inference_format_html_table = function(results_table) {
 	} else {
 		""
 	}
+	if (length(built$exclusion_key)) {
+		key_html = paste0(key_html, if (nzchar(key_html)) "\n", sprintf("<h2>%s</h2>\n<ul>\n%s\n</ul>", EDI_INFERENCE_SUITE_EXCLUSION_KEY_HEADING,
+			paste0("<li>", esc(built$exclusion_key), "</li>", collapse = "\n")))
+	}
 	# DECISION-v1.1.0-TODO-294x: the se / df key, after the cov mod key (same content as the text key).
 	se_df_key = built$se_df_key
 	if (length(se_df_key) > 0L) {
@@ -4746,13 +4909,15 @@ run_all_inference_format_html_table = function(results_table) {
 #' when any call timed out, else the estimate call's status), `pval_status` /
 #' `ci_status` those of the p-value / CI calls (`NA` when not made), `family`
 #' the request's procedure family, `message` / `warnings` / `secs` collect the
-#' task's calls, and `regime` / `n_eff` / the `measured_*` columns / `weight` come from its estimate row.
+#' task's calls, and `regime` / `n_eff` / the `measured_*` columns / `weight` /
+#' `combined_evidence_exclusion` come from its estimate row.
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_WIDE_COLUMNS = c(
 	"inference_class", "response_type", "design_family", "likelihood_tier", "cov_model", "estimand", "tau",
 	"estimate_type", "request", "family", "estimate", "se", "pval", "pval_status", "ci_lower", "ci_upper", "ci_status",
-	"status", "message", "warnings", "secs", "regime", "n_eff", EDI_INFERENCE_SUITE_MEASURED_COLUMNS, "weight"
+	"status", "message", "warnings", "secs", "regime", "n_eff", EDI_INFERENCE_SUITE_MEASURED_COLUMNS,
+	"combined_evidence_exclusion", "weight"
 )
 
 #' The task each long row belongs to: rows with the same class, formula,
@@ -4846,7 +5011,8 @@ run_all_inference_wide = function(long) {
 			measured_coverage_lower = as.numeric(pick(rows, "estimate", "measured_coverage_lower", NA_real_)),
 			measured_coverage_upper = as.numeric(pick(rows, "estimate", "measured_coverage_upper", NA_real_)),
 			measured_campaign = pick(rows, "estimate", "measured_campaign", NA_character_),
-			weight = as.numeric(pick(rows, "estimate", "weight", NA_real_))
+			weight = as.numeric(pick(rows, "estimate", "weight", NA_real_)),
+			combined_evidence_exclusion = pick(rows, "estimate", "combined_evidence_exclusion", NA_character_)
 		)
 	}
 	parts = lapply(idx, one_wide)
@@ -4972,6 +5138,8 @@ run_all_inference_long_for_export = function(long) {
 	long[setdiff(names(long), "result")]
 }
 
+#' Which rows of the wide view hold a usable p-value: the p-value call itself succeeded
+#' (whatever became of the estimate) and its value is finite.
 #' @keywords internal
 #' @noRd
 run_all_inference_usable_pvalues = function(results_table) {
@@ -4979,8 +5147,59 @@ run_all_inference_usable_pvalues = function(results_table) {
 	status %in% "ok" & is.finite(results_table$pval)
 }
 
-run_all_inference_estimand_grouped_weights = function(results_table) {
+# Refs: DECISION-v1.0.6-TODO-342 (b)
+#' Which rows may enter the combined p-value: a usable p-value, and a fit that is not separated or on a boundary.
+#' A table without the exclusion column (saved by an older EDI) excludes nothing.
+#' @keywords internal
+#' @noRd
+run_all_inference_combinable_pvalues = function(results_table) {
 	usable = run_all_inference_usable_pvalues(results_table)
+	excluded = results_table$combined_evidence_exclusion
+	if (is.null(excluded)) usable else usable & is.na(excluded)
+}
+
+#' Carries each fit's separation / boundary finding to every task of that fit (same class and covariate formula):
+#' a request whose own calls did not raise the warning (e.g. a resampling p-value) still rests on the same fit.
+#' `results` is the list of task rows (`run_all_inference_task_rows()` shape).
+#' @keywords internal
+#' @noRd
+run_all_inference_spread_fit_problems = function(results) {
+	fit_key = vapply(results, function(r) paste(r$inference_class[1L], r$cov_model[1L], r$tau[1L], sep = "\r"), character(1L))
+	problem = vapply(results, function(r) c(stats::na.omit(r$combined_evidence_exclusion), NA_character_)[[1L]], character(1L))
+	for (k in unique(fit_key[!is.na(problem)])) {
+		in_fit = which(fit_key == k)
+		value = if ("separation" %in% problem[in_fit]) "separation" else "boundary"
+		for (i in in_fit) results[[i]]$combined_evidence_exclusion[results[[i]]$quantity == "estimate"] = value
+	}
+	results
+}
+
+#' Rows whose p-value is usable but left out of the combination because of their fit.
+#' @keywords internal
+#' @noRd
+run_all_inference_excluded_rows = function(results_table) {
+	run_all_inference_usable_pvalues(results_table) & !run_all_inference_combinable_pvalues(results_table)
+}
+
+#' The key under the results table that says why rows show `excl` as their weight: one line per fit.
+#' `character(0)` when no row was left out.
+#' @keywords internal
+#' @noRd
+run_all_inference_exclusion_key_lines = function(results_table) {
+	tbl = results_table[run_all_inference_excluded_rows(results_table), , drop = FALSE]
+	if (!nrow(tbl)) return(character(0))
+	lab = mapply(inference_class_short_label, tbl$inference_class, tbl$tau, USE.NAMES = FALSE)
+	lab = ifelse(is.na(tbl$cov_model), lab, paste0(lab, ", ", tbl$cov_model))
+	why = c(separation = "the model fit is separated (a coefficient has no finite estimate)", boundary = "the model fit is on a boundary of the parameter space")
+	unique(paste0(lab, ": ", unname(why[tbl$combined_evidence_exclusion])))
+}
+
+EDI_INFERENCE_SUITE_EXCLUSION_KEY_HEADING = "Left out of the combined p-value (weight = excl)"
+
+#' @keywords internal
+#' @noRd
+run_all_inference_estimand_grouped_weights = function(results_table) {
+	usable = run_all_inference_combinable_pvalues(results_table)
 	w = rep(NA_real_, nrow(results_table))
 	if (!any(usable)) return(w)
 	estimands = results_table$estimand[usable]
@@ -4994,7 +5213,8 @@ run_all_inference_estimand_grouped_weights = function(results_table) {
 # user-selectable `combined_evidence_weighting` policy
 # (`inference_suite_inspect.md`'s TODO-15: "the user decides, the package
 # does not silently pick a policy"). A row is `"usable"` -- eligible for a
-# nonzero weight -- when its p-value call succeeded, its `pval` is finite, and
+# nonzero weight -- when its p-value call succeeded, its `pval` is finite, its
+# fit is not separated or on a boundary, and
 # (when `estimands` is non-`NULL`) its `estimand` is in `estimands`; every
 # non-usable row gets `NA_real_` regardless of policy.
 #
@@ -5010,7 +5230,7 @@ run_all_inference_estimand_grouped_weights = function(results_table) {
 #' @keywords internal
 #' @noRd
 run_all_inference_compute_combined_evidence_weights = function(results_table, weighting, estimands = NULL, custom_weights = NULL) {
-	usable = run_all_inference_usable_pvalues(results_table)
+	usable = run_all_inference_combinable_pvalues(results_table)
 	if (!is.null(estimands)) {
 		usable = usable & results_table$estimand %in% estimands
 	}
@@ -5169,17 +5389,19 @@ run_all_inference_combined_evidence_summary_line = function(combined_evidence) {
 		combined_evidence$weighting
 	)
 	# Multi-line wording/wrap per user request, 2026-08-20.
+	n_excluded = length(combined_evidence$excluded)
 	sprintf(
-		"Combined evidence against the sharp null across %d estimands\n(%d inferences, weighting = %s):\np = %s",
+		"Combined evidence against the sharp null across %d estimands\n(%d inferences, weighting = %s%s):\np = %s",
 		combined_evidence$n_estimand_groups, combined_evidence$n_classes_used,
 		weighting_disp,
+		if (n_excluded) sprintf("; %d left out: separated or boundary fit", n_excluded) else "",
 		if (is.na(combined_evidence$pval)) "NA" else formatC(combined_evidence$pval, digits = 3, format = "g")
 	)
 }
 
 # Compact per-`estimand` breakdown lines (TODO-16a): one line per distinct
 # `estimand` among usable (successful p-value call, finite `pval`, non-`NA`
-# `estimand`) rows, showing that group's own within-group CCT
+# `estimand`, no separation / boundary warning on the fit) rows, showing that group's own within-group CCT
 # sub-combination p-value (equal weighting within the group -- a
 # generically meaningful summary regardless of the overall
 # `combined_evidence_weighting` policy actually in effect). Printed
@@ -5199,7 +5421,7 @@ run_all_inference_combined_evidence_summary_line = function(combined_evidence) {
 #' @keywords internal
 #' @noRd
 run_all_inference_per_estimand_breakdown_lines = function(results_table) {
-	usable = run_all_inference_usable_pvalues(results_table) & !is.na(results_table$estimand)
+	usable = run_all_inference_combinable_pvalues(results_table) & !is.na(results_table$estimand)
 	if (!any(usable)) return(character(0))
 	est = results_table$estimand[usable]
 	pv = results_table$pval[usable]
@@ -5413,6 +5635,24 @@ run_all_inference_per_estimand_breakdown_lines = function(results_table) {
 #' wide view) that enter the combination (finite \code{pval}, positive
 #' \code{weight}), not distinct classes: one class can contribute several
 #' (one per request).
+#'
+#' \strong{Fits left out of the combination:} when a model fit is separated
+#' (some coefficient has no finite maximum likelihood estimate, for example
+#' because one arm has no events) or its estimate is on a boundary of the
+#' parameter space, every row of that fit is left out of
+#' the combined p-value: its Wald, score, likelihood-ratio, randomization and
+#' resampling rows, and the G-computation rows built on it. A separated Wald
+#' p-value is often exactly 0, and one such row would decide the combination. The
+#' rows stay in the results, the printed table (weight \code{excl}, with the
+#' reason listed under the table) and the plots (labelled \dQuote{not
+#' combined}); the column \code{combined_evidence_exclusion} is
+#' \code{"separation"} or \code{"boundary"} for them and \code{NA} otherwise.
+#' Rows of classes with no such fit, such as an exact test, stay in.
+#' An estimand with no row left is dropped, and the remaining estimands share
+#' its weight. When fewer than two rows are left the combined p-value is
+#' \code{NA}, with a warning of class
+#' \code{edi_combined_evidence_unavailable_warning}. This holds for every
+#' weighting, \code{"custom"} included.
 #'
 #' This same-\code{Y} precondition is guaranteed \emph{within} one
 #' \code{InferenceSuite} instance structurally (one \code{Design}, one
@@ -5818,7 +6058,11 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   such cell; see \code{\link{get_inference_procedure_validity}}) and
 		#'   \code{weight} (the row's combined-evidence
 		#'   weight under \code{combined_evidence_weighting} /
-		#'   \code{combined_evidence_estimands}). Rows are grouped by
+		#'   \code{combined_evidence_estimands}) and
+		#'   \code{combined_evidence_exclusion} (\code{"separation"} or
+		#'   \code{"boundary"} when the row's model fit is separated or on a
+		#'   boundary, so the row is left out of the combined p-value; \code{NA} otherwise).
+		#'   Rows are grouped by
 		#'   \code{estimand} (\code{NA} last), then \code{inference_class}; a
 		#'   task's rows stay together in call order. The wide view (one row per
 		#'   class x formula x estimand x estimate type x request) is
@@ -5827,10 +6071,12 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   \code{combined_evidence}
 		#'   (\code{list(pval, stat, method = "cauchy_combination", n_classes_used,
 		#'   n_estimand_groups, estimands_used, weighting, weights_used,
-		#'   classes_used)} -- the Cauchy-combination-test p-value/statistic
+		#'   classes_used, excluded)} -- the Cauchy-combination-test p-value/statistic
 		#'   across requests with finite p-values and finite, positive weights;
 		#'   \code{weights_used}/\code{classes_used} are keyed by task id
 		#'   \code{"<class>[<formula>]{<request>}"};
+		#'   \code{excluded} gives, by task id, why a row with a p-value was left
+		#'   out (\code{"separation"} or \code{"boundary"});
 		#'   \code{pval = stat = NA_real_} if fewer than 2 are usable),
 		#'   \code{design}, \code{alpha}, \code{resample_counts}
 		#'   (\code{list(r, B)} as passed, \code{NULL} entries meaning method
@@ -6174,6 +6420,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					for (mc in EDI_INFERENCE_SUITE_MEASURED_COLUMNS) results[[i]][[mc]][est_row] = measured[[mc]][[i]]
 				}
 			}
+			results = run_all_inference_spread_fit_problems(results)
 			# TODO-16a: tasks grouped by estimand (NA last), then by class; a task's rows stay together in
 			# call order. `row_ids` (the task ids "<class>[<formula>]{<request>}") key the weights, since a
 			# class can have several tasks.
@@ -6196,6 +6443,8 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 			attr(long, "compute_conf_intervals") = compute_conf_intervals
 			combined_usable = is.finite(wide$weight) & wide$weight > 0
 			combined = run_all_inference_combine_pvalues(wide$pval, wide$weight)
+			excluded_rows = run_all_inference_excluded_rows(wide)
+			if (!is.null(combined_evidence_estimands)) excluded_rows = excluded_rows & wide$estimand %in% combined_evidence_estimands
 			out = list(
 				results = long,
 				compute_conf_intervals = compute_conf_intervals,
@@ -6215,7 +6464,8 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					estimands_used = sort(unique(stats::na.omit(wide$estimand[combined_usable]))),
 					weighting = combined_evidence_weighting,
 					weights_used = stats::setNames(wide$weight, row_ids),
-					classes_used = row_ids[combined_usable]
+					classes_used = row_ids[combined_usable],
+					excluded = stats::setNames(wide$combined_evidence_exclusion[excluded_rows], row_ids[excluded_rows])
 				),
 				plots = list(ci_forest = list()),
 				files = list(html = NULL, pdf = NULL, json = NULL),
@@ -6228,6 +6478,11 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 				breakdown = run_all_inference_per_estimand_breakdown_lines(wide)
 				if (length(breakdown) > 0L) {
 					cat("\n", paste(breakdown, collapse = "\n"), "\n", sep = "")
+				}
+				exclusion_key = run_all_inference_exclusion_key_lines(wide)
+				if (length(exclusion_key)) {
+					cat("\n", sub(" (weight = excl)", "", EDI_INFERENCE_SUITE_EXCLUSION_KEY_HEADING, fixed = TRUE), ":\n",
+						paste0("  ", exclusion_key, collapse = "\n"), "\n", sep = "")
 				}
 				cat("\n", run_all_inference_combined_evidence_summary_line(out$combined_evidence), "\n", sep = "")
 			}
@@ -6273,6 +6528,17 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 				}
 			}
 			private$last_results = out
+			if (is.na(combined$pval) && any(excluded_rows)) {
+				warning(structure(
+					class = c("edi_combined_evidence_unavailable_warning", "warning", "condition"),
+					list(message = sprintf(paste0(
+						"InferenceSuite: the combined p-value is NA. %d p-value(s) were left out because their model fit is ",
+						"separated or on a boundary of the parameter space, and %s. The results table still has every row. Suppress with ",
+						"suppressWarnings(expr, classes = \"edi_combined_evidence_unavailable_warning\")."),
+						sum(excluded_rows), if (combined$n_used) "only one other is left, so there is nothing to combine" else "no other is left"),
+						call = NULL, n_excluded = sum(excluded_rows), n_used = combined$n_used)
+				))
+			}
 			invisible(out)
 		},
 		#' @description The results of the last \code{run_all_inference()} call:
@@ -6285,7 +6551,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   \code{pval_status}, \code{ci_lower}, \code{ci_upper},
 		#'   \code{ci_status}, the task's overall \code{status}, its
 		#'   \code{message}, \code{warnings} and \code{secs}, and \code{regime},
-		#'   \code{n_eff}, \code{weight}.
+		#'   \code{n_eff}, \code{weight}, \code{combined_evidence_exclusion}.
 		#' @param drop_result \code{FALSE} (default). \code{TRUE} drops the long
 		#'   table's \code{result} list column (as CSV / JSON export does).
 		#' @return A \code{data.frame}; \code{NULL} before the first run.
@@ -6379,7 +6645,8 @@ summary.EDIInferenceSuiteResults = function(object, ...) {
 			status_counts = table(factor(tbl$status, levels = EDI_INFERENCE_SUITE_CALL_STATUSES)),
 			estimate_range = if (nrow(ok) > 0L) range(ok$estimate, na.rm = TRUE) else c(NA_real_, NA_real_),
 			alpha = object$alpha,
-			n_significant = sum(!is.na(ok$pval) & ok$pval < object$alpha)
+			# v1.0.7-TODO-134: a valid p-value counts even when the estimate alone is nonestimable.
+			n_significant = sum(tbl$status %in% c("ok", "nonest") & run_all_inference_usable_pvalues(tbl) & tbl$pval < object$alpha)
 		),
 		class = "summary.EDIInferenceSuiteResults"
 	)

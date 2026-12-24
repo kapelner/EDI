@@ -159,9 +159,10 @@ test_that("unusable inputs come back unavailable with a reason, never an error",
 	expect_error(quantile_regr_sandwich_parts_cpp(d$X, d$y, rep(0, 4), 0.5, kernel = "epanechnikov"), "kernel")
 })
 
-qs_design = function(response_type, kk = FALSE, n = 60L, seed = 2L) {
+# lambda = 1e-6: a KK design that forms no pairs (NULL: the default rule, which does).
+qs_design = function(response_type, kk = FALSE, n = 60L, seed = 2L, lambda = NULL) {
 	set.seed(seed)
-	des = if (kk) DesignSeqOneByOneKK14$new(n = n, response_type = response_type, verbose = FALSE)
+	des = if (kk) DesignSeqOneByOneKK14$new(n = n, response_type = response_type, lambda = lambda, verbose = FALSE)
 		else DesignSeqOneByOneBernoulli$new(n = n, response_type = response_type)
 	for (i in seq_len(n)) {
 		w = des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
@@ -173,29 +174,36 @@ qs_design = function(response_type, kk = FALSE, n = 60L, seed = 2L) {
 
 test_that("the quantile classes reach the pieces from their own fit, matching summary.rq(se = 'ker')", {
 	skip_if_not_installed("quantreg")
-	classes = c("InferenceContinQuantileRegr", "InferencePropQuantileRegr",
-		"InferenceContinKKQuantileRegrOneLik", "InferencePropKKQuantileRegrOneLik")
-	for (nm in classes) {
+	# The KK classes run at tau = 0.5 with matched pairs and at tau = 0.4 without (v1.0.7-TODO-286: tau != 0.5 is refused
+	# with pairs).
+	cases = list(
+		list(nm = "InferenceContinQuantileRegr", tau = 0.4), list(nm = "InferencePropQuantileRegr", tau = 0.4),
+		list(nm = "InferenceContinKKQuantileRegrOneLik", tau = 0.5), list(nm = "InferencePropKKQuantileRegrOneLik", tau = 0.5),
+		list(nm = "InferenceContinKKQuantileRegrOneLik", tau = 0.4, lambda = 1e-6),
+		list(nm = "InferencePropKKQuantileRegrOneLik", tau = 0.4, lambda = 1e-6))
+	for (case in cases) {
+		nm = case$nm
+		tau = case$tau
 		rt = if (grepl("^InferenceProp", nm)) "proportion" else "continuous"
-		inf = get(nm)$new(qs_design(rt, kk = grepl("KK", nm)), tau = 0.4, verbose = FALSE)
+		inf = get(nm)$new(qs_design(rt, kk = grepl("KK", nm), lambda = case$lambda), tau = tau, verbose = FALSE)
 		priv = inf$.__enclos_env__$private
 		se_before = priv$get_standard_error()   # fits; the class's own SE path is untouched
 		expect_true(is.finite(se_before), info = nm)
 		beta_hat = inf$compute_estimate()
 		for (hs in c(TRUE, FALSE)) {
 			parts = edi_quantile_regr_sandwich_parts(priv, hs = hs)
-			info = sprintf("%s, hs = %s", nm, hs)
+			info = sprintf("%s, tau = %s, hs = %s", nm, tau, hs)
 			expect_true(isTRUE(parts$available), info = info)
 			expect_equal(unname(parts$coefficients[parts$j_treat]), beta_hat, tolerance = 1e-12, info = info)
 			# quantreg's kernel covariance on the same rows, evaluated at EDI's coefficients (summary.rq(se =
 			# "ker") recomputes the residuals from coef(object), so a nonunique simplex solution cannot differ).
 			X = parts$X
 			y = parts$residuals + c(X %*% parts$coefficients)
-			fit = suppressWarnings(quantreg::rq(y ~ X - 1, tau = 0.4))
+			fit = suppressWarnings(quantreg::rq(y ~ X - 1, tau = tau))
 			fit$coefficients[] = unname(parts$coefficients)
 			ref = summary(fit, se = "ker", hs = hs, covariance = TRUE)$cov
 			expect_equal(unname(parts$vcov_ker), unname(ref), tolerance = 1e-8, info = info)
-			expect_equal(unname(parts$scores), unname(qs_ref_scores(X, parts$residuals, 0.4)), tolerance = 1e-14, info = info)
+			expect_equal(unname(parts$scores), unname(qs_ref_scores(X, parts$residuals, tau)), tolerance = 1e-14, info = info)
 			expect_identical(colnames(parts$bread), colnames(X), info = info)
 		}
 		# The class's reported SE and CI are unchanged by recording the fit.

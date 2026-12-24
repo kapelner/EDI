@@ -72,6 +72,17 @@
 #                        beta_T=0 only (owner decision 2026-11-11), against
 #                        the null value: 1 for a risk ratio, else 0 (see
 #                        null_truth()). Rows at beta_T!=0 have no truth.
+#                        Two limits (DECISION-v1.0.7-TODO-186, owner
+#                        2026-12-24): on a log-ratio scale (see
+#                        on_log_ratio_scale()) estimates more than
+#                        BOUNDARY_ESTIMATE_ABS (5) from the null are left
+#                        out of both tests, and a cell is flagged only if
+#                        the mean error of the rest exceeds
+#                        BIAS_MIN_SD (0.1) of their standard deviation.
+#   boundary_estimates   the share left out by that rule: a class on a
+#                        log-ratio scale with any estimate more than 5
+#                        from the null at beta_T=0 (an arm without events,
+#                        a separated model). Descriptive, no test.
 #   pval_miscalibration  >= 30 ok *_two_sided_pval rows at beta_T=0 (a true
 #                        null on any scale), tested four ways on the SAME
 #                        per-cell p-value vector: (a) rejection rate at
@@ -204,7 +215,12 @@ if (!length(files)) {
 	quit(status = 0L)
 }
 
-rules = tools::md5sum(file.path(here, c("audit_comprehensive_results.R", "comprehensive_rand_ci_eligibility.R")))
+registry_path = file.path(here, "..", "EDI", "R", "inference_class_registry.R")
+if (!file.exists(registry_path)) {   # a copy of this script run from inside the checkout, as for read_csv_fast.R
+	top = tryCatch(suppressWarnings(system2("git", c("rev-parse", "--show-toplevel"), stdout = TRUE, stderr = FALSE)), error = function(e) "")
+	registry_path = file.path(c(top, "")[1L], "R", "EDI", "R", "inference_class_registry.R")
+}
+rules = tools::md5sum(c(file.path(here, c("audit_comprehensive_results.R", "comprehensive_rand_ci_eligibility.R")), registry_path))
 signature = paste(c(unname(rules), sprintf("%s:%d:%d", basename(files), as.integer(file.size(files)),
 	as.integer(file.mtime(files)))), collapse = "|")
 if (!force_run && file.exists(stamp_path) && identical(readLines(stamp_path, warn = FALSE)[1L], signature)) {
@@ -233,6 +249,9 @@ PVAL_MISCALIBRATION_FDR_Q = 0.05
 LOW_POWER_FDR_Q = 0.05
 COVERAGE_FDR_Q = 0.05
 BIAS_FDR_Q = 0.05
+# DECISION-v1.0.7-TODO-186 (owner 2026-12-24).
+BOUNDARY_ESTIMATE_ABS = 5
+BIAS_MIN_SD = 0.1
 AD_MIN_N = 30L # below the row-count floor every sub-test in this family already uses
 COVERAGE_MIN_N = 50L # unchanged from the retired heuristic's own floor
 
@@ -340,6 +359,24 @@ RISK_RATIO_SCALE_CLASSES = c("InferenceIncidGCompRiskRatio", "InferenceIncidKKGC
 null_truth = function(class, beta_T) {
 	b = suppressWarnings(as.numeric(beta_T))
 	fifelse(is.finite(b) & b == 0, fifelse(class %in% RISK_RATIO_SCALE_CLASSES, 1, 0), NA_real_)
+}
+
+# TRUE for classes whose estimate is a log ratio or a link-scale coefficient: there |estimate| > 5 is a boundary fit,
+# while for a difference in outcome units it can be ordinary. Read from the package's own EDI_INFERENCE_ESTIMAND_TAGS
+# (without loading EDI) with the rule of its bootstrap_estimand_on_link_scale(). The proportion quantile classes report
+# a log-odds shift but carry the generic quantile tag.
+read_estimand_tags = function(path) {
+	for (e in parse(path, keep.source = FALSE)) {
+		if (is.call(e) && as.character(e[[1L]]) %in% c("=", "<-") && identical(e[[2L]], as.name("EDI_INFERENCE_ESTIMAND_TAGS"))) {
+			return(unlist(eval(e[[3L]], baseenv())))
+		}
+	}
+	stop("EDI_INFERENCE_ESTIMAND_TAGS not found in ", path, call. = FALSE)
+}
+estimand_tags = read_estimand_tags(registry_path)
+on_log_ratio_scale = function(class) {
+	grepl("^log_(hazard|odds|rate|risk|time)_ratio|link_effect|^probit_effect|^logit_effect", estimand_tags[class]) |
+		grepl("^InferenceProp(KK)?QuantileRegr", class)
 }
 
 audit_one = function(path, rt) {
@@ -486,8 +523,10 @@ audit_one = function(path, rt) {
 	bias_tbl = data.table()
 	if (nrow(est)) {
 		bias_tbl = est[, {
-			d = est_val - truth
-			n = .N; b = mean(d); s = sd(d)
+			d_all = est_val - truth
+			# Boundary estimates are reported as their own finding and left out of the test (DECISION-v1.0.7-TODO-186).
+			d = if (on_log_ratio_scale(class)) d_all[abs(d_all) <= BOUNDARY_ESTIMATE_ABS] else d_all
+			n = length(d); b = mean(d); s = sd(d)
 			se = if (is.finite(s) && s > 0) s / sqrt(n) else NA_real_
 			tstat = if (is.finite(se) && se > 0) b / se else NA_real_
 			# Two-sided exact t-distribution p-value (df = n-1), not a normal
@@ -505,8 +544,14 @@ audit_one = function(path, rt) {
 			# resampling-based/rounded estimates routinely tie at these row
 			# counts, same rationale as ks.test() above.
 			p_w = if (n >= 2L) suppressWarnings(stats::wilcox.test(d, mu = 0, alternative = "two.sided")$p.value) else NA_real_
-			list(n = n, bias = b, rmse = sqrt(mean(d^2)), tstat = tstat, p_t = p_t, p_w = p_w)
-		}, by = .(class, formula, function_run)][n >= 30L & is.finite(p_t) & is.finite(p_w)]
+			list(n = n, bias = b, sd_err = s, rmse = sqrt(mean(d^2)), tstat = tstat, p_t = p_t, p_w = p_w,
+				med = as.numeric(median(d)), n_boundary = length(d_all) - n, n_all = length(d_all))
+		}, by = .(class, formula, function_run)]
+		boundary = bias_tbl[n_boundary > 0L & n_all >= 30L]
+		if (nrow(boundary)) out[[length(out) + 1L]] = boundary[, finding("boundary_estimates", rt, class, formula, function_run,
+			sprintf("%d of %d null estimates (%.1f%%) are more than %g from the null value on the log-ratio scale",
+				as.integer(n_boundary), as.integer(n_all), 100 * n_boundary / n_all, BOUNDARY_ESTIMATE_ABS))]
+		bias_tbl = bias_tbl[n >= 30L & is.finite(p_t) & is.finite(p_w)]
 		if (nrow(bias_tbl)) {
 			bias_tbl[, p_combined := mapply(function(a, b) acat_combine(c(a, b)), p_t, p_w)]
 			bias_tbl[, response_type := rt]
@@ -586,6 +631,13 @@ if (nrow(coverage_candidates)) {
 			"coverage %.3f over %d rows, %s (target %.2f), p=%.2e; FDR q=%.2f",
 			coverage, n, fifelse(coverage < COVERAGE_TARGET, "UNDER", "OVER"), COVERAGE_TARGET, p_cov, COVERAGE_FDR_Q
 		)]
+		# An invalid interval (error, NA or timeout) counts as a miss above; say how many
+		# there were, so failed calls are not read as intervals that miss the truth.
+		flagged[n_invalid > 0L, detail := sprintf(
+			"%s; %d of the rows gave no valid interval, coverage %s over the other %d",
+			detail, n_invalid,
+			fifelse(n_invalid < n, sprintf("%.3f", n_covered / (n - n_invalid)), "undefined"), n - n_invalid
+		)]
 		coverage_findings = flagged[, finding("low_coverage", response_type, class, formula, function_run, detail)]
 	}
 }
@@ -594,11 +646,12 @@ bias_candidates = rbindlist(lapply(per_file, `[[`, "bias_candidates"), fill = TR
 bias_findings = data.table()
 if (nrow(bias_candidates)) {
 	bias_candidates[, pass := bh_reject(p_combined, BIAS_FDR_Q)]
-	flagged = bias_candidates[pass == TRUE]
+	# The size limit is applied after the FDR step, so it only removes findings.
+	flagged = bias_candidates[pass == TRUE & abs(bias) > BIAS_MIN_SD * sd_err]
 	if (nrow(flagged)) {
 		flagged[, detail := sprintf(
-			"ACAT-combined p=%.2e over %d rows (t-test: mean bias %+.4f, rmse %.4f, t=%.1f, p=%.2e; Wilcoxon signed-rank p=%.2e); FDR q=%.2f",
-			p_combined, n, bias, rmse, tstat, p_t, p_w, BIAS_FDR_Q
+			"ACAT-combined p=%.2e over %d rows (t-test: mean bias %+.4f, rmse %.4f, t=%.1f, p=%.2e; Wilcoxon signed-rank p=%.2e); FDR q=%.2f; bias %+.3f SD (flagged above %.1f), median error %+.4f, %d boundary estimates left out",
+			p_combined, n, bias, rmse, tstat, p_t, p_w, BIAS_FDR_Q, bias / sd_err, BIAS_MIN_SD, med, as.integer(n_boundary)
 		)]
 		bias_findings = flagged[, finding("biased_estimate", response_type, class, formula, function_run, detail)]
 	}

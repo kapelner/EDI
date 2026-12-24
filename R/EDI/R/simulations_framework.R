@@ -926,7 +926,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   quotes), \code{family}, \code{alternative}, \code{delta}, \code{alpha},
     #'   \code{value} (estimate, SE or p-value), \code{lower} / \code{upper}
     #'   (CI), \code{status} (\code{"ok"}, \code{"refused"}: the class does not
-    #'   offer the procedure, \code{"nonest"}, \code{"error"}), \code{reason},
+    #'   offer the procedure or cannot analyse the design, \code{"nonest"}, \code{"error"}), \code{reason},
     #'   \code{message}, \code{truth} (the true estimand) and \code{covered}
     #'   (CI rows: whether the interval covers \code{truth}).  \code{NULL} runs
     #'   \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}.
@@ -3395,6 +3395,10 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           inf_obj = tryCatch({
             do.call(inf_gen$new, c(list(des_obj), inf_ctor_extra))
           }, error = function(e) {
+            # v1.0.7-TODO-286: a constructor that refuses the design it was given (KK quantile regression at tau != 0.5
+            # once a pair has formed, which the pair-less planning design cannot show) gives refused rows, as a refused
+            # call does; it is no failure, so it never stops the run.
+            if (inherits(e, "edi_unsupported_procedure")) return(e)
             fatal = handle_error(make_error(
               stage = "inference_initialize",
               design = design_name,
@@ -3414,7 +3418,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           if (is.list(inf_obj) && !is.null(inf_obj$fatal_error)) return(inf_obj)
           
           if (is.null(inf_obj)) next
-          is_mean_diff = edi_sim_inference_scores_mean_diff(inf_obj)
+          init_refusal = if (inherits(inf_obj, "edi_unsupported_procedure")) inf_obj else NULL
+          is_mean_diff = is.null(init_refusal) && edi_sim_inference_scores_mean_diff(inf_obj)
           te = if (!is.null(state$make_estimand_fn) || !is.null(state$custom_dgp)) {
             true_mean_diff_ate  # custom estimand always wins regardless of inference class type
           } else if (is_mean_diff) {
@@ -3427,7 +3432,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           request_specs = list()
           refused_requests = list()
           for (key in state$inf_types) {
-            if (identical(key, "estimate")) next
+            if (identical(key, "estimate") || !is.null(init_refusal)) next
             req = state$inference_type_params[[key]]
             spec = tryCatch(sim_request_spec(req, inf_obj, state$B_boot, state$r_rand, state$pval_epsilon), error = function(e) e)
             if (inherits(spec, "error")) {
@@ -3523,6 +3528,10 @@ SimulationFramework = R6::R6Class("SimulationFramework",
             out$procedure = if (inherits(spec, "edi_spec")) format(spec) else NA_character_
             out$family = if (inherits(spec, "edi_spec")) spec$family else NA_character_
             out
+          }
+          if (!is.null(init_refusal)) {
+            for (key in pending_inference_types) local_record(key, error_fields(init_refusal))
+            next
           }
           est = tryCatch(inf_obj$compute_estimate(), error = function(e) {
             fatal = handle_error(make_error(

@@ -11,11 +11,15 @@
 #' stacked design (matched-pair difference rows plus reservoir rows fit
 #' jointly), but the objective is the \code{quantreg} check-function loss
 #' \eqn{\rho_\tau(u) = u(\tau - \mathbf{1}_{u<0})} rather than squared error,
-#' so the estimand \eqn{\beta_T} is the treatment effect on the \eqn{\tau}-th
-#' quantile of the response, not the mean. \code{tau = 0.5} (default) targets
-#' the median treatment effect, which is more robust to outliers and
-#' heavy-tailed responses than the OLS mean-based estimator; any value
-#' strictly between 0 and 1 is accepted. \code{likelihood_tier = "none"}: no
+#' so the estimand is a median, not a mean. At \code{tau = 0.5} (the default)
+#' \eqn{\beta_T} is one shift fitted to both sources: the median of the pairs'
+#' treated-minus-control differences (at equal covariates) and the
+#' treated-minus-control difference in conditional medians among the reservoir subjects. The
+#' two are the same number when treatment shifts the response by a constant. It is
+#' more robust to outliers and heavy-tailed responses than the OLS mean-based
+#' estimator. Another \code{tau} is accepted only when the design has no matched
+#' pairs (see the section on matched pairs); \eqn{\beta_T} is then the treatment effect on the
+#' \eqn{\tau}-th conditional quantile of the response. \code{likelihood_tier = "none"}: no
 #' likelihood-based (score/gradient/lik_ratio) testing types, only Wald.
 #'
 #' \strong{Assumptions.} Continuous response; independent matched pairs and/or
@@ -48,6 +52,18 @@
 #' inf$compute_estimate()
 #' }
 #' }
+#' @section Matched pairs need tau = 0.5:
+#' With matched pairs, a \code{tau} other than 0.5 is refused when the object is built (an error of
+#' class \code{edi_unsupported_procedure_error}, reason \code{"kk_quantile_pairs_require_median"}),
+#' so every estimate, p-value and interval is refused with it. Each pair enters the fit as its
+#' treated-minus-control difference. Without a treatment effect those differences are
+#' symmetric about 0, so their median is 0 but their other quantiles are not: at \code{tau = 0.1}
+#' the coefficient would be negative, and at \code{tau = 0.9} positive, with no effect at all. For
+#' another quantile on a matched design use
+#' \code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}}, which fits the subjects rather than
+#' the differences and whose default \code{\link{edi_wald}()} standard error is clustered by pair. A
+#' design whose subjects are all in the reservoir (no pair was formed) accepts any \code{tau}: the
+#' fit is then the ordinary quantile regression of the reservoir.
 #' @section Score randomization test:
 #' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 #' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
@@ -61,9 +77,7 @@
 #' responses are refused.
 #' Here the null fit is the stacked quantile regression without the treatment column,
 #' on the observed pairs, and the scores are its regression rank scores (a pair's two
-#' units get \eqn{\pm} its row's score). With matched pairs it needs \code{tau = 0.5}
-#' (only then does the null fit not depend on which unit of a pair was treated) and is
-#' refused otherwise. On a KK21
+#' units get \eqn{\pm} its row's score). On a KK21
 #' replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
 #' \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
 #' matching cutoff's own random draws, never on the assignment, so scores built on
@@ -139,7 +153,8 @@ InferenceContinKKQuantileRegrOneLik = define_inference_class(
 		#'   \code{KKQuantileRegrOneLik} component.
 		#' @param des_obj A DesignSeqOneByOne object whose entire n subjects
 		#'   are assigned and response y is recorded within.
-		#' @param  tau  			The quantile level for regression, strictly between 0 and 1. Default is 0.5.
+		#' @param  tau  			The quantile level for regression, strictly between 0 and 1. Default is 0.5. With matched
+		#'   pairs only 0.5 is accepted; see the section on matched pairs.
 		#' @param  verbose  		Whether to print progress messages.
 		#' @examples
 		#' set.seed(1)
@@ -191,18 +206,12 @@ InferenceContinKKQuantileRegrOneLik = define_inference_class(
 		# orientation), fit by quantreg at tau; its regression rank scores (C++ quantile_null_rank_scores_cpp()) go to
 		# the pair's units with +- and to reservoir units as they are. Only at tau = 0.5 is the pair rows' check loss
 		# symmetric, so that the null fit does not depend on the pairs' orientation (that is, on w); with pairs and
-		# tau != 0.5 the score statistic is refused (DECISION-v1.1.0-TODO-300i).
+		# tau != 0.5 the constructor refuses (.stop_kk_quantile_pairs_need_median(), DECISION-v1.0.7-TODO-286, which
+		# covers DECISION-v1.1.0-TODO-300i).
 		# Plan TODO-13: at delta != 0 one stacked rq fit on y - delta w (tau = 0.5 with pairs, as at delta = 0); the
 		# score CI bisects the p-value's step points.
 		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y0)
 			kk_continuous_rand_score_residuals(private, function(X, y, d) {
-				if (d$m > 0L && !isTRUE(all.equal(private$tau, 0.5))) {
-					edi_raise_unsupported_procedure(self, "randomization_test", "rand_score_kk_quantile_requires_median",
-						why = paste0("with matched pairs the null fit of the stacked quantile regression depends on the pairs' ",
-							"treated-minus-control orientation unless tau = 0.5 (here tau = ", format(private$tau), ")"),
-						label = "the score randomization statistic (edi_randomization(statistic = \"score\"))",
-						alternative = "Use tau = 0.5 or the default randomization statistic.")
-				}
 				continuous_rand_score_quantile(X, y, private$tau)
 			}, y0), delta),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every

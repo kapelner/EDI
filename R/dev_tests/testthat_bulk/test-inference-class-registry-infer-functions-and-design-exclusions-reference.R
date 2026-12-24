@@ -19,7 +19,7 @@ test_that("generator-walking probes reproduce the known per-class declarations",
 	expect_equal(Z("infer_inference_estimand_type")(G("InferenceContinOLS")), "mean_difference")
 	expect_equal(Z("infer_inference_estimand_type")(G("InferenceIncidExactFisher")), "log_odds_ratio_conditional")
 	# An explicit name overrides the generator's own classname (the audit map is consulted by name).
-	expect_equal(Z("infer_inference_estimand_type")(G("InferenceContinOLS"), name = "InferenceCountPoisson"), "log_rate_ratio_marginal")
+	expect_equal(Z("infer_inference_estimand_type")(G("InferenceContinOLS"), name = "InferenceCountPoisson"), "log_rate_ratio_conditional")
 })
 
 test_that("name-based classifiers: abstractness and covariate use", {

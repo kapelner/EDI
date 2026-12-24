@@ -34,12 +34,17 @@
 #' \code{equal_block_sizes} or \code{B_target} argument.) Each cluster must lie within a
 #' single block; \code{assign_w_to_all_subjects()} errors when a cluster spans two blocks.
 #'
-#' \strong{Jackknife.} The jackknife (\code{edi_jackknife()}) returns \code{NA} with
-#' an \code{edi_procedure_na_warning} for \code{unit = "auto"} (which resolves to
-#' \code{"cluster"}), \code{"cluster"} and \code{"observation"}: on a blocking design whose
-#' blocks hold more than one subject EDI has no stratified leave-one-cluster-out
-#' jackknife, and the unstratified delete-one-cluster formula would treat the clusters as
-#' exchangeable across blocks although they were randomized within blocks.
+#' \strong{Jackknife.} With \code{unit = "auto"} (which resolves to \code{"cluster"}) or
+#' \code{"cluster"}, the jackknife (\code{edi_jackknife()}) deletes one cluster at a time and
+#' uses the blocks as strata, so only the spread between clusters of the same block enters
+#' the variance; the Wald reference is t with (number of clusters - number of blocks)
+#' degrees of freedom, and at least 4 are needed. In simulations with 4 to 12 blocks of 4 or
+#' 8 clusters of equal size the 95\% interval for the OLS treatment effect covered 0.95 to
+#' 0.97; with only 4 clusters per block of very unequal sizes (5 to 36 subjects) it covered 0.90
+#' to 0.93, so prefer the randomization test there. It is \code{NA} with an
+#' \code{edi_procedure_na_warning} if any block holds exactly one treated and one control
+#' cluster, because deleting either removes the whole block and that block would add nothing to
+#' the standard error. \code{unit = "observation"} is \code{NA} with the same warning.
 #' \code{unit = "block"} (leave-one-block-out) is computed only with at least 5 blocks
 #' (fewer deletion units give \code{NA}, as on every design).
 #' \code{unit = "observation_within_block"} returns a value but deletes single subjects,

@@ -500,11 +500,36 @@ weighted_cox_bootstrap_surrogate_fit = function(time, dead, X, row_weights, stra
 # which the surrogate called before. With `cluster`, the standard error is the
 # weighted cluster-robust sandwich of survreg(robust = TRUE, cluster =). No
 # fallback to survival::: a failed or non-converged native fit returns NULL.
+# That sandwich squares the case weights, as for sampling weights. `se_bootstrap` is the
+# standard error a bootstrap-t replicate needs (v1.0.7-TODO-184): the sandwich of the
+# reweighted sample itself, each cluster entering once per unit of weight (see
+# weibull_bootstrap_cluster_se()). Without `cluster` it is `se`.
 #
 # Parameterization as survreg: coefficients c("(Intercept)", colnames(X)) on the
 # log-time scale, scale = exp(log_sigma), and vcov over (coefficients,
 # log(scale)). `warm_start_params` is [intercept, coefficients, log(scale)];
 # a vector one shorter (no log(scale)) starts log(scale) at 0.
+# Cluster-robust standard error of the treatment coefficient (parameter 2) at a weighted
+# Weibull fit, with the bootstrap weights as cluster multiplicities: meat sum_g w_g s_g s_g'
+# (s_g the cluster's unweighted score), what a pair bootstrap gives when a pair is drawn w_g
+# times and every copy is its own cluster. The survreg sandwich has w_g^2 instead, and since
+# E[w_g^2] = 2 for Dirichlet weights its variance is about twice the observed fit's, which
+# shrinks the bootstrap-t pivots by about sqrt(2) (v1.0.7-TODO-184). Weights are rescaled to
+# mean one over the clusters, so their overall scale does not matter.
+weibull_bootstrap_cluster_se = function(X_int, y, dead, params, naive_V, row_weights, cluster, ok) {
+  if (is.null(naive_V) || !all(is.finite(naive_V))) return(NA_real_)
+  w = as.numeric(row_weights)
+  w[!is.finite(w) | w < 0] = 0
+  w_scale = mean(w[!duplicated(cluster) & !is.na(cluster)])
+  if (!is.finite(w_scale) || w_scale <= 0) return(NA_real_)
+  v = tryCatch({
+    U = get_weibull_regression_score_contributions_cpp(X_int, y, dead, params)
+    hc_meat_cpp(U * sqrt(w[ok] / w_scale), NULL, NULL, naive_V * w_scale, "CR0a",
+      cluster_ids = as.integer(factor(cluster[ok])), warn = FALSE)$vcov[2L, 2L]
+  }, error = function(e) NA_real_)
+  if (is.finite(v) && v > 0) sqrt(v) else NA_real_
+}
+
 weighted_weibull_bootstrap_surrogate_fit = function(time, dead, X, row_weights, cluster = NULL, warm_start_params = NULL) {
   X = as.matrix(X)
   row_weights = as.numeric(row_weights)
@@ -554,9 +579,13 @@ weighted_weibull_bootstrap_surrogate_fit = function(time, dead, X, row_weights, 
   V = if (is.null(cluster_fit)) naive_V else shape_v(res$robust_vcov)
   se = if (!is.null(V)) sqrt(as.numeric(V["treatment", "treatment"])) else NA_real_
   if (!is.finite(se) || se <= 0) se = NA_real_
+  se_bootstrap = if (is.null(cluster_fit)) se else {
+    weibull_bootstrap_cluster_se(X_int, y_fit, dead_fit, params, naive_V, row_weights, cluster, ok)
+  }
   list(
     beta_hat = as.numeric(coef_vec[["treatment"]]),
     se = se,
+    se_bootstrap = se_bootstrap,
     coefficients = coef_vec,
     fit = list(
       coefficients = coef_vec,
@@ -1990,7 +2019,7 @@ edi_bootstrap_dispatch_policy = function(inference_class, object = NULL) {
     type = tolower(type)
     if (identical(type, "bca") && !is.null(object)) {
       bca_unavailable = isTRUE(tryCatch(
-        object$.__enclos_env__$private$jackknife_block_size_gt_one_unsupported(unit = "auto"),
+        edi_bca_jackknife_unsupported(object$.__enclos_env__$private),
         error = function(e) FALSE
       ))
       if (bca_unavailable) return("percentile")

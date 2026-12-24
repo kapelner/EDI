@@ -2222,7 +2222,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 			paste(lik_note, "Its own SE (\"class_default\") is an HC0 sandwich with a model-based fallback; edi_wald(se = \"HC0\") is the full-parameter score sandwich from the C++ per-unit scores.")),
 		InferenceCountHurdleNegBin = robust_se_props("classical", hc01, hc01, cr01, lik_note),
 		InferenceCountZeroInflatedNegBin = robust_se_props("classical", hc01, hc01, cr01,
-			paste(lik_note, "The HC / CR types use the full negative-binomial zero-inflated per-unit scores (the former sandwich handled only Poisson scores and silently fell back to the model covariance). On a zero-part separation ridge or a singular information there is no sandwich: an explicit HC / CR type is NA with the reason and \"auto\" keeps the model-based SE (DECISION-v1.1.0-TODO-294af pending).")),
+			paste(lik_note, "The HC / CR types use the full negative-binomial zero-inflated per-unit scores (the former sandwich handled only Poisson scores and silently fell back to the model covariance). On a zero-part separation ridge or a singular information there is no sandwich: an explicit HC / CR type is NA with the reason and \"auto\" keeps the model-based SE.")),
 		InferenceOrdinalPropOddsRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
 		InferenceOrdinalPartialProportionalOddsRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
 		InferenceOrdinalAdjCatLogitRegr = robust_se_props("classical", hc01, hc01, cr01, lik_note),
@@ -2235,7 +2235,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceOrdinalGCompMeanDiff = robust_se_props("delta_classical", hc01, hc01, cr01,
 			paste(lik_note, "Delta method on the proportional-odds working fit: its own SE uses the model covariance (= \"classical\"); HC0 / HC1 / CR0 / CR1 replace that covariance by the score sandwich of the same fit.")),
 		InferenceContinRobustRegr = robust_se_props("m_estimator", hc01, hc01, cr01,
-			"M-estimator: its own SE is already a sandwich with the psi-function weights; edi_wald(se = \"HC0\") is the score sandwich (scale held at its estimate) with the signed-psi' bread (DECISION-v1.1.0-TODO-294aa pending), HC1 adds n/(n-p); CR0-CR1 on cluster designs. No \"classical\": the M-estimator bread is not a variance. HC2-HC5 need a leverage for the weighted fit, which robust regression does not standardly define."),
+			"M-estimator: its own SE is already a sandwich with the psi-function weights; edi_wald(se = \"HC0\") is the score sandwich (scale held at its estimate) with the signed-psi' bread, HC1 adds n/(n-p); CR0-CR1 on cluster designs. No \"classical\": the M-estimator bread is not a variance. HC2-HC5 need a leverage for the weighted fit, which robust regression does not standardly define."),
 		InferenceSurvivalWeibullRegr = robust_se_props("classical", hc01, hc01, cr01,
 			paste(lik_note, "Censored-data likelihood: the score sandwich is HC0; no hat matrix.")),
 		InferenceSurvivalCoxPHRegr = robust_se_props("classical", hc01, hc01, cr01,
@@ -2254,7 +2254,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 			paste(kk_note, "GEE robust (CR0) by default; CR2a / CR2b / CR3 as for InferenceIncidKKGEE."),
 			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceCountPoissonKKGEE = robust_se_props("CR0", character(), character(), all_cr,
-			paste(kk_note, "Its own Wald uses a delete-one-pair jackknife SE (its GEE fit's CR0 is computed but not used there); every CR type of the GEE fit is offered per call (CR2a / CR2b / CR3 as for InferenceIncidKKGEE). Its default stays its own Wald while the owner decides it (DECISION-v1.1.0-TODO-334)."),
+			paste(kk_note, "Its own Wald uses a delete-one-pair jackknife SE (its GEE fit's CR0 is computed but not used there); every CR type of the GEE fit is offered per call (CR2a / CR2b / CR3 as for InferenceIncidKKGEE). Its default is its own Wald."),
 			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceOrdinalKKGEE = robust_se_props("CR0", character(), character(), cr01,
 			paste(kk_note, "native C++ local-odds-ratio GEE robust variance (CR0) by default; ordinal GEE has no hat matrix, so CR0-CR1 only."),
@@ -2280,7 +2280,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 			paste(kk_note, "Reports max(model SE, one-step pair-jackknife SE) by default; the CR types are the per-unit score sandwich of its zero-truncated Poisson GLMM + reservoir Poisson likelihood (log sigma held at its estimate when the information is not positive definite); no hat matrix, so CR0-CR1."),
 			cr_supported = cr01, sandwich_fit = "cluster"),
 		InferenceContinKKRobustRegrOneLik = robust_se_props("m_estimator", character(), character(), cr01,
-			paste(kk_note, "M-estimator sandwich by default; the CR types cluster the stacked rows (one per pair difference, one per reservoir subject), with the signed-psi' bread (DECISION-v1.1.0-TODO-294aa pending). No hat matrix, so CR0-CR1."),
+			paste(kk_note, "M-estimator sandwich by default; the CR types cluster the stacked rows (one per pair difference, one per reservoir subject), with the signed-psi' bread. No hat matrix, so CR0-CR1."),
 			cr_supported = cr01, sandwich_fit = "cluster"),
 		# Corrected 2026-12-16 (TODO-6): its own SE has been the pair-cluster score sandwich (CR0a) all along.
 		InferenceSurvivalKKWeibullMarginal = robust_se_props("CR0", character(), character(), cr01,
@@ -2319,7 +2319,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 			paste(kk_note, "Despite its name the fit has no random effect (since v1.0.5): the discordant-pair conditional logit plus the reservoir logistic is a logistic regression on independent rows (one within-pair difference row per discordant pair, one row per reservoir subject), the likelihood of InferenceIncidKKCondLogitOneLik, so each row is its own cluster and the weighted hat matrix gives 1 x 1 H_gg blocks: CR0-CR3 (CR2 / CR3 = HC2 / HC3 on the rows)."),
 			cr_supported = all_cr, sandwich_fit = "cluster"),
 		InferenceCountKKGLMM = robust_se_props("jackknife_max", character(), character(), cr01,
-			paste(glmm_note, "Reports max(model SE, delete-one-matched-set jackknife SE) today, already a pair-cluster robust SE."),
+			paste(glmm_note, "Reports max(model SE, one-step delete-one-matched-set jackknife SE) by default, on KK designs too; CR0 / CR1 per call."),
 			cr_supported = cr01, sandwich_fit = "cluster"),
 		InferencePropKKGLMM = robust_se_props("classical", character(), character(), cr01,
 			paste(glmm_note, "Clusters: each discordant pair (a conditional-logit row) and each random-intercept group of the concordant / reservoir rows."),
@@ -2430,9 +2430,11 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	# join the CR1 + t(G - 1) group (Parente & Santos Silva's sandwich has no hat matrix); on a design without clusters
 	# they keep their own "nid" SE. The random-effects classes (plan TODO-11, step B, 2026-12-16) follow the same rule:
 	# CR2b + Bell-McCaffrey for the Gaussian LMM (GLS H_gg blocks) and the reservoir-logit InferenceIncidKKCondLogitGLMMOneLik,
-	# CR1 + t(G - 1) for the GLMM / CLMM / frailty fits.
+	# CR1 + t(G - 1) for the GLMM / CLMM / frailty fits. Exception (DECISION-v1.1.0-TODO-294ak, owner 2026-12-24):
+	# InferenceCountKKGLMM keeps its own SE, max(model SE, one-step pair jackknife SE) with the normal reference; its CR1
+	# intervals missed the true effect in 37 of 268 fits at random-effect SD 2, that SE in 11.
 	for (nm in names(props)) {
-		if (!identical(props[[nm]]$sandwich_fit, "cluster") || identical(nm, "InferenceCountPoissonKKGEE")) next
+		if (!identical(props[[nm]]$sandwich_fit, "cluster") || nm %in% c("InferenceCountPoissonKKGEE", "InferenceCountKKGLMM")) next
 		cr2 = "CR2b" %in% props[[nm]]$cr_types_supported
 		props[[nm]]$cr_type_default = if (cr2) "CR2b" else "CR1"
 		props[[nm]]$cr_df_type_default = if (cr2) "bell_mccaffrey" else "clusters"
@@ -2642,10 +2644,12 @@ infer_inference_design_compatibility_reason_fn = function(generator) {
 # and InferenceSurvivalDepCensTransformRegr (bivariate transformation model
 # whose treatment-coefficient scale was not confidently identified without a
 # deeper model derivation than this audit's time budget covered).
-# The zero-inflated / hurdle count classes are tagged by their default estimand, the count part's conditional
-# treatment coefficient (`log_rate_ratio_conditional`); the marginal estimands are chosen per call (the
+# Every count class is tagged by its default estimand, the model's (or count part's) conditional treatment
+# coefficient (`log_rate_ratio_conditional`), KK GEE included; the marginal estimands are chosen per call (the
 # `estimand` argument), not per class. ZOIB proportion regression is tagged `log_odds_ratio_marginal`. HurdlePoisson and
-# ZeroInflatedPoisson were tagged `log_rate_ratio_marginal` until DECISION-v1.1.0-TODO-300l (owner 2026-12-06).
+# ZeroInflatedPoisson were tagged `log_rate_ratio_marginal` until DECISION-v1.1.0-TODO-300l (owner 2026-12-06),
+# Poisson, QuasiPoisson, RobustPoisson, NegBin and PoissonKKGEE until DECISION-v1.0.6-TODO-340 (owner 2026-12-24). No class
+# has the `log_rate_ratio_marginal` tag now; its properties (unified_api_estimand.R) stay for a class that declares it.
 # History: split from a single "RR" tag into "RR" (raw risk ratio) vs.
 # "log_risk_ratio" per user decision, 2026-08-23. Both groups below previously
 # shared one "RR" tag.
@@ -2698,11 +2702,11 @@ EDI_INFERENCE_ESTIMAND_TAGS = list(
 	InferenceCountKKGLMM = "log_rate_ratio_conditional",
 	InferenceCountKKHurdlePoissonIVWC = "log_rate_ratio_conditional",
 	InferenceCountKKHurdlePoissonOneLik = "log_rate_ratio_conditional",
-	InferenceCountNegBin = "log_rate_ratio_marginal",
-	InferenceCountPoisson = "log_rate_ratio_marginal",
-	InferenceCountPoissonKKGEE = "log_rate_ratio_marginal",
-	InferenceCountQuasiPoisson = "log_rate_ratio_marginal",
-	InferenceCountRobustPoisson = "log_rate_ratio_marginal",
+	InferenceCountNegBin = "log_rate_ratio_conditional",
+	InferenceCountPoisson = "log_rate_ratio_conditional",
+	InferenceCountPoissonKKGEE = "log_rate_ratio_conditional",
+	InferenceCountQuasiPoisson = "log_rate_ratio_conditional",
+	InferenceCountRobustPoisson = "log_rate_ratio_conditional",
 	InferenceCountZeroInflatedNegBin = "log_rate_ratio_conditional",
 	InferenceCountZeroInflatedPoisson = "log_rate_ratio_conditional",
 	InferenceIncidBinomialIdentityRiskDiff = "mean_difference",
@@ -5315,7 +5319,8 @@ EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
 	props = list(
 		# DECISION-v1.1.0-TODO-174 (owner, 2026-11-26): robust by default for all three tests (1.0.x behaviour).
 		InferenceCountHurdlePoisson = edi_lik_variance_props(c("score", "lik_ratio", "gradient"), "robust", "robust", "robust",
-			reason = c(score = "DECISION-v1.1.0-TODO-174", lik_ratio = "DECISION-v1.1.0-TODO-174", gradient = "DECISION-v1.1.0-TODO-174")),
+			reason = c(score = "robust by default, as in EDI 1.0.x", lik_ratio = "robust by default, as in EDI 1.0.x",
+				gradient = "robust by default, as in EDI 1.0.x")),
 		InferenceCountZeroInflatedPoisson = edi_lik_variance_props(c("score", "lik_ratio", "gradient"), reason = pending),
 		InferenceCountHurdleNegBin = edi_lik_variance_props(sl, reason = pending),
 		InferencePropBetaRegr = edi_lik_variance_props(sl, reason = pending),
@@ -5338,7 +5343,7 @@ EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
 	# at n = 200). Every robust score and LR cell of these classes passed (robust size 0.011-0.077), so
 	# variance = "auto" resolves to "robust" for both; the gradient stays "model" (robust gradient: v1.2.0), except
 	# ZIP's (below).
-	passed = "robust score / LR passed the small-n calibration gate (plan TODO-25, 2026-12-16)"
+	passed = "robust score / LR passed the small-n calibration gate"
 	for (cl in setdiff(names(props), "InferenceCountHurdlePoisson")) {
 		props[[cl]]$likelihood_variance_default[c("score", "lik_ratio")] = "robust"
 		props[[cl]]$variance_default_reason[c("score", "lik_ratio")] = passed
@@ -5348,7 +5353,7 @@ EDI_LIKELIHOOD_TEST_VARIANCE_PROPERTIES = local({
 	# robust 0.047-0.055, coverage 0.96) and 0.15-0.18 on the study's ZIP data under ~ 1 (robust 0.040-0.053).
 	props$InferenceCountZeroInflatedPoisson$likelihood_variance_default[["gradient"]] = "robust"
 	props$InferenceCountZeroInflatedPoisson$variance_default_reason[["gradient"]] =
-		"robust gradient passed the calibration check on simulated and real count data (v1.1.0-TODO-337, 2026-12-23)"
+		"robust gradient passed the calibration check on simulated and real count data"
 	# v1.1.0-TODO-25 (2026-12-18): ZINB gains the robust score / LR (zinb_score_contributions_cpp()), added after
 	# the step-B loop so that "auto" stays "model" until its own default flip; NA (ridge-limit or degenerate) robust
 	# p-values fall back to the model-based ones (DECISION-v1.1.0-TODO-294af still open).

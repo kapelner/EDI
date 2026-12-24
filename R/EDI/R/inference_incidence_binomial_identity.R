@@ -460,9 +460,15 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' expected (Fisher) information \eqn{X^\top W X},
 #' \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, which
 #' \code{glm()} reports. At a boundary MLE the standard error is still the
-#' inverse expected information of the Fisher-scoring fit. The same standard error is used by every Wald interval and
-#' p-value (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
-#' \code{InferenceSuite}'s \code{se} column. Validity requires the additive risk-difference
+#' inverse expected information of the Fisher-scoring fit. That standard error is what
+#' \code{edi_wald(se = "class_default")} uses, and an explicit
+#' \code{information} selects its information matrix. By default
+#' (\code{edi_wald()}, \code{se = "auto"}) the Wald p-value and interval
+#' use a robust sandwich standard error instead: \code{"HC2"} with the normal
+#' reference, or \code{"CR2b"} with the Bell-McCaffrey t reference on
+#' cluster-randomized and matched-pair designs (see \code{\link{edi_wald}()}).
+#' The \code{se} column of \code{InferenceSuite} is the standard error of the
+#' requested procedure. Validity requires the additive risk-difference
 #' model to be correctly specified over the covariate range actually observed
 #' (an identity-link fit can be well-behaved in-sample yet imply
 #' out-of-range probabilities for other covariate values).

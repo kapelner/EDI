@@ -60,7 +60,13 @@ test_that("compute_estimate_with_bootstrap_weights matches an independent cluste
 		weights = row_weights, dist = "weibull", robust = TRUE, cluster = cluster_ids
 	)
 	expect_equal(est, unname(coef(ref)["X_fittreatment"]), tolerance = 1e-8)
-	expect_equal(f$priv$last_weighted_refit$s_beta_hat_T, sqrt(vcov(ref)["X_fittreatment", "X_fittreatment"]), tolerance = 1e-8)
+	# v1.0.7-TODO-184: the replicate SE counts each unit w times (weights as multiplicities), so its meat is
+	# sum_g w_g s_g s_g', not survreg's sum_g w_g^2 s_g s_g' (sampling weights). s_g from survreg's own dfbetas.
+	cluster_w <- tapply(row_weights, cluster_ids, mean)
+	dfb <- rowsum(residuals(ref, type = "dfbeta", weighted = TRUE), cluster_ids)
+	expect_equal(sqrt(sum(dfb[, 2L]^2)), sqrt(vcov(ref)["X_fittreatment", "X_fittreatment"]), tolerance = 1e-8)
+	ref_se <- sqrt(sum(dfb[, 2L]^2 / cluster_w[rownames(dfb)]) * mean(cluster_w))
+	expect_equal(f$priv$last_weighted_refit$s_beta_hat_T, ref_se, tolerance = 1e-7)
 
 	# Cluster-robust covariance changes the SE, while leaving the point estimate intact.
 	expect_false(anyNA(cluster_ids))

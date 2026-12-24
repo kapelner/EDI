@@ -210,13 +210,12 @@ test_that("fewer than 10 draws: the score CI honours on_search_failure instead o
 	}
 })
 
-test_that("KK quantile regression refuses the score CI with pairs at tau != 0.5", {
+# v1.0.7-TODO-286: the constructor refuses this configuration, which covers the score CI.
+test_that("KK quantile regression with pairs at tau != 0.5 is refused, so the score CI is too", {
 	skip_without_score_ci_exports()
-	inf <- InferenceContinKKQuantileRegrOneLik$new(cont_kk14(7), tau = 0.3, verbose = FALSE)
-	err <- tryCatch(inf$compute_ci(procedure = edi_randomization(r = 51L, statistic = "score"), control = no_progress),
-		error = function(e) e)
+	err <- tryCatch(InferenceContinKKQuantileRegrOneLik$new(cont_kk14(7), tau = 0.3, verbose = FALSE), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
-	expect_identical(err$reason, "rand_score_kk_quantile_requires_median")
+	expect_identical(err$reason, "kk_quantile_pairs_require_median")
 })
 
 test_that("replay designs refuse the score CI: KK21 (delta = 0 only) and KK21stepwise (DECISION-v1.0.7-TODO-229)", {

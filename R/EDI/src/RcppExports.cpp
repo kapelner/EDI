@@ -3596,8 +3596,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // fast_robust_regression_cpp
-List fast_robust_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, std::string method, int j, double c, int maxit, double tol, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only);
-RcppExport SEXP _EDI_fast_robust_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP methodSEXP, SEXP jSEXP, SEXP cSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_weightsSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP) {
+List fast_robust_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Nullable<NumericVector> warm_start_beta, bool smart_cold_start, std::string method, int j, double c, int maxit, double tol, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx, Rcpp::Nullable<Rcpp::NumericVector> fixed_values, Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info, bool estimate_only, Rcpp::Nullable<Rcpp::NumericVector> weights);
+RcppExport SEXP _EDI_fast_robust_regression_cpp(SEXP XSEXP, SEXP ySEXP, SEXP warm_start_betaSEXP, SEXP smart_cold_startSEXP, SEXP methodSEXP, SEXP jSEXP, SEXP cSEXP, SEXP maxitSEXP, SEXP tolSEXP, SEXP fixed_idxSEXP, SEXP fixed_valuesSEXP, SEXP warm_start_weightsSEXP, SEXP warm_start_fisher_infoSEXP, SEXP estimate_onlySEXP, SEXP weightsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -3615,7 +3615,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type warm_start_weights(warm_start_weightsSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type warm_start_fisher_info(warm_start_fisher_infoSEXP);
     Rcpp::traits::input_parameter< bool >::type estimate_only(estimate_onlySEXP);
-    rcpp_result_gen = Rcpp::wrap(fast_robust_regression_cpp(X, y, warm_start_beta, smart_cold_start, method, j, c, maxit, tol, fixed_idx, fixed_values, warm_start_weights, warm_start_fisher_info, estimate_only));
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_robust_regression_cpp(X, y, warm_start_beta, smart_cold_start, method, j, c, maxit, tol, fixed_idx, fixed_values, warm_start_weights, warm_start_fisher_info, estimate_only, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -5388,20 +5389,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const NumericVector& >::type y(ySEXP);
     Rcpp::traits::input_parameter< const IntegerVector& >::type m_vec(m_vecSEXP);
     rcpp_result_gen = Rcpp::wrap(compute_matching_lin_wy_stats_cpp(w, y, m_vec));
-    return rcpp_result_gen;
-END_RCPP
-}
-// neg_loglik_nb_cpp
-double neg_loglik_nb_cpp(double theta, const Eigen::Map<Eigen::VectorXd>& beta, const Eigen::Map<Eigen::MatrixXd>& X, SEXP y);
-RcppExport SEXP _EDI_neg_loglik_nb_cpp(SEXP thetaSEXP, SEXP betaSEXP, SEXP XSEXP, SEXP ySEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type beta(betaSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
-    rcpp_result_gen = Rcpp::wrap(neg_loglik_nb_cpp(theta, beta, X, y));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -7256,7 +7243,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_quantile_regr_sandwich_parts_cpp", (DL_FUNC) &_EDI_quantile_regr_sandwich_parts_cpp, 9},
     {"_EDI_fast_ridit_scores_cpp", (DL_FUNC) &_EDI_fast_ridit_scores_cpp, 2},
     {"_EDI_fast_ridit_analysis_cpp", (DL_FUNC) &_EDI_fast_ridit_analysis_cpp, 3},
-    {"_EDI_fast_robust_regression_cpp", (DL_FUNC) &_EDI_fast_robust_regression_cpp, 14},
+    {"_EDI_fast_robust_regression_cpp", (DL_FUNC) &_EDI_fast_robust_regression_cpp, 15},
     {"_EDI_compute_robust_rand_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_robust_rand_bootstrap_parallel_cpp, 8},
     {"_EDI_robust_null_unit_scores_cpp", (DL_FUNC) &_EDI_robust_null_unit_scores_cpp, 5},
     {"_EDI_sample_int_replace_cpp", (DL_FUNC) &_EDI_sample_int_replace_cpp, 2},
@@ -7372,7 +7359,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_matching_compound_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_compound_bootstrap_parallel_cpp, 4},
     {"_EDI_compute_matching_lin_match_data_cpp", (DL_FUNC) &_EDI_compute_matching_lin_match_data_cpp, 4},
     {"_EDI_compute_matching_lin_wy_stats_cpp", (DL_FUNC) &_EDI_compute_matching_lin_wy_stats_cpp, 3},
-    {"_EDI_neg_loglik_nb_cpp", (DL_FUNC) &_EDI_neg_loglik_nb_cpp, 4},
     {"_EDI_lrt_ci_nr_cpp", (DL_FUNC) &_EDI_lrt_ci_nr_cpp, 15},
     {"_EDI_pval_invert_ci_cpp", (DL_FUNC) &_EDI_pval_invert_ci_cpp, 11},
     {"_EDI_match_diffs_cpp", (DL_FUNC) &_EDI_match_diffs_cpp, 5},

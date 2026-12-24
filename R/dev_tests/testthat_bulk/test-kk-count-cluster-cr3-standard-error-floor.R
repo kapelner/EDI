@@ -199,3 +199,56 @@ test_that("a class without a usable CR3 context keeps the jackknife floor (glmmT
 	expect_equal(e$cached_values$s_beta_hat_T, 0.5)
 	expect_identical(e$cached_values$s_beta_hat_T_source, "jackknife")
 })
+
+# DECISION-v1.1.0-TODO-294ak (owner 2026-12-24): the default of edi_wald() on a KK design is this SE with the normal
+# reference for InferenceCountKKGLMM, and CR1 with t(G - 1) for the other two classes. CR0 / CR1 stay available per call.
+test_that("InferenceCountKKGLMM defaults to its own SE with a normal reference; the other two classes default to CR1", {
+	val <- function(x) suppressWarnings(as.numeric(x))
+	des <- cr3_kk_design(1L, sd_u = 2)
+	defaults <- c(InferenceCountKKGLMM = "class_default", InferenceCountKKCondPoissonOneLik = "CR1", InferenceCountKKHurdlePoissonOneLik = "CR1")
+	for (cls in names(defaults)) {
+		inf <- get(cls)$new(des, verbose = FALSE)
+		named <- edi_wald(se = defaults[[cls]])
+		expect_equal(val(inf$compute_se()), val(inf$compute_se(procedure = named)), tolerance = 1e-12, info = cls)
+		expect_equal(val(inf$compute_ci()), val(inf$compute_ci(procedure = named)), tolerance = 1e-12, info = cls)
+		expect_equal(val(inf$compute_pval()), val(inf$compute_pval(procedure = named)), tolerance = 1e-12, info = cls)
+	}
+	inf <- InferenceCountKKGLMM$new(des, verbose = FALSE)
+	priv <- inf$.__enclos_env__$private
+	est <- val(inf$compute_estimate())
+	se <- val(inf$compute_se())
+	expect_equal(se, max(sqrt(priv$cached_mod$ssq_b_T), priv$cached_values$cluster_cr3$se), tolerance = 1e-12)
+	expect_equal(val(inf$compute_ci()), est + c(-1, 1) * qnorm(0.975) * se, tolerance = 1e-10)
+	expect_equal(val(inf$compute_pval()), 2 * pnorm(-abs(est / se)), tolerance = 1e-10)
+	G <- length(unique(priv$cached_values$likelihood_test_context$group_id))
+	cr1 <- val(inf$compute_se(procedure = edi_wald(se = "CR1")))
+	expect_false(isTRUE(all.equal(cr1, se, tolerance = 1e-3)))
+	expect_equal(val(inf$compute_ci(procedure = edi_wald(se = "CR1"))), est + c(-1, 1) * qt(0.975, G - 1) * cr1, tolerance = 1e-8)
+	expect_true(is.finite(val(inf$compute_se(procedure = edi_wald(se = "CR0")))))
+})
+
+test_that("a studentized bootstrap of InferenceCountKKGLMM uses the larger-of-two SE in the replicates too", {
+	set.seed(1L)
+	n <- 60L
+	x <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+	des <- DesignFixedBinaryMatch$new(n = n, response_type = "count", verbose = FALSE)
+	des$add_all_subjects_to_experiment(x)
+	des$assign_w_to_all_subjects()
+	g <- as.integer(factor(des$get_matching_cluster_ids()))
+	des$add_all_subject_responses(rpois(n, exp(0.45 + 0.4 * x$x1 + rnorm(max(g), sd = 2)[g])))
+	inf <- InferenceCountKKGLMM$new(des, verbose = FALSE)
+	inf$num_cores <- 1L
+	seen <- NULL
+	floor0 <- Z(".inflate_kk_onelik_standard_error_with_jackknife")
+	local_mocked_bindings(.inflate_kk_onelik_standard_error_with_jackknife = function(private_env, self_obj, in_resampling = FALSE) {
+		out <- floor0(private_env, self_obj, in_resampling)
+		if (in_resampling) seen <<- rbind(seen, c(sqrt(private_env$cached_mod$ssq_b_T), private_env$cached_values$cluster_cr3$se,
+			private_env$cached_values$s_beta_hat_T))
+		out
+	}, .package = "EDI")
+	ci <- suppressWarnings(as.numeric(inf$compute_ci(procedure = edi_bootstrap(type = "studentized", B = 41, seed = 1))))
+	expect_true(all(is.finite(ci)))
+	expect_gt(nrow(seen), 35L)
+	expect_equal(seen[, 3L], pmax(seen[, 1L], seen[, 2L]), tolerance = 1e-12)
+	expect_true(any(seen[, 2L] > seen[, 1L]))
+})

@@ -152,6 +152,9 @@ InferenceExtPRWSubsampling = list(
 			if (!all(is.finite(ci[1:2])) || private$bootstrap_confidence_interval_extreme(ci, est = pivot$est)) {
 				if (isTRUE(private$harden)) return(private$missing_bootstrap_ci(alpha, "subsampling_extreme_confidence_interval", stage = "estimate"))
 			}
+			if (private$bootstrap_confidence_interval_degenerate(ci) && isTRUE(private$harden)) {
+				return(private$missing_bootstrap_ci(alpha, "subsampling_degenerate_confidence_interval", stage = "se"))
+			}
 			ci
 		},
 		#' @description Selects a PRW subsampling size by minimum volatility.

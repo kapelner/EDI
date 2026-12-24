@@ -1,17 +1,6 @@
 library(testthat)
 library(EDI)
 
-test_that("negative-binomial likelihood agrees with the defining density", {
-  X <- cbind(1, c(-1, 0, 1, 2))
-  beta <- c(log(2), 0.2)
-  y <- c(0L, 1L, 3L, 2L)
-  theta <- 1.7
-
-  got <- EDI:::neg_loglik_nb_cpp(theta, beta, X, y)
-  expected <- -sum(dnbinom(y, size = theta, mu = exp(X %*% beta), log = TRUE))
-  expect_equal(got, expected, tolerance = 1e-12)
-})
-
 test_that("beta helper kernels agree with R formulas and handle boundaries", {
   y <- c(0.15, 0.4, 0.8)
   mu <- c(0.2, 0.5, 0.7)

@@ -7,7 +7,7 @@
 // core. These replace the calls into R's nmath library (R::qnorm, R::pnorm, R::pchisq, R::dbinom, R::dchisq) in
 // kernels whose outputs are reported (p-values, critical values, CIs). Each function is implemented from the
 // published algorithm cited at it, not from R's source; the golden tests in
-// R/package_tests/testthat_bulk/test-edi-native-distribution-functions-match-r-nmath.R check them against R's nmath
+// R/dev_tests/testthat_bulk/test-edi-native-distribution-functions-match-r-nmath.R check them against R's nmath
 // to 1e-14 relative.
 //
 // Not a replacement for the fast_* approximations (fast_erfc.h, fast_gamma_functions.h): those trade accuracy for

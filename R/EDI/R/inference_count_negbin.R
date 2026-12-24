@@ -174,7 +174,9 @@ InferenceCountNegBin = define_inference_class(
 			}
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
-				required_cols = 2L,
+				# v1.0.7-TODO-134: never drop the intercept: without it the "treatment" coefficient is the treated
+				# arm's log mean, and a zero-event control arm got a Wald / score / LR p-value for that.
+				required_cols = c(1L, 2L),
 				fit_fun = function(X_fit, keep){
 					ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
 					fit = tryCatch(
@@ -422,7 +424,12 @@ InferenceCountNegBin = define_inference_class(
 		# class's own model-based SE.
 		wald_glm_parts = function(nuisance = "held_fixed"){
 			private$shared(estimate_only = FALSE)
-			edi_wald_negbin_parts(private, private$cached_mod, nuisance, classical_variance = edi_wald_glm_class_variance(private))
+			mod = private$cached_mod
+			# v1.0.7-TODO-290: as the Poisson classes (v1.0.7-TODO-186): no Wald result at a boundary estimate.
+			na_reason = if (is.null(mod$b)) NULL else edi_poisson_treatment_na_reason(
+				mod$X %||% private$cached_values$likelihood_test_context$X, private$y, private$w, as.numeric(mod$b), mod$j_treat %||% 2L)
+			if (!is.null(na_reason)) return(list(na_reason = na_reason))
+			edi_wald_negbin_parts(private, mod, nuisance, classical_variance = edi_wald_glm_class_variance(private))
 		},
 		generate_mod = function(estimate_only = FALSE){
 			X_data = private$get_X()
@@ -493,7 +500,7 @@ InferenceCountNegBin = define_inference_class(
 
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
-				required_cols = 2L,
+				required_cols = c(1L, 2L), # v1.0.7-TODO-134: as in the weighted refit, keep the intercept
 				fit_fun = function(X_fit, keep){
 					j_treat = which(keep == 2L)
 					ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)

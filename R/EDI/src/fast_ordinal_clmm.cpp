@@ -847,6 +847,18 @@ List fast_ordinal_clmm_cpp(
         variance_multistart,
         nullable_to_optional<Eigen::VectorXd>(weights));
 
+    // DECISION-v1.0.7-TODO-177c: cauchit keeps the plain rule (adaptive_ok()), and no feasible node count is accurate
+    // at a random-effect SD of 3 and above. The inference classes form only pairs and singletons, so they never warn.
+    // python/src/edi_kernels/_checks.py gives the same warning.
+    if (link == "cauchit") {
+        std::map<int, int> group_size;
+        bool large = false;
+        for (int i = 0; i < group_id.size() && !large; ++i) large = ++group_size[group_id[i]] > 2;
+        if (large)
+            Rcpp::warning("With link = \"cauchit\" and groups of more than two rows the random-effect integral is "
+                          "approximate, and the fit can be wrong when the random-effect standard deviation is about 1 or "
+                          "more. Raise n_gh and check that the result does not change, or use another link.");
+    }
     return edi::to_rcpp_list(res);
 }
 #endif // EDI_CORE_ONLY

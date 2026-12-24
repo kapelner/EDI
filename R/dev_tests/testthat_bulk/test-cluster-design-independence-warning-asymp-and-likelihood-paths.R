@@ -84,12 +84,13 @@ test_that("blocked-cluster jackknife advice follows the number of blocks", {
 				})
 			list(se = as.numeric(se), msg = paste(msg, collapse = " "))
 		}
-		for (unit in c("auto", "cluster", "observation")) {
-			res = get_warning(unit)
-			expect_true(is.na(res$se), info = unit)
-			expect_match(res$msg, "cluster-aware", info = unit)
-			expect_false(grepl("observation_within_block", res$msg, fixed = TRUE), info = unit)
-		}
+		# DECISION-v1.0.6-TODO-74 (owner 2026-12-24): deleting one cluster within its block is supported.
+		for (unit in c("auto", "cluster")) expect_true(is.finite(get_warning(unit)$se), info = unit)
+		res = get_warning("observation")
+		expect_true(is.na(res$se))
+		expect_match(res$msg, "cluster-aware")
+		expect_match(res$msg, 'unit = "cluster"', fixed = TRUE)
+		expect_false(grepl("observation_within_block", res$msg, fixed = TRUE))
 		block = get_warning("block")
 		expect_identical(is.finite(block$se), blocks == 6L)
 		expect_false(grepl("model-based standard error", block$msg, fixed = TRUE))
@@ -97,8 +98,8 @@ test_that("blocked-cluster jackknife advice follows the number of blocks", {
 			edi_cluster_independence_warning = identity)
 		expect_s3_class(warning, cls)
 		msg = conditionMessage(warning)
-		expect_false(grepl('unit = "cluster"', msg, fixed = TRUE))
-		expect_identical(grepl('unit = "block"', msg, fixed = TRUE), blocks == 6L)
+		expect_match(msg, 'unit = "cluster"', fixed = TRUE)
+		expect_false(grepl('unit = "block"', msg, fixed = TRUE))
 	}
 })
 

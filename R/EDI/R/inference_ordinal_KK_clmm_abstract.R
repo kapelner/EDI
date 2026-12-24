@@ -344,6 +344,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			rows = kk_ordinal_weighted_refit_rows(private$y, private$clmm_X_for_rcpp(), private$clmm_group_id(), row_weights)
 			if (is.null(rows)) return(nonestimable("kk_clmm_weighted_too_few_levels"))
 			if (rows$K > 20L) return(nonestimable("kk_clmm_too_many_levels"))
+			if (isTRUE(edi_treatment_separated(rows$X, rows$y, 1L, "ordinal"))) return(nonestimable("kk_clmm_extreme_treatment_coefficient"))
 			n_alpha = rows$K - 1L
 			# v1.0.6-TODO-238: no matched pair -> the sigma_b = 0 fit, as in every other procedure (clmm_sigma_zero_args()).
 			call_args = private$clmm_sigma_zero_args(list(
@@ -463,6 +464,10 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			y    = as.integer(match(private$y, y_levels))
 			n_alpha  = K - 1L
 			j_T      = 0L  # treatment is always first column of X_fit
+			if (isTRUE(edi_treatment_separated(X_fit, y, 1L, "ordinal"))) { # v1.0.7-TODO-287
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clmm_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 			start = private$clmm_warm_start(X_fit, y, n_alpha)
 			if (isTRUE(private$kk_ordinal_no_pairs)) edi_warn_kk_ordinal_no_pairs_once(self, private)
 			call_args = private$clmm_sigma_zero_args(list(

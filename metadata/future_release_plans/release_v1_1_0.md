@@ -2978,6 +2978,15 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-06 (owner): `nuisance` hidden from the printed spec at its default; see [DECISION-v1.1.0-TODO-294m](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294m).
   - Decided 2026-12-06 (owner): NegBin HC1 k = p with θ held fixed, p + 1 with `nuisance = "estimated"`; see [DECISION-v1.1.0-TODO-294n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294n).
   - Decided 2026-12-06 (owner): (a), jackknife with an explicit df keeps its bias-corrected centre; see [DECISION-v1.1.0-TODO-294i](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294i).
+  - Decided 2026-12-24 (owner): split: `InferenceCountKKGLMM` defaults to max(model SE, one-step jackknife) again; KK conditional Poisson and hurdle Poisson keep CR1 + t(G - 1); see [DECISION-v1.1.0-TODO-294ak](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ak).
+  - 2026-12-24 (agent; EDI 1.0.7 built 2026-12-24 12:53 UTC, with the checkout's R sources loaded over it): built
+    DECISION-v1.1.0-TODO-294ak. `InferenceCountKKGLMM`'s registry entry has no `cr_type_default`, so `edi_wald()`, the suite's se
+    row, the help and studentized `se = "auto"` all use its own SE with the normal reference. Fresh KK14 data, n = 100, null and
+    0.35 pooled, 220 fits per cell, misses of the nominal 95% interval: SD 2, 8 (3.6%, exact 95% interval 1.6 to 7.0) against 19
+    (8.6%, 5.3 to 13.2) for CR1 on the same data; SD 0.7, 11 (5.0%, 2.5 to 8.8) against 14 (6.4%). With the earlier run, CR1
+    missed 56 of 488 at SD 2. The studentized bootstrap divided the replicates by the model SE but the observed estimate by the
+    larger SE; the replicates now use the larger SE too. The other two classes still mix them under an explicit
+    `se = "class_default"`. The unified API goldens for this class and `InferenceOrdinalKKGLMM` need a recapture after the next build.
 
 <a id="todo-295"></a>
 
@@ -3865,6 +3874,19 @@ Drafted by `R/dev_tests/calibration/triage_calibration_study.R` from the campaig
     - Left, outside this TODO: `rand_score` data first appears in the next campaign pinned at a commit with it. The
       score-vs-refit comparison that [DECISION-v1.1.0-TODO-267](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-267)'s
       revisit condition asks for is read from that campaign.
+
+<a id="todo-346"></a>
+
+- [ ] TODO-346 (added 2026-12-24, agent, owner ruling DECISION-v1.0.7-TODO-269b; low priority): **Time reusing the probit density in
+  `cdf_pdf_fpdf()` for portable builds.**
+  - `cdf_pdf_fpdf()` (`R/EDI/src/ordinal_fixed_link_helpers.h`) computes the normal density twice for probit, in `pdf()` and again in
+    `pdf_derivative()`. Without `-fno-math-errno` the compiler cannot merge the two `exp` calls (2.32 calls per cutpoint
+    in the Hessian against 1.32 with that flag), so only portable builds would gain.
+  - Reusing the density (`f = dnorm_fast(z)`, `fp = -z * f`) was bit-identical on 1.2 million points, except the sign of a NaN for NaN input
+    at `-O2`. Not timed, and not tested in full fits.
+  - Audit decision: `compiled-code-d0a2f4b8c`.
+  - Done when: the change is at least 2% faster in a portable build with bit-identical fits and is merged, or it is not and the audit
+    id is dismissed with that reason.
 
 <a id="todo-277"></a>
 
@@ -5190,7 +5212,7 @@ Drafted by `R/dev_tests/calibration/triage_calibration_study.R` from the campaig
   - Decided 2026-12-16 (owner): (a) classify a diverging treatment coefficient as separation even when the fit did not converge; see [DECISION-v1.1.0-TODO-325c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325c).
   - Decided 2026-12-16 (owner): (b) move the robust likelihood-test adjustment and its singular-information fallback into C++; see [DECISION-v1.1.0-TODO-325f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325f).
   - Decided 2026-12-16 (owner): (a) the ZIP / hurdle-Poisson kernel certifies a separated zero-part boundary; see [DECISION-v1.1.0-TODO-325e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325e).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-325h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325h) (separated-zero-part ZIP / hurdle fits the driver already accepts: route them through the face fit too, or leave them?).
+  - Decided 2026-12-24 (owner): (a) route every separated-zero-part ZIP / hurdle fit through the ridge check, after counting the converged calibration / bulk-test fits it changes; see [DECISION-v1.1.0-TODO-325h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325h).
   - Decided 2026-12-16 (owner): (b) the Weibull polish must also pass lambda <= convergence_tol; NegBin and ZINB boundary rules kept; see [DECISION-v1.1.0-TODO-325b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-325b).
   - Owner decision pending: [DECISION-v1.1.0-TODO-325g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-325g) (truncated NB count part at the Poisson limit: the coefficient decrement cannot reach 1e-6 where L-BFGS leaves log(theta) near 20; certify with log(theta) held, or at the exact Poisson limit, or accept NA?).
   - Progress 2026-12-16 (Claude, DECISION-v1.1.0-TODO-325b (b); C++ only, needs the owner's rebuild; verified by

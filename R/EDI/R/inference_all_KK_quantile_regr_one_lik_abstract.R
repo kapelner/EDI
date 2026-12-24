@@ -34,6 +34,26 @@
 # their OWN initialize (Lesson 1 corollary, see the IVWC file's comment for
 # the full explanation of why a component-level initialize is otherwise
 # unreachable here).
+
+# v1.0.7-TODO-286 (DECISION-v1.0.7-TODO-286 (a)): with matched pairs, tau != 0.5 is refused when the object is built,
+# so no estimate, p-value, interval or resampling draw can come from it. A pair enters the fit as its
+# treated-minus-control difference; under no effect those are symmetric about 0, so their tau-quantile is 0 only at
+# tau = 0.5. Shared by the OneLik and legacy IVWC classes. Always on (it decides whether the object can exist), and
+# called once private$cached_values$KKstats holds the pair count the fit uses.
+.stop_kk_quantile_pairs_need_median = function(self, private){
+	n_pairs = private$cached_values$KKstats$m
+	if (is.null(n_pairs) || !isTRUE(n_pairs > 0) || isTRUE(all.equal(as.numeric(private$tau), 0.5))) return(invisible(NULL))
+	# the class that fits the subjects themselves at any tau, with pair-clustered Wald standard errors on these designs
+	unpaired_class = if (identical(private$des_obj_priv_int$response_type, "proportion")) "InferencePropQuantileRegr" else "InferenceContinQuantileRegr"
+	edi_raise_unsupported_procedure(self, "estimate", "kk_quantile_pairs_require_median",
+		label = paste0("tau = ", format(private$tau), " on a design with matched pairs"),
+		why = paste0("each pair enters the fit as its treated-minus-control difference, and without a treatment effect ",
+			"those differences are symmetric about 0, so only their median (tau = 0.5) is then 0; at any other tau the ",
+			"coefficient reflects how spread out the differences are, not a treatment effect"),
+		alternative = paste0("Use tau = 0.5, or ", unpaired_class, " with this tau: it fits the subjects instead of the ",
+			"pair differences, and its default edi_wald() standard error is clustered by pair."))
+}
+
 .init_kk_quantile_regr_one_lik = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose){
 	if (should_run_asserts()) {
 		assertFormula(model_formula, null.ok = TRUE)
@@ -58,6 +78,7 @@
 		private$m = des_obj$.__enclos_env__$private$m
 		private$compute_basic_match_data()
 	}
+	.stop_kk_quantile_pairs_need_median(self, private)
 	invisible(NULL)
 }
 
@@ -91,9 +112,9 @@ KKQuantileRegrOneLikSource = list(
 		#'   sources in one fit, analogous to
 		#'   \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}'s stacked OLS
 		#'   design but with a quantile-regression objective. At \code{tau = 0.5} (the default) this
-		#'   is the median treatment effect.
+		#'   is the median treatment effect. With matched pairs only \code{tau = 0.5} is accepted.
 		#' @param estimate_only Whether to skip standard-error calculations.
-		#' @return Numeric scalar: the \eqn{\tau}-quantile treatment-effect estimate on the
+		#' @return Numeric scalar: the treatment-effect estimate at quantile \code{tau} on the
 		#'   outcome's natural scale.
 		compute_estimate = function(estimate_only = FALSE){
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
@@ -236,8 +257,8 @@ KKQuantileRegrOneLikSource = list(
 		# SEs above 1e6 are treated as invalid (the "nid" sparsity estimator can return
 		# astronomically large but finite values when the density at the quantile is near
 		# zero, which bypasses the usual !is.finite() || <= 0 guard in callers).
-		extract_se_from_rq = function(fit, coef_name){
-			.extract_se_from_rq_fit(fit, coef_name)
+		extract_se_from_rq = function(fit, coef_name, X = NULL, row_weights = NULL){
+			.extract_se_from_rq_fit(fit, coef_name, X = X, row_weights = row_weights)
 		},
 		# v1.1.0-TODO-294 plan TODO-12: edi_wald(se = "CR0" / "CR1"): the Parente & Santos Silva (2016) cluster
 		# sandwich at the stacked fit; the stacked rows (one per pair difference, one per reservoir subject) are
@@ -320,7 +341,7 @@ KKQuantileRegrOneLikSource = list(
 			beta = if (is.finite(beta)) as.numeric(beta) else NA_real_
 			if (is.finite(beta)) .cache_quantile_sandwich_inputs(private, X_stack, y_stack, coef(fit), j_beta_T, weights = w_stack)
 			if (estimate_only) return(beta)
-			se = tryCatch(private$extract_se_from_rq(fit, "trt__"), error = function(e) NA_real_)
+			se = tryCatch(private$extract_se_from_rq(fit, "trt__", X = X_stack, row_weights = w_stack), error = function(e) NA_real_)
 			list(beta = beta, se = if (!is.na(se) && se > 0) se else NA_real_)
 		},
 		# @description Compute an asymptotic confidence interval.

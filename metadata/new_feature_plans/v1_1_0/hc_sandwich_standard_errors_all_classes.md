@@ -698,9 +698,10 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     [DECISION-v1.1.0-TODO-294ai](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ai) (CR types
     only, as built, or also `"classical"`),
     [DECISION-v1.1.0-TODO-294aj](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294aj) (KK robust
-    regression weighted-refit replicate SE) and
-    [DECISION-v1.1.0-TODO-294ak](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294ak) (the flip
-    replaces the KK conditional / hurdle Poisson pair-jackknife floor).
+    regression weighted-refit replicate SE).
+  - Decided 2026-12-24 (owner): split: `InferenceCountKKGLMM` defaults to max(model SE, one-step jackknife) again; KK conditional
+    Poisson and hurdle Poisson keep CR1 + t(G - 1); see
+    [DECISION-v1.1.0-TODO-294ak](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294ak).
 - [ ] TODO-7: The `se =` argument (same vocabulary and `"auto"` resolution as `edi_wald()`, design point 1) on
   `edi_bootstrap()` (studentized, bootstrap-t, symmetric-percentile-t; Bayesian wald / studentized / bootstrap-t),
   `edi_rand_bootstrap()` (studentized, symmetric-percentile-t) and `edi_randomization(statistic = "studentized")`:

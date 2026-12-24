@@ -226,7 +226,7 @@ InferencePropBetaRegr = define_inference_class(
 			n_one = sum(private$y == 1, na.rm = TRUE)
 			if (n_zero + n_one > 0L) {
 				warning(sprintf(paste0("Beta regression found %d exact 0 responses and %d exact 1 responses. ",
-					"The Smithson–Verkuilen adjustment moves all responses into (0, 1). ",
+					"The Smithson-Verkuilen adjustment moves all responses into (0, 1). ",
 					"Consider InferencePropFractionalLogit or InferencePropZeroOneInflatedBetaRegr for endpoint data."),
 					n_zero, n_one), call. = FALSE)
 			}

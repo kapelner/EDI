@@ -155,9 +155,24 @@ test_that("the naming table: conditional = the class registry tag, marginal = th
 		expect_identical(tab$tag[i], want, info = paste(tab$class[i], tab$estimand[i]))
 	}
 	# the Suite reads the table with the call's estimand
-	expect_identical(EDI:::run_all_inference_estimand("InferenceCountPoisson"), "log_rate_ratio_marginal")
+	expect_identical(EDI:::run_all_inference_estimand("InferenceCountPoisson"), "log_rate_ratio_conditional")
 	expect_identical(EDI:::run_all_inference_estimand("InferenceCountPoisson", "marginal_mean_diff"), "marginal_mean_diff")
 	expect_identical(EDI:::edi_estimand_name(c("SomeUserSubclass", "InferenceContinOLS")), "mean_difference")
+})
+
+# v1.0.7-TODO-132, DECISION-v1.0.6-TODO-340 (a)
+test_that("every count class's estimand tag agrees with its declared default estimand", {
+	sup = support_tbl()
+	count = names(Filter(function(s) identical(s$response_types, "count"), sup))
+	expect_true(all(c("InferenceCountPoisson", "InferenceCountQuasiPoisson", "InferenceCountRobustPoisson", "InferenceCountNegBin",
+		"InferenceCountPoissonKKGEE") %in% count))
+	expect_setequal(intersect(names(EDI:::EDI_INFERENCE_ESTIMAND_TAGS), grep("^InferenceCount", names(EDI:::EDI_INFERENCE_ESTIMAND_TAGS), value = TRUE)),
+		grep("^InferenceCount", count, value = TRUE))
+	for (cl in grep("^InferenceCount", count, value = TRUE)) {
+		expect_identical(EDI:::run_all_inference_estimand(cl), paste0("log_rate_ratio_", sup[[cl]]$default_estimand), info = cl)
+		# an estimand chosen per call keeps its own tag
+		for (e in setdiff(sup[[cl]]$estimands, "conditional")) expect_identical(EDI:::run_all_inference_estimand(cl, e), e, info = paste(cl, e))
+	}
 })
 
 test_that("DECISION-v1.1.0-TODO-299ah (revised): the shift is the response type's 1.0.x shift, refused on ordinal", {

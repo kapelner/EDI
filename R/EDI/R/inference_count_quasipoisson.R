@@ -294,7 +294,11 @@ InferenceCountQuasiPoisson = define_inference_class(
 		# "classical" is the class's own model-based SE.
 		wald_glm_parts = function(){
 			private$shared(estimate_only = FALSE)
-			edi_wald_glm_parts_from_mod(private, private$cached_mod, classical_variance = edi_wald_glm_class_variance(private))
+			mod = private$cached_mod
+			na_reason = if (is.null(mod$b)) NULL else edi_poisson_treatment_na_reason(
+				mod$X %||% private$cached_values$likelihood_test_context$X, private$y, private$w, as.numeric(mod$b), mod$j_treat %||% 2L)
+			if (!is.null(na_reason)) return(list(na_reason = na_reason))
+			edi_wald_glm_parts_from_mod(private, mod, classical_variance = edi_wald_glm_class_variance(private))
 		},
 		# v1.1.0-TODO-314 (DECISION-v1.1.0-TODO-314): the same fit's parts under estimand = "marginal_mean_diff": the C++
 		# gradient of the g-computation mean difference (gcomp_log_link_marginal_mean_diff_cpp()) as the sandwich

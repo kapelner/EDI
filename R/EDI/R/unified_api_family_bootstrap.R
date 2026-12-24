@@ -86,6 +86,9 @@ edi_unified_bootstrap_type_values = function(ctx, mode) {
 		bayesian = priv[[paste0("bayesian_bootstrap_", side, "_types")]],
 		m_out_of_n = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$m_out_of_n[[side]],
 		subsampling = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling[[side]])
+	# v1.0.7-TODO-289: the Bayesian studentized types are declared off per class (no per-replicate standard error); the
+	# object's own list is the family vocabulary and does not know that.
+	if (identical(mode, "bayesian") && is.character(live) && length(live) && length(static)) return(intersect(live, static))
 	if (is.character(live) && length(live)) live else static
 }
 
@@ -201,6 +204,15 @@ edi_register_unified_family("bootstrap",
 			}
 			# v1.1.0-TODO-294 TODO-7: an explicit sandwich se this call cannot use, with the registry's reason
 			mode = edi_unified_bootstrap_mode(spec)
+			# v1.0.7-TODO-289: refused before the refits, which could only end in NA
+			offered = support[[paste0("bayesian_bootstrap_", if (identical(verb, "ci")) "ci" else "pval", "_types")]]
+			if (identical(mode, "bayesian") && !identical(verb, "se") && is.character(spec$args$type) && length(spec$args$type) == 1L &&
+					spec$args$type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types && length(offered) && !(spec$args$type %in% offered)) {
+				edi_unified_raise(inf, "bootstrap", "bayesian_bootstrap_replicate_standard_error_not_available",
+					why = sprintf("edi_bootstrap(weights = \"bayesian\", type = \"%s\") for compute_%s(): the studentized types divide each replicate by its own standard error, and this class's reweighted refit computes only the estimate; use type = \"percentile\"%s, or type = \"studentized\" with the default multinomial weights if the class offers it",
+						spec$args$type, verb, paste0(" (or ", paste0("\"", setdiff(offered, "percentile"), "\"", collapse = ", "), ")")),
+					label = "a studentized Bayesian bootstrap")
+			}
 			edi_unified_studentized_refuse_unsupported(inf, spec, verb, support,
 				intersect(EDI_UNIFIED_STUDENTIZED_TYPES, unlist(EDI_BOOTSTRAP_FAMILY_VOCABULARY$types[[mode]][c("pval", "ci")])), mode)
 		},
@@ -321,6 +333,8 @@ edi_register_unified_family("bootstrap",
 #' @param weights \code{"multinomial"} (ordinary bootstrap) or \code{"bayesian"} (Dirichlet weights).
 #' @param m \code{NULL} (n-out-of-n), \code{"auto"} or an integer (m-out-of-n bootstrap).
 #' @param scaling m-out-of-n / subsampling scaling (\code{"sqrt_n"}, a \code{list(rate_exponent = )} or a function).
+#'   Subsampling draws its units without replacement, so its centred draws are also divided by
+#'   \eqn{\sqrt{1 - b/n}} (\eqn{n} units in all).
 #' @export
 edi_bootstrap = function(type = "auto", B = "auto", resample = "auto", seed = "auto", weights = "multinomial",
                          m = NULL, scaling = "sqrt_n", se = "auto") {
@@ -521,11 +535,16 @@ edi_studentized_sandwich_se = function(inf, se, cluster_ids = NULL) {
 
 #' One replicate's standard error for a studentized resampling statistic: the class's own (s_beta_hat_T, 1.0.x)
 #' under "class_default", else the named sandwich type on the replicate's fit (edi_studentized_sandwich_se()). The
-#' worker hooks call this with the resolved `se` as an argument.
+#' worker hooks call this with the resolved `se` as an argument. A class whose replicate fits cache another SE than its
+#' observed fit supplies private$studentized_replicate_own_se(), so numerator and denominator follow one rule.
 #' @keywords internal
 #' @noRd
 edi_studentized_replicate_se = function(inf, se = "class_default", cluster_ids = NULL) {
-	if (identical(se, "class_default")) return(as.numeric(inf$.__enclos_env__$private$cached_values$s_beta_hat_T)[1L])
+	if (identical(se, "class_default")) {
+		priv = inf$.__enclos_env__$private
+		if (is.function(priv$studentized_replicate_own_se)) return(priv$studentized_replicate_own_se())
+		return(as.numeric(priv$cached_values$s_beta_hat_T)[1L])
+	}
 	edi_studentized_sandwich_se(inf, se, cluster_ids)
 }
 

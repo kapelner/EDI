@@ -91,6 +91,7 @@ public:
     }
 
     double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
+        if (nb_use_large_theta_forms(params[m_p])) return value_gradient_large_theta(params, grad);
         const Eigen::VectorXd beta = params.head(m_p);
         const double log_theta = params[m_p];
         const double theta = std::exp(log_theta);
@@ -139,6 +140,7 @@ public:
     }
 
     Eigen::MatrixXd hessian(const Eigen::VectorXd& params) {
+        if (nb_use_large_theta_forms(params[m_p])) return hessian_large_theta(params);
         int total_p = m_p + 1;
         Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
         Eigen::VectorXd beta = params.head(m_p);
@@ -195,6 +197,7 @@ public:
     // x_i theta (y_i - mu_i) / (theta + mu_i), which do not depend on whether
     // theta is held fixed.
     Eigen::MatrixXd score_contributions(const Eigen::VectorXd& params) {
+        if (nb_use_large_theta_forms(params[m_p])) return score_contributions_large_theta(params);
         const Eigen::VectorXd beta = params.head(m_p);
         const double theta = std::exp(params[m_p]);
         const Eigen::VectorXd eta = m_X * beta;
@@ -220,6 +223,7 @@ public:
     }
 
     Eigen::MatrixXd expected_hessian(const Eigen::VectorXd& params) {
+        if (nb_use_large_theta_forms(params[m_p])) return expected_hessian_large_theta(params);
         int total_p = m_p + 1;
         Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);
         Eigen::VectorXd beta = params.head(m_p);
@@ -254,6 +258,95 @@ public:
     }
 
 private:
+    // v1.0.7-TODO-281: theta past 1e4 (see nb_use_large_theta_forms()). The same functions as below, rearranged so that
+    // no terms of order theta * log(theta) are subtracted.
+    static double large_theta(const Eigen::VectorXd& params, int index) {
+        return std::exp(std::min(params[index], 700.0));
+    }
+
+    std::vector<NbLargeThetaCountTerms> count_terms_large_theta(double theta) const {
+        std::vector<NbLargeThetaCountTerms> terms(m_distinct_y.size());
+        for (std::size_t k = 0; k < terms.size(); ++k) terms[k] = nb_count_terms_large(m_distinct_y[k], theta);
+        return terms;
+    }
+
+    EDI_NB_NOINLINE double value_gradient_large_theta(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
+        const double theta = large_theta(params, m_p);
+        const Eigen::VectorXd eta = m_X * params.head(m_p);
+        const std::vector<NbLargeThetaCountTerms> terms = count_terms_large_theta(theta);
+        double neg_ll = 0.0, score_log_theta = 0.0;
+        for (int i = 0; i < m_n; ++i) {
+            const int slot = m_y_slot[i];
+            const double yi = m_distinct_y[slot], w_i = m_weights[i];
+            const double mu_i = std::exp(eta[i]);
+            const double denom = theta + mu_i;
+            neg_ll -= w_i * (nb_pos_loglik_large(yi, theta, mu_i, eta[i], terms[slot].sum_log1p) - m_lgamma_y1[slot]);
+            m_coef_vec[i] = w_i * (theta / denom) * (yi - mu_i);
+            score_log_theta += w_i * (terms[slot].d1 + nb_dlogp0_dlogtheta_large(theta, mu_i) + yi * (mu_i / denom));
+        }
+        grad.head(m_p).noalias() = -(m_X.transpose() * m_coef_vec);
+        grad[m_p] = -score_log_theta;
+        return neg_ll;
+    }
+
+    EDI_NB_NOINLINE Eigen::MatrixXd hessian_large_theta(const Eigen::VectorXd& params) const {
+        const double theta = large_theta(params, m_p);
+        const Eigen::VectorXd eta = m_X * params.head(m_p);
+        const std::vector<NbLargeThetaCountTerms> terms = count_terms_large_theta(theta);
+        Eigen::VectorXd w_beta(m_n), w_cross(m_n);
+        double h_tt = 0.0;
+        for (int i = 0; i < m_n; ++i) {
+            const int slot = m_y_slot[i];
+            const double yi = m_distinct_y[slot], w_i = m_weights[i];
+            const double mu_i = std::exp(eta[i]);
+            const double denom = theta + mu_i;
+            const double t = theta / denom, mu_ratio = mu_i / denom;
+            w_beta[i] = w_i * t * mu_i * ((yi + theta) / denom);
+            w_cross[i] = -w_i * t * mu_ratio * (yi - mu_i);
+            const double l1 = nb_dlogp0_dlogtheta_large(theta, mu_i);
+            h_tt -= w_i * (terms[slot].d2 + nb_d2logp0_dlogtheta2_large(theta, mu_i, l1) - yi * t * mu_ratio);
+        }
+        return assemble_information(w_beta, w_cross, h_tt);
+    }
+
+    EDI_NB_NOINLINE Eigen::MatrixXd score_contributions_large_theta(const Eigen::VectorXd& params) const {
+        const double theta = large_theta(params, m_p);
+        const Eigen::VectorXd eta = m_X * params.head(m_p);
+        const std::vector<NbLargeThetaCountTerms> terms = count_terms_large_theta(theta);
+        Eigen::MatrixXd S(m_n, m_p + 1);
+        for (int i = 0; i < m_n; ++i) {
+            const int slot = m_y_slot[i];
+            const double yi = m_distinct_y[slot], w_i = m_weights[i];
+            const double mu_i = std::exp(eta[i]);
+            const double denom = theta + mu_i;
+            S.row(i).head(m_p) = (w_i * (theta / denom) * (yi - mu_i)) * m_X.row(i);
+            S(i, m_p) = w_i * (terms[slot].d1 + nb_dlogp0_dlogtheta_large(theta, mu_i) + yi * (mu_i / denom));
+        }
+        return S;
+    }
+
+    EDI_NB_NOINLINE Eigen::MatrixXd expected_hessian_large_theta(const Eigen::VectorXd& params) const {
+        const double theta = large_theta(params, m_p);
+        const Eigen::VectorXd eta = m_X * params.head(m_p);
+        Eigen::VectorXd w_beta(m_n);
+        double h_tt = 0.0;
+        for (int i = 0; i < m_n; ++i) {
+            const double mu_i = std::exp(eta[i]);
+            w_beta[i] = m_weights[i] * mu_i * (theta / (theta + mu_i));
+            h_tt += m_weights[i] * nb_expected_sq_dispersion_score_large(theta, mu_i, 0.0, 0);
+        }
+        return assemble_information(w_beta, Eigen::VectorXd::Zero(m_n), h_tt);
+    }
+
+    Eigen::MatrixXd assemble_information(const Eigen::VectorXd& w_beta, const Eigen::VectorXd& w_cross, double h_tt) const {
+        Eigen::MatrixXd H(m_p + 1, m_p + 1);
+        H.topLeftCorner(m_p, m_p) = weighted_crossprod(m_X, w_beta);
+        H.topRightCorner(m_p, 1).noalias() = m_X.transpose() * w_cross;
+        H.bottomLeftCorner(1, m_p) = H.topRightCorner(m_p, 1).transpose();
+        H(m_p, m_p) = h_tt;
+        return H;
+    }
+
     static double expected_trigamma_y_plus_theta(double mu,
                                                   double theta,
                                                   double trigamma_theta) {
@@ -350,6 +443,7 @@ ModelResult fast_neg_bin_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
     LikelihoodFitResult fit = optimize_fixed_likelihood(fun, params, fixed_spec, maxit, eps_g, optimization_alg, "lbfgs", 0, h_ptr,
                                                         convergence_tol);
     accept_negbin_poisson_boundary_convergence(fun, fixed_spec, p, eps_g, fit, convergence_tol);
+    flag_negbin_converged_past_poisson_boundary(fixed_spec, p, fit);
     params = fit.params;
 
     res.b = params.head(p);

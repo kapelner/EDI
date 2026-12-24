@@ -182,11 +182,18 @@ test_that("score hooks that refuse the data fall back: Cox with interval censori
 	expect_true(is.finite(as.numeric(p)))
 
 	set.seed(8)
-	kk <- DesignSeqOneByOneKK14$new(response_type = "continuous", n = default_stat_n, verbose = FALSE)
-	X <- data.frame(x = rnorm(default_stat_n))
-	for (i in seq_len(default_stat_n)) kk$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
-	kk$add_all_subject_responses(0.5 * X$x + rnorm(default_stat_n))
-	q25 <- InferenceContinKKQuantileRegrOneLik$new(kk, tau = 0.25, verbose = FALSE)
+	kk_design <- function(lambda = NULL) {
+		kk <- DesignSeqOneByOneKK14$new(response_type = "continuous", n = default_stat_n, lambda = lambda, verbose = FALSE)
+		X <- data.frame(x = rnorm(default_stat_n))
+		for (i in seq_len(default_stat_n)) kk$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+		kk$add_all_subject_responses(0.5 * X$x + rnorm(default_stat_n))
+		kk
+	}
+	kk <- kk_design()
+	# v1.0.7-TODO-286: tau != 0.5 needs a design without matched pairs (a tiny lambda forms none)
+	reservoir_only <- kk_design(lambda = 1e-6)
+	expect_false(any(reservoir_only$.__enclos_env__$private$m > 0, na.rm = TRUE))
+	q25 <- InferenceContinKKQuantileRegrOneLik$new(reservoir_only, tau = 0.25, verbose = FALSE)
 	expect_identical(resolved_statistic(auto_pval(q25)), refit_statistic(q25))
 	q50 <- InferenceContinKKQuantileRegrOneLik$new(kk, tau = 0.5, verbose = FALSE)
 	expect_identical(resolved_statistic(auto_pval(q50)), "score")

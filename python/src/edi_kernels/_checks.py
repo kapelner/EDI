@@ -471,6 +471,25 @@ def check_call(kernel: str, args: tuple, kwargs: Mapping[str, Any]) -> None:
         raise ValueError(f"{kernel}(): {exc}") from None
 
 
+def _warn_cauchit_large_groups(bound: Mapping[str, Any]) -> None:
+    """Warn that a cauchit CLMM with a group of more than two rows is integrated inaccurately.
+
+    DECISION-v1.0.7-TODO-177c: the cauchit link keeps the plain Gauss-Hermite rule (its group posterior is not
+    log-concave, so the adaptive rule of the other links does not apply), and no feasible node count is accurate
+    at a random-effect SD of 3 and above. The R entry point fast_ordinal_clmm_cpp() gives the same warning.
+    """
+    group_id = bound.get("group_id")
+    if bound.get("link") != "cauchit" or group_id is None:
+        return
+    if np.unique(np.asarray(group_id), return_counts=True)[1].max(initial=0) > 2:
+        warnings.warn(
+            "edi_kernels.fast_ordinal_clmm(): with link='cauchit' and groups of more than two rows the random-effect "
+            "integral is approximate, and the fit can be wrong when the random-effect standard deviation is about 1 or "
+            "more. Raise n_gh and check that the result does not change, or use another link.",
+            UserWarning, stacklevel=3,
+        )
+
+
 _F = TypeVar("_F", bound=Callable[..., Any])
 
 
@@ -504,6 +523,8 @@ def wrap_kernel(fn: _F) -> _F:
             args = tuple(positional)
         check_call(name, args, kwargs)
         out = fn(*args, **kwargs)
+        if name == "fast_ordinal_clmm":
+            _warn_cauchit_large_groups({**dict(zip(params, args)), **kwargs})
         if post is not None:
             bound = dict(zip(params, args))
             bound.update(kwargs)

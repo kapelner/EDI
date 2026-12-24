@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <limits>
 #include <cstdint>
+#include <utility>
 #include <vector>
 #include "_rand_score_helpers.h"
 #ifdef _OPENMP
@@ -150,6 +151,53 @@ inline double s_scale(const Eigen::VectorXd& r, double denom, double s_init, dou
     return s;
 }
 
+// Case weights (v1.0.7-TODO-184): row i counts cw[i] times, as cw[i] copies of it
+// would. cw == nullptr is the unweighted fit, which runs the code above unchanged.
+inline double sum_chi_weighted(const Eigen::VectorXd& r, double s, const double* cw) {
+    if (cw == nullptr) return sum_chi(r, s);
+    double acc = 0.0;
+    const double inv_s = 1.0 / s;
+    for (Eigen::Index i = 0; i < r.size(); ++i) acc += cw[i] * chi(r[i] * inv_s);
+    return acc;
+}
+
+// Weighted median(|r|) / 0.6745, the median of the sample with cw[i] copies of row i
+// (MASS::rlm's wmad() for wt.method = "case"). Zero-weight rows are ignored. `ord` is
+// caller storage, so a call does not allocate once it has its size.
+inline double weighted_mad(const Eigen::VectorXd& r, const double* cw,
+                           std::vector<std::pair<double, double>>& ord) {
+    ord.clear();
+    ord.reserve(static_cast<std::size_t>(r.size()));
+    double total = 0.0;
+    for (Eigen::Index i = 0; i < r.size(); ++i) {
+        if (cw[i] > 0.0) { ord.emplace_back(std::abs(r[i]), cw[i]); total += cw[i]; }
+    }
+    if (ord.empty()) return 0.0;
+    std::sort(ord.begin(), ord.end());
+    double cum = 0.0;
+    for (std::size_t k = 0; k < ord.size(); ++k) {
+        cum += ord[k].second;
+        if (2.0 * cum > total) return ord[k].first / 0.6745;
+        if (2.0 * cum == total && k + 1 < ord.size()) return (ord[k].first + ord[k + 1].first) / 2.0 / 0.6745;
+    }
+    return ord.back().first / 0.6745;
+}
+
+inline double s_scale_weighted(const Eigen::VectorXd& r, double denom, double s_init, double tol, int maxit,
+                               const double* cw, std::vector<std::pair<double, double>>& ord) {
+    if (cw == nullptr) return s_scale(r, denom, s_init, tol, maxit);
+    double s = (s_init > 0.0 && std::isfinite(s_init)) ? s_init : weighted_mad(r, cw, ord);
+    if (!(s > 0.0) || !std::isfinite(s)) return 0.0;
+    for (int it = 0; it < maxit; ++it) {
+        const double s_new = s * std::sqrt(sum_chi_weighted(r, s, cw) / denom);
+        if (!(s_new > 0.0) || !std::isfinite(s_new)) return 0.0;
+        const bool done = std::abs(s_new / s - 1.0) < tol;
+        s = s_new;
+        if (done) break;
+    }
+    return s;
+}
+
 // Preallocated buffers for the I-steps (one per fast_s_estimate call, so no
 // sharing across threads). wy, d and ldlt (v1.0.7-TODO-275) keep the weighted
 // response, the LDLT diagonal D and the factorization itself across I-steps;
@@ -159,6 +207,9 @@ struct SWork {
     Eigen::VectorXd w, sw, r_new, b_new, rhs, wy, d;
     Eigen::MatrixXd Xs, XtWX;
     Eigen::LDLT<Eigen::MatrixXd> ldlt;
+    const double* cw = nullptr;                    // case weights (length n), or none
+    Eigen::VectorXd sqrt_cw;                       // their square roots (sized once, only with cw)
+    std::vector<std::pair<double, double>> ord;    // weighted_mad() storage
     SWork(int n, int p) : w(n), sw(n), r_new(n), b_new(p), rhs(p), wy(n), d(p), Xs(n, p), XtWX(p, p), ldlt(p) {}
 };
 
@@ -175,6 +226,12 @@ inline bool i_step(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, double de
         ws.w[i] = (t > 0.0) ? t * t : 0.0;
         ws.sw[i] = (t > 0.0) ? t : 0.0;   // sqrt(w)
     }
+    if (ws.cw != nullptr) {
+        for (Eigen::Index i = 0; i < n; ++i) {
+            ws.w[i] *= ws.cw[i];
+            ws.sw[i] *= ws.sqrt_cw[i];
+        }
+    }
     ws.Xs.noalias() = ws.sw.asDiagonal() * X;
     ws.XtWX.setZero();
     ws.XtWX.selfadjointView<Eigen::Lower>().rankUpdate(ws.Xs.transpose());
@@ -190,7 +247,7 @@ inline bool i_step(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, double de
     ws.b_new = ldlt.solve(ws.rhs);
     if (!ws.b_new.allFinite()) return false;
     ws.r_new.noalias() = y - X * ws.b_new;
-    const double s_new = s * std::sqrt(sum_chi(ws.r_new, s) / denom);
+    const double s_new = s * std::sqrt(sum_chi_weighted(ws.r_new, s, ws.cw) / denom);
     if (!std::isfinite(s_new)) return false;
     b = ws.b_new;
     r.swap(ws.r_new);
@@ -214,7 +271,7 @@ struct SCandidate {
 inline bool refine_full(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, double denom, SCandidate& cand, SWork& ws) {
     Eigen::VectorXd r = y - X * cand.b;
     double s = cand.scale;
-    if (!(s > 0.0)) s = s_scale(r, denom, -1.0, 1e-8, 200);
+    if (!(s > 0.0)) s = s_scale_weighted(r, denom, -1.0, 1e-8, 200, ws.cw, ws.ord);
     if (!(s > 0.0)) { cand.scale = 0.0; return true; }  // exact fit of >= half the data
     for (int it = 0; it < kS_final_maxit; ++it) {
         const double s_old = s;
@@ -228,22 +285,34 @@ inline bool refine_full(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, doub
 
 // Fast-S regression estimate of y on X (all columns free). `extra_starts` are
 // refined alongside the nsamp elemental starts. ok = false only when no start
-// could be evaluated (n <= p, or X rank deficient with no extra start).
+// could be evaluated (n <= p, or X rank deficient with no extra start). With case
+// weights `cw` the sample size is their sum and zero-weight rows are never drawn.
 inline SEstimate fast_s_estimate(const Eigen::MatrixXd& X, const Eigen::VectorXd& y,
-                                 const std::vector<Eigen::VectorXd>& extra_starts, int nsamp) {
+                                 const std::vector<Eigen::VectorXd>& extra_starts, int nsamp,
+                                 const double* cw = nullptr) {
     SEstimate out;
     const int n = static_cast<int>(X.rows());
     const int p = static_cast<int>(X.cols());
     if (n <= p) return out;
-    const double denom = double(n - p) * kS_b;
+    double denom = double(n - p) * kS_b;
+    if (cw != nullptr) {
+        denom = (Eigen::Map<const Eigen::VectorXd>(cw, n).sum() - double(p)) * kS_b;
+        if (!(denom > 0.0)) return out;
+    }
     if (p == 0) {
+        std::vector<std::pair<double, double>> ord;
         out.b = Eigen::VectorXd(0);
-        out.scale = s_scale(y, denom, -1.0, kS_final_tol, kS_final_maxit);
+        out.scale = s_scale_weighted(y, denom, -1.0, kS_final_tol, kS_final_maxit, cw, ord);
         out.ok = std::isfinite(out.scale);
         return out;
     }
 
     SWork ws(n, p);
+    if (cw != nullptr) {
+        ws.cw = cw;
+        ws.sqrt_cw = Eigen::Map<const Eigen::VectorXd>(cw, n).cwiseSqrt();
+        ws.ord.reserve(static_cast<std::size_t>(n));
+    }
     std::vector<SCandidate> best;  // ascending scale, at most kS_best_keep
     auto offer = [&](const Eigen::VectorXd& b, double s) {
         if (!std::isfinite(s)) return;
@@ -258,7 +327,7 @@ inline SEstimate fast_s_estimate(const Eigen::MatrixXd& X, const Eigen::VectorXd
     auto evaluate = [&](Eigen::VectorXd b) {
         if (!b.allFinite()) return;
         Eigen::VectorXd r = y - X * b;
-        double s = mad_of(r);
+        double s = (cw == nullptr) ? mad_of(r) : weighted_mad(r, cw, ws.ord);
         if (!(s > 0.0)) { offer(b, 0.0); return; }
         for (int k = 0; k < kS_refine_steps; ++k) {
             if (!i_step(X, y, denom, b, r, s, ws)) return;
@@ -267,10 +336,10 @@ inline SEstimate fast_s_estimate(const Eigen::MatrixXd& X, const Eigen::VectorXd
         if ((int)best.size() == kS_best_keep) {
             // sum chi is decreasing in s: if it is >= denom at the current k-th
             // best scale, this start's scale cannot be smaller.
-            if (sum_chi(r, best.back().scale) >= denom) return;
-            s = s_scale(r, denom, best.back().scale, 1e-8, 200);
+            if (sum_chi_weighted(r, best.back().scale, cw) >= denom) return;
+            s = s_scale_weighted(r, denom, best.back().scale, 1e-8, 200, cw, ws.ord);
         } else {
-            s = s_scale(r, denom, s, 1e-8, 200);
+            s = s_scale_weighted(r, denom, s, 1e-8, 200, cw, ws.ord);
         }
         offer(b, s);
     };
@@ -296,6 +365,7 @@ inline SEstimate fast_s_estimate(const Eigen::MatrixXd& X, const Eigen::VectorXd
                 const int j = i + static_cast<int>(rng.below(static_cast<std::uint64_t>(n - i)));
                 std::swap(perm[i], perm[j]);
                 const int row = perm[i];
+                if (cw != nullptr && !(cw[row] > 0.0)) continue;
                 Eigen::VectorXd v = X.row(row).transpose();
                 const double vnorm = v.norm();
                 if (!(vnorm > 0.0)) continue;
@@ -351,9 +421,16 @@ struct RobustModelResult {
     RobustModelResult() : XtX_inv_diag_j(std::numeric_limits<double>::quiet_NaN()), scale(std::numeric_limits<double>::quiet_NaN()), num_iter(0), converged(false), hit_iteration_cap(false), ssq_b_j(std::numeric_limits<double>::quiet_NaN()), min_eigenvalue_information(std::numeric_limits<double>::quiet_NaN()) {}
 };
 
-RobustModelResult fast_robust_regression_internal(
+// `case_weights` (v1.0.7-TODO-184): row i counts case_weights[i] times (MASS::rlm's
+// wt.method = "case"): weighted start, weighted MAD or S scale, and weights
+// case_weight * robust weight in every least-squares step; the robust weight itself
+// depends on the unscaled residual. For "MM" the S step is weighted too (rlm leaves it
+// unweighted), so that integer weights equal row replication. Absent, or all 1: the
+// unweighted fit, bit for bit.
+RobustModelResult fast_robust_regression_case_weighted_internal(
     const Eigen::Ref<const Eigen::MatrixXd>& X,
     const Eigen::Ref<const Eigen::VectorXd>& y,
+    const std::optional<Eigen::VectorXd>& case_weights,
     std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
     bool smart_cold_start = true,
     std::string method = "MM",
@@ -385,6 +462,15 @@ RobustModelResult fast_robust_regression_internal(
     }
     require_length(warm_start_beta, p, "warm_start_beta");
     require_length(warm_start_weights, n, "warm_start_weights");
+    require_length(case_weights, n, "weights");
+    const double* cw = nullptr;
+    if (case_weights.has_value()) {
+        const Eigen::VectorXd& cwv = *case_weights;
+        if (!cwv.allFinite() || (n > 0 && cwv.minCoeff() < 0.0) || !(cwv.sum() > 0.0)) {
+            throw std::invalid_argument("weights must be finite and nonnegative with a positive sum");
+        }
+        if ((cwv.array() != 1.0).any()) cw = cwv.data();
+    }
     require_square_matrix(warm_start_fisher_info, p, "warm_start_fisher_info");
     FixedParamSpec fixed_spec = make_fixed_param_spec(p, fixed_idx, fixed_values);
     const int p_free = fixed_spec.free_idx.size();
@@ -413,8 +499,15 @@ RobustModelResult fast_robust_regression_internal(
         Eigen::VectorXd b_start = apply_fixed_values(*warm_start_beta, fixed_spec);
         b_free = subset_vector(b_start, fixed_spec.free_idx);
     } else if (smart_cold_start) {
-        Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr(X_free);
-        b_free = qr.solve(y_adj);
+        Eigen::ColPivHouseholderQR<Eigen::MatrixXd> qr;
+        if (cw == nullptr) {
+            qr.compute(X_free);
+            b_free = qr.solve(y_adj);
+        } else {
+            const Eigen::VectorXd sqrt_cw = case_weights->cwiseSqrt();
+            qr.compute(sqrt_cw.asDiagonal() * X_free);
+            b_free = qr.solve(sqrt_cw.cwiseProduct(y_adj));
+        }
         if (!estimate_only && free_variance_j >= 0) {
             Eigen::MatrixXd R = Eigen::MatrixXd::Zero(p_free, p_free);
             R.triangularView<Eigen::Upper>() =
@@ -450,7 +543,7 @@ RobustModelResult fast_robust_regression_internal(
     if (method == "MM" && scale_est < 0) {
         std::vector<Eigen::VectorXd> extra_starts;
         if (warm_start_beta.has_value() || smart_cold_start) extra_starts.push_back(b_free);
-        edi_fast_s::SEstimate s_fit = edi_fast_s::fast_s_estimate(X_free, y_adj, extra_starts, edi_fast_s::kS_nsamp);
+        edi_fast_s::SEstimate s_fit = edi_fast_s::fast_s_estimate(X_free, y_adj, extra_starts, edi_fast_s::kS_nsamp, cw);
         if (s_fit.ok) {
             b_free = s_fit.b;
             for (int j = 0; j < p_free; ++j) res.b[fixed_spec.free_idx[j]] = b_free[j];
@@ -467,8 +560,11 @@ RobustModelResult fast_robust_regression_internal(
     // (v1.0.6-TODO-15).
     // abs_r is reused by every call (before and inside the IRLS loop) rather than
     // allocated per call (v1.0.7-TODO-268); every element is overwritten first.
-    std::vector<double> abs_r(n);
-    auto mad_scale = [n, &abs_r](const Eigen::VectorXd& resid) {
+    std::vector<double> abs_r(cw == nullptr ? n : 0);
+    std::vector<std::pair<double, double>> abs_r_cw;  // weighted_mad() storage, sized once
+    if (cw != nullptr) abs_r_cw.reserve(static_cast<std::size_t>(n));
+    auto mad_scale = [n, cw, &abs_r, &abs_r_cw](const Eigen::VectorXd& resid) {
+        if (cw != nullptr) return edi_fast_s::weighted_mad(resid, cw, abs_r_cw);
         for (int i = 0; i < n; ++i) abs_r[i] = std::abs(resid[i]);
         double median_abs_r;
         if (n < 512) {
@@ -504,6 +600,7 @@ RobustModelResult fast_robust_regression_internal(
 
     // 3. IRLS loop
     res.w = Eigen::VectorXd::Ones(n);
+    if (cw != nullptr) res.w = *case_weights;
     Eigen::VectorXd b_old = b_free;
     bool numerical_failure = false;
     // Hoisted out of the loop (was loop-local) so the last iteration's value
@@ -567,6 +664,8 @@ RobustModelResult fast_robust_regression_internal(
             }
         }
 
+        if (cw != nullptr) res.w.array() *= case_weights->array();
+
         // Solve Weighted Least Squares
         if (iter == 1 && warm_start_fisher_info.has_value()) {
             const Eigen::MatrixXd& info_full = *warm_start_fisher_info;
@@ -622,6 +721,31 @@ RobustModelResult fast_robust_regression_internal(
     // (optimizer_diagnostics_report.md TODO-1).
 
     return res;
+}
+
+// The unweighted fit, under the signature the other callers and the Python binding use.
+RobustModelResult fast_robust_regression_internal(
+    const Eigen::Ref<const Eigen::MatrixXd>& X,
+    const Eigen::Ref<const Eigen::VectorXd>& y,
+    std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,
+    bool smart_cold_start = true,
+    std::string method = "MM",
+    double c = 1.345, // Huber constant
+    double c_bisquare = 4.685, // Bisquare constant
+    int maxit = 50,
+    double tol = 1e-7,
+    double scale_est = -1.0, // If negative, compute MAD
+    std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,
+    std::optional<Eigen::VectorXd> fixed_values = std::nullopt,
+    std::optional<Eigen::VectorXd> warm_start_weights = std::nullopt,
+    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,
+    bool estimate_only = false,
+    int variance_j = 0
+) {
+    return fast_robust_regression_case_weighted_internal(
+        X, y, std::nullopt, std::move(warm_start_beta), smart_cold_start, std::move(method), c, c_bisquare,
+        maxit, tol, scale_est, std::move(fixed_idx), std::move(fixed_values), std::move(warm_start_weights),
+        std::move(warm_start_fisher_info), estimate_only, variance_j);
 }
 
 // Post-fit pieces of the R export fast_robust_regression_cpp that are not
@@ -706,6 +830,63 @@ std::optional<double> fast_robust_regression_ssq_b_j_internal(
     }
 
     return ssq_j;
+}
+
+// The same variance with case weights (v1.0.7-TODO-184): summary.rlm()'s formula for wt.method = "case", every
+// sum weighted and n = sum(weights). Called only with weights that are not all 1.
+static std::optional<double> robust_regression_case_weighted_ssq_b_j(
+    RobustModelResult& res,
+    const Eigen::Ref<const Eigen::MatrixXd>& X,
+    const Eigen::Ref<const Eigen::VectorXd>& y_vec,
+    const Eigen::VectorXd& cw,
+    const std::string& method,
+    double c,
+    int j,
+    int maxit,
+    const FixedParamSpec& fixed_spec
+) {
+    if (!res.converged && res.XtWX.rows() == 0) {
+        res.XtWX = expand_free_covariance(X.cols(), fixed_spec, weighted_crossprod(res.X_free, res.w), false);
+    }
+    if (!res.converged && res.num_iter != maxit) return std::nullopt;
+    int free_j = -1;
+    for (int jj = 0; jj < fixed_spec.free_idx.size(); ++jj) {
+        if (fixed_spec.free_idx[jj] == j - 1) { free_j = jj; break; }
+    }
+    if (free_j < 0) return std::nullopt;
+    const Eigen::VectorXd r = y_vec - X * res.b;
+    const double c_b = 4.685;
+    double nn = 0.0, m1 = 0.0, m2 = 0.0, sum_psi_sq = 0.0;
+    for (Eigen::Index i = 0; i < r.size(); ++i) {
+        const double u = r[i] / res.scale;
+        const double abs_u = std::abs(u);
+        double w, psi_prime;
+        if (method == "M") {
+            w = (abs_u <= c) ? 1.0 : c / abs_u;
+            psi_prime = (abs_u <= c) ? 1.0 : 0.0;
+        } else {
+            const double us2 = (u / c_b) * (u / c_b);
+            const double tmp = 1.0 - us2;
+            w = (abs_u <= c_b) ? tmp * tmp : 0.0;
+            psi_prime = (abs_u <= c_b) ? tmp * (1.0 - 5.0 * us2) : 0.0;
+        }
+        const double psi_r = w * r[i];
+        nn += cw[i];
+        m1 += cw[i] * psi_prime;
+        m2 += cw[i] * psi_prime * psi_prime;
+        sum_psi_sq += cw[i] * psi_r * psi_r;
+    }
+    const double p_free = double(fixed_spec.free_idx.size());
+    if (!(nn > p_free) || !(nn > 1.0)) return std::nullopt;
+    const double mn = m1 / nn;
+    const double kappa = 1.0 + p_free * (m2 - m1 * m1 / nn) / (nn - 1.0) / (nn * mn * mn);
+    const double factor = sum_psi_sq / (nn - p_free) * kappa * kappa / (mn * mn);
+    double inv_diag = res.XtX_inv_diag_j;   // of X' diag(cw) X here
+    if (!std::isfinite(inv_diag)) {
+        inv_diag = compute_diagonal_inverse_entry(weighted_crossprod(res.X_free, cw), free_j + 1);
+    }
+    if (!std::isfinite(inv_diag)) return std::nullopt;
+    return factor * inv_diag;
 }
 
 // v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-3): per-unit scores of the treatment
@@ -924,6 +1105,12 @@ edi::ResultMap robust_regression_sandwich_parts(const Eigen::Ref<const Eigen::Ma
 //' @param warm_start_fisher_info Optional initial curvature (\eqn{X^\top W X}) matrix for the first IRLS iteration.
 //' @param estimate_only If \code{TRUE}, skip the post-fit asymptotic-variance computation
 //'   and return only \code{coefficients}, \code{scale}, \code{converged}, and \code{num_iter} (plus diagnostics).
+//' @param weights Optional nonnegative case weights, one per row: row \eqn{i} counts
+//'   \code{weights[i]} times, as that many copies of it would (\code{MASS::rlm}'s
+//'   \code{wt.method = "case"}). For \code{"MM"} the S-estimate is weighted too, which
+//'   \code{MASS::rlm} does not do. \code{ssq_b_j} is then \code{summary.rlm}'s
+//'   case-weight variance with \eqn{n} the sum of the weights. \code{NULL} (default) or
+//'   all ones: the unweighted fit.
 //'
 //' @return If \code{estimate_only = TRUE}: a list with \code{coefficients}, \code{scale}
 //'   (the robustness scale \eqn{\hat\sigma} used in the last iteration: the MAD for
@@ -951,6 +1138,7 @@ edi::ResultMap robust_regression_sandwich_parts(const Eigen::Ref<const Eigen::Ma
 //'   free columns covered), \code{method}, \code{psi_function}, \code{tuning_constant},
 //'   \code{scale}. \code{bread} times the crossproduct of \code{scores} times \code{bread}
 //'   is the heteroskedasticity-robust (HC0) M-estimator variance with the scale held fixed.
+//'   \code{sandwich_parts} is not returned with \code{weights} other than all ones.
 //' @export
 //' @keywords internal
 // [[Rcpp::export]]
@@ -968,13 +1156,19 @@ List fast_robust_regression_cpp(
     Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,
     Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,
     Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,
-    bool estimate_only = false
+    bool estimate_only = false,
+    Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue
 ) {
     NumericVector y_r(y);
     Eigen::Map<const Eigen::VectorXd> y_vec(y_r.begin(), y_r.size());
 
-    RobustModelResult res = fast_robust_regression_internal(
-        X, y_vec,
+    std::optional<Eigen::VectorXd> case_weights = nullable_to_optional<Eigen::VectorXd>(weights);
+    if (case_weights.has_value() && (case_weights->array() == 1.0).all() && case_weights->size() == X.rows()) {
+        case_weights = std::nullopt;
+    }
+
+    RobustModelResult res = fast_robust_regression_case_weighted_internal(
+        X, y_vec, case_weights,
         nullable_to_optional<Eigen::VectorXd>(warm_start_beta),
         smart_cold_start, method, c, 4.685, maxit, tol, -1.0,
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
@@ -997,8 +1191,9 @@ List fast_robust_regression_cpp(
             .set("min_eigenvalue_information", res.min_eigenvalue_information));
     }
 
-    std::optional<double> ssq_j_opt = fast_robust_regression_ssq_b_j_internal(
-        res, X, y_vec, method, c, j, maxit, fixed_spec);
+    std::optional<double> ssq_j_opt = case_weights.has_value()
+        ? robust_regression_case_weighted_ssq_b_j(res, X, y_vec, *case_weights, method, c, j, maxit, fixed_spec)
+        : fast_robust_regression_ssq_b_j_internal(res, X, y_vec, method, c, j, maxit, fixed_spec);
     double ssq_j = ssq_j_opt.has_value() ? *ssq_j_opt : NA_REAL;
 
     List out = edi::to_rcpp_list(edi::ResultMap()
@@ -1012,6 +1207,7 @@ List fast_robust_regression_cpp(
         .set("fisher_information", res.XtWX));
     // v1.1.0-TODO-294 plan TODO-19: the M-estimator sandwich pieces at (b, scale); see
     // robust_regression_sandwich_parts() above for exactly which sandwich they give.
+    if (case_weights.has_value()) return out;
     out.push_back(edi::to_rcpp_list(robust_regression_sandwich_parts(
         X, y_vec, res.b, res.scale, method, c, 4.685, fixed_spec.free_idx)), "sandwich_parts");
     return out;

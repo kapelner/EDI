@@ -806,10 +806,12 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#   A randomization CI is refused for proportion responses that contain exact 0 or 1
 		#   values when the sharp null is imposed on the logit scale (exact 0/1 cannot be
 		#   shifted there); use a likelihood-based, asymptotic or bootstrap CI instead.
+		# @param permutations Optional pre-generated assignment draws (at least \code{r}), used for
+		#   every candidate \eqn{\delta} instead of the design's own draws.
 		# @return Randomization CI. Bounds may be conservative (wider than necessary) when the
 		#   p-value inversion cannot be completed within the search radius; see
 		#   \code{ci_search_control} for details.
-		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, args_for_type = NULL, ci_search_control = NULL){
+		compute_rand_confidence_interval_private = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, args_for_type = NULL, ci_search_control = NULL, permutations = NULL){
 			edi_estimate_type_gate(self, private, "randomization", "compute_rand_confidence_interval")
 			# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-13): the score-based CI, shared by
 			# every additive-shift class with the score hook (private compute_score_rand_confidence_interval()).
@@ -818,7 +820,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					rand_score_refuse_not_offered(self)
 				if (!is.null(args_for_type)) stop("args_for_type is not used with type = \"score\".", call. = FALSE)
 				return(private$compute_score_rand_confidence_interval(alpha = alpha, r = r, pval_epsilon = pval_epsilon,
-					show_progress = show_progress, ci_search_control = ci_search_control))
+					show_progress = show_progress, permutations = permutations, ci_search_control = ci_search_control))
 			}
 			if (inherits(self, "InferenceRandCustom")) assertInt(r, lower = 10L)
 			# Under general censoring the nonzero-delta nulls the inversion needs shift
@@ -849,6 +851,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 				assertCount(r, positive = TRUE); assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertFlag(show_progress); show_progress = isTRUE(show_progress) && self$num_cores == 1
 			}
+			# v1.0.7-TODO-284: checked here because the search turns an error in one of its p-values into NA.
+			permutations = normalize_randomization_permutations(permutations, private$n, r)
 			ci_search_control = private$normalize_randomization_ci_search_control(ci_search_control, r, pval_epsilon)
 			ci_search_control$mc_stop_threshold = alpha
 			private$check_randomization_ci_deadline(ci_search_control, "Randomization CI setup")
@@ -863,7 +867,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					show_progress = show_progress,
 					type = type,
 					args_for_type = args_for_type,
-					ci_search_control = ci_search_control
+					ci_search_control = ci_search_control,
+					permutations = permutations
 				))
 			}
 			resp_type = private$des_obj_priv_int$response_type
@@ -960,7 +965,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 				isTRUE(ci_search_control$mc_enable) &&
 				as.integer(ci_search_control$mc_batch_size) < as.integer(r)
 			)
-			perms = if (precompute_permutations) temp_inf$.__enclos_env__$private$generate_permutations(r) else NULL
+			perms = if (!is.null(permutations)) permutations else if (precompute_permutations) temp_inf$.__enclos_env__$private$generate_permutations(r) else NULL
 			private$check_randomization_ci_deadline(ci_search_control, "Randomization CI permutation setup")
 			ci_pval_cache = if (isTRUE(ci_search_control$pval_cache_enable)) new.env(parent = emptyenv()) else NULL
 			bounds = private$build_randomization_ci_search_bounds(temp_inf, r, alpha, transform_arg, perms, ci_search_control, ci_pval_cache)

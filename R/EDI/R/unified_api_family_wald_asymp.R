@@ -517,6 +517,8 @@ edi_unified_wald_info_diag = function(self, a) {
 #' marginal estimand's SE is a delta-method SE, not one entry of an inverse information, so it is refused.
 #' @keywords internal
 #' @noRd
+# v1.0.7-TODO-291: at a boundary MLE the p-value and CI are NA, as for the classes' other Wald choices (compute_se()
+# keeps the number, as with se = "class_default").
 edi_unified_wald_fisher_dispatch = function(self, private, a, verb, call, old_delta) {
 	if (!identical(edi_effective_estimand(private), "conditional")) {
 		edi_unified_raise(self, "wald", "wald_information_not_applicable",
@@ -533,12 +535,24 @@ edi_unified_wald_fisher_dispatch = function(self, private, a, verb, call, old_de
 		if (is.null(problem)) return(list(value = se, diagnostics = diag))
 		return(list(value = NA_real_, nonest = edi_unified_se_reason(private, problem, est, se), diagnostics = diag))
 	}
+	if (is.null(problem) && edi_wald_unavailable_at_boundary_mle(self, private)) {
+		reason = "wald_mle_on_parameter_space_boundary"
+		value = if (identical(verb, "ci")) stats::setNames(edi_na_ci(call$alpha), edi_ci_names(call$alpha)) else NA_real_
+		return(list(value = value, nonest = reason, diagnostics = diag))
+	}
 	if (!is.null(problem) || length(est) != 1L || !is.finite(est)) {
 		reason = if (!is.null(problem)) edi_unified_se_reason(private, problem, est, se) else (private$cached_values$nonestimable_reason %||% "estimate_unavailable")
 		return(list(value = edi_wald_unavailable_na(self, private, alpha = if (identical(verb, "ci")) call$alpha, reason = reason),
 			nonest = reason, diagnostics = diag))
 	}
 	edi_unified_wald_plain_value(est, se, dfv, verb, call, old_delta, diag)
+}
+
+# The boundary rule of the two constrained binomial classes' own Wald, which records the reason and warns; FALSE elsewhere.
+edi_wald_unavailable_at_boundary_mle = function(self, private) {
+	if (inherits(self, "InferenceIncidLogBinomial")) return(edi_log_binomial_wald_unavailable_at_boundary(self, private))
+	if (inherits(self, "InferenceIncidBinomialIdentityRiskDiff")) return(edi_binomial_identity_wald_unavailable_at_boundary(self, private))
+	FALSE
 }
 
 edi_unified_info_source = function(self) {
@@ -2164,6 +2178,21 @@ edi_summary_default_robust_table = function(self, private, tab) {
 	tryCatch(edi_summary_default_robust_table_impl(self, private, tab), error = function(e) NULL)
 }
 
+# The treatment's row in a coefficient table, or NA. The two-part count classes prefix their row names with the model part
+# ("conditional:w"), which the plain name does not match (v1.0.7-TODO-296); such a row is accepted only if it is the only
+# one that carries the class's own treatment estimate.
+edi_summary_treatment_row = function(tab, name, estimate) {
+	i = match(name, rownames(tab))
+	if (is.na(i) && nrow(tab) == 1L) i = 1L
+	estimate = suppressWarnings(as.numeric(estimate))
+	if (is.na(i) && length(estimate) == 1L && is.finite(estimate)) {
+		same = abs(tab[, 1L] - estimate) <= 1e-8 * max(1, abs(estimate))
+		j = which(grepl("(^|:)(w|treatment)$", rownames(tab)) & same %in% TRUE)
+		if (length(j) == 1L) i = j
+	}
+	i
+}
+
 edi_summary_default_robust_table_impl = function(self, private, tab) {
 	if (!is.matrix(tab) || ncol(tab) < 4L) return(NULL)
 	support = edi_unified_class_support(self) %||% edi_unified_live_support(self)
@@ -2200,8 +2229,7 @@ edi_summary_default_robust_table_impl = function(self, private, tab) {
 	}
 	out = edi_summary_add_ci_columns(out, dfv)
 	# the treatment row: the default verbs themselves (the log-scale interval of a risk ratio included)
-	i = match(tn, rownames(out))
-	if (is.na(i) && nrow(out) == 1L) i = 1L
+	i = edi_summary_treatment_row(out, tn, private$cached_values$beta_hat_T)
 	if (!is.na(i)) {
 		se_t = suppressWarnings(as.numeric(self$compute_se()))
 		p_t = suppressWarnings(as.numeric(self$compute_pval()))

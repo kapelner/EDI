@@ -2024,6 +2024,13 @@ zero_augmented_randomization_ci_failure = function(self, private, alpha) {
 			zero_augmented_data_has_no_mle(private$y, is_hurdle = TRUE)) {
 		reason = "hurdle_count_mle_not_finite"
 		detail = "Every positive count equals 1, so the count part has no finite maximum-likelihood estimate."
+	} else if (inherits(self, c("InferenceCountZeroInflatedPoisson", "InferenceCountZeroInflatedNegBin")) &&
+			!zero_augmented_count_treatment_identified(cbind(1, private$w), private$y)) {
+		# v1.0.7-TODO-134: with every positive count in one arm the other arm's zeros can all be structural, so
+		# any count-part effect fits the data; the test accepts far shifts on both sides and the search returned
+		# one piece of that set (an all-negative interval when only the treated arm had positive counts).
+		reason = "zero_augmented_count_treatment_unidentified"
+		detail = "The positive counts are all in one arm, so they do not identify the count part's treatment effect."
 	} else return(NULL)
 	edi_record_procedure_failure(self, private, reason, "se")
 	edi_warn_procedure_na(self, private, procedure = "randomization confidence interval", reason = reason, detail = detail)

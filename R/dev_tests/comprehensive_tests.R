@@ -706,6 +706,8 @@ for (pkg in required_packages) {
 		stop("Required package is not installed: ", pkg, call. = FALSE)
 	}
 }
+source(file.path(script_dir, "comprehensive_timeout_classes.R"), local = TRUE)
+preload_timeout_classes()
 
 welch_t_stat_cpp = '
 	double welch_t_stat(NumericVector y, IntegerVector w) {

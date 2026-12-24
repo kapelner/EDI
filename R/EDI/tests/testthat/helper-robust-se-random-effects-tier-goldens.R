@@ -14,7 +14,7 @@
 #   * ordinal GLMM, CLMM (logit), clogit + GLMM (proportion), log-normal and Clayton log-gamma Weibull frailty: each
 #     cluster's marginal log-likelihood coded in R from the model the C++ fits (cutpoints alpha_1 + cumulative
 #     exp(log-differences), logit P(Y <= k | u) = alpha_k - x'beta - u; plain Gauss-Hermite with the class's node count
-#     (ordinal GLMM 20, CLMM 60, clogit + GLMM 20); adaptive Gauss-Hermite centred at each cluster's mode for the
+#     (ordinal GLMM 60, CLMM 60, clogit + GLMM 20); adaptive Gauss-Hermite centred at each cluster's mode for the
 #     log-normal frailty (40 nodes vs the class's 30); the Clayton pair likelihood in closed form), MAXIMIZED here
 #     (optim, then Newton steps on numDeriv derivatives), with the cluster sandwich B (sum_g U_g U_g') B from numDeriv
 #     jacobian (U) and hessian (B = -H^-1). The variance component sits at EDI's clamp |log sigma| <= 8 (Clayton log theta
@@ -194,7 +194,7 @@ rsgre_reference_case = function(case) {
 			reference = "lme4::glmer(nAGQ = 25) + merDeriv estfun / vcov(full, observed)")
 	},
 	ordinal_glmm = , clmm_logit = {
-		n_gh = if (identical(case, "ordinal_glmm")) 20L else 60L
+		n_gh = 60L
 		X = cbind(d$w, d$x1, d$x2); yl = sort(unique(d$y)); y = match(d$y, yl); K = length(yl)
 		ll = rsgre_cumlogit_ll(X, y, grp, K, n_gh)
 		fit = rsgre_maximize(ll, rsgre_cumlogit_start(X, y, K))

@@ -43,7 +43,7 @@
 // Behaviour notes: upstream draws a random seed from std::random_device when
 // seed == 0; here seed 0 is an error. An exception thrown inside a worker
 // thread is rethrown after the join instead of terminating the process.
-// Golden tests (R/package_tests/testthat_bulk/
+// Golden tests (R/dev_tests/testthat_bulk/
 // test-forest-imputation-golden-vs-ranger-missranger.R) check that the forest is as
 // accurate as the ranger R package's for the kept settings, that it does not depend
 // on the thread count, and pin its output for a fixed seed. Since 2026-12-15 the

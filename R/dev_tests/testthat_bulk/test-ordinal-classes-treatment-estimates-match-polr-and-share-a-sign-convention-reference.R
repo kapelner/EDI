@@ -48,8 +48,9 @@ test_that("the proportional-odds Wald interval equals polr's confint.default", {
 	pr <- suppressWarnings(MASS::polr(y ~ w, data = f$X, Hess = TRUE, method = "logistic"))
 	# Two independently-implemented fits (EDI's own Wald CI vs. polr's own
 	# Hessian), not one code path compared to itself; 5e-3 had no margin on
-	# this fixture (observed diff ~5.4e-3).
-	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(confint.default(pr)["w", ]), tolerance = 1e-2)
+	# this fixture (observed diff ~5.4e-3). polr's interval is model-based, so ask for the model-based SE: the
+	# default edi_wald() uses the HC1 sandwich (DECISION-v1.1.0-TODO-294).
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = "classical")))), unname(confint.default(pr)["w", ]), tolerance = 1e-2)
 })
 
 test_that("the proportional-odds and partial-proportional-odds classes agree on a single-treatment model", {

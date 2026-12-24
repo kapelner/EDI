@@ -17,6 +17,10 @@ Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
 
 ### Changed
 
+- `fast_ordinal_clmm(link="cauchit")` warns when a group has more than two rows. The random-effect
+  integral is approximate there and the fit can be wrong at a random-effect standard deviation of
+  about 1 or more. Results are unchanged; the other links are accurate on such groups.
+
 - Renamed `pnorm_fast` / `dnorm_fast` to `fast_pnorm` / `fast_dnorm`, matching every other
   `fast_*` math utility. The old names still work but raise a `DeprecationWarning` and will be
   removed in a future release; they are no longer in `__all__`, so `from edi_kernels import *`
@@ -37,6 +41,12 @@ Python-packaging-only changes that don't touch `R/EDI/src/*.cpp`.
   `fast_probit_regression_with_var_cpp` again (DECISION-v1.1.0-TODO-311e).
 
 ### Fixed
+
+- `fast_neg_bin`, `fast_hurdle_negbin` and `fast_truncated_negbin_count`: the likelihood, score and
+  information are accurate when the dispersion theta is past 1e4 (the Poisson limit), where rounding
+  error used to give wrong log-likelihoods or stop the fit. Every converged fit with an estimated theta
+  past 1e4 now has `dispersion_at_poisson_boundary = True`, and hurdle fits accept a starting
+  `log(theta)` up to 700 (was 20).
 
 - `fast_log_pnorm` now evaluates both tails of the normal log-CDF
   (v1.0.7-TODO-60).

@@ -251,12 +251,12 @@ test_that("KK one-likelihood classes: sum(w * r) is the stacked model's treatmen
 	}
 })
 
-test_that("KK quantile regression refuses the score statistic with pairs at tau != 0.5", {
+# v1.0.7-TODO-286: the constructor refuses this configuration, which covers the score statistic.
+test_that("KK quantile regression with pairs at tau != 0.5 is refused, so the score statistic is too", {
 	skip_without_score_exports()
-	inf <- InferenceContinKKQuantileRegrOneLik$new(cont_kk14(7), tau = 0.3, verbose = FALSE)
-	err <- tryCatch(inf$compute_pval(procedure = edi_randomization(r = 51L, statistic = "score")), error = function(e) e)
+	err <- tryCatch(InferenceContinKKQuantileRegrOneLik$new(cont_kk14(7), tau = 0.3, verbose = FALSE), error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
-	expect_identical(err$reason, "rand_score_kk_quantile_requires_median")
+	expect_identical(err$reason, "kk_quantile_pairs_require_median")
 })
 
 test_that("KK21 replay runs the score statistic at delta = 0 and refuses delta != 0; KK21stepwise replay refuses (DECISION-v1.0.7-TODO-229)", {
