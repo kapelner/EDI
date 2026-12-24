@@ -1,0 +1,361 @@
+{
+ "audit": "readme-drift",
+ "batch": "b001",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/vignettes/articles/running-a-sequential-trial.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/articles/running-a-sequential-trial.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_running-a-sequential-trial.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-9",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "11-13",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "trial-data",
+     "lines": "74-85",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "trial-events",
+     "lines": "91-100",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "create-trial",
+     "lines": "134-151",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "enroll-functions",
+     "lines": "166-188",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "run-trial",
+     "lines": "195-209",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "uninterrupted",
+     "lines": "222-238",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "shared-stream",
+     "lines": "246-258",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "version",
+     "lines": "270-272",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "out-of-order",
+     "lines": "280-283",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "outcomes-at-assignment",
+     "lines": "297-307",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "immediate-outcomes",
+     "lines": "312-320",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "audit-log",
+     "lines": "346-349",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "replay",
+     "lines": "358-374",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "lost-to-follow-up",
+     "lines": "389-395",
+     "evaluated": true
+    },
+    {
+     "index": 17,
+     "label": "complete-case",
+     "lines": "413-425",
+     "evaluated": true
+    },
+    {
+     "index": 18,
+     "label": "final-analysis",
+     "lines": "443-453",
+     "evaluated": true
+    },
+    {
+     "index": 19,
+     "label": "final-rand",
+     "lines": "459-462",
+     "evaluated": true
+    },
+    {
+     "index": 20,
+     "label": "cleanup",
+     "lines": "508-512",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/speed-and-scaling.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/articles/speed-and-scaling.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_speed-and-scaling.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-7",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "9-11",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "cores-api",
+     "lines": "35-39",
+     "evaluated": false
+    },
+    {
+     "index": 4,
+     "label": "cores-field",
+     "lines": "44-48",
+     "evaluated": false
+    },
+    {
+     "index": 5,
+     "label": "dispatch-policy",
+     "lines": "88-90",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "tune",
+     "lines": "124-128",
+     "evaluated": false
+    },
+    {
+     "index": 7,
+     "label": "tune-manage",
+     "lines": "155-158",
+     "evaluated": false
+    },
+    {
+     "index": 8,
+     "label": "native-build",
+     "lines": "207-211",
+     "evaluated": false
+    },
+    {
+     "index": 9,
+     "label": "build-info",
+     "lines": "224-229",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "bench-wald",
+     "lines": "260-271",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "bench-procedures",
+     "lines": "291-321",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "bench-designs",
+     "lines": "341-359",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "mc-error",
+     "lines": "417-426",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "suite",
+     "lines": "455-460",
+     "evaluated": false
+    },
+    {
+     "index": 15,
+     "label": "demo-data",
+     "lines": "476-485",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "demo-fit",
+     "lines": "491-505",
+     "evaluated": true
+    },
+    {
+     "index": 17,
+     "label": "demo-cores",
+     "lines": "517-541",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/cookbook-count.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/cookbook-count.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_cookbook-count.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "29-32",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "34-44",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "fixed",
+     "lines": "48-63",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "fixed-resampling",
+     "lines": "65-70",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "negbin",
+     "lines": "77-82",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "suite",
+     "lines": "86-93",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "seq",
+     "lines": "101-114",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/cookbook-incidence.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/cookbook-incidence.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_cookbook-incidence.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "29-32",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "34-44",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "fixed",
+     "lines": "48-63",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "fixed-resampling",
+     "lines": "68-73",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "gcomp",
+     "lines": "81-86",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "suite",
+     "lines": "90-97",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "seq",
+     "lines": "108-122",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  }
+ ]
+}

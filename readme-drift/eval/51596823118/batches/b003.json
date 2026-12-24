@@ -1,0 +1,373 @@
+{
+ "audit": "readme-drift",
+ "batch": "b003",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/vignettes/EDI.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/EDI.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_EDI.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "92-95",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "100-110",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "design",
+     "lines": "114-123",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "inference",
+     "lines": "131-138",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "summary-table",
+     "lines": "153-155",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "rand",
+     "lines": "174-177",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "suite",
+     "lines": "188-195",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "helper",
+     "lines": "205-214",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "tour-incidence",
+     "lines": "222-227",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "tour-count",
+     "lines": "234-239",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "tour-proportion",
+     "lines": "246-254",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "tour-survival",
+     "lines": "262-271",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "tour-ordinal",
+     "lines": "278-283",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/analyzing-an-existing-experiment.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/analyzing-an-existing-experiment.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_analyzing-an-existing-experiment.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-7",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "9-11",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "data",
+     "lines": "71-88",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "design",
+     "lines": "94-104",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "check-draws",
+     "lines": "110-113",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "ols",
+     "lines": "119-127",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "rand",
+     "lines": "139-143",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "boot",
+     "lines": "151-154",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "suite",
+     "lines": "163-170",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "get-x",
+     "lines": "180-182",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "model-formula",
+     "lines": "188-193",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "drop-column",
+     "lines": "216-228",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "veteran",
+     "lines": "241-245",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "veteran-design",
+     "lines": "256-270",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "veteran-cox",
+     "lines": "275-285",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "wrong-design",
+     "lines": "302-318",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/case-study.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/case-study.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_case-study.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-8",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "22-26",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "data",
+     "lines": "78-86",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "balance",
+     "lines": "108-121",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "balance-max",
+     "lines": "123-125",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "km",
+     "lines": "134-142",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "design",
+     "lines": "162-173",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "cox",
+     "lines": "194-206",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "cox-lr",
+     "lines": "211-214",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "rand",
+     "lines": "224-228",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "boot",
+     "lines": "242-246",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "others",
+     "lines": "259-282",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "suite",
+     "lines": "291-298",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "blocked",
+     "lines": "324-343",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "recurrence",
+     "lines": "354-371",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "compare",
+     "lines": "375-403",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/censored-survival-outcomes.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/censored-survival-outcomes.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_censored-survival-outcomes.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "6-9",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "11-13",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "right-censored",
+     "lines": "49-75",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "interval-censored",
+     "lines": "89-108",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "ic-weibull",
+     "lines": "114-119",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "ic-cox-logrank",
+     "lines": "127-138",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "ic-km-rmst",
+     "lines": "159-178",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "ic-classes",
+     "lines": "226-234",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "render-time",
+     "lines": "281-284",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  }
+ ]
+}

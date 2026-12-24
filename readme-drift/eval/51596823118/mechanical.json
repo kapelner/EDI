@@ -1,0 +1,9 @@
+[
+ {
+  "unit": "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd",
+  "kind": "chunk-warning",
+  "text": "`R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd` chunk 12 `cluster-warning` (line 199): warning: InferenceAllSimpleAverageDiff on a cluster design: the Wald standard error, p-value and confidence interval treat subjects as independent, ignoring within-cluster correlation, so they may be too narrow (p-values too small). Cluster-aware alternatives: compute_pval(procedure = edi_randomization()) / compute_ci(procedure = edi_randomization()), compute_pval(procedure = edi_bootstrap()) / compute_ci(procedure = edi_bootstrap()) (these resample whole clusters), or compute_pval() / compute_ci() with procedure = edi_wald(se = edi_jackknife(unit = \"cluster\")). Suppress with suppressWarnings(expr, classes = \"edi_cluster_independence_warning\").",
+  "source": "mechanical",
+  "id": "782609bc0240"
+ }
+]

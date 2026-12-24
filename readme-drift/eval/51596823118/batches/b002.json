@@ -1,0 +1,211 @@
+{
+ "audit": "readme-drift",
+ "batch": "b002",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/vignettes/cookbook-ordinal.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/cookbook-ordinal.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_cookbook-ordinal.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "31-34",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "36-46",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "fixed",
+     "lines": "53-72",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "fixed-resampling",
+     "lines": "77-82",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "suite",
+     "lines": "86-93",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "seq",
+     "lines": "97-113",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/cookbook-proportion.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/cookbook-proportion.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_cookbook-proportion.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "31-34",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "36-46",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "fixed",
+     "lines": "59-75",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "fixed-resampling",
+     "lines": "77-82",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "beta",
+     "lines": "86-91",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "suite",
+     "lines": "95-102",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "seq",
+     "lines": "106-120",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/cookbook-survival.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/cookbook-survival.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_cookbook-survival.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "29-32",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "34-44",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "fixed",
+     "lines": "56-75",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "cox",
+     "lines": "79-85",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "cox-resampling",
+     "lines": "95-100",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "suite",
+     "lines": "104-111",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "seq",
+     "lines": "119-136",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/README.md",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/README.md",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_README.md.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "33-35",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "",
+     "lines": "41-49",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "",
+     "lines": "61-63",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "",
+     "lines": "67-70",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "",
+     "lines": "74-82",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  }
+ ]
+}

@@ -1,0 +1,505 @@
+{
+ "audit": "readme-drift",
+ "batch": "b004",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_cluster-and-factorial-experiments.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-7",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "9-11",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "school-data",
+     "lines": "49-57",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "cluster-design",
+     "lines": "66-72",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "cluster-check",
+     "lines": "79-83",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "cluster-redraws",
+     "lines": "88-92",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "cluster-outcomes",
+     "lines": "96-101",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "cluster-ols",
+     "lines": "149-157",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "cluster-rand",
+     "lines": "166-171",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "cluster-boot",
+     "lines": "176-179",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "cluster-jack",
+     "lines": "183-186",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "cluster-warning",
+     "lines": "199-206",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "naive-design",
+     "lines": "218-230",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "sim",
+     "lines": "247-277",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "blocked-cluster",
+     "lines": "300-315",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "blocked-cluster-inference",
+     "lines": "322-335",
+     "evaluated": true
+    },
+    {
+     "index": 17,
+     "label": "factorial-2x2-error",
+     "lines": "377-383",
+     "evaluated": true
+    },
+    {
+     "index": 18,
+     "label": "factorial-one",
+     "lines": "402-414",
+     "evaluated": true
+    },
+    {
+     "index": 19,
+     "label": "factorial-one-inference",
+     "lines": "418-428",
+     "evaluated": true
+    },
+    {
+     "index": 20,
+     "label": "ff-assign",
+     "lines": "445-465",
+     "evaluated": true
+    },
+    {
+     "index": 21,
+     "label": "ff-outcomes",
+     "lines": "473-475",
+     "evaluated": true
+    },
+    {
+     "index": 22,
+     "label": "ff-main-A",
+     "lines": "488-502",
+     "evaluated": true
+    },
+    {
+     "index": 23,
+     "label": "ff-main-B",
+     "lines": "506-520",
+     "evaluated": true
+    },
+    {
+     "index": 24,
+     "label": "ff-interaction",
+     "lines": "534-538",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/custom-randomization-statistic.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/custom-randomization-statistic.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_custom-randomization-statistic.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-9",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "11-13",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "pairs-data",
+     "lines": "102-114",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "median-stat",
+     "lines": "119-127",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "check-draws",
+     "lines": "139-152",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "null-hist",
+     "lines": "163-169",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "delta-pvals",
+     "lines": "179-186",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "median-ci",
+     "lines": "192-195",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "rerand-data",
+     "lines": "227-239",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "resid-stat",
+     "lines": "245-263",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "ks-data",
+     "lines": "292-302",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "ks-stat",
+     "lines": "304-318",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "kk-data",
+     "lines": "335-346",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "kk-stats",
+     "lines": "354-369",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "survival",
+     "lines": "386-410",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "cpp-stat",
+     "lines": "463-477",
+     "evaluated": true
+    },
+    {
+     "index": 17,
+     "label": "na-stat",
+     "lines": "496-514",
+     "evaluated": true
+    },
+    {
+     "index": 18,
+     "label": "render-time",
+     "lines": "546-549",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/edi-from-python.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/articles/edi-from-python.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_edi-from-python.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-8",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "",
+     "lines": "30-32",
+     "evaluated": false
+    },
+    {
+     "index": 4,
+     "label": "design",
+     "lines": "108-118",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "outcomes",
+     "lines": "126-138",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "analysis-design",
+     "lines": "168-175",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "ols",
+     "lines": "182-189",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "mn",
+     "lines": "222-229",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "logistic",
+     "lines": "251-256",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "cox",
+     "lines": "284-297",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "kk",
+     "lines": "329-343",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "kk-glmm",
+     "lines": "349-355",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "seeds",
+     "lines": "382-392",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "rng",
+     "lines": "410-413",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "render-time",
+     "lines": "479-482",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/learn-statistics-through-edi.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/learn-statistics-through-edi.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_learn-statistics-through-edi.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-8",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "pattern",
+     "lines": "36-44",
+     "evaluated": false
+    },
+    {
+     "index": 4,
+     "label": "lesson1",
+     "lines": "66-93",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "lesson1-fig",
+     "lines": "95-106",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "lesson2",
+     "lines": "130-152",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "lesson2-fig",
+     "lines": "154-164",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "lesson3",
+     "lines": "189-214",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "lesson3-fig",
+     "lines": "216-230",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "lesson4-continuous",
+     "lines": "264-282",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "lesson4-binary",
+     "lines": "289-311",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "lesson4-fig",
+     "lines": "313-332",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "lesson5",
+     "lines": "366-388",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "lesson5-fig",
+     "lines": "390-398",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "lesson6",
+     "lines": "432-468",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "lesson6-fig",
+     "lines": "470-476",
+     "evaluated": true
+    },
+    {
+     "index": 17,
+     "label": "lesson7",
+     "lines": "513-535",
+     "evaluated": true
+    },
+    {
+     "index": 18,
+     "label": "lesson7-fig",
+     "lines": "537-544",
+     "evaluated": true
+    },
+    {
+     "index": 19,
+     "label": "lesson8",
+     "lines": "576-602",
+     "evaluated": true
+    },
+    {
+     "index": 20,
+     "label": "lesson8-fig",
+     "lines": "604-611",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  }
+ ]
+}

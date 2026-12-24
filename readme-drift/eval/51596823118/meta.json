@@ -1,0 +1,47 @@
+{
+ "run": "51596823118",
+ "sha": "d82715d99e20d1ce5c5abf5571d9937fe1bfa32d",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/articles/running-a-sequential-trial.Rmd",
+    "R/EDI/vignettes/articles/speed-and-scaling.Rmd",
+    "R/EDI/vignettes/cookbook-count.Rmd",
+    "R/EDI/vignettes/cookbook-incidence.Rmd"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/cookbook-ordinal.Rmd",
+    "R/EDI/vignettes/cookbook-proportion.Rmd",
+    "R/EDI/vignettes/cookbook-survival.Rmd",
+    "R/EDI/README.md"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/EDI.Rmd",
+    "R/EDI/vignettes/articles/analyzing-an-existing-experiment.Rmd",
+    "R/EDI/vignettes/articles/case-study.Rmd",
+    "R/EDI/vignettes/articles/censored-survival-outcomes.Rmd"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd",
+    "R/EDI/vignettes/articles/custom-randomization-statistic.Rmd",
+    "R/EDI/vignettes/articles/edi-from-python.Rmd",
+    "R/EDI/vignettes/articles/learn-statistics-through-edi.Rmd"
+   ]
+  }
+ ],
+ "prompt_hash": "e864b732d6730402"
+}
