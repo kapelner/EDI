@@ -1,0 +1,1472 @@
+{
+ "audit": "rpy-parity",
+ "batch": "b001",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "python/cpp/bindings_binary.cpp::fast_probit_regression",
+   "reason": "something it depends on changed",
+   "binding_file": "python/cpp/bindings_binary.cpp",
+   "binding_lines": [
+    353,
+    461
+   ],
+   "python_names": [
+    "fast_probit_regression"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "weights",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-8"
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "optimization_alg",
+     "default": "\"irls\""
+    },
+    {
+     "name": "warm_start_weights",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_probit_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-08, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, optimization_alg: str = 'irls', warm_start_weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, estimate_only: bool = False) -> dict:\n    \"\"\"\n    Fast probit regression via IRLS or L-BFGS. Parameters sourced from R/EDI/man/ documentation for fast_probit_regression_cpp.\n    \n    Parameters\n    ----------\n    X : ndarray\n        A numeric matrix of predictors (including intercept column).\n    y : ndarray\n        A numeric vector of binary responses (0/1).\n    weights : ndarray, optional\n        Optional nonnegative row weights for a weighted fit.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients.\n    smart_cold_start : bool, default True\n        Matches the default of the corresponding R kernel.\n        If True, use an OLS-based initial guess when no warm start is provided.\n    maxit : int, default 100\n        Maximum number of iterations.\n    tol : float, default 1e-8\n        Convergence tolerance.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of fixed parameters.\n    fixed_values : ndarray, optional\n        Optional values for fixed parameters.\n    optimization_alg : str, default \"irls\"\n        Optimization algorithm (\"irls\" or \"lbfgs\").\n    warm_start_weights : ndarray, optional\n        Optional initial IRLS working weights.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix.\n    estimate_only : bool, default False\n        If True, skip variance computation and return only coefficients.\n    Returns\n    -------\n    dict\n        With estimate_only=False the result also holds 'observed_information'\n        (minus the Hessian of the (weighted) log-likelihood at b; 'XtWX' is the\n        expected information) and the wrapper returns 'vcov', its inverse over\n        the free coefficients (nan rows and columns for fixed_idx coefficients;\n        all nan if singular), and 'ssq_b_2'\n        = vcov[1, 1], matching R's fast_probit_regression_with_var_cpp (read vcov[j-1, j-1] for\n        its ssq_b_j). The C++ never fills ssq_b_j,\n        dispersion or sigma2_hat for this model, so those keys are not returned.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_probit_regression_internal",
+     "file": "R/EDI/src/fast_probit_regression.cpp"
+    },
+    {
+     "function": "probit_observed_information_internal",
+     "file": "R/EDI/src/fast_probit_regression.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_probit_regression_cpp",
+     "file": "R/EDI/src/fast_probit_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_probit_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = true, int maxit = 100, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = \"irls\", Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false)",
+     "rd": "R/EDI/man/fast_probit_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_probit_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_probit_regression.cpp",
+     "relation": "same name",
+     "signature": "// fast_probit_regression_with_var_cpp(), whose ssq_b_j / ssq_b_2 invert it.\n// `weights` (optional, length n): row weights of a weighted fit; the weighted log-likelihood's\n// observed information is X' diag(weights_i lambda_i (lambda_i + eta_i)) X.\nEigen::MatrixXd probit_observed_information_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,\n                                            const Eigen::Ref<const Eigen::VectorXd>& y,\n                                            const Eigen::Ref<const Eigen::VectorXd>& beta,\n                                            const Eigen::VectorXd* weights = nullptr)",
+     "rd": "R/EDI/man/fast_probit_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_probit_regression_weighted_cpp",
+     "file": "R/EDI/src/fast_probit_regression.cpp",
+     "relation": "same name",
+     "signature": "//' @seealso \\code",
+     "rd": ""
+    },
+    {
+     "export": "get_probit_regression_observed_information_cpp",
+     "file": "R/EDI/src/fast_probit_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "// information at beta (see get_probit_regression_observed_information_cpp() below); shared with\n// fast_probit_regression_with_var_cpp(), whose ssq_b_j / ssq_b_2 invert it.\n// `weights` (optional, length n): row weights of a weighted fit; the weighted log-likelihood's\n// observed information is X' diag(weights_i lambda_i (lambda_i + eta_i)) X.\nEigen::MatrixXd probit_observed_information_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,\n                                            const Eigen::Ref<const Eigen::VectorXd>& y,\n                                            const Eigen::Ref<const Eigen::VectorXd>& beta,\n                                            const Eigen::VectorXd* weights = nullptr)",
+     "rd": ""
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_incidence_probit.R",
+     "lines": [
+      [
+       55,
+       "res = fast_probit_regression_weighted_cpp("
+      ],
+      [
+       129,
+       "fast_probit_regression_cpp("
+      ],
+      [
+       175,
+       "fast_probit_regression_cpp("
+      ],
+      [
+       192,
+       "fast_probit_regression_with_var_cpp("
+      ],
+      [
+       224,
+       "fit_from = function(beta, weights, fisher) fast_probit_regression_with_var_cpp("
+      ],
+      [
+       257,
+       "get_probit_regression_observed_information_cpp(X_fit, y, as.numeric(fit$b))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_logit.R",
+     "lines": [
+      [
+       837,
+       "probit = fast_probit_regression_cpp(X = X0, y = y, smart_cold_start = TRUE, estimate_only = TRUE, optimization_alg = alg),"
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_fast_probit_regression.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_continuous.cpp::ols_hc2_post_fit",
+   "reason": "something it depends on changed",
+   "binding_file": "python/cpp/bindings_continuous.cpp",
+   "binding_lines": [
+    265,
+    322
+   ],
+   "python_names": [
+    "ols_hc2_post_fit"
+   ],
+   "py_args": [
+    {
+     "name": "X_fit",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "coef_hat",
+     "default": null
+    },
+    {
+     "name": "j_treat",
+     "default": "2"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def ols_hc2_post_fit(X_fit: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], coef_hat: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], j_treat: typing.SupportsInt | typing.SupportsIndex = 2) -> dict:\n    \"\"\"\n    HC2 heteroskedasticity-robust (sandwich) standard errors for an already-fitted OLS coefficient vector. No R-side roxygen documents this raw kernel directly (robust_post_fit_speedups.cpp has none).\n\n    Relation to the R package's edi_wald(): this is the \"HC2\" value of its\n    se vocabulary (sandwich::vcovHC(type = \"HC2\") on an unweighted OLS fit),\n    the SE that edi_wald() uses by default on InferenceContinOLS and\n    InferenceContinLin from EDI 1.1.0. It is the only robust-SE type exposed\n    in Python: there is no Python edi_wald(), no se / df / nuisance argument,\n    no other HC or CR type and no degrees-of-freedom rule. z_vals are\n    coefficient / SE; pick the reference distribution yourself. In R,\n    df = \"auto\" pairs HC2 on a least-squares fit with the Bell-McCaffrey t\n    reference, which this function does not compute, so normal-reference\n    p-values and intervals built from it differ from R's default ones at small\n    n. A unit with leverage 1 (h_ii = 1) has 1 - h_ii clamped at machine\n    epsilon, so its variance is finite and very large, where R's\n    edi_wald(se = \"HC2\") returns NA with reason \"leverage_one\".\n\n    Parameters\n    ----------\n    X_fit : ndarray\n        The fitting design matrix (e.g. Lin's intercept+treatment+centered-\n        covariates+treatment\u00d7covariate design) -- must match the matrix the\n        supplied coef_hat was actually fit against.\n    y : ndarray\n        Numeric response vector used in the original fit.\n    coef_hat : ndarray\n        The already-fitted OLS coefficient vector to compute post-fit HC2\n        standard errors for.\n    j_treat : int, default 2\n        1-based column of X_fit/coef_hat whose SE/z-value is highlighted as\n        beta_hat/se in the result (std_err/z_vals cover every column\n        regardless).\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "ols_hc2_post_fit_result",
+     "file": "R/EDI/src/robust_post_fit_speedups.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "ols_hc2_post_fit_cpp",
+     "file": "R/EDI/src/robust_post_fit_speedups.cpp",
+     "relation": "same name",
+     "signature": "List ols_hc2_post_fit_cpp(const Eigen::Map<Eigen::MatrixXd>& X_fit, SEXP y, const Eigen::Map<Eigen::VectorXd>& coef_hat, int j_treat)",
+     "rd": "R/EDI/man/ols_hc2_post_fit_cpp.Rd"
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_continuous_KK_ols_ivwc.R",
+     "lines": [
+      [
+       180,
+       "ols_hc2_post_fit_cpp(X, as.numeric(y), as.numeric(stats::coef(fit)), j_treat),"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_ols_one_lik.R",
+     "lines": [
+      [
+       290,
+       "ols_hc2_post_fit_cpp(X, as.numeric(y), beta_vec, j_treat),"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_lin.R",
+     "lines": [
+      [
+       332,
+       "ols_hc2_post_fit_cpp(X_fit, as.numeric(private$y), coef_hat, j_treat),"
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_ols_hc2_post_fit.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_continuous.cpp::fast_robust_regression",
+   "reason": "something it depends on changed",
+   "binding_file": "python/cpp/bindings_continuous.cpp",
+   "binding_lines": [
+    148,
+    247
+   ],
+   "python_names": [
+    "fast_robust_regression"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "smart_cold_start",
+     "default": "true"
+    },
+    {
+     "name": "method",
+     "default": "\"MM\""
+    },
+    {
+     "name": "j",
+     "default": "2"
+    },
+    {
+     "name": "c",
+     "default": "1.345"
+    },
+    {
+     "name": "maxit",
+     "default": "50"
+    },
+    {
+     "name": "tol",
+     "default": "1e-7"
+    },
+    {
+     "name": "fixed_idx",
+     "default": "py::none()"
+    },
+    {
+     "name": "fixed_values",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_weights",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "estimate_only",
+     "default": "false"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def fast_robust_regression(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, smart_cold_start: bool = True, method: str = 'MM', j: typing.SupportsInt | typing.SupportsIndex = 2, c: typing.SupportsFloat | typing.SupportsIndex = 1.345, maxit: typing.SupportsInt | typing.SupportsIndex = 50, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-07, fixed_idx: typing.Annotated[numpy.typing.ArrayLike, numpy.int32, \"[m, 1]\"] | None = None, fixed_values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_weights: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, estimate_only: bool = False) -> dict:\n    \"\"\"\n    Robust regression via IRLS (Huber M, or MM-estimation: a fast-S S-estimate start and scale, then Tukey bisquare). Parameters sourced from R/EDI/man/ documentation for fast_robust_regression_cpp.\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors.\n    y : ndarray\n        Numeric vector of responses.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients. If provided, smart_cold_start is\n        ignored.\n    smart_cold_start : bool, default True\n        If True, use an initial OLS-based guess when starting from scratch (a \"cold\n        start\") with no prior knowledge. Ignored if a warm start is provided.\n    method : str, default \"MM\"\n        Robust estimation method: \"M\" (single-stage Huber M-estimation) or \"MM\"\n        (the MM-estimator of MASS::rlm(method = \"MM\"): a high-breakdown S-estimate,\n        found by a deterministic fast-S search, gives the start and the scale, held fixed\n        in Tukey bisquare IRLS with constant 4.685).\n    j : int, default 2\n        1-based index of the coefficient whose sandwich variance is returned as\n        'ssq_b_j' (ignored when estimate_only=True).\n    c : float, default 1.345\n        Huber tuning constant (used for the M-step; the Tukey bisquare tuning\n        constant used when method is MM is fixed internally at 4.685).\n    maxit : int, default 50\n        Maximum number of IRLS iterations.\n    tol : float, default 1e-7\n        Convergence tolerance.\n    fixed_idx : ndarray of int, optional\n        Optional 1-based indices of coefficients to hold fixed at fixed_values\n        rather than estimate.\n    fixed_values : ndarray, optional\n        Optional values for the fixed_idx coefficients.\n    warm_start_weights : ndarray, optional\n        Optional initial IRLS working weights for the first iteration.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first IRLS iteration.\n    estimate_only : bool, default False\n        If True, skip variance-component calculations and return only the point\n        estimate.\n    \n    Returns\n    -------\n    dict\n        'coefficients', 'scale', 'converged', 'num_iter', 'hit_iteration_cap' and\n        'min_eigenvalue_information' (always nan: the IRLS kernel never sets it), and,\n        with estimate_only=False, 'ssq_b_j' (the Huber-sandwich variance of\n        coefficient j with MASS::rlm's small-sample correction; nan where R\n        returns NA: j indexes a fixed coefficient, or the fit neither converged\n        nor used all maxit iterations) and 'fisher_information' (X^T W X at the\n        final IRLS weights). Same fields as R's fast_robust_regression_cpp.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fast_robust_regression_internal",
+     "file": "R/EDI/src/fast_robust_regression.cpp"
+    },
+    {
+     "function": "fast_robust_regression_ssq_b_j_internal",
+     "file": "R/EDI/src/fast_robust_regression.cpp"
+    },
+    {
+     "function": "make_fixed_param_spec",
+     "file": "R/EDI/src/_helper_functions.h"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "fast_robust_regression_cpp",
+     "file": "R/EDI/src/fast_robust_regression.cpp",
+     "relation": "same name",
+     "signature": "List fast_robust_regression_cpp(\n    const Eigen::Map<Eigen::MatrixXd>& X,\n    SEXP y,\n    Nullable<NumericVector> warm_start_beta = R_NilValue,\n    bool smart_cold_start = true,\n    std::string method = \"MM\",\n    int j = 2,\n    double c = 1.345,\n    int maxit = 50,\n    double tol = 1e-7,\n    Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n    Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n    Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n    bool estimate_only = false,\n    Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue\n)",
+     "rd": "R/EDI/man/fast_robust_regression_cpp.Rd"
+    },
+    {
+     "export": "compute_robust_rand_bootstrap_parallel_cpp",
+     "file": "R/EDI/src/fast_robust_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "NumericVector compute_robust_rand_bootstrap_parallel_cpp(\n    const NumericVector& y0,\n    const NumericMatrix& Xc,\n    const IntegerMatrix& i_mat,\n    const IntegerMatrix& w_mat,\n    double delta,\n    std::string method,\n    Rcpp::Nullable<Rcpp::NumericMatrix> noise_mat,\n    int num_cores)",
+     "rd": ""
+    },
+    {
+     "export": "robust_null_unit_scores_cpp",
+     "file": "R/EDI/src/fast_robust_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List robust_null_unit_scores_cpp(const Rcpp::NumericMatrix& X_null, const Rcpp::NumericVector& y,\n                                 std::string method = \"MM\", int maxit = 50, double tol = 1e-7)",
+     "rd": ""
+    },
+    {
+     "export": "compute_coxph_rand_bootstrap_parallel_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "NumericVector compute_coxph_rand_bootstrap_parallel_cpp(\n    const NumericVector& y0,\n    const IntegerVector& dead,\n    const NumericMatrix& Xc,\n    const IntegerMatrix& i_mat,\n    const IntegerMatrix& w_mat,\n    double delta,\n    Rcpp::Nullable<Rcpp::NumericMatrix> noise_mat,\n    int num_cores)",
+     "rd": ""
+    },
+    {
+     "export": "compute_stereotype_logit_distr_parallel_cpp",
+     "file": "R/EDI/src/fast_stereotype_logit.cpp",
+     "relation": "calls the same kernel",
+     "signature": "NumericVector compute_stereotype_logit_distr_parallel_cpp(\n\tconst Rcpp::NumericMatrix& X,\n\tconst Rcpp::NumericVector& y,\n\tconst Rcpp::IntegerMatrix& w_mat,\n\tdouble delta,\n\tint num_cores\n)",
+     "rd": "R/EDI/man/compute_stereotype_logit_distr_parallel_cpp.Rd"
+    },
+    {
+     "export": "compute_weibull_rand_bootstrap_parallel_cpp",
+     "file": "R/EDI/src/fast_weibull_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "NumericVector compute_weibull_rand_bootstrap_parallel_cpp(\n    const NumericVector& y0,\n    const IntegerVector& dead,\n    const NumericMatrix& Xc,\n    const IntegerMatrix& i_mat,\n    const IntegerMatrix& w_mat,\n    double delta,\n    Rcpp::Nullable<Rcpp::NumericMatrix> noise_mat,\n    int num_cores)",
+     "rd": ""
+    },
+    {
+     "export": "fast_adjacent_category_logit_with_var_cpp",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_adjacent_category_logit_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,\n\t\tSEXP y,\n\t\tint maxit = 100,\n\t\tdouble tol = 1e-8,\n\t\tbool smart_cold_start = true,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tstd::string optimization_alg = \"lbfgs\",\n\t\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue)",
+     "rd": "R/EDI/man/fast_adjacent_category_logit_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_clayton_weibull_aft_optim_cpp",
+     "file": "R/EDI/src/fast_survival_models_optim.cpp",
+     "relation": "calls the same kernel",
+     "signature": "//' \\code",
+     "rd": ""
+    },
+    {
+     "export": "fast_clogit_plus_glmm_cpp",
+     "file": "R/EDI/src/fast_clogit_plus_glmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "//' The pieces of the cluster (CR0 / CR1) sandwich of the likelihood of \\code",
+     "rd": ""
+    },
+    {
+     "export": "fast_continuation_ratio_regression_weighted_cpp",
+     "file": "R/EDI/src/fast_continuation_ratio_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_continuation_ratio_regression_weighted_cpp(\n        const Eigen::Map<Eigen::MatrixXd>& X,\n        SEXP y,\n        const Eigen::Map<Eigen::VectorXd>& weights,\n        int maxit = 100,\n        double tol = 1e-8,\n        Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n        bool smart_cold_start = true,\n        Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n        Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n        std::string optimization_alg = \"lbfgs\",\n        Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_continuation_ratio_regression_weighted_cpp.Rd"
+    },
+    {
+     "export": "fast_continuation_ratio_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_continuation_ratio_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_continuation_ratio_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,\n\t\tSEXP y,\n\t\tint maxit = 100,\n\t\tdouble tol = 1e-8,\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n\t\tbool smart_cold_start = true,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tstd::string optimization_alg = \"lbfgs\",\n\t\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_continuation_ratio_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_coxph_regression_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_coxph_regression_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead,\n                               Nullable<NumericVector> warm_start_beta = R_NilValue,\n                               bool smart_cold_start = true,\n                               bool estimate_only = false,\n                               int maxit = 100,  // Survey 2: was 20 (cap exits 1-3 iterations short)\n                               double tol = 1e-9,\n                               Nullable<IntegerVector> cluster = R_NilValue,\n                               Nullable<IntegerVector> fixed_idx = R_NilValue,\n                               Nullable<NumericVector> fixed_values = R_NilValue,\n                               std::string optimization_alg = \"newton_raphson\",\n                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                               Nullable<NumericVector> weights = R_NilValue)",
+     "rd": "R/EDI/man/fast_coxph_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_coxph_regression_prebuilt_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_coxph_regression_prebuilt_cpp(\n    SEXP cox_data_xptr,\n    Nullable<NumericVector> warm_start_beta = R_NilValue,\n    bool smart_cold_start = true,\n    bool estimate_only = false,\n    int maxit = 100,  // Survey 2: was 20 (cap exits 1-3 iterations short)\n    double tol = 1e-9,\n    Nullable<IntegerVector> fixed_idx = R_NilValue,\n    Nullable<NumericVector> fixed_values = R_NilValue,\n    std::string optimization_alg = \"newton_raphson\",\n    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_coxph_regression_prebuilt_cpp.Rd"
+    },
+    {
+     "export": "fast_cpoisson_combined_with_var_cpp",
+     "file": "R/EDI/src/fast_cpoisson_combined.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_cpoisson_combined_with_var_cpp(\n\tconst NumericVector& yT_v_r,       // treated count per valid pair (nd)\n\tconst NumericVector& n_k_v_r,      // total count per valid pair (nd)\n\tconst NumericMatrix& X_diff_v_r,   // covariate diffs (nd x p; p=0 valid)\n\tconst NumericVector& y_r_r,        // reservoir outcomes (nR)\n\tconst NumericVector& w_r_r,        // reservoir treatment indicator (nR)\n\tconst NumericMatrix& X_r_r,        // reservoir covariates (nR x p)\n\tint    maxit = 100,\n\tdouble tol   = 1e-8,\n\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n\tRcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,\n\tRcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n\tbool estimate_only = false,\n\tRcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue\n)",
+     "rd": "R/EDI/man/fast_cpoisson_combined_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_dep_cens_transform_optim_cpp",
+     "file": "R/EDI/src/fast_survival_models_optim.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_dep_cens_transform_optim_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue, bool smart_cold_start = true, bool estimate_only = false, int maxit = 2000, double reltol = 1e-9, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = \"lbfgs\", Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": ""
+    },
+    {
+     "export": "fast_gehan_aft_regression_cpp",
+     "file": "R/EDI/src/fast_gehan_wilcox.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_gehan_aft_regression_cpp(const NumericMatrix& X,\n                                   const NumericVector& y,\n                                   const NumericVector& dead,\n                                   Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,\n                                   Rcpp::Nullable<Rcpp::IntegerVector> cluster = R_NilValue,\n                                   Rcpp::Nullable<Rcpp::NumericVector> warm_start = R_NilValue,\n                                   Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                   Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                   bool estimate_only = false,\n                                   int maxit = 100,\n                                   double tol = 1e-10,\n                                   int num_threads = 1,\n                                   bool second_order_meat = false)",
+     "rd": "R/EDI/man/fast_gehan_aft_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_hurdle_poisson_glmm_cpp",
+     "file": "R/EDI/src/fast_hurdle_poisson_glmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "//' likelihood of \\code",
+     "rd": ""
+    },
+    {
+     "export": "fast_identity_binomial_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_identity_binomial_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                                    SEXP y_r,\n                                                    int j = 2,\n                                                    int maxit = 100,\n                                                    double tol = 1e-6,\n                                                    Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                                    bool smart_cold_start = true,\n                                                    Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                                    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_identity_binomial_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_kk_combined_hurdle_poisson_cpp",
+     "file": "R/EDI/src/fast_hurdle_poisson_glmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_kk_combined_hurdle_poisson_cpp(const Eigen::Map<Eigen::MatrixXd>& X_matched,\n\t\tSEXP y_matched,\n\t\tconst Eigen::Map<Eigen::VectorXi>& group_id,\n\t\tconst Eigen::Map<Eigen::MatrixXd>& X_reservoir,\n\t\tSEXP y_reservoir,\n\t\tint j_T,\n\t\tRcpp::Nullable<Rcpp::NumericVector> weights_matched = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> weights_reservoir = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> start = R_NilValue,\n\t\tbool estimate_only = false,\n\t\tstd::string optimization_alg = \"lbfgs\",\n\t\tint maxit = 300,\n\t\tdouble tol = 1e-8,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tint n_gh = 40)",
+     "rd": ""
+    },
+    {
+     "export": "fast_location_scale_aft_regression_cpp",
+     "file": "R/EDI/src/fast_weibull_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_location_scale_aft_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                            SEXP y,\n                                            SEXP dead,\n                                            std::string dist = \"lognormal\",\n                                            int maxit = 100,\n                                            double tol = 1e-8)",
+     "rd": ""
+    },
+    {
+     "export": "fast_log_binomial_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_log_binomial_regression_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                               SEXP y_r,\n                                               int j = 2,\n                                               int maxit = 100,\n                                               double tol = 1e-6,\n                                               Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                               bool smart_cold_start = true,\n                                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n                                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_log_binomial_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_logistic_regression_cpp",
+     "file": "R/EDI/src/fast_logistic_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_logistic_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = false, int maxit = 100, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = \"irls\", Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false)",
+     "rd": "R/EDI/man/fast_logistic_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_logistic_regression_weighted_cpp",
+     "file": "R/EDI/src/fast_logistic_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_logistic_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = false, int maxit = 100, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = \"irls\", Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_logistic_regression_weighted_cpp.Rd"
+    },
+    {
+     "export": "fast_logistic_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_logistic_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_logistic_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,\n\t\tSEXP y,\n\t\tint j = 2,\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n\t\tbool smart_cold_start = false,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tstd::string optimization_alg = \"irls\",\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_logistic_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_neg_bin_with_var_cpp",
+     "file": "R/EDI/src/fast_negbin_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "//' fit = fast_neg_bin_with_var_cpp(X, y)\n//' fit$vcov\n// [[Rcpp::export]]\nList fast_neg_bin_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,\n\t\tSEXP y,\n\t\tNullable<NumericVector> warm_start_params = R_NilValue,\n\t\tbool smart_cold_start = false,\n\t\tint maxit = 1000,\n\t\tdouble eps_f = 1e-8,\n\t\tdouble eps_g = 1e-6,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tstd::string optimization_alg = \"lbfgs\",\n\t\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n\t\tbool estimate_only = false,\n\t\tdouble convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_neg_bin_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_ols_cpp",
+     "file": "R/EDI/src/fast_ols.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_ols_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y,\n                  Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                  Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue)",
+     "rd": "R/EDI/man/fast_ols_cpp.Rd"
+    },
+    {
+     "export": "fast_ols_with_var_cpp",
+     "file": "R/EDI/src/fast_ols.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_ols_with_var_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y,\n                           int j = 2,\n                           Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                           Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue)",
+     "rd": "R/EDI/man/fast_ols_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_cauchit_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_ordinal_cauchit_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_ordinal_cauchit_regression_with_var_cpp(const Rcpp::NumericMatrix& X,\n                                                   const Rcpp::NumericVector& y,\n                                                   Nullable<NumericVector> warm_start_params = R_NilValue,\n                                                   bool smart_cold_start = true,\n                                                   std::string optimization_alg = \"lbfgs\",\n                                                   Nullable<IntegerVector> fixed_idx = R_NilValue,\n                                                   Nullable<NumericVector> fixed_values = R_NilValue,\n                                                   Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                                   int maxit = 100,\n                                                   double tol = 1e-6,\n                                                   double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_ordinal_cauchit_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_clmm_cpp",
+     "file": "R/EDI/src/fast_ordinal_clmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "// inverse of `information` when given (the fit's own Hessian, fast_ordinal_clmm_cpp()$information),\n// else of the objective's Hessian at `par` (the same numerical Hessian the fit uses).\ntemplate <typename Link>\nedi::ResultMap run_ordinal_clmm_sandwich_parts(const GLMMData& dat, int K, const Eigen::VectorXd& par,\n                                               const Eigen::VectorXd& cluster_ids,\n                                               const std::optional<Eigen::MatrixXd>& information)",
+     "rd": ""
+    },
+    {
+     "export": "fast_ordinal_cloglog_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_ordinal_cloglog_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_ordinal_cloglog_regression_with_var_cpp(const Rcpp::NumericMatrix& X,\n                                                   const Rcpp::NumericVector& y,\n                                                   Nullable<NumericVector> warm_start_params = R_NilValue,\n                                                   bool smart_cold_start = true,\n                                                   std::string optimization_alg = \"lbfgs\",\n                                                   Nullable<IntegerVector> fixed_idx = R_NilValue,\n                                                   Nullable<NumericVector> fixed_values = R_NilValue,\n                                                   Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                                   int maxit = 100,\n                                                   double tol = 1e-6,\n                                                   double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_ordinal_cloglog_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_glmm_cpp",
+     "file": "R/EDI/src/fast_ordinal_glmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "//' \\code",
+     "rd": "R/EDI/man/fast_ordinal_glmm_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_probit_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_ordinal_probit_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "// fast_ordinal_probit_regression_with_var_cpp (fit + vcov) below -- the\n// latter's ssq_b_j/vcov logic is folded in here directly (via\n// compute_diagonal_inverse_entry / covariance_from_information) so a\n// Python caller gets everything from one call.\nedi::ResultMap fast_ordinal_probit_regression_internal(\n    const Eigen::Ref<const Eigen::MatrixXd>& X,\n    const Eigen::Ref<const Eigen::VectorXd>& y,\n    std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,\n    bool smart_cold_start = true,\n    int maxit = 100,\n    double tol = 1e-6,\n    std::string optimization_alg = \"lbfgs\",\n    std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,\n    std::optional<Eigen::VectorXd> fixed_values = std::nullopt,\n    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,\n    bool estimate_only = false,\n    double convergence_tol = kEdiDefaultConvergenceTol\n)",
+     "rd": "R/EDI/man/fast_ordinal_probit_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_regression_cpp",
+     "file": "R/EDI/src/fast_ordinal_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "// Portable core. Unifies fast_ordinal_regression_cpp (unweighted fit) and\n// fast_ordinal_regression_weighted_cpp (weighted fit) below via an optional\n// weights vector, and folds in fast_ordinal_regression_with_var_cpp's\n// full-inverse vcov (via FullPivLU) so a Python caller gets everything from\n// one call, matching the pattern used across the other ordinal link files.\nedi::ResultMap fast_ordinal_regression_internal(\n    const Eigen::Ref<const Eigen::MatrixXd>& X,\n    const Eigen::Ref<const Eigen::VectorXd>& y,\n    std::optional<Eigen::VectorXd> weights,\n    std::optional<Eigen::VectorXd> warm_start_params,\n    bool smart_cold_start,\n    int maxit,\n    double tol,\n    std::optional<Eigen::VectorXi> fixed_idx,\n    std::optional<Eigen::VectorXd> fixed_values,\n    std::string optimization_alg,\n    std::optional<Eigen::MatrixXd> warm_start_fisher_info,\n    bool estimate_only,\n    double convergence_tol\n)",
+     "rd": "R/EDI/man/fast_ordinal_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_regression_weighted_cpp",
+     "file": "R/EDI/src/fast_ordinal_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "// fast_ordinal_regression_weighted_cpp (weighted fit) below via an optional\n// weights vector, and folds in fast_ordinal_regression_with_var_cpp's\n// full-inverse vcov (via FullPivLU) so a Python caller gets everything from\n// one call, matching the pattern used across the other ordinal link files.\nedi::ResultMap fast_ordinal_regression_internal(\n    const Eigen::Ref<const Eigen::MatrixXd>& X,\n    const Eigen::Ref<const Eigen::VectorXd>& y,\n    std::optional<Eigen::VectorXd> weights,\n    std::optional<Eigen::VectorXd> warm_start_params,\n    bool smart_cold_start,\n    int maxit,\n    double tol,\n    std::optional<Eigen::VectorXi> fixed_idx,\n    std::optional<Eigen::VectorXd> fixed_values,\n    std::string optimization_alg,\n    std::optional<Eigen::MatrixXd> warm_start_fisher_info,\n    bool estimate_only,\n    double convergence_tol\n)",
+     "rd": "R/EDI/man/fast_ordinal_regression_weighted_cpp.Rd"
+    },
+    {
+     "export": "fast_ordinal_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_ordinal_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_ordinal_regression_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y,\n                                           Nullable<NumericVector> warm_start_params = R_NilValue,\n                                           bool smart_cold_start = true,\n                                           int maxit = 100, double tol = 1e-6,\n                                           Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                           Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                           std::string optimization_alg = \"lbfgs\",\n                                           Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                           double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_ordinal_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_poisson_glmm_cpp",
+     "file": "R/EDI/src/fast_poisson_glmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_poisson_glmm_cpp(\n\tconst NumericMatrix& X_r,\n\tconst NumericVector& y_r,\n\tconst IntegerVector& group_id_r,\n\tint j_T,\n\tNullable<NumericVector> warm_start_params = R_NilValue,\n\tbool smart_cold_start = true,\n\tbool estimate_only = false,\n\tint n_gh = 40,\n\tint maxit = 300,\n\tdouble eps_g = 1e-6,\n\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\tstd::string optimization_alg = \"lbfgs\",\n\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n\tRcpp::Nullable<Rcpp::NumericVector> row_weights = R_NilValue\n)",
+     "rd": ""
+    },
+    {
+     "export": "fast_poisson_regression_cpp",
+     "file": "R/EDI/src/fast_poisson_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_poisson_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = false, int maxit = 100, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = \"irls\", Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue, bool estimate_only = false)",
+     "rd": "R/EDI/man/fast_poisson_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_poisson_regression_weighted_cpp",
+     "file": "R/EDI/src/fast_poisson_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_poisson_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP weights, Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue, bool smart_cold_start = false, int maxit = 100, double tol = 1e-8, Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue, Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue, std::string optimization_alg = \"irls\", Rcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue, Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_poisson_regression_weighted_cpp.Rd"
+    },
+    {
+     "export": "fast_poisson_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_poisson_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_poisson_regression_with_var_cpp( const Eigen::Map<Eigen::MatrixXd>& X,\n\t\tSEXP y,\n\t\tint j = 2,\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n\t\tbool smart_cold_start = false,\n\t\tint maxit = 100,\n\t\tdouble tol = 1e-8,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tstd::string optimization_alg = \"irls\",\n\t\tRcpp::Nullable<Rcpp::NumericVector> warm_start_weights = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue)",
+     "rd": "R/EDI/man/fast_poisson_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_probit_regression_with_var_cpp",
+     "file": "R/EDI/src/fast_probit_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "// fast_probit_regression_with_var_cpp(), whose ssq_b_j / ssq_b_2 invert it.\n// `weights` (optional, length n): row weights of a weighted fit; the weighted log-likelihood's\n// observed information is X' diag(weights_i lambda_i (lambda_i + eta_i)) X.\nEigen::MatrixXd probit_observed_information_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,\n                                            const Eigen::Ref<const Eigen::VectorXd>& y,\n                                            const Eigen::Ref<const Eigen::VectorXd>& beta,\n                                            const Eigen::VectorXd* weights = nullptr)",
+     "rd": "R/EDI/man/fast_probit_regression_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_stereotype_logit_cpp",
+     "file": "R/EDI/src/fast_stereotype_logit.cpp",
+     "relation": "calls the same kernel",
+     "signature": "// fast_stereotype_logit_cpp (fit only) and fast_stereotype_logit_with_var_cpp\n// (fit + ssq_b_1 diagonal variance, via the same profile-likelihood fallback)\n// below so a Python caller gets everything from one call.\nedi::ResultMap fast_stereotype_logit_full_internal(\n    const Eigen::Ref<const Eigen::MatrixXd>& X,\n    const Eigen::Ref<const Eigen::VectorXd>& y,\n    int maxit = 100,\n    double tol = 1e-8,\n    bool smart_cold_start = true,\n    std::optional<Eigen::VectorXi> fixed_idx = std::nullopt,\n    std::optional<Eigen::VectorXd> fixed_values = std::nullopt,\n    std::string optimization_alg = \"newton_raphson\",\n    std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt,\n    std::optional<Eigen::VectorXd> warm_start_params = std::nullopt,\n    std::optional<Eigen::VectorXd> warm_start_beta = std::nullopt,\n    bool estimate_only = false,\n    std::optional<Eigen::VectorXd> weights = std::nullopt\n)",
+     "rd": "R/EDI/man/fast_stereotype_logit_cpp.Rd"
+    },
+    {
+     "export": "fast_stereotype_logit_with_var_cpp",
+     "file": "R/EDI/src/fast_stereotype_logit.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_stereotype_logit_with_var_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, int maxit = 100, double tol = 1e-8,\n                                         bool smart_cold_start = true,\n                                         Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                         Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                         std::string optimization_alg = \"newton_raphson\",\n                                         Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                         Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,\n                                         Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                         bool estimate_only = false,\n                                         Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue)",
+     "rd": "R/EDI/man/fast_stereotype_logit_with_var_cpp.Rd"
+    },
+    {
+     "export": "fast_stratified_coxph_regression_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_stratified_coxph_regression_cpp(\n    const Eigen::MatrixXd& X,\n    const Eigen::VectorXd& y,\n    const Eigen::VectorXd& dead,\n    const Rcpp::IntegerVector& strata,\n    Nullable<NumericVector> warm_start_beta = R_NilValue,\n    bool smart_cold_start = true,\n    bool estimate_only = false,\n    int maxit = 100,  // Survey 2: was 20 (cap exits 1-3 iterations short)\n    double tol = 1e-9,\n    Nullable<IntegerVector> fixed_idx = R_NilValue,\n    Nullable<NumericVector> fixed_values = R_NilValue,\n    std::string optimization_alg = \"newton_raphson\",\n    Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n    Nullable<NumericVector> weights = R_NilValue,\n    Nullable<IntegerVector> cluster = R_NilValue)",
+     "rd": ""
+    },
+    {
+     "export": "fast_weibull_regression_cpp",
+     "file": "R/EDI/src/fast_weibull_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_weibull_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                 SEXP y,\n                                 SEXP dead,\n                                 Nullable<NumericVector> warm_start_params = R_NilValue,\n                                 bool smart_cold_start = true,\n                                 bool estimate_only = false,\n                                 int maxit = 100,\n                                 double tol = 1e-8,\n                                 Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                 Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                 std::string optimization_alg = \"lbfgs\",\n                                 Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                 Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,\n                                 Rcpp::Nullable<Rcpp::IntegerVector> cluster = R_NilValue,\n                                 double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_weibull_regression_cpp.Rd"
+    },
+    {
+     "export": "fast_weibull_regression_general_cpp",
+     "file": "R/EDI/src/fast_weibull_regression.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_weibull_regression_general_cpp(const Eigen::Map<Eigen::MatrixXd>& X,\n                                         SEXP y,\n                                         SEXP y_L,\n                                         SEXP y_R,\n                                         Nullable<NumericVector> warm_start_params = R_NilValue,\n                                         bool smart_cold_start = true,\n                                         bool estimate_only = false,\n                                         int maxit = 100,\n                                         double tol = 1e-8,\n                                         Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                                         Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                                         std::string optimization_alg = \"lbfgs\",\n                                         Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                         double convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_weibull_regression_general_cpp.Rd"
+    },
+    {
+     "export": "fast_zero_augmented_poisson_cpp",
+     "file": "R/EDI/src/fast_zero_augmented_poisson.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_zero_augmented_poisson_cpp( const Eigen::Map<Eigen::MatrixXd>& X,\n\t\tSEXP y,\n\t\tconst Eigen::Map<Eigen::MatrixXd>& Xzi,\n\t\tbool is_hurdle,\n\t\tNullable<NumericVector> warm_start_params = R_NilValue,\n\t\tbool smart_cold_start = true,\n\t\tbool estimate_only = false,\n\t\tint maxit = 1000,\n\t\tdouble tol = 1e-8,\n\t\tRcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n\t\tstd::string optimization_alg = \"lbfgs\",\n\t\tRcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n\t\tRcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,\n\t\tdouble convergence_tol = 1e-6)",
+     "rd": "R/EDI/man/fast_zero_augmented_poisson_cpp.Rd"
+    },
+    {
+     "export": "fast_zinb_cpp",
+     "file": "R/EDI/src/fast_zinb.cpp",
+     "relation": "calls the same kernel",
+     "signature": "    // Same labels, same branches as the R-facing fast_zinb_cpp() below, so a\n    // caller of either binding reads the returned covariance the same way.\n    // Left unset when the information block is invertible away from a\n    // boundary, which is the ordinary observed-information covariance.\n    // DECISION-v1.1.0-TODO-326b: see fast_zinb_cpp() below.\n    out.set(\"zero_part_separation_ridge\", info.zero_part_ridge);\n    if (info.zero_part_ridge)",
+     "rd": "R/EDI/man/fast_zinb_cpp.Rd"
+    },
+    {
+     "export": "fast_zinb_ridge_limit_cpp",
+     "file": "R/EDI/src/fast_zinb.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List fast_zinb_ridge_limit_cpp(const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Xzi, SEXP y,\n                               const Eigen::Map<Eigen::VectorXd>& face_params,\n                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_params = R_NilValue,\n                               Rcpp::Nullable<Rcpp::IntegerVector> face = R_NilValue,\n                               Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx = R_NilValue,\n                               Rcpp::Nullable<Rcpp::NumericVector> fixed_values = R_NilValue,\n                               int maxit = 200, double tol = 1e-10,\n                               Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue,\n                               bool poisson_limit = false)",
+     "rd": "R/EDI/man/fast_zinb_ridge_limit_cpp.Rd"
+    },
+    {
+     "export": "gehan_null_unit_scores_cpp",
+     "file": "R/EDI/src/rand_score_gehan.cpp",
+     "relation": "calls the same kernel",
+     "signature": "List gehan_null_unit_scores_cpp(const Rcpp::NumericVector& y, const Rcpp::NumericVector& dead, const Rcpp::NumericMatrix& X,\n                                Rcpp::Nullable<Rcpp::IntegerVector> cluster = R_NilValue,\n                                int maxit = 100, double tol = 1e-10, double zero_tol = 1e-6, int num_threads = 1)",
+     "rd": ""
+    },
+    {
+     "export": "get_adjacent_category_logit_sandwich_parts_cpp",
+     "file": "R/EDI/src/fast_adjacent_category_logit.cpp",
+     "relation": "calls the same kernel",
+     "signature": "Rcpp::List get_adjacent_category_logit_sandwich_parts_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y,\n                                                          const Eigen::Map<Eigen::VectorXd>& params,\n                                                          Rcpp::Nullable<Rcpp::NumericVector> weights = R_NilValue)",
+     "rd": "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd"
+    },
+    {
+     "export": "get_dep_cens_transform_hessian_cpp",
+     "file": "R/EDI/src/fast_survival_models_optim.cpp",
+     "relation": "calls the same kernel",
+     "signature": "Eigen::MatrixXd get_dep_cens_transform_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXd>& params)",
+     "rd": ""
+    },
+    {
+     "export": "get_hurdle_poisson_glmm_weighted_neg_loglik_cpp",
+     "file": "R/EDI/src/fast_hurdle_poisson_glmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "double get_hurdle_poisson_glmm_weighted_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, SEXP weights_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 40)",
+     "rd": ""
+    },
+    {
+     "export": "get_logistic_glmm_neg_loglik_cpp",
+     "file": "R/EDI/src/fast_logistic_glmm.cpp",
+     "relation": "calls the same kernel",
+     "signature": "double get_logistic_glmm_neg_loglik_cpp(const Eigen::Map<Eigen::MatrixXd>& X_r, SEXP y_r, const Eigen::Map<Eigen::VectorXi>& group_id_r, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 20)",
+     "rd": ""
+    },
+    {
+     "export": "get_weibull_frailty_hessian_cpp",
+     "file": "R/EDI/src/fast_weibull_frailty.cpp",
+     "relation": "calls the same kernel",
+     "signature": "Eigen::MatrixXd get_weibull_frailty_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, SEXP dead, const Eigen::Map<Eigen::VectorXi>& group_id, const Eigen::Map<Eigen::VectorXd>& params, int n_gh = 30, double max_abs_log_sigma = 8.0)",
+     "rd": ""
+    },
+    {
+     "export": "test_finalize_warm_start_beta_cpp",
+     "file": "R/EDI/src/test_smart_starts.cpp",
+     "relation": "calls the same kernel",
+     "signature": "NumericVector test_finalize_warm_start_beta_cpp( const Eigen::Map<Eigen::VectorXd>& smart_cold_start,\n\t\tconst Eigen::Map<Eigen::VectorXd>& legacy_start,\n\t\tbool use_smart = true,\n\t\tNullable<IntegerVector> fixed_idx = R_NilValue,\n\t\tNullable<NumericVector> fixed_values = R_NilValue)",
+     "rd": ""
+    },
+    {
+     "export": "test_ols_smart_cold_start_beta_on_log1p_cpp",
+     "file": "R/EDI/src/test_smart_starts.cpp",
+     "relation": "calls the same kernel",
+     "signature": "NumericVector test_ols_smart_cold_start_beta_on_log1p_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y)",
+     "rd": ""
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": [
+      [
+       826,
+       "res = fast_logistic_regression_cpp(X, as.numeric(y), optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)"
+      ],
+      [
+       922,
+       "mod = fast_logistic_regression_with_var_cpp(X, as.numeric(y), j = j, optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)"
+      ],
+      [
+       1011,
+       "fast_weibull_regression_cpp(X = X, y = y, dead = dead,"
+      ],
+      [
+       1235,
+       "fast_coxph_regression_cpp(X = X, y = as.numeric(y), dead = as.numeric(dead),"
+      ],
+      [
+       1403,
+       "res = tryCatch(fast_neg_bin_with_var_cpp(X_curr, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)"
+      ],
+      [
+       1417,
+       "res = tryCatch(fast_neg_bin_with_var_cpp(X_curr, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_ols.R",
+     "lines": [
+      [
+       362,
+       "res = fast_ols_cpp(X_full, private$y)"
+      ],
+      [
+       365,
+       "res = fast_ols_with_var_cpp(X_full, private$y, j = 2L)"
+      ],
+      [
+       382,
+       "res = fast_ols_cpp(X_fit, private$y)"
+      ],
+      [
+       385,
+       "fast_ols_with_var_cpp(X_fit, private$y, j = 2L)"
+      ],
+      [
+       430,
+       "full_fit_boot = fast_ols_cpp(X_fit, y_sim)"
+      ],
+      [
+       614,
+       "linear_native_coefficients = function(X, y) fast_ols_cpp(X, y)$b"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_KK_combined.R",
+     "lines": [
+      [
+       246,
+       "fast_poisson_glmm_cpp("
+      ],
+      [
+       311,
+       "fast_poisson_glmm_cpp("
+      ],
+      [
+       370,
+       "fast_poisson_glmm_cpp("
+      ],
+      [
+       406,
+       "fast_poisson_glmm_cpp("
+      ],
+      [
+       465,
+       "fast_poisson_glmm_cpp("
+      ],
+      [
+       478,
+       "fast_poisson_glmm_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_KK_cond_poisson.R",
+     "lines": [
+      [
+       767,
+       "fast_poisson_regression_weighted_cpp(X_fit, private$y[reservoir_idx], weights = weights),"
+      ],
+      [
+       781,
+       "fast_poisson_regression_with_var_cpp(X_fit, private$y[reservoir_idx], j = reduced$j_treat),"
+      ],
+      [
+       1237,
+       "fast_poisson_regression_weighted_cpp("
+      ],
+      [
+       1251,
+       "fast_hurdle_poisson_glmm_cpp("
+      ],
+      [
+       1280,
+       "fast_kk_combined_hurdle_poisson_cpp("
+      ],
+      [
+       2109,
+       "fast_cpoisson_combined_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_poisson.R",
+     "lines": [
+      [
+       348,
+       "res = fast_poisson_regression_weighted_cpp("
+      ],
+      [
+       572,
+       "fast_poisson_regression_cpp("
+      ],
+      [
+       612,
+       "fast_poisson_regression_cpp("
+      ],
+      [
+       628,
+       "fast_poisson_regression_with_var_cpp("
+      ],
+      [
+       659,
+       "fast_poisson_regression_with_var_cpp("
+      ],
+      [
+       731,
+       "res = fast_poisson_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R",
+     "lines": [
+      [
+       630,
+       "fast_zero_augmented_poisson_cpp("
+      ],
+      [
+       665,
+       "fast_zero_augmented_poisson_cpp("
+      ],
+      [
+       914,
+       "fast_zero_augmented_poisson_cpp("
+      ],
+      [
+       954,
+       "alt_fit = fast_zinb_cpp(X = X_fit, y = y, Xzi = Xzi_fit,"
+      ],
+      [
+       2399,
+       "fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = face_params, warm_start_params = ws,"
+      ],
+      [
+       2402,
+       "fast_zinb_ridge_limit_cpp(X = X, Xzi = Xzi, y = y, face_params = face_params, warm_start_params = ws, face = face)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_KK_cond_logit.R",
+     "lines": [
+      [
+       93,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       134,
+       "tryCatch(fast_logistic_regression_with_var_cpp(X_m, y_m, j = 1L), error = function(e) NULL)"
+      ],
+      [
+       145,
+       "tryCatch(fast_logistic_regression_with_var_cpp(X_r, y_r, j = 2L), error = function(e) NULL)"
+      ],
+      [
+       315,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       324,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       436,
+       "fast_logistic_regression_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R",
+     "lines": [
+      [
+       166,
+       "fast_clogit_plus_glmm_cpp("
+      ],
+      [
+       255,
+       "lf = tryCatch(fast_logistic_regression_with_var_cpp(as.matrix(a$Z), as.numeric(a$y), j = j, warm_start_beta = params,"
+      ],
+      [
+       286,
+       "fast_clogit_plus_glmm_cpp("
+      ],
+      [
+       573,
+       "fast_logistic_regression_weighted_cpp(X = Z, y = a$y, weights = a$wt, warm_start_beta = st,"
+      ],
+      [
+       577,
+       "fast_logistic_regression_cpp(X = Z, y = a$y, warm_start_beta = st,"
+      ],
+      [
+       892,
+       "fast_clogit_plus_glmm_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_logit.R",
+     "lines": [
+      [
+       58,
+       "res = fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       141,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       199,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       216,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       252,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       318,
+       "res = fast_logistic_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_modified_poisson.R",
+     "lines": [
+      [
+       69,
+       "res = fast_poisson_regression_weighted_cpp("
+      ],
+      [
+       147,
+       "fast_poisson_regression_cpp("
+      ],
+      [
+       258,
+       "fast_poisson_regression_cpp("
+      ],
+      [
+       273,
+       "fast_poisson_regression_with_var_cpp("
+      ],
+      [
+       304,
+       "fast_poisson_regression_with_var_cpp("
+      ],
+      [
+       353,
+       "res = fast_poisson_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_stereotype_logit.R",
+     "lines": [
+      [
+       473,
+       "res = fast_stereotype_logit_cpp("
+      ],
+      [
+       529,
+       "res = fast_stereotype_logit_cpp("
+      ],
+      [
+       616,
+       "fast_stereotype_logit_cpp("
+      ],
+      [
+       708,
+       "fast_stereotype_logit_cpp("
+      ],
+      [
+       735,
+       "fast_stereotype_logit_cpp("
+      ],
+      [
+       1045,
+       "fit_weighted = function(X, y, ...) fast_stereotype_logit_cpp(X, y, ..., weights = row_weights)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_fractional_logit.R",
+     "lines": [
+      [
+       213,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       265,
+       "res = fast_logistic_regression_cpp(X = X, y = as.numeric(private$y), estimate_only = TRUE)"
+      ],
+      [
+       291,
+       "res = fast_logistic_regression_cpp("
+      ],
+      [
+       302,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       326,
+       "res = fast_logistic_regression_cpp("
+      ],
+      [
+       337,
+       "fast_logistic_regression_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R",
+     "lines": [
+      [
+       30,
+       "fast_clayton_weibull_aft_optim_cpp("
+      ],
+      [
+       171,
+       "fast_clayton_weibull_aft_optim_cpp("
+      ],
+      [
+       216,
+       "fast_weibull_regression_cpp("
+      ],
+      [
+       390,
+       "fast_weibull_regression_cpp("
+      ],
+      [
+       648,
+       "fast_clayton_weibull_aft_optim_cpp("
+      ],
+      [
+       908,
+       "fast_clayton_weibull_aft_optim_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_KK_strat_cox.R",
+     "lines": [
+      [
+       279,
+       "fast_stratified_coxph_regression_cpp(X_m, y_m, dead_m, as.integer(strata_m), estimate_only = FALSE),"
+      ],
+      [
+       298,
+       "fast_coxph_regression_cpp(X_candidate, y_r, dead_r, estimate_only = FALSE),"
+      ],
+      [
+       316,
+       "fast_coxph_regression_cpp(X_mat, y_r, dead_r, estimate_only = FALSE),"
+      ],
+      [
+       620,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       684,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       730,
+       "fast_stratified_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": [
+      [
+       27,
+       "fast_coxph_regression_cpp(X_fit, y, dead, smart_cold_start = FALSE, estimate_only = FALSE,"
+      ],
+      [
+       30,
+       "fast_stratified_coxph_regression_cpp(X_fit, y, dead, strata = as.integer(strata), smart_cold_start = FALSE,"
+      ],
+      [
+       671,
+       "full_res = tryCatch(fast_coxph_regression_cpp(as.matrix(X_fit), as.numeric(y_sim), as.numeric(dead_sim), estimate_only = TRUE),"
+      ],
+      [
+       764,
+       "fast_coxph_regression_prebuilt_cpp("
+      ],
+      [
+       780,
+       "fast_coxph_regression_prebuilt_cpp("
+      ],
+      [
+       980,
+       "compute_coxph_rand_bootstrap_parallel_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_dep_cens_transform.R",
+     "lines": [
+      [
+       152,
+       "res = fast_dep_cens_transform_optim_cpp("
+      ],
+      [
+       196,
+       "fit = function(...) tryCatch(fast_dep_cens_transform_optim_cpp("
+      ],
+      [
+       240,
+       "fit_from = function(warm_start_params, warm_fisher) tryCatch(fast_dep_cens_transform_optim_cpp("
+      ],
+      [
+       277,
+       "-get_dep_cens_transform_hessian_cpp(X_fit, y, dead, as.numeric(fit$b))"
+      ],
+      [
+       280,
+       "-get_dep_cens_transform_hessian_cpp(X_fit, y, dead, as.numeric(fit$b))"
+      ],
+      [
+       283,
+       "-get_dep_cens_transform_hessian_cpp(X_fit, y, dead, as.numeric(fit$b))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_strat_cox.R",
+     "lines": [
+      [
+       314,
+       "fast_stratified_coxph_regression_cpp(X_fit, y_sim, dead_sim, strata = as.integer(strata_arg %||% rep.int(1L, length(y_sim))), estimate_only = FALSE,"
+      ],
+      [
+       445,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       464,
+       "fast_coxph_regression_cpp("
+      ],
+      [
+       606,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       625,
+       "fast_coxph_regression_cpp("
+      ],
+      [
+       791,
+       "fast_coxph_regression_prebuilt_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_KK_lwa_cox_one_lik_abstract.R",
+     "lines": [
+      [
+       129,
+       "fast_coxph_regression_cpp("
+      ],
+      [
+       145,
+       "fast_coxph_regression_cpp("
+      ],
+      [
+       182,
+       "fast_coxph_regression_cpp("
+      ],
+      [
+       267,
+       "fast_coxph_regression_cpp("
+      ],
+      [
+       311,
+       "fast_coxph_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_robust_poisson.R",
+     "lines": [
+      [
+       127,
+       "fast_poisson_regression_weighted_cpp("
+      ],
+      [
+       215,
+       "fast_poisson_regression_cpp("
+      ],
+      [
+       254,
+       "fast_poisson_regression_cpp("
+      ],
+      [
+       319,
+       "refit = tryCatch(fast_poisson_regression_with_var_cpp(X = X_fit, y = as.numeric(private$y), j = j,"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_mixin_kk_glmm_shared.R",
+     "lines": [
+      [
+       233,
+       "fast_poisson_regression_cpp(X, as.numeric(y), smart_cold_start = TRUE, estimate_only = TRUE)"
+      ],
+      [
+       235,
+       "fast_logistic_regression_cpp(X, as.numeric(y), smart_cold_start = TRUE, estimate_only = TRUE)"
+      ],
+      [
+       367,
+       "fit = tryCatch(suppressWarnings(fast_weibull_regression_cpp(X0, y, dead, estimate_only = TRUE)), error = function(e) NULL)"
+      ],
+      [
+       384,
+       "fit = tryCatch(suppressWarnings(fast_weibull_regression_cpp(X0, y, dead, estimate_only = TRUE)), error = function(e) NULL)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_gcomp.R",
+     "lines": [
+      [
+       395,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       413,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       699,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       774,
+       "fast_logistic_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/globals.R",
+     "lines": [
+      [
+       452,
+       "fast_coxph_regression_cpp("
+      ],
+      [
+       458,
+       "fast_stratified_coxph_regression_cpp("
+      ],
+      [
+       559,
+       "fast_weibull_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/helper_gcomp.R",
+     "lines": [
+      [
+       261,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       318,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       833,
+       "fast_logistic_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_robust_regr.R",
+     "lines": [
+      [
+       163,
+       "fast_robust_regression_cpp("
+      ],
+      [
+       290,
+       "fast_robust_regression_cpp("
+      ],
+      [
+       397,
+       "out = compute_robust_rand_bootstrap_parallel_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_quasipoisson.R",
+     "lines": [
+      [
+       167,
+       "fast_poisson_regression_weighted_cpp("
+      ],
+      [
+       279,
+       "res = tryCatch(fast_poisson_regression_cpp(X = X, y = as.numeric(private$y), estimate_only = TRUE), error = function(e) NULL)"
+      ],
+      [
+       321,
+       "res = fast_poisson_regression_cpp("
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_fast_robust_regression.py"
+   ]
+  },
+  {
+   "id": "python/cpp/bindings_incidence.cpp::gee_pairs_singletons",
+   "reason": "something it depends on changed",
+   "binding_file": "python/cpp/bindings_incidence.cpp",
+   "binding_lines": [
+    23,
+    91
+   ],
+   "python_names": [
+    "gee_pairs_singletons"
+   ],
+   "py_args": [
+    {
+     "name": "X",
+     "default": null
+    },
+    {
+     "name": "y",
+     "default": null
+    },
+    {
+     "name": "group_id",
+     "default": null
+    },
+    {
+     "name": "family",
+     "default": null
+    },
+    {
+     "name": "warm_start_beta",
+     "default": "py::none()"
+    },
+    {
+     "name": "warm_start_fisher_info",
+     "default": "py::none()"
+    },
+    {
+     "name": "maxit",
+     "default": "100"
+    },
+    {
+     "name": "tol",
+     "default": "1e-8"
+    }
+   ],
+   "stub_file": "python/src/edi_kernels/_core.pyi",
+   "stub": "def gee_pairs_singletons(X: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, n]\", \"flags.f_contiguous\"], y: typing.Annotated[numpy.typing.NDArray[numpy.float64], \"[m, 1]\"], group_id: typing.Annotated[numpy.typing.NDArray[numpy.int32], \"[m, 1]\"], family: str, warm_start_beta: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, 1]\"] | None = None, warm_start_fisher_info: typing.Annotated[numpy.typing.ArrayLike, numpy.float64, \"[m, n]\"] | None = None, maxit: typing.SupportsInt | typing.SupportsIndex = 100, tol: typing.SupportsFloat | typing.SupportsIndex = 1e-08) -> dict:\n    \"\"\"\n    Fast GEE (singleton/pair clusters only) via Fisher scoring. family is one of 'gaussian', 'binomial', 'poisson'. No R-side roxygen documents this raw kernel directly (fast_gee.cpp has none); parameters follow the same conventions used throughout this module.\n    \n    Parameters\n    ----------\n    X : ndarray\n        Numeric matrix of predictors (including intercept column where wanted).\n    y : ndarray\n        Numeric vector of responses, matching family's distribution.\n    group_id : ndarray of int\n        Cluster identifiers, one per row of X/y; every cluster here must be a\n        singleton (size 1) or a pair (size 2) -- this is the specialized\n        fast path, not a general GEE solver.\n    family : str\n        One of \"gaussian\", \"binomial\", \"poisson\" -- the GEE working\n        variance/link family.\n    warm_start_beta : ndarray, optional\n        Optional starting values for coefficients.\n    warm_start_fisher_info : ndarray, optional\n        Optional initial Fisher information matrix for the first iteration.\n    maxit : int, default 100\n        Maximum number of Fisher-scoring iterations.\n    tol : float, default 1e-8\n        Convergence tolerance.\n    \"\"\"",
+   "kernel_functions": [
+    {
+     "function": "fit_gee_pairs_singletons_grouped",
+     "file": "R/EDI/src/fast_gee.cpp"
+    }
+   ],
+   "r_exports": [
+    {
+     "export": "gee_pairs_singletons_cpp",
+     "file": "R/EDI/src/fast_gee.cpp",
+     "relation": "same name",
+     "signature": "List gee_pairs_singletons_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y_r, SEXP group_id_r, std::string family_str,\n                               Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                               Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                               int maxit = 100, double tol = 1e-8)",
+     "rd": ""
+    },
+    {
+     "export": "gee_pairs_singletons_weighted_cpp",
+     "file": "R/EDI/src/fast_gee.cpp",
+     "relation": "same name",
+     "signature": "List gee_pairs_singletons_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y_r, SEXP group_id_r, std::string family_str,\n                                       SEXP weights_r,\n                                       Rcpp::Nullable<Rcpp::NumericVector> warm_start_beta = R_NilValue,\n                                       Rcpp::Nullable<Rcpp::NumericMatrix> warm_start_fisher_info = R_NilValue,\n                                       int maxit = 100, double tol = 1e-8)",
+     "rd": ""
+    }
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_mixin_kk_gee_shared.R",
+     "lines": [
+      [
+       439,
+       "gee_pairs_singletons_cpp("
+      ],
+      [
+       487,
+       "gee_pairs_singletons_cpp("
+      ],
+      [
+       526,
+       "mod = gee_pairs_singletons_weighted_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_mixin_kk_glmm_shared.R",
+     "lines": [
+      [
+       211,
+       "fit = tryCatch(suppressWarnings(gee_pairs_singletons_cpp(X0, y, lay$group, family)), error = function(e) NULL)"
+      ]
+     ]
+    }
+   ],
+   "python_tests": [
+    "python/tests/test_gee_pairs_singletons.py"
+   ]
+  }
+ ]
+}

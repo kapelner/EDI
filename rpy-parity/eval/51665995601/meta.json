@@ -1,0 +1,26 @@
+{
+ "run": "51665995601",
+ "sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "python/cpp/bindings_binary.cpp::fast_probit_regression",
+    "python/cpp/bindings_continuous.cpp::ols_hc2_post_fit",
+    "python/cpp/bindings_continuous.cpp::fast_robust_regression",
+    "python/cpp/bindings_incidence.cpp::gee_pairs_singletons"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "python/cpp/bindings_continuous.cpp::wilcox_hl_point_estimate",
+    "python/cpp/bindings_ordinal.cpp::fast_ordinal_cloglog_regression",
+    "python/cpp/bindings_survival.cpp::fast_stratified_coxph_regression"
+   ]
+  }
+ ],
+ "prompt_hash": "e1922f88fb9224fa"
+}
