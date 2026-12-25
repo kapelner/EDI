@@ -10,13 +10,9 @@ library(EDI)
 #      submodel) passes through to the real implementation, second call (hurdle submodel) returns
 #      the NULL-X sentinel -- the same call-counting-mock technique already used for the analogous
 #      "zero_augmented_poisson_aux_design_unusable" guard closed earlier this session.
-#   2. "hurdle_negbin_weighted_treatment_missing": compute_estimate_with_bootstrap_weights()'s
-#      weighted glmmTMB refit succeeds, but glmmTMB::fixef(mod)$cond has no finite "w" coefficient.
-#      A past iteration this session found that mocking ONLY glmmTMB::fixef() while letting the real
-#      glmmTMB::glmmTMB() fit proceed breaks the real fit's own internal machinery (mocking leaks
-#      into fit-internal fixef() calls); reached here instead by mocking BOTH glmmTMB::glmmTMB()
-#      (to a cheap fake fit object, never touching the real optimizer) and glmmTMB::fixef() (to
-#      extract from that fake object), so no real glmmTMB fitting occurs at all.
+#   2. "hurdle_negbin_weighted_fit_failed": compute_estimate_with_bootstrap_weights()'s native weighted fit
+#      reports convergence but its treatment coefficient is not finite, or it does not converge. (Before
+#      v1.1.0-TODO-321 the refit was glmmTMB's and this case was "hurdle_negbin_weighted_treatment_missing".)
 
 hurdle_negbin_fixture <- function(seed = 1L, n = 40L) {
 	set.seed(seed)
@@ -46,18 +42,20 @@ test_that("generate_mod() caches 'hurdle_negbin_aux_design_unusable' when only t
 	expect_equal(call_count, 2L)
 })
 
-test_that("compute_estimate_with_bootstrap_weights() caches 'hurdle_negbin_weighted_treatment_missing' when fixef(mod)$cond has no usable 'w'", {
+test_that("the weighted refit is NA with reason 'hurdle_negbin_weighted_fit_failed' when its treatment coefficient or convergence is unusable", {
 	des <- hurdle_negbin_fixture(seed = 2L)
 	inf <- InferenceCountHurdleNegBin$new(des, verbose = FALSE)
 	p <- inf$.__enclos_env__$private
 	p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()
-	local_mocked_bindings(
-		glmmTMB = function(...) structure(list(), class = "fake_hurdle_negbin_fit"),
-		fixef = function(object, ...) list(cond = c(`(Intercept)` = 0.5)),
-		.package = "glmmTMB"
-	)
-
-	res <- p$weighted_refit_impl(rep(1, 40L))
-	expect_true(is.na(res))
-	expect_identical(p$cached_values$nonestimable_reason, "hurdle_negbin_weighted_treatment_missing")
+	expect_true(is.finite(p$weighted_refit_impl(rep(1, 40L))))
+	for (bad in list(function(fit) { fit$b[2L] <- NA_real_; fit }, function(fit) { fit$converged <- FALSE; fit })) {
+		real <- EDI:::fast_hurdle_negbin_cpp
+		calls <- 0L
+		local_mocked_bindings(fast_hurdle_negbin_cpp = function(...) { calls <<- calls + 1L; bad(real(...)) }, .package = "EDI")
+		res <- p$weighted_refit_impl(rep(1, 40L))
+		expect_identical(calls, 1L)
+		expect_true(is.na(res))
+		expect_identical(p$cached_values$nonestimable_reason, "hurdle_negbin_weighted_fit_failed")
+		local_mocked_bindings(fast_hurdle_negbin_cpp = real, .package = "EDI")
+	}
 })

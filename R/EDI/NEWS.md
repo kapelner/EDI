@@ -1954,6 +1954,29 @@
   bootstrap intervals stay unavailable and the default bootstrap type is unchanged
   (v1.0.7-TODO-37).
 
+* **Count classes with no events in one arm no longer reject "no effect" through a resampling
+  p-value.** The log rate ratio then has no finite estimate and the fit stops near -21 or 21.
+  Bootstrap (ordinary, Bayesian, m-out-of-n), subsampling, jackknife-Wald, class-default Wald and gradient
+  p-values treated that number as an estimate and were below 0.05 on every null data set tried,
+  without a warning. They are now `NA` with a warning that says why, as are the matching intervals and
+  the bootstrap-randomization interval; the matched-pairs classes `InferenceCountPoissonKKGEE` and
+  `InferenceCountKKCondPoissonOneLik` follow the same rule. Likelihood-ratio, score, randomization and
+  parametric-bootstrap p-values are unchanged. `compute_estimate()` now warns once that the
+  value is a boundary value (`edi_count_arm_without_events_warning`; v1.0.7-TODO-290).
+
+* `InferenceOrdinalJonckheereTerpstraTest`: the exact test no longer needs memory that grows with the
+  product of the arm sizes (6.7 GiB for 20,000 subjects per arm with few response levels), no longer keeps it for the
+  session, and is no longer refused from 32,768 subjects per arm. P-values are unchanged
+  (v1.0.7-TODO-292).
+
+* **`get_summary()` shows the default Wald standard error in the treatment row of every class.** The
+  zero-inflated and hurdle count classes (and `InferenceCountKKHurdlePoissonOneLik`),
+  `InferenceAllSimpleMeanDiffPooledVar` and `InferenceIncidWald` printed another standard
+  error and p-value than `compute_se()` and `compute_pval()` return. When the default standard
+  error is unavailable for a fit, a note under the table says so. The table of
+  `InferenceOrdinalKKGEE` showed the treatment effect and the covariate slopes with the opposite sign
+  to `compute_estimate()`; it now has the same sign (v1.0.7-TODO-296).
+
 * **Every `NA` result now says why.** `compute_pval()`, `compute_ci()`, `compute_se()` and
   `compute_estimate()` raise an `edi_procedure_na_warning` with the recorded reason whenever they
   return `NA` and no other warning of the call explained it, on every call. Score, likelihood-ratio

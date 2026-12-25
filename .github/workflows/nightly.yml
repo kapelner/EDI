@@ -247,8 +247,8 @@ jobs:
     if: needs.change-gate.outputs.run == 'true'
     name: public argument combinations (nightly)
     runs-on: ubuntu-latest
-    # Each case has the script's 60 s timeout; the full registry has never run
-    # in CI, so the first dispatch measures it. Under GitHub's 6 h job cap.
+    # Each case has the script's 60 s timeout. The full registry (28,141 cases on 2026-12-24) does not fit under
+    # this limit, so a scheduled run takes one sixth of it (see the ALL step). Under GitHub's 6 h job cap.
     timeout-minutes: 330
 
     env:
@@ -306,7 +306,8 @@ jobs:
       # Every registry target (or a dispatch's regex). Report-only while the harness is
       # unfinished for most targets (release_v1_0_7.md TODO-18): its failures are mostly
       # harness defects, so a scheduled ALL sweep does not fail the run. A dispatch that
-      # names its own targets is gating. Reuses the gate step's results (same case ids).
+      # names its own targets is gating. The ALL sweep runs every sixth case, a different sixth each day, and stops
+      # by itself after 240 minutes: on 2026-12-24 the job limit cancelled it and its results were lost.
       - name: Run public argument-combination nightly (${{ github.event_name == 'workflow_dispatch' && inputs.argument_targets || 'ALL' }})
         id: argsweep
         working-directory: R
@@ -316,6 +317,12 @@ jobs:
         run: |
           mv dev_tests/public_argument_combination_ci_failure_summary.csv \
              dev_tests/public_argument_combination_curated_ci_failure_summary.csv
+          if [ "$TARGETS" = "ALL" ]; then
+            # The slice need not contain the curated cases, so start from no results.
+            rm -f dev_tests/public_argument_combination_results.csv
+            export EDI_ARG_SWEEP_SLICE="$(( $(date -u +%s) / 86400 % 6 + 1 ))/6" EDI_ARG_SWEEP_MAX_MINUTES=240
+            echo "Slice $EDI_ARG_SWEEP_SLICE of the registry" >> "$GITHUB_STEP_SUMMARY"
+          fi
           Rscript dev_tests/run_public_argument_combination_nightly.R "$TARGETS"
 
       - name: Summarize the argument-combination sweep

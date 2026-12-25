@@ -2,8 +2,8 @@ library(testthat)
 library(EDI)
 
 # InferenceCountHurdleNegBin$compute_estimate_with_bootstrap_weights() (inference_count_hurdle.R,
-# lines ~406-448) is the only weighted-refit path in this class that dispatches to glmmTMB's
-# truncated_nbinom2() instead of the package's internal C++ solver. No existing test calls it
+# lines ~406-448) refits the weighted model with the package's own C++ kernel (v1.1.0-TODO-321; it called glmmTMB's
+# truncated_nbinom2() before, which is now only the reference here). No other test calls it
 # with actual varying weights (grepped testthat/testthat_bulk for InferenceCountHurdleNegBin and
 # compute_estimate_with_bootstrap_weights together; the only direct call found,
 # test-design-inference.R, only exercises the unweighted compute_estimate()).
@@ -65,25 +65,23 @@ test_that("weighted hurdle negbin refit is scale-invariant to a common weight mu
 	expect_equal(est1, est5, tolerance = 1e-4)
 })
 
-test_that("unit weighted hurdle negbin refit (glmmTMB) agrees with the unweighted internal-solver estimate", {
+test_that("unit weighted hurdle negbin refit agrees with the unweighted internal-solver estimate", {
 	skip_if_not(requireNamespace("glmmTMB", quietly = TRUE))
 	fixture <- hurdle_negbin_weighted_fixture()
 	est_internal_solver <- fixture$inf$compute_estimate()
-	est_glmmtmb_unit_weights <- fixture$inf$compute_estimate_with_bootstrap_weights(rep(1, length(fixture$y)))
-	# Two different MLE solvers (internal C++ Newton solver vs. glmmTMB's TMB/Laplace fit)
-	# converging to the same log-likelihood surface; agreement confirms both are fitting the
-	# same hurdle negative-binomial model, not just "doesn't error".
-	expect_equal(est_internal_solver, est_glmmtmb_unit_weights, tolerance = 1e-3)
+	est_unit_weights <- fixture$inf$compute_estimate_with_bootstrap_weights(rep(1, length(fixture$y)))
+	expect_equal(est_internal_solver, est_unit_weights, tolerance = 1e-6)
 })
 
-test_that("weighted hurdle negbin refit errors clearly when glmmTMB is unavailable", {
+test_that("weighted hurdle negbin refit does not need glmmTMB", {
 	fixture <- hurdle_negbin_weighted_fixture()
+	weights <- rep(c(0.5, 1.5), length.out = length(fixture$y))
+	reference <- fixture$inf$compute_estimate_with_bootstrap_weights(weights)
 	testthat::local_mocked_bindings(
 		check_package_installed = function(...) FALSE,
 		.package = "EDI"
 	)
-	expect_error(
-		fixture$inf$compute_estimate_with_bootstrap_weights(rep(1, length(fixture$y))),
-		"weighted bootstrap estimation requires package 'glmmTMB'"
-	)
+	fresh <- hurdle_negbin_weighted_fixture()
+	expect_true(is.finite(reference))
+	expect_identical(fresh$inf$compute_estimate_with_bootstrap_weights(weights), reference)
 })

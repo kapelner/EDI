@@ -404,13 +404,19 @@ Inference = R6::R6Class("Inference",
 				tab = robust
 				cat(attr(tab, "se_header"), "\n", sep = "")
 				print(structure(tab, se_header = NULL))
+			} else {
+				tab = edi_summary_sync_treatment_wald(self, private, tab)
+			}
+			if (!is.null(robust)) {
+				# printed above
 			} else if (!is.null(mod) && is.object(mod) && is.null(private$cached_values$summary_table)) {
 				# A genuine fitted-model object (lm, glm, ...): its own summary method is richest.
 				shown = tryCatch({print(summary(mod)); TRUE}, error = function(e) FALSE)
 				if (!shown) print(tab)
 			} else {
-				print(tab)
+				print(structure(tab, se_note = NULL))
 			}
+			if (!is.null(attr(tab, "se_note"))) cat(attr(tab, "se_note"), "\n", sep = "")
 			if (isTRUE(private$cached_values$nonestimable)) {
 				cat("Note: the most recent fit was flagged non-estimable (", private$cached_values$nonestimable_reason %||% "no reason recorded", ").\n", sep = "")
 			}
@@ -1222,6 +1228,8 @@ Inference = R6::R6Class("Inference",
 		optimization_alg_default = "lbfgs",
 		active_resampling_operation = NULL,
 		cluster_independence_warned = NULL,
+		# edi_warn_count_arm_without_events_once() has warned on this object (v1.0.7-TODO-290).
+		count_arm_without_events_warned = FALSE,
 		fit_warm_start_enabled = TRUE,
 		null_fit_warm_start_enabled = TRUE,
 		reusable_bootstrap_worker_enabled = TRUE,
@@ -2246,11 +2254,33 @@ edi_summary_add_ci_columns = function(tab, df, alpha = 0.05){
 # (v1.1.0-TODO-298 part 1, the v1.0.7-TODO-86 rule). Never errors.
 edi_summary_treatment_ci_from_verb = function(self, private, tab){
 	if (!is.matrix(tab) || ncol(tab) < 6L) return(tab)
-	tn = private$cached_values$treatment_coef_name_used %||% "treatment"
-	i = match(tn, rownames(tab))
+	i = edi_summary_treatment_row(tab, private$cached_values$treatment_coef_name_used %||% "treatment", private$cached_values$beta_hat_T)
 	if (is.na(i)) return(tab)
 	ci = tryCatch(suppressWarnings(as.numeric(self$compute_ci(alpha = 0.05, procedure = edi_wald(se = "class_default")))), error = function(e) NULL)
 	if (length(ci) == 2L && all(is.finite(ci))) tab[i, ncol(tab) - 1:0] = ci
+	tab
+}
+
+# The table's treatment row where edi_summary_default_robust_table() does not apply: its SE, statistic and p-value are the
+# default Wald's, so the row agrees with compute_se() / compute_pval() / its own CI columns (v1.0.7-TODO-296: two classes
+# showed another SE). When that SE is unavailable for this fit the fitted model's own stay, and a note says so. A class with
+# no Wald SE keeps its row. Never errors.
+edi_summary_sync_treatment_wald = function(self, private, tab){
+	if (!is.matrix(tab) || ncol(tab) < 4L) return(tab)
+	i = edi_summary_treatment_row(tab, private$cached_values$treatment_coef_name_used %||% "treatment", private$cached_values$beta_hat_T)
+	if (is.na(i)) return(tab)
+	one = function(expr) tryCatch(suppressMessages(suppressWarnings(as.numeric(expr))), error = function(e) NULL)
+	se = one(self$compute_se(procedure = edi_wald()))
+	if (length(se) != 1L) return(tab)
+	if (!is.finite(se)) {
+		if (is.finite(tab[i, 2L])) attr(tab, "se_note") = paste0("Note: the default Wald standard error is not available for this fit; ",
+			"the table shows the fitted model's own. compute_se() says why.")
+		return(tab)
+	}
+	tab[i, 2L] = se
+	tab[i, 3L] = tab[i, 1L] / se
+	p = one(self$compute_pval(procedure = edi_wald()))
+	if (length(p) == 1L) tab[i, 4L] = p
 	tab
 }
 

@@ -54,7 +54,9 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		}
 	),
 	private = list(
-		supports_bayesian_bootstrap = function() TRUE,
+		# FALSE where the registry says the class never offers it, so the implementation refuses at once instead of running
+		# every refit (v1.0.7-TODO-293: two ordinal CLMM classes did).
+		supports_bayesian_bootstrap = function() is.null(edi_unsupported_procedure_entry(class(self)[1L], "bayesian_bootstrap")),
 		current_bayesian_bootstrap_context = NULL,
 		current_bayesian_bootstrap_subject_or_block_weights = NULL,
 		# 2026-08-19 (inference_suite_inspect.md audit): single source of

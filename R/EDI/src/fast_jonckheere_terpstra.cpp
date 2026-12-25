@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <cmath>
 #include <limits>
-#include <new>
+#include <unordered_map>
 #include <vector>
 
 using namespace Rcpp;
@@ -20,26 +20,39 @@ struct LogChooseTable {
 
 constexpr std::uint64_t kMaxJTExactLeaves = 1000000ULL;
 
-// v1.0.7-TODO-282: largest 2 * n_treat * n_control (the largest doubled statistic) the exact distribution is
-// tabulated for. The table takes 9 bytes per possible value (a double and a flag), so this limit is about 18 GiB,
-// and beyond it the doubled statistic no longer fits in an int. Arms of up to 32,767 each stay below it.
-constexpr std::int64_t kMaxJTExactStat2 = std::numeric_limits<int>::max() - 1;
+// The statistics that occur, with their probabilities, in the order the enumeration first meets them (v1.0.7-TODO-292).
+// At most kMaxJTExactLeaves of them, whatever the arm sizes, and local to one call. It replaces a table over every
+// value up to 2 * n_treat * n_control, 18 GiB for arms of 32,767, that stayed allocated for the session.
+struct JTDistribution {
+  std::unordered_map<std::int64_t, std::size_t> index;
+  std::vector<std::int64_t> stats;
+  std::vector<double> probs;
+  void add(std::int64_t stat2, double prob) {
+    const auto at = index.emplace(stat2, stats.size());
+    if (at.second) {
+      stats.push_back(stat2);
+      probs.push_back(prob);
+    } else {
+      probs[at.first->second] += prob;
+    }
+  }
+};
 
 bool jt_exact_leaf_count_exceeds_limit(const std::vector<int>& total_counts,
                                        int n_treat,
                                        std::uint64_t limit) {
   std::vector<std::uint64_t> ways(static_cast<std::size_t>(n_treat + 1), 0ULL);
   ways[0] = 1ULL;
+  std::vector<std::uint64_t> cumulative(static_cast<std::size_t>(n_treat + 2), 0ULL);
   for (int nk : total_counts) {
+    // next[t] = min(limit + 1, ways[t - nk] + ... + ways[t]). Every ways[] is at most limit + 1, so the running sums
+    // stay far below 2^64.
+    for (int t = 0; t <= n_treat; ++t)
+      cumulative[static_cast<std::size_t>(t + 1)] = cumulative[static_cast<std::size_t>(t)] + ways[static_cast<std::size_t>(t)];
     std::vector<std::uint64_t> next(static_cast<std::size_t>(n_treat + 1), 0ULL);
-    for (int treated_so_far = 0; treated_so_far <= n_treat; ++treated_so_far) {
-      if (ways[static_cast<std::size_t>(treated_so_far)] == 0ULL) continue;
-      const int max_take = std::min(nk, n_treat - treated_so_far);
-      for (int tk = 0; tk <= max_take; ++tk) {
-        std::uint64_t& count = next[static_cast<std::size_t>(treated_so_far + tk)];
-        count = std::min<std::uint64_t>(limit + 1ULL, count + ways[static_cast<std::size_t>(treated_so_far)]);
-      }
-    }
+    for (int t = 0; t <= n_treat; ++t)
+      next[static_cast<std::size_t>(t)] = std::min<std::uint64_t>(limit + 1ULL,
+        cumulative[static_cast<std::size_t>(t + 1)] - cumulative[static_cast<std::size_t>(std::max(0, t - nk))]);
     ways.swap(next);
   }
   return ways[static_cast<std::size_t>(n_treat)] > limit;
@@ -91,18 +104,18 @@ inline double log_choose_from_table(const LogChooseTable& table, int k, int t) {
   return table.values[static_cast<std::size_t>(table.offsets[static_cast<std::size_t>(k)] + t)];
 }
 
-int compute_jt_statistic2_from_counts(const std::vector<int>& treat_counts,
+std::int64_t compute_jt_statistic2_from_counts(const std::vector<int>& treat_counts,
                                       const std::vector<int>& total_counts) {
   const int K = static_cast<int>(total_counts.size());
   int treated_seen = 0;
   int total_seen = 0;
-  int stat2 = 0;
+  std::int64_t stat2 = 0;
 
   for (int k = 0; k < K; ++k) {
     const int tk = treat_counts[static_cast<std::size_t>(k)];
     const int nk = total_counts[static_cast<std::size_t>(k)];
     const int lower_controls = total_seen - treated_seen;
-    stat2 += tk * (2 * lower_controls + (nk - tk));
+    stat2 += static_cast<std::int64_t>(tk) * (2 * static_cast<std::int64_t>(lower_controls) + (nk - tk));
     treated_seen += tk;
     total_seen += nk;
   }
@@ -115,11 +128,9 @@ void recurse_jt_distribution(int idx,
                              const LogChooseTable& log_choose_table,
                              int treated_seen,
                              int total_seen,
-                             int stat2_so_far,
+                             std::int64_t stat2_so_far,
                              double log_weight,
-                             std::vector<double>& stat_prob,
-                             std::vector<unsigned char>& stat_active,
-                             std::vector<int>& active_stats,
+                             JTDistribution& distribution,
                              double log_norm,
                              std::uint64_t& leaf_count) {
   const int K = static_cast<int>(total_counts.size());
@@ -130,22 +141,17 @@ void recurse_jt_distribution(int idx,
     if (remaining_treated < 0 || remaining_treated > nk) return;
     ++leaf_count;
     if ((leaf_count & 4095ULL) == 0ULL) Rcpp::checkUserInterrupt();
-    const int stat2 = stat2_so_far +
-      remaining_treated * (2 * lower_controls + (nk - remaining_treated));
+    const std::int64_t stat2 = stat2_so_far +
+      static_cast<std::int64_t>(remaining_treated) * (2 * static_cast<std::int64_t>(lower_controls) + (nk - remaining_treated));
     const double lw = log_weight + log_choose_from_table(log_choose_table, idx, remaining_treated) - log_norm;
-    double& prob = stat_prob[static_cast<std::size_t>(stat2)];
-    if (!stat_active[static_cast<std::size_t>(stat2)]) {
-      stat_active[static_cast<std::size_t>(stat2)] = 1U;
-      active_stats.push_back(stat2);
-    }
-    prob += std::exp(lw);
+    distribution.add(stat2, std::exp(lw));
     return;
   }
 
   const int max_take = std::min(nk, remaining_treated);
   for (int tk = 0; tk <= max_take; ++tk) {
-    const int stat2_next = stat2_so_far +
-      tk * (2 * lower_controls + (nk - tk));
+    const std::int64_t stat2_next = stat2_so_far +
+      static_cast<std::int64_t>(tk) * (2 * static_cast<std::int64_t>(lower_controls) + (nk - tk));
     recurse_jt_distribution(
       idx + 1,
       remaining_treated - tk,
@@ -155,13 +161,17 @@ void recurse_jt_distribution(int idx,
       total_seen + nk,
       stat2_next,
       log_weight + log_choose_from_table(log_choose_table, idx, tk),
-      stat_prob,
-      stat_active,
-      active_stats,
+      distribution,
       log_norm,
       leaf_count
     );
   }
+}
+
+// An R integer when it fits, else a double (exact up to 2^53).
+void set_stat2(edi::ResultMap& out, std::int64_t stat2) {
+  if (stat2 <= std::numeric_limits<int>::max()) out.set("stat2", static_cast<int>(stat2));
+  else out.set("stat2", static_cast<double>(stat2));
 }
 
 }  // namespace
@@ -222,10 +232,8 @@ List exact_jonckheere_terpstra_pval_cpp(SEXP y,
   if (K == 1) {
     // Fully tied: one allocation of counts, with probability 1, so every tail is exactly 1 (what the enumeration
     // below gives), whatever the arm sizes. The statistic n_treat * n_control is an integer unless it exceeds int.
-    const std::int64_t stat2_tied = static_cast<std::int64_t>(n_treat) * n_control;
     edi::ResultMap tied;
-    if (stat2_tied <= std::numeric_limits<int>::max()) tied.set("stat2", static_cast<int>(stat2_tied));
-    else tied.set("stat2", static_cast<double>(stat2_tied));
+    set_stat2(tied, static_cast<std::int64_t>(n_treat) * n_control);
     return edi::to_rcpp_list(tied
       .set("n_treat", n_treat)
       .set("n_control", n_control)
@@ -235,46 +243,19 @@ List exact_jonckheere_terpstra_pval_cpp(SEXP y,
       .set("p_exact", 1.0));
   }
 
-  // In 64 bits and before any statistic is computed: every partial statistic is at most this bound, so the int
-  // arithmetic below cannot overflow once it passes.
-  const std::int64_t max_stat2_wide = 2 * static_cast<std::int64_t>(n_treat) * n_control;
-  if (max_stat2_wide > kMaxJTExactStat2) {
-    stop("exact_jonckheere_terpstra_pval_cpp: exact enumeration exceeds the memory limit for arms of %d and %d "
-         "subjects; use asymptotic inference", n_treat, n_control);
-  }
-
-  const int stat2_obs = compute_jt_statistic2_from_counts(treat_counts_obs, total_counts);
+  const std::int64_t stat2_obs = compute_jt_statistic2_from_counts(treat_counts_obs, total_counts);
   const std::vector<double> log_factorial = build_log_factorials(n);
   const double log_norm = log_choose_from_factorials(log_factorial, n, n_treat);
   const LogChooseTable log_choose_table = build_log_choose_table(total_counts, log_factorial);
-  const int max_stat2 = static_cast<int>(max_stat2_wide);
-  thread_local std::vector<double> stat_prob;
-  thread_local std::vector<unsigned char> stat_active;
-  thread_local std::vector<int> active_stats;
-  for (int stat2 : active_stats) {
-    stat_prob[static_cast<std::size_t>(stat2)] = 0.0;
-    stat_active[static_cast<std::size_t>(stat2)] = 0U;
-  }
-  active_stats.clear();
-  try {
-    if (stat_prob.size() < static_cast<std::size_t>(max_stat2 + 1)) {
-      stat_prob.resize(static_cast<std::size_t>(max_stat2 + 1), 0.0);
-    }
-    if (stat_active.size() < static_cast<std::size_t>(max_stat2 + 1)) {
-      stat_active.resize(static_cast<std::size_t>(max_stat2 + 1), 0U);
-    }
-  } catch (const std::bad_alloc&) {
-    stop("exact_jonckheere_terpstra_pval_cpp: exact enumeration exceeds the available memory for arms of %d and %d "
-         "subjects; use asymptotic inference", n_treat, n_control);
-  }
-  active_stats.reserve(static_cast<std::size_t>(std::min(max_stat2 + 1, 1024)));
+  JTDistribution distribution;
   std::uint64_t leaf_count = 0ULL;
-  recurse_jt_distribution(0, n_treat, total_counts, log_choose_table, 0, 0, 0, 0.0, stat_prob, stat_active, active_stats, log_norm, leaf_count);
+  recurse_jt_distribution(0, n_treat, total_counts, log_choose_table, 0, 0, 0, 0.0, distribution, log_norm, leaf_count);
 
   double p_lower = 0.0;
   double p_upper = 0.0;
-  for (int stat2 : active_stats) {
-    const double prob = stat_prob[static_cast<std::size_t>(stat2)];
+  for (std::size_t i = 0; i < distribution.stats.size(); ++i) {
+    const std::int64_t stat2 = distribution.stats[i];
+    const double prob = distribution.probs[i];
     if (stat2 <= stat2_obs) p_lower += prob;
     if (stat2 >= stat2_obs) p_upper += prob;
   }
@@ -282,8 +263,9 @@ List exact_jonckheere_terpstra_pval_cpp(SEXP y,
   const double p_exact = std::min(1.0, 2.0 * std::min(p_lower, p_upper));
   const double superiority = static_cast<double>(stat2_obs) / (2.0 * n_treat * n_control);
 
-  return edi::to_rcpp_list(edi::ResultMap()
-    .set("stat2", stat2_obs)
+  edi::ResultMap out;
+  set_stat2(out, stat2_obs);
+  return edi::to_rcpp_list(out
     .set("n_treat", n_treat)
     .set("n_control", n_control)
     .set("superiority", superiority)

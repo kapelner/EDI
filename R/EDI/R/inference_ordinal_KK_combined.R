@@ -234,13 +234,19 @@ InferenceOrdinalKKGEE = define_inference_class(
 			fit
 		},
 		# summary table of the ordinal GEE fit, in the layout multgee's
-		# summary.LORgee() gave (rounded to 5 decimals): estimate, robust SE,
-		# robust z and its two-sided normal p-value per coefficient.
+		# summary.LORgee() gave: estimate, robust SE, robust z and its two-sided
+		# normal p-value per coefficient. The fit's slopes are positive toward
+		# LOWER categories, logit P(Y <= k) = alpha_k + x'b; the table shows them
+		# in EDI's convention, logit P(Y <= k) = alpha_k - x'beta, so the
+		# treatment row has compute_estimate()'s sign (v1.0.7-TODO-296). Not
+		# rounded, so its SE is the one the Wald test uses.
 		ordinal_gee_summary_table = function(mod){
 			b = mod$coefficients
+			slopes = seq_along(b) >= private$gee_treatment_index(b)
+			b[slopes] = -b[slopes]
 			se = sqrt(diag(mod$robust.variance))
 			z = b / se
-			tab = round(cbind(b, se, z, 2 * stats::pnorm(-abs(z))), 5)
+			tab = cbind(b, se, z, 2 * stats::pnorm(-abs(z)))
 			dimnames(tab) = list(names(b), c("Estimate", "san.se", "san.z", "Pr(>|san.z|)"))
 			tab
 		},

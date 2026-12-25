@@ -412,7 +412,11 @@ run_case = function(case_row, fixtures, timeout_sec = 20) {
 	)
 }
 
-run_public_argument_combinations = function(tier = "smoke", class_filter = NULL, method_filter = NULL, timeout_sec = 20, cases_file = cases_path, results_file = results_path, failures_file = failures_path) {
+# `max_minutes`: start no new case after this long (Inf: run them all). `save_every`: write the results so far after this many
+# cases. The results used to be written only at the end, so the nightly ALL sweep that hit its 330-minute job limit on
+# 2026-12-24 left none (v1.0.7-TODO-18). A stopped run resumes by case id like any other.
+run_public_argument_combinations = function(tier = "smoke", class_filter = NULL, method_filter = NULL, timeout_sec = 20, cases_file = cases_path, results_file = results_path, failures_file = failures_path,
+		max_minutes = Inf, save_every = 250L) {
 	load_edi_for_fixtures()
 	cases = filter_cases(load_cases(cases_file), tier, class_filter, method_filter)
 	if (!nrow(cases)) stop("No generated cases selected.", call. = FALSE)
@@ -421,7 +425,21 @@ run_public_argument_combinations = function(tier = "smoke", class_filter = NULL,
 	to_run = cases[!cases$case_id %in% completed, , drop = FALSE]
 	fixture_ids = unique(to_run$fixture_id)
 	fixtures = if (length(fixture_ids)) build_public_argument_fixtures(tier = tier, fixture_ids = fixture_ids) else list()
-	new_results = lapply(seq_len(nrow(to_run)), function(i) run_case(to_run[i, , drop = FALSE], fixtures, timeout_sec))
+	started = proc.time()[["elapsed"]]
+	new_results = list()
+	for (i in seq_len(nrow(to_run))) {
+		if (i > 1L && (proc.time()[["elapsed"]] - started) / 60 >= max_minutes) {
+			message("Stopped after ", max_minutes, " minutes: ", i - 1L, " of ", nrow(to_run), " cases run, ", nrow(to_run) - i + 1L, " not reached.")
+			break
+		}
+		new_results[[i]] = run_case(to_run[i, , drop = FALSE], fixtures, timeout_sec)
+		if (i %% save_every == 0L) write_argument_results(existing, new_results, results_file, failures_file)
+	}
+	invisible(write_argument_results(existing, new_results, results_file, failures_file))
+}
+
+# Merges `new_results` (a list of one-row results) into the results already on file and writes both CSVs.
+write_argument_results = function(existing, new_results, results_file, failures_file) {
 	new_results = if (length(new_results)) do.call(rbind, new_results) else NULL
 	# Results written before output_outcome existed (v1.0.7-TODO-41) get it blank on resume, and
 	# columns a caller appended (the data-shape matrix's known_todo) are kept, blank on new rows.

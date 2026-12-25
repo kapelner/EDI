@@ -848,6 +848,19 @@ edi_unified_verb = function(self, private, verb, procedure, estimate_type, estim
 #' @noRd
 edi_unified_verb_compute = function(self, private, work, wp, call, state, support, plan) {
 	verb = call$verb
+	# v1.0.7-TODO-290: a log rate ratio with no events in one arm.
+	if (identical(call$estimand, "conditional") && edi_count_arm_without_events_refuses(call) &&
+			edi_count_log_ratio_arm_without_events(work, wp) &&
+			# a class that already reports no estimate there keeps its own, more specific reason
+			edi_reports_finite_estimate_quietly(work, wp)) {
+		reason = "count_arm_without_events"
+		na_value = if (identical(verb, "ci")) edi_na_ci(call$alpha) else NA_real_
+		if (identical(call$spec$family, "wald")) edi_wald_unavailable_na(work, wp, reason = reason)
+		else edi_warn_procedure_na(work, wp, procedure = sprintf("compute_%s(procedure = edi_%s())", verb, call$spec$family),
+			reason = reason, detail = COUNT_ARM_WITHOUT_EVENTS_DETAIL)
+		return(list(value = na_value, nonest = reason, diagnostics = list(procedure_failure_reason = stats::setNames(list(reason), call$spec$family)),
+			draws = NULL))
+	}
 	draws = NULL
 	# compute_se() with the bootstrap is the SD of the draws: drawn here, in this call's isolation.
 	if (identical(verb, "se") && identical(call$spec$family, "bootstrap") && !is.null(plan)) {
@@ -975,6 +988,7 @@ edi_unified_install_estimate_verb = function(self, private) {
 			classes = character()
 			est = withCallingHandlers(private$compute_estimate_impl(...), warning = function(w) classes <<- c(classes, class(w)[1L]))
 			if (length(est) == 1L && is.na(est)) asNamespace("EDI")$edi_explain_silent_na_estimate(self, private, classes)
+			else asNamespace("EDI")$edi_warn_count_arm_without_events_once(self, private, est)
 			return(est)
 		}
 		# 1.0.x positional form compute_estimate(TRUE) / compute_estimate(FALSE): estimate_only.

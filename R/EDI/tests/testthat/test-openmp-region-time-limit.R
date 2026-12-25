@@ -5,6 +5,9 @@
 # GOMP_parallel in compute_coxph_rand_bootstrap_cpp), at num_cores 1 and 4 alike. The guard is now
 # omp_get_level() > 0. The repro runs in a child R process so a regression fails this test instead of
 # killing the test runner.
+# The child also catches `interrupt` (v1.0.7-TODO-294). R on macOS has no OpenMP, so the kernel runs outside any region and
+# polls R as it should; a limit that expires there reaches R through Rcpp as an interrupt condition, not an error, and an
+# uncaught one ends the script with "Execution halted". That is the time limit working, not the abort tested here.
 
 test_that("an expired time limit inside the parallel Cox bootstrap kernel does not abort R", {
 	skip_on_cran()
@@ -23,7 +26,7 @@ test_that("an expired time limit inside the parallel Cox bootstrap kernel does n
 		"for (nc in c(1L, 2L)) {",
 		"  r = tryCatch({ setTimeLimit(elapsed = 0.05, transient = TRUE)",
 		"                 EDI:::compute_coxph_rand_bootstrap_cpp(y, dead, i_mat, w_mat, 0, nc) },",
-		"               error = function(e) 'caught')",
+		"               error = function(e) 'caught', interrupt = function(e) 'caught')",
 		"  setTimeLimit()",
 		"  stopifnot(identical(r, 'caught') || (is.numeric(r) && length(r) == B))",
 		"}",

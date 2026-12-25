@@ -80,6 +80,7 @@ Last updated 2026-12-24.
 | [DECISION-v1.1.0-TODO-3d](#DECISION-v1.1.0-TODO-3d) | [v1.1.0-TODO-3](release_v1_1_0.md) | Remaining direct `stats::optim()` calls: classify their stops, and should an iteration-cap or degenerate-simplex stop make the fit nonestimable? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-288](#DECISION-v1.0.7-TODO-288) | [v1.0.7-TODO-288](release_v1_0_7.md#todo-288) | Default cluster-robust Wald of the quantile classes on matched pairs: keep the Gaussian-kernel density (size about 0.01, half the power), or change the density estimate? |
+| [DECISION-v1.0.7-TODO-285](#DECISION-v1.0.7-TODO-285) | [v1.0.7-TODO-285](release_v1_0_7.md#todo-285) | Count randomization intervals under-cover at means of about 1 or less (hurdle classes: 0.48 at mean 1): document only, drop the rounding for the refit statistic, or refuse them there? |
 | [DECISION-v1.0.7-TODO-281d](#DECISION-v1.0.7-TODO-281d) | [v1.0.7-TODO-281](release_v1_0_7.md#todo-281) | `InferenceCountNegBin` with an arm without events: keep reporting the boundary estimate, or return NA? |
 | [DECISION-v1.0.7-TODO-273b](#DECISION-v1.0.7-TODO-273b) | [v1.0.7-TODO-273](release_v1_0_7.md#todo-273) | Shared `weighted_crossprod()` body flips NaN sign bits (and `NA` against NaN) in native builds with NaN weights on block inputs: accept it, or go back to an inline body? |
 | [DECISION-v1.0.7-TODO-244c](#DECISION-v1.0.7-TODO-244c) | [v1.0.7-TODO-244](release_v1_0_7.md#todo-244) | `InferenceOrdinalKKGLMM` and `InferenceOrdinalKKCLMM*`: accept that 60 fixed nodes still send some small-sample refits to a false optimum, or integrate adaptively? |
@@ -1781,6 +1782,41 @@ Last updated 2026-12-24.
 - **Recommendation (Claude):** (c), with (b) as the default until (c) is built and calibrated. (c) fixes the cause and keeps the cluster-robust scores. (b)
   needs no new numerics and is better than the current default in every cell. Not measured: heavy-tailed or heteroskedastic errors, quantiles other
   than the median, and correlation between pair members beyond the covariates; a calibration run should cover them before (c) becomes the default.
+
+<a id="DECISION-v1.0.7-TODO-285"></a>
+### DECISION-v1.0.7-TODO-285: Count randomization intervals at low means: document only, drop the rounding for the refit statistic, or refuse them there?
+
+- **TODO:** [v1.0.7-TODO-285](release_v1_0_7.md#todo-285): **Randomization CIs for low counts under-cover because the shifted counts
+  are rounded.**
+- **Context:** the interval inverts the null "treated counts are control counts times exp(delta)", with shifted counts rounded to whole numbers
+  ([DECISION-v1.1.0-TODO-300f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300f) accepted this as approximate for the score statistic, without a measured
+  size). At a mean of about 1 the rounding changes the null being tested. P-values at `delta = 0` are not affected. The help page of `edi_randomization()` now
+  states the measured coverage; no number was changed.
+- **Evidence (2026-12-24):** 60 subjects, Poisson counts, log rate ratio 0.5, `~1`, r = 199, nominal 95%. Coverage is the share of data sets with p >= 0.05 at the
+  true effect. The Poisson refit row is the 4,000-data-set closed form in the TODO (also valid for quasi- and robust Poisson); the others are EDI's own p-values (score 1,000 data sets
+  at means 0.5 and 1, 600 above; refit 400 at mean 1, 200 at 2.7). Monte Carlo SE: 0.007 to 0.015 near 0.95, 0.025 at 0.48.
+
+  | Statistic | Class | Mean 0.5 | Mean 1 | Mean 2.7 | Mean 1, no rounding |
+  |---|---|---|---|---|---|
+  | refit | Poisson, quasi, robust | not run | 0.927 | 0.967 | 0.961 |
+  | refit | NegBin | not run | 0.920 | not run | 0.966 |
+  | refit | hurdle Poisson | not run | **0.475** | 0.950 | **0.758** |
+  | score | Poisson | 0.915 | 0.950 | 0.967 | NA |
+  | score | NegBin | 0.915 | 0.950 | not run | NA |
+  | score | zero-inflated Poisson | 0.915 | 0.950 | not run | NA |
+  | score | hurdle Poisson | **0.811** | **0.837** | 0.943 | NA |
+
+  Without rounding the score statistic gives no p-value, because its null fits refuse non-integer counts. For the hurdle class rounding is only part of the problem: its count part
+  describes positive counts only, and a multiplicative shift is not that model's null (it moves a count of 1 below 1). Not measured: covariates, overdispersed data, unequal
+  allocation, the hurdle NegBin, zero-inflated refit and matched-pair classes. Probe: `R/dev_tests/calibration/probe_count_randomization_shift_rounding.R`.
+- **Options:**
+  - (a) Keep the intervals and rely on the documented limits. No numbers change; hurdle users at low means still get a very poor interval.
+  - (b) Drop the rounding for the refit statistic. It restores coverage for the Poisson-type and NegBin classes and changes every count refit interval and nonzero-`delta` p-value. The hurdle classes
+    stay poor, and the score statistic keeps rounding.
+  - (c) Refuse the interval, or return NA with a warning, for the hurdle classes at low means, on its own or with (a) or (b). It needs a cut-off: 1 is too low and 2.7 was fine in
+    the one setting tried.
+- **Recommendation (Claude):** (b) for the non-hurdle classes together with (c) for the hurdle classes, after a check on overdispersed data and with covariates.
+- **Raised:** 2026-12-25 by Claude (v1.0.7-TODO-285 agent).
 
 <a id="DECISION-v1.0.7-TODO-281d"></a>
 ### DECISION-v1.0.7-TODO-281d: `InferenceCountNegBin` with an arm without events: keep reporting the boundary estimate, or return NA?

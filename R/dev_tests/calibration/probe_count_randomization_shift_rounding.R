@@ -22,6 +22,20 @@ unrounded_shift <- function(y, w, delta, transform_responses, response_type, inv
 	if (delta != 0) y[w == 1] <- y[w == 1] * exp(if (isTRUE(inverse)) -delta else delta)
 	y
 }
+# The score statistic imputes the control outcomes in its own helper, which rounds too.
+ns <- asNamespace("EDI")
+rounded_controls <- get("rand_score_imputed_controls", ns)
+unrounded_controls <- function(private, delta) {
+	out <- list(y = as.numeric(private$y), y_L = NULL, y_R = NULL)
+	tr <- which(as.numeric(private$w) == 1)
+	out$y[tr] <- out$y[tr] * exp(-as.numeric(delta))
+	out
+}
+set_controls <- function(f) {
+	unlockBinding("rand_score_imputed_controls", ns)
+	assign("rand_score_imputed_controls", f, ns)
+	lockBinding("rand_score_imputed_controls", ns)
+}
 one <- function(cls, mean0, seed, rounded) {
 	set.seed(seed)
 	n <- 60L
@@ -31,6 +45,7 @@ one <- function(cls, mean0, seed, rounded) {
 	des$add_all_subject_responses(rpois(n, mean0 * exp(effect * des$get_w())))
 	inf <- get(cls)$new(des, model_formula = ~ 1, verbose = FALSE)
 	inf$num_cores <- 1L
+	set_controls(if (rounded) rounded_controls else unrounded_controls)
 	if (!rounded) {
 		private <- inf$.__enclos_env__$private
 		if (bindingIsLocked("shift_randomization_responses", private)) unlockBinding("shift_randomization_responses", private)
@@ -43,7 +58,7 @@ for (cls in classes) for (mean0 in means) {
 	p <- vapply(seed0 - 1L + seq_len(reps), function(s) c(one(cls, mean0, s, TRUE), one(cls, mean0, s, FALSE)), numeric(2))
 	row <- data.frame(statistic, class = cls, control_mean = mean0, effect, reps,
 		rounded_finite = sum(is.finite(p[1L, ])), rounded_coverage = mean(p[1L, ] >= 0.05, na.rm = TRUE),
-		unrounded_finite = sum(is.finite(p[2L, ])), unrounded_coverage = mean(p[2L, ] >= 0.05, na.rm = TRUE),
+		p_values_that_differ = sum(p[1L, ] != p[2L, ], na.rm = TRUE), unrounded_finite = sum(is.finite(p[2L, ])), unrounded_coverage = mean(p[2L, ] >= 0.05, na.rm = TRUE),
 		mc_se = sqrt(0.05 * 0.95 / max(1, sum(is.finite(p[1L, ])))), first_seed = seed0)
 	write.table(row, out, sep = ",", row.names = FALSE, col.names = !file.exists(out), append = file.exists(out))
 }

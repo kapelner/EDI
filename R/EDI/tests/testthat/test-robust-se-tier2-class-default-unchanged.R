@@ -14,13 +14,18 @@ rse_glm_class_default_golden = function() {
 
 rse_glm_grab = function(fn) tryCatch(suppressWarnings(as.numeric(fn())), error = function(e) structure(NA_real_, error = conditionMessage(e)))
 
+# The two pair fixtures are fits with the maximum on the boundary of the parameter space, found by a constrained search: noise of
+# one unit in the last place of the covariates alone moves their estimate and SE by up to 1e-10 (relative), so other compilers
+# and math libraries differ by more than 1e-12 (v1.0.7-TODO-294). Every other fixture keeps 1e-12.
+RSE_GLM_BOUNDARY_FITS = c("InferenceIncidLogBinomial__pair", "InferenceIncidBinomialIdentityRiskDiff__pair")
+
 rse_glm_expect_same = function(got, want, info) {
 	if (is.null(want)) return(invisible()) # a value exempted above (DECISION-v1.1.0-TODO-311d / -311e)
 	if (!is.null(attr(want, "error"))) {
 		expect_false(is.null(attr(got, "error")), info = info)
 		return(invisible())
 	}
-	expect_equal(as.numeric(got), as.numeric(want), tolerance = 1e-12, info = info)
+	expect_equal(as.numeric(got), as.numeric(want), tolerance = if (sub(" .*$", "", info) %in% RSE_GLM_BOUNDARY_FITS) 1e-9 else 1e-12, info = info)
 }
 
 test_that("edi_wald(se = \"class_default\", df = \"class_default\") reproduces the pre-change tier-2 golden", {

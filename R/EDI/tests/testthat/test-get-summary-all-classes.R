@@ -76,6 +76,9 @@ test_that("get_summary survives a missing SE without erroring", {
 	inf$compute_estimate()
 	priv = inf$.__enclos_env__$private
 	priv$cached_values$s_beta_hat_T = NA_real_
+	# the table's treatment row is compute_se()'s value (v1.0.7-TODO-296), so that must be missing too
+	unlockBinding("compute_se", inf)
+	inf$compute_se = function(...) NA_real_
 	out = capture.output(tab <- inf$get_summary())
 	i = if ("treatment" %in% rownames(tab)) "treatment" else 1L
 	expect_true(is.na(tab[i, 2]))

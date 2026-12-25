@@ -791,6 +791,58 @@ edi_poisson_wald_separated = function(X, y, b, eps = 1e-8) {
 
 count_arm_without_events = function(y, w) sum(y[w == 1], na.rm = TRUE) <= 0 || sum(y[w == 0], na.rm = TRUE) <= 0
 
+COUNT_ARM_WITHOUT_EVENTS_DETAIL = paste0("One arm has no events, so the rate ratio is estimated as 0 or infinite and its log has no finite ",
+	"estimate. Use a randomization test (compute_pval(procedure = edi_randomization())) or, where the class offers it, a ",
+	"likelihood-ratio test (procedure = edi_asymp(test = \"lik_ratio\")).")
+
+# TRUE when `private`'s class estimates a log rate ratio on count data (EDI_INFERENCE_ESTIMAND_TAGS) and one arm has no events.
+edi_count_log_ratio_arm_without_events = function(self, private) {
+	if (!identical(private$des_obj_priv_int$response_type, "count")) return(FALSE)
+	tag = unlist(EDI_INFERENCE_ESTIMAND_TAGS[intersect(class(self), names(EDI_INFERENCE_ESTIMAND_TAGS))], use.names = FALSE)[1L]
+	if (is.null(tag) || is.na(tag) || !startsWith(tag, "log_rate_ratio")) return(FALSE)
+	y = as.numeric(private$y); w = as.numeric(private$w)
+	length(y) > 0L && length(y) == length(w) && any(w == 1) && any(w == 0) && count_arm_without_events(y, w)
+}
+
+# Procedures that read the finite value where the fitter stopped (about -21 or 21) as an estimate, so they are refused when
+# an arm has no events (v1.0.7-TODO-290). Every resample of units keeps the empty arm empty, so all bootstrap, subsampling and
+# jackknife replicates sit at the same boundary value: these p-values were below 0.05 on every null data set tried, and the
+# gradient statistic multiplies the score by that value. Likelihood-ratio, score, parametric-bootstrap and randomization
+# p-values compare with a distribution computed under the null and stay. So does the bootstrap-randomization p-value at
+# delta = 0; its interval does not, because a multiplicative shift never moves a zero count.
+edi_count_arm_without_events_refuses = function(call) {
+	spec = call$spec
+	args = spec$args
+	switch(spec$family,
+		bootstrap = , subsampling = , jackknife = TRUE,
+		wald = !identical(call$verb, "se") || inherits(args$se, "edi_spec"),
+		asymp = isTRUE(args$test %in% c("gradient", "wald")),
+		rand_bootstrap = identical(call$verb, "ci") || !isTRUE(all.equal(as.numeric(call$delta %||% 0), 0)),
+		FALSE)
+}
+
+# Whether compute_estimate() gives a number, asked without its warnings and without using up the once-per-object one below.
+edi_reports_finite_estimate_quietly = function(self, private) {
+	warned = private$count_arm_without_events_warned
+	on.exit(private$count_arm_without_events_warned <- warned, add = TRUE)
+	est = tryCatch(suppressWarnings(suppressMessages(as.numeric(self$compute_estimate(estimate_only = TRUE)))), error = function(e) NA_real_)
+	length(est) >= 1L && is.finite(est[1L])
+}
+
+# Once per object, not inside resampling: the reported estimate is a boundary value.
+edi_warn_count_arm_without_events_once = function(self, private, estimate) {
+	if (!is.null(private$active_resampling_operation) || isTRUE(private$count_arm_without_events_warned)) return(invisible(FALSE))
+	if (length(estimate) != 1L || !is.finite(estimate) || !identical(edi_effective_estimand(private), "conditional")) return(invisible(FALSE))
+	if (!edi_count_log_ratio_arm_without_events(self, private)) return(invisible(FALSE))
+	private$count_arm_without_events_warned = TRUE
+	warning(structure(class = c("edi_count_arm_without_events_warning", "warning", "condition"), list(
+		message = paste0(class(self)[1L], ": the reported estimate (", format(signif(as.numeric(estimate), 4)),
+			") is only where the fitter stopped. ", COUNT_ARM_WITHOUT_EVENTS_DETAIL,
+			" Suppress with suppressWarnings(expr, classes = \"edi_count_arm_without_events_warning\")."),
+		call = NULL)))
+	invisible(TRUE)
+}
+
 # v1.0.7-TODO-186: why a log-link count model has no Wald inference for treatment, or NULL. With no events in one arm the
 # rate ratio's estimate is 0 or infinite; IRLS stops near -21 on the log scale, and the sandwich there leaves out that
 # arm's uncertainty (an interval such as [-21.7, -20.2] and p = 0 on null data). Separation of the covariates alone keeps
@@ -1144,7 +1196,9 @@ edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_s
 		reason = reason,
 		detail = paste0(
 			"The standard error it needs is unavailable for this fit, and no other procedure is substituted. ",
-			"For a resampling result call compute_ci(procedure = edi_bootstrap()) / compute_pval(procedure = edi_bootstrap())."
+			# a bootstrap is refused there too (v1.0.7-TODO-290)
+			if (identical(reason, "count_arm_without_events")) COUNT_ARM_WITHOUT_EVENTS_DETAIL
+			else "For a resampling result call compute_ci(procedure = edi_bootstrap()) / compute_pval(procedure = edi_bootstrap())."
 		),
 		warning_class = "edi_wald_unavailable_warning")
 	if (is.null(alpha)) return(NA_real_)

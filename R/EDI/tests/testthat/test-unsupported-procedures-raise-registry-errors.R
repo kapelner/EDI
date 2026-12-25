@@ -4,28 +4,36 @@
 # assertions are on. Failures that depend on the data still warn and return NA. These used to be hand-written
 # stubs that warned and returned NA.
 
+# A response of every type the registry knows, so a class added to the registry's list needs no change here.
+unsupported_response = function(response_type, n) {
+	switch(response_type,
+		continuous = rnorm(n),
+		count = rpois(n, 2) * rbinom(n, 1, 0.8),
+		survival = rexp(n),
+		incidence = rbinom(n, 1, 0.5),
+		proportion = rbeta(n, 2, 2),
+		ordinal = sample.int(3L, n, replace = TRUE),
+		stop("no fixture response for response type ", response_type))
+}
+
 unsupported_design = function(response_type, n = 50L, seed = 3L) {
 	set.seed(seed)
 	d = DesignFixedBernoulli$new(n = n, response_type = response_type, verbose = FALSE)
 	d$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n)))
 	d$assign_w_to_all_subjects()
-	y = switch(response_type,
-		continuous = rnorm(n),
-		count = rpois(n, 2) * rbinom(n, 1, 0.8),
-		survival = rexp(n))
-	d$add_all_subject_responses(y)
+	d$add_all_subject_responses(unsupported_response(response_type, n))
 	d
 }
 
 unsupported_instance = function(cls) {
 	ns = asNamespace("EDI")
-	rt = intersect(EDI:::infer_inference_response_types(cls), c("count", "survival", "continuous"))[1L]
+	rt = intersect(c("count", "survival", "continuous", "incidence", "proportion", "ordinal"), EDI:::infer_inference_response_types(cls))[1L]
 	if (grepl("KK", cls)) {
 		set.seed(3L); n = 50L
 		d = DesignSeqOneByOneKK14$new(n = n, response_type = rt, verbose = FALSE)
 		X = data.frame(x1 = rnorm(n))
 		for (i in seq_len(n)) d$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
-		y = rnorm(n)
+		y = unsupported_response(rt, n)
 		for (i in seq_len(n)) d$add_one_subject_response(i, y[i])
 	} else {
 		d = unsupported_design(rt)

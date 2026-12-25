@@ -66,8 +66,10 @@ test_that("native Newcombe p-value matches the uniroot inversion to 1e-12 relati
 test_that("native Newcombe p-value keeps the floor, p = 1 and empty-arm conventions", {
 	skip_if_not(newcombe_native_pval_available(), "EDI not yet rebuilt with newcombe_independent_pval_cpp")
 	pv = EDI:::newcombe_independent_pval_cpp
-	expect_identical(pv(999, 1000, 1, 1000, 0), 1e-300)   # beyond the interval at alpha = 1e-300
-	expect_identical(pv(1000, 1000, 0, 1000, -0.99), 1e-300)
+	# Beyond the interval at alpha = 1e-300. Compared as a ratio: R on macOS arm64 reads the literal 1e-300 a few ulps low
+	# (it has no extended precision there), while the kernel's constant is the correctly rounded one.
+	expect_lt(abs(pv(999, 1000, 1, 1000, 0) / 1e-300 - 1), 1e-13)
+	expect_lt(abs(pv(1000, 1000, 0, 1000, -0.99) / 1e-300 - 1), 1e-13)
 	expect_identical(pv(10, 20, 10, 20, 0), 1)             # delta equal to the estimate
 	expect_identical(pv(0, 1, 0, 1, 0), 1)
 	expect_true(is.na(pv(1, 0, 1, 2, 0)))                  # empty arm

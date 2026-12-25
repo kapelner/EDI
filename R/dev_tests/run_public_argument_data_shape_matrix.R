@@ -38,10 +38,7 @@ data_shape_failing_outcomes = c("silent_na", "recorded_na", "unclear_error", "no
 # that names an argument the class does not take). Keep each row tied to an open TODO
 # (calibration-acceptance rule); delete it when the TODO closes.
 data_shape_known_issues = function() {
-	rows = list(
-		list(todo = "v1.0.7-TODO-37", fixture_id = "^data_shape__fixed_blocked_cluster__", target = "::compute_ci$", argument_signature = "edi_jackknife\\(")
-	)
-	rows
+	list()   # v1.0.7-TODO-37's row (the jackknife on blocked-cluster designs) went on 2026-12-24, when that jackknife was built
 }
 
 annotate_known_issues = function(results, cases) {

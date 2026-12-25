@@ -30,6 +30,24 @@ nightly_fixture_ids = function(value) {
 	strsplit(value, ",", fixed = TRUE)[[1L]]
 }
 
+# EDI_ARG_SWEEP_SLICE = "k/N" (k = 1..N) keeps every N-th case, so N nights cover all of them: the whole registry (28,141 cases
+# on 2026-12-24) does not fit in one CI job (v1.0.7-TODO-18). Cases of one class are neighbours, so each slice samples them all.
+nightly_slice = function(cases, value = Sys.getenv("EDI_ARG_SWEEP_SLICE")) {
+	if (!nzchar(value)) return(cases)
+	parts = suppressWarnings(as.integer(strsplit(value, "/", fixed = TRUE)[[1L]]))
+	if (length(parts) != 2L || anyNA(parts) || parts[2L] < 1L || parts[1L] < 1L || parts[1L] > parts[2L]) {
+		stop("EDI_ARG_SWEEP_SLICE must be \"k/N\" with 1 <= k <= N, not \"", value, "\"", call. = FALSE)
+	}
+	cases[(seq_len(nrow(cases)) - 1L) %% parts[2L] == parts[1L] - 1L, , drop = FALSE]
+}
+
+nightly_max_minutes = function(value = Sys.getenv("EDI_ARG_SWEEP_MAX_MINUTES")) {
+	if (!nzchar(value)) return(Inf)
+	minutes = suppressWarnings(as.numeric(value))
+	if (is.na(minutes) || minutes <= 0) stop("EDI_ARG_SWEEP_MAX_MINUTES must be a positive number, not \"", value, "\"", call. = FALSE)
+	minutes
+}
+
 main = function() {
 	args = commandArgs(trailingOnly = TRUE)
 	target_filter = nightly_target_filter(if (length(args) >= 1L) args[1L] else NULL)
@@ -42,13 +60,20 @@ main = function() {
 		target_filter = target_filter,
 		fixture_ids = fixture_ids
 	)
+	n_registry = nrow(cases)
+	cases = nightly_slice(cases)
 	write_generation_outputs(cases)
 	results = run_public_argument_combinations(
 		tier = "nightly",
 		class_filter = class_filter,
 		method_filter = method_filter,
-		timeout_sec = timeout_sec
+		timeout_sec = timeout_sec,
+		max_minutes = nightly_max_minutes()
 	)
+	reached = cases$case_id %in% results$case_id
+	message("Cases reached: ", sum(reached), " of ", nrow(cases), " selected, ", n_registry, " in the registry.")
+	# The gates below expect a result for every listed case; the ones the time limit left out are counted above.
+	if (!all(reached)) write_generation_outputs(cases[reached, , drop = FALSE])
 	analysis = analyze_public_argument_combinations()
 	integrated = integrate_public_argument_combination_outputs()
 	gates = check_public_argument_combination_quality_gates("report")
@@ -56,4 +81,4 @@ main = function() {
 	if (isTRUE(analysis$ci_summary$ci_should_fail[1L]) || isTRUE(gates$summary$ci_should_fail[1L])) quit(status = 1L)
 }
 
-main()
+if (identical(basename(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1] %||% "")), "run_public_argument_combination_nightly.R")) main()

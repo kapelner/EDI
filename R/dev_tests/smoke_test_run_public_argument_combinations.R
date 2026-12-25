@@ -72,6 +72,27 @@ persisted_after_resume = read_csv_fast(results_file, stringsAsFactors = FALSE)
 expect_true(identical(persisted_before_resume, persisted_after_resume), "Runner resume behavior is not deterministic by case_id.")
 expect_true(identical(persisted_after_resume$case_id, results_again$case_id), "Runner resume returned different case IDs.")
 
+# v1.0.7-TODO-18: a run stopped by its time limit, or killed, keeps the cases it finished and resumes with the rest.
+partial_file = file.path(tmp_dir, "results_partial.csv")
+partial = run_public_argument_combinations(tier = "smoke", timeout_sec = 10, cases_file = cases_file, results_file = partial_file,
+	failures_file = failures_file, max_minutes = 0)
+expect_true(nrow(partial) == 1L && nrow(read_csv_fast(partial_file)) == 1L, "A time-limited run did not stop after its first case with the result on file.")
+resumed = run_public_argument_combinations(tier = "smoke", timeout_sec = 10, cases_file = cases_file, results_file = partial_file, failures_file = failures_file)
+expect_true(identical(sort(resumed$case_id), sort(results$case_id)), "A stopped run did not resume with the remaining cases.")
+killed_file = file.path(tmp_dir, "results_killed.csv")
+real_run_case = run_case
+n_run = 0L
+run_case = function(...) { n_run <<- n_run + 1L; if (n_run > 5L) stop("killed"); real_run_case(...) }
+try(run_public_argument_combinations(tier = "smoke", timeout_sec = 10, cases_file = cases_file, results_file = killed_file,
+	failures_file = failures_file, save_every = 2L), silent = TRUE)
+run_case = real_run_case
+expect_true(nrow(read_csv_fast(killed_file)) == 4L, "A killed run did not keep the results saved so far.")
+source(file.path(repo_root, "dev_tests", "run_public_argument_combination_nightly.R"))
+slices = lapply(1:3, function(k) nightly_slice(cases, paste0(k, "/3"))$case_id)
+expect_true(identical(sort(unlist(slices)), sort(cases$case_id)) && !anyDuplicated(unlist(slices)), "Nightly slices do not split the cases.")
+expect_true(identical(nightly_slice(cases, ""), cases), "No slice did not keep every case.")
+expect_true(inherits(try(nightly_slice(cases, "4/3"), silent = TRUE), "try-error"), "An impossible slice was accepted.")
+
 expect_true(all(results$output_outcome[results$status == "ok"] %in% c("finite", "warned_na", "recorded_na", "silent_na", "nonfinite", "non_numeric")), "ok cases carry an error outcome.")
 expect_true(all(results$output_outcome[results$status == "skipped_slow"] == "not_run"), "Constraint-rejected cases are not marked not_run.")
 
