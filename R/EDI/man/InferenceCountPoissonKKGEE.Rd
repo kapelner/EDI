@@ -108,7 +108,7 @@ What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use unde
 se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
 
 \itemize{
-\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do. Its own Wald uses a delete-one-pair jackknife SE (its GEE fit's CR0 is computed but not used there); every CR type of the GEE fit is offered per call (CR2a / CR2b / CR3 as for InferenceIncidKKGEE). Its default stays its own Wald while the owner decides it (DECISION-v1.1.0-TODO-334).
+\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do. Its own Wald uses a delete-one-pair jackknife SE (its GEE fit's CR0 is computed but not used there); every CR type of the GEE fit is offered per call (CR2a / CR2b / CR3 as for InferenceIncidKKGEE). Its default is its own Wald.
 \item \strong{The class's own SE} (\code{se = "class_default"}): the CR0 cluster sandwich.
 \item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
 \item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"bootstrap"}.
@@ -283,8 +283,7 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
-      \item{\code{estimate_only}}{Present for interface parity; this method never
-computes variance components regardless of its value.}
+      \item{\code{estimate_only}}{If \code{TRUE}, skip the standard error of the reweighted fit.}
     }
     \if{html}{\out{</div>}}
   }

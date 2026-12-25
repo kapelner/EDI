@@ -115,7 +115,7 @@ What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use unde
 se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
 
 \itemize{
-\item \strong{Robust-SE tier:} 3 (likelihood or M-estimator without a hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) M-estimator: its own SE is already a sandwich with the psi-function weights; edi_wald(se = "HC0") is the score sandwich (scale held at its estimate) with the signed-psi' bread (DECISION-v1.1.0-TODO-294aa pending), HC1 adds n/(n-p); CR0-CR1 on cluster designs. No "classical": the M-estimator bread is not a variance. HC2-HC5 need a leverage for the weighted fit, which robust regression does not standardly define.
+\item \strong{Robust-SE tier:} 3 (likelihood or M-estimator without a hat matrix). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) M-estimator: its own SE is already a sandwich with the psi-function weights; edi_wald(se = "HC0") is the score sandwich (scale held at its estimate) with the signed-psi' bread, HC1 adds n/(n-p); CR0-CR1 on cluster designs. No "classical": the M-estimator bread is not a variance. HC2-HC5 need a leverage for the weighted fit, which robust regression does not standardly define.
 \item \strong{The class's own SE} (\code{se = "class_default"}): the M-estimator sandwich.
 \item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"HC0"}, \code{"HC1"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
 \item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}.
@@ -310,11 +310,9 @@ Default \code{"MM"}.}
   subject/block bootstrap weights, used by the Bayesian bootstrap and
   related weighted-resampling machinery; see
   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
-  Reproduces \code{MASS::rlm}'s default
-  \code{wt.method = "inv.var"} weighting exactly by pre-multiplying
-  \code{X} and \code{y} by \eqn{\sqrt{\text{weight}}} and running
-  unweighted M-estimation on the transformed data via the C++ backend
-  (rather than adding native weight support to that backend). If that
+  Each row counts as many times as its weight says, as with
+  \code{MASS::rlm}'s \code{wt.method = "case"}, through the C++
+  backend's \code{weights}. If that
   fit fails, the draw is nonestimable (\code{NA}, reason
   \code{"robust_weighted_fit_failed"}); no other fitter is substituted. This variant never populates a standard error or
   degrees of freedom (both left \code{NA}) — it is estimate-only by

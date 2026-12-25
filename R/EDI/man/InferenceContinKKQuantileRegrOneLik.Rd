@@ -16,11 +16,15 @@ Inference is based on the stacked combined-likelihood quantile-regression fit.
 stacked design (matched-pair difference rows plus reservoir rows fit
 jointly), but the objective is the \code{quantreg} check-function loss
 \eqn{\rho_\tau(u) = u(\tau - \mathbf{1}_{u<0})} rather than squared error,
-so the estimand \eqn{\beta_T} is the treatment effect on the \eqn{\tau}-th
-quantile of the response, not the mean. \code{tau = 0.5} (default) targets
-the median treatment effect, which is more robust to outliers and
-heavy-tailed responses than the OLS mean-based estimator; any value
-strictly between 0 and 1 is accepted. \code{likelihood_tier = "none"}: no
+so the estimand is a median, not a mean. At \code{tau = 0.5} (the default)
+\eqn{\beta_T} is one shift fitted to both sources: the median of the pairs'
+treated-minus-control differences (at equal covariates) and the
+treated-minus-control difference in conditional medians among the reservoir subjects. The
+two are the same number when treatment shifts the response by a constant. It is
+more robust to outliers and heavy-tailed responses than the OLS mean-based
+estimator. Another \code{tau} is accepted only when the design has no matched
+pairs (see the section on matched pairs); \eqn{\beta_T} is then the treatment effect on the
+\eqn{\tau}-th conditional quantile of the response. \code{likelihood_tier = "none"}: no
 likelihood-based (score/gradient/lik_ratio) testing types, only Wald.
 
 \strong{Assumptions.} Continuous response; independent matched pairs and/or
@@ -28,6 +32,21 @@ independent reservoir subjects; no censoring; a KK matching-on-the-fly
 design. Requires the \pkg{quantreg} package (listed in Suggests, not
 installed automatically).
 }
+\section{Matched pairs need tau = 0.5}{
+
+With matched pairs, a \code{tau} other than 0.5 is refused when the object is built (an error of
+class \code{edi_unsupported_procedure_error}, reason \code{"kk_quantile_pairs_require_median"}),
+so every estimate, p-value and interval is refused with it. Each pair enters the fit as its
+treated-minus-control difference. Without a treatment effect those differences are
+symmetric about 0, so their median is 0 but their other quantiles are not: at \code{tau = 0.1}
+the coefficient would be negative, and at \code{tau = 0.9} positive, with no effect at all. For
+another quantile on a matched design use
+\code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}}, which fits the subjects rather than
+the differences and whose default \code{\link{edi_wald}()} standard error is clustered by pair. A
+design whose subjects are all in the reservoir (no pair was formed) accepts any \code{tau}: the
+fit is then the ordinary quantile regression of the reservoir.
+}
+
 \section{Score randomization test}{
 
 \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
@@ -42,9 +61,7 @@ statistic is unchanged). At \code{delta != 0} it tests the additive sharp null
 responses are refused.
 Here the null fit is the stacked quantile regression without the treatment column,
 on the observed pairs, and the scores are its regression rank scores (a pair's two
-units get \eqn{\pm} its row's score). With matched pairs it needs \code{tau = 0.5}
-(only then does the null fit not depend on which unit of a pair was treated) and is
-refused otherwise. On a KK21
+units get \eqn{\pm} its row's score). On a KK21
 replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
 \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
 matching cutoff's own random draws, never on the assignment, so scores built on
@@ -315,7 +332,7 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
   sources in one fit, analogous to
   \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}'s stacked OLS
   design but with a quantile-regression objective. At \code{tau = 0.5} (the default) this
-  is the median treatment effect.
+  is the median treatment effect. With matched pairs only \code{tau = 0.5} is accepted.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceContinKKQuantileRegrOneLik$compute_estimate(estimate_only = FALSE)}
@@ -329,7 +346,7 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Numeric scalar: the \eqn{\tau}-quantile treatment-effect estimate on the
+    Numeric scalar: the treatment-effect estimate at quantile \code{tau} on the
   outcome's natural scale.
   }
 }
@@ -390,7 +407,8 @@ are assigned and response y is recorded within.}
 the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
-      \item{\code{tau}}{The quantile level for regression, strictly between 0 and 1. Default is 0.5.}
+      \item{\code{tau}}{The quantile level for regression, strictly between 0 and 1. Default is 0.5. With matched
+pairs only 0.5 is accepted; see the section on matched pairs.}
       \item{\code{verbose}}{Whether to print progress messages.}
     }
     \if{html}{\out{</div>}}

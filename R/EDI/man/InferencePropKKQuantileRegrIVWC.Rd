@@ -18,16 +18,19 @@ The estimator combines:
 }
 using the same variance-weighted combination logic as the OLS compound estimator.
 
-The estimated treatment effect is a \strong{log-odds-ratio shift} at quantile \code{tau}.
+At the default \code{tau = 0.5} (median regression) the estimated treatment effect is a
+\strong{median shift on the logit scale}.
 
-\strong{Default quantile: \code{tau = 0.5} (median regression).}
-To target a different quantile --- for example the 25th or 75th percentile --- pass
-\code{tau = 0.25} or \code{tau = 0.75} to the constructor:
-\preformatted{
-  inf = InferencePropKKQuantileRegrIVWC$
-  new(seq_des, tau = 0.75)
-}
-Any value strictly between 0 and 1 is accepted.
+\strong{Matched pairs need \code{tau = 0.5}.} With matched pairs, a \code{tau} other than 0.5
+is refused when the object is built (an error of class \code{edi_unsupported_procedure_error},
+reason \code{"kk_quantile_pairs_require_median"}). The matched-pair half fits the pairs'
+treated-minus-control differences on the logit scale. Without a treatment effect those are symmetric about 0,
+so their median is 0 but their other quantiles are not, and at another \code{tau} the coefficient
+reflects their spread rather than an effect. For another quantile on a matched design use
+\code{\link[EDI:InferencePropQuantileRegr]{InferencePropQuantileRegr}}, which fits the subjects rather than
+the differences and whose default \code{\link{edi_wald}()} standard error is clustered by pair. A
+design whose subjects are all in the reservoir (no pair was formed) accepts any \code{tau} strictly
+between 0 and 1.
 
 Standard errors use Powell's "nid" sandwich estimator (non-iid), falling back to "iid"
 on failure. Asymptotic z-based inference is used throughout.
@@ -160,8 +163,7 @@ design's imputed covariates.}
       \item{\code{tau}}{The quantile level for regression on the logit
 scale, strictly between 0 and 1.
                           The default \code{tau = 0.5} estimates the median log-odds-ratio treatment effect.
-                          Pass a different value (e.g. \code{tau = 0.25} or \code{tau = 0.75}) to target a
-                          different percentile of the treatment effect distribution.}
+                          With matched pairs only 0.5 is accepted.}
       \item{\code{verbose}}{A flag indicating whether messages should be
 displayed to the user. Default is \code{FALSE}.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}

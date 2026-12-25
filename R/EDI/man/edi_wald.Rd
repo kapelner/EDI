@@ -339,14 +339,18 @@ request returns an unavailable result with a classed warning. Request
 
 \item{m}{\code{NULL} (n-out-of-n), \code{"auto"} or an integer (m-out-of-n bootstrap).}
 
-\item{scaling}{m-out-of-n / subsampling scaling (\code{"sqrt_n"}, a \code{list(rate_exponent = )} or a function).}
+\item{scaling}{m-out-of-n / subsampling scaling (\code{"sqrt_n"}, a \code{list(rate_exponent = )} or a function).
+Subsampling draws its units without replacement, so its centred draws are also divided by
+\eqn{\sqrt{1 - b/n}} (\eqn{n} units in all).}
 
 \item{b}{Subsample size (\code{"auto"}: today's rule).}
 
 \item{r}{Number of randomization draws. \code{"auto"}: 999 for a p-value, 1999 for an interval, or under an
 exact test (\code{enumeration}) every assignment of the design but the realized one (\eqn{N_W - 1}).}
 
-\item{permutations}{Optional pre-drawn assignment matrix.}
+\item{permutations}{Optional pre-drawn assignments, used for the p-value and the interval in place of the design's
+own draws: a 0/1 matrix with one row per subject and at least \code{r} columns, or a list with that matrix as
+\code{w_mat}. An interval of the legacy IVWC quantile classes draws its own sign flips and refuses it.}
 
 \item{pval_epsilon}{Tolerance of the CI inversion (\code{"auto"}: the class's default).}
 
@@ -412,12 +416,20 @@ inference class supports a value is checked against the class registry when the 
   statistic; a class that computes its jackknife-Wald p-value on its own scale refuses.
   \code{test_statistic()} of these p-values gives the statistic, its df and the signed root.
 
-\code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
+\strong{Low counts.} A randomization interval, or a p-value at a nonzero \code{delta}, is not
+  reliable for a count response whose mean is about 1 or less, because small counts cannot be shifted by a
+  factor: a count of 1 stays 1 or becomes 0. In simulations with 30 Poisson counts per arm and a rate ratio of
+  1.65, 95\% intervals covered 0.92 to 0.93 (\code{statistic = "estimate"}) at a control mean of 1, and 0.92
+  (\code{statistic = "score"}) at 0.5. The hurdle Poisson class was much worse, because its count part describes
+  only the positive counts: 0.48 (estimate) and 0.84 (score) at a control mean of 1. At a control mean of 2.7 the Poisson and
+  hurdle Poisson classes covered 0.94 or more. The p-value at \code{delta = 0} shifts nothing and is not affected.
+
+  \code{edi_randomization()} and \code{edi_rand_bootstrap()} take no shift argument
   (1.0.x \code{transform_responses} is removed). The
   sharp-null shift follows the
   response type, as released 1.0.x and whatever the estimand: count and survival responses shift additively
   after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded, so the count null is
-  approximate), proportions after the logit
+  approximate; see \strong{Low counts} above), proportions after the logit
   transform, continuous responses additively. The score statistic (\code{statistic = "score"}) tests the same
   shift at \code{delta != 0}, and its CI is offered, where the class's score model has that sharp null
   (continuous, Weibull AFT survival, proportion and count classes; see each class's "Score randomization test"

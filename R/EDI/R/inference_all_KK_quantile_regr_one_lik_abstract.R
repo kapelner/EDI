@@ -35,25 +35,6 @@
 # the full explanation of why a component-level initialize is otherwise
 # unreachable here).
 
-# v1.0.7-TODO-286 (DECISION-v1.0.7-TODO-286 (a)): with matched pairs, tau != 0.5 is refused when the object is built,
-# so no estimate, p-value, interval or resampling draw can come from it. A pair enters the fit as its
-# treated-minus-control difference; under no effect those are symmetric about 0, so their tau-quantile is 0 only at
-# tau = 0.5. Shared by the OneLik and legacy IVWC classes. Always on (it decides whether the object can exist), and
-# called once private$cached_values$KKstats holds the pair count the fit uses.
-.stop_kk_quantile_pairs_need_median = function(self, private){
-	n_pairs = private$cached_values$KKstats$m
-	if (is.null(n_pairs) || !isTRUE(n_pairs > 0) || isTRUE(all.equal(as.numeric(private$tau), 0.5))) return(invisible(NULL))
-	# the class that fits the subjects themselves at any tau, with pair-clustered Wald standard errors on these designs
-	unpaired_class = if (identical(private$des_obj_priv_int$response_type, "proportion")) "InferencePropQuantileRegr" else "InferenceContinQuantileRegr"
-	edi_raise_unsupported_procedure(self, "estimate", "kk_quantile_pairs_require_median",
-		label = paste0("tau = ", format(private$tau), " on a design with matched pairs"),
-		why = paste0("each pair enters the fit as its treated-minus-control difference, and without a treatment effect ",
-			"those differences are symmetric about 0, so only their median (tau = 0.5) is then 0; at any other tau the ",
-			"coefficient reflects how spread out the differences are, not a treatment effect"),
-		alternative = paste0("Use tau = 0.5, or ", unpaired_class, " with this tau: it fits the subjects instead of the ",
-			"pair differences, and its default edi_wald() standard error is clustered by pair."))
-}
-
 .init_kk_quantile_regr_one_lik = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose){
 	if (should_run_asserts()) {
 		assertFormula(model_formula, null.ok = TRUE)
@@ -80,6 +61,25 @@
 	}
 	.stop_kk_quantile_pairs_need_median(self, private)
 	invisible(NULL)
+}
+
+# v1.0.7-TODO-286 (DECISION-v1.0.7-TODO-286 (a)): with matched pairs, tau != 0.5 is refused when the object is built,
+# so no estimate, p-value, interval or resampling draw can come from it. A pair enters the fit as its
+# treated-minus-control difference; under no effect those are symmetric about 0, so their tau-quantile is 0 only at
+# tau = 0.5. Shared by the OneLik and legacy IVWC classes. Always on (it decides whether the object can exist), and
+# called once private$cached_values$KKstats holds the pair count the fit uses.
+.stop_kk_quantile_pairs_need_median = function(self, private){
+	n_pairs = private$cached_values$KKstats$m
+	if (is.null(n_pairs) || !isTRUE(n_pairs > 0) || isTRUE(all.equal(as.numeric(private$tau), 0.5))) return(invisible(NULL))
+	# the class that fits the subjects themselves at any tau, with pair-clustered Wald standard errors on these designs
+	unpaired_class = if (identical(private$des_obj_priv_int$response_type, "proportion")) "InferencePropQuantileRegr" else "InferenceContinQuantileRegr"
+	edi_raise_unsupported_procedure(self, "estimate", "kk_quantile_pairs_require_median",
+		label = paste0("tau = ", format(private$tau), " on a design with matched pairs"),
+		why = paste0("each pair enters the fit as its treated-minus-control difference, and without a treatment effect ",
+			"those differences are symmetric about 0, so only their median (tau = 0.5) is then 0; at any other tau the ",
+			"coefficient reflects how spread out the differences are, not a treatment effect"),
+		alternative = paste0("Use tau = 0.5, or ", unpaired_class, " with this tau: it fits the subjects instead of the ",
+			"pair differences, and its default edi_wald() standard error is clustered by pair."))
 }
 
 #' KK combined-likelihood quantile-regression inference component source.
