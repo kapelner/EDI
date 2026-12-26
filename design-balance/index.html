@@ -1,0 +1,307 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design balance on real trials</title><style>
+:root{--bg:#fff;--fg:#1b1f24;--muted:#57606a;--line:#d0d7de;--ref:#f6f8fa}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--ref:#161b22}}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0 auto;max-width:1200px;padding:16px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}tr.ref td{background:var(--ref);font-style:italic}.wrap{overflow-x:auto}p,li{color:var(--muted)}</style></head><body>
+<h1>Design balance on real trials</h1>
+<p>Every EDI design re-assigns the patients of 164 real randomized trials from EDI's dataset catalog (their covariates kept, their outcome and assignment discarded), 3 seeded draws each. Smaller is better in every column. Generated 2026-12-22 16:36 UTC at commit <code>95196c7b25d0</code>. Raw rows: <a href="design_balance_real_data.csv">design_balance_real_data.csv</a>; per-design summary: <a href="summary.csv">summary.csv</a>.</p>
+<ul><li>|SMD|: standardized mean difference per covariate (factor levels as indicators). Mahalanobis / p: about 1 under complete randomization.</li>
+<li>Trials above 1000 patients run at n = 50, 200 and 1000, subsampled per draw. Settings each design used (strata, clusters) are in the CSV's <code>settings</code> column.</li>
+<li>The italic row is the trials' own allocation, for reference. This is a benchmark, not a test: nothing fails on a worse number.</li></ul>
+<div class="wrap"><table>
+<tr><th>Design</th><th>Trials</th><th>Draws</th><th>Errors / timeouts</th><th>max |SMD| median [IQR]</th><th>mean |SMD|</th><th>Mahalanobis / p median (q75)</th><th>max KS</th><th>max factor-level gap</th><th>energy</th><th>|treated share &minus; &frac12;| median (max)</th><th>seconds per draw median (max)</th></tr>
+<tr class="ref"><td>(trial allocation)</td><td>164</td><td>648</td><td>0 / 0</td><td>0.329 [0.123, 0.748]</td><td>0.138</td><td>1.06 (3.32)</td><td>0.200</td><td>0.111</td><td>0.114</td><td>0.0136 (0.500)</td><td>0 (0.0010)</td></tr>
+<tr><td>DesignFixedGreedy</td><td>164</td><td>645</td><td>0 / 1</td><td>0.0209 [0.00355, 0.131]</td><td>0.00971</td><td>0.0130 (0.131)</td><td>0.0800</td><td>0.0119</td><td>0.0368</td><td>0 (0.0116)</td><td>0.023 (18.)</td></tr>
+<tr><td>DesignFixedOptimal</td><td>164</td><td>645</td><td>0 / 1</td><td>0.0225 [0.00400, 0.138]</td><td>0.0111</td><td>0.0137 (0.144)</td><td>0.0800</td><td>0.0133</td><td>0.0369</td><td>0 (0.0116)</td><td>0.037 (24.)</td></tr>
+<tr><td>DesignFixedGreedyDOptimal</td><td>164</td><td>645</td><td>0 / 1</td><td>0.0238 [0.00343, 0.139]</td><td>0.0111</td><td>0.0121 (0.144)</td><td>0.0762</td><td>0.0122</td><td>0.0368</td><td>0 (0.0116)</td><td>0.013 (18.)</td></tr>
+<tr><td>DesignFixedMatchingGreedyPairSwitching</td><td>164</td><td>642</td><td>3 / 1</td><td>0.0239 [0.00345, 0.137]</td><td>0.00981</td><td>0.0121 (0.142)</td><td>0.0500</td><td>0.0105</td><td>0.0147</td><td>0 (0)</td><td>0.036 (14.)</td></tr>
+<tr><td>DesignFixedBinaryMatch</td><td>164</td><td>525</td><td>120 / 1</td><td>0.0803 [0.0158, 0.214]</td><td>0.0326</td><td>0.158 (0.490)</td><td>0.0673</td><td>0.0363</td><td>0.0183</td><td>0 (0)</td><td>0.11 (15.)</td></tr>
+<tr><td>DesignFixedRerandomization</td><td>164</td><td>639</td><td>6 / 1</td><td>0.144 [0.0722, 0.289]</td><td>0.0723</td><td>0.469 (0.741)</td><td>0.104</td><td>0.0800</td><td>0.0524</td><td>0 (0.0116)</td><td>0.010 (11.)</td></tr>
+<tr><td>DesignSeqOneByOneKK14</td><td>164</td><td>605</td><td>13 / 10</td><td>0.157 [0.0769, 0.339]</td><td>0.0835</td><td>0.477 (0.804)</td><td>0.105</td><td>0.0713</td><td>0.0418</td><td>0.00748 (0.333)</td><td>0.26 (44.)</td></tr>
+<tr><td>DesignSeqOneByOneAtkinson</td><td>164</td><td>608</td><td>10 / 10</td><td>0.160 [0.0759, 0.309]</td><td>0.0830</td><td>0.308 (0.810)</td><td>0.121</td><td>0.0779</td><td>0.0593</td><td>0.0178 (0.333)</td><td>0.26 (38.)</td></tr>
+<tr><td>DesignSeqOneByOnePocockSimon</td><td>164</td><td>531</td><td>117 / 0</td><td>0.175 [0.0886, 0.357]</td><td>0.0847</td><td>0.669 (1.00)</td><td>0.104</td><td>0.0800</td><td>0.0592</td><td>0.00500 (0.333)</td><td>0.080 (4.9)</td></tr>
+<tr><td>DesignFixedOptimalBlocks</td><td>164</td><td>645</td><td>0 / 1</td><td>0.176 [0.0749, 0.343]</td><td>0.0804</td><td>0.591 (0.988)</td><td>0.103</td><td>0.0935</td><td>0.0570</td><td>0.00122 (0.167)</td><td>0.021 (12.)</td></tr>
+<tr><td>DesignFixedBlocking</td><td>164</td><td>531</td><td>117 / 0</td><td>0.180 [0.0751, 0.325]</td><td>0.0797</td><td>0.737 (1.01)</td><td>0.105</td><td>0.0660</td><td>0.0479</td><td>0.00125 (0.333)</td><td>0.0030 (0.060)</td></tr>
+<tr><td>DesignSeqOneByOneKK21</td><td>164</td><td>606</td><td>12 / 10</td><td>0.198 [0.0998, 0.402]</td><td>0.0961</td><td>0.583 (0.928)</td><td>0.121</td><td>0.103</td><td>0.0599</td><td>0.0117 (0.250)</td><td>0.28 (43.)</td></tr>
+<tr><td>DesignSeqOneByOneRandomBlockSize</td><td>164</td><td>531</td><td>117 / 0</td><td>0.198 [0.0984, 0.389]</td><td>0.0930</td><td>0.674 (1.00)</td><td>0.117</td><td>0.0962</td><td>0.0628</td><td>0.00704 (0.375)</td><td>0.15 (2.5)</td></tr>
+<tr><td>DesignSeqOneByOneSPBR</td><td>164</td><td>531</td><td>117 / 0</td><td>0.199 [0.0848, 0.368]</td><td>0.0850</td><td>0.709 (1.00)</td><td>0.113</td><td>0.0947</td><td>0.0584</td><td>0.00500 (0.500)</td><td>0.15 (2.6)</td></tr>
+<tr><td>DesignSeqOneByOneKK21stepwise</td><td>164</td><td>596</td><td>10 / 14</td><td>0.206 [0.0966, 0.404]</td><td>0.102</td><td>0.589 (0.993)</td><td>0.122</td><td>0.102</td><td>0.0632</td><td>0.0131 (0.333)</td><td>0.27 (46.)</td></tr>
+<tr><td>DesignSeqOneByOneBernoulli</td><td>164</td><td>648</td><td>0 / 0</td><td>0.222 [0.128, 0.448]</td><td>0.117</td><td>0.961 (1.22)</td><td>0.140</td><td>0.128</td><td>0.0802</td><td>0.0267 (0.500)</td><td>0.078 (2.2)</td></tr>
+<tr><td>DesignSeqOneByOneEfron</td><td>164</td><td>648</td><td>0 / 0</td><td>0.227 [0.111, 0.419]</td><td>0.105</td><td>0.793 (1.09)</td><td>0.133</td><td>0.116</td><td>0.0722</td><td>0.00120 (0.333)</td><td>0.081 (2.7)</td></tr>
+<tr><td>DesignFixediBCRD</td><td>164</td><td>648</td><td>0 / 0</td><td>0.233 [0.134, 0.447]</td><td>0.122</td><td>0.972 (1.19)</td><td>0.142</td><td>0.109</td><td>0.0813</td><td>0 (0.0116)</td><td>0.0020 (0.037)</td></tr>
+<tr><td>DesignSeqOneByOneUrn</td><td>164</td><td>648</td><td>0 / 0</td><td>0.235 [0.134, 0.419]</td><td>0.122</td><td>0.875 (1.12)</td><td>0.138</td><td>0.118</td><td>0.0773</td><td>0.0150 (0.250)</td><td>0.082 (3.3)</td></tr>
+<tr><td>DesignFixedBernoulli</td><td>164</td><td>648</td><td>0 / 0</td><td>0.245 [0.134, 0.448]</td><td>0.125</td><td>0.921 (1.17)</td><td>0.147</td><td>0.127</td><td>0.0892</td><td>0.0295 (0.500)</td><td>0.0020 (0.029)</td></tr>
+<tr><td>DesignSeqOneByOneiBCRD</td><td>164</td><td>648</td><td>0 / 0</td><td>0.251 [0.138, 0.482]</td><td>0.126</td><td>0.973 (1.22)</td><td>0.140</td><td>0.120</td><td>0.0820</td><td>0 (0.0116)</td><td>0.085 (3.2)</td></tr>
+<tr><td>DesignFixedBlockedCluster</td><td>35</td><td>58</td><td>0 / 0</td><td>0.254 [0.143, 0.439]</td><td>0.107</td><td>0.974 (1.90)</td><td>0.178</td><td>0.0800</td><td>0.0845</td><td>0.0200 (0.266)</td><td>0.010 (0.056)</td></tr>
+<tr><td>DesignFixedCluster</td><td>35</td><td>177</td><td>0 / 0</td><td>0.310 [0.129, 0.593]</td><td>0.155</td><td>1.29 (5.25)</td><td>0.185</td><td>0.136</td><td>0.112</td><td>0.0200 (0.458)</td><td>0.0020 (0.033)</td></tr>
+</table></div>
+<h2>Errors and timeouts (264)</h2>
+<div class="wrap"><table><tr><th>Trial</th><th>n</th><th>Design</th><th>Status</th><th>Message</th></tr>
+<tr><td>cofad::testing_effect</td><td>40</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>cofad::testing_effect</td><td>40</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>cofad::testing_effect</td><td>40</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>cofad::testing_effect</td><td>40</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>cofad::testing_effect</td><td>40</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>EstimationTools::head_neck_cancer</td><td>96</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>EstimationTools::head_neck_cancer</td><td>96</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>EstimationTools::head_neck_cancer</td><td>96</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>EstimationTools::head_neck_cancer</td><td>96</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>EstimationTools::head_neck_cancer</td><td>96</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>geer::leprosy</td><td>40</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>mixor::schizophrenia</td><td>50</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>mixor::schizophrenia</td><td>1000</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>mixor::schizophrenia</td><td>1000</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>mixor::schizophrenia</td><td>1000</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>mixor::schizophrenia</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>sanon::sebor</td><td>166</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>sanon::sebor</td><td>166</td><td>DesignSeqOneByOneAtkinson</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>sanon::sebor</td><td>166</td><td>DesignSeqOneByOneKK14</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>sanon::sebor</td><td>166</td><td>DesignSeqOneByOneKK21</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>sanon::sebor</td><td>166</td><td>DesignSeqOneByOneKK21stepwise</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>Stat2Data::Meniscus</td><td>12</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Meniscus</td><td>12</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Stat2Data::Meniscus</td><td>12</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Meniscus</td><td>12</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Meniscus</td><td>12</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>causalweight::coffeeleaflet</td><td>504</td><td>DesignFixedBinaryMatch</td><td>error</td><td>Covariance matrix is singular; cannot compute Mahalanobis distances.</td></tr>
+<tr><td>causalweight::coffeeleaflet</td><td>504</td><td>DesignFixedMatchingGreedyPairSwitching</td><td>error</td><td>Covariance matrix is singular; cannot compute Mahalanobis distances.</td></tr>
+<tr><td>causalweight::coffeeleaflet</td><td>504</td><td>DesignFixedRerandomization</td><td>error</td><td>system is computationally singular: reciprocal condition number = 3.56054e-22</td></tr>
+<tr><td>causalweight::coffeeleaflet</td><td>504</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>causalweight::coffeeleaflet</td><td>504</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>causalweight::coffeeleaflet</td><td>504</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>causalweight::coffeeleaflet</td><td>504</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>berberis_treatment</td><td>64</td><td>DesignFixedRerandomization</td><td>error</td><td>system is computationally singular: reciprocal condition number = 7.94036e-17</td></tr>
+<tr><td>CrossCarry::Water</td><td>214</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>frailtypack::dataOvarian</td><td>50</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>mice::toenail</td><td>50</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>mice::toenail</td><td>1000</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>mice::toenail</td><td>1000</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>mice::toenail</td><td>1000</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>mice::toenail</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>Rfit::quail</td><td>20</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Rfit::quail</td><td>20</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Rfit::quail</td><td>20</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Rfit::quail</td><td>20</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Rfit::quail</td><td>20</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0211</td><td>122</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0211</td><td>122</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth3::ex0211</td><td>122</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0211</td><td>122</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0211</td><td>122</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>WA::hfaction_cpx12</td><td>50</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>WA::hfaction_cpx12</td><td>50</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>WA::hfaction_cpx12</td><td>50</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>WA::hfaction_cpx12</td><td>50</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>WA::hfaction_cpx12</td><td>50</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>indo_rct</td><td>602</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>cvGEE::aids</td><td>1000</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>cvGEE::aids</td><td>1000</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>cvGEE::aids</td><td>1000</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>cvGEE::aids</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>frailtypack::gastadj</td><td>50</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>Sleuth2::ex0429</td><td>12</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::ex0429</td><td>12</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth2::ex0429</td><td>12</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::ex0429</td><td>12</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::ex0429</td><td>12</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>laryngoscope</td><td>99</td><td>DesignSeqOneByOneAtkinson</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>laryngoscope</td><td>99</td><td>DesignSeqOneByOneKK14</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>laryngoscope</td><td>99</td><td>DesignSeqOneByOneKK21</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>laryngoscope</td><td>99</td><td>DesignSeqOneByOneKK21stepwise</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedBinaryMatch</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedGreedy</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedGreedyDOptimal</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedMatchingGreedyPairSwitching</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedOptimal</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedOptimalBlocks</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignFixedRerandomization</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>opt</td><td>809</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>hnp::corn</td><td>20</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::corn</td><td>20</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>hnp::corn</td><td>20</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::corn</td><td>20</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::corn</td><td>20</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>invGauss::d.oropha.rec</td><td>192</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>RPEXE.RPEXT::data2</td><td>115</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>RPEXE.RPEXT::data2</td><td>114</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>RPEXE.RPEXT::data2</td><td>115</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>RPEXE.RPEXT::data2</td><td>115</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>RPEXE.RPEXT::data2</td><td>115</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0431</td><td>58</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0431</td><td>58</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth3::ex0431</td><td>58</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0431</td><td>58</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0431</td><td>58</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>splmm::cognitive</td><td>691</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>geecure::tonsil</td><td>195</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>hnp::oil</td><td>20</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::oil</td><td>20</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>hnp::oil</td><td>20</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::oil</td><td>20</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::oil</td><td>20</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Alfalfa</td><td>10</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Alfalfa</td><td>10</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Stat2Data::Alfalfa</td><td>10</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Alfalfa</td><td>10</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Alfalfa</td><td>10</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>STAR</td><td>200</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>STAR</td><td>200</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>STAR</td><td>200</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>STAR</td><td>200</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>clubSandwich::AchievementAwardsRCT</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>geer::cerebrovascular</td><td>134</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>ResumeNames</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>esci::data_rattanmotivation</td><td>37</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>esci::data_rattanmotivation</td><td>36</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>esci::data_rattanmotivation</td><td>37</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>esci::data_rattanmotivation</td><td>37</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>esci::data_rattanmotivation</td><td>37</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::progeny</td><td>20</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::progeny</td><td>20</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>hnp::progeny</td><td>20</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::progeny</td><td>20</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>hnp::progeny</td><td>20</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>lqmm::labor</td><td>358</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>Stat2Data::CalciumBP</td><td>21</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::CalciumBP</td><td>20</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Stat2Data::CalciumBP</td><td>21</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::CalciumBP</td><td>21</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::CalciumBP</td><td>21</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>geer::depression</td><td>295</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>sanon::cpain</td><td>193</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>causalweight::india</td><td>1000</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>causalweight::india</td><td>1000</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>causalweight::india</td><td>1000</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>causalweight::india</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>coin::rotarod</td><td>24</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>coin::rotarod</td><td>24</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>coin::rotarod</td><td>24</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>coin::rotarod</td><td>24</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>coin::rotarod</td><td>24</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>sanon::skin</td><td>169</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>Stat2Data::Milgram</td><td>26</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Milgram</td><td>26</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Stat2Data::Milgram</td><td>26</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Milgram</td><td>26</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::Milgram</td><td>26</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>experimentr::mcgrath</td><td>30</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>experimentr::mcgrath</td><td>30</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>experimentr::mcgrath</td><td>30</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>experimentr::mcgrath</td><td>30</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>experimentr::mcgrath</td><td>30</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>mosaicData::Mites</td><td>47</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>mosaicData::Mites</td><td>46</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>mosaicData::Mites</td><td>47</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>mosaicData::Mites</td><td>47</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>mosaicData::Mites</td><td>47</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>colon</td><td>619</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>colon</td><td>619</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>colon</td><td>619</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>colon</td><td>619</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>tanf</td><td>50</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>tanf</td><td>50</td><td>DesignSeqOneByOneAtkinson</td><td>error</td><td>contrasts can be applied only to factors with 2 or more levels</td></tr>
+<tr><td>tanf</td><td>50</td><td>DesignSeqOneByOneKK14</td><td>error</td><td>contrasts can be applied only to factors with 2 or more levels</td></tr>
+<tr><td>tanf</td><td>50</td><td>DesignSeqOneByOneKK21stepwise</td><td>error</td><td>contrasts can be applied only to factors with 2 or more levels</td></tr>
+<tr><td>tanf</td><td>200</td><td>DesignSeqOneByOneKK21</td><td>error</td><td>contrasts can be applied only to factors with 2 or more levels</td></tr>
+<tr><td>tanf</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>baggr::microcredit</td><td>50</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>faraway::coagulation</td><td>10</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>faraway::coagulation</td><td>10</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>faraway::coagulation</td><td>10</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>faraway::coagulation</td><td>10</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>faraway::coagulation</td><td>10</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>labstats::fluoxetine</td><td>10</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>labstats::fluoxetine</td><td>10</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>labstats::fluoxetine</td><td>10</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>labstats::fluoxetine</td><td>10</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>labstats::fluoxetine</td><td>10</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0101</td><td>47</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0101</td><td>46</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth2::case0101</td><td>47</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0101</td><td>47</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0101</td><td>47</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>ClinicalTrialSummary::ggas</td><td>90</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>ClinicalTrialSummary::ggas</td><td>90</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>ClinicalTrialSummary::ggas</td><td>90</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>ClinicalTrialSummary::ggas</td><td>90</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>ClinicalTrialSummary::ggas</td><td>90</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>liver_cirrhosis_prednisone_df</td><td>200</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>liver_cirrhosis_prednisone_df</td><td>1000</td><td>DesignSeqOneByOneAtkinson</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>liver_cirrhosis_prednisone_df</td><td>1000</td><td>DesignSeqOneByOneKK14</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>liver_cirrhosis_prednisone_df</td><td>1000</td><td>DesignSeqOneByOneKK21</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>liver_cirrhosis_prednisone_df</td><td>1000</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>Sleuth2::case0301</td><td>52</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0301</td><td>52</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth2::case0301</td><td>52</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0301</td><td>52</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0301</td><td>52</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>respdis</td><td>111</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>respdis</td><td>110</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>respdis</td><td>111</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>respdis</td><td>111</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>respdis</td><td>111</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>gss::bacteriuria</td><td>820</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>gss::bacteriuria</td><td>820</td><td>DesignSeqOneByOneKK21stepwise</td><td>timeout</td><td>draws exceeded 120s</td></tr>
+<tr><td>labstats::hypertension</td><td>30</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>powerSurvEpi::Oph</td><td>354</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>powerSurvEpi::Oph</td><td>354</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>powerSurvEpi::Oph</td><td>354</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>powerSurvEpi::Oph</td><td>354</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>powerSurvEpi::Oph</td><td>354</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0402</td><td>28</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0402</td><td>28</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth2::case0402</td><td>28</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0402</td><td>28</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0402</td><td>28</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::WeightLossIncentive</td><td>36</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::WeightLossIncentive</td><td>36</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Stat2Data::WeightLossIncentive</td><td>36</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::WeightLossIncentive</td><td>36</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Stat2Data::WeightLossIncentive</td><td>36</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>respiratory</td><td>444</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>sulphinpyrazone_tbl_df</td><td>50</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>sulphinpyrazone_tbl_df</td><td>50</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>sulphinpyrazone_tbl_df</td><td>50</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>sulphinpyrazone_tbl_df</td><td>50</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>sulphinpyrazone_tbl_df</td><td>50</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0501</td><td>106</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0501</td><td>106</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth2::case0501</td><td>106</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0501</td><td>106</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0501</td><td>106</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>SMPracticals::arithmetic</td><td>18</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>SMPracticals::arithmetic</td><td>18</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>SMPracticals::arithmetic</td><td>18</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>SMPracticals::arithmetic</td><td>18</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>SMPracticals::arithmetic</td><td>18</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>collett::active_hepatitis</td><td>44</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>collett::active_hepatitis</td><td>44</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>collett::active_hepatitis</td><td>44</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>collett::active_hepatitis</td><td>44</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>collett::active_hepatitis</td><td>44</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>frailtyHL::bladder0</td><td>397</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>RCT2::india</td><td>50</td><td>DesignFixedBlockedCluster</td><td>skipped</td><td>no cluster-level covariate to block on</td></tr>
+<tr><td>Sleuth2::case0601</td><td>28</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0601</td><td>28</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth2::case0601</td><td>28</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0601</td><td>28</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth2::case0601</td><td>28</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>KONPsurv::carcinoma</td><td>625</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>KONPsurv::carcinoma</td><td>624</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>KONPsurv::carcinoma</td><td>625</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>KONPsurv::carcinoma</td><td>625</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>KONPsurv::carcinoma</td><td>625</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>RCT2::jd</td><td>200</td><td>DesignSeqOneByOneKK21</td><td>error</td><td>improper sizing for the internal X representation</td></tr>
+<tr><td>Sleuth3::ex0112</td><td>14</td><td>DesignFixedBlocking</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0112</td><td>14</td><td>DesignFixedBinaryMatch</td><td>error</td><td>no covariates provided to run the binary matching algorithm</td></tr>
+<tr><td>Sleuth3::ex0112</td><td>14</td><td>DesignSeqOneByOnePocockSimon</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0112</td><td>14</td><td>DesignSeqOneByOneSPBR</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+<tr><td>Sleuth3::ex0112</td><td>14</td><td>DesignSeqOneByOneRandomBlockSize</td><td>error</td><td>Assertion on 'strata_cols' failed: Must have length >= 1, but has length 0.</td></tr>
+</table></div>
+</body></html>
