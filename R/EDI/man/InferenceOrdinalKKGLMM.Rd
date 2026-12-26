@@ -10,8 +10,11 @@ ordinal responses under a KK matching-on-the-fly design:
 w_i + x_i^\top \gamma) - b_{g(i)}}, for cutpoints \eqn{\alpha_1 < \cdots <
 \alpha_{K-1}}, treatment indicator \eqn{w_i}, covariates \eqn{x_i}, and a
 matched-pair random intercept \eqn{b_g \sim N(0, \sigma_b^2)} that is
-integrated out of the marginal likelihood by adaptive Gauss-Hermite
-quadrature. The default native implementation is documented in
+integrated out of the marginal likelihood by Gauss-Hermite quadrature with
+60 fixed nodes (the rule of \code{\link[EDI:InferenceOrdinalKKCLMM]{InferenceOrdinalKKCLMM}}) in every
+fit, test and resampling refit. Fixed nodes are inaccurate when \eqn{\sigma_b} is very large, so in
+small samples with strong pair effects a fit, or a jackknife or bootstrap refit, can stop at an
+extreme estimate. The native implementation is documented in
 \code{\link{fast_ordinal_glmm_cpp}}. \eqn{g(i)} is
 subject \eqn{i}'s matched-pair group id; reservoir
 (unmatched) subjects each get their own singleton group, contributing no
@@ -177,7 +180,7 @@ Hedeker, D., and Gibbons, R. D. (1994). "A Random-Effects
   "Approximations to the Log-Likelihood Function in the Nonlinear
   Mixed-Effects Model." \emph{Journal of Computational and Graphical
   Statistics}, 4(1), 12-35, \doi{10.1080/10618600.1995.10474663}, for the
-  adaptive Gauss-Hermite quadrature approximation used to integrate out the
+  Gauss-Hermite quadrature approximations used to integrate out the
   random intercept.
 
 [Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
@@ -316,16 +319,19 @@ design's imputed covariates.}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalKKGLMM-compute_estimate}{}}}
 \subsection{\code{InferenceOrdinalKKGLMM$compute_estimate()}}{
   Fits the cumulative-logit random-intercept mixed model by
-  adaptive Gauss-Hermite quadrature and
+  60-node Gauss-Hermite quadrature and
   returns \eqn{\hat\beta_T}, the estimated treatment log-odds-ratio,
   conditional on the matched-pair random intercept. The fit caches
   the estimate and, when requested, the Wald standard error, and also
   caches the fitted model and full parameter vector for
   likelihood tests. A native fit that fails the projected-gradient convergence check,
   produces non-finite parameters, reaches the upper random-effect variance
-  boundary, exceeds \code{private$max_abs_reasonable_coef}, or lacks a
-  finite positive treatment-coefficient variance is cached as nonestimable
-  rather than returned. A valid near-zero random-effect variance boundary
+  boundary, or has an estimate or standard error above
+  \code{private$max_abs_reasonable_coef} is cached as
+  nonestimable rather than returned. A valid fit without a finite positive
+  model variance for the treatment coefficient keeps its estimate; its Wald
+  standard error, p-value and interval are \code{NA}, with a warning of class
+  \code{edi_wald_unavailable_warning}. A valid near-zero random-effect variance boundary
   is accepted using conditional fixed-effect information. The native
   optimizer retains multistart L-BFGS for basin selection and, only when
   its finite selected point fails the projected-score tolerance, applies
@@ -364,7 +370,7 @@ replicate.}
   draw weights, expanded from subject/block level to individual rows via
   \code{private$expand_subject_or_block_weights_to_row_weights()}). The
   weighted refit is the same native cumulative-logit random-intercept fit
-  (20-point Gauss-Hermite quadrature) as the unweighted one, with each row's
+  (60-point Gauss-Hermite quadrature) as the unweighted one, with each row's
   conditional log-likelihood term multiplied by its weight, so it keeps the
   conditional treatment-coefficient estimand reported by the unweighted fit.
   A failed weighted fit is nonestimable (\code{NA}, reason

@@ -26,6 +26,7 @@ Aronow
 Arxiv
 Asymptotics
 asymptotics
+atanh
 Azriel
 backend's
 Bai
@@ -57,7 +58,9 @@ Blaker
 Blocklist
 blocklist
 BMC
+Bofinger
 Breslow
+breslow
 Brookmeyer
 Bross
 BRT
@@ -74,6 +77,7 @@ cauchit
 centre
 centred
 checkable
+chisq
 ci
 clm
 CLMM
@@ -81,6 +85,8 @@ clogit
 Cloglog
 cloglog
 Clopper
+clubSandwich
+clubSandwich's
 CMH
 Cochrane
 collinear
@@ -95,6 +101,7 @@ convolving
 Coppock
 covariate's
 CoxPH
+coxph
 CoxPHFitter
 CoxSnell
 CPLEX
@@ -106,6 +113,7 @@ crossproduct
 Davison
 definitionally
 DeLong
+DeRouen
 DerSimonian
 des
 DesignFixed
@@ -183,9 +191,11 @@ Fleiss
 Frisch
 gcomp
 GEE's
+geeglm
 geepack
 Gehan
 GehanWilcox
+gg
 ggplot
 Glivenko
 glm
@@ -204,6 +214,7 @@ Gurobi
 Gurobi's
 Hadamard
 Haenszel
+Hagemann's
 Hajek
 HallSheather
 halvings
@@ -230,6 +241,7 @@ Hu
 Huskova
 IBCRD
 iBCRD
+icenReg
 ILOG
 Imbens
 ImbensRubin
@@ -246,7 +258,9 @@ InferenceExtBartlettApprox
 InferenceIncidCMH
 InferenceIncidExtendedRobins
 InferenceIncidGCompRiskRatio
+InferenceIncidKKCondLogitOneLik
 InferenceIncidKKGCompRiskRatio
+InferenceIncidKKGEE
 InferenceIncidKKModifiedPoisson
 InferenceIncidLogBinomial
 InferenceIncidModifiedPoisson
@@ -274,13 +288,16 @@ Kalbfleisch
 Kallus
 Kapelner
 Kaplan
+Kauermann
 KDE
+ker
 KK
 KKT
 KMDiff
 Koenker
 Koenker's
 Kolesar
+Kolesar's
 Krewski
 Krieger
 Krieger's
@@ -303,6 +320,7 @@ linearize
 linearized
 Liu
 lm
+lmer
 LMM
 loglik
 LogRank
@@ -314,6 +332,7 @@ MacKinnon
 Madigan
 MaHuZhang
 maintainer's
+Mancl
 Mandl
 Manton
 Mathematicae
@@ -328,6 +347,7 @@ memoization
 Memoized
 memoizes
 memoizing
+merDeriv
 Mersenne
 Miettinen
 MILP
@@ -397,6 +417,7 @@ parallelizing
 param
 parameterization's
 params
+Parente
 Parmar
 partialling
 pboot
@@ -428,6 +449,9 @@ PTE's
 pval
 pvalue
 Qin
+QMLE
+quantreg
+quantreg's
 ra
 Ramdas
 RandomBlockSize
@@ -509,6 +533,9 @@ splitmix
 Springer
 ssq
 Stallard
+standardly
+Stata
+Stata's
 stateful
 Statistica
 statmod
@@ -521,15 +548,19 @@ Studentization
 studentizing
 subclassing
 subfolder
+subgradient
 submodel's
 subproblems
 superpopulation
+survfit
 survfit's
+survreg
 SUTVA
 switchback
 symmetrization
 symmetrized
 Sävje
+tanh
 Taves
 Technometrics
 Terpstra
@@ -569,6 +600,8 @@ unvalidated
 validators
 Vaupel
 VC
+vcov
+vcovCR
 vectorization
 Verkuilen
 Verlag

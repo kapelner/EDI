@@ -286,7 +286,7 @@ nonparametric, Bayesian and parametric bootstrap, subsampling, m-out-of-n bootst
 draw \code{B} replicates). An integer seeds this call only and overrides every other seed. \code{"auto"} is the inference
 object's seed (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one
 integer drawn from the session RNG the first time any inference object on that design needs it, stored on the
-design and reused by every later call of every inference object on it. Objects on one unseeded design so
+design and reused by every later call of every inference object on it. Objects on one unseeded design
 share their randomization draws (drawn once, not once per object) and are tested against the same
 assignments. With the object's or the design's seed set, the result does not depend on the global RNG state
 and the call leaves \code{.Random.seed} unchanged. For independent draws per analysis, give each inference
@@ -339,14 +339,18 @@ request returns an unavailable result with a classed warning. Request
 
 \item{m}{\code{NULL} (n-out-of-n), \code{"auto"} or an integer (m-out-of-n bootstrap).}
 
-\item{scaling}{m-out-of-n / subsampling scaling (\code{"sqrt_n"}, a \code{list(rate_exponent = )} or a function).}
+\item{scaling}{m-out-of-n / subsampling scaling (\code{"sqrt_n"}, a \code{list(rate_exponent = )} or a function).
+Subsampling draws its units without replacement, so its centred draws are also divided by
+\eqn{\sqrt{1 - b/n}} (\eqn{n} units in all).}
 
 \item{b}{Subsample size (\code{"auto"}: today's rule).}
 
 \item{r}{Number of randomization draws. \code{"auto"}: 999 for a p-value, 1999 for an interval, or under an
 exact test (\code{enumeration}) every assignment of the design but the realized one (\eqn{N_W - 1}).}
 
-\item{permutations}{Optional pre-drawn assignment matrix.}
+\item{permutations}{Optional pre-drawn assignments, used for the p-value and the interval in place of the design's
+own draws: a 0/1 matrix with one row per subject and at least \code{r} columns, or a list with that matrix as
+\code{w_mat}. An interval of the legacy IVWC quantile classes draws its own sign flips and refuses it.}
 
 \item{pval_epsilon}{Tolerance of the CI inversion (\code{"auto"}: the class's default).}
 

@@ -1974,7 +1974,7 @@ edi_register_unified_family("asymp",
 #'   draw \code{B} replicates). An integer seeds this call only and overrides every other seed. \code{"auto"} is the inference
 #'   object's seed (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one
 #'   integer drawn from the session RNG the first time any inference object on that design needs it, stored on the
-#'   design and reused by every later call of every inference object on it. Objects on one unseeded design so
+#'   design and reused by every later call of every inference object on it. Objects on one unseeded design
 #'   share their randomization draws (drawn once, not once per object) and are tested against the same
 #'   assignments. With the object's or the design's seed set, the result does not depend on the global RNG state
 #'   and the call leaves \code{.Random.seed} unchanged. For independent draws per analysis, give each inference
