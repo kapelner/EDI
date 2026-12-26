@@ -1,0 +1,22 @@
+{
+ "run": "51958712866",
+ "sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-opus-5-5",
+   "units": [
+    "subtree-incidence"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "arch-aca8a4ec8a7e",
+    "arch-985920c0eb23"
+   ]
+  }
+ ],
+ "prompt_hash": "455800025aeb1960"
+}

@@ -1,406 +1,42 @@
 {
  "backlog": 0,
- "code_sha": "e2de5c192f10792cd68c9e0dea336673bc3552e2",
- "issue_hash": "91bf0ba73c1f5b11",
- "last_run": "2026-12-19T13:48:59+00:00",
+ "code_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+ "issue_hash": "ba141d63ebae4cbe",
+ "last_run": "2026-12-26T14:43:43+00:00",
  "stats": {
   "by_check": {
    "component-set": 3,
    "deep-chain": 1,
    "defeat-parent": 3,
    "large-class": 12,
-   "pull-up": 35
+   "pull-up": 36
   },
   "classes": 165,
-  "edi_version": "1.0.6",
-  "export_seconds": 12.58,
-  "texts": 2204
+  "edi_version": "1.0.7",
+  "export_seconds": 12.6,
+  "texts": 2211
  },
  "units": {
-  "arch-0316cb07d629": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
+  "arch-985920c0eb23": {
+   "audited_at": "2026-12-26T14:43:43+00:00",
    "deps": null,
-   "hash": "arch-0316cb07d629",
+   "hash": "arch-985920c0eb23",
    "open_findings": 0,
-   "run": "50491331991"
+   "run": "51958712866"
   },
-  "arch-0501737a5147": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
+  "arch-aca8a4ec8a7e": {
+   "audited_at": "2026-12-26T14:43:43+00:00",
    "deps": null,
-   "hash": "arch-0501737a5147",
+   "hash": "arch-aca8a4ec8a7e",
    "open_findings": 0,
-   "run": "50491331991"
+   "run": "51958712866"
   },
-  "arch-0682cff432d6": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
+  "subtree-incidence": {
+   "audited_at": "2026-12-26T14:43:43+00:00",
    "deps": null,
-   "hash": "arch-0682cff432d6",
+   "hash": "subtree-incidence:50",
    "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-10c3b9c0e006": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-10c3b9c0e006",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-10e9fa87ea6a": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-10e9fa87ea6a",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-15970cc803ba": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-15970cc803ba",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-17453ad03ad2": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-17453ad03ad2",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-1989a1468b53": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-1989a1468b53",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-1b81141188be": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-1b81141188be",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-1e637a1eb896": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-1e637a1eb896",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-1fb891556197": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-1fb891556197",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-218a563b4582": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-218a563b4582",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-22a94de73ee4": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-22a94de73ee4",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-2903d67d1611": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-2903d67d1611",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-2d7206fe6e66": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-2d7206fe6e66",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-2ee365467d5a": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-2ee365467d5a",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-3ce789401ced": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-3ce789401ced",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-4b844c0f1e39": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-4b844c0f1e39",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-4f374c94e2f6": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-4f374c94e2f6",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-5e82c3b99077": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-5e82c3b99077",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-6348bcc52771": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-6348bcc52771",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-69ff3fb85fa0": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-69ff3fb85fa0",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-6ada9b697908": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-6ada9b697908",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-6c9d63d2c206": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-6c9d63d2c206",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-6cab46426a9d": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-6cab46426a9d",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-6d0a0340f182": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-6d0a0340f182",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-7950df2fb99a": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-7950df2fb99a",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-8475f10b0ea1": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-8475f10b0ea1",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-90294faeb83a": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-90294faeb83a",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-95eb2bdb11a7": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-95eb2bdb11a7",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-9b39f1adc417": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-9b39f1adc417",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-a0a2afb4342c": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-a0a2afb4342c",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-a6933007d51f": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-a6933007d51f",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-b22bdb48c9c0": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-b22bdb48c9c0",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-b3b4328b9e8e": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-b3b4328b9e8e",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-b4223c2b521e": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-b4223c2b521e",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-b56110edbb1d": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-b56110edbb1d",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-b76a771d180d": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-b76a771d180d",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-b97e8f751396": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-b97e8f751396",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-bde3c5e4a463": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-bde3c5e4a463",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-c015d8bf370f": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-c015d8bf370f",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-c267b2a7118e": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-c267b2a7118e",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-c28ad7f7a2b8": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-c28ad7f7a2b8",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-d80af6a6c024": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-d80af6a6c024",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-d8e934252512": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-d8e934252512",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-dcb9e208f2e6": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-dcb9e208f2e6",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-dde5c106f174": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-dde5c106f174",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-e39e1335bc39": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-e39e1335bc39",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-f8b09e2d82af": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-f8b09e2d82af",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-f8e613bf3ef8": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-f8e613bf3ef8",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-f8fcca72ad20": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-f8fcca72ad20",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-f950989d9bfb": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-f950989d9bfb",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-fe8bad18f396": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-fe8bad18f396",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "arch-ffad5b98c346": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "arch-ffad5b98c346",
-   "open_findings": 0,
-   "run": "50491331991"
-  },
-  "subtree-proportion": {
-   "audited_at": "2026-12-19T13:48:59+00:00",
-   "deps": null,
-   "hash": "subtree-proportion:49",
-   "open_findings": 0,
-   "run": "50491331991"
+   "run": "51958712866"
   }
  }
 }

@@ -1,4 +1,100 @@
 {
+ "subtree-incidence": {
+  "judged_at": "2026-12-26T14:43:43+00:00",
+  "proposals": [
+   {
+    "affected": [
+     "InferenceIncidGCompRiskDiff",
+     "InferenceIncidGCompRiskRatio",
+     "InferenceIncidKKGCompRiskDiff",
+     "InferenceIncidKKGCompRiskRatio",
+     "InferenceIncidGCompAbstract",
+     "InferenceIncidKKGCompAbstract"
+    ],
+    "evidence": [
+     "R/EDI/R/inference_incidence_gcomp.R:354-370",
+     "R/EDI/R/inference_incidence_gcomp.R:544-566",
+     "R/EDI/R/inference_incidence_gcomp.R:213-229",
+     "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:439-455",
+     "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:476-510",
+     "R/EDI/R/inference_incidence_gcomp_abstract.R:430",
+     "R/EDI/R/inference_incidence_KK_marginal.R:500-560",
+     "R/EDI/R/inference_incidence_KK_marginal.R:727-780",
+     "R/EDI/R/contracts_mixins.R:615-630",
+     "R/EDI/R/contracts_mixins.R:2026-2097",
+     "R/EDI/R/helper_gcomp.R:566"
+    ],
+    "judged_at": "2026-12-26T14:43:43+00:00",
+    "moves": [
+     "private$get_supported_testing_types_impl",
+     "private$build_design_matrix",
+     "private$rand_score_residuals",
+     "private$wald_glm_parts",
+     "private$wald_cluster_parts",
+     "private$bayesian_bootstrap_ci_types",
+     "incidence_gcomp_worker_overrides (merge with incidence_kk_gcomp_worker_overrides)",
+     "incidence_gcomp_generic_aliases / incidence_gcomp_generic_alias_overrides (fold into IncidenceGComputationSource as the KK source already does)",
+     "KK leaves' overrides list -> shared incidence_kk_gcomp_overrides"
+    ],
+    "run": "51958712866",
+    "target": "Component sources `IncidenceGComputationSource` (inference_incidence_gcomp_abstract.R) and `IncidenceKKGComputationSource` (inference_incidence_KK_gcomp_abstract.R), plus one shared `incidence_kk_gcomp_overrides` list; the leaves keep only `get_estimand_type`",
+    "tests": [
+     "R/EDI/tests/testthat/test-incid-kk-gcomp-migration-golden.R",
+     "R/EDI/tests/testthat/test-gcomp-cache-readiness.R",
+     "R/EDI/tests/testthat/test-gcomp-boot-warm-start-chaining.R",
+     "R/EDI/tests/testthat/test-gcomp-risk-ratio-subsampling-degenerate-draws.R",
+     "R/EDI/tests/testthat/test-reused-worker-resampling-nondegenerate.R",
+     "R/EDI/tests/testthat/test-robust-se-df-parity-glm.R",
+     "R/EDI/tests/testthat/test-robust-se-df-parity-cluster-tier.R",
+     "R/EDI/tests/testthat/test-inference-class-wiring-completeness.R",
+     "R/dev_tests/testthat_bulk/test-kk-incidence-gcomp-risk-ratio-resampling.R",
+     "R/dev_tests/testthat_bulk/test-kk-incidence-gcomp-risk-diff-resampling.R",
+     "R/dev_tests/testthat_bulk/test-gcomp-risk-ratio-bayesian-bootstrap-symmetric-log-studentized-ci.R",
+     "R/dev_tests/testthat_bulk/test-incidence-gcomp-sandwich-asymptotic-inference.R"
+    ],
+    "text": "Leaves: InferenceIncidGCompRiskDiff/RiskRatio and InferenceIncidKKGCompRiskDiff/RiskRatio. Each RD/RR pair differs only in `get_estimand_type()` (\"RD\"/\"RR\"), the \"rd\"/\"rr\" string passed to `edi_wald_gcomp_parts()`, and the RR-only `bayesian_bootstrap_ci_types`. Yet every leaf re-declares the same private block: `get_supported_testing_types_impl`, `build_design_matrix`, `rand_score_residuals`, `wald_glm_parts`/`wald_cluster_parts`. The KK pair also copies a 35-entry `overrides` list verbatim; the non-KK pair already shares `incidence_gcomp_overrides`. There is also an asymmetry between the two components. The KK component folds the alias and worker overrides into `IncidenceKKGComputationSource`. The non-KK leaves each splice `c(incidence_gcomp_worker_overrides, incidence_gcomp_generic_aliases, incidence_gcomp_generic_alias_overrides, ...)` themselves. And `incidence_kk_gcomp_worker_overrides` is a verbatim copy of `incidence_gcomp_worker_overrides`. Proposed change: move the shared pieces into the two component sources, keyed on `tolower(private$get_estimand_type())`, with `bayesian_bootstrap_ci_types` chosen by estimand. Define the worker list once, and share one KK overrides list. Each leaf then keeps only `get_estimand_type` plus its roxygen. Adding the next estimand (for example the odds ratio) or a new Wald hook then means one edit, not four.",
+    "verdict": "refactor"
+   },
+   {
+    "affected": [
+     "InferenceIncidNewcombeRiskDiff",
+     "InferenceIncidMiettinenNurminenRiskDiff"
+    ],
+    "evidence": [
+     "R/EDI/R/inference_incidence_newcombe_univ.R:80-157",
+     "R/EDI/R/inference_incidence_newcombe_univ.R:164",
+     "R/EDI/R/inference_incidence_newcombe_univ.R:218-233",
+     "R/EDI/R/inference_incidence_miettinen_nurminen_univ.R:90-212",
+     "R/EDI/R/inference_incidence_miettinen_nurminen_univ.R:216",
+     "R/EDI/R/inference_incidence_miettinen_nurminen_univ.R:261-270"
+    ],
+    "judged_at": "2026-12-26T14:43:43+00:00",
+    "moves": [
+     "compute_estimate",
+     "compute_estimate_with_bootstrap_weights",
+     "private$compute_treatment_estimate_during_randomization_inference",
+     "private$get_counts",
+     "private$shared (cache prologue + counts/estimate; class hook for SE/vcov extras)",
+     "private$compute_rand_two_sided_pval_private (pinned alias)",
+     "private$set_failed_fit_cache (unified empty-arm path)"
+    ],
+    "run": "51958712866",
+    "target": "New component `IncidenceTwoArmRiskDiffCounts` (registered in contracts_mixins.R), composed by both classes",
+    "tests": [
+     "R/EDI/tests/testthat/test-miettinen-nurminen-ci-dispatch.R",
+     "R/EDI/tests/testthat/test-newcombe-pval-native-inversion.R",
+     "R/EDI/tests/testthat/test-newcombe-edi-wald-refused-names-native-test.R",
+     "R/dev_tests/testthat_bulk/test-incid-newcombe-hybrid-wilson-score-reference.R",
+     "R/dev_tests/testthat_bulk/test-incidence-newcombe-risk-diff-ignores-matching.R",
+     "R/dev_tests/testthat_bulk/test-newcombe-pval-boundary-estimate-equals-delta.R",
+     "R/dev_tests/testthat_bulk/test-newcombe-riskdiff-get-counts-and-empty-arm-behavior-reference.R"
+    ],
+    "text": "InferenceIncidNewcombeRiskDiff and InferenceIncidMiettinenNurminenRiskDiff are both unadjusted two-arm risk-difference classes. They differ only in the interval/p-value kernel (`newcombe_independent_*_cpp` vs `mn_*_cpp`) and in what `shared()` caches beyond the estimate. Each still re-implements the same counts plumbing: an identical `get_counts`, the same weighted-proportion `compute_estimate_with_bootstrap_weights`, the same `compute_estimate` and `compute_treatment_estimate_during_randomization_inference` bodies, the same three-guard cache prologue in `shared()`, the same pinned `compute_rand_two_sided_pval_private`, and most of the same overrides list. The copies already drift: the counts cache is named `counts` in one class and `mn_counts` in the other, and the empty-arm path calls `cache_nonestimable_estimate` directly in one but `set_failed_fit_cache` in the other. A small `IncidenceTwoArmRiskDiffCounts` component would own the counts/estimate/weights plumbing and call a class-supplied hook (for example `private$risk_diff_variance_from_counts`). Each class then keeps only its asymp CI/p-value kernel and any extra cache fields, and the next count-based RD interval (Agresti-Caffo, Wilson) would be one small class. The identical `initialize` is already listed as a pull-up candidate and is not repeated here.",
+    "verdict": "refactor"
+   }
+  ],
+  "run": "51958712866"
+ },
  "subtree-proportion": {
   "judged_at": "2026-12-19T13:48:59+00:00",
   "proposals": [

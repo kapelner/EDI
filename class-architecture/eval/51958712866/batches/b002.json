@@ -1,0 +1,64 @@
+{
+ "audit": "class-architecture",
+ "batch": "b002",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "arch-aca8a4ec8a7e",
+   "reason": "new",
+   "check": "pull-up",
+   "title": "Pull-up candidate",
+   "classes": [
+    "InferenceAbstractKKCondLogitGLMM",
+    "InferenceAsympLikStdModCache",
+    "InferenceAsympLikStdModCacheNoParamBootstrap",
+    "InferenceCountKKGLMM",
+    "InferenceIncidKKModifiedPoisson",
+    "InferenceIncidMiettinenNurminenRiskDiff",
+    "InferenceIncidNewcombeRiskDiff",
+    "InferenceOrdinalPartialProportionalOddsRegr"
+   ],
+   "methods": [
+    "compute_estimate"
+   ],
+   "text": "`compute_estimate` has the same 7-line body in 8 classes (`InferenceAbstractKKCondLogitGLMM`, `InferenceAsympLikStdModCache`, `InferenceAsympLikStdModCacheNoParamBootstrap`, `InferenceCountKKGLMM`, `InferenceIncidKKModifiedPoisson`, `InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`, `InferenceOrdinalPartialProportionalOddsRegr`) but not on their lowest common ancestor `Inference`: move it there or into a component.",
+   "files": [
+    "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:112",
+    "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:163",
+    "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:180",
+    "R/EDI/R/inference_count_KK_combined.R:151",
+    "R/EDI/R/inference_incidence_KK_marginal.R:93",
+    "R/EDI/R/inference_incidence_miettinen_nurminen_univ.R:90",
+    "R/EDI/R/inference_incidence_newcombe_univ.R:80",
+    "R/EDI/R/inference_ordinal_partial_proportional_odds.R:138"
+   ],
+   "hints": [
+    "`compute_estimate` is not written in `InferenceAsympLikStdModCache`'s own definition: it is spliced in (a mixin list, a helper that builds the method list, or an unregistered component)",
+    "`compute_estimate` is not written in `InferenceAsympLikStdModCacheNoParamBootstrap`'s own definition: it is spliced in (a mixin list, a helper that builds the method list, or an unregistered component)"
+   ],
+   "target": "Inference"
+  },
+  {
+   "id": "arch-985920c0eb23",
+   "reason": "new",
+   "check": "pull-up",
+   "title": "Pull-up candidate",
+   "classes": [
+    "InferenceOrdinalKKCondAdjCatLogitRegr",
+    "InferenceOrdinalPairedSignTest",
+    "InferenceOrdinalStereotypeLogitRegr"
+   ],
+   "methods": [
+    "compute_estimate"
+   ],
+   "text": "`compute_estimate` has the same 7-line body in 3 classes (`InferenceOrdinalKKCondAdjCatLogitRegr`, `InferenceOrdinalPairedSignTest`, `InferenceOrdinalStereotypeLogitRegr`) but not on their lowest common ancestor `Inference`: move it there or into a component.",
+   "files": [
+    "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R:124",
+    "R/EDI/R/inference_ordinal_paired_sign_test.R:120",
+    "R/EDI/R/inference_ordinal_stereotype_logit.R:967"
+   ],
+   "hints": [],
+   "target": "Inference"
+  }
+ ]
+}

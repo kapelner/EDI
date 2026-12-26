@@ -620,6 +620,33 @@
   "title": "Repeated component set",
   "verdict": "intentional"
  },
+ "arch-985920c0eb23": {
+  "affected": [
+   "InferenceOrdinalKKCondAdjCatLogitRegr",
+   "InferenceOrdinalPairedSignTest",
+   "InferenceOrdinalStereotypeLogitRegr"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_ordinal_paired_sign_test.R:62",
+   "R/EDI/R/inference_ordinal_paired_sign_test.R:120",
+   "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R:124",
+   "R/EDI/R/inference_ordinal_stereotype_logit.R:967",
+   "R/EDI/R/helper_robust_sandwich.R:1322"
+  ],
+  "judged_at": "2026-12-26T14:43:43+00:00",
+  "moves": [
+   "compute_estimate"
+  ],
+  "run": "51958712866",
+  "target": "Same component as arch-aca8a4ec8a7e (an NA-explained variant, e.g. `SharedCachedEstimateNAExplained`)",
+  "tests": [
+   "R/EDI/tests/testthat/test-ordinal-paired-sign-test-na-diffs.R",
+   "R/EDI/tests/testthat/test-stereotype-logit-fit-hardening.R"
+  ],
+  "text": "The same shape as arch-aca8a4ec8a7e, with the `edi_estimate_na_explained(self, private, beta_hat_T)` wrapper on the return value. The three ordinal classes inherit `Inference` and compose their own components, so pulling the body to `Inference` would break the abstract stub. Fold them into the same component, which takes a variant flag or has an NA-explained sibling, rather than keeping three more copies. Several non-ordinal classes (count likelihood, count robust Poisson, exact binomial, gcomp) use the same NA-explained wrapper, so the component has more users than this candidate lists.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
+ },
  "arch-9b39f1adc417": {
   "affected": [],
   "evidence": [
@@ -666,6 +693,42 @@
   "text": "Same as the other Bartlett methods: one definition in InferenceAsympLik, spliced through the LikelihoodTests component. The component is already the shared home.",
   "title": "Pull-up candidate",
   "verdict": "intentional"
+ },
+ "arch-aca8a4ec8a7e": {
+  "affected": [
+   "InferenceAbstractKKCondLogitGLMM",
+   "InferenceCountKKGLMM",
+   "InferenceIncidKKModifiedPoisson",
+   "InferenceIncidMiettinenNurminenRiskDiff",
+   "InferenceIncidNewcombeRiskDiff",
+   "InferenceOrdinalPartialProportionalOddsRegr",
+   "InferenceAsympLikStdModCache",
+   "InferenceAsympLikStdModCacheNoParamBootstrap"
+  ],
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:11",
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:163",
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:180",
+   "R/EDI/R/inference_all_abstract.R:318",
+   "R/EDI/R/inference_incidence_newcombe_univ.R:51",
+   "R/EDI/R/inference_incidence_newcombe_univ.R:80",
+   "R/EDI/R/inference_ordinal_partial_proportional_odds.R:138",
+   "R/EDI/R/inference_count_KK_combined.R:151"
+  ],
+  "judged_at": "2026-12-26T14:43:43+00:00",
+  "moves": [
+   "compute_estimate"
+  ],
+  "run": "51958712866",
+  "target": "New small component `SharedCachedEstimate` in contracts_mixins.R, with the body taken from StandardModelCacheSource",
+  "tests": [
+   "R/EDI/tests/testthat/test-incid-kk-newcombe-migration-golden.R",
+   "R/EDI/tests/testthat/test-miettinen-nurminen-ci-dispatch.R",
+   "R/EDI/tests/testthat/test-newcombe-pval-native-inversion.R"
+  ],
+  "text": "Pulling this up to `Inference` is wrong: `Inference$compute_estimate` is a deliberate `stop()` stub, and about 70 other classes override it with different bodies. The 7-line body is already the canonical `StandardModelCacheSource$public$compute_estimate`, which is why the two `*StdModCache` legacy classes show it; they are component sources and are intentional. The six concrete classes (KK cond-logit GLMM abstract, Count KK GLMM, KK modified Poisson, Miettinen-Nurminen, Newcombe, partial proportional odds) all inherit `Inference` directly and hand-copy the body. They do not want the rest of StandardModelCache (likelihood tests). A small component, e.g. `SharedCachedEstimate`, that carries only this `compute_estimate` (typed-estimate guard, `private$shared()`, return `beta_hat_T`) would remove the copies. `StandardModelCacheSource` could reuse it. The change is low-value but cuts the copy-paste of the v1.1.0-TODO-5b guard line across the files.",
+  "title": "Pull-up candidate",
+  "verdict": "refactor"
  },
  "arch-b22bdb48c9c0": {
   "affected": [

@@ -1641,6 +1641,7 @@
    "private$shared",
    "private$shared_rcpp",
    "private$simulate_under_lik_null",
+   "private$studentized_replicate_own_se",
    "private$supports_lik_ratio_param_bootstrap",
    "private$supports_likelihood_tests",
    "private$wald_cluster_parts"
@@ -2846,6 +2847,7 @@
    "private$bca_midrank_cdf",
    "private$bca_pval_core",
    "private$bootstrap_ci_estimates_extreme",
+   "private$bootstrap_confidence_interval_degenerate",
    "private$bootstrap_confidence_interval_extreme",
    "private$bootstrap_estimand_is_raw_ratio",
    "private$bootstrap_estimand_on_link_scale",
@@ -4393,7 +4395,8 @@
    "private$compute_rand_confidence_interval_private",
    "private$compute_rand_two_sided_pval_private",
    "private$compute_wald_confidence_interval_private",
-   "private$compute_wald_two_sided_pval_private"
+   "private$compute_wald_two_sided_pval_private",
+   "private$rand_score_residuals"
   ],
   "parent": "Inference"
  },
