@@ -1,0 +1,243 @@
+{
+ "audit": "rd",
+ "batch": "b003",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/InferenceContinKKQuantileRegrOneLik.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferenceContinKKQuantileRegrOneLik.Rd",
+   "sources": [
+    "R/EDI/R/inference_continuous_KK_quantile_regr_one_lik.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_continuous_KK_quantile_regr_one_lik.R",
+     "lines": "1-100"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_quantile_regr_one_lik.R",
+     "lines": "148-179"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 1.047,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceContinRobustRegr.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferenceContinRobustRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_continuous_robust_regr.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_continuous_robust_regr.R",
+     "lines": "8-71"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_robust_regr.R",
+     "lines": "84-96"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_robust_regr.R",
+     "lines": "110-118"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_robust_regr.R",
+     "lines": "129-143"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceCountKKGLMM.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceCountKKGLMM.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_KK_combined.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_KK_combined.R",
+     "lines": "2-103"
+    },
+    {
+     "file": "R/EDI/R/inference_count_KK_combined.R",
+     "lines": "119-133"
+    },
+    {
+     "file": "R/EDI/R/inference_count_KK_combined.R",
+     "lines": "145-150"
+    },
+    {
+     "file": "R/EDI/R/inference_count_KK_combined.R",
+     "lines": "157-171"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_zero_inflated.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "2-225"
+    },
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "251-268"
+    },
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "272-285"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.363,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidBinomialIdentityRiskDiff.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferenceIncidBinomialIdentityRiskDiff.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_binomial_identity.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_binomial_identity.R",
+     "lines": "422-579"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_binomial_identity.R",
+     "lines": "622-634"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00200000000000067,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_KK_cond_logit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_KK_cond_logit.R",
+     "lines": "1023-1072"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_KK_cond_logit.R",
+     "lines": "1127-1128"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seeds 1, 3, 4, 5 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").",
+     "with \\donttest, seed 2 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the matched pairs and reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_incidence_KK_cond_logit.R",
+      "lines": "1062-1071"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceIncidKKCondLogitIVWC.R",
+     "full_file": ".audit-work/rd_examples/InferenceIncidKKCondLogitIVWC.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.000999999999999446,
+    "donttest_seconds": 0.33100000000000157,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.000999999999999446,
+     "complete_block_by_seed": {
+      "1": 0.332000000000001,
+      "2": 0.336,
+      "3": 0.341999999999999,
+      "4": 0.328999999999999,
+      "5": 0.347000000000001
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidLogBinomial.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferenceIncidLogBinomial.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_log_binomial.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_log_binomial.R",
+     "lines": "737-900"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_log_binomial.R",
+     "lines": "965-966"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00100000000000122,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceJackknife.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferenceJackknife.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_abstract_jackknife.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_abstract_jackknife.R",
+     "lines": "1-122"
+    }
+   ],
+   "editable": true
+  }
+ ]
+}

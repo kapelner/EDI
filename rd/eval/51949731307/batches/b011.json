@@ -1,0 +1,67 @@
+{
+ "audit": "rd",
+ "batch": "b011",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/kk_newcombe_mover_pval_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/kk_newcombe_mover_pval_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "6090-6105"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/km_weighted_stat_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/km_weighted_stat_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "4712-4721"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/lrt_ci_nr_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/lrt_ci_nr_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "5824-5855"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/pval_invert_ci_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/pval_invert_ci_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "5860-5894"
+    }
+   ],
+   "editable": false
+  }
+ ]
+}

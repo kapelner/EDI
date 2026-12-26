@@ -1,0 +1,200 @@
+{
+ "audit": "rd",
+ "batch": "b007",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/ols_hc2_post_fit_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/ols_hc2_post_fit_cpp.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R",
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "6537-6571"
+    },
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "2204-2206"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/pocock_simon_redraw_w_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/pocock_simon_redraw_w_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "6318-6356"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/transform_cont_y_based_on_response_type.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/transform_cont_y_based_on_response_type.Rd",
+   "sources": [
+    "R/EDI/R/simulations_framework.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/simulations_framework.R",
+     "lines": "137-157"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/DesignFixedBinaryMatch.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/DesignFixedBinaryMatch.Rd",
+   "sources": [
+    "R/EDI/R/design_fixed_binary_match.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_fixed_binary_match.R",
+     "lines": "14-85"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_binary_match.R",
+     "lines": "100-103"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_binary_match.R",
+     "lines": "105-110"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_binary_match.R",
+     "lines": "112-146"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_binary_match.R",
+     "lines": "183-195"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_binary_match.R",
+     "lines": "311-320"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_binary_match.R",
+     "lines": "323-333"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 1.304,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/DesignSeqOneByOneEfron.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/DesignSeqOneByOneEfron.Rd",
+   "sources": [
+    "R/EDI/R/design_seq_one_by_one_efron.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_efron.R",
+     "lines": "1-31"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_efron.R",
+     "lines": "37-66"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_efron.R",
+     "lines": "90-95"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0200000000000014,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/DesignSeqOneByOnePocockSimon.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/DesignSeqOneByOnePocockSimon.Rd",
+   "sources": [
+    "R/EDI/R/design_seq_one_by_one_pocock_simon.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_pocock_simon.R",
+     "lines": "1-45"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_pocock_simon.R",
+     "lines": "51-86"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_pocock_simon.R",
+     "lines": "132-138"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.020999999999999,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/SurvivalGLMMWeibullFrailtyLoggammaIVWCSource.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/SurvivalGLMMWeibullFrailtyLoggammaIVWCSource.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R",
+     "lines": "75-79"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R",
+     "lines": "82-92"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R",
+     "lines": "97-100"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/clogit_helper.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/clogit_helper.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "1786-1801"
+    }
+   ],
+   "editable": true
+  }
+ ]
+}

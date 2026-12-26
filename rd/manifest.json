@@ -6,666 +6,666 @@
    "full": 2.302
   },
   "R/EDI/man/Design.Rd": {
-   "cran": 0.0169999999999995,
-   "cran_cpu": 0.0169999999999995
+   "cran": 0.0229999999999997,
+   "cran_cpu": 0.0219999999999994
   },
   "R/EDI/man/DesignFixed.Rd": {
-   "cran": 0.0109999999999992,
-   "cran_cpu": 0.0120000000000005
+   "cran": 0.0120000000000005,
+   "cran_cpu": 0.00999999999999979
   },
   "R/EDI/man/DesignFixedBernoulli.Rd": {
-   "cran": 0.011000000000001,
-   "cran_cpu": 0.0100000000000007
+   "cran": 0.0139999999999993,
+   "cran_cpu": 0.0140000000000002
   },
   "R/EDI/man/DesignFixedBinaryMatch.Rd": {
-   "cran": 1.099,
-   "cran_cpu": 1.039
+   "cran": 1.304,
+   "cran_cpu": 1.257
   },
   "R/EDI/man/DesignFixedBlockedCluster.Rd": {
-   "cran": 0.0140000000000011,
-   "cran_cpu": 0.0140000000000002
+   "cran": 0.016,
+   "cran_cpu": 0.016
   },
   "R/EDI/man/DesignFixedBlocking.Rd": {
    "cran": 0.0150000000000006,
-   "cran_cpu": 0.0140000000000002
+   "cran_cpu": 0.0149999999999993
   },
   "R/EDI/man/DesignFixedCluster.Rd": {
-   "cran": 0.0129999999999999,
-   "cran_cpu": 0.0130000000000005
+   "cran": 0.0140000000000011,
+   "cran_cpu": 0.0139999999999993
   },
   "R/EDI/man/DesignFixedFactorial.Rd": {
    "cran": 0.0139999999999993,
-   "cran_cpu": 0.0120000000000001
+   "cran_cpu": 0.0140000000000002
   },
   "R/EDI/man/DesignFixedGreedy.Rd": {
-   "cran": 0.0229999999999997,
-   "cran_cpu": 0.0199999999999997
+   "cran": 0.0220000000000002,
+   "cran_cpu": 0.0209999999999996
   },
   "R/EDI/man/DesignFixedGreedyDOptimal.Rd": {
-   "cran": 0.0190000000000001,
-   "cran_cpu": 0.0200000000000001
+   "cran": 0.0240000000000009,
+   "cran_cpu": 0.0229999999999997
   },
   "R/EDI/man/DesignFixedMatchingGreedyPairSwitching.Rd": {
-   "cran": 0.0129999999999999,
+   "cran": 0.0120000000000005,
    "cran_cpu": 0.0129999999999999,
-   "full": 1.074
+   "full": 1.2879999999999996
   },
   "R/EDI/man/DesignFixedOptimal.Rd": {
-   "cran": 1.144,
-   "cran_cpu": 1.114,
-   "full": 3.9939999999999998
+   "cran": 1.349,
+   "cran_cpu": 1.343,
+   "full": 4.769
   },
   "R/EDI/man/DesignFixedOptimalBlocks.Rd": {
-   "cran": 0.0220000000000002,
-   "cran_cpu": 0.0209999999999999
+   "cran": 0.0359999999999996,
+   "cran_cpu": 0.0289999999999999
   },
   "R/EDI/man/DesignFixedRerandomization.Rd": {
-   "cran": 0.0220000000000002,
-   "cran_cpu": 0.0220000000000002
+   "cran": 0.0280000000000005,
+   "cran_cpu": 0.0280000000000005
   },
   "R/EDI/man/DesignFixediBCRD.Rd": {
-   "cran": 0.0119999999999987,
-   "cran_cpu": 0.0120000000000005
+   "cran": 0.0129999999999999,
+   "cran_cpu": 0.0130000000000005
   },
   "R/EDI/man/DesignSeqOneByOne.Rd": {
-   "cran": 0.016,
-   "cran_cpu": 0.0150000000000002
+   "cran": 0.0170000000000012,
+   "cran_cpu": 0.0170000000000012
   },
   "R/EDI/man/DesignSeqOneByOneAtkinson.Rd": {
-   "cran": 0.179,
-   "cran_cpu": 0.18
+   "cran": 0.251999999999999,
+   "cran_cpu": 0.251999999999999
   },
   "R/EDI/man/DesignSeqOneByOneBernoulli.Rd": {
-   "cran": 0.0169999999999995,
-   "cran_cpu": 0.0170000000000003
+   "cran": 0.0190000000000001,
+   "cran_cpu": 0.0190000000000001
   },
   "R/EDI/man/DesignSeqOneByOneEfron.Rd": {
-   "cran": 0.016,
-   "cran_cpu": 0.0150000000000006
+   "cran": 0.0200000000000014,
+   "cran_cpu": 0.0210000000000014
   },
   "R/EDI/man/DesignSeqOneByOneKK14.Rd": {
-   "cran": 0.209,
-   "cran_cpu": 0.207999999999999
+   "cran": 0.273999999999999,
+   "cran_cpu": 0.266
   },
   "R/EDI/man/DesignSeqOneByOneKK21.Rd": {
-   "cran": 0.33,
-   "cran_cpu": 0.329,
-   "full": 0.0030000000000000027
+   "cran": 0.407,
+   "cran_cpu": 0.407,
+   "full": 0.0
   },
   "R/EDI/man/DesignSeqOneByOneKK21stepwise.Rd": {
-   "cran": 0.327000000000001,
-   "cran_cpu": 0.328
+   "cran": 0.407,
+   "cran_cpu": 0.407000000000001
   },
   "R/EDI/man/DesignSeqOneByOnePocockSimon.Rd": {
-   "cran": 0.0190000000000001,
-   "cran_cpu": 0.0189999999999998
+   "cran": 0.020999999999999,
+   "cran_cpu": 0.0210000000000008
   },
   "R/EDI/man/DesignSeqOneByOneRandomBlockSize.Rd": {
    "cran": 0.0199999999999996,
-   "cran_cpu": 0.0210000000000001
+   "cran_cpu": 0.0209999999999996
   },
   "R/EDI/man/DesignSeqOneByOneSPBR.Rd": {
-   "cran": 0.0199999999999996,
-   "cran_cpu": 0.0190000000000001
+   "cran": 0.0230000000000015,
+   "cran_cpu": 0.0229999999999997
   },
   "R/EDI/man/DesignSeqOneByOneUrn.Rd": {
-   "cran": 0.0179999999999998,
-   "cran_cpu": 0.0179999999999998
+   "cran": 0.0199999999999996,
+   "cran_cpu": 0.0200000000000014
   },
   "R/EDI/man/DesignSeqOneByOneiBCRD.Rd": {
-   "cran": 0.0180000000000007,
-   "cran_cpu": 0.0179999999999998
+   "cran": 0.0220000000000002,
+   "cran_cpu": 0.0220000000000002
   },
   "R/EDI/man/Inference.Rd": {
-   "cran": 0.147,
-   "cran_cpu": 0.147
+   "cran": 0.157,
+   "cran_cpu": 0.156999999999999
   },
   "R/EDI/man/InferenceAllKKMeanDiffIVWC.Rd": {
-   "cran": 0.239000000000001,
-   "cran_cpu": 0.238
+   "cran": 0.270999999999999,
+   "cran_cpu": 0.270000000000001
   },
   "R/EDI/man/InferenceAllKKWilcoxIVWC.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00200000000000067,
-   "full": 0.19700000000000056
+   "cran": 0,
+   "cran_cpu": 0.00100000000000033,
+   "full": 0.266999999999999
   },
   "R/EDI/man/InferenceAllSimpleAverageDiff.Rd": {
-   "cran": 0.201000000000001,
-   "cran_cpu": 0.200000000000001
+   "cran": 0.247,
+   "cran_cpu": 0.229
   },
   "R/EDI/man/InferenceAllSimpleMeanDiffPooledVar.Rd": {
-   "cran": 0.183,
-   "cran_cpu": 0.182
+   "cran": 0.210000000000001,
+   "cran_cpu": 0.21
   },
   "R/EDI/man/InferenceAllSimpleWilcox.Rd": {
-   "cran": 0.149000000000001,
-   "cran_cpu": 0.149
+   "cran": 0.159000000000001,
+   "cran_cpu": 0.159000000000001
   },
   "R/EDI/man/InferenceBaiAdjustedTKK14.Rd": {
-   "cran": 0.99,
-   "cran_cpu": 0.958,
-   "full": 0.29699999999999993
+   "cran": 1.179,
+   "cran_cpu": 1.162,
+   "full": 0.3839999999999999
   },
   "R/EDI/man/InferenceBaiAdjustedTKK21.Rd": {
-   "cran": 1.057,
-   "cran_cpu": 1.03,
-   "full": 0.16500000000000004
+   "cran": 1.173,
+   "cran_cpu": 1.152,
+   "full": 0.32899999999999996
   },
   "R/EDI/man/InferenceContinKKGLMM.Rd": {
    "cran": 0.000999999999999446,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.26100000000000056
+   "full": 0.29499999999999954
   },
   "R/EDI/man/InferenceContinKKOLSIVWC.Rd": {
-   "cran": 0.306000000000001,
-   "cran_cpu": 0.305,
-   "full": 0.025999999999998025
+   "cran": 0.327,
+   "cran_cpu": 0.326000000000001,
+   "full": 0.116999999999999
   },
   "R/EDI/man/InferenceContinKKOLSOneLik.Rd": {
-   "cran": 0.00100000000000122,
+   "cran": 0.000999999999999446,
    "cran_cpu": 0.00100000000000033,
-   "full": 0.24300000000000077
+   "full": 0.31200000000000155
   },
   "R/EDI/man/InferenceContinKKQuantileRegrIVWC.Rd": {
-   "cran": 0.858000000000001,
-   "cran_cpu": 0.856999999999999,
-   "full": 0.03599999999999903
+   "cran": 1.035,
+   "cran_cpu": 1.03,
+   "full": 0.026000000000000023
   },
   "R/EDI/man/InferenceContinKKQuantileRegrOneLik.Rd": {
-   "cran": 0.927999999999999,
-   "cran_cpu": 0.890999999999999,
-   "full": 0.0
+   "cran": 1.047,
+   "cran_cpu": 1.046,
+   "full": 0.14700000000000002
   },
   "R/EDI/man/InferenceContinKKRobustRegrIVWC.Rd": {
-   "cran": 0.280000000000001,
-   "cran_cpu": 0.28,
-   "full": 0.08099999999999996
+   "cran": 0.327999999999999,
+   "cran_cpu": 0.322,
+   "full": 0.05600000000000099
   },
   "R/EDI/man/InferenceContinKKRobustRegrOneLik.Rd": {
    "cran": 0.00100000000000122,
    "cran_cpu": 0.00100000000000033,
-   "full": 0.2689999999999998
+   "full": 0.28799999999999876
   },
   "R/EDI/man/InferenceContinLin.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.13400000000000056
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.16300000000000156
   },
   "R/EDI/man/InferenceContinOLS.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.13999999999999876
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.16700000000000156
   },
   "R/EDI/man/InferenceContinQuantileRegr.Rd": {
-   "cran": 0.718000000000002,
-   "cran_cpu": 0.681,
-   "full": 0.10499999999999798
+   "cran": 0.780000000000001,
+   "cran_cpu": 0.778,
+   "full": 0.137999999999998
   },
   "R/EDI/man/InferenceContinRobustRegr.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00200000000000067,
-   "full": 0.14099999999999976
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000033,
+   "full": 0.16400000000000156
   },
   "R/EDI/man/InferenceCountHurdleNegBin.Rd": {
-   "cran": 0.159000000000001,
-   "cran_cpu": 0.158,
-   "full": 0.090999999999999
+   "cran": 0.219999999999999,
+   "cran_cpu": 0.219,
+   "full": 0.101000000000001
   },
   "R/EDI/man/InferenceCountHurdlePoisson.Rd": {
-   "cran": 0.168999999999999,
-   "cran_cpu": 0.168,
-   "full": 0.12799999999999997
+   "cran": 0.204000000000001,
+   "cran_cpu": 0.204,
+   "full": 0.16899999999999998
   },
   "R/EDI/man/InferenceCountKKCondPoissonOneLik.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.2729999999999996
+   "cran_cpu": 0.00199999999999889,
+   "full": 0.3380000000000006
   },
   "R/EDI/man/InferenceCountKKGLMM.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.28499999999999875
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.32500000000000157
   },
   "R/EDI/man/InferenceCountKKHurdlePoissonOneLik.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.2750000000000026
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.36900000000000155
   },
   "R/EDI/man/InferenceCountNegBin.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.18199999999999877
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.19200000000000056
   },
   "R/EDI/man/InferenceCountPoisson.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.8919999999999996
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 1.0409999999999988
   },
   "R/EDI/man/InferenceCountPoissonKKGEE.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00200000000000067,
-   "full": 0.31400000000000156
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.35899999999999777
   },
   "R/EDI/man/InferenceCountQuasiPoisson.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.00100000000000122,
-   "full": 0.12399999999999833
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.17099999999999776
   },
   "R/EDI/man/InferenceCountRobustPoisson.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.001,
-   "full": 0.14000000000000032
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.14799999999999955
   },
   "R/EDI/man/InferenceCountZeroInflatedNegBin.Rd": {
-   "cran": 0.223000000000001,
-   "cran_cpu": 0.184,
-   "full": 0.095999999999998
+   "cran": 0.209,
+   "cran_cpu": 0.202999999999999,
+   "full": 0.13400000000000004
   },
   "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd": {
-   "cran": 0.334,
-   "cran_cpu": 0.311999999999999
+   "cran": 0.363,
+   "cran_cpu": 0.359
   },
   "R/EDI/man/InferenceIncidBinomialIdentityRiskDiff.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00200000000000067,
-   "full": 0.28700000000000053
+   "cran": 0.00200000000000067,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.34099999999999936
   },
   "R/EDI/man/InferenceIncidCMH.Rd": {
-   "cran": 0.180999999999999,
-   "cran_cpu": 0.179
+   "cran": 0.209999999999999,
+   "cran_cpu": 0.196999999999999
   },
   "R/EDI/man/InferenceIncidExactBinomial.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.22799999999999834
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.2579999999999978
   },
   "R/EDI/man/InferenceIncidExactFisher.Rd": {
-   "cran": 0.0999999999999996,
-   "cran_cpu": 0.0999999999999993
+   "cran": 0.109999999999999,
+   "cran_cpu": 0.11
   },
   "R/EDI/man/InferenceIncidExactZhang.Rd": {
-   "cran": 0.297000000000001,
-   "cran_cpu": 0.296999999999999
+   "cran": 0.35,
+   "cran_cpu": 0.349000000000001
   },
   "R/EDI/man/InferenceIncidExtendedRobins.Rd": {
-   "cran": 0.167999999999999,
-   "cran_cpu": 0.167999999999999
+   "cran": 0.217000000000001,
+   "cran_cpu": 0.216
   },
   "R/EDI/man/InferenceIncidGCompRiskDiff.Rd": {
    "cran": 0.00999999999999979,
-   "cran_cpu": 0.0100000000000007,
-   "full": 0.1700000000000002
+   "cran_cpu": 0.00999999999999979,
+   "full": 0.19400000000000123
   },
   "R/EDI/man/InferenceIncidGCompRiskRatio.Rd": {
-   "cran": 0.00900000000000034,
-   "cran_cpu": 0.00899999999999945,
-   "full": 0.21299999999999966
+   "cran": 0.011000000000001,
+   "cran_cpu": 0.011000000000001,
+   "full": 0.254999999999999
   },
   "R/EDI/man/InferenceIncidKKCondLogitGLMMIVWC.Rd": {
-   "cran": 0.239999999999999,
-   "cran_cpu": 0.239000000000001
+   "cran": 0.307,
+   "cran_cpu": 0.305999999999999
   },
   "R/EDI/man/InferenceIncidKKCondLogitGLMMOneLik.Rd": {
-   "cran": 0.0109999999999992,
-   "cran_cpu": 0.0120000000000005,
-   "full": 0.2770000000000008
+   "cran": 0.0139999999999993,
+   "cran_cpu": 0.0140000000000002,
+   "full": 0.3010000000000007
   },
   "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd": {
-   "cran": 0.00200000000000067,
+   "cran": 0.000999999999999446,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.26499999999999835
+   "full": 0.33100000000000157
   },
   "R/EDI/man/InferenceIncidKKCondLogitOneLik.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.00200000000000067,
-   "full": 0.40299999999999836
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.4359999999999978
   },
   "R/EDI/man/InferenceIncidKKGCompRiskDiff.Rd": {
-   "cran": 0.0120000000000005,
-   "cran_cpu": 0.0119999999999996,
-   "full": 0.2929999999999995
+   "cran": 0.0129999999999999,
+   "cran_cpu": 0.0139999999999999,
+   "full": 0.3450000000000011
   },
   "R/EDI/man/InferenceIncidKKGCompRiskRatio.Rd": {
-   "cran": 0.0109999999999992,
-   "cran_cpu": 0.0109999999999998,
-   "full": 0.3390000000000008
+   "cran": 0.0119999999999987,
+   "cran_cpu": 0.0120000000000005,
+   "full": 0.4030000000000003
   },
   "R/EDI/man/InferenceIncidKKGEE.Rd": {
-   "cran": 0.0109999999999992,
-   "cran_cpu": 0.0119999999999996,
-   "full": 0.3439999999999998
+   "cran": 0.0139999999999993,
+   "cran_cpu": 0.0139999999999993,
+   "full": 0.3980000000000017
   },
   "R/EDI/man/InferenceIncidKKModifiedPoisson.Rd": {
-   "cran": 0.00199999999999889,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.2350000000000011
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.2770000000000006
   },
   "R/EDI/man/InferenceIncidKKNewcombeRiskDiff.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.22499999999999878
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.26200000000000057
   },
   "R/EDI/man/InferenceIncidLogBinomial.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.000999999999999446,
-   "full": 0.20999999999999966
-  },
-  "R/EDI/man/InferenceIncidLogRegr.Rd": {
-   "cran": 0.145,
-   "cran_cpu": 0.144,
-   "full": 0.507999999999999
-  },
-  "R/EDI/man/InferenceIncidMiettinenNurminenRiskDiff.Rd": {
-   "cran": 0.176,
-   "cran_cpu": 0.176,
-   "full": 0.01200000000000101
-  },
-  "R/EDI/man/InferenceIncidModifiedPoisson.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.19500000000000067
-  },
-  "R/EDI/man/InferenceIncidNewcombeRiskDiff.Rd": {
-   "cran": 0.00199999999999978,
-   "cran_cpu": 0.001,
-   "full": 0.11500000000000123
-  },
-  "R/EDI/man/InferenceIncidProbitRegr.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.19399999999999967
-  },
-  "R/EDI/man/InferenceIncidRiskDiff.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.000999999999999446,
-   "full": 0.13299999999999934
-  },
-  "R/EDI/man/InferenceIncidWald.Rd": {
    "cran": 0.00100000000000122,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.12899999999999778
+   "full": 0.2669999999999998
+  },
+  "R/EDI/man/InferenceIncidLogRegr.Rd": {
+   "cran": 0.174999999999999,
+   "cran_cpu": 0.174999999999999,
+   "full": 0.572000000000001
+  },
+  "R/EDI/man/InferenceIncidMiettinenNurminenRiskDiff.Rd": {
+   "cran": 0.200999999999999,
+   "cran_cpu": 0.201,
+   "full": 0.05500000000000099
+  },
+  "R/EDI/man/InferenceIncidModifiedPoisson.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.24100000000000155
+  },
+  "R/EDI/man/InferenceIncidNewcombeRiskDiff.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.001,
+   "full": 0.15800000000000156
+  },
+  "R/EDI/man/InferenceIncidProbitRegr.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.22800000000000156
+  },
+  "R/EDI/man/InferenceIncidRiskDiff.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0,
+   "full": 0.16100000000000156
+  },
+  "R/EDI/man/InferenceIncidWald.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.15500000000000155
   },
   "R/EDI/man/InferenceMLEorKMSummaryTable.Rd": {
-   "cran": 0.181,
-   "cran_cpu": 0.177
+   "cran": 0.211,
+   "cran_cpu": 0.206999999999999
   },
   "R/EDI/man/InferenceOrdinalAdjCatLogitRegr.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.19599999999999967
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.24199999999999877
   },
   "R/EDI/man/InferenceOrdinalCauchitRegr.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.000999999999999446,
-   "full": 0.17200000000000065
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.00100000000000033,
+   "full": 0.24699999999999778
   },
   "R/EDI/man/InferenceOrdinalCloglogRegr.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.19599999999999956
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.24600000000000055
   },
   "R/EDI/man/InferenceOrdinalContRatioRegr.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.17199999999999832
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.23599999999999877
   },
   "R/EDI/man/InferenceOrdinalGCompMeanDiff.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.000999999999999446,
-   "full": 0.13099999999999967
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00200000000000067,
+   "full": 0.16200000000000056
   },
   "R/EDI/man/InferenceOrdinalJonckheereTerpstraTest.Rd": {
-   "cran": 0.242,
-   "cran_cpu": 0.241
+   "cran": 0.289,
+   "cran_cpu": 0.287
   },
   "R/EDI/man/InferenceOrdinalKKCLMM.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.25600000000000056
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.31199999999999956
   },
   "R/EDI/man/InferenceOrdinalKKCLMMCauchit.Rd": {
-   "cran": 0.256,
-   "cran_cpu": 0.255000000000001,
-   "full": 0.014000000000000012
+   "cran": 0.301,
+   "cran_cpu": 0.293,
+   "full": 0.019000000000000017
   },
   "R/EDI/man/InferenceOrdinalKKCLMMCloglog.Rd": {
-   "cran": 0.00199999999999978,
-   "cran_cpu": 0.00200000000000067,
-   "full": 0.27000000000000024
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.31400000000000156
   },
   "R/EDI/man/InferenceOrdinalKKCLMMProbit.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.23500000000000054
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.31600000000000056
   },
   "R/EDI/man/InferenceOrdinalKKCondAdjCatLogitRegr.Rd": {
-   "cran": 0.00100000000000033,
+   "cran": 0.000999999999999446,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.21799999999999967
+   "full": 0.28300000000000153
   },
   "R/EDI/man/InferenceOrdinalKKGEE.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.3260000000000007
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.42299999999999977
   },
   "R/EDI/man/InferenceOrdinalKKGLMM.Rd": {
-   "cran": 0.238,
-   "cran_cpu": 0.238,
-   "full": 0.133
+   "cran": 0.343,
+   "cran_cpu": 0.342999999999999,
+   "full": 0.24199999999999894
   },
   "R/EDI/man/InferenceOrdinalOrderedProbitRegr.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.2299999999999978
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.24800000000000155
   },
   "R/EDI/man/InferenceOrdinalPairedSignTest.Rd": {
-   "cran": 0.215999999999999,
-   "cran_cpu": 0.216
+   "cran": 0.291,
+   "cran_cpu": 0.277
   },
   "R/EDI/man/InferenceOrdinalPartialProportionalOddsRegr.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.13799999999999957
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.18299999999999977
   },
   "R/EDI/man/InferenceOrdinalPropOddsRegr.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.5479999999999996
+   "cran_cpu": 0.001,
+   "full": 0.7430000000000005
   },
   "R/EDI/man/InferenceOrdinalRidit.Rd": {
-   "cran": 0.216,
-   "cran_cpu": 0.215
+   "cran": 0.273,
+   "cran_cpu": 0.248000000000001
   },
   "R/EDI/man/InferenceOrdinalStereotypeLogitRegr.Rd": {
-   "cran": 0.134999999999999,
-   "cran_cpu": 0.134,
-   "full": 0.08399999999999999
+   "cran": 0.19,
+   "cran_cpu": 0.190000000000001,
+   "full": 0.08200000000000002
   },
   "R/EDI/man/InferencePropBetaRegr.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.15299999999999966
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.19100000000000056
   },
   "R/EDI/man/InferencePropFractionalLogit.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.16299999999999867
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.001,
+   "full": 0.16100000000000156
   },
   "R/EDI/man/InferencePropGCompMeanDiff.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.000999999999999446,
-   "full": 0.13800000000000157
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.15499999999999978
   },
   "R/EDI/man/InferencePropKKGEE.Rd": {
-   "cran": 0.000999999999999446,
+   "cran": 0.00100000000000122,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.30100000000000054
+   "full": 0.35200000000000076
   },
   "R/EDI/man/InferencePropKKGLMM.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.26600000000000057
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.3179999999999998
   },
   "R/EDI/man/InferencePropKKQuantileRegrIVWC.Rd": {
-   "cran": 0.674,
-   "cran_cpu": 0.639,
-   "full": 0.16299999999999992
+   "cran": 0.792,
+   "cran_cpu": 0.775,
+   "full": 0.26
   },
   "R/EDI/man/InferencePropKKQuantileRegrOneLik.Rd": {
-   "cran": 0.64,
-   "cran_cpu": 0.639000000000001,
-   "full": 0.30100000000000093
+   "cran": 0.745000000000001,
+   "cran_cpu": 0.743999999999999,
+   "full": 0.355999999999999
   },
   "R/EDI/man/InferencePropQuantileRegr.Rd": {
-   "cran": 0.640999999999999,
-   "cran_cpu": 0.619999999999999,
-   "full": 0.127
+   "cran": 0.798,
+   "cran_cpu": 0.783,
+   "full": 0.1519999999999989
   },
   "R/EDI/man/InferencePropZeroOneInflatedBetaRegr.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.000999999999999446,
-   "full": 0.15800000000000156
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.19400000000000056
   },
   "R/EDI/man/InferenceRandBootstrap.Rd": {
-   "cran": 0.343,
-   "cran_cpu": 0.316999999999999
+   "cran": 0.42,
+   "cran_cpu": 0.420000000000001
   },
   "R/EDI/man/InferenceRandBootstrapCI.Rd": {
-   "cran": 0.369999999999999,
-   "cran_cpu": 0.369
+   "cran": 0.459,
+   "cran_cpu": 0.441999999999999
   },
   "R/EDI/man/InferenceSuite.Rd": {
    "cran": 0.000999999999999446,
    "cran_cpu": 0.000999999999999446,
-   "full": 1.1720000000000006
+   "full": 1.5120000000000005
   },
   "R/EDI/man/InferenceSurvivalCoxPHRegr.Rd": {
-   "cran": 0.00199999999999978,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.15100000000000022
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.00200000000000067,
+   "full": 0.16399999999999978
   },
   "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd": {
    "cran": 0.000999999999999446,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.20700000000000054
+   "full": 0.26500000000000057
   },
   "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00200000000000067,
-   "full": 0.2730000000000016
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.33000000000000057
   },
   "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyNormalOneLik.Rd": {
-   "cran": 0.00199999999999978,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.3110000000000002
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.35700000000000154
   },
   "R/EDI/man/InferenceSurvivalGehanWilcox.Rd": {
-   "cran": 0.134999999999999,
-   "cran_cpu": 0.134,
-   "full": 0.05300000000000199
+   "cran": 0.155999999999999,
+   "cran_cpu": 0.156000000000001,
+   "full": 0.032000000000002
   },
   "R/EDI/man/InferenceSurvivalKKLWACoxPHIVWC.Rd": {
    "cran": 0.000999999999999446,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.3440000000000015
+   "full": 0.47900000000000054
   },
   "R/EDI/man/InferenceSurvivalKKLWACoxPHOneLik.Rd": {
-   "cran": 0.00100000000000033,
-   "cran_cpu": 0.000999999999999446,
-   "full": 0.2679999999999997
-  },
-  "R/EDI/man/InferenceSurvivalKKRankRegrIVWC.Rd": {
-   "cran": 0.00199999999999889,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.4100000000000001
-  },
-  "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.31900000000000056
-  },
-  "R/EDI/man/InferenceSurvivalKKStratCoxPHOneLik.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00100000000000033,
-   "full": 0.2799999999999998
-  },
-  "R/EDI/man/InferenceSurvivalKKWeibullMarginal.Rd": {
    "cran": 0.000999999999999446,
    "cran_cpu": 0.000999999999999446,
    "full": 0.31500000000000156
   },
-  "R/EDI/man/InferenceSurvivalKMDiff.Rd": {
-   "cran": 0.137,
-   "cran_cpu": 0.137000000000001,
-   "full": 0.03
+  "R/EDI/man/InferenceSurvivalKKRankRegrIVWC.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00200000000000067,
+   "full": 0.47200000000000153
   },
-  "R/EDI/man/InferenceSurvivalLogRank.Rd": {
-   "cran": 0.194000000000001,
-   "cran_cpu": 0.175
+  "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.9200000000000016
   },
-  "R/EDI/man/InferenceSurvivalRestrictedMeanDiff.Rd": {
+  "R/EDI/man/InferenceSurvivalKKStratCoxPHOneLik.Rd": {
    "cran": 0.00200000000000067,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.11999999999999933
+   "full": 0.3030000000000003
+  },
+  "R/EDI/man/InferenceSurvivalKKWeibullMarginal.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.34900000000000053
+  },
+  "R/EDI/man/InferenceSurvivalKMDiff.Rd": {
+   "cran": 0.161000000000001,
+   "cran_cpu": 0.160999999999999,
+   "full": 0.059
+  },
+  "R/EDI/man/InferenceSurvivalLogRank.Rd": {
+   "cran": 0.199,
+   "cran_cpu": 0.199000000000001
+  },
+  "R/EDI/man/InferenceSurvivalRestrictedMeanDiff.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446,
+   "full": 0.16199999999999856
   },
   "R/EDI/man/InferenceSurvivalStratCoxPHRegr.Rd": {
-   "cran": 0.141999999999999,
-   "cran_cpu": 0.142000000000001
+   "cran": 0.163,
+   "cran_cpu": 0.163000000000001
   },
   "R/EDI/man/InferenceSurvivalWeibullRegr.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
-   "full": 0.6059999999999995
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.00100000000000122,
+   "full": 0.7459999999999988
   },
   "R/EDI/man/ObservationalDesign.Rd": {
-   "cran": 0.00999999999999979,
-   "cran_cpu": 0.0110000000000001
+   "cran": 0.0139999999999993,
+   "cran_cpu": 0.0129999999999999
   },
   "R/EDI/man/ObservationalDesignBlocks.Rd": {
-   "cran": 0.0150000000000006,
+   "cran": 0.0169999999999995,
    "cran_cpu": 0.016
   },
   "R/EDI/man/ObservationalDesignMatching.Rd": {
-   "cran": 0.016,
-   "cran_cpu": 0.0150000000000002
+   "cran": 0.0190000000000001,
+   "cran_cpu": 0.0179999999999989
   },
   "R/EDI/man/SimulationFramework.Rd": {
-   "cran": 0.072000000000001,
-   "cran_cpu": 0.0730000000000003,
-   "full": 1.706999999999999
+   "cran": 0.0779999999999994,
+   "cran_cpu": 0.078,
+   "full": 2.1900000000000004
   },
   "R/EDI/man/SimulationFrameworkReport.Rd": {
-   "cran": 0.0570000000000004,
-   "cran_cpu": 0.0579999999999998,
-   "full": 1.8939999999999997
+   "cran": 0.0590000000000011,
+   "cran_cpu": 0.0589999999999993,
+   "full": 2.526999999999999
   },
   "R/EDI/man/clear_local_EDI_optimization.Rd": {
    "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978,
+   "cran_cpu": 0.000999999999999446,
    "full": 0.001000000000001224
   },
   "R/EDI/man/edi_build_info_cpp.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/edi_estimand.Rd": {
    "cran": 0.00200000000000067,
-   "cran_cpu": 0.00100000000000033
+   "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/edi_missranger.Rd": {
-   "cran": 0.0600000000000005,
-   "cran_cpu": 0.025
+   "cran": 0.0399999999999991,
+   "cran_cpu": 0.0269999999999998
   },
   "R/EDI/man/edi_missranger_predict.Rd": {
-   "cran": 0.0199999999999996,
-   "cran_cpu": 0.0129999999999999
+   "cran": 0.0150000000000006,
+   "cran_cpu": 0.0140000000000017
   },
   "R/EDI/man/fast_beta_regression.Rd": {
    "cran": 0.00200000000000067,
-   "cran_cpu": 0.00199999999999978
+   "cran_cpu": 0.00200000000000033
   },
   "R/EDI/man/fast_beta_regression_cpp.Rd": {
-   "cran": 0.00199999999999889,
+   "cran": 0.00200000000000067,
    "cran_cpu": 0.00199999999999978
   },
   "R/EDI/man/fast_beta_regression_with_var.Rd": {
@@ -673,85 +673,85 @@
    "cran_cpu": 0.00199999999999978
   },
   "R/EDI/man/fast_beta_regression_with_var_cpp.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.00199999999999978
+   "cran": 0.00199999999999889,
+   "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/fast_coxph_regression.Rd": {
    "cran": 0.00199999999999889,
-   "cran_cpu": 0.00199999999999978
+   "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/fast_logistic_regression.Rd": {
    "cran": 0.00200000000000067,
-   "cran_cpu": 0.00200000000000033
+   "cran_cpu": 0.000999999999999446
   },
   "R/EDI/man/fast_logistic_regression_with_var.Rd": {
-   "cran": 0.00299999999999834,
-   "cran_cpu": 0.00299999999999923
+   "cran": 0.00199999999999889,
+   "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/fast_neg_bin_cpp.Rd": {
-   "cran": 0.00200000000000067,
+   "cran": 0.000999999999999446,
    "cran_cpu": 0.00199999999999978
   },
   "R/EDI/man/fast_neg_bin_weighted_cpp.Rd": {
-   "cran": 0.00199999999999889,
+   "cran": 0.00200000000000067,
    "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/fast_neg_bin_with_var_cpp.Rd": {
    "cran": 0.00199999999999889,
-   "cran_cpu": 0.00199999999999978
+   "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/fast_negbin_regression.Rd": {
    "cran": 0.00300000000000011,
-   "cran_cpu": 0.00300000000000011
+   "cran_cpu": 0.003000000000001
   },
   "R/EDI/man/fast_negbin_regression_with_var.Rd": {
-   "cran": 0.00699999999999967,
-   "cran_cpu": 0.00699999999999967
+   "cran": 0.00300000000000011,
+   "cran_cpu": 0.00299999999999978
   },
   "R/EDI/man/fast_weibull_regression.Rd": {
    "cran": 0.00200000000000067,
    "cran_cpu": 0.00199999999999978
   },
   "R/EDI/man/generate_covariate_dataset.Rd": {
-   "cran": 0.00299999999999834,
+   "cran": 0.00300000000000011,
    "cran_cpu": 0.00300000000000011
   },
   "R/EDI/man/get_bootstrap_dispatch_policy.Rd": {
-   "cran": 0.00100000000000122,
-   "cran_cpu": 0.00200000000000067
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446
   },
   "R/EDI/man/get_cold_start_dispatch_policy.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.001
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.000999999999999446
   },
   "R/EDI/man/get_inference_procedure_validity.Rd": {
-   "cran": 0.353,
-   "cran_cpu": 0.351
+   "cran": 0.412000000000001,
+   "cran_cpu": 0.41
   },
   "R/EDI/man/get_local_EDI_optimization.Rd": {
-   "cran": 0.00199999999999889,
-   "cran_cpu": 0.000999999999999446,
-   "full": 1.7802599672211983e-15
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000033,
+   "full": 0.001000000000001224
   },
   "R/EDI/man/get_optimization_dispatch_policy.Rd": {
-   "cran": 0.000999999999999446,
+   "cran": 0.00199999999999889,
    "cran_cpu": 0.00100000000000033
   },
   "R/EDI/man/get_parallel_dispatch_policy.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.000999999999999446
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000033
   },
   "R/EDI/man/get_warm_start_dispatch_policy.Rd": {
    "cran": 0.00200000000000067,
-   "cran_cpu": 0.00199999999999978
+   "cran_cpu": 0.00100000000000033
   },
   "R/EDI/man/inv_logit.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.000999999999999446
+   "cran": 0.00199999999999889,
+   "cran_cpu": 0.00199999999999889
   },
   "R/EDI/man/logit.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00200000000000033
+   "cran": 0.00200000000000067,
+   "cran_cpu": 0.00200000000000067
   },
   "R/EDI/man/robust_negbinreg.Rd": {
    "cran": 0.0109999999999999,
@@ -766,49 +766,49 @@
    "cran_cpu": 0.0120000000000005
   },
   "R/EDI/man/sample_mode.Rd": {
-   "cran": 0.000999999999999446,
-   "cran_cpu": 0.00199999999999978
-  },
-  "R/EDI/man/set_cold_start_dispatch_policy.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.00200000000000067
-  },
-  "R/EDI/man/set_num_cores.Rd": {
-   "cran": 0.112,
-   "cran_cpu": 0.0979999999999996
-  },
-  "R/EDI/man/set_optimization_dispatch_policy.Rd": {
    "cran": 0.00200000000000067,
    "cran_cpu": 0.00199999999999889
   },
-  "R/EDI/man/set_parallel_dispatch_policy.Rd": {
+  "R/EDI/man/set_cold_start_dispatch_policy.Rd": {
    "cran": 0.00200000000000067,
-   "cran_cpu": 0.00199999999999978
+   "cran_cpu": 0.000999999999999446
+  },
+  "R/EDI/man/set_num_cores.Rd": {
+   "cran": 0.0649999999999995,
+   "cran_cpu": 0.0359999999999999
+  },
+  "R/EDI/man/set_optimization_dispatch_policy.Rd": {
+   "cran": 0.00100000000000122,
+   "cran_cpu": 0.00100000000000122
+  },
+  "R/EDI/man/set_parallel_dispatch_policy.Rd": {
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00100000000000122
   },
   "R/EDI/man/set_warm_start_dispatch_policy.Rd": {
-   "cran": 0.00200000000000067,
-   "cran_cpu": 0.00199999999999978
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.00199999999999889
   },
   "R/EDI/man/summary_glm_lean.Rd": {
    "cran": 0.00699999999999967,
-   "cran_cpu": 0.00600000000000023
+   "cran_cpu": 0.00700000000000145
   },
   "R/EDI/man/transform_cont_y_based_on_response_type.Rd": {
-   "cran": 0.00199999999999889,
-   "cran_cpu": 0.00100000000000122
+   "cran": 0.000999999999999446,
+   "cran_cpu": 0.000999999999999446
   },
   "R/EDI/man/tune_EDI_for_this_machine.Rd": {
-   "cran": 0.000999999999999446,
+   "cran": 0,
    "cran_cpu": 0.000999999999999446,
-   "full": 0.5180000000000006
+   "full": 0.541
   },
   "R/EDI/man/unset_num_cores.Rd": {
-   "cran": 0.0869999999999997,
-   "cran_cpu": 0.12
+   "cran": 0.0449999999999999,
+   "cran_cpu": 0.0569999999999996
   }
  },
  "issue_hash": "bb78ed07bca33462",
- "last_run": "2026-12-19T13:09:46+00:00",
+ "last_run": "2026-12-26T14:17:33+00:00",
  "open_pr": 126,
  "units": {
   "R/EDI/man/BaiAdjustedTSource.Rd": {
@@ -847,11 +847,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/Design.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "f63c7aa552da3add",
-   "hash": "ec67f0314a415724",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "1f9641f1371834bd",
+   "hash": "07d90ff8877f56b3",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignCustomSequential.Rd": {
    "audited_at": "2026-11-28T16:05:00+00:00",
@@ -875,18 +875,18 @@
    "run": "49031174511"
   },
   "R/EDI/man/DesignFixedBinaryMatch.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "9991b9ad0e1e20d6",
    "hash": "83b2638d0b932d7b",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignFixedBlockedCluster.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
-   "deps": "a73724b064853079",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "972c7c7f6c16c78d",
    "hash": "6b0702988f38dd7d",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignFixedBlocking.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -987,39 +987,39 @@
    "run": "49031174511"
   },
   "R/EDI/man/DesignSeqOneByOneEfron.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "bfd3801991a04299",
    "hash": "13a28788c607c813",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignSeqOneByOneKK14.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
-   "deps": "e0825e4d55c09505",
-   "hash": "4641e15ea678b20e",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "c5c172fa3deaa6e0",
+   "hash": "7820ad458212ace9",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignSeqOneByOneKK21.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "4a417035f1892148",
-   "hash": "2e1a0be1aff155c0",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "ea5a576a1314a458",
+   "hash": "b6e39520ec031f46",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignSeqOneByOneKK21stepwise.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "6362976deed41205",
    "hash": "cbf20e2886df8745",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignSeqOneByOnePocockSimon.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "bfceaf87b391ee5e",
    "hash": "66fcb919fbdb3098",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/DesignSeqOneByOneRandomBlockSize.Rd": {
    "audited_at": "2026-12-12T23:31:10+00:00",
@@ -1232,25 +1232,25 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceBaiAdjustedTKK21.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "f47408f1c962a50e",
    "hash": "c525d09934e52615",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceBayesianBootstrap.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "f3abe45fcfb882bd",
    "hash": "3d86806e3f450baf",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceContinKKGLMM.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "9ebe06d3da9e5ef3",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "fe0d4ae26975a515",
    "hash": "d0aa5124658731f5",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceContinKKOLSIVWC.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1267,18 +1267,18 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceContinKKQuantileRegrIVWC.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "4fff9fd2807a692e",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "ecd02f1078b64494",
    "hash": "91fbcfa7b7abf9c2",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceContinKKQuantileRegrOneLik.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "a25d856758177c56",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "c351a79a992a892a",
    "hash": "f6b405418ba368c0",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceContinKKRobustRegrIVWC.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1316,11 +1316,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceContinRobustRegr.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "53b518823b028750",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "ba81bb042fcb3721",
    "hash": "c73058885fd4cb68",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceCountHurdleNegBin.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1344,11 +1344,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceCountKKGLMM.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "8a85f01b47f9d899",
-   "hash": "78676b9aee775543",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "e6064e969625a9c7",
+   "hash": "0d388eac86b2b4e3",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceCountKKHurdlePoissonIVWC.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1372,25 +1372,25 @@
    "run": "49031174511"
   },
   "R/EDI/man/InferenceCountNegBin.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "8d47ecd3fb3fd4d4",
    "hash": "6f6e084fec769452",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceCountPoisson.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "fb0110350770d522",
    "hash": "9f1b4dae47d0b114",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceCountPoissonKKGEE.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "4cf989b37770576f",
    "hash": "a15f8a3d15bffcf0",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceCountQuasiPoisson.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1414,11 +1414,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "d81ee7a5bd451cb0",
-   "hash": "b8bba2137b05b2e4",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "7356b25a4881afd7",
+   "hash": "2789cd280959ffe5",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceCustomAsymp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1435,18 +1435,18 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceCustomRand.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "cbe94e3349ac6bc6",
    "hash": "75f6187395a710bd",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidBinomialIdentityRiskDiff.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "082e9cb87f6dc17c",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "c9d31c4d2aacb664",
    "hash": "9e0d9cf844f1fcea",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidCMH.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1470,60 +1470,60 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceIncidExactZhang.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "54e06bec6737e140",
-   "hash": "4b09c5e536adcba5",
+   "hash": "11dfdc05b618670c",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidExtendedRobins.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "3c808603f35f7161",
-   "hash": "f7659eeb451a6a3e",
+   "hash": "25df98923b841894",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidGCompRiskDiff.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "e56c696f76f7cf76",
-   "hash": "5e268e0aa9c4f8f0",
+   "hash": "11b7d020dac0efa6",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidGCompRiskRatio.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "529dfc7341b04047",
-   "hash": "7caca865a57f9d0e",
+   "hash": "b35c45c346573836",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidKKCondLogitGLMMIVWC.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "5f9d5bb36ce5130f",
-   "hash": "dce50220beaf611f",
+   "hash": "d4d6fc2629c56e5a",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidKKCondLogitGLMMOneLik.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
-   "deps": "f0ab09ed9a542fef",
-   "hash": "f9c9585759c7ea70",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "ebe4291f10e73787",
+   "hash": "a1977b00243f0aa1",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "7f08a600268aefe6",
-   "hash": "d798c6b610217a06",
-   "open_findings": 1,
-   "run": "50483525226"
+   "hash": "2c43717ad0dc9733",
+   "open_findings": 0,
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidKKCondLogitOneLik.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "02971ed88f423b1e",
-   "hash": "15c29c596b7633f4",
+   "hash": "1ab39e33a18f2ab3",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidKKGCompRiskDiff.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1533,11 +1533,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceIncidKKGCompRiskRatio.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "db24b33e180c8de1",
    "hash": "2162e7360158e1e0",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidKKGEE.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1561,11 +1561,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceIncidLogBinomial.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "c17c3deb71df253e",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "7152759c0a045e58",
    "hash": "97bfc48d4f76585d",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidLogRegr.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1589,46 +1589,46 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceIncidNewcombeRiskDiff.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "8a6611bdf4379b9f",
    "hash": "88f8e1e2c406cb35",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidProbitRegr.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "f3484158bb003f6b",
    "hash": "720ca45ac42d6e30",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidRiskDiff.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "9ae190ef1095129b",
    "hash": "abdb873194e909ec",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceIncidWald.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "d454b10ef8f6fe8c",
    "hash": "2a0da1d311d3232d",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceJackknife.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "c9fd6fcadba40176",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "00506096f569b5ca",
    "hash": "a81c1cc3f6f4c838",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceMLEorKMSummaryTable.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "45609f075b4e7532",
    "hash": "223c79ddd12d5887",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceMarginalEstimand.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1687,46 +1687,46 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceOrdinalKKCLMM.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "3d66dad8128a7356",
-   "hash": "a6f53c5381f4c8cf",
-   "open_findings": 0,
-   "run": "50483525226"
+   "hash": "193ca3daadb9564b",
+   "open_findings": 1,
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceOrdinalKKCLMMCauchit.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "f3c8ae682b4296df",
-   "hash": "2f790264f2034194",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "12bfbb619b0225c8",
+   "hash": "dfecddb9be65bc22",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceOrdinalKKCLMMCloglog.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "28c001ad8315e70f",
-   "hash": "b9c2626016524339",
-   "open_findings": 0,
-   "run": "50483525226"
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "723f49751b80cb29",
+   "hash": "6cf138749c70c65e",
+   "open_findings": 1,
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceOrdinalKKCLMMProbit.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "c138e97ba547ea45",
-   "hash": "3af5cce2f2b0eb0d",
-   "open_findings": 0,
-   "run": "50483525226"
+   "hash": "7988dfa717118577",
+   "open_findings": 1,
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceOrdinalKKCondAdjCatLogitRegr.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "1d3bb36952ddad1a",
-   "hash": "261592c0ff05d99c",
+   "hash": "3e86538453f414b0",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceOrdinalKKGEE.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "8c1cab05a8a28fb7",
-   "hash": "9d017ba88be95ccf",
+   "hash": "56e96b7317b76847",
    "open_findings": 1,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceOrdinalKKGLMM.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1820,25 +1820,25 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferencePropKKQuantileRegrIVWC.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "79bb3d8849b84d41",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "b990e30ae98dbc05",
    "hash": "521547a17ef9827c",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferencePropKKQuantileRegrOneLik.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "7e2e1fdad48de984",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "102ec8b0e6ae08b9",
    "hash": "514889dda517acbc",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferencePropQuantileRegr.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "5825772a5f309dc4",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "8045efefc8e47ff4",
    "hash": "9c38c60396a0c230",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferencePropZeroOneInflatedBetaRegr.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1862,18 +1862,18 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceRandBootstrapCI.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "a0244495a920f13b",
    "hash": "31e9c84727bbbd8d",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceRandCI.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "583658813296dd68",
-   "hash": "6605719e5c61ccc1",
+   "hash": "fc3922864be99187",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceRandCustom.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1897,25 +1897,25 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceSuite.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "3610bc69141d8f56",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "fa09083a87d259f2",
    "hash": "5fae13b4515a3b17",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceSurvivalCoxPHRegr.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "ba23ca5edc04e820",
    "hash": "38d56bac0bd47012",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "7bb730abff8bc045",
-   "hash": "403b503c13db0cc9",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "3eb368619df8334a",
+   "hash": "f9f4bb0a4731e819",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1925,11 +1925,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "af71f559215a2e5c",
    "hash": "16f5aef81f44451a",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyNormalIVWC.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1946,11 +1946,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceSurvivalGehanWilcox.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "25d31014863b6d4f",
-   "hash": "d57e9e185263684f",
+   "hash": "2b312391917a8ca3",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceSurvivalKKLWACoxPHIVWC.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1974,11 +1974,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "c2436b2cb57c264b",
-   "hash": "b7fae02d611d542e",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "e0d3e716b7f920b6",
+   "hash": "d9e0572077257e38",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceSurvivalKKStratCoxPHIVWC.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -1995,11 +1995,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/InferenceSurvivalKKWeibullMarginal.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "006d40254a3a2240",
    "hash": "9826dce2cd402ed4",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/InferenceSurvivalKMDiff.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -2093,11 +2093,11 @@
    "run": "49031174511"
   },
   "R/EDI/man/SimulationFramework.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "d8e000844c22a543",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "9ba74386d45fe776",
    "hash": "00eede3504d37689",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/SimulationFrameworkReport.Rd": {
    "audited_at": "2026-12-12T23:31:10+00:00",
@@ -2113,19 +2113,12 @@
    "open_findings": 0,
    "run": "49031174511"
   },
-  "R/EDI/man/SurvivalDepCensTransformSource.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
-   "deps": "810cff15bcb3f022",
-   "hash": "1b32c359cf90449e",
-   "open_findings": 0,
-   "run": "49031174511"
-  },
   "R/EDI/man/SurvivalGLMMWeibullFrailtyLoggammaIVWCSource.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "7c8b2e5e0d55587a",
    "hash": "91e93b078b58e7e3",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/SurvivalGLMMWeibullFrailtyLoggammaOneLikSource.Rd": {
    "audited_at": "2026-12-12T23:31:10+00:00",
@@ -2226,11 +2219,11 @@
    "run": "47536277577"
   },
   "R/EDI/man/clogit_helper.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "0f6344c61f54ef04",
    "hash": "ee94ad9fc46f80eb",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/compute_bai_distr_parallel_cpp.Rd": {
    "audited_at": "2026-11-19T13:45:04+00:00",
@@ -2240,11 +2233,11 @@
    "run": "44511221004"
   },
   "R/EDI/man/compute_coxph_rand_bootstrap_cpp.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
-   "deps": "1b919b21466d913b",
-   "hash": "d141a1dc3b876e69",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "ecce25ca088055d8",
+   "hash": "6f83c6cc4bf53379",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/compute_matching_wilcox_distr_parallel_cpp.Rd": {
    "audited_at": "2026-11-21T15:16:27+00:00",
@@ -2296,11 +2289,11 @@
    "run": "46159421744"
   },
   "R/EDI/man/dot-init_kk_quantile_regr_one_lik.Rd": {
-   "audited_at": "2026-12-05T16:11:05+00:00",
-   "deps": "5dc8c901c324a9d8",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "e3b0c44298fc1c14",
    "hash": "f836948069adf2a9",
    "open_findings": 0,
-   "run": "47536277577"
+   "run": "51949731307"
   },
   "R/EDI/man/dot-normalize_optimizer_algorithm.Rd": {
    "audited_at": "2026-11-19T13:45:04+00:00",
@@ -2317,11 +2310,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/edi_control.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "cf1e5cd7d623eef0",
    "hash": "7fca9a49301e1da6",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/edi_estimand.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -2366,11 +2359,18 @@
    "run": "49031174511"
   },
   "R/EDI/man/edi_wald.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "705db512d76fa7fb",
-   "hash": "0a885b8b760a1815",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "8b81e30ae259428e",
+   "hash": "5500256e171d99da",
    "open_findings": 1,
-   "run": "50483525226"
+   "run": "51949731307"
+  },
+  "R/EDI/man/edi_warn_dep_cens_rho_boundary_once.Rd": {
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "5bee8f67f713ddb2",
+   "hash": "039fa765835f0d12",
+   "open_findings": 0,
+   "run": "51949731307"
   },
   "R/EDI/man/exact_jonckheere_terpstra_pval_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -2408,11 +2408,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/fast_beta_regression.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "3ee208a15bb3ca65",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "89b5f3ccd3b4345e",
    "hash": "0c5bc1d1f882a62b",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/fast_beta_regression_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -2429,11 +2429,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/fast_beta_regression_with_var.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "80a310b57587e5da",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "1c0d38dbebf41e53",
    "hash": "89278c12a9e9474e",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/fast_beta_regression_with_var_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -2471,11 +2471,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/fast_coxph_regression_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "9724737ecb4113ca",
    "hash": "c83a8ab5caf076a1",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/fast_coxph_regression_prebuilt_cpp.Rd": {
    "audited_at": "2026-12-05T16:11:05+00:00",
@@ -2569,11 +2569,11 @@
    "run": "49031174511"
   },
   "R/EDI/man/fast_log_binomial_regression_with_var_cpp.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "b663a53f1f8a49aa",
    "hash": "1b3783172434b014",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/fast_log_dnorm_vec_cpp.Rd": {
    "audited_at": "2026-12-05T16:11:05+00:00",
@@ -2793,11 +2793,11 @@
    "run": "46159421744"
   },
   "R/EDI/man/fast_robust_regression_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
-   "deps": "141663ee94a010b2",
-   "hash": "e85155f997dfcb59",
+   "audited_at": "2026-12-26T14:17:33+00:00",
+   "deps": "8509de42ddf3fef5",
+   "hash": "efd2620389149cdc",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/fast_stereotype_logit_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -2807,11 +2807,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/fast_stereotype_logit_with_var_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "f2f59a7e0b06c77f",
    "hash": "6d67462c283e5a1d",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/fast_stereotype_profile_loglik_cpp.Rd": {
    "audited_at": "2026-12-05T16:11:05+00:00",
@@ -2849,11 +2849,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/fast_zero_augmented_poisson_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "64d46ec98823e5af",
    "hash": "bb1b3c46fa7039b7",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/fast_zero_one_inflated_beta_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -3185,11 +3185,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/get_restricted_mean_se_diff.Rd": {
-   "audited_at": "2026-11-18T00:07:35+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "c386bf79add76304",
    "hash": "363368cab86e7bdd",
    "open_findings": 0,
-   "run": "44173478787"
+   "run": "51949731307"
   },
   "R/EDI/man/get_stereotype_logit_hessian_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -3290,11 +3290,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/kk_newcombe_mover_pval_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "4a73234234acf2cb",
    "hash": "d5c17d753036d934",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/km_curve_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -3325,11 +3325,11 @@
    "run": "50483525226"
   },
   "R/EDI/man/km_weighted_stat_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "0e733bcfaaef550d",
    "hash": "ea09d2edf998d297",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/logit.Rd": {
    "audited_at": "2026-12-12T23:31:10+00:00",
@@ -3339,11 +3339,11 @@
    "run": "49031174511"
   },
   "R/EDI/man/lrt_ci_nr_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "846ce21275042aab",
    "hash": "b75b5cb86a0b8b11",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/mean_cpp.Rd": {
    "audited_at": "2026-11-18T00:07:35+00:00",
@@ -3381,11 +3381,11 @@
    "run": "47536277577"
   },
   "R/EDI/man/newcombe_independent_ci_cpp.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "9ccd06125ae48af8",
    "hash": "a4d65b8de695a9f2",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/newcombe_independent_pval_cpp.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -3402,18 +3402,18 @@
    "run": "50483525226"
   },
   "R/EDI/man/ols_hc2_post_fit_cpp.Rd": {
-   "audited_at": "2026-11-19T13:45:04+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "df021af1e8c66cf0",
    "hash": "3b89622deabf6086",
    "open_findings": 0,
-   "run": "44511221004"
+   "run": "51949731307"
   },
   "R/EDI/man/ordinal_gcomp_post_fit_cpp.Rd": {
-   "audited_at": "2026-11-18T00:07:35+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "7734761de87a98cd",
    "hash": "fcce48f6abcd4826",
    "open_findings": 0,
-   "run": "44173478787"
+   "run": "51949731307"
   },
   "R/EDI/man/pocock_simon_assign_and_update_cpp.Rd": {
    "audited_at": "2026-11-18T00:07:35+00:00",
@@ -3430,11 +3430,11 @@
    "run": "47536277577"
   },
   "R/EDI/man/pocock_simon_redraw_w_cpp.Rd": {
-   "audited_at": "2026-11-19T13:45:04+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "cfdf97f984f7f826",
    "hash": "8d1586d8cfb5cdac",
    "open_findings": 0,
-   "run": "44511221004"
+   "run": "51949731307"
   },
   "R/EDI/man/print.EDIInferenceSuiteResults.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",
@@ -3458,18 +3458,18 @@
    "run": "50483525226"
   },
   "R/EDI/man/pval_invert_ci_cpp.Rd": {
-   "audited_at": "2026-12-19T13:09:46+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "59916b579ae4efd2",
    "hash": "fa265984ce7264c0",
    "open_findings": 0,
-   "run": "50483525226"
+   "run": "51949731307"
   },
   "R/EDI/man/sample_mode.Rd": {
-   "audited_at": "2026-11-18T00:07:35+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "859bce7c5aeda6df",
    "hash": "f3c1bb22dd9a6839",
    "open_findings": 0,
-   "run": "44173478787"
+   "run": "51949731307"
   },
   "R/EDI/man/set_cold_start_dispatch_policy.Rd": {
    "audited_at": "2026-11-18T00:07:35+00:00",
@@ -3514,11 +3514,11 @@
    "run": "44173478787"
   },
   "R/EDI/man/summary.EDIInferenceSuiteResults.Rd": {
-   "audited_at": "2026-12-12T23:31:10+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "530e3b9918f63e20",
    "hash": "b49efe93de069185",
    "open_findings": 0,
-   "run": "49031174511"
+   "run": "51949731307"
   },
   "R/EDI/man/summary_glm_lean.Rd": {
    "audited_at": "2026-11-21T15:16:27+00:00",
@@ -3549,11 +3549,11 @@
    "run": "44173478787"
   },
   "R/EDI/man/transform_cont_y_based_on_response_type.Rd": {
-   "audited_at": "2026-11-19T13:45:04+00:00",
+   "audited_at": "2026-12-26T14:17:33+00:00",
    "deps": "dc7b21974a94e56e",
    "hash": "df015e3a45773849",
    "open_findings": 0,
-   "run": "44511221004"
+   "run": "51949731307"
   },
   "R/EDI/man/tune_EDI_for_this_machine.Rd": {
    "audited_at": "2026-12-19T13:09:46+00:00",

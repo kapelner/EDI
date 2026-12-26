@@ -1,0 +1,198 @@
+{
+ "audit": "rd",
+ "batch": "b006",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/SimulationFramework.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/SimulationFramework.Rd",
+   "sources": [
+    "R/EDI/R/simulations_framework.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/simulations_framework.R",
+     "lines": "476-559"
+    },
+    {
+     "file": "R/EDI/R/simulations_framework.R",
+     "lines": "564-953"
+    },
+    {
+     "file": "R/EDI/R/simulations_framework.R",
+     "lines": "1165-1171"
+    },
+    {
+     "file": "R/EDI/R/simulations_framework.R",
+     "lines": "2297-2302"
+    },
+    {
+     "file": "R/EDI/R/simulations_framework.R",
+     "lines": "2309-2314"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0779999999999994,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/edi_wald.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/edi_wald.Rd",
+   "sources": [
+    "R/EDI/R/unified_api_family_wald_asymp.R",
+    "R/EDI/R/unified_api_family_bootstrap.R",
+    "R/EDI/R/unified_api_family_randomization.R",
+    "R/EDI/R/unified_api_family_exact_jackknife.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/unified_api_family_bootstrap.R",
+     "lines": "322-338"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_bootstrap.R",
+     "lines": "407-409"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_exact_jackknife.R",
+     "lines": "252-258"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_exact_jackknife.R",
+     "lines": "340-349"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_randomization.R",
+     "lines": "559-608"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_randomization.R",
+     "lines": "718-723"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_wald_asymp.R",
+     "lines": "1594-1780"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_wald_asymp.R",
+     "lines": "1961-2010"
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_wald_asymp.R",
+     "lines": "2143-2156"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/fast_beta_regression.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/fast_beta_regression.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "1052-1096"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00200000000000067,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/fast_beta_regression_with_var.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/fast_beta_regression_with_var.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "1112-1164"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00200000000000067,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/fast_robust_regression_cpp.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/fast_robust_regression_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "4139-4253"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/get_restricted_mean_se_diff.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/get_restricted_mean_se_diff.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "4619-4625"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/ordinal_gcomp_post_fit_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/ordinal_gcomp_post_fit_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "3665-3722"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/sample_mode.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/sample_mode.Rd",
+   "sources": [
+    "R/EDI/R/helper_math.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_math.R",
+     "lines": "58-76"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00200000000000067,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

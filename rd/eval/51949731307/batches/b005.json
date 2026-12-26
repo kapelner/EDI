@@ -1,0 +1,286 @@
+{
+ "audit": "rd",
+ "batch": "b005",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/InferencePropKKQuantileRegrIVWC.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferencePropKKQuantileRegrIVWC.Rd",
+   "sources": [
+    "R/EDI/R/inference_proportion_KK_quantile_regr_ivwc.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_proportion_KK_quantile_regr_ivwc.R",
+     "lines": "1-63"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_KK_quantile_regr_ivwc.R",
+     "lines": "110-126"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.792,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferencePropKKQuantileRegrOneLik.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferencePropKKQuantileRegrOneLik.Rd",
+   "sources": [
+    "R/EDI/R/inference_proportion_KK_quantile_regr_one_lik.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_proportion_KK_quantile_regr_one_lik.R",
+     "lines": "2-94"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_KK_quantile_regr_one_lik.R",
+     "lines": "141-157"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.745000000000001,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferencePropQuantileRegr.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferencePropQuantileRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_proportion_quantile_regr.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_proportion_quantile_regr.R",
+     "lines": "2-92"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_quantile_regr.R",
+     "lines": "107-116"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_quantile_regr.R",
+     "lines": "134-144"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_quantile_regr.R",
+     "lines": "150-162"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.798,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceRandCI.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceRandCI.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_abstract_rand_ci.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_abstract_rand_ci.R",
+     "lines": "45-50"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/InferenceSuite.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferenceSuite.Rd",
+   "sources": [
+    "R/EDI/R/inference_suite.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "5498-5695"
+    },
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "5699-5700"
+    },
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "5702-5711"
+    },
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "5713-5741"
+    },
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "5785-6094"
+    },
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "6544-6557"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_dep_cens_transform.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_dep_cens_transform.R",
+     "lines": "918-995"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_dep_cens_transform.R",
+     "lines": "1080-1081"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seed 4 of 5: warning: InferenceSurvivalDepCensTransformRegr: the estimated correlation between event and censoring times is at its limit (rho = -0.995). The treatment estimate is still reported, but its model-based standard error treats rho as known, so it may be too small, and the estimate can depend strongly on rho. Suppress with suppressWarnings(expr, classes = \"edi_dep_cens_rho_boundary_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_survival_dep_cens_transform.R",
+      "lines": "983-992"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceSurvivalDepCensTransformRegr.R",
+     "full_file": ".audit-work/rd_examples/InferenceSurvivalDepCensTransformRegr.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.000999999999999446,
+    "donttest_seconds": 0.26500000000000057,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.000999999999999446,
+     "complete_block_by_seed": {
+      "1": 0.266,
+      "2": 0.247,
+      "3": 0.235999999999999,
+      "4": 0.233000000000001,
+      "5": 0.246
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalGehanWilcox.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceSurvivalGehanWilcox.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_gehan_wilcox.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
+     "lines": "1-49"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
+     "lines": "61-71"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
+     "lines": "75-101"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
+     "lines": "108-115"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.155999999999999,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seed 1 of 5: warning: InferenceSurvivalGehanWilcox: estimate returned NA (reason: estimate_unavailable). Suppress with suppressWarnings(expr, classes = \"edi_estimate_unavailable_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
+      "lines": "36-45"
+     },
+     {
+      "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
+      "lines": "85-100"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceSurvivalGehanWilcox.R",
+     "full_file": ".audit-work/rd_examples/InferenceSurvivalGehanWilcox.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.156000000000001,
+    "donttest_seconds": 0.032000000000002,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.155999999999999,
+     "complete_block_by_seed": {
+      "1": 0.188000000000001,
+      "2": 0.186,
+      "3": 0.185,
+      "4": 0.176,
+      "5": 0.173999999999999
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R",
+     "lines": "217-319"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

@@ -1,0 +1,172 @@
+{
+ "audit": "rd",
+ "batch": "b010",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/InferenceMLEorKMSummaryTable.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceMLEorKMSummaryTable.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_abstract_mle_or_KM_summary_table.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_abstract_mle_or_KM_summary_table.R",
+     "lines": "1-7"
+    },
+    {
+     "file": "R/EDI/R/inference_all_abstract_mle_or_KM_summary_table.R",
+     "lines": "12-31"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.211,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceRandBootstrapCI.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceRandBootstrapCI.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_abstract_rand_bootstrap_ci.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_abstract_rand_bootstrap_ci.R",
+     "lines": "1-28"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.459,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalCoxPHRegr.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSurvivalCoxPHRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_coxph.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": "223-297"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": "339-351"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": "366-373"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": "381-398"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00100000000000122,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R",
+     "lines": "975-1114"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R",
+     "lines": "1210-1211"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalKKWeibullMarginal.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSurvivalKKWeibullMarginal.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_KK_weibull_marginal.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_KK_weibull_marginal.R",
+     "lines": "372-448"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/fast_coxph_regression_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_coxph_regression_cpp.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "140-224"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/fast_stereotype_logit_with_var_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_stereotype_logit_with_var_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "4427-4480"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/fast_zero_augmented_poisson_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_zero_augmented_poisson_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "4990-5101"
+    }
+   ],
+   "editable": false
+  }
+ ]
+}

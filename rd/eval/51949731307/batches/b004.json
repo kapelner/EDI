@@ -1,0 +1,388 @@
+{
+ "audit": "rd",
+ "batch": "b004",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKCLMM.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKCLMM.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_clmm_abstract.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "627-662"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "667-674"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCLMM: estimate returned NA (reason: kk_clmm_extreme_treatment_coefficient). The treatment separates the responses (for example, no events in one arm, or every treated subject in a higher category than every control), so the likelihood keeps rising as the treatment coefficient grows and has no maximum. Use a randomization test (compute_pval(procedure = edi_randomization(statistic = \"score\"))) or a rank test. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+      "lines": "651-660"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceOrdinalKKCLMM.R",
+     "full_file": ".audit-work/rd_examples/InferenceOrdinalKKCLMM.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.00100000000000122,
+    "donttest_seconds": 0.31199999999999956,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.000999999999999446,
+     "complete_block_by_seed": {
+      "1": 0.312999999999999,
+      "2": 0.295,
+      "3": 0.312000000000001,
+      "4": 0.295,
+      "5": 0.26
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKCLMMCauchit.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKCLMMCauchit.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_clmm_abstract.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "736-769"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "774-781"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.301,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKCLMMCloglog.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKCLMMCloglog.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_clmm_abstract.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "790-823"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "828-835"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCLMMCloglog: estimate returned NA (reason: kk_clmm_extreme_treatment_coefficient). The treatment separates the responses (for example, no events in one arm, or every treated subject in a higher category than every control), so the likelihood keeps rising as the treatment coefficient grows and has no maximum. Use a randomization test (compute_pval(procedure = edi_randomization(statistic = \"score\"))) or a rank test. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+      "lines": "812-821"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceOrdinalKKCLMMCloglog.R",
+     "full_file": ".audit-work/rd_examples/InferenceOrdinalKKCLMMCloglog.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.000999999999999446,
+    "donttest_seconds": 0.31400000000000156,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.000999999999999446,
+     "complete_block_by_seed": {
+      "1": 0.315000000000001,
+      "2": 0.292,
+      "3": 0.306000000000001,
+      "4": 0.285,
+      "5": 0.316000000000001
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKCLMMProbit.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKCLMMProbit.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_clmm_abstract.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "683-715"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+     "lines": "720-727"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCLMMProbit: estimate returned NA (reason: kk_clmm_extreme_treatment_coefficient). The treatment separates the responses (for example, no events in one arm, or every treated subject in a higher category than every control), so the likelihood keeps rising as the treatment coefficient grows and has no maximum. Use a randomization test (compute_pval(procedure = edi_randomization(statistic = \"score\"))) or a rank test. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_ordinal_KK_clmm_abstract.R",
+      "lines": "704-713"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceOrdinalKKCLMMProbit.R",
+     "full_file": ".audit-work/rd_examples/InferenceOrdinalKKCLMMProbit.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.000999999999999446,
+    "donttest_seconds": 0.31600000000000056,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.000999999999999446,
+     "complete_block_by_seed": {
+      "1": 0.317,
+      "2": 0.286000000000001,
+      "3": 0.276,
+      "4": 0.303000000000001,
+      "5": 0.304
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKCondAdjCatLogitRegr.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKCondAdjCatLogitRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R",
+     "lines": "1-64"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R",
+     "lines": "93-105"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R",
+     "lines": "115-123"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R",
+     "lines": "130-154"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seeds 1, 2, 3, 4, 5 of 5: warning: InferenceOrdinalKKCondAdjCatLogitRegr: estimate returned NA (reason: ordinal_cond_clogit_fit_unavailable). Suppress with suppressWarnings(expr, classes = \"edi_estimate_unavailable_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R",
+      "lines": "38-47"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceOrdinalKKCondAdjCatLogitRegr.R",
+     "full_file": ".audit-work/rd_examples/InferenceOrdinalKKCondAdjCatLogitRegr.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.000999999999999446,
+    "donttest_seconds": 0.28300000000000153,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.000999999999999446,
+     "complete_block_by_seed": {
+      "1": 0.284000000000001,
+      "2": 0.287000000000001,
+      "3": 0.263999999999999,
+      "4": 0.263,
+      "5": 0.268000000000001
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKGEE.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKGEE.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_combined.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "1-73"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "84-95"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "100-123"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": false,
+    "elapsed_outside_donttest": 0.00100000000000122,
+    "seeds_run": 5
+   },
+   "failing_example": {
+    "problems": [
+     "with \\donttest, seed 1 of 5: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_association_infinite). Within the matched pairs the two responses are perfectly ordered (for example, one member of every pair is in the top category), so the local odds ratio of the GEE's working association is infinite and the model cannot be fitted. Merge sparse categories, or use another ordinal class (e.g. InferenceOrdinalKKGLMM). Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+     "with \\donttest, seeds 2, 4, 5 of 5: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_fit_unavailable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\")."
+    ],
+    "published_page_output": [],
+    "examples_source": [
+     {
+      "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+      "lines": "58-67"
+     }
+    ],
+    "extracted_code": {
+     "cran_file": ".audit-work/rd_examples/InferenceOrdinalKKGEE.R",
+     "full_file": ".audit-work/rd_examples/InferenceOrdinalKKGEE.full.R"
+    },
+    "has_dontrun": false,
+    "cpu_outside_donttest": 0.000999999999999446,
+    "donttest_seconds": 0.42299999999999977,
+    "failing_part": "inside \\donttest",
+    "elapsed": {
+     "outside_donttest": 0.00100000000000122,
+     "complete_block_by_seed": {
+      "1": 0.424000000000001,
+      "2": 0.401999999999999,
+      "3": 0.441000000000001,
+      "4": 0.388,
+      "5": 0.383000000000001
+     }
+    },
+    "usage": "",
+    "arguments": ""
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKGLMM.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKGLMM.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_combined.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "402-509"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "530-543"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "553-579"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "588-610"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.343,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferencePropBetaRegr.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferencePropBetaRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_proportion_beta.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "46-177"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "199-217"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "237-251"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "258-270"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

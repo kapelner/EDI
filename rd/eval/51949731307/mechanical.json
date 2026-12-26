@@ -1,0 +1,541 @@
+[
+ {
+  "unit": "R/EDI/man/Ops.edi_result.Rd",
+  "kind": "checkrd",
+  "text": "`Ops.edi_result.Rd`: checkRd: (-5) Ops.edi_result.Rd:5-6: \\title should not end in a period",
+  "source": "mechanical",
+  "id": "0d9265f56583"
+ },
+ {
+  "unit": "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd",
+  "kind": "link",
+  "text": "`get_adjacent_category_logit_sandwich_parts_cpp.Rd`: bad: `get_adjacent_category_logit_score_cpp`, `get_adjacent_category_logit_score_cpp`",
+  "source": "mechanical",
+  "id": "45ca95406fdc"
+ },
+ {
+  "unit": "R/EDI/man/get_continuation_ratio_regression_sandwich_parts_cpp.Rd",
+  "kind": "link",
+  "text": "`get_continuation_ratio_regression_sandwich_parts_cpp.Rd`: bad: `get_continuation_ratio_regression_score_cpp`",
+  "source": "mechanical",
+  "id": "a922599238c4"
+ },
+ {
+  "unit": "R/EDI/man/get_ordinal_cauchit_regression_sandwich_parts_cpp.Rd",
+  "kind": "link",
+  "text": "`get_ordinal_cauchit_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_cauchit_regression_score_cpp`",
+  "source": "mechanical",
+  "id": "66d5a0be5509"
+ },
+ {
+  "unit": "R/EDI/man/get_ordinal_cloglog_regression_sandwich_parts_cpp.Rd",
+  "kind": "link",
+  "text": "`get_ordinal_cloglog_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_cloglog_regression_score_cpp`",
+  "source": "mechanical",
+  "id": "a4343a29836f"
+ },
+ {
+  "unit": "R/EDI/man/get_ordinal_probit_regression_sandwich_parts_cpp.Rd",
+  "kind": "link",
+  "text": "`get_ordinal_probit_regression_sandwich_parts_cpp.Rd`: bad: `get_ordinal_probit_regression_score_cpp`",
+  "source": "mechanical",
+  "id": "74436296d1ad"
+ },
+ {
+  "unit": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceIncidKKCondLogitIVWC.Rd`: with \\donttest, seeds 1, 3, 4, 5 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").",
+  "source": "mechanical",
+  "id": "9a183ce2db44"
+ },
+ {
+  "unit": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceIncidKKCondLogitIVWC.Rd`: with \\donttest, seed 2 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the matched pairs and reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").",
+  "source": "mechanical",
+  "id": "020f072a8fda"
+ },
+ {
+  "unit": "R/EDI/man/InferenceOrdinalKKCLMM.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceOrdinalKKCLMM.Rd`: with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCLMM: estimate returned NA (reason: kk_clmm_extreme_treatment_coefficient). The treatment separates the responses (for example, no events in one arm, or every treated subject in a higher category than every control), so the likelihood keeps rising as the treatment coefficient grows and has no maximum. Use a randomization test (compute_pval(procedure = edi_randomization(statistic = \"score\"))) or a rank test. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "source": "mechanical",
+  "id": "3cea2c9d77f6"
+ },
+ {
+  "unit": "R/EDI/man/InferenceOrdinalKKCLMMCloglog.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceOrdinalKKCLMMCloglog.Rd`: with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCLMMCloglog: estimate returned NA (reason: kk_clmm_extreme_treatment_coefficient). The treatment separates the responses (for example, no events in one arm, or every treated subject in a higher category than every control), so the likelihood keeps rising as the treatment coefficient grows and has no maximum. Use a randomization test (compute_pval(procedure = edi_randomization(statistic = \"score\"))) or a rank test. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "source": "mechanical",
+  "id": "fae3364c40d7"
+ },
+ {
+  "unit": "R/EDI/man/InferenceOrdinalKKCLMMProbit.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceOrdinalKKCLMMProbit.Rd`: with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCLMMProbit: estimate returned NA (reason: kk_clmm_extreme_treatment_coefficient). The treatment separates the responses (for example, no events in one arm, or every treated subject in a higher category than every control), so the likelihood keeps rising as the treatment coefficient grows and has no maximum. Use a randomization test (compute_pval(procedure = edi_randomization(statistic = \"score\"))) or a rank test. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "source": "mechanical",
+  "id": "8804e9a27e0c"
+ },
+ {
+  "unit": "R/EDI/man/InferenceOrdinalKKCondAdjCatLogitRegr.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceOrdinalKKCondAdjCatLogitRegr.Rd`: with \\donttest, seeds 1, 2, 3, 4, 5 of 5: warning: InferenceOrdinalKKCondAdjCatLogitRegr: estimate returned NA (reason: ordinal_cond_clogit_fit_unavailable). Suppress with suppressWarnings(expr, classes = \"edi_estimate_unavailable_warning\").",
+  "source": "mechanical",
+  "id": "9a6b64111bc3"
+ },
+ {
+  "unit": "R/EDI/man/InferenceOrdinalKKGEE.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceOrdinalKKGEE.Rd`: with \\donttest, seed 1 of 5: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_association_infinite). Within the matched pairs the two responses are perfectly ordered (for example, one member of every pair is in the top category), so the local odds ratio of the GEE's working association is infinite and the model cannot be fitted. Merge sparse categories, or use another ordinal class (e.g. InferenceOrdinalKKGLMM). Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "source": "mechanical",
+  "id": "8e75de9a7040"
+ },
+ {
+  "unit": "R/EDI/man/InferenceOrdinalKKGEE.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceOrdinalKKGEE.Rd`: with \\donttest, seeds 2, 4, 5 of 5: warning: InferenceOrdinalKKGEE: estimate returned NA (reason: ordinal_kk_gee_fit_unavailable). Inference built on this estimate (standard error, confidence interval, p-value) is NA as well. Suppress with suppressWarnings(expr, classes = \"edi_nonestimable_estimate_warning\").",
+  "source": "mechanical",
+  "id": "7f3cea0ba960"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceSurvivalDepCensTransformRegr.Rd`: with \\donttest, seed 4 of 5: warning: InferenceSurvivalDepCensTransformRegr: the estimated correlation between event and censoring times is at its limit (rho = -0.995). The treatment estimate is still reported, but its model-based standard error treats rho as known, so it may be too small, and the estimate can depend strongly on rho. Suppress with suppressWarnings(expr, classes = \"edi_dep_cens_rho_boundary_warning\").",
+  "source": "mechanical",
+  "id": "05efb7c86c90"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSurvivalGehanWilcox.Rd",
+  "kind": "example-warning",
+  "text": "`InferenceSurvivalGehanWilcox.Rd`: with \\donttest, seed 1 of 5: warning: InferenceSurvivalGehanWilcox: estimate returned NA (reason: estimate_unavailable). Suppress with suppressWarnings(expr, classes = \"edi_estimate_unavailable_warning\").",
+  "source": "mechanical",
+  "id": "5d4538695fee"
+ },
+ {
+  "unit": "R/EDI/man/InferenceContinKKRobustRegrOneLik.Rd",
+  "kind": "spelling",
+  "text": "unknown word `aa`: InferenceContinKKRobustRegrOneLik.Rd:124, InferenceContinRobustRegr.Rd:118",
+  "source": "mechanical",
+  "id": "ef6584030fd2"
+ },
+ {
+  "unit": "R/EDI/man/InferenceCountZeroInflatedNegBin.Rd",
+  "kind": "spelling",
+  "text": "unknown word `af`: InferenceCountZeroInflatedNegBin.Rd:249",
+  "source": "mechanical",
+  "id": "dcb6a7a46fb6"
+ },
+ {
+  "unit": "R/EDI/man/DesignFixedBlocking.Rd",
+  "kind": "spelling",
+  "text": "unknown word `analysing`: DesignFixedBlocking.Rd:243, SimulationFramework.Rd:448",
+  "source": "mechanical",
+  "id": "db1b0debd154"
+ },
+ {
+  "unit": "R/EDI/man/InferenceMarginalEstimand.Rd",
+  "kind": "spelling",
+  "text": "unknown word `api`: InferenceMarginalEstimand.Rd:48",
+  "source": "mechanical",
+  "id": "43cb9ac78160"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSurvivalKKWeibullMarginal.Rd",
+  "kind": "spelling",
+  "text": "unknown word `BinaryMatch`: InferenceSurvivalKKWeibullMarginal.Rd:244",
+  "source": "mechanical",
+  "id": "11c6a31b681b"
+ },
+ {
+  "unit": "R/EDI/man/edi_missranger.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Bioinformatics`: edi_missranger.Rd:108",
+  "source": "mechanical",
+  "id": "1df70d365580"
+ },
+ {
+  "unit": "R/EDI/man/edi_missranger.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Buehlmann`: edi_missranger.Rd:62,107",
+  "source": "mechanical",
+  "id": "fba5394f1f87"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Chiou`: InferenceSurvivalKKRankRegrOneLik.Rd:22,102",
+  "source": "mechanical",
+  "id": "05aeae3e4dc2"
+ },
+ {
+  "unit": "R/EDI/man/DesignFixedBlocking.Rd",
+  "kind": "spelling",
+  "text": "unknown word `equalise`: DesignFixedBlocking.Rd:40",
+  "source": "mechanical",
+  "id": "274b8df49166"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `equicorrelated`: edi_wald.Rd:178",
+  "source": "mechanical",
+  "id": "921d942848b8"
+ },
+ {
+  "unit": "R/EDI/man/InferenceContinKKGLMM.Rd",
+  "kind": "spelling",
+  "text": "unknown word `estfun`: InferenceContinKKGLMM.Rd:140, InferenceCountKKGLMM.Rd:152, InferenceOrdinalKKCLMM.Rd:83, InferenceOrdinalKKCLMMCauchit.Rd:79, InferenceOrdinalKKCLMMCloglog.Rd:80, InferenceOrdinalKKCLMMProbit.Rd:80 and 4 more",
+  "source": "mechanical",
+  "id": "9bb5cf638900"
+ },
+ {
+  "unit": "R/EDI/man/InferenceRandCustom.Rd",
+  "kind": "spelling",
+  "text": "unknown word `exponentiate`: InferenceRandCustom.Rd:79",
+  "source": "mechanical",
+  "id": "4d2664aa7c47"
+ },
+ {
+  "unit": "R/EDI/man/InferenceIncidKKNewcombeRiskDiff.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Fagerland`: InferenceIncidKKNewcombeRiskDiff.Rd:20,143, newcombe_paired_ci_cpp.Rd:35",
+  "source": "mechanical",
+  "id": "b65ee6452f32"
+ },
+ {
+  "unit": "R/EDI/man/Inference.Rd",
+  "kind": "spelling",
+  "text": "unknown word `getters`: Inference.Rd:518",
+  "source": "mechanical",
+  "id": "3cd6907fe3a3"
+ },
+ {
+  "unit": "R/EDI/man/edi_missranger.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Gini`: edi_missranger.Rd:88",
+  "source": "mechanical",
+  "id": "9338b50fdade"
+ },
+ {
+  "unit": "R/EDI/man/InferenceContinKKGLMM.Rd",
+  "kind": "spelling",
+  "text": "unknown word `glmerMod`: InferenceContinKKGLMM.Rd:140, InferenceCountKKGLMM.Rd:152, InferenceOrdinalKKCLMM.Rd:83, InferenceOrdinalKKCLMMCauchit.Rd:79, InferenceOrdinalKKCLMMCloglog.Rd:80, InferenceOrdinalKKCLMMProbit.Rd:80 and 4 more",
+  "source": "mechanical",
+  "id": "70579234e490"
+ },
+ {
+  "unit": "R/EDI/man/pval_invert_ci_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `ITP`: pval_invert_ci_cpp.Rd:44",
+  "source": "mechanical",
+  "id": "0fc6f777a4c7"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Kang`: InferenceSurvivalKKRankRegrOneLik.Rd:22,102",
+  "source": "mechanical",
+  "id": "dd4041f1d1d8"
+ },
+ {
+  "unit": "R/EDI/man/InferenceOrdinalKKGEE.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Kateri`: InferenceOrdinalKKGEE.Rd:23,131",
+  "source": "mechanical",
+  "id": "8412a32f1be1"
+ },
+ {
+  "unit": "R/EDI/man/InferenceIncidKKNewcombeRiskDiff.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Laake`: InferenceIncidKKNewcombeRiskDiff.Rd:20,143, newcombe_paired_ci_cpp.Rd:35",
+  "source": "mechanical",
+  "id": "4c5587563241"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSuite.Rd",
+  "kind": "spelling",
+  "text": "unknown word `listable`: InferenceSuite.Rd:489",
+  "source": "mechanical",
+  "id": "67e629f1eee8"
+ },
+ {
+  "unit": "R/EDI/man/InferenceContinKKGLMM.Rd",
+  "kind": "spelling",
+  "text": "unknown word `lme`: InferenceContinKKGLMM.Rd:140",
+  "source": "mechanical",
+  "id": "deb7be21bafe"
+ },
+ {
+  "unit": "R/EDI/man/InferenceIncidKKNewcombeRiskDiff.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Lydersen`: InferenceIncidKKNewcombeRiskDiff.Rd:20,143, newcombe_paired_ci_cpp.Rd:35",
+  "source": "mechanical",
+  "id": "82b8479e86dc"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Machado`: edi_wald.Rd:256, InferenceContinKKQuantileRegrOneLik.Rd:155,168, InferenceContinQuantileRegr.Rd:55,68, InferencePropKKQuantileRegrOneLik.Rd:149,162, InferencePropQuantileRegr.Rd:182,195",
+  "source": "mechanical",
+  "id": "16a4625f176c"
+ },
+ {
+  "unit": "R/EDI/man/Inference.Rd",
+  "kind": "spelling",
+  "text": "unknown word `memoize`: Inference.Rd:73",
+  "source": "mechanical",
+  "id": "c9d02f7c8d51"
+ },
+ {
+  "unit": "R/EDI/man/edi_control.Rd",
+  "kind": "spelling",
+  "text": "unknown word `memoized`: edi_control.Rd:31, Inference.Rd:79,563,565,584",
+  "source": "mechanical",
+  "id": "056828c3c2f4"
+ },
+ {
+  "unit": "R/EDI/man/fast_cpoisson_combined_with_var_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `minimised`: fast_cpoisson_combined_with_var_cpp.Rd:73",
+  "source": "mechanical",
+  "id": "51d9bcf7a136"
+ },
+ {
+  "unit": "R/EDI/man/edi_missranger.Rd",
+  "kind": "spelling",
+  "text": "unknown word `MissForest`: edi_missranger.Rd:107",
+  "source": "mechanical",
+  "id": "cf09446cce53"
+ },
+ {
+  "unit": "R/EDI/man/edi_missranger.Rd",
+  "kind": "spelling",
+  "text": "unknown word `missRanger`: edi_missranger.Rd:113",
+  "source": "mechanical",
+  "id": "22a63b4c1f30"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Molenberghs`: edi_wald.Rd:219",
+  "source": "mechanical",
+  "id": "1190400a56c3"
+ },
+ {
+  "unit": "R/EDI/man/Design.Rd",
+  "kind": "spelling",
+  "text": "unknown word `natively`: Design.Rd:334, DesignFixedOptimalBlocks.Rd:306, DesignSeqOneByOne.Rd:45, edi_missranger.Rd:63, InferenceSurvivalGehanWilcox.Rd:19, InferenceSurvivalKMDiff.Rd:12",
+  "source": "mechanical",
+  "id": "2141cbfc3ec9"
+ },
+ {
+  "unit": "R/EDI/man/DesignFixedOptimalBlocks.Rd",
+  "kind": "spelling",
+  "text": "unknown word `neighbours`: DesignFixedOptimalBlocks.Rd:310",
+  "source": "mechanical",
+  "id": "a0ae57879d1f"
+ },
+ {
+  "unit": "R/EDI/man/pval_invert_ci_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Oliveira`: pval_invert_ci_cpp.Rd:44",
+  "source": "mechanical",
+  "id": "9860c4875b18"
+ },
+ {
+  "unit": "R/EDI/man/DesignFixedOptimalBlocks.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Papenberg`: DesignFixedOptimalBlocks.Rd:308",
+  "source": "mechanical",
+  "id": "a715fc10a748"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Pustejovsky`: edi_wald.Rd:176",
+  "source": "mechanical",
+  "id": "ed1ced3e96ac"
+ },
+ {
+  "unit": "R/EDI/man/InferenceRand.Rd",
+  "kind": "spelling",
+  "text": "unknown word `qkaf`: InferenceRand.Rd:26, InferenceRandBootstrap.Rd:197, InferenceRandCustom.Rd:105",
+  "source": "mechanical",
+  "id": "1bbb3a440a8b"
+ },
+ {
+  "unit": "R/EDI/man/InferenceContinQuantileRegr.Rd",
+  "kind": "spelling",
+  "text": "unknown word `qreg`: InferenceContinQuantileRegr.Rd:163, InferencePropQuantileRegr.Rd:120",
+  "source": "mechanical",
+  "id": "bb90dce9b518"
+ },
+ {
+  "unit": "R/EDI/man/InferenceCountHurdlePoisson.Rd",
+  "kind": "spelling",
+  "text": "unknown word `recalibrates`: InferenceCountHurdlePoisson.Rd:56",
+  "source": "mechanical",
+  "id": "948ac444ca75"
+ },
+ {
+  "unit": "R/EDI/man/DesignFixedBlockedCluster.Rd",
+  "kind": "spelling",
+  "text": "unknown word `relabelling`: DesignFixedBlockedCluster.Rd:171",
+  "source": "mechanical",
+  "id": "43bb0f93aaae"
+ },
+ {
+  "unit": "R/EDI/man/InferenceRand.Rd",
+  "kind": "spelling",
+  "text": "unknown word `ri`: InferenceRand.Rd:30, InferenceRandBootstrap.Rd:201, InferenceRandCustom.Rd:109",
+  "source": "mechanical",
+  "id": "216d6f33532a"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Ridout`: edi_wald.Rd:219",
+  "source": "mechanical",
+  "id": "7d48a665f5bb"
+ },
+ {
+  "unit": "R/EDI/man/fast_robust_regression_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Salibian`: fast_robust_regression_cpp.Rd:122",
+  "source": "mechanical",
+  "id": "a126e0e55f5e"
+ },
+ {
+  "unit": "R/EDI/man/DesignFixedOptimal.Rd",
+  "kind": "spelling",
+  "text": "unknown word `SDs`: DesignFixedOptimal.Rd:443",
+  "source": "mechanical",
+  "id": "ad0044641203"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `specialised`: edi_wald.Rd:120",
+  "source": "mechanical",
+  "id": "487280ff6f5c"
+ },
+ {
+  "unit": "R/EDI/man/edi_missranger.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Stekhoven`: edi_missranger.Rd:62,107",
+  "source": "mechanical",
+  "id": "2fe0214bc02a"
+ },
+ {
+  "unit": "R/EDI/man/survdiff_two_group_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `survdiff`: survdiff_two_group_cpp.Rd:5,21,25",
+  "source": "mechanical",
+  "id": "c5a93677cbd1"
+ },
+ {
+  "unit": "R/EDI/man/pval_invert_ci_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Takahashi`: pval_invert_ci_cpp.Rd:44",
+  "source": "mechanical",
+  "id": "2af539e02a32"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Tauchen`: edi_wald.Rd:268, InferenceContinKKQuantileRegrOneLik.Rd:171, InferenceContinQuantileRegr.Rd:71, InferencePropKKQuantileRegrOneLik.Rd:165, InferencePropQuantileRegr.Rd:198",
+  "source": "mechanical",
+  "id": "ab1ee4ec05eb"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Tipton`: edi_wald.Rd:176",
+  "source": "mechanical",
+  "id": "6c97f7c3be51"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSolverDiagnostics.Rd",
+  "kind": "spelling",
+  "text": "unknown word `unconverged`: InferenceSolverDiagnostics.Rd:45",
+  "source": "mechanical",
+  "id": "aa1230d534c6"
+ },
+ {
+  "unit": "R/EDI/man/InferenceCountHurdleNegBin.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Unconverged`: InferenceCountHurdleNegBin.Rd:65",
+  "source": "mechanical",
+  "id": "757abfce197f"
+ },
+ {
+  "unit": "R/EDI/man/InferenceCountHurdleNegBin.Rd",
+  "kind": "spelling",
+  "text": "unknown word `undercovered`: InferenceCountHurdleNegBin.Rd:103, InferenceCountHurdlePoisson.Rd:144, InferenceCountKKHurdlePoissonOneLik.Rd:112",
+  "source": "mechanical",
+  "id": "bef15f02ea40"
+ },
+ {
+  "unit": "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd",
+  "kind": "spelling",
+  "text": "unknown word `unflagged`: InferenceCountZeroInflatedPoisson.Rd:144",
+  "source": "mechanical",
+  "id": "8563d97697d8"
+ },
+ {
+  "unit": "R/EDI/man/InferenceCountNegBin.Rd",
+  "kind": "spelling",
+  "text": "unknown word `vcovHC`: InferenceCountNegBin.Rd:126, InferenceCountPoisson.Rd:227, InferenceCountQuasiPoisson.Rd:126, InferenceCountRobustPoisson.Rd:109, InferenceIncidBinomialIdentityRiskDiff.Rd:173, InferenceIncidGCompRiskDiff.Rd:96 and 7 more",
+  "source": "mechanical",
+  "id": "ad6f7cb98e5c"
+ },
+ {
+  "unit": "R/EDI/man/edi_wald.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Verbeke`: edi_wald.Rd:219",
+  "source": "mechanical",
+  "id": "f14749c39ac6"
+ },
+ {
+  "unit": "R/EDI/man/InferenceCountQuasiPoisson.Rd",
+  "kind": "spelling",
+  "text": "unknown word `X'WX`: InferenceCountQuasiPoisson.Rd:126, InferenceIncidBinomialIdentityRiskDiff.Rd:173, InferenceIncidLogBinomial.Rd:181, InferenceIncidProbitRegr.Rd:109",
+  "source": "mechanical",
+  "id": "8ed510cbb57d"
+ },
+ {
+  "unit": "R/EDI/man/InferenceContinOLS.Rd",
+  "kind": "spelling",
+  "text": "unknown word `X'X`: InferenceContinOLS.Rd:151",
+  "source": "mechanical",
+  "id": "8ae0bce7d576"
+ },
+ {
+  "unit": "R/EDI/man/InferenceSurvivalKKRankRegrOneLik.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Yan`: InferenceSurvivalKKRankRegrOneLik.Rd:22,102",
+  "source": "mechanical",
+  "id": "b45ce54098eb"
+ },
+ {
+  "unit": "R/EDI/man/fast_robust_regression_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Yohai`: fast_robust_regression_cpp.Rd:122",
+  "source": "mechanical",
+  "id": "2324099abee9"
+ },
+ {
+  "unit": "R/EDI/man/fast_robust_regression_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `Yohai's`: fast_robust_regression_cpp.Rd:110, InferenceContinRobustRegr.Rd:18",
+  "source": "mechanical",
+  "id": "09b47091f582"
+ },
+ {
+  "unit": "R/EDI/man/fast_zinb_ridge_limit_cpp.Rd",
+  "kind": "spelling",
+  "text": "unknown word `ZINB`: fast_zinb_ridge_limit_cpp.Rd:58,71",
+  "source": "mechanical",
+  "id": "8793e083e285"
+ }
+]

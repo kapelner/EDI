@@ -1,0 +1,226 @@
+{
+ "audit": "rd",
+ "batch": "b009",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/InferenceCountPoisson.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceCountPoisson.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_poisson.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_poisson.R",
+     "lines": "18-195"
+    },
+    {
+     "file": "R/EDI/R/inference_count_poisson.R",
+     "lines": "251-266"
+    },
+    {
+     "file": "R/EDI/R/inference_count_poisson.R",
+     "lines": "273-288"
+    },
+    {
+     "file": "R/EDI/R/inference_count_poisson.R",
+     "lines": "320-333"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00100000000000122,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceCountPoissonKKGEE.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceCountPoissonKKGEE.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_KK_gee.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_KK_gee.R",
+     "lines": "2-70"
+    },
+    {
+     "file": "R/EDI/R/inference_count_KK_gee.R",
+     "lines": "81-89"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00100000000000122,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceCustomRand.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceCustomRand.Rd",
+   "sources": [
+    "R/EDI/R/inference_custom_extensions.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_custom_extensions.R",
+     "lines": "166-172"
+    },
+    {
+     "file": "R/EDI/R/inference_custom_extensions.R",
+     "lines": "178-181"
+    },
+    {
+     "file": "R/EDI/R/inference_custom_extensions.R",
+     "lines": "185-189"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidKKGCompRiskRatio.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceIncidKKGCompRiskRatio.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_KK_marginal.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_KK_marginal.R",
+     "lines": "579-716"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_KK_marginal.R",
+     "lines": "794-795"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_KK_marginal.R",
+     "lines": "800-811"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0119999999999987,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidNewcombeRiskDiff.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceIncidNewcombeRiskDiff.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_newcombe_univ.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_newcombe_univ.R",
+     "lines": "1-48"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_newcombe_univ.R",
+     "lines": "60-68"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_newcombe_univ.R",
+     "lines": "75-79"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_newcombe_univ.R",
+     "lines": "86-98"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidProbitRegr.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceIncidProbitRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_probit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_probit.R",
+     "lines": "349-430"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_probit.R",
+     "lines": "436-437"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidRiskDiff.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceIncidRiskDiff.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_risk_diff.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_risk_diff.R",
+     "lines": "1-55"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_risk_diff.R",
+     "lines": "67-75"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_risk_diff.R",
+     "lines": "82-93"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_risk_diff.R",
+     "lines": "114-129"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidWald.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceIncidWald.Rd",
+   "sources": [
+    "R/EDI/R/inference_incid_wald.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incid_wald.R",
+     "lines": "1-38"
+    },
+    {
+     "file": "R/EDI/R/inference_incid_wald.R",
+     "lines": "51-62"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

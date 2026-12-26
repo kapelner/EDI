@@ -1,0 +1,175 @@
+{
+ "audit": "rd",
+ "batch": "b008",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/edi_control.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/edi_control.Rd",
+   "sources": [
+    "R/EDI/R/unified_api_schema.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/unified_api_schema.R",
+     "lines": "271-284"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/fast_log_binomial_regression_with_var_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_log_binomial_regression_with_var_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "1737-1784"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/newcombe_independent_ci_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/newcombe_independent_ci_cpp.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R",
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "5998-6025"
+    },
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "2194-2196"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/summary.EDIInferenceSuiteResults.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/summary.EDIInferenceSuiteResults.Rd",
+   "sources": [
+    "R/EDI/R/inference_suite.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "6624-6632"
+    },
+    {
+     "file": "R/EDI/R/inference_suite.R",
+     "lines": "6655-6660"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/DesignSeqOneByOneKK21stepwise.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/DesignSeqOneByOneKK21stepwise.Rd",
+   "sources": [
+    "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R",
+     "lines": "1-115"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R",
+     "lines": "123-211"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.407,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceBaiAdjustedTKK21.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceBaiAdjustedTKK21.Rd",
+   "sources": [
+    "R/EDI/R/inference_continuous_KK21_bai.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_continuous_KK21_bai.R",
+     "lines": "1-41"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK21_bai.R",
+     "lines": "101-102"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK21_bai.R",
+     "lines": "107-122"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 1.173,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceBayesianBootstrap.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceBayesianBootstrap.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R",
+     "lines": "27-32"
+    },
+    {
+     "file": "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R",
+     "lines": "37-51"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/InferenceCountNegBin.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceCountNegBin.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_negbin.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_negbin.R",
+     "lines": "2-73"
+    },
+    {
+     "file": "R/EDI/R/inference_count_negbin.R",
+     "lines": "129-145"
+    },
+    {
+     "file": "R/EDI/R/inference_count_negbin.R",
+     "lines": "154-166"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

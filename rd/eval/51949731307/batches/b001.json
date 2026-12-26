@@ -1,0 +1,200 @@
+{
+ "audit": "rd",
+ "batch": "b001",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/edi_warn_dep_cens_rho_boundary_once.Rd",
+   "reason": "new",
+   "rd_file": "R/EDI/man/edi_warn_dep_cens_rho_boundary_once.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_dep_cens_transform.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_dep_cens_transform.R",
+     "lines": "1-5"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/dot-init_kk_quantile_regr_one_lik.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/dot-init_kk_quantile_regr_one_lik.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_KK_quantile_regr_one_lik_abstract.R"
+   ],
+   "roxygen_blocks": [],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/DesignFixedBlockedCluster.Rd",
+   "reason": "something it depends on changed",
+   "rd_file": "R/EDI/man/DesignFixedBlockedCluster.Rd",
+   "sources": [
+    "R/EDI/R/design_fixed_blocked_cluster.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "1-78"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "88-90"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "92-119"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "207-221"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.016,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/DesignSeqOneByOneKK14.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/DesignSeqOneByOneKK14.Rd",
+   "sources": [
+    "R/EDI/R/design_seq_one_by_one_KK14.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK14.R",
+     "lines": "1-73"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK14.R",
+     "lines": "85-88"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK14.R",
+     "lines": "90-123"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK14.R",
+     "lines": "168-174"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK14.R",
+     "lines": "276-285"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.273999999999999,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidExactZhang.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceIncidExactZhang.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_exact_zhang.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_exact_zhang.R",
+     "lines": "101-167"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_exact_zhang.R",
+     "lines": "186-187"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_exact_zhang.R",
+     "lines": "190-192"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.35,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidExtendedRobins.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceIncidExtendedRobins.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_extended_robins.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_extended_robins.R",
+     "lines": "1-41"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_extended_robins.R",
+     "lines": "54-58"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.217000000000001,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidGCompRiskDiff.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceIncidGCompRiskDiff.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_gcomp.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_gcomp.R",
+     "lines": "268-342"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_gcomp.R",
+     "lines": "375-384"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00999999999999979,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidGCompRiskRatio.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceIncidGCompRiskRatio.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_gcomp.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_gcomp.R",
+     "lines": "387-532"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_gcomp.R",
+     "lines": "572-586"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.011000000000001,
+    "seeds_run": 5
+   }
+  }
+ ]
+}
