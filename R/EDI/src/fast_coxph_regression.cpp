@@ -268,16 +268,31 @@ double compute_cox_ll_grad_hess(
             workspace.e_z.noalias() = workspace.S1 * inv_r;
             grad.noalias() -= (workspace.sum_x_dk - dk_w * workspace.e_z);
             if (!estimate_only) {
+                // Lower triangle only (contiguous, branch-free); the upper
+                // triangle is mirrored once after the event-time loop.
+                const double* s2 = workspace.S2.data();
+                const Eigen::Index s2_ld = workspace.S2.rows();
+                const double* ez = workspace.e_z.data();
+                double* h = hess.data();
+                const Eigen::Index h_ld = hess.rows();
                 for (int q1 = 0; q1 < p; ++q1) {
-                    const double ez_q1 = workspace.e_z[q1];
+                    const double ez_q1 = ez[q1];
+                    const double* s2_col = s2 + q1 * s2_ld;
+                    double* h_col = h + q1 * h_ld;
                     for (int q2 = q1; q2 < p; ++q2) {
-                        const double contribution = dk_w * (
-                            workspace.S2(q2, q1) * inv_r - workspace.e_z[q2] * ez_q1
-                        );
-                        hess(q2, q1) += contribution;
-                        if (q2 != q1) hess(q1, q2) += contribution;
+                        h_col[q2] += dk_w * (s2_col[q2] * inv_r - ez[q2] * ez_q1);
                     }
                 }
+            }
+        }
+    }
+
+    if (!estimate_only) {
+        // Both triangles received the same contributions in the same order,
+        // so copying the lower triangle reproduces the old upper triangle exactly.
+        for (int q1 = 0; q1 < p; ++q1) {
+            for (int q2 = q1 + 1; q2 < p; ++q2) {
+                hess(q1, q2) = hess(q2, q1);
             }
         }
     }
