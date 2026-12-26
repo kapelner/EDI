@@ -19,13 +19,13 @@
    "runs": 2
   },
   "count": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-05T09:52:57+00:00",
-   "last_run_id": "47501632286",
-   "last_run_sha": "50b927ec8608888b5af685c6a1a0dfc7ddcc5ecd",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "custom-statistic": {
    "last_attempt_at": "2026-12-19T07:31:37+00:00",
@@ -55,22 +55,22 @@
    "runs": 3
   },
   "incidence": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-05T09:52:57+00:00",
-   "last_run_id": "47501632286",
-   "last_run_sha": "50b927ec8608888b5af685c6a1a0dfc7ddcc5ecd",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "inference-suite": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-05T09:52:57+00:00",
-   "last_run_id": "47501632286",
-   "last_run_sha": "50b927ec8608888b5af685c6a1a0dfc7ddcc5ecd",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "missing-data": {
    "last_attempt_at": "2026-12-19T07:31:37+00:00",
@@ -82,22 +82,22 @@
    "runs": 3
   },
   "observational": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-05T09:52:57+00:00",
-   "last_run_id": "47501632286",
-   "last_run_sha": "50b927ec8608888b5af685c6a1a0dfc7ddcc5ecd",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "ordinal": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-05T09:52:57+00:00",
-   "last_run_id": "47501632286",
-   "last_run_sha": "50b927ec8608888b5af685c6a1a0dfc7ddcc5ecd",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "proportion": {
    "last_attempt_at": "2026-12-06T07:39:33+00:00",
@@ -109,22 +109,22 @@
    "runs": 2
   },
   "python-kernels": {
-   "last_attempt_at": "2026-12-06T07:39:33+00:00",
-   "last_attempt_id": "47619556342",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-06T07:39:33+00:00",
-   "last_run_id": "47619556342",
-   "last_run_sha": "83bc422fb11dbde12198ed1964cae544a5b3cea4",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "save-load": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-05T09:52:57+00:00",
-   "last_run_id": "47501632286",
-   "last_run_sha": "50b927ec8608888b5af685c6a1a0dfc7ddcc5ecd",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "sequential-designs": {
    "last_attempt_at": "2026-12-19T07:31:37+00:00",
@@ -136,13 +136,13 @@
    "runs": 3
   },
   "simulation-framework": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
+   "last_attempt_at": "2026-12-26T08:29:28+00:00",
+   "last_attempt_id": "51913558291",
    "last_outcome": "ok",
-   "last_run_at": "2026-12-05T09:52:57+00:00",
-   "last_run_id": "47501632286",
-   "last_run_sha": "50b927ec8608888b5af685c6a1a0dfc7ddcc5ecd",
-   "runs": 2
+   "last_run_at": "2026-12-26T08:29:28+00:00",
+   "last_run_id": "51913558291",
+   "last_run_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+   "runs": 3
   },
   "survival-censoring": {
    "last_attempt_at": "2026-12-19T07:31:37+00:00",
