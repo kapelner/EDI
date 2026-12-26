@@ -1,0 +1,28 @@
+{
+ "run": "51950112466",
+ "sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/EDI/src/_helper_functions_core.h::weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::Ou~8a8b9c71"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/EDI/src/fast_coxph_regression.cpp::(anonymous namespace)::compute_cox_ll_grad_hess<false>"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-opus-5-5",
+   "units": [
+    "R/EDI/src/fast_coxph_regression.cpp::(anonymous namespace)::compute_cox_neg_ll_only"
+   ]
+  }
+ ],
+ "prompt_hash": "dcde417e24b993b4"
+}

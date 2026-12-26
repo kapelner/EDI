@@ -1,0 +1,44 @@
+[
+ {
+  "unit": "(anonymous namespace)::NBLogLik::hessian_large_theta(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const",
+  "kind": "became_hot",
+  "text": "`(anonymous namespace)::NBLogLik::hessian_large_theta` is newly hot: 2.65% of the EDI.so samples.",
+  "source": "mechanical",
+  "id": "a60c0bc8fc2b"
+ },
+ {
+  "unit": "(anonymous namespace)::NBLogLik::value_gradient_large_theta(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)",
+  "kind": "became_hot",
+  "text": "`(anonymous namespace)::NBLogLik::value_gradient_large_theta` is newly hot: 2.49% of the EDI.so samples.",
+  "source": "mechanical",
+  "id": "19b745839783"
+ },
+ {
+  "unit": "(anonymous namespace)::NBLogLik::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)",
+  "kind": "became_hot",
+  "text": "`(anonymous namespace)::NBLogLik::operator()` is newly hot: 1.62% of the EDI.so samples.",
+  "source": "mechanical",
+  "id": "282ad6ab432f"
+ },
+ {
+  "unit": "edi_fast_s::fast_s_estimate(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, std::vector<Eigen::Matrix<double, -1, 1, 0, -1, 1>, std::allocator<Eigen::Matrix<double, -1, 1, 0, -1, 1> > > const&, int, double const*)::{lambda(Eigen::Matrix<double, -1, 1, 0, -1, 1>)#2}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1>) const",
+  "kind": "became_hot",
+  "text": "`edi_fast_s::fast_s_estimate::{lambda#2}` is newly hot: 1.05% of the EDI.so samples.",
+  "source": "mechanical",
+  "id": "684a5a6b2da8"
+ },
+ {
+  "unit": "fast_trigamma_vec(Eigen::Array<double, -1, 1, 0, -1, 1> const&)",
+  "kind": "became_hot",
+  "text": "`fast_trigamma_vec` is newly hot: 0.84% of the EDI.so samples.",
+  "source": "mechanical",
+  "id": "eeb1f8252275"
+ },
+ {
+  "unit": "void weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >(Eigen::MatrixBase<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > > const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)",
+  "kind": "became_hot",
+  "text": "`weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 0.74% of the EDI.so samples.",
+  "source": "mechanical",
+  "id": "c0613214ae42"
+ }
+]

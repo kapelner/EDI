@@ -6,11 +6,18 @@
   "text": "`(anonymous namespace)::fast_poisson_internal::{lambda#1}` is newly hot: 0.61% of the EDI.so samples.",
   "unit": "(anonymous namespace)::fast_poisson_internal(Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, Eigen::Ref<Eigen::Matrix<double, -1, 1, 0, -1, 1> const, 0, Eigen::InnerStride<1> > const&, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, bool, int, double, std::optional<Eigen::Matrix<int, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::optional<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, std::optional<Eigen::Matrix<double, -1, -1, 0, -1, -1> >, bool)::{lambda(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&)#1}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const"
  },
+ "compiled-code-m0a772fe0": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
+  "key": "became_hot:`edi_fast_s::fast_s_estimate::{lambda##}` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "`edi_fast_s::fast_s_estimate::{lambda#2}` is newly hot: 1.05% of the EDI.so samples.",
+  "unit": "edi_fast_s::fast_s_estimate(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, std::vector<Eigen::Matrix<double, -1, 1, 0, -1, 1>, std::allocator<Eigen::Matrix<double, -1, 1, 0, -1, 1> > > const&, int, double const*)::{lambda(Eigen::Matrix<double, -1, 1, 0, -1, 1>)#2}::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1>) const"
+ },
  "compiled-code-m0f90b9b8": {
   "first_seen": "2026-12-19T13:10:32+00:00",
   "key": "became_hot:`weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -#, -#, #, -#, -#> const, #, Eigen::OuterStride<-#> >, Eigen::Matrix<double, -#, #, #, -#, #> >` is newly hot: #% of the EDI.so samples.",
-  "last_seen": "2026-12-19T13:10:32+00:00",
-  "text": "`weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 0.7% of the EDI.so samples.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "`weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 0.74% of the EDI.so samples.",
   "unit": "void weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >(Eigen::MatrixBase<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> > > const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)"
  },
  "compiled-code-m1cbd6e15": {
@@ -34,12 +41,33 @@
   "text": "`(anonymous namespace)::probit_score_crossprod_ws` is newly hot: 6.98% of the EDI.so samples.",
   "unit": "(anonymous namespace)::probit_score_crossprod_ws(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)"
  },
+ "compiled-code-m6e535181": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::NBLogLik::hessian_large_theta` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "`(anonymous namespace)::NBLogLik::hessian_large_theta` is newly hot: 2.65% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::NBLogLik::hessian_large_theta(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&) const"
+ },
+ "compiled-code-m93a71388": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::NBLogLik::operator()` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "`(anonymous namespace)::NBLogLik::operator()` is newly hot: 1.62% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::NBLogLik::operator()(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)"
+ },
  "compiled-code-m955364e0": {
   "first_seen": "2026-12-15T06:01:04+00:00",
   "key": "became_hot:`(anonymous namespace)::compute_cox_ll_grad_hess<false>` is newly hot: #% of the EDI.so samples.",
   "last_seen": "2026-12-15T06:01:04+00:00",
   "text": "`(anonymous namespace)::compute_cox_ll_grad_hess<false>` is newly hot: 6.39% of the EDI.so samples.",
   "unit": "double (anonymous namespace)::compute_cox_ll_grad_hess<false>((anonymous namespace)::CoxData const&, std::vector<double, std::allocator<double> > const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&, bool, (anonymous namespace)::CoxWorkspace&) [clone .isra.0]"
+ },
+ "compiled-code-ma54ed24e": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
+  "key": "became_hot:`(anonymous namespace)::NBLogLik::value_gradient_large_theta` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "`(anonymous namespace)::NBLogLik::value_gradient_large_theta` is newly hot: 2.49% of the EDI.so samples.",
+  "unit": "(anonymous namespace)::NBLogLik::value_gradient_large_theta(Eigen::Matrix<double, -1, 1, 0, -1, 1> const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&)"
  },
  "compiled-code-mcb46cca2": {
   "first_seen": "2026-12-19T13:10:32+00:00",
@@ -51,8 +79,8 @@
  "compiled-code-md3857b93": {
   "first_seen": "2026-12-15T06:01:04+00:00",
   "key": "became_hot:`fast_trigamma_vec` is newly hot: #% of the EDI.so samples.",
-  "last_seen": "2026-12-15T06:01:04+00:00",
-  "text": "`fast_trigamma_vec` is newly hot: 0.98% of the EDI.so samples.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "`fast_trigamma_vec` is newly hot: 0.84% of the EDI.so samples.",
   "unit": "fast_trigamma_vec(Eigen::Array<double, -1, 1, 0, -1, 1> const&)"
  }
 }

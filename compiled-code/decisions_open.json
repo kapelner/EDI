@@ -1,72 +1,65 @@
 {
- "compiled-code-d0387a1c6": {
-  "first_seen": "2026-12-14T09:42:04+00:00",
-  "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `fast_logistic_regression_impl::{lambda#1}` (`R/EDI/src/fast_logistic_regression.cpp:255`, 0.84% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x6; call_not_inlined: compiler remarks x15; loop_not_vectorized: compiler remarks x30. Open a TODO citing this id to work on it, or dismiss it.",
-  "unit": "R/EDI/src/fast_logistic_regression.cpp::fast_logistic_regression_impl::{lambda#1}"
- },
  "compiled-code-d0a2f4b8c": {
   "first_seen": "2026-12-19T13:10:32+00:00",
   "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `edi_ordinal::cdf_pdf_fpdf` (`R/EDI/src/ordinal_fixed_link_helpers.h:152`, 1.03% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x3; libm_in_loop: exp@plt x5; loop_not_vectorized: compiler remarks x3. Open a TODO citing this id to work on it, or dismiss it.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `edi_ordinal::cdf_pdf_fpdf` (`R/EDI/src/ordinal_fixed_link_helpers.h:152`, 0.74% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x3; libm_in_loop: exp@plt x5; loop_not_vectorized: compiler remarks x3. Open a TODO citing this id to work on it, or dismiss it.",
   "unit": "R/EDI/src/ordinal_fixed_link_helpers.h::edi_ordinal::cdf_pdf_fpdf"
  },
  "compiled-code-d16eb2542": {
   "first_seen": "2026-12-22T16:59:14+00:00",
   "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms` (`R/EDI/src/fast_weibull_regression.cpp:96`, 0.61% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x2; libm_in_loop: exp@plt x6, log@plt x3; loop_not_vectorized: compiler remarks x4. Open a TODO citing this id to work on it, or dismiss it.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms` (`R/EDI/src/fast_weibull_regression.cpp:96`, 0.66% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x2; libm_in_loop: exp@plt x6, log@plt x3; loop_not_vectorized: compiler remarks x4. Open a TODO citing this id to work on it, or dismiss it.",
   "unit": "R/EDI/src/fast_weibull_regression.cpp::(anonymous namespace)::WeibullAFTLikelihoodGeneral::censored_row_terms"
  },
  "compiled-code-d34ce2c15": {
   "first_seen": "2026-12-22T16:59:14+00:00",
   "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian` (`R/EDI/src/fast_adjacent_category_logit.cpp:144`, 1.41% of EDI.so samples), no proposal kept: allocation_in_loop: _Znwm@plt x5; call_not_inlined: compiler remarks x1; libm_in_loop: exp@plt x1; loop_not_vectorized: compiler remarks x30. Open a TODO citing this id to work on it, or dismiss it.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian` (`R/EDI/src/fast_adjacent_category_logit.cpp:144`, 1.28% of EDI.so samples), no proposal kept: allocation_in_loop: _Znwm@plt x5; call_not_inlined: compiler remarks x1; libm_in_loop: exp@plt x1; loop_not_vectorized: compiler remarks x30. Open a TODO citing this id to work on it, or dismiss it.",
   "unit": "R/EDI/src/fast_adjacent_category_logit.cpp::(anonymous namespace)::AdjacentCategoryLogitNegLogLik::hessian"
+ },
+ "compiled-code-d39bc72a5": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
+  "key": "detectors",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `(anonymous namespace)::BetaRegression::hessian` (`R/EDI/src/fast_beta_regression.cpp:137`, 1.2% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x3; libm_in_loop: exp@plt x1, log@plt x3; loop_not_vectorized: compiler remarks x30; r_api_in_loop: Rf_digamma@plt x3, Rf_trigamma@plt x1. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_beta_regression.cpp::(anonymous namespace)::BetaRegression::hessian"
+ },
+ "compiled-code-d3d10adef": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
+  "key": "detectors",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `(anonymous namespace)::NBLogLik::hessian_large_theta` (`R/EDI/src/fast_negbin_regression.cpp:292`, 2.65% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x2; call_not_inlined: compiler remarks x3; libm_in_loop: exp@plt x1, log1p@plt x1; loop_not_vectorized: compiler remarks x16. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_negbin_regression.cpp::(anonymous namespace)::NBLogLik::hessian_large_theta"
+ },
+ "compiled-code-d538f5a48": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
+  "key": "detectors",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `(anonymous namespace)::NBLogLik::value_gradient_large_theta` (`R/EDI/src/fast_negbin_regression.cpp:273`, 2.49% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x2; libm_in_loop: exp@plt x1, log1p@plt x2; loop_not_vectorized: compiler remarks x7. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_negbin_regression.cpp::(anonymous namespace)::NBLogLik::value_gradient_large_theta"
  },
  "compiled-code-d65b38516": {
   "first_seen": "2026-12-19T13:10:32+00:00",
   "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `(anonymous namespace)::probit_score_crossprod_ws` (`R/EDI/src/irls_crossprod_workspace.h:27`, 7.87% of EDI.so samples), no proposal kept: loop_not_vectorized: compiler remarks x11. Open a TODO citing this id to work on it, or dismiss it.",
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `(anonymous namespace)::probit_score_crossprod_ws` (`R/EDI/src/irls_crossprod_workspace.h:27`, 8.68% of EDI.so samples), no proposal kept: loop_not_vectorized: compiler remarks x11. Open a TODO citing this id to work on it, or dismiss it.",
   "unit": "R/EDI/src/irls_crossprod_workspace.h::(anonymous namespace)::probit_score_crossprod_ws"
  },
- "compiled-code-d7104560b": {
-  "first_seen": "2026-12-22T16:59:14+00:00",
+ "compiled-code-deb8297b7": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
   "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `fast_probit_regression_internal` (`R/EDI/src/fast_probit_regression.cpp:134`, 8.42% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x3; call_not_inlined: compiler remarks x30; libm_in_loop: erfc@plt x1, exp@plt x7, log1p@plt x2, log@plt x2. Open a TODO citing this id to work on it, or dismiss it.",
-  "unit": "R/EDI/src/fast_probit_regression.cpp::fast_probit_regression_internal"
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::OuterStride<-1> >, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` (`R/EDI/src/_helper_functions_core.h:322`, 0.74% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x2; call_not_inlined: compiler remarks x8; loop_not_vectorized: compiler remarks x8. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/_helper_functions_core.h::weighted_crossprod_colmajor_into<Eigen::Ref<Eigen::Matrix<double, -1, -1, 0, -1, -1> const, 0, Eigen::Ou~8a8b9c71"
  },
- "compiled-code-da38c7650": {
-  "first_seen": "2026-12-14T08:08:31+00:00",
+ "compiled-code-df7cf4519": {
+  "first_seen": "2026-12-26T14:00:31+00:00",
   "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `edi_ordinal::FixedOrdinalRegression::operator()` (`R/EDI/src/ordinal_fixed_link_helpers.h:287`, 2.87% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x1; libm_in_loop: exp@plt x10, log@plt x1; loop_not_vectorized: compiler remarks x7. Open a TODO citing this id to work on it, or dismiss it.",
-  "unit": "R/EDI/src/ordinal_fixed_link_helpers.h::edi_ordinal::FixedOrdinalRegression::operator()"
- },
- "compiled-code-dbab87432": {
-  "first_seen": "2026-12-19T13:10:32+00:00",
-  "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `(anonymous namespace)::NBLogLik::expected_hessian` (`R/EDI/src/fast_negbin_regression.cpp:222`, 12.17% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x1; call_not_inlined: compiler remarks x2; libm_in_loop: exp@plt x3, log@plt x1; loop_not_vectorized: compiler remarks x24; r_api_in_loop: Rf_trigamma@plt x1. Open a TODO citing this id to work on it, or dismiss it.",
-  "unit": "R/EDI/src/fast_negbin_regression.cpp::(anonymous namespace)::NBLogLik::expected_hessian"
- },
- "compiled-code-dbe5ec6b8": {
-  "first_seen": "2026-11-28T16:10:26+00:00",
-  "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `edi_ordinal::FixedOrdinalRegression::hessian` (`R/EDI/src/ordinal_fixed_link_helpers.h:370`, 3.35% of EDI.so samples), no proposal kept: allocation_in_loop: _Znwm@plt x3; call_not_inlined: compiler remarks x2; loop_not_vectorized: compiler remarks x30. Open a TODO citing this id to work on it, or dismiss it.",
-  "unit": "R/EDI/src/ordinal_fixed_link_helpers.h::edi_ordinal::FixedOrdinalRegression::hessian"
- },
- "compiled-code-df303568a": {
-  "first_seen": "2026-12-14T08:08:31+00:00",
-  "key": "detectors",
-  "last_seen": "2026-12-22T16:59:14+00:00",
-  "text": "Detector findings in `edi_fast_s::i_step` (`R/EDI/src/fast_robust_regression.cpp:168`, 1.99% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x2; libm_in_loop: sqrt@plt x1; loop_not_vectorized: compiler remarks x5. Open a TODO citing this id to work on it, or dismiss it.",
-  "unit": "R/EDI/src/fast_robust_regression.cpp::edi_fast_s::i_step"
+  "last_seen": "2026-12-26T14:00:31+00:00",
+  "text": "Detector findings in `fast_trigamma_vec` (`R/EDI/src/fast_gamma_functions.h:82`, 0.84% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x5; call_not_inlined: compiler remarks x1; loop_not_vectorized: compiler remarks x16. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_gamma_functions.h::fast_trigamma_vec"
  }
 }
