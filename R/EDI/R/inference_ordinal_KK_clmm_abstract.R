@@ -649,12 +649,12 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 #' "No matched pairs" in
 #' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
-#' for (i in 1:10) {
+#' seq_des = DesignSeqOneByOneKK14$new(n = 40, response_type = 'ordinal')
+#' for (i in 1:40) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' seq_des$add_all_subject_responses(sample(rep(1:4, length.out = 40)))
+#' \donttest{
 #' inf = InferenceOrdinalKKCLMM$new(seq_des)
 #' inf$compute_estimate()
 #' }
@@ -702,12 +702,12 @@ InferenceOrdinalKKCLMM = R6::R6Class("InferenceOrdinalKKCLMM",
 #' "No matched pairs" in
 #' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
-#' for (i in 1:10) {
+#' seq_des = DesignSeqOneByOneKK14$new(n = 40, response_type = 'ordinal')
+#' for (i in 1:40) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' seq_des$add_all_subject_responses(sample(rep(1:4, length.out = 40)))
+#' \donttest{
 #' inf = InferenceOrdinalKKCLMMProbit$new(seq_des)
 #' inf$compute_estimate()
 #' }
@@ -810,12 +810,12 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 #' "No matched pairs" in
 #' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
-#' for (i in 1:10) {
+#' seq_des = DesignSeqOneByOneKK14$new(n = 40, response_type = 'ordinal')
+#' for (i in 1:40) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' seq_des$add_all_subject_responses(sample(rep(1:4, length.out = 40)))
+#' \donttest{
 #' inf = InferenceOrdinalKKCLMMCloglog$new(seq_des)
 #' inf$compute_estimate()
 #' }
