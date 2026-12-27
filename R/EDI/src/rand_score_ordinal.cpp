@@ -653,7 +653,7 @@ edi::ResultMap ordinal_null_unit_scores_internal(const std::string& model,
 //   (3) the observed information of the null fit in the (alpha, beta, phi_1..phi_{K-2}) parameterization (phi free,
 //       unordered; its numeric Hessian) is not positive definite, or the largest standard error of an interior phi_k
 //       exceeds phi_se_bound (0.5 by default: a 95% Wald interval for phi_k wider than twice the whole [0, 1] range).
-// K = 2 has no free phi (phi = (0, 1)): always branch "phi" (the logistic score).
+// K = 2 has no free phi (phi = (0, 1)): branch "phi" (the logistic score) when the null fit is accepted, else "none".
 // Branch "sup": the statistic is the maximum over phi in R^K of the standardized score (phi' U(w))^2 / (phi' V phi),
 // U(w)_k = sum_i w_i (1{c_i = k} - p_ik), V = sum_i (diag(p_i) - p_i p_i') (all units, so w-free), which is
 // U(w)' V^+ U(w). With no covariates (p_ik = n_k / n) it is the Pearson chi-square of the 2 x K table of w by y times

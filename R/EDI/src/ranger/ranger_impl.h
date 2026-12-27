@@ -22,7 +22,7 @@
 // (default only), max.depth, num.trees; out-of-bag predictions and the OOB
 // prediction error; prediction on new data from the stored node arrays
 // (child.nodeIDs, split.varIDs, split.values, class.values); the explicit
-// forest seed with tree i seeded (i + 1) * seed; classification ties broken
+// forest seed with tree i seeded by edi_rng::seed_for_index(seed, i); classification ties broken
 // from copies of the seeded generators; std::thread tree-parallelism.
 //
 // Removed: survival, probability and quantile forests (ForestSurvival,
