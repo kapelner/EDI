@@ -407,7 +407,7 @@ EDI_UNIFIED_FIT_CONSTRUCTORS = c(ml = "edi_ml")
 #' estimating equation): the fit every class uses, and the default \code{fit} of
 #' \code{compute_estimate()}, \code{compute_se()}, \code{compute_pval()}, \code{compute_ci()} and
 #' \code{get_summary()}. It is the only fit in this release and changes no result; penalized and
-#' adjusted-score fits (Firth, median bias reduction, ridge / lasso / elastic net) are planned for EDI v1.1.0
+#' adjusted-score fits (Firth, median bias reduction, ridge / lasso / elastic net) are planned for EDI v1.4.0
 #' (see the EDI roadmap on GitHub).
 #'
 #' @return An object of class \code{edi_fit}.

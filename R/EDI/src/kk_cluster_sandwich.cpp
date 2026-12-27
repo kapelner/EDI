@@ -60,7 +60,7 @@ inline ClusterScores make_empty(int G, int q) {
 	return out;
 }
 
-// Maps arbitrary integer unit ids to 0..G-1 (first-seen order); G = max(n_units, #distinct).
+// Maps arbitrary integer unit ids to 0..G-1 (first-seen order); G = n_units, and #distinct must be <= n_units.
 class UnitIndex {
 	std::map<int, int> m_map;
 public:
