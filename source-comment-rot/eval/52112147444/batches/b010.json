@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b010",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/randomization_loop.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/randomization_loop.cpp",
+   "language": "C++",
+   "lines": 54,
+   "comment_lines": 18,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/Data.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/Data.h",
+   "language": "C++",
+   "lines": 94,
+   "comment_lines": 23,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/Forest.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/Forest.h",
+   "language": "C++",
+   "lines": 169,
+   "comment_lines": 31,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/ForestClassification.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/ForestClassification.h",
+   "language": "C++",
+   "lines": 62,
+   "comment_lines": 18,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/ForestRegression.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/ForestRegression.h",
+   "language": "C++",
+   "lines": 53,
+   "comment_lines": 17,
+   "uncited_notes": []
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b005",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/edi_fisher_exact.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_fisher_exact.h",
+   "language": "C++",
+   "lines": 405,
+   "comment_lines": 94,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/edi_stats_routines.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_stats_routines.h",
+   "language": "C++",
+   "lines": 1871,
+   "comment_lines": 221,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/edi_summary_stats.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_summary_stats.h",
+   "language": "C++",
+   "lines": 613,
+   "comment_lines": 92,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/edi_weighted_iqr.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_weighted_iqr.h",
+   "language": "C++",
+   "lines": 84,
+   "comment_lines": 19,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/fast_ordinal_lor_gee.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_ordinal_lor_gee.cpp",
+   "language": "C++",
+   "lines": 634,
+   "comment_lines": 127,
+   "uncited_notes": []
+  }
+ ]
+}

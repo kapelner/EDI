@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b002",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/R/unified_api_draw_defaults.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_draw_defaults.R",
+   "language": "R",
+   "lines": 272,
+   "comment_lines": 95,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_estimand.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_estimand.R",
+   "language": "R",
+   "lines": 435,
+   "comment_lines": 168,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_family_bootstrap.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_family_bootstrap.R",
+   "language": "R",
+   "lines": 653,
+   "comment_lines": 205,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_family_estimate.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_family_estimate.R",
+   "language": "R",
+   "lines": 307,
+   "comment_lines": 136,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_family_exact_jackknife.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_family_exact_jackknife.R",
+   "language": "R",
+   "lines": 353,
+   "comment_lines": 137,
+   "uncited_notes": []
+  }
+ ]
+}

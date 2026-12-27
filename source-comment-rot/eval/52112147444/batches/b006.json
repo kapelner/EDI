@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b006",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/fast_quantile_sandwich.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_quantile_sandwich.cpp",
+   "language": "C++",
+   "lines": 84,
+   "comment_lines": 31,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/gee_grouped_fit.h",
+   "reason": "new",
+   "file": "R/EDI/src/gee_grouped_fit.h",
+   "language": "C++",
+   "lines": 30,
+   "comment_lines": 0,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/glm_regression_rcpp.h",
+   "reason": "new",
+   "file": "R/EDI/src/glm_regression_rcpp.h",
+   "language": "C++",
+   "lines": 131,
+   "comment_lines": 5,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/glm_sandwich_parts.h",
+   "reason": "new",
+   "file": "R/EDI/src/glm_sandwich_parts.h",
+   "language": "C++",
+   "lines": 195,
+   "comment_lines": 41,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/glmm_cluster_sandwich_parts.h",
+   "reason": "new",
+   "file": "R/EDI/src/glmm_cluster_sandwich_parts.h",
+   "language": "C++",
+   "lines": 169,
+   "comment_lines": 49,
+   "uncited_notes": []
+  }
+ ]
+}

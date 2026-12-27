@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b012",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/ranger/ranger_impl.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/ranger_impl.h",
+   "language": "C++",
+   "lines": 185,
+   "comment_lines": 55,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/utility.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/utility.h",
+   "language": "C++",
+   "lines": 119,
+   "comment_lines": 60,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rerandomization_helpers.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rerandomization_helpers.cpp",
+   "language": "C++",
+   "lines": 320,
+   "comment_lines": 53,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/result_key_store.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/result_key_store.cpp",
+   "language": "C++",
+   "lines": 110,
+   "comment_lines": 9,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/result_map.h",
+   "reason": "new",
+   "file": "R/EDI/src/result_map.h",
+   "language": "C++",
+   "lines": 109,
+   "comment_lines": 35,
+   "uncited_notes": []
+  }
+ ]
+}

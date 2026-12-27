@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b003",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/R/unified_api_family_randomization.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_family_randomization.R",
+   "language": "R",
+   "lines": 729,
+   "comment_lines": 243,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_family_wald_asymp.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_family_wald_asymp.R",
+   "language": "R",
+   "lines": 2252,
+   "comment_lines": 900,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_registry.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_registry.R",
+   "language": "R",
+   "lines": 708,
+   "comment_lines": 210,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_result.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_result.R",
+   "language": "R",
+   "lines": 206,
+   "comment_lines": 78,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_schema.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_schema.R",
+   "language": "R",
+   "lines": 582,
+   "comment_lines": 196,
+   "uncited_notes": []
+  }
+ ]
+}

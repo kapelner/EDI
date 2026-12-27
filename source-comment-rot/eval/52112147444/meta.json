@@ -1,0 +1,139 @@
+{
+ "run": "52112147444",
+ "sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/R/helper_forest_imputation.R",
+    "R/EDI/R/helper_kk_stacked_linear.R",
+    "R/EDI/R/inference_solver_diagnostics.R",
+    "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R",
+    "R/EDI/R/unified_api_class_support.R"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/R/unified_api_draw_defaults.R",
+    "R/EDI/R/unified_api_estimand.R",
+    "R/EDI/R/unified_api_family_bootstrap.R",
+    "R/EDI/R/unified_api_family_estimate.R",
+    "R/EDI/R/unified_api_family_exact_jackknife.R"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/R/unified_api_family_randomization.R",
+    "R/EDI/R/unified_api_family_wald_asymp.R",
+    "R/EDI/R/unified_api_registry.R",
+    "R/EDI/R/unified_api_result.R",
+    "R/EDI/R/unified_api_schema.R"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/R/unified_api_verbs.R",
+    "R/EDI/src/_rand_score_helpers.h",
+    "R/EDI/src/design_objective_tolerance.h",
+    "R/EDI/src/edi_balanced_clustering.h",
+    "R/EDI/src/edi_distributions.h"
+   ]
+  },
+  {
+   "id": "b005",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/edi_fisher_exact.h",
+    "R/EDI/src/edi_stats_routines.h",
+    "R/EDI/src/edi_summary_stats.h",
+    "R/EDI/src/edi_weighted_iqr.h",
+    "R/EDI/src/fast_ordinal_lor_gee.cpp"
+   ]
+  },
+  {
+   "id": "b006",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/fast_quantile_sandwich.cpp",
+    "R/EDI/src/gee_grouped_fit.h",
+    "R/EDI/src/glm_regression_rcpp.h",
+    "R/EDI/src/glm_sandwich_parts.h",
+    "R/EDI/src/glmm_cluster_sandwich_parts.h"
+   ]
+  },
+  {
+   "id": "b007",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/icenreg_ic_sp.h",
+    "R/EDI/src/irls_crossprod_workspace.h",
+    "R/EDI/src/kk21_replay.cpp",
+    "R/EDI/src/kk_cluster_sandwich.cpp",
+    "R/EDI/src/likelihood_sandwich_parts.h"
+   ]
+  },
+  {
+   "id": "b008",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/quantile_sandwich_parts.h",
+    "R/EDI/src/rand_score_continuous.cpp",
+    "R/EDI/src/rand_score_count.cpp",
+    "R/EDI/src/rand_score_gehan.cpp",
+    "R/EDI/src/rand_score_incidence.cpp"
+   ]
+  },
+  {
+   "id": "b009",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/rand_score_kk_mixed.cpp",
+    "R/EDI/src/rand_score_ordinal.cpp",
+    "R/EDI/src/rand_score_proportion.cpp",
+    "R/EDI/src/rand_score_survival.cpp",
+    "R/EDI/src/random_block_size_speedups.cpp"
+   ]
+  },
+  {
+   "id": "b010",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/randomization_loop.cpp",
+    "R/EDI/src/ranger/Data.h",
+    "R/EDI/src/ranger/Forest.h",
+    "R/EDI/src/ranger/ForestClassification.h",
+    "R/EDI/src/ranger/ForestRegression.h"
+   ]
+  },
+  {
+   "id": "b011",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/ranger/Tree.h",
+    "R/EDI/src/ranger/TreeClassification.h",
+    "R/EDI/src/ranger/TreeRegression.h",
+    "R/EDI/src/ranger/edi_ranger_core.h",
+    "R/EDI/src/ranger/globals.h"
+   ]
+  },
+  {
+   "id": "b012",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/src/ranger/ranger_impl.h",
+    "R/EDI/src/ranger/utility.h",
+    "R/EDI/src/rerandomization_helpers.cpp",
+    "R/EDI/src/result_key_store.cpp",
+    "R/EDI/src/result_map.h"
+   ]
+  }
+ ],
+ "prompt_hash": "7c0880f127f235e5"
+}

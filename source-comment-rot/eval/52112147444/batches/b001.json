@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b001",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/R/helper_forest_imputation.R",
+   "reason": "new",
+   "file": "R/EDI/R/helper_forest_imputation.R",
+   "language": "R",
+   "lines": 494,
+   "comment_lines": 168,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/helper_kk_stacked_linear.R",
+   "reason": "new",
+   "file": "R/EDI/R/helper_kk_stacked_linear.R",
+   "language": "R",
+   "lines": 202,
+   "comment_lines": 39,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/inference_solver_diagnostics.R",
+   "reason": "new",
+   "file": "R/EDI/R/inference_solver_diagnostics.R",
+   "language": "R",
+   "lines": 275,
+   "comment_lines": 111,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R",
+   "reason": "new",
+   "file": "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R",
+   "language": "R",
+   "lines": 392,
+   "comment_lines": 157,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/R/unified_api_class_support.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_class_support.R",
+   "language": "R",
+   "lines": 5511,
+   "comment_lines": 78,
+   "uncited_notes": []
+  }
+ ]
+}

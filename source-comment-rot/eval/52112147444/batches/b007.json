@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b007",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/icenreg_ic_sp.h",
+   "reason": "new",
+   "file": "R/EDI/src/icenreg_ic_sp.h",
+   "language": "C++",
+   "lines": 1094,
+   "comment_lines": 116,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/irls_crossprod_workspace.h",
+   "reason": "new",
+   "file": "R/EDI/src/irls_crossprod_workspace.h",
+   "language": "C++",
+   "lines": 64,
+   "comment_lines": 20,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/kk21_replay.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/kk21_replay.cpp",
+   "language": "C++",
+   "lines": 390,
+   "comment_lines": 68,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/kk_cluster_sandwich.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/kk_cluster_sandwich.cpp",
+   "language": "C++",
+   "lines": 682,
+   "comment_lines": 153,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/likelihood_sandwich_parts.h",
+   "reason": "new",
+   "file": "R/EDI/src/likelihood_sandwich_parts.h",
+   "language": "C++",
+   "lines": 81,
+   "comment_lines": 29,
+   "uncited_notes": []
+  }
+ ]
+}

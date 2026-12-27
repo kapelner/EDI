@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b011",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/ranger/Tree.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/Tree.h",
+   "language": "C++",
+   "lines": 143,
+   "comment_lines": 34,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/TreeClassification.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/TreeClassification.h",
+   "language": "C++",
+   "lines": 77,
+   "comment_lines": 20,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/TreeRegression.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/TreeRegression.h",
+   "language": "C++",
+   "lines": 80,
+   "comment_lines": 20,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/edi_ranger_core.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/edi_ranger_core.h",
+   "language": "C++",
+   "lines": 90,
+   "comment_lines": 49,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/ranger/globals.h",
+   "reason": "new",
+   "file": "R/EDI/src/ranger/globals.h",
+   "language": "C++",
+   "lines": 44,
+   "comment_lines": 20,
+   "uncited_notes": []
+  }
+ ]
+}

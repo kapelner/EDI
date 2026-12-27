@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b009",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/rand_score_kk_mixed.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_kk_mixed.cpp",
+   "language": "C++",
+   "lines": 1303,
+   "comment_lines": 148,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rand_score_ordinal.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_ordinal.cpp",
+   "language": "C++",
+   "lines": 906,
+   "comment_lines": 106,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rand_score_proportion.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_proportion.cpp",
+   "language": "C++",
+   "lines": 640,
+   "comment_lines": 73,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rand_score_survival.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_survival.cpp",
+   "language": "C++",
+   "lines": 577,
+   "comment_lines": 72,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/random_block_size_speedups.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/random_block_size_speedups.cpp",
+   "language": "C++",
+   "lines": 47,
+   "comment_lines": 2,
+   "uncited_notes": []
+  }
+ ]
+}

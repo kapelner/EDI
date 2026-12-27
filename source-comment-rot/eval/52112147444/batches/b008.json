@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b008",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/quantile_sandwich_parts.h",
+   "reason": "new",
+   "file": "R/EDI/src/quantile_sandwich_parts.h",
+   "language": "C++",
+   "lines": 177,
+   "comment_lines": 38,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rand_score_continuous.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_continuous.cpp",
+   "language": "C++",
+   "lines": 367,
+   "comment_lines": 67,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rand_score_count.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_count.cpp",
+   "language": "C++",
+   "lines": 360,
+   "comment_lines": 82,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rand_score_gehan.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_gehan.cpp",
+   "language": "C++",
+   "lines": 182,
+   "comment_lines": 37,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/rand_score_incidence.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/rand_score_incidence.cpp",
+   "language": "C++",
+   "lines": 248,
+   "comment_lines": 56,
+   "uncited_notes": []
+  }
+ ]
+}

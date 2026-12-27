@@ -1,0 +1,52 @@
+{
+ "audit": "source-comment-rot",
+ "batch": "b004",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/R/unified_api_verbs.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_verbs.R",
+   "language": "R",
+   "lines": 1372,
+   "comment_lines": 391,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/_rand_score_helpers.h",
+   "reason": "new",
+   "file": "R/EDI/src/_rand_score_helpers.h",
+   "language": "C++",
+   "lines": 90,
+   "comment_lines": 12,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/design_objective_tolerance.h",
+   "reason": "new",
+   "file": "R/EDI/src/design_objective_tolerance.h",
+   "language": "C++",
+   "lines": 23,
+   "comment_lines": 3,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/edi_balanced_clustering.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_balanced_clustering.h",
+   "language": "C++",
+   "lines": 486,
+   "comment_lines": 81,
+   "uncited_notes": []
+  },
+  {
+   "id": "R/EDI/src/edi_distributions.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_distributions.h",
+   "language": "C++",
+   "lines": 370,
+   "comment_lines": 83,
+   "uncited_notes": []
+  }
+ ]
+}
