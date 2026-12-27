@@ -1,0 +1,136 @@
+{
+ "audit": "code-duplication",
+ "batch": "b009",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "dup-e8383858b395",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/inference_continuous_KK_ols_one_lik.R:314-389",
+    "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:194-275"
+   ],
+   "kind": "divergent",
+   "score": 9.4,
+   "shared_lines": 58,
+   "similarity": 0.819,
+   "structural_differences": 8,
+   "diff": "@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:316 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:196\n- private$cache_nonestimable_estimate(\"ols_fit_unavailable\")\n- private$cached_values$likelihood_test_context=NULL\n+ private$cache_nonestimable_estimate(\"rlm_fit_unavailable\")\n  (tokens: `\"ols_fit_unavailable\" ) private $ cached_values $ likelihood_test_context = NULL` -> `\"rlm_fit_unavailable\" )`)\n@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:323 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:206\n- private$cached_values$df=fit$df\n+ mod=fit$mod\n  (tokens: `private $ cached_values $ df` -> `mod`)\n@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:323 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:206\n- private$cached_values$df=fit$df\n- private$cached_mod=fit\n- private$cached_values$likelihood_test_context=list(\n- X=data$X,\n- y=data$y,\n+ mod=fit$mod\n+ mod$j_treat=data$j_treat\n  (tokens: `df private $ cached_mod = fit private $ cached_values $ likelihood_test_context = list ( X = data $ X , y = data $ y ,` -> `mod mod $`)\n@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:329 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:207\n- )\n- if(!is.null(fit$mod)){\n  (tokens: `) if ( ! is.null ( fit $ mod ) ) {` -> ``)\n@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:331 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:208\n- private$cached_values$full_coefficients=stats::coef(fit$mod)\n- private$cached_values$full_vcov=fit$vcov\n- }\n+ private$cached_values$robust_regr_mod=mod\n  (tokens: `full_coefficients = stats :: coef ( fit $ mod ) private $ cached_values $ full_vcov = fit $ vcov }` -> `robust_regr_mod = mod`)\n@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:384 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:262\n+ if(any(!is.finite(X_comb)))return(NA_real_)\n  (tokens: `` -> `if ( any ( ! is.finite ( X_comb ) ) ) return ( NA_real_ )`)\n@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:389 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:270\n- fit=tryCatch(edi_lm_fit(X_comb,y_comb,w_comb),error=function(e)NULL)\n+ ctrl=private$resolve_rlm_control(X_comb)\n+ fit_cpp=tryCatch(\n  (tokens: `fit` -> `ctrl = private $ resolve_rlm_control ( X_comb ) fit_cpp`)\n@@ R/EDI/R/inference_continuous_KK_ols_one_lik.R:389 vs R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:272\n- fit=tryCatch(edi_lm_fit(X_comb,y_comb,w_comb),error=function(e)NULL)\n+ fast_robust_regression_cpp(X=X_comb,y=as.numeric(y_comb),method=private$rlm_method,j=j_treat,\n+ maxit=ctrl$maxit,tol=ctrl$acc,estimate_only=estimate_only,weights=w_comb/w_scale),\n  (tokens: `edi_lm_fit ( X_comb , y_comb , w_comb` -> `fast_robust_regression_cpp ( X = X_comb , y = as.numeric ( y_comb ) , method = private $ rlm_method , j = j_treat , maxit = ctrl $ maxit , tol = ctrl $ acc , estimate_only = estimate_only , weights = `)\nrenamed: \"kk_ols_combined_reduced_design_weighted\" -> \"kk_robust_combined_reduced_design_weighted\"",
+   "hints": []
+  },
+  {
+   "id": "dup-5aa001dff070",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/inference_ordinal_adj_cat_logit.R:224-262",
+    "R/EDI/R/inference_ordinal_stereotype_logit.R:1279-1318"
+   ],
+   "kind": "divergent",
+   "score": 9.64,
+   "shared_lines": 26,
+   "similarity": 0.842,
+   "structural_differences": 3,
+   "diff": "@@ R/EDI/R/inference_ordinal_adj_cat_logit.R:248 vs R/EDI/R/inference_ordinal_stereotype_logit.R:1303\n+ params_null=as.numeric(null_fit$b%||%null_fit$params)\n  (tokens: `` -> `b % || % null_fit $`)\n@@ R/EDI/R/inference_ordinal_adj_cat_logit.R:254 vs R/EDI/R/inference_ordinal_stereotype_logit.R:1310\n+ p=n_params-n_alpha\n+ if(!is.finite(K)||K<2L||p<1L||length(params_null)<n_alpha+p)return(NULL)\n  (tokens: `` -> `p = n_params - n_alpha if ( ! is.finite ( K ) || K < 2L || p < 1L || length ( params_null ) < n_alpha + p ) return ( NULL )`)\n@@ R/EDI/R/inference_ordinal_adj_cat_logit.R:258 vs R/EDI/R/inference_ordinal_stereotype_logit.R:1314\n- cum_alpha_right=rev(cumsum(rev(alphas)))\n  (tokens: `cum_alpha_right = rev ( cumsum ( rev ( alphas ) ) )` -> ``)\nrenamed: get_adjacent_category_logit_score_cpp -> get_continuation_ratio_regression_score_cpp; get_adjacent_category_logit_hessian_cpp -> get_continuation_ratio_regression_hessian_cpp; get_adjacent_category_logit_sandwich_parts_cpp -> get_continuation_ratio_regression_sandwich_parts_cpp",
+   "hints": []
+  },
+  {
+   "id": "dup-74d3ed1d400b",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:120-220",
+    "R/EDI/R/inference_incidence_gcomp_abstract.R:165-273"
+   ],
+   "kind": "divergent",
+   "score": 9.55,
+   "shared_lines": 35,
+   "similarity": 0.934,
+   "structural_differences": 7,
+   "diff": "@@ R/EDI/R/inference_incidence_KK_gcomp_abstract.R:127 vs R/EDI/R/inference_incidence_gcomp_abstract.R:172\n+ edi_estimate_type_gate(self,private,\"wald\",\"compute_wald_two_sided_pval\")\n+ edi_warn_cluster_independence_once(self,private,\"wald\")\n  (tokens: `` -> `) edi_warn_cluster_independence_once ( self , private , \"wald\"`)\n@@ R/EDI/R/inference_incidence_KK_gcomp_abstract.R:138 vs R/EDI/R/inference_incidence_gcomp_abstract.R:184\n+ edi_estimate_type_gate(self,private,\"wald\",\"compute_wald_confidence_interval\")\n+ edi_warn_cluster_independence_once(self,private,\"wald\")\n  (tokens: `` -> `) edi_warn_cluster_independence_once ( self , private , \"wald\"`)\n@@ R/EDI/R/inference_incidence_KK_gcomp_abstract.R:156 vs R/EDI/R/inference_incidence_gcomp_abstract.R:203\n- gcomp_incid_bootstrap_confidence_interval(private,private$compute_bootstrap_confidence_interval_generic,\n+ gcomp_incid_bootstrap_confidence_interval(private,super$compute_bootstrap_confidence_interval_private,\n  (tokens: `private $ compute_bootstrap_confidence_interval_generic` -> `super $ compute_bootstrap_confidence_interval_private`)\n@@ R/EDI/R/inference_incidence_KK_gcomp_abstract.R:176 vs R/EDI/R/inference_incidence_gcomp_abstract.R:223\n- gcomp_incid_bootstrap_two_sided_pval(private,private$compute_bootstrap_two_sided_pval_generic,\n+ gcomp_incid_bootstrap_two_sided_pval(private,super$compute_bootstrap_two_sided_pval_private,\n  (tokens: `private $ compute_bootstrap_two_sided_pval_generic` -> `super $ compute_bootstrap_two_sided_pval_private`)\n@@ R/EDI/R/inference_incidence_KK_gcomp_abstract.R:193 vs R/EDI/R/inference_incidence_gcomp_abstract.R:243\n- gcomp_incid_bayesian_bootstrap_two_sided_pval(private,private$compute_bayesian_bootstrap_two_sided_pval_generic,\n+ gcomp_incid_bayesian_bootstrap_two_sided_pval(private,super$compute_bayesian_bootstrap_two_sided_pval_private,\n  (tokens: `private $ compute_bayesian_bootstrap_two_sided_pval_generic` -> `super $ compute_bayesian_bootstrap_two_sided_pval_private`)\n@@ R/EDI/R/inference_incidence_KK_gcomp_abstract.R:204 vs R/EDI/R/inference_incidence_gcomp_abstract.R:257\n- gcomp_incid_bayesian_bootstrap_confidence_interval(private,private$compute_bayesian_bootstrap_confidence_interval_generic,\n+ gcomp_incid_bayesian_bootstrap_confidence_interval(private,super$compute_bayesian_bootstrap_confidence_interval_private,\n  (tokens: `private $ compute_bayesian_bootstrap_confidence_interval_generic` -> `super $ compute_bayesian_bootstrap_confidence_interval_private`)\n@@ R/EDI/R/inference_incidence_KK_gcomp_abstract.R:212 vs R/EDI/R/inference_incidence_gcomp_abstract.R:265\n- gcomp_incid_jackknife_wald_two_sided_pval(private,private$compute_jackknife_wald_two_sided_pval_generic,\n+ gcomp_incid_jackknife_wald_two_sided_pval(private,super$compute_jackknife_wald_two_sided_pval_private,\n  (tokens: `private $ compute_jackknife_wald_two_sided_pval_generic` -> `super $ compute_jackknife_wald_two_sided_pval_private`)",
+   "hints": []
+  },
+  {
+   "id": "dup-114392736bef",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:611-677",
+    "R/EDI/R/unified_api_class_support.R:5143-5208"
+   ],
+   "kind": "divergent",
+   "score": 9.24,
+   "shared_lines": 64,
+   "similarity": 0.936,
+   "structural_differences": 8,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:613 vs R/EDI/R/unified_api_class_support.R:5145\n- bayesian_bootstrap_ci_types=c(\"percentile\",\"basic\",\"wald\",\"studentized\",\"bootstrap-t\",\"bca\"),\n  (tokens: `\"studentized\" , \"bootstrap-t\" ,` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:614 vs R/EDI/R/unified_api_class_support.R:5146\n- bayesian_bootstrap_pval_types=c(\"percentile\",\"symmetric\",\"wald\",\"studentized\",\"bootstrap-t\",\"bca\"),\n  (tokens: `, \"studentized\" , \"bootstrap-t\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:619 vs R/EDI/R/unified_api_class_support.R:5151\n- capabilities=c(\"asymptotic_inference\",\"bartlett_approximation\",\"bayesian_bootstrap\",\"jackknife\",\"kk_compound\",\"kk_passthrough\",\"likelihood_tests\",\n  (tokens: `\"kk_compound\" ,` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:620 vs R/EDI/R/unified_api_class_support.R:5152\n- \"nonparametric_bootstrap\",\"parametric_likelihood_bootstrap\",\"randomization_bootstrap\",\"randomization_bootstrap_ci\",\n- \"randomization_ci\",\"randomization_test\",\"wald\"),\n  (tokens: `, \"randomization_ci\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:660 vs R/EDI/R/unified_api_class_support.R:5192\n- testing_types=c(\"wald\",\"score\",\"gradient\",\"lik_ratio\",\"lik_ratio_bartlett_approx\",\"lik_ratio_bartlett_exact\"),\n  (tokens: `, \"lik_ratio_bartlett_exact\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:661 vs R/EDI/R/unified_api_class_support.R:5193\n- wald_df_types=\"class_default\",\n+ wald_df_types=c(\"class_default\",\"clusters\",\"normal\"),\n  (tokens: `\"class_default\"` -> `c ( \"class_default\" , \"clusters\" , \"normal\" )`)\n@@ R/EDI/R/unified_api_class_support.R:662 vs R/EDI/R/unified_api_class_support.R:5194\n+ wald_se_types=c(\"class_default\",\"CR0a\",\"CR0b\",\"CR1\",\"jackknife\")\n  (tokens: `` -> `\"CR0a\" , \"CR0b\" , \"CR1\" ,`)\n@@ R/EDI/R/unified_api_class_support.R:673 vs R/EDI/R/unified_api_class_support.R:5205\n- capabilities=c(\"asymptotic_inference\",\"bayesian_bootstrap\",\"kk_compound\",\"kk_passthrough\",\"kk_quantile_regr_ivwc\",\"nonparametric_bootstrap\",\n- \"quantile_randomization_ci\",\"randomization_bootstrap\",\"randomization_bootstrap_ci\",\"randomization_ci\",\n+ capabilities=c(\"asymptotic_inference\",\"bayesian_bootstrap\",\"jackknife\",\"kk_passthrough\",\"nonparametric_bootstrap\",\"randomization_bootstrap\",\n  (tokens: `\"kk_quantile_regr_ivwc\" , \"nonparametric_bootstrap\" , \"quantile_randomization_ci\"` -> `\"nonparametric_bootstrap\"`)\nrenamed: \"InferenceContinKKOLSOneLik\" -> \"InferenceSurvivalKKStratCoxPHOneLik\"; \"continuous\" -> \"survival\"; \"InferenceContinKKQuantileRegrIVWC\" -> \"InferenceSurvivalKKWeibullMarginal\"; \"kk_compound\" -> \"jackknife\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-12a87857c1e4",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/inference_incidence_KK_cond_logit.R:223-251",
+    "R/EDI/R/inference_incidence_KK_marginal.R:84-113"
+   ],
+   "kind": "divergent",
+   "score": 9.7,
+   "shared_lines": 13,
+   "similarity": 0.948,
+   "structural_differences": 1,
+   "diff": "@@ R/EDI/R/inference_incidence_KK_cond_logit.R:234 vs R/EDI/R/inference_incidence_KK_marginal.R:96\n- private$shared_combined_likelihood(estimate_only=estimate_only)\n- edi_warn_cached_nonestimable_estimate(self,private)\n  (tokens: `) edi_warn_cached_nonestimable_estimate ( self , private` -> ``)\nrenamed: shared_combined_likelihood -> shared",
+   "hints": []
+  },
+  {
+   "id": "dup-f705972f1f87",
+   "reason": "new",
+   "files": [
+    "R/EDI/src/fast_zero_augmented_poisson.cpp:613-626",
+    "R/EDI/src/fast_zero_augmented_poisson.cpp:640-658"
+   ],
+   "kind": "divergent",
+   "score": 9.67,
+   "shared_lines": 14,
+   "similarity": 0.805,
+   "structural_differences": 1,
+   "diff": "@@ R/EDI/src/fast_zero_augmented_poisson.cpp:625 vs R/EDI/src/fast_zero_augmented_poisson.cpp:652\n- return fast_zap_weighted_internal(X,y,Xzi,is_hurdle,nullptr,warm_start_params,smart_cold_start,maxit,tol,\n+ const int total_p=(int)X.cols()+(int)Xzi.cols();\n+ FixedParamSpec fixed_spec=make_fixed_param_spec(total_p,fixed_idx,fixed_values);\n+ ZapRidgeCertificate ridge;\n+ LikelihoodFitResult fit=fast_zap_weighted_internal(\n  (tokens: `return` -> `const int total_p = ( int ) X.cols ( ) + ( int ) Xzi.cols ( ) ; FixedParamSpec fixed_spec = make_fixed_param_spec ( total_p , fixed_idx , fixed_values ) ; ZapRidgeCertificate ridge ; LikelihoodFitResu`)",
+   "hints": [
+    "both regions are in one file",
+    "may be a performance fast path"
+   ]
+  },
+  {
+   "id": "dup-8dd67b2f76b4",
+   "reason": "new",
+   "files": [
+    "python/cpp/bindings_binary.cpp:208-223",
+    "python/cpp/bindings_binary.cpp:224-240"
+   ],
+   "kind": "divergent",
+   "score": 9.66,
+   "shared_lines": 14,
+   "similarity": 0.964,
+   "structural_differences": 1,
+   "diff": "@@ python/cpp/bindings_binary.cpp:220 vs python/cpp/bindings_binary.cpp:238\n- ModelResult fast_probit_regression_internal(\n+ Eigen::MatrixXd probit_observed_information_internal(const Eigen::Ref<const Eigen::MatrixXd>&X,\n  (tokens: `ModelResult fast_probit_regression_internal` -> `Eigen :: MatrixXd probit_observed_information_internal`)\nrenamed: X_eigen -> X; y_eigen -> y",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-097e00c1639c",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:859-912",
+    "R/EDI/R/unified_api_class_support.R:2211-2263"
+   ],
+   "kind": "divergent",
+   "score": 9.24,
+   "shared_lines": 50,
+   "similarity": 0.929,
+   "structural_differences": 6,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:865 vs R/EDI/R/unified_api_class_support.R:2217\n- estimate_types=c(\"raw\",\"param_bootstrap\",\"jackknife_bc\"),\n  (tokens: `\"param_bootstrap\" ,` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:892 vs R/EDI/R/unified_api_class_support.R:2244\n- rand_bootstrap_ci_types=c(\"percentile\",\"studentized\",\"symmetric-percentile-t\",\"smoothed\"),\n  (tokens: `, \"smoothed\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:893 vs R/EDI/R/unified_api_class_support.R:2245\n- rand_bootstrap_pval_types=c(\"percentile\",\"studentized\",\"symmetric-percentile-t\",\"smoothed\"),\n  (tokens: `, \"smoothed\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:901 vs R/EDI/R/unified_api_class_support.R:2253\n- testing_types=c(\"wald\",\"score\",\"gradient\",\"lik_ratio\",\"lik_ratio_bartlett_approx\"),\n  (tokens: `, \"lik_ratio_bartlett_approx\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:902 vs R/EDI/R/unified_api_class_support.R:2254\n- wald_df_types=c(\"class_default\",\"bell_mccaffrey\",\"imbens_kolesar\",\"clusters\",\"residual\",\"normal\"),\n+ wald_df_types=c(\"class_default\",\"bell_mccaffrey\",\"clusters\",\"normal\"),\n  (tokens: `\"imbens_kolesar\" , \"clusters\" , \"residual\"` -> `\"clusters\"`)\n@@ R/EDI/R/unified_api_class_support.R:903 vs R/EDI/R/unified_api_class_support.R:2255\n- wald_se_types=c(\"class_default\",\"classical\",\"HC0\",\"HC1\",\"HC2\",\"HC3\",\"HC4\",\"HC5\",\"HC4m\",\"CR0a\",\"CR0b\",\"CR1\",\n  (tokens: `, \"classical\" , \"HC0\" , \"HC1\" , \"HC2\" , \"HC3\" , \"HC4\" , \"HC5\" , \"HC4m\"` -> ``)\nrenamed: \"InferenceContinLin\" -> \"InferenceIncidKKCondLogitGLMMOneLik\"; \"continuous\" -> \"incidence\"; \"InferenceContinOLS\" -> \"InferenceIncidKKCondLogitIVWC\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  }
+ ]
+}

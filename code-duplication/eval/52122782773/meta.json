@@ -1,0 +1,175 @@
+{
+ "run": "52122782773",
+ "sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-51405c591d48",
+    "dup-9dff5ff0ce9a",
+    "dup-0741584534a6",
+    "dup-2daa3d4b8ae7",
+    "dup-63e1a3b73a82",
+    "dup-3fd7e39f6363",
+    "dup-661ca4b29141",
+    "dup-72b02d00e96f"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-56f7a23cf849",
+    "dup-b04279d12a58",
+    "dup-6694824780c2",
+    "dup-ee0fc496bcc3",
+    "dup-d9a5b50ba11a",
+    "dup-2e2b9d7a42c3",
+    "dup-5de6a92d2a55",
+    "dup-a3def733ac47"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-b110250870db",
+    "dup-48ebb6486f8a",
+    "dup-466de0b847ab",
+    "dup-ce2cb79b2203",
+    "dup-1b73936cc081",
+    "dup-44bad56e92d9",
+    "dup-5d2b2ef08f51",
+    "dup-533cae655759"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-27331572d22a",
+    "dup-19e7a108191b",
+    "dup-436f67b5f666",
+    "dup-db4a7caf075b",
+    "dup-c196297b3335",
+    "dup-36390d8b1fe6",
+    "dup-fbee3b358e13",
+    "dup-c7cb0d80274f"
+   ]
+  },
+  {
+   "id": "b005",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-5c2ce2de41ec",
+    "dup-e3dba50164ea",
+    "dup-3b894e628e13",
+    "dup-25b14470ff7f",
+    "dup-851e5e9fedbe",
+    "dup-ef239ac3e21a",
+    "dup-cc614c448af7",
+    "dup-388ca43d65f9"
+   ]
+  },
+  {
+   "id": "b006",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-6314a6e7a0e9",
+    "dup-fff8df840b51",
+    "dup-a6481b5378dd",
+    "dup-add8481f6013",
+    "dup-1b7bc2d7221f",
+    "dup-28ae36a4bd24",
+    "dup-ec0041960d27",
+    "dup-0c025b6ec99c"
+   ]
+  },
+  {
+   "id": "b007",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-6023c4f2516e",
+    "dup-0ce0a3f57f40",
+    "dup-d65b2f3718cb",
+    "dup-f48a4256edc5",
+    "dup-98b2774989fd",
+    "dup-c618bf45bc40",
+    "dup-d2cfc83af530",
+    "dup-42a37190b400"
+   ]
+  },
+  {
+   "id": "b008",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-766176581901",
+    "dup-a77f4b81e0e7",
+    "dup-9b248d71aa18",
+    "dup-fbfca33ee7c0",
+    "dup-7c5f44fa2514",
+    "dup-ad66d44ab501",
+    "dup-85863137a5c3",
+    "dup-4d6ff33c5e33"
+   ]
+  },
+  {
+   "id": "b009",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-e8383858b395",
+    "dup-5aa001dff070",
+    "dup-74d3ed1d400b",
+    "dup-114392736bef",
+    "dup-12a87857c1e4",
+    "dup-f705972f1f87",
+    "dup-8dd67b2f76b4",
+    "dup-097e00c1639c"
+   ]
+  },
+  {
+   "id": "b010",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-a5ab55b69d24",
+    "dup-71b3ab0cee18",
+    "dup-1239e74e0327",
+    "dup-534545277b59",
+    "dup-850eb37294d7",
+    "dup-d22a87ecdbc7",
+    "dup-2e64ed2dd1c0",
+    "dup-fac32bafd756"
+   ]
+  },
+  {
+   "id": "b011",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-1dc0681fb958",
+    "dup-1791a1fc290d",
+    "dup-1f19db5764d2",
+    "dup-83310a4bf105",
+    "dup-d2fac494cb23",
+    "dup-bb96b38dce01",
+    "dup-7f16679fa061",
+    "dup-84b5f57c95c3"
+   ]
+  },
+  {
+   "id": "b012",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "dup-a14e22edf82e",
+    "dup-33061b3d64fa",
+    "dup-ac90d315414e",
+    "dup-2eb16814f4aa",
+    "dup-fa20a7c5d5ff",
+    "dup-d760b71e37cd",
+    "dup-62e542183a01",
+    "dup-3e292f135c96"
+   ]
+  }
+ ],
+ "prompt_hash": "96f4c8ec7c7c88a2"
+}

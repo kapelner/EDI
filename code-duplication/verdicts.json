@@ -18,9 +18,12 @@
    "R/EDI/R/unified_api_class_support.R:3307",
    "R/EDI/R/unified_api_class_support.R:3809"
   ],
+  "family_id_history": [
+   "dup-da0b9d59b741"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:3307-3356",
-   "R/EDI/R/unified_api_class_support.R:3809-3858"
+   "R/EDI/R/unified_api_class_support.R:3310-3359",
+   "R/EDI/R/unified_api_class_support.R:3812-3861"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -186,8 +189,8 @@
    "dup-7dc6310d8782"
   ],
   "files": [
-   "R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:186-209",
-   "R/EDI/R/inference_ext_prw_subsampling.R:182-205"
+   "R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:189-212",
+   "R/EDI/R/inference_ext_prw_subsampling.R:185-208"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
@@ -298,6 +301,21 @@
   "text": "The two simulate_under_lik_null methods differ by design. One uses the clustered Cox fit with a single Breslow baseline. The other uses the stratified fit with per-stratum baselines in .cox_simulate_stratified(), which already skips strata with an empty Breslow, so the missing guard is not drift. The supports_likelihood_tests line is not a real difference.",
   "verdict": "intentional"
  },
+ "dup-0741584534a6": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:510",
+   "R/EDI/R/unified_api_class_support.R:5453"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:510-561",
+   "R/EDI/R/unified_api_class_support.R:5453-5504"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "d3497425467fda74",
+  "text": "Per-class support declarations for a continuous KK GLMM class and a survival Weibull class. Capability and wald_df_types differences (kk_glmm, bell_mccaffrey, standard_model_cache) follow from the different model families.",
+  "verdict": "intentional"
+ },
  "dup-074927e7d571": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:1187",
@@ -363,6 +381,21 @@
   "text": "Two pybind11 wrappers for different kernels (logistic vs hurdle-Poisson GLMM) that share a signature; only the internal call and the n_gh default (20 vs 7) differ by design. A shared helper would need a function-pointer parameter and would save little.",
   "verdict": "intentional"
  },
+ "dup-097e00c1639c": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:859-905",
+   "R/EDI/R/unified_api_class_support.R:2211-2256"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:859-912",
+   "R/EDI/R/unified_api_class_support.R:2211-2263"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "c9a4d457fcef121e",
+  "text": "These are per-class `edi_declare_class_support()` tables (InferenceContinLin versus InferenceIncidKKCondLogitGLMMOneLik). They are declarative data, and the differences (Bartlett exact, residual df, HC SE types) are the per-class capability facts.",
+  "verdict": "intentional"
+ },
  "dup-0a6de7baf8bc": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:717",
@@ -410,6 +443,22 @@
   "run": "44511244843",
   "text": "resolve_component_dependencies and the design-registry resolver are the same algorithm: duplicate, unknown and scaffold checks, a direct-vs-transitive check, then a DFS with cycle detection. They differ only in the registry lookup and the message prefix. Extract `resolve_component_dependencies_generic(names, satisfied, registry_names, getter, label)` into one shared file. The inference copy also collects `expanded_dependencies`, which the design copy lacks. I could not confirm that this variable is used, so it may be dead code.",
   "verdict": "refactor"
+ },
+ "dup-0c025b6ec99c": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1822",
+   "R/EDI/R/unified_api_class_support.R:2870",
+   "R/EDI/R/unified_api_class_support.R:2877"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1790-1842",
+   "R/EDI/R/unified_api_class_support.R:2838-2889"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "5bb5b21bed38c80f",
+  "text": "These are the declarations for InferenceIncidCMH and InferenceIncidNewcombeRiskDiff. The Newcombe class has native asymptotic testing, a Wald-only testing set and jackknife SE. Each difference is a declared capability of that class, not drift.",
+  "verdict": "intentional"
  },
  "dup-0c2bbc0b700f": {
   "evidence": [
@@ -470,6 +519,21 @@
   "judged_at": "2026-11-29T16:16:44+00:00",
   "run": "46282644873",
   "text": "These are declarative define_inference_class() blocks whose `overrides` lists name the methods each class overrides. The adj-cat lists differ because that class overrides its own bayesian-bootstrap and worker-spec methods. The listing is the point of the declaration, so there is nothing to share.",
+  "verdict": "intentional"
+ },
+ "dup-0ce0a3f57f40": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4537",
+   "R/EDI/R/unified_api_class_support.R:5396"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4527-4575",
+   "R/EDI/R/unified_api_class_support.R:5383-5434"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "bf752f3d807da70b",
+  "text": "Declarative support tables for InferenceSurvivalCoxPHRegr and InferenceSurvivalStratCoxPHRegr. The diffs (randomization_type_dispatch, rand_pval_types, wald_se_types) are per-class capability values. Both tables carry the same randomization_one_sided and rand_ci_types fields, and no field is missing from one side.",
   "verdict": "intentional"
  },
  "dup-0ce60a39bcff": {
@@ -550,6 +614,21 @@
   "text": "The testing_type switch for compute_asymp_confidence_interval and compute_asymp_two_sided_pval is copied word for word, differing only in the fit method called (fit_combined vs shared) and the Wald CI helper. Both copies already needed the same v1.0.6-TODO-327 and TODO-121 fixes. Move the dispatch into InferenceAsymp, with an overridable private$ensure_wald_fit() hook.",
   "verdict": "refactor"
  },
+ "dup-114392736bef": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:611-677",
+   "R/EDI/R/unified_api_class_support.R:5143-5208"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:611-677",
+   "R/EDI/R/unified_api_class_support.R:5143-5208"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "9f3f9e52c46831e3",
+  "text": "These are per-class `edi_declare_class_support()` capability tables. They are declarative data for different classes (OLS OneLik versus StratCoxPH OneLik, QuantileRegr IVWC versus Weibull marginal), and the differing vectors are the content. Sharing a helper would need as many switches as it saves lines.",
+  "verdict": "intentional"
+ },
  "dup-1164d8ea583a": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:2430-2496",
@@ -557,8 +636,8 @@
    "R/EDI/R/unified_api_class_support.R:7-9"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2413-2450",
-   "R/EDI/R/unified_api_class_support.R:2582-2618"
+   "R/EDI/R/unified_api_class_support.R:2416-2453",
+   "R/EDI/R/unified_api_class_support.R:2585-2621"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -594,6 +673,22 @@
   "text": "The probit and cauchit generate_mod() bodies are the same apart from the C++ fitter and how the warm start is read. Probit uses get_backend_warm_start_args(), while cauchit uses get_fit_warm_start_for_length() plus get_fit_warm_start_fisher(). Extract an ordinal_cumlink_generate_mod(private, fit_cpp, fit_var_cpp, warm_start_fn) next to the existing ordinal_cumlink_* helpers in inference_ordinal_ordered_probit.R. The same helper would cover the cloglog class (dup-405743f65354).",
   "verdict": "refactor"
  },
+ "dup-1239e74e0327": {
+  "evidence": [
+   "R/EDI/src/fast_ordinal_cauchit_regression.cpp:198",
+   "R/EDI/src/fast_ordinal_cauchit_regression.cpp:271",
+   "R/EDI/src/fast_ordinal_cauchit_regression.cpp:293"
+  ],
+  "files": [
+   "R/EDI/src/fast_ordinal_cauchit_regression.cpp:198-219",
+   "R/EDI/src/fast_ordinal_cauchit_regression.cpp:271-291"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ed2f438708f7dfe2",
+  "text": "Two Rcpp exports with different R-visible signatures. The first can return estimate-only and has no degenerate-case guard; the second always computes variance and reshapes the result via fixed_link_ordinal_with_var_list. Both delegate to the same internal kernel, so the copied part is only wrapper boilerplate.",
+  "verdict": "intentional"
+ },
  "dup-125d9d3d4cc4": {
   "evidence": [
    "R/EDI/R/inference_count_composite_likelihood.R:117-123",
@@ -610,6 +705,24 @@
   "run": "50629738749",
   "structural_signature": "bf856ac857794521",
   "text": "Count composite-likelihood simulate_under_lik_null() copy swallows every error from the Poisson fits with error=function(e) NULL. The modified-Poisson copy rethrows timeout/interrupt conditions via is_edi_control_condition(). In QuasiPoisson and RobustPoisson, a timeout or interrupt during the parametric lik-null bootstrap becomes a failed replicate instead of aborting. This is the control-condition handling that globals.R:75-85 says must not be turned into a failed fit. The fix is to add the rethrow in both handlers, or better, share one helper for the simulated Poisson fit.",
+  "verdict": "divergence_bug"
+ },
+ "dup-12a87857c1e4": {
+  "evidence": [
+   "R/EDI/R/inference_incidence_KK_cond_logit.R:231-238",
+   "R/EDI/R/inference_incidence_KK_marginal.R:93-98",
+   "R/EDI/R/inference_incidence_KK_marginal.R:224-229",
+   "R/EDI/R/inference_incidence_KK_marginal.R:338-357",
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:214-223"
+  ],
+  "files": [
+   "R/EDI/R/inference_incidence_KK_cond_logit.R:223-251",
+   "R/EDI/R/inference_incidence_KK_marginal.R:84-113"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "12f045726044d5a3",
+  "text": "The cond-logit class calls `edi_warn_cached_nonestimable_estimate()` in `compute_estimate()` under DECISION-v1.0.7-TODO-234 (a): every public call that returns a procedure NA must warn. The KK marginal (modified-Poisson) `compute_estimate()` has no such warning. Its `set_failed_fit_cache()` calls `cache_nonestimable_estimate()` without `edi_cache_nonestimable_estimate_and_warn()`, so a failed fit returns a silent NA. I found no wrapper that warns for this class instead, but I did not check every caller. To see it, fit the KK modified-Poisson class where `nrow(X_fit) <= ncol(X_fit)` or `fit_modified_poisson` returns NULL, then call `compute_estimate()`. It returns NA with no `edi_nonestimable_estimate_warning`.",
   "verdict": "divergence_bug"
  },
  "dup-12ae3a985e85": {
@@ -801,14 +914,29 @@
   "text": "The first region is in the frozen legacy IVWC class (InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC, line 527), the second in its OneLik successor (line 1116). The candidate-design builders and `shared()` prologue are the same cache and QR-pivot pattern, but the OneLik side deliberately builds a w-only fallback candidate.",
   "verdict": "intentional"
  },
+ "dup-1791a1fc290d": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:611",
+   "R/EDI/R/unified_api_class_support.R:1172"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:611-676",
+   "R/EDI/R/unified_api_class_support.R:1172-1238"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "928e7c3c525a6acf",
+  "text": "Per-class support declarations for a continuous and a count class. Their CI/p-value types, capabilities and Wald SE types differ by estimand and family. I did not read the full regions.",
+  "verdict": "intentional"
+ },
  "dup-17dafd1a0f08": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:2873-2918",
    "R/EDI/R/unified_api_class_support.R:3843-3888"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2878-2932",
-   "R/EDI/R/unified_api_class_support.R:3848-3902"
+   "R/EDI/R/unified_api_class_support.R:2881-2935",
+   "R/EDI/R/unified_api_class_support.R:3851-3905"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -859,6 +987,22 @@
   "run": "49174584371",
   "structural_signature": "163e3baffefddb6c",
   "text": "These are declarative per-class support entries. asymp_native_test and testing_types_by_estimand differ because the two estimators differ (CMH vs Miettinen-Nurminen), so the difference is data.",
+  "verdict": "intentional"
+ },
+ "dup-19e7a108191b": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1276",
+   "R/EDI/R/unified_api_class_support.R:1278",
+   "R/EDI/R/unified_api_class_support.R:1289"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:990-1036",
+   "R/EDI/R/unified_api_class_support.R:1263-1309"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ccf4b64df1737bf7",
+  "text": "Registry declarations for a continuous robust-regression class and a count hurdle IVWC class. The differing testing_types, wald_se_types and capabilities (kk_passthrough, jackknife SE) are real class differences. These are data tables, not logic.",
   "verdict": "intentional"
  },
  "dup-1a0c99a0f76c": {
@@ -1045,14 +1189,48 @@
    "R/EDI/R/unified_api_class_support.R:4057",
    "R/EDI/R/unified_api_class_support.R:4063"
   ],
+  "family_id_history": [
+   "dup-6e692e84a609"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:3076-3151",
-   "R/EDI/R/unified_api_class_support.R:3988-4064"
+   "R/EDI/R/unified_api_class_support.R:3093-3154",
+   "R/EDI/R/unified_api_class_support.R:4005-4067"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
   "structural_signature": "1db5c5030b6b7312",
   "text": "Per-class entries in the edi_declare_class_support() declaration table. The differences are the point: InferencePropBetaRegr offers the marginal_mean_diff estimand (marginal_estimand capability, randomization_ci, information_by_estimand), and InferenceOrdinalCauchitRegr/AdjCatLogit/Stereotype are conditional-only. Nothing has drifted.",
+  "verdict": "intentional"
+ },
+ "dup-1b73936cc081": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4653-4717",
+   "R/EDI/R/unified_api_class_support.R:5350-5416"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4653-4717",
+   "R/EDI/R/unified_api_class_support.R:5350-5416"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "b0c52d26d0c5f07c",
+  "text": "These are the class-support declarations for a legacy IVWC Weibull frailty class and the StratCoxPH class. Their capabilities and information entries are family-specific, and the IVWC class is frozen.",
+  "verdict": "intentional"
+ },
+ "dup-1b7bc2d7221f": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:513",
+   "R/EDI/R/unified_api_class_support.R:614",
+   "R/EDI/R/unified_api_class_support.R:1"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:513-578",
+   "R/EDI/R/unified_api_class_support.R:614-680"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "6ba130534d95a371",
+  "text": "These are per-class declarations (InferenceContinKKGLMM and InferenceContinKKOLSOneLik, per the detector's renaming note). Their capabilities, variance options and test types differ by design (GLMM versus OLS, robust variance, jackknife, Bartlett). The table is hand-declared and fixture-checked.",
   "verdict": "intentional"
  },
  "dup-1b7ced1bc881": {
@@ -1124,8 +1302,8 @@
    "dup-b78f770aeeba"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:4767-4817",
-   "R/EDI/R/unified_api_class_support.R:4969-5019"
+   "R/EDI/R/unified_api_class_support.R:4770-4820",
+   "R/EDI/R/unified_api_class_support.R:4972-5022"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -1170,8 +1348,8 @@
    "R/EDI/R/unified_api_class_support.R:2362-2428"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:856-909",
-   "R/EDI/R/unified_api_class_support.R:2315-2367"
+   "R/EDI/R/unified_api_class_support.R:859-912",
+   "R/EDI/R/unified_api_class_support.R:2318-2370"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -1192,6 +1370,23 @@
   "run": "46282644873",
   "structural_signature": "5776f5ca9d69397f",
   "text": "count_walsh_avgs_leq and max_walsh_avg_leq share the two-pointer sweep over the sorted differences. They differ in what they accumulate (a count versus a max candidate), and this is a performance-sensitive loop where a shared callback would add overhead for about ten lines.",
+  "verdict": "intentional"
+ },
+ "dup-1dc0681fb958": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2918",
+   "R/EDI/R/unified_api_class_support.R:3352",
+   "R/EDI/R/unified_api_class_support.R:3360",
+   "R/EDI/R/unified_api_class_support.R:3387"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2882-2935",
+   "R/EDI/R/unified_api_class_support.R:3350-3403"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "883b2a87061103bb",
+  "text": "Two per-class `edi_declare_class_support()` declarations. Each class lists its own capabilities, testing_types and exact_types, so the differences are the point and a helper would need a switch per field. I read only the first ~54 lines of each region.",
   "verdict": "intentional"
  },
  "dup-1e6a7b3037e1": {
@@ -1221,6 +1416,26 @@
   "judged_at": "2026-11-19T13:13:36+00:00",
   "run": "44511244843",
   "text": ".compute_kk_basic_match_data_cached and .compute_kk_lin_basic_match_data_cached are the same two-level cache (design-level structural cache, then full computation). They differ only in the cache field names, the structural column set and the two C++ entry points. Extract one parameterized helper in helper_matching.R, e.g. .kk_match_data_cached(key, full_fn, wy_fn, structural_cols). No drift today: the m_vec normalization and the identical()/ncol guards match on both sides.",
+  "verdict": "refactor"
+ },
+ "dup-1f19db5764d2": {
+  "evidence": [
+   "R/EDI/R/inference_survival_gehan_wilcox.R:274",
+   "R/EDI/R/inference_survival_gehan_wilcox.R:281",
+   "R/EDI/R/inference_survival_gehan_wilcox.R:282",
+   "R/EDI/R/inference_survival_log_rank.R:291",
+   "R/EDI/R/inference_survival_log_rank.R:292",
+   "R/EDI/R/inference_survival_log_rank.R:294",
+   "R/EDI/R/inference_survival_log_rank.R:397"
+  ],
+  "files": [
+   "R/EDI/R/inference_survival_gehan_wilcox.R:267-320",
+   "R/EDI/R/inference_survival_log_rank.R:283-330"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "6df515e6a28c35a7",
+  "text": "The right-censored branch of the asymptotic p-value (undefined-variance check, then the chi-square p-value) is written out in both classes. Extract a shared helper such as `survival_rank_test_asymp_pval(self, private, score, var, rho, prefix)` in `inference_survival_log_rank.R`, next to `survival_rank_test_undefined`. The two copies already differ slightly. When `survival_rank_test_undefined()` returns NULL, Gehan-Wilcox records reason `gehan_wilcox_null_variance_zero` and log-rank records the generic reason `rank_test_asymptotic_pvalue_unavailable`. The Gehan-Wilcox side is the owner-decided 2026-12-14 behavior and I found no wrong side, but a future fix could easily reach only one copy.",
   "verdict": "refactor"
  },
  "dup-1f433f508026": {
@@ -1261,8 +1476,8 @@
    "R/EDI/R/inference_count_KK_cond_poisson.R:412-434"
   ],
   "files": [
-   "R/EDI/R/inference_count_KK_cond_poisson.R:495-525",
-   "R/EDI/R/inference_count_KK_cond_poisson.R:555-578"
+   "R/EDI/R/inference_count_KK_cond_poisson.R:502-532",
+   "R/EDI/R/inference_count_KK_cond_poisson.R:562-585"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
@@ -1304,7 +1519,7 @@
    "R/EDI/R/inference_survival_KK_strat_cox.R:361-369"
   ],
   "files": [
-   "R/EDI/R/inference_all_KK_quantile_regr_ivwc_abstract.R:214-224",
+   "R/EDI/R/inference_all_KK_quantile_regr_ivwc_abstract.R:215-225",
    "R/EDI/R/inference_survival_KK_strat_cox.R:325-335"
   ],
   "judged_at": "2026-11-22T15:19:43+00:00",
@@ -1319,8 +1534,8 @@
    "R/EDI/R/unified_api_class_support.R:3000-3049"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:295-344",
-   "R/EDI/R/unified_api_class_support.R:3000-3049"
+   "R/EDI/R/unified_api_class_support.R:298-347",
+   "R/EDI/R/unified_api_class_support.R:3003-3052"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -1436,14 +1651,30 @@
   "text": "The CI and p-value methods are siblings whose argument checks and return types differ by design (CI vs scalar, alpha vs delta). Both give the same non-Wald and unavailable-SE handling, with the same v1.0.6-TODO-413 and v1.0.6-TODO-380 fixes in each, so nothing has drifted.",
   "verdict": "intentional"
  },
+ "dup-25b14470ff7f": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2304",
+   "R/EDI/R/unified_api_class_support.R:3027",
+   "R/EDI/R/unified_api_class_support.R:3040"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2274-2324",
+   "R/EDI/R/unified_api_class_support.R:2997-3047"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "d43b483848e079f5",
+  "text": "The KK conditional-logit OneLik class and InferenceIncidWald have different SE machinery. The wald_se_types, wald_df_types and capabilities lists differ because of that, so these are two separate declarations.",
+  "verdict": "intentional"
+ },
  "dup-25c41aef71e9": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:862",
    "R/EDI/R/unified_api_class_support.R:920"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:862-919",
-   "R/EDI/R/unified_api_class_support.R:920-976"
+   "R/EDI/R/unified_api_class_support.R:865-922",
+   "R/EDI/R/unified_api_class_support.R:923-979"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -1496,13 +1727,28 @@
   "text": "This is the hand-maintained, per-class declarative support table, which a fixture test freezes. Region A is the tail of the frozen legacy InferenceIncidKKCondLogitIVWC, which has no 'smoothed' and keeps randomization type dispatch. Region B is the survival OneLik tail. The differences are per-class vocabulary, not drift.",
   "verdict": "intentional"
  },
+ "dup-27331572d22a": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2918",
+   "R/EDI/R/unified_api_class_support.R:3989"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2881-2935",
+   "R/EDI/R/unified_api_class_support.R:3952-4005"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "91fd19456caf5cda",
+  "text": "Two edi_declare_class_support() blocks for different response types (incidence vs ordinal). Each field is a per-class declaration, and the differences (testing_types, studentized/bootstrap-t lists, capabilities) follow each class's estimator. Nothing has drifted.",
+  "verdict": "intentional"
+ },
  "dup-275a3b5822ae": {
   "evidence": [
    "R/EDI/R/contracts_mixins.R:3675-3710",
    "R/EDI/R/design_class_factory.R:169-191"
   ],
   "files": [
-   "R/EDI/R/contracts_mixins.R:3763-3808",
+   "R/EDI/R/contracts_mixins.R:3765-3810",
    "R/EDI/R/design_class_factory.R:163-191"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
@@ -1554,6 +1800,22 @@
   "text": "The four exported hurdle-Poisson GLMM entry points (score, weighted_score, neg_loglik, weighted_neg_loglik and similar) each repeat the dimension checks, the positive-response filter (weighted: `y>0 && w>0`) and the X_pos/y_pos/gid_pos subset build. Extract a `build_positive_subset(X, y, gid, weights*)` helper returning `HurdlePoissonGLMMData`. The copies agree today. The `i < weights.size()` test in the weighted filter is redundant given the earlier size check.",
   "verdict": "refactor"
  },
+ "dup-28ae36a4bd24": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:993",
+   "R/EDI/R/unified_api_class_support.R:5281",
+   "R/EDI/R/unified_api_class_support.R:5312"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:993-1036",
+   "R/EDI/R/unified_api_class_support.R:5281-5324"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ae5fb4f0d303b64f",
+  "text": "These are the declarations for InferenceContinRobustRegr and InferenceSurvivalLogRank. The differences are the point: the log-rank class has asymp_log_rank_test=TRUE, jackknife-only SE types and no randomization_ci. Each follows from the class's estimand.",
+  "verdict": "intentional"
+ },
  "dup-28ae69fccb67": {
   "evidence": [
    "R/EDI/R/inference_ordinal_adj_cat_logit.R:81-93",
@@ -1578,7 +1840,7 @@
    "python/cpp/bindings_glmm.cpp:68-89"
   ],
   "files": [
-   "R/EDI/src/fast_clogit_plus_glmm.cpp:645-664",
+   "R/EDI/src/fast_clogit_plus_glmm.cpp:746-765",
    "python/cpp/bindings_glmm.cpp:68-87"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
@@ -1625,8 +1887,8 @@
    "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:230-231"
   ],
   "files": [
-   "R/EDI/R/inference_continuous_KK_glmm.R:573-648",
-   "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:781-849"
+   "R/EDI/R/inference_continuous_KK_glmm.R:578-653",
+   "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R:786-854"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -1678,6 +1940,22 @@
   "text": "The inverse-variance combination in shared() is copied line for line between the Clayton/loggamma and normal Weibull-frailty IVWC classes, apart from the matched-pair fit method name. The two copies have already drifted on a guard: the normal class has `if(is.null(KKstats)) return(invisible(NULL))` and the loggamma class does not, so a NULL KKstats would error at `if (m > 0)` there. I could not show that KKstats is ever NULL after compute_basic_match_data(), so I did not call it a bug. Extract a shared helper for the matched/reservoir IVW pooling (e.g. alongside the existing KK IVWC helpers) and give both classes the same guard.",
   "verdict": "refactor"
  },
+ "dup-2daa3d4b8ae7": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1120",
+   "R/EDI/R/unified_api_class_support.R:1717",
+   "R/EDI/R/unified_api_class_support.R:1782"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1120-1191",
+   "R/EDI/R/unified_api_class_support.R:1717-1789"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "cc4561f5a38b716a",
+  "text": "Declarations for the count ZIP and incidence risk-difference classes. They differ in estimands, information and bayesian-bootstrap types because the estimands differ, so each class declares its own values.",
+  "verdict": "intentional"
+ },
  "dup-2dd6f13cc499": {
   "evidence": [
    "R/EDI/src/beta_regression_helpers.cpp:12-42",
@@ -1705,6 +1983,53 @@
   "judged_at": "2026-11-22T15:19:43+00:00",
   "run": "45037204796",
   "text": "The shared part is the standard Wald `compute_asymp_confidence_interval` and `compute_asymp_two_sided_pval` pair, which is a few lines of per-class boilerplate. One side is the frozen legacy IVWC mean-diff class. The only difference is that the quantile copy skips recomputing `compute_estimate` when `beta_hat_T` is already cached, and that does not change results.",
+  "verdict": "intentional"
+ },
+ "dup-2e2b9d7a42c3": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1439-1520",
+   "R/EDI/R/unified_api_class_support.R:2709-2789"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1439-1520",
+   "R/EDI/R/unified_api_class_support.R:2709-2789"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "5d3712d9e5b82986",
+  "text": "These are declarative entries for a count class and an incidence class. The differences (`asymp_native_test` TRUE vs FALSE, capability list, `smoothed` rand-bootstrap type, extra Bartlett testing type) match what each class offers, so I found nothing drifted.",
+  "verdict": "intentional"
+ },
+ "dup-2e64ed2dd1c0": {
+  "evidence": [
+   "R/EDI/src/sample_mode.cpp:40",
+   "R/EDI/src/sample_mode.cpp:161",
+   "R/EDI/src/sample_mode.cpp:63",
+   "R/EDI/src/sample_mode.cpp:184"
+  ],
+  "files": [
+   "R/EDI/src/sample_mode.cpp:34-77",
+   "R/EDI/src/sample_mode.cpp:155-198"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "77829e3ee4d446b8",
+  "text": "The discrete and character mode routines differ in key type: character uses SEXP pointer keys and NA_STRING, relying on R's global CHARSXP cache. The copied code is small, and the NA handling and tie-break rules are identical on both sides, so nothing has drifted. A shared template over key/NA traits is possible but would add more machinery than it saves.",
+  "verdict": "intentional"
+ },
+ "dup-2eb16814f4aa": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:859",
+   "R/EDI/R/unified_api_class_support.R:4275"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:859-912",
+   "R/EDI/R/unified_api_class_support.R:4275-4327"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "79b12a7e21a63c02",
+  "text": "Declarative registrations for two different classes. The wald_df_types, SE types and bootstrap types differences are each class's capabilities, not drift.",
   "verdict": "intentional"
  },
  "dup-2f974ee62ed1": {
@@ -1756,8 +2081,8 @@
    "R/EDI/R/unified_api_class_support.R:2668-2719"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1787-1838",
-   "R/EDI/R/unified_api_class_support.R:2668-2719"
+   "R/EDI/R/unified_api_class_support.R:1790-1841",
+   "R/EDI/R/unified_api_class_support.R:2671-2722"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -1956,13 +2281,30 @@
    "R/EDI/R/inference_class_registry.R:3937-3967"
   ],
   "files": [
-   "R/EDI/R/inference_class_registry.R:4780-4811",
-   "R/EDI/R/inference_class_registry.R:5173-5201"
+   "R/EDI/R/inference_class_registry.R:4789-4820",
+   "R/EDI/R/inference_class_registry.R:5182-5210"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
   "structural_signature": "e3b0c44298fc1c14",
   "text": "mark_simple_estimator_classes_migrated and mark_custom_randomization_classes_migrated are the same loop (look up target, check evidence, check legacy_optional_surface, mark migrated). Extract a helper, e.g. .mark_classes_migrated(class_names, targets, required_evidence, behavior_record_fn, label), in this same file, so a new guard is added once.",
+  "verdict": "refactor"
+ },
+ "dup-33061b3d64fa": {
+  "evidence": [
+   "R/EDI/R/inference_ordinal_adj_cat_logit.R:226",
+   "R/EDI/R/inference_ordinal_adj_cat_logit.R:247",
+   "R/EDI/R/inference_ordinal_stereotype_logit.R:649",
+   "R/EDI/R/inference_ordinal_stereotype_logit.R:670"
+  ],
+  "files": [
+   "R/EDI/R/inference_ordinal_adj_cat_logit.R:223-262",
+   "R/EDI/R/inference_ordinal_stereotype_logit.R:646-692"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "cba9bb9bbc0c991b",
+  "text": "The `score`, `observed_information`, `sandwich_parts`, `fisher_information` and `information` closures are identical apart from the `*_cpp` kernel names, and `simulate_under_lik_null` repeats the same unpack and category-sampling loop. Extract a shared spec builder taking the kernel functions, in the ordinal helper file. The parameter unpacking and the `p<1L` guard that only the stereotype side has are model-specific, since adjacent-category always has the treatment column in X. I saw no drift.",
   "verdict": "refactor"
  },
  "dup-338fe947c7b2": {
@@ -2063,9 +2405,12 @@
    "R/EDI/R/unified_api_class_support.R:4751",
    "R/EDI/R/unified_api_class_support.R:5"
   ],
+  "family_id_history": [
+   "dup-8cf56f169f34"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:507-573",
-   "R/EDI/R/unified_api_class_support.R:4743-4809"
+   "R/EDI/R/unified_api_class_support.R:510-576",
+   "R/EDI/R/unified_api_class_support.R:4746-4812"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -2110,14 +2455,31 @@
    "R/EDI/R/unified_api_class_support.R:4151"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1787-1836",
-   "R/EDI/R/unified_api_class_support.R:4120-4167"
+   "R/EDI/R/unified_api_class_support.R:1790-1839",
+   "R/EDI/R/unified_api_class_support.R:4123-4170"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
   "structural_signature": "536d23182e7f5def",
   "text": "These are support declarations for a CMH incidence class and a g-computation proportion class. The differing testing_types and asymp_native_test values follow from what each class implements.",
   "verdict": "intentional"
+ },
+ "dup-36390d8b1fe6": {
+  "evidence": [
+   "R/EDI/src/fast_hurdle_negbin.cpp:1098",
+   "R/EDI/src/fast_hurdle_negbin.cpp:1122",
+   "R/EDI/src/fast_hurdle_negbin.cpp:1280",
+   "R/EDI/src/fast_hurdle_negbin.cpp:1299"
+  ],
+  "files": [
+   "R/EDI/src/fast_hurdle_negbin.cpp:1096-1128",
+   "R/EDI/src/fast_hurdle_negbin.cpp:1279-1305"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "7b39fece6148ebd5",
+  "text": "Both fits repeat the same ResultMap block (b, converged, num_iter, hit_iteration_cap, gradient_norm, min_eigenvalue_information, dispersion_at_poisson_boundary). One local helper in fast_hurdle_negbin.cpp, for example add_fit_diagnostics(ResultMap&, const fit&), would keep a field added to one return from being missed in the other. Nothing is wrong today.",
+  "verdict": "refactor"
  },
  "dup-37c04cad9eb2": {
   "evidence": [
@@ -2161,6 +2523,22 @@
   "run": "44358232233",
   "structural_signature": "3f605e352e6bf61f",
   "text": "The pybind11 `m.def` entries for probit and cloglog differ only in the internal function and in user-facing docstrings. The docstrings must stay per-link, and the lambda body is a one-line forward to the shared `*_internal` kernel.",
+  "verdict": "intentional"
+ },
+ "dup-388ca43d65f9": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:183",
+   "R/EDI/R/unified_api_class_support.R:5184",
+   "R/EDI/R/unified_api_class_support.R:5205"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:183-216",
+   "R/EDI/R/unified_api_class_support.R:5184-5225"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "a0008e1e9e6301e3",
+  "text": "The first region is the frozen legacy IVWC class and the second is its survival Weibull marginal sibling. They are separate models, and the registry data describes different capabilities and dispatch.",
   "verdict": "intentional"
  },
  "dup-38b3021b48ea": {
@@ -2215,8 +2593,8 @@
    "R/EDI/R/contracts_mixins.R:1834-1849"
   ],
   "files": [
-   "R/EDI/R/contracts_mixins.R:1633-1682",
-   "R/EDI/R/contracts_mixins.R:1804-1849"
+   "R/EDI/R/contracts_mixins.R:1634-1683",
+   "R/EDI/R/contracts_mixins.R:1805-1850"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -2283,6 +2661,22 @@
   "run": "49174584371",
   "structural_signature": "0f4ec2378af183e6",
   "text": "Declarations for different classes (ContinKKGLMM and SurvivalKKStratCoxPHOneLik). Each lists the capabilities the class actually has, so the differing capabilities and response_types are the point of the table. They are data entries, not logic.",
+  "verdict": "intentional"
+ },
+ "dup-3b894e628e13": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:859",
+   "R/EDI/R/unified_api_class_support.R:1393",
+   "R/EDI/R/unified_api_class_support.R:1434"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:859-918",
+   "R/EDI/R/unified_api_class_support.R:1393-1450"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "57446829191202a8",
+  "text": "The Lin entry is a continuous-response declaration and the NegBin entry is a count-response one. They differ in wald df and SE types, capabilities and information, which come from the response family. The shared lines are registry data, not logic.",
   "verdict": "intentional"
  },
  "dup-3ba845579435": {
@@ -2384,14 +2778,31 @@
    "R/EDI/R/unified_api_class_support.R:1401-1450"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1073-1121",
-   "R/EDI/R/unified_api_class_support.R:1401-1450"
+   "R/EDI/R/unified_api_class_support.R:1076-1124",
+   "R/EDI/R/unified_api_class_support.R:1404-1453"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
   "structural_signature": "5a918c226a4f643b",
   "text": "Per-class capability declarations for the hurdle-Poisson and Poisson count classes. The SE and df type lists and capabilities differ by model, which is the point of a registry table.",
   "verdict": "intentional"
+ },
+ "dup-3e292f135c96": {
+  "evidence": [
+   "R/EDI/src/fast_beta_regression.cpp:601",
+   "R/EDI/src/fast_beta_regression.cpp:699",
+   "R/EDI/src/fast_beta_regression.cpp:635",
+   "R/EDI/src/fast_beta_regression.cpp:738"
+  ],
+  "files": [
+   "R/EDI/src/fast_beta_regression.cpp:601-647",
+   "R/EDI/src/fast_beta_regression.cpp:699-750"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "8b7c4e70e4eb024d",
+  "text": "The weighted and unweighted Rcpp beta entry points repeat the warm-start handling, the call to `fast_beta_regression_internal`, the params_full/neg_loglik/expected_information computation and the result-list construction. Extract one static helper in `fast_beta_regression.cpp` taking an optional weights pointer, so a field added to the result list can't be missed in one entry point. Both currently return identical fields, so I found no drift.",
+  "verdict": "refactor"
  },
  "dup-3e3efd5c256a": {
   "evidence": [
@@ -2417,8 +2828,8 @@
    "R/EDI/R/inference_class_registry.R:3746-3769"
   ],
   "files": [
-   "R/EDI/R/inference_class_registry.R:4857-4885",
-   "R/EDI/R/inference_class_registry.R:4981-5009"
+   "R/EDI/R/inference_class_registry.R:4866-4894",
+   "R/EDI/R/inference_class_registry.R:4990-5018"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
@@ -2441,6 +2852,23 @@
   "run": "44511244843",
   "text": "The weighted and unweighted constrained-binomial IRLS fitters are the same loop, and the weighted one is the unweighted one with obs_weights threaded through. Nothing wrong shows today, but the loop is edited in step (TODO-128, TODO-142 and TODO-181 fixes appear in both). Make one templated or pointer-weighted core with `obs_weights` as an optional pointer. One suspected drift: the unweighted impl accepts `warm_start_weights` but never reads it. The weighted impl uses it for iteration 0, so the parameter is a silent no-op on the unweighted path.",
   "verdict": "refactor"
+ },
+ "dup-3fd7e39f6363": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3377",
+   "R/EDI/R/unified_api_class_support.R:3527",
+   "R/EDI/R/unified_api_class_support.R:3532",
+   "R/EDI/R/unified_api_class_support.R:3539"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3377-3462",
+   "R/EDI/R/unified_api_class_support.R:3527-3612"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "7e92f818fe03f9dc",
+  "text": "Ordinal CLMM probit and cond-adj-cat-logit declarations. The differing randomization_type_dispatch, rand_pval_types and wald_se/df lists are per-class capability values.",
+  "verdict": "intentional"
  },
  "dup-405743f65354": {
   "evidence": [
@@ -2500,6 +2928,21 @@
   "text": "Declarations for CountHurdleNegBin and CountNegBin. The testing_types differ because the classes support different likelihood tests. That is a per-class fact in the registry, not drift.",
   "verdict": "intentional"
  },
+ "dup-42a37190b400": {
+  "evidence": [
+   "R/EDI/src/rand_score_count.cpp:70",
+   "R/EDI/src/rand_score_incidence.cpp:51"
+  ],
+  "files": [
+   "R/EDI/src/rand_score_count.cpp:1-76",
+   "R/EDI/src/rand_score_incidence.cpp:1-59"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "315d9cc79a14cb2e",
+  "text": "The count and incidence score cores share only the include preamble and the expit helper. The null-fit score formulas are different per family, and the shared part is a few lines. Only the incidence file has kBoundEps, because the log and identity links clamp the mean there. The count file has nothing to clamp.",
+  "verdict": "intentional"
+ },
  "dup-42b0434eac04": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:507",
@@ -2513,6 +2956,23 @@
   "run": "49174584371",
   "structural_signature": "1411dfafb62057f3",
   "text": "These are per-class declarations in the frozen, hand-maintained class-support table, and the capability and type differences are deliberate. The sibling ordinal classes legitimately differ from the KK GLMM row.",
+  "verdict": "intentional"
+ },
+ "dup-436f67b5f666": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:560",
+   "R/EDI/R/unified_api_class_support.R:561",
+   "R/EDI/R/unified_api_class_support.R:1277",
+   "R/EDI/R/unified_api_class_support.R:1278"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:510-576",
+   "R/EDI/R/unified_api_class_support.R:1227-1293"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "34171670abce8e0f",
+  "text": "Class-support declarations for the continuous KKGLMM class and the count KKGLMM class. The extra CR2a/CR2b/CR3 SEs, bell_mccaffrey df and kk_compound capability belong to the continuous class. The count class does not offer them.",
   "verdict": "intentional"
  },
  "dup-4387d08426f4": {
@@ -2577,6 +3037,20 @@
   "text": "The null-fit machinery is copied verbatim in rand_score_kk_mixed.cpp, rand_score_survival.cpp, rand_score_ordinal.cpp and rand_score_proportion.cpp: max_abs, gtol_*, all_below, zero_small, NullModel, PolishResult, numeric_hessian, polish and best_polish. Move them into the existing `_rand_score_helpers.h` (survival already includes it for `edi_rand_score::independent_columns`), as one `edi_rand_score` namespace. The comments cite each other as 'exactly as', so a fix to polish() in one file can easily miss the other three. The two copies read here are identical today.",
   "verdict": "refactor"
  },
+ "dup-44bad56e92d9": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4380-4465"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4380-4421",
+   "R/EDI/R/unified_api_class_support.R:4423-4465"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "468a03eb363d9ab9",
+  "text": "These are adjacent registry entries for a quantile regression class and a zero-one-inflated beta class. The differing capabilities (likelihood tests, jackknife, marginal estimand) reflect what each class supports.",
+  "verdict": "intentional"
+ },
  "dup-46656ea0533a": {
   "evidence": [
    "R/EDI/R/inference_count_hurdle.R:224",
@@ -2588,13 +3062,28 @@
   ],
   "files": [
    "R/EDI/R/inference_count_hurdle.R:191-247",
-   "R/EDI/R/inference_count_zero_inflated.R:243-303"
+   "R/EDI/R/inference_count_zero_inflated.R:250-310"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
   "structural_signature": "f5f8f3bd96f65381",
   "text": "Same class bodies as dup-a069fd7d2a57. The ZIP/Hurdle Poisson pair repeats wald_likelihood_parts, wald_sandwich_default_unavailable, rand_score_residuals, the estimate, CI and p-value wrappers and get_supported_estimands_impl. They differ only by za_description() and the variance default, which the registry already overrides. Move the shared private block into the zero-augmented Poisson parent (the one providing za_description()), so a fix lands once.",
   "verdict": "refactor"
+ },
+ "dup-466de0b847ab": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:859-912",
+   "R/EDI/R/unified_api_class_support.R:2933-2986"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:859-912",
+   "R/EDI/R/unified_api_class_support.R:2933-2986"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "d71f1ab84fa4bd9b",
+  "text": "These are declarative per-class support entries for a continuous OLS-type class and an incidence class. Their types (smoothed rand-bootstrap, imbens_kolesar df, and so on) differ by response type and estimator, so each entry is class data.",
+  "verdict": "intentional"
  },
  "dup-46cf62ada230": {
   "evidence": [
@@ -2712,13 +3201,28 @@
    "R/EDI/src/fast_survival_models_optim.cpp:837-857"
   ],
   "files": [
-   "R/EDI/src/fast_survival_models_optim.cpp:1079-1104",
-   "R/EDI/src/fast_survival_models_optim.cpp:1107-1127"
+   "R/EDI/src/fast_survival_models_optim.cpp:1310-1335",
+   "R/EDI/src/fast_survival_models_optim.cpp:1338-1358"
   ],
   "judged_at": "2026-11-22T15:19:43+00:00",
   "run": "45037204796",
   "structural_signature": "efed6a99a6df1226",
   "text": "These are two separate Rcpp export wrappers for different models. Clayton-Weibull takes pair_idx and singleton_rows and a required warm start. The dep-cens transform takes a nullable warm start and smart_cold_start. Both do the same SEXP coercion and nullable_to_optional forwarding into their own kernels. The signatures differ by design, so a shared helper would not save anything.",
+  "verdict": "intentional"
+ },
+ "dup-48ebb6486f8a": {
+  "evidence": [
+   "R/EDI/src/fast_survival_models_optim.cpp:1013-1026",
+   "R/EDI/src/fast_weibull_regression.cpp:792-806"
+  ],
+  "files": [
+   "R/EDI/src/fast_survival_models_optim.cpp:1013-1027",
+   "R/EDI/src/fast_weibull_regression.cpp:792-807"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ea6133876c64e308",
+  "text": "Only the signature boilerplate matches: the portable-core parameter lists of two different models (dep-cens transform vs Weibull). Defaults such as maxit and tol are model-specific. The extra convergence_tol parameter is the only difference, and the dep-cens function has no use for it as written.",
   "verdict": "intentional"
  },
  "dup-49108e475a8f": {
@@ -2742,7 +3246,7 @@
    "python/cpp/bindings_glmm.cpp:435-476"
   ],
   "files": [
-   "R/EDI/src/fast_clogit_plus_glmm.cpp:645-664",
+   "R/EDI/src/fast_clogit_plus_glmm.cpp:746-765",
    "python/cpp/bindings_glmm.cpp:443-462"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
@@ -2760,8 +3264,8 @@
    "dup-3c636be51d0c"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:694-758",
-   "R/EDI/R/unified_api_class_support.R:4351-4415"
+   "R/EDI/R/unified_api_class_support.R:697-761",
+   "R/EDI/R/unified_api_class_support.R:4354-4418"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -2905,6 +3409,21 @@
   "text": "The ordered-probit and proportional-odds classes copy simulate_under_lik_null and get_likelihood_test_spec, and they differ only in the fitter, score and Hessian cpp functions and in the CDF. One real drift: InferenceOrdinalPropOddsRegr never overrides supports_fisher_information(), though its spec defines fisher_information and every sibling ordinal link class (probit, cauchit, cloglog) returns TRUE. Its default information source therefore becomes \"observed\" and its \"fisher\" preference is not offered. The values are numerically identical, because fisher falls back to the Hessian, so it is not wrong today. Extract a shared ordinal cumulative-link likelihood-spec builder, parameterized by the fit, score and Hessian functions and the CDF, into the ordinal base or mixin. It would also hold the capability flags.",
   "verdict": "refactor"
  },
+ "dup-4d6ff33c5e33": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:183-245",
+   "R/EDI/R/unified_api_class_support.R:404-475"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:183-245",
+   "R/EDI/R/unified_api_class_support.R:404-475"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "82edda4c4f292b23",
+  "text": "These are declarations for two different classes (frozen legacy IVWC and the Bai-adjusted KK classes). Their capabilities, response types and bootstrap types differ because the classes do.",
+  "verdict": "intentional"
+ },
  "dup-4dc23460f894": {
   "evidence": [
    "R/EDI/R/inference_incidence_risk_diff.R:92-109",
@@ -2954,6 +3473,21 @@
   "structural_signature": "e98db0c701fa6e44",
   "text": "The exact/right-censored and general-censoring Weibull fit bodies are identical after the likelihood construction: the same scaling wrapper, estimate_only result map, vcov handling and full result map. Only the likelihood type and start values differ. Extract a templated finalize_weibull_fit_result(fun, fit, p, fixed_spec, estimate_only) in this file, so that a result-map field added in one path is not missed in the other. The score entry points differ in their Rcpp argument types, so that part is fine as is.",
   "verdict": "refactor"
+ },
+ "dup-51405c591d48": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3093",
+   "R/EDI/R/unified_api_class_support.R:3703"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3093-3152",
+   "R/EDI/R/unified_api_class_support.R:3703-3762"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "38a3d4950f231cfe",
+  "text": "Two adjacent-style per-class `edi_declare_class_support()` declarations. Each class lists its own supported wald_se_types and other capabilities, so the differing lists are the data.",
+  "verdict": "intentional"
  },
  "dup-51a359504dc9": {
   "evidence": [
@@ -3065,8 +3599,8 @@
    "R/EDI/R/unified_api_class_support.R:5275"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:4656-4716",
-   "R/EDI/R/unified_api_class_support.R:5303-5363"
+   "R/EDI/R/unified_api_class_support.R:4659-4719",
+   "R/EDI/R/unified_api_class_support.R:5306-5366"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -3083,13 +3617,43 @@
   ],
   "files": [
    "R/EDI/src/fast_kk_wilcox_parallel.cpp:130-139",
-   "R/EDI/src/fast_kk_wilcox_parallel.cpp:284-294"
+   "R/EDI/src/fast_kk_wilcox_parallel.cpp:285-295"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
   "structural_signature": "fd77f6e4e1ad12aa",
   "text": "The tie-averaged-rank loop (sort pairs, find tie run, avg_rank=(i+j+1)/2) appears at least 4 times in fast_kk_wilcox_parallel.cpp: reservoir pre-rank, the delta!=0 reservoir path, the signed-rank path and the general path. Extract a static inline helper such as `average_ranks_sorted(val_idx, callback)` or `rank_with_ties(values)` in this file or a shared core header. The semantics match today.",
   "verdict": "refactor"
+ },
+ "dup-533cae655759": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:498-548",
+   "R/EDI/R/unified_api_class_support.R:837-887"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:498-548",
+   "R/EDI/R/unified_api_class_support.R:837-887"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "05aa2965bd8bfac4",
+  "text": "These are the support declarations for KKGLMM and ContinLin. Their wald_se/df types, likelihood_test_variances and kk_glmm capability differ by class, so each entry is class data.",
+  "verdict": "intentional"
+ },
+ "dup-534545277b59": {
+  "evidence": [
+   "R/EDI/src/fast_ordinal_cloglog_regression.cpp:234",
+   "R/EDI/src/fast_ordinal_cloglog_regression.cpp:304"
+  ],
+  "files": [
+   "R/EDI/src/fast_ordinal_cloglog_regression.cpp:234-255",
+   "R/EDI/src/fast_ordinal_cloglog_regression.cpp:304-324"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ed2f438708f7dfe2",
+  "text": "Same wrapper pair as the cauchit file: a general export and a with_var export that share one internal kernel. They differ only in signature and in the fixed estimate_only=false.",
+  "verdict": "intentional"
  },
  "dup-537b8594e20e": {
   "evidence": [
@@ -3111,8 +3675,8 @@
    "R/EDI/R/unified_api_class_support.R:1500"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:276-335",
-   "R/EDI/R/unified_api_class_support.R:1500-1558"
+   "R/EDI/R/unified_api_class_support.R:279-338",
+   "R/EDI/R/unified_api_class_support.R:1503-1561"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -3229,6 +3793,21 @@
   "text": "The `kk_mixed` and `survival` score cores each carry their own copy of the same Newton polish code: `max_abs`, `gtol_*`, `all_below`, `zero_small`, `numeric_hessian`, `polish`, `best_polish`, the `PolishResult` struct, the `NullModel` interface and the null-fit summary. `rand_score_ordinal.cpp` and `rand_score_proportion.cpp` very likely carry more copies; I counted matching helper names in both but did not read them. `_rand_score_helpers.h` holds none of these, so I would move them there as a shared `NullModel`/`polish` template. The only difference I saw is `kk_mixed`'s extra constants. A fix to the damping, the tolerances or the Hessian fallback in one file would be missed in the others.",
   "verdict": "refactor"
  },
+ "dup-56f7a23cf849": {
+  "evidence": [
+   "R/EDI/R/inference_continuous_quantile_regr.R:344-361",
+   "R/EDI/R/inference_proportion_quantile_regr.R:117-133"
+  ],
+  "files": [
+   "R/EDI/R/inference_continuous_quantile_regr.R:320-376",
+   "R/EDI/R/inference_proportion_quantile_regr.R:94-148"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "193c866afff0bc96",
+  "text": "The two quantile-regression classes repeat the same components list and initialize() body (tau assert, quantreg check, censoring assert). The only difference, the .warn_quantile_logit_exact_zero_one call, belongs to the proportion class. A shared helper such as `quantile_regr_initialize_checks(private, tau)` next to `quantile_regr_estimate` would stop the two bodies drifting. Nothing is wrong today.",
+  "verdict": "refactor"
+ },
  "dup-573502199fb5": {
   "evidence": [
    "R/EDI/src/fast_cpoisson_combined.cpp:268-283",
@@ -3343,8 +3922,8 @@
    "R/EDI/R/unified_api_class_support.R:1652"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1291-1340",
-   "R/EDI/R/unified_api_class_support.R:1609-1659"
+   "R/EDI/R/unified_api_class_support.R:1294-1343",
+   "R/EDI/R/unified_api_class_support.R:1612-1662"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -3368,6 +3947,21 @@
   "run": "46282644873",
   "structural_signature": "cd20c60e99c451da",
   "text": "Only shared define_inference_class boilerplate (components list, rand p-value hook, compute_estimate wrapper). The missing assertNoCensoring in log-rank is by design because survival responses may be censored; MN is incidence-only.",
+  "verdict": "intentional"
+ },
+ "dup-5aa001dff070": {
+  "evidence": [
+   "R/EDI/R/inference_ordinal_adj_cat_logit.R:226-262",
+   "R/EDI/R/inference_ordinal_stereotype_logit.R:1281-1318"
+  ],
+  "files": [
+   "R/EDI/R/inference_ordinal_adj_cat_logit.R:224-262",
+   "R/EDI/R/inference_ordinal_stereotype_logit.R:1279-1318"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ae81ed8e4bb7eff5",
+  "text": "The two `sandwich_parts`/`score`/`hessian` closures differ only in the kernel names. The two `simulate_under_lik_null` bodies simulate different models (adjacent-category versus continuation-ratio). The extra guards on the stereotype side (K<2, p<1, short `params_null`) are defensive and are not a recorded fix for a bug the adjacent-category side has, because `p>=1` always holds there.",
   "verdict": "intentional"
  },
  "dup-5abae24c931c": {
@@ -3426,6 +4020,23 @@
   "text": "These are two pybind11 wrappers over different internals (`fast_zap_internal` returning `LikelihoodFitResult`, and `fast_zap_with_var_internal` returning `ResultMap`), so the signature and arguments repeat on purpose. The only difference in the text is wording in the `smart_cold_start` docstring.",
   "verdict": "intentional"
  },
+ "dup-5c2ce2de41ec": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:611",
+   "R/EDI/R/unified_api_class_support.R:655",
+   "R/EDI/R/unified_api_class_support.R:907",
+   "R/EDI/R/unified_api_class_support.R:954"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:611-660",
+   "R/EDI/R/unified_api_class_support.R:907-959"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "fbf3319f9365c200",
+  "text": "Each class has its own edi_declare_class_support() declaration. The differences are real: the KK OneLik class has kk_* capabilities, no randomization:pval override, randomization_type_dispatch=FALSE and only the standard rand p-value type. InferenceContinOLS supports Zhang dispatch.",
+  "verdict": "intentional"
+ },
  "dup-5c437cc62fb0": {
   "evidence": [
    "R/EDI/R/inference_incidence_binomial_identity.R:690-717",
@@ -3453,6 +4064,36 @@
   "run": "47672318888",
   "structural_signature": "1abc61954b2ee488",
   "text": "Only the Rcpp entry-point preamble matches: coerce y, then take n, nsim and the data pointers. The kernels are different statistics (Bai convex combination against KK Wilcoxon) with different parameters, and the shared lines are boilerplate. A helper would save almost nothing.",
+  "verdict": "intentional"
+ },
+ "dup-5d2b2ef08f51": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2640-2689",
+   "R/EDI/R/unified_api_class_support.R:3071-3119"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2640-2689",
+   "R/EDI/R/unified_api_class_support.R:3071-3119"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "37e7a0ba77498832",
+  "text": "These are the support declarations for the LogBinomial class and the OrdinalAdjCatLogit class. The differing likelihood_test_variances, bayesian bootstrap types and capabilities are per-class data.",
+  "verdict": "intentional"
+ },
+ "dup-5de6a92d2a55": {
+  "evidence": [
+   "R/EDI/src/fast_robust_regression.cpp:430-448",
+   "R/EDI/src/fast_robust_regression.cpp:727-749"
+  ],
+  "files": [
+   "R/EDI/src/fast_robust_regression.cpp:430-448",
+   "R/EDI/src/fast_robust_regression.cpp:727-744"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "4f815a4ca703ac48",
+  "text": "`fast_robust_regression_internal` is a thin wrapper that forwards to `fast_robust_regression_case_weighted_internal` with `std::nullopt` case weights. It keeps the old signature for other callers and the Python binding, and the body is not duplicated.",
   "verdict": "intentional"
  },
  "dup-5def60467dac": {
@@ -3506,8 +4147,8 @@
    "R/EDI/R/contracts_mixins.R:1681"
   ],
   "files": [
-   "R/EDI/R/contracts_mixins.R:1633-1682",
-   "R/EDI/R/contracts_mixins.R:1724-1761"
+   "R/EDI/R/contracts_mixins.R:1634-1683",
+   "R/EDI/R/contracts_mixins.R:1725-1762"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -3549,6 +4190,21 @@
   "text": "Per-class registry declarations. The ordinal classes differ in estimate_types, capabilities and information by design.",
   "verdict": "intentional"
  },
+ "dup-6023c4f2516e": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4591",
+   "R/EDI/R/unified_api_class_support.R:5197"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4555-4606",
+   "R/EDI/R/unified_api_class_support.R:5161-5212"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "e124ac0b23e7587e",
+  "text": "Two per-class edi_declare_class_support() data tables. Every differing field (likelihood_test_variances, testing_types, wald_se_types, capabilities) states what that class supports, so the difference is the content of each declaration. A shared helper would need one switch per field.",
+  "verdict": "intentional"
+ },
  "dup-60ec331a0785": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:557-558",
@@ -3556,9 +4212,12 @@
    "R/EDI/R/unified_api_class_support.R:515-517",
    "R/EDI/R/unified_api_class_support.R:4852-4854"
   ],
+  "family_id_history": [
+   "dup-a8464dc9b40f"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:507-573",
-   "R/EDI/R/unified_api_class_support.R:4844-4910"
+   "R/EDI/R/unified_api_class_support.R:510-576",
+   "R/EDI/R/unified_api_class_support.R:4847-4913"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -3624,6 +4283,21 @@
   "text": "The IVWC side is a frozen legacy class. The other side is the Weibull-frailty GLMM class, with its own parent initialize and no harden argument. The matching lines are generic compute_estimate / CI delegation boilerplate, and the cached-s_beta_hat_T guard is deliberate on the IVWC side.",
   "verdict": "intentional"
  },
+ "dup-62e542183a01": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1041",
+   "R/EDI/R/unified_api_class_support.R:1632"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1041-1093",
+   "R/EDI/R/unified_api_class_support.R:1632-1685"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "8e7db64d7ddd71d8",
+  "text": "Registrations for two count classes (hurdle NB and zero-inflated NB). The differing SE-type, df-type and bootstrap-type lists are each class's own capability set.",
+  "verdict": "intentional"
+ },
  "dup-62f52bb97580": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:1819",
@@ -3633,8 +4307,8 @@
    "R/EDI/R/unified_api_class_support.R:2425"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1787-1839",
-   "R/EDI/R/unified_api_class_support.R:2325-2375"
+   "R/EDI/R/unified_api_class_support.R:1790-1842",
+   "R/EDI/R/unified_api_class_support.R:2328-2378"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -3649,7 +4323,7 @@
    "R/EDI/src/fast_poisson_regression.cpp:531"
   ],
   "files": [
-   "R/EDI/R/inference_count_poisson.R:619-668",
+   "R/EDI/R/inference_count_poisson.R:623-672",
    "R/EDI/R/inference_incidence_logit.R:211-266"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
@@ -3665,13 +4339,29 @@
   ],
   "files": [
    "R/EDI/R/simulations_framework.R:3239-3259",
-   "R/EDI/R/simulations_framework.R:4142-4162"
+   "R/EDI/R/simulations_framework.R:4151-4171"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
   "run": "46282644873",
   "structural_signature": "50b87e0842469ff1",
   "text": "The block that auto-injects strata_cols, cluster_col, factors and prop_acceptable is written out twice in simulations_framework.R: inline in the run loop and in .build_design. Extract a private helper such as inject_design_defaults(design_gen, design_extra, X) and call it from both. Today the two copies are equivalent; the inline copy's odd indentation (the strata_cols `if` sits at the outer level) is only cosmetic, but a future edit to one copy is likely to miss the other.",
   "verdict": "refactor"
+ },
+ "dup-6314a6e7a0e9": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1",
+   "R/EDI/R/unified_api_class_support.R:183",
+   "R/EDI/R/unified_api_class_support.R:4800"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:183-216",
+   "R/EDI/R/unified_api_class_support.R:4787-4828"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "b22f1515e1a3d14f",
+  "text": "The first region is the defaults list. The second is the declaration for a frozen legacy IVWC class (Weibull frailty). The IVWC declaration repeats the same field list as the other IVWC declarations. The declaration table is hand-maintained and checked against a frozen fixture, so a copy cannot drift without failing that test.",
+  "verdict": "intentional"
  },
  "dup-632cc7eff689": {
   "evidence": [
@@ -3723,6 +4413,23 @@
   "text": "These are declaration rows for a count Poisson class and an incidence risk-difference class in the frozen class-support table. The differences (asymp_native_test, testing types, capabilities) are real per-class facts.",
   "verdict": "intentional"
  },
+ "dup-63e1a3b73a82": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:712",
+   "R/EDI/R/unified_api_class_support.R:965",
+   "R/EDI/R/unified_api_class_support.R:720",
+   "R/EDI/R/unified_api_class_support.R:1016"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:712-775",
+   "R/EDI/R/unified_api_class_support.R:965-1028"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "f593fa225d37fa7e",
+  "text": "A declaration for the IVWC robust-regression class (frozen legacy, kk_compound/kk_passthrough capabilities) next to its successor InferenceContinRobustRegr. The capability differences are the legacy/new distinction.",
+  "verdict": "intentional"
+ },
  "dup-64cf77cf341f": {
   "evidence": [
    "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R:421-445",
@@ -3738,6 +4445,36 @@
   "run": "47672318888",
   "text": "Both blocks build the candidate design matrices by prepending w to each filtered covariate set and then QR-pruning while keeping column 1. Extract a private helper in this file, e.g. .w_plus_covariate_candidates(w, cov_candidates, add_w_only = FALSE). The two copies already differ: the Clayton path adds a w-only fallback candidate and re-sets colnames after pruning, and the reservoir path does neither. It also tests `estimate_only` where the Clayton path uses `isTRUE(estimate_only)`. These look deliberate, but the helper would make them explicit.",
   "verdict": "refactor"
+ },
+ "dup-661ca4b29141": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:611",
+   "R/EDI/R/unified_api_class_support.R:1328"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:611-676",
+   "R/EDI/R/unified_api_class_support.R:1328-1394"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "71fc679f83250cac",
+  "text": "Support declarations for a continuous KK OLS OneLik class and a count NegBin class. The different Bartlett variants, df/se types and capabilities follow from the different likelihoods.",
+  "verdict": "intentional"
+ },
+ "dup-6694824780c2": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4555-4606",
+   "R/EDI/R/unified_api_class_support.R:4764-4815"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4555-4606",
+   "R/EDI/R/unified_api_class_support.R:4764-4815"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "0853e289759c9ea8",
+  "text": "These are declarative per-class support entries for different classes. The differing testing types, SE types and capabilities are the content of each declaration, not drift.",
+  "verdict": "intentional"
  },
  "dup-677a6eef8415": {
   "evidence": [
@@ -3764,8 +4501,8 @@
    "R/EDI/R/unified_api_class_support.R:2263"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1787-1839",
-   "R/EDI/R/unified_api_class_support.R:2218-2268"
+   "R/EDI/R/unified_api_class_support.R:1790-1842",
+   "R/EDI/R/unified_api_class_support.R:2221-2271"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -3799,8 +4536,8 @@
    "dup-45654f7cf5c0"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:4767-4817",
-   "R/EDI/R/unified_api_class_support.R:4868-4918"
+   "R/EDI/R/unified_api_class_support.R:4770-4820",
+   "R/EDI/R/unified_api_class_support.R:4871-4921"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -3828,7 +4565,7 @@
    "python/cpp/bindings_survival.cpp:441-467"
   ],
   "files": [
-   "R/EDI/src/fast_survival_models_optim.cpp:691-704",
+   "R/EDI/src/fast_survival_models_optim.cpp:769-782",
    "python/cpp/bindings_survival.cpp:444-456"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
@@ -3874,11 +4611,12 @@
    "R/EDI/R/unified_api_class_support.R:3952"
   ],
   "family_id_history": [
+   "dup-60e6a90fe4fa",
    "dup-c88906240c3b"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:3079-3152",
-   "R/EDI/R/unified_api_class_support.R:3890-3962"
+   "R/EDI/R/unified_api_class_support.R:3093-3155",
+   "R/EDI/R/unified_api_class_support.R:3905-3965"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -3936,8 +4674,8 @@
    "R/EDI/R/unified_api_class_support.R:5472"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:831-876",
-   "R/EDI/R/unified_api_class_support.R:5435-5480"
+   "R/EDI/R/unified_api_class_support.R:834-879",
+   "R/EDI/R/unified_api_class_support.R:5438-5483"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -3952,8 +4690,8 @@
    "R/EDI/R/inference_ext_prw_subsampling.R:360"
   ],
   "files": [
-   "R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:307-344",
-   "R/EDI/R/inference_ext_prw_subsampling.R:342-384"
+   "R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:310-347",
+   "R/EDI/R/inference_ext_prw_subsampling.R:345-387"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -4159,6 +4897,21 @@
   "text": "These are adjacent per-class declarations for the quantile and zero-one-inflated beta regressions. The capability lists differ because only the beta class has likelihood tests, jackknife and a standard model cache. The repeated tables are the declaration format and nothing has drifted.",
   "verdict": "intentional"
  },
+ "dup-71b3ab0cee18": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3101",
+   "R/EDI/R/unified_api_class_support.R:3339"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3099-3150",
+   "R/EDI/R/unified_api_class_support.R:3313-3358"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "1334c25db5a20592",
+  "text": "Registry entries for two different classes (ordinal cauchit regression vs Jonckheere-Terpstra test). Their testing types, likelihood variances and capabilities differ by design.",
+  "verdict": "intentional"
+ },
  "dup-71e1a5095390": {
   "evidence": [
    "R/EDI/R/inference_proportion_beta.R:130-144",
@@ -4186,6 +4939,22 @@
   "judged_at": "2026-11-29T16:16:44+00:00",
   "run": "46282644873",
   "text": "The _with_var_cpp export is a thin wrapper over the shared internal kernel. It hardcodes the same defaults (100, 1e-6, estimate_only=false) that the main export declares, so it is a deliberate API variant and not drift.",
+  "verdict": "intentional"
+ },
+ "dup-72b02d00e96f": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1790",
+   "R/EDI/R/unified_api_class_support.R:2730",
+   "R/EDI/R/unified_api_class_support.R:2770"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1790-1842",
+   "R/EDI/R/unified_api_class_support.R:2730-2782"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "7e0b3b32f0c6f175",
+  "text": "Declarations for the CMH class and the Miettinen-Nurminen risk-difference class. They differ in asymp_native_test, testing_types_by_estimand and bayesian types by design, since the tests differ.",
   "verdict": "intentional"
  },
  "dup-72ea20d7473e": {
@@ -4229,8 +4998,8 @@
    "R/EDI/R/unified_api_class_support.R:2421"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2011-2084",
-   "R/EDI/R/unified_api_class_support.R:2366-2439"
+   "R/EDI/R/unified_api_class_support.R:2014-2087",
+   "R/EDI/R/unified_api_class_support.R:2369-2442"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -4329,6 +5098,23 @@
   "text": "The KK Wilcoxon IVWC class is a frozen legacy class. Its compute_estimate lacks the NA guard that the abstract summary-table version has. The IVWC class always sets beta_hat_T as a scalar, and the legacy class is never published or changed.",
   "verdict": "intentional"
  },
+ "dup-74d3ed1d400b": {
+  "evidence": [
+   "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:116-222",
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:160-274",
+   "R/EDI/R/helper_robust_sandwich.R:50-54",
+   "R/EDI/R/design_abstract.R:167"
+  ],
+  "files": [
+   "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:120-220",
+   "R/EDI/R/inference_incidence_gcomp_abstract.R:165-273"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "a3501727d2cc340c",
+  "text": "The eight `compute_*_private` wrappers are the same in the KK and non-KK incidence g-comp abstract classes. They differ only in `private$..._generic` versus `super$..._private`, and in the non-KK Wald methods calling `edi_warn_cluster_independence_once` while the KK ones do not. That is harmless today, because KK designs are not cluster-capable (`is_a_cluster_capable()` defaults FALSE in `design_abstract.R:167`) and the helper is a no-op for them. Move the wrappers into one shared mixin or generator, with the base-method accessor passed in, so a future Wald or bootstrap guard cannot reach only one copy.",
+  "verdict": "refactor"
+ },
  "dup-74e315bcd22f": {
   "evidence": [
    "R/EDI/src/fast_coxph_regression.cpp:1204-1240",
@@ -4420,6 +5206,24 @@
   "judged_at": "2026-11-18T20:13:46+00:00",
   "run": "44358232233",
   "text": "The Gauss-Hermite rule struct and function, and the three soft_barrier functions (value, grad, hessian), are copied byte for byte into anonymous namespaces with per-file suffixes (_hp, _p). A shared gauss_hermite_rule() already exists in _glmm_engine.h:32. I would move the soft_barrier* trio there, drop the duplicate GH rule copies, and keep log_sum_exp_p local. This also avoids drift in the barrier constants (center 5, scale 10).",
+  "verdict": "refactor"
+ },
+ "dup-766176581901": {
+  "evidence": [
+   "R/EDI/R/inference_count_poisson.R:289-319",
+   "R/EDI/R/inference_incidence_logit.R:639-675",
+   "R/EDI/R/inference_incidence_logit.R:646",
+   "R/EDI/R/inference_count_poisson.R:309",
+   "R/EDI/R/inference_incidence_logit.R:665"
+  ],
+  "files": [
+   "R/EDI/R/inference_count_poisson.R:289-319",
+   "R/EDI/R/inference_incidence_logit.R:639-675"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "a1ec09eca91d3b42",
+  "text": "The tail of compute_estimate() (re-derive beta_hat_T, ssq and df from cached_mod, then cache or flag the SE) is written out in at least the Poisson, logit, quasi-Poisson and zero-one-inflated-beta classes. A shared helper in helper_marginal_estimand.R would stop a fix to one copy being missed in the others, for example `edi_refresh_conditional_from_cached_mod(private, estimate_only, df_default)`. The two differences are deliberate: the logit class adds the separation warning (v1.0.6-TODO-63), and the df default is Inf for the Wald-z count classes and NA_real_ for logit. The df default is the one thing to confirm by hand.",
   "verdict": "refactor"
  },
  "dup-76893f618d93": {
@@ -4586,7 +5390,7 @@
    "R/EDI/R/inference_incidence_modified_poisson.R:137-144"
   ],
   "files": [
-   "R/EDI/R/inference_continuous_robust_regr.R:214-234",
+   "R/EDI/R/inference_continuous_robust_regr.R:215-235",
    "R/EDI/R/inference_incidence_modified_poisson.R:129-144"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
@@ -4629,11 +5433,12 @@
    "R/EDI/R/unified_api_class_support.R:1388"
   ],
   "family_id_history": [
+   "dup-d0e927c517f0",
    "dup-ef0667865408"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1187-1242",
-   "R/EDI/R/unified_api_class_support.R:1343-1398"
+   "R/EDI/R/unified_api_class_support.R:1190-1245",
+   "R/EDI/R/unified_api_class_support.R:1346-1401"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -4719,6 +5524,21 @@
   "run": "44511244843",
   "text": "The family-string parse and the group sort/start/size build are written out in both the Rcpp entry point and the pybind11 binding (the v1.0.6-TODO-103 shape). Extract a shared header helper, e.g. `gee_sort_by_group(X, y, w, group_id, ...)` and `parse_gee_family(str)`, next to `gee_pairs_singletons_cpp_impl`. They do not differ in behavior today: the Python side has no weights because it passes an empty weight vector.",
   "verdict": "refactor"
+ },
+ "dup-7c5f44fa2514": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1266-1340",
+   "R/EDI/R/unified_api_class_support.R:5034-5107"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1266-1340",
+   "R/EDI/R/unified_api_class_support.R:5034-5107"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "c16af5da9d8621b9",
+  "text": "These are per-class capability declarations (count hurdle Poisson against survival KK stratified Cox). The differing testing types, df types, bootstrap types and capabilities describe different likelihoods and estimators.",
+  "verdict": "intentional"
  },
  "dup-7cb1988211d5": {
   "evidence": [
@@ -4809,6 +5629,22 @@
   "text": "Both `shared()` bodies belong to frozen legacy IVWC classes. The Weibull-frailty copy got the recorded v1.0.6-TODO-132 change (full fit on every call). The Wilcox copy keeps the older pattern: `estimate_only` still computes the same IVW point estimate and only skips the SE. A call with `estimate_only = TRUE` followed by a full call hits the early return at line 360 and may leave `s_beta_hat_T` unset. That is a suspected quirk, not verified, and the class is frozen.",
   "verdict": "intentional"
  },
+ "dup-7f16679fa061": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2298",
+   "R/EDI/R/unified_api_class_support.R:4938",
+   "R/EDI/R/unified_api_class_support.R:4934"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2293-2346",
+   "R/EDI/R/unified_api_class_support.R:4933-4986"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "b50a73506736e7ae",
+  "text": "Per-class support declarations for an incidence conditional-logit class and a survival Cox class. Rand-bootstrap types, randomization-type dispatch and Bayesian-bootstrap types differ by design for each class. I only read the diff for this one.",
+  "verdict": "intentional"
+ },
  "dup-7f837e44b12f": {
   "evidence": [
    "R/EDI/src/fast_ordinal_cauchit_regression.cpp:80-117",
@@ -4877,8 +5713,8 @@
    "R/EDI/R/unified_api_class_support.R:5458"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:4552-4586",
-   "R/EDI/R/unified_api_class_support.R:5468-5502"
+   "R/EDI/R/unified_api_class_support.R:4555-4589",
+   "R/EDI/R/unified_api_class_support.R:5471-5505"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -4954,7 +5790,7 @@
    "R/EDI/src/fast_zero_augmented_poisson.cpp:755-772"
   ],
   "files": [
-   "R/EDI/src/fast_hurdle_negbin.cpp:1066-1093",
+   "R/EDI/src/fast_hurdle_negbin.cpp:1324-1351",
    "R/EDI/src/fast_zero_augmented_poisson.cpp:743-772"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
@@ -4963,17 +5799,34 @@
   "text": "The two argument-check helpers are identical except for the name of the second design matrix. `hnb_check_kernel_inputs` also tolerates n_X_hurdle<0 as a 'not supplied' sentinel, which the zero-augmented version lacks. Extract one shared inline check, for example `edi_check_kernel_y_X(y, n_X, n_other, other_name, kernel)` in a common header. The hpg_* variant could use it too. At present the checks were added together under v1.0.6-TODO-140 and match.",
   "verdict": "refactor"
  },
+ "dup-83310a4bf105": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4595",
+   "R/EDI/R/unified_api_class_support.R:5457",
+   "R/EDI/R/unified_api_class_support.R:5469"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4560-4608",
+   "R/EDI/R/unified_api_class_support.R:5419-5471"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "6d8dcb6b4c445885",
+  "text": "Per-class support declarations for two survival regression classes. The differing capabilities (parametric likelihood bootstrap, Bartlett, randomization CI) and estimate types follow each class's likelihood. I only read the diff for this one.",
+  "verdict": "intentional"
+ },
  "dup-838be78e20ab": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:3140",
    "R/EDI/R/unified_api_class_support.R:3804"
   ],
   "family_id_history": [
-   "dup-6a4fbc4b9f25"
+   "dup-6a4fbc4b9f25",
+   "dup-8d8d4d0830aa"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:3079-3152",
-   "R/EDI/R/unified_api_class_support.R:3742-3814"
+   "R/EDI/R/unified_api_class_support.R:3093-3155",
+   "R/EDI/R/unified_api_class_support.R:3757-3817"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -4987,7 +5840,7 @@
    "R/EDI/src/fast_logistic_glmm.cpp:466-481"
   ],
   "files": [
-   "R/EDI/src/fast_logistic_glmm.cpp:474-488",
+   "R/EDI/src/fast_logistic_glmm.cpp:379-393",
    "python/cpp/bindings_glmm.cpp:91-105"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
@@ -5010,6 +5863,22 @@
   "run": "44358232233",
   "text": "About 200 lines of RR-only log-scale methods are identical in both abstracts: the bootstrap-basic and BBT log CIs, the jackknife log-SE, Wald p-value and CI, and compute_rr_resampling_pivot with its subsampling and m-out-of-n pval/CI wrappers. I found no drift today. Extract them into one shared private-method list (for example `incidence_gcomp_rr_private_methods` in inference_incidence_gcomp.R, composed by both abstracts), so a fix to one copy cannot be missed in the other. Only get_covariate_names differs, and it is simply absent from the KK region.",
   "verdict": "refactor"
+ },
+ "dup-84b5f57c95c3": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2298",
+   "R/EDI/R/unified_api_class_support.R:5133",
+   "R/EDI/R/unified_api_class_support.R:5129"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2293-2346",
+   "R/EDI/R/unified_api_class_support.R:5128-5181"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "b50a73506736e7ae",
+  "text": "Per-class support declarations, as in dup-7f16679fa061: the Cox stratified class declares its own rand-bootstrap and Bayesian-bootstrap types and randomization-type dispatch. I only read the diff for this one.",
+  "verdict": "intentional"
  },
  "dup-8500784fdfc4": {
   "evidence": [
@@ -5038,6 +5907,52 @@
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
   "text": "Two thin leaf-class shells per response type; the real logic is already shared via .init_kk_quantile_regr_one_lik() and the KKQuantileRegrOneLik component. Only the response-type assert, the link (identity vs qlogis) and proportion sanitizing differ by design.",
+  "verdict": "intentional"
+ },
+ "dup-850eb37294d7": {
+  "evidence": [
+   "R/EDI/src/fast_ordinal_probit_regression.cpp:199",
+   "R/EDI/src/fast_ordinal_probit_regression.cpp:265"
+  ],
+  "files": [
+   "R/EDI/src/fast_ordinal_probit_regression.cpp:199-220",
+   "R/EDI/src/fast_ordinal_probit_regression.cpp:265-285"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ed2f438708f7dfe2",
+  "text": "Same wrapper pair as the cauchit file: a general export and a with_var export that share one internal kernel. They differ only in signature and in the fixed estimate_only=false.",
+  "verdict": "intentional"
+ },
+ "dup-851e5e9fedbe": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1452",
+   "R/EDI/R/unified_api_class_support.R:1782",
+   "R/EDI/R/unified_api_class_support.R:1822"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1439-1503",
+   "R/EDI/R/unified_api_class_support.R:1769-1832"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "a315961c7feb7566",
+  "text": "The Poisson and binomial-identity risk-difference declarations differ in estimands, testing types and bootstrap CI types. This is per-class registry data.",
+  "verdict": "intentional"
+ },
+ "dup-85863137a5c3": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1814-1888",
+   "R/EDI/R/unified_api_class_support.R:3018-3097"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1814-1888",
+   "R/EDI/R/unified_api_class_support.R:3018-3097"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "a8550d55f9b896ce",
+  "text": "These are per-class support declarations for the incidence CMH class and the ordinal adjacent-category logit class. Their testing types, capabilities, df types and bootstrap types differ by design, and no sign or guard has drifted.",
   "verdict": "intentional"
  },
  "dup-86f70c0a1fbe": {
@@ -5160,8 +6075,8 @@
    "R/EDI/R/unified_api_class_support.R:5031"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:4662-4716",
-   "R/EDI/R/unified_api_class_support.R:5062-5113"
+   "R/EDI/R/unified_api_class_support.R:4665-4719",
+   "R/EDI/R/unified_api_class_support.R:5065-5116"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -5235,8 +6150,8 @@
    "R/EDI/R/unified_api_class_support.R:5"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:398-480",
-   "R/EDI/R/unified_api_class_support.R:737-819"
+   "R/EDI/R/unified_api_class_support.R:401-483",
+   "R/EDI/R/unified_api_class_support.R:740-822"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -5314,8 +6229,8 @@
    "R/EDI/R/unified_api_class_support.R:2263"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1814-1878",
-   "R/EDI/R/unified_api_class_support.R:2245-2309"
+   "R/EDI/R/unified_api_class_support.R:1817-1881",
+   "R/EDI/R/unified_api_class_support.R:2248-2312"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -5396,6 +6311,20 @@
   "run": "47672318888",
   "text": "The R export get_survival_stat_for_group re-implements the whole KM/median/RMST walk that the portable get_survival_stat_for_group_result_at_tau already has. The only difference is RMST tau, which is last time vs min(tau, last time), and both give the same value when tau is NA. The R export should just call get_survival_stat_for_group_result(y, dead, stat), as get_survival_stat_diff already does for its groups. Then a fix to the KM walk or median tolerance can't miss one copy.",
   "verdict": "refactor"
+ },
+ "dup-8dd67b2f76b4": {
+  "evidence": [
+   "python/cpp/bindings_binary.cpp:220-241"
+  ],
+  "files": [
+   "python/cpp/bindings_binary.cpp:208-223",
+   "python/cpp/bindings_binary.cpp:224-240"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "2d8fd3c58932502a",
+  "text": "These are two forward declarations of functions defined in `R/EDI/src` (probit fit and probit observed information). They are declarations, not logic, and the two signatures cannot be merged.",
+  "verdict": "intentional"
  },
  "dup-8e840d742d48": {
   "evidence": [
@@ -5523,7 +6452,7 @@
    "python/cpp/bindings_survival.cpp:83-97"
   ],
   "files": [
-   "R/EDI/src/fast_survival_models_optim.cpp:691-704",
+   "R/EDI/src/fast_survival_models_optim.cpp:769-782",
    "python/cpp/bindings_survival.cpp:83-96"
   ],
   "judged_at": "2026-11-22T15:19:43+00:00",
@@ -5640,7 +6569,7 @@
    "R/EDI/R/inference_incidence_logit.R:120"
   ],
   "files": [
-   "R/EDI/R/inference_continuous_robust_regr.R:213-234",
+   "R/EDI/R/inference_continuous_robust_regr.R:214-235",
    "R/EDI/R/inference_incidence_logit.R:118-139"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
@@ -5662,6 +6591,21 @@
   "text": "stabilize_covariance_matrix and invert_information_matrix share the same symmetrize, eigen, floor and rebuild code, and differ only in 1/vals. Extract one eigen-floor helper that takes an inverse flag. No drift today.",
   "verdict": "refactor"
  },
+ "dup-98b2774989fd": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:510",
+   "R/EDI/R/unified_api_class_support.R:3692"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:510-570",
+   "R/EDI/R/unified_api_class_support.R:3692-3751"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "97416a921b6da598",
+  "text": "Support tables for InferenceContinKKGLMM and InferenceOrdinalKKGLMM. Response type, the studentized/bootstrap-t and bell_mccaffrey/CR2/CR3 options, and the randomization capabilities differ per class. These are declared values, not logic that could drift.",
+  "verdict": "intentional"
+ },
  "dup-9a246819850d": {
   "evidence": [
    "python/cpp/bindings_survival.cpp:135-161",
@@ -5677,6 +6621,21 @@
   "text": "Two pybind11 wrappers in one file, one for Cox and one for the Clayton-Weibull AFT. Their signatures differ by design: AFT takes pair_idx, singleton_rows and a required warm start, and uses reltol, 2000 iterations and lbfgs. The shared lines are boilerplate that forwards to each kernel's internal function and converts the result to a dict.",
   "verdict": "intentional"
  },
+ "dup-9b248d71aa18": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1792-1842",
+   "R/EDI/R/unified_api_class_support.R:2569-2614"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1792-1842",
+   "R/EDI/R/unified_api_class_support.R:2569-2614"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "243cf186ab70e614",
+  "text": "These are declarative edi_declare_class_support() tables for two different classes (CMH and the KK Newcombe risk difference). Each class lists its own testing types, capabilities and df/SE types, and those differences are the point of the declaration.",
+  "verdict": "intentional"
+ },
  "dup-9b6fe7b1f40c": {
   "evidence": [
    "R/EDI/R/inference_count_negbin.R:445-485",
@@ -5684,9 +6643,12 @@
    "R/EDI/R/inference_count_negbin.R:545",
    "R/EDI/R/inference_count_negbin.R:559"
   ],
+  "family_id_history": [
+   "dup-df65ac7cf096"
+  ],
   "files": [
-   "R/EDI/R/inference_count_negbin.R:459-489",
-   "R/EDI/R/inference_count_negbin.R:515-543"
+   "R/EDI/R/inference_count_negbin.R:450-480",
+   "R/EDI/R/inference_count_negbin.R:506-534"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
@@ -5716,8 +6678,8 @@
    "R/EDI/R/unified_api_class_support.R:4743-4790"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:4663-4711",
-   "R/EDI/R/unified_api_class_support.R:4713-4759"
+   "R/EDI/R/unified_api_class_support.R:4666-4714",
+   "R/EDI/R/unified_api_class_support.R:4716-4762"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -5762,8 +6724,8 @@
    "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1832-1849"
   ],
   "files": [
-   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1628-1646",
-   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1832-1849"
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1656-1674",
+   "R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:1860-1877"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -5808,7 +6770,7 @@
   ],
   "files": [
    "R/EDI/R/inference_ordinal_ordered_probit.R:30-66",
-   "R/EDI/R/inference_ordinal_proportional_odds.R:80-128"
+   "R/EDI/R/inference_ordinal_proportional_odds.R:85-133"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -5837,8 +6799,8 @@
    "R/EDI/R/unified_api_class_support.R:1-10"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2365-2432",
-   "R/EDI/R/unified_api_class_support.R:2433-2500"
+   "R/EDI/R/unified_api_class_support.R:2368-2435",
+   "R/EDI/R/unified_api_class_support.R:2436-2503"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -5853,13 +6815,30 @@
    "R/EDI/R/unified_api_class_support.R:421"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:213-293",
-   "R/EDI/R/unified_api_class_support.R:352-433"
+   "R/EDI/R/unified_api_class_support.R:216-296",
+   "R/EDI/R/unified_api_class_support.R:355-436"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
   "structural_signature": "abb9069c363ef0ca",
   "text": "The legacy IVWC class (InferenceAllKKWilcoxIVWC) and InferenceAllSimpleWilcox / InferenceBaiAdjustedTKK14 are separate declarations in the frozen table. They differ in declared capabilities (kk_compound/kk_passthrough) and in wald_df and wald_se types, which is each class's own support.",
+  "verdict": "intentional"
+ },
+ "dup-9dff5ff0ce9a": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2078",
+   "R/EDI/R/unified_api_class_support.R:2146",
+   "R/EDI/R/unified_api_class_support.R:2080",
+   "R/EDI/R/unified_api_class_support.R:2148"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2023-2090",
+   "R/EDI/R/unified_api_class_support.R:2091-2158"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "59b2c4492573ce9e",
+  "text": "Per-class declarative support tables. The differing bayesian_bootstrap CI/p-value type lists and capabilities (e.g. kk_passthrough, likelihood_tests) are class-specific declarations, not drifted logic. The shared `method_defaults` block is boilerplate, but it is table data.",
   "verdict": "intentional"
  },
  "dup-9e1498b11089": {
@@ -5899,7 +6878,7 @@
    "python/cpp/bindings_ordinal.cpp:587-607"
   ],
   "files": [
-   "R/EDI/src/fast_ordinal_clmm.cpp:403-419",
+   "R/EDI/src/fast_ordinal_clmm.cpp:459-475",
    "python/cpp/bindings_ordinal.cpp:594-609"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
@@ -5948,7 +6927,7 @@
   ],
   "files": [
    "R/EDI/R/inference_count_hurdle.R:224-277",
-   "R/EDI/R/inference_count_zero_inflated.R:279-333"
+   "R/EDI/R/inference_count_zero_inflated.R:286-340"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -5987,6 +6966,21 @@
   "structural_signature": "a35a521c51b131cc",
   "text": "extract_gee_treatment_estimate and extract_gee_treatment_se both contain the same tryCatch that pulls the coefficient vector out of a geeglm or a fit with $beta. Pull it into a private helper such as gee_extract_beta(mod). The two functions already differ in their guards: only the estimate path calls gee_coefficients_are_usable, and the SE path does not check for NULL beta.",
   "verdict": "refactor"
+ },
+ "dup-a14e22edf82e": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4032",
+   "R/EDI/R/unified_api_class_support.R:4440"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4032-4119",
+   "R/EDI/R/unified_api_class_support.R:4440-4520"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "70ad5a30634988e4",
+  "text": "Declarative per-class capability registrations. The differing lists (testing types, SE types, bootstrap CI types, default SE procedure) are each class's own capability set, so a shared helper would need a switch per field. The earlier read of the diff showed no drift. I did not read the full registry bodies.",
+  "verdict": "intentional"
  },
  "dup-a20a763fd60e": {
   "evidence": [
@@ -6051,6 +7045,21 @@
   "text": "The cauchit, probit and cloglog classes are thin wrappers over `edi_ordinal::FixedOrdinalRegression`, differing only in the `Link` enum. Make one `FixedLinkOrdinal<Link>` template in `ordinal_fixed_link_internal.h`. This also removes a small surface mismatch: cauchit exposes an unused `n_levels()` and no `init_levels`, while probit and cloglog expose `init_levels`. Nothing calls either member on cauchit today, so it is harmless.",
   "verdict": "refactor"
  },
+ "dup-a3def733ac47": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1190-1241",
+   "R/EDI/R/unified_api_class_support.R:1245-1294"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1190-1241",
+   "R/EDI/R/unified_api_class_support.R:1245-1294"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "133018c1b3d96865",
+  "text": "These are adjacent per-class support declarations (KKGLMM vs the hurdle-Poisson IVWC class). Their testing types, likelihood variances and capabilities differ because the classes differ. The IVWC class is a frozen legacy class, so a shared helper would not help.",
+  "verdict": "intentional"
+ },
  "dup-a44c015c1cd6": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:662",
@@ -6063,8 +7072,8 @@
    "dup-6b79c3b89c11"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:662-705",
-   "R/EDI/R/unified_api_class_support.R:709-748"
+   "R/EDI/R/unified_api_class_support.R:665-708",
+   "R/EDI/R/unified_api_class_support.R:712-751"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -6128,7 +7137,7 @@
    "R/EDI/src/fast_negbin_regression.cpp:19-44"
   ],
   "files": [
-   "R/EDI/src/fast_hurdle_negbin.cpp:99-124",
+   "R/EDI/src/fast_hurdle_negbin.cpp:102-127",
    "R/EDI/src/fast_negbin_regression.cpp:20-45"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
@@ -6149,6 +7158,21 @@
   "judged_at": "2026-11-19T13:13:36+00:00",
   "run": "44511244843",
   "text": "`hessian()` is the observed Hessian and `expected_hessian()` is its expectation over y. The expected version drops the y==0 branch and weights by p_positive and q0. The matching loop scaffolding (eta, pi, block accumulation, symmetrization) is repeated, but the per-observation formulas differ by design. I checked the hurdle and mixture branches in both and found no drift.",
+  "verdict": "intentional"
+ },
+ "dup-a5ab55b69d24": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1105",
+   "R/EDI/R/unified_api_class_support.R:1492"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1076-1123",
+   "R/EDI/R/unified_api_class_support.R:1463-1512"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "75627da1d6218332",
+  "text": "Per-class capability registry entries. The shared lines are the field skeleton, and the differing testing types, SE types and capabilities are each class's own data, so a helper would only wrap the same list.",
   "verdict": "intentional"
  },
  "dup-a61a70528060": {
@@ -6179,6 +7203,37 @@
   "run": "45037204796",
   "text": "The Map<RowMajor> overload repeats the generic template's `Derived::IsRowMajor` branch verbatim, and the generic template already accepts that Map. Delete the overload, or move the row-major loop into one `weighted_crossprod_rowmajor` helper that both call, so a fix to one loop is not missed in the other.",
   "verdict": "refactor"
+ },
+ "dup-a6481b5378dd": {
+  "evidence": [
+   "R/EDI/src/fast_cpoisson_combined.cpp:474",
+   "R/EDI/src/fast_cpoisson_combined.cpp:592",
+   "R/EDI/src/fast_cpoisson_combined.cpp:535"
+  ],
+  "files": [
+   "R/EDI/src/fast_cpoisson_combined.cpp:474-501",
+   "R/EDI/src/fast_cpoisson_combined.cpp:592-616"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "92bdef0ccd964ecb",
+  "text": "The weighted fit differs on purpose: it uses the shared optimizer, passes weights, and returns early on non-finite parameters. The unweighted path is kept untouched so its results stay bit-identical. The tail that builds the result map (the free_2 lookup, ssq_b_j, and the ~15 .set() fields) is written out twice. A small helper such as `build_cpoisson_result(params, final_si, neg_loglik, ...)` in this file would stop the field names drifting. The `np>=2` guard is missing in the weighted copy, but np = p+2 so it cannot matter.",
+  "verdict": "refactor"
+ },
+ "dup-a77f4b81e0e7": {
+  "evidence": [
+   "R/EDI/src/fast_continuation_ratio_regression.cpp:439-456",
+   "R/EDI/src/fast_continuation_ratio_regression.cpp:478-502"
+  ],
+  "files": [
+   "R/EDI/src/fast_continuation_ratio_regression.cpp:439-456",
+   "R/EDI/src/fast_continuation_ratio_regression.cpp:478-502"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "2e6bf1c4917e17e2",
+  "text": "These are two separate Rcpp exports, one unweighted and one weighted. The weighted one adds a `weights` argument and passes it to the shared fast_continuation_ratio_internal(). The shared kernel is the same, so the argument-marshalling boilerplate has no logic that can drift.",
+  "verdict": "intentional"
  },
  "dup-a7f3006dc4c4": {
   "evidence": [
@@ -6246,8 +7301,8 @@
    "R/EDI/R/unified_api_class_support.R:2532"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2413-2450",
-   "R/EDI/R/unified_api_class_support.R:2532-2568"
+   "R/EDI/R/unified_api_class_support.R:2416-2453",
+   "R/EDI/R/unified_api_class_support.R:2535-2571"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -6262,9 +7317,12 @@
    "R/EDI/R/unified_api_class_support.R:5303",
    "R/EDI/R/unified_api_class_support.R:5326-5328"
   ],
+  "family_id_history": [
+   "dup-7f03811a7d54"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:5242-5288",
-   "R/EDI/R/unified_api_class_support.R:5294-5338"
+   "R/EDI/R/unified_api_class_support.R:5245-5291",
+   "R/EDI/R/unified_api_class_support.R:5297-5341"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -6288,6 +7346,22 @@
   "text": "`compute_estimate_with_bootstrap_weights` and the `initialize` checks are identical in the adjacent-category-logit and cloglog classes, apart from `method` and the `best_Xmm_colnames`/`best_X_colnames` field name. The cloglog `initialize` has no `harden` argument and its `super$initialize` call omits it, while the adjacent-category-logit one passes it through. That looks like an API inconsistency, not a wrong result. Extract one shared surrogate-bootstrap-weights helper that takes `method` and the colnames field, and standardise the `initialize` signature.",
   "verdict": "refactor"
  },
+ "dup-ac90d315414e": {
+  "evidence": [
+   "R/EDI/src/fast_weibull_regression.cpp:792",
+   "R/EDI/src/fast_weibull_regression.cpp:1109",
+   "R/EDI/src/fast_weibull_regression.cpp:1140"
+  ],
+  "files": [
+   "R/EDI/src/fast_weibull_regression.cpp:792-827",
+   "R/EDI/src/fast_weibull_regression.cpp:1109-1148"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "70f64be641cb50d0",
+  "text": "The exact/right-censored fast path and the general left/interval-censored path use different likelihood classes. Both share the scaling wrapper `fit_weibull_aft_with_column_scaling` and `weibull_aft_fit_result`, so only the thin wiring is repeated. The general path derives effective y and dead for the start values, as it should.",
+  "verdict": "intentional"
+ },
  "dup-ad22cc9e05e1": {
   "evidence": [
    "R/EDI/src/rerandomization_helpers.cpp:55-66",
@@ -6300,6 +7374,21 @@
   "judged_at": "2026-11-22T15:19:43+00:00",
   "run": "45037204796",
   "text": "`complete_randomization_forced_balanced_cpp` is `complete_randomization_imbalanced_cpp` with nT=n/2. Have it delegate to a shared static helper, or call the imbalanced one with nT=n/2. The result is identical today, including the RNG stream.",
+  "verdict": "refactor"
+ },
+ "dup-ad66d44ab501": {
+  "evidence": [
+   "R/EDI/R/inference_count_KK_cond_poisson.R:1837-1898",
+   "R/EDI/R/inference_count_KK_cond_poisson.R:2702-2766"
+  ],
+  "files": [
+   "R/EDI/R/inference_count_KK_cond_poisson.R:1831-1903",
+   "R/EDI/R/inference_count_KK_cond_poisson.R:2699-2771"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "9ce370d300c3ce3d",
+  "text": "The hurdle-Poisson and conditional-Poisson KK classes share an identical ~40-name `overrides$private/public` list and the same wald_cluster_parts() body. Only the likelihood name and the rand_score_residuals function differ, and the only other difference is the order of the pinned compute_rand_two_sided_pval_private line. A shared constant (for example `.kk_count_onelik_overrides`) and a shared wald_cluster_parts function in the same file would keep the two lists in step if one is edited.",
   "verdict": "refactor"
  },
  "dup-ad6b7472ae8d": {
@@ -6340,13 +7429,30 @@
    "R/EDI/R/inference_ordinal_KK_combined.R:603-618"
   ],
   "files": [
-   "R/EDI/R/inference_ordinal_KK_clmm_abstract.R:406-421",
-   "R/EDI/R/inference_ordinal_KK_combined.R:754-767"
+   "R/EDI/R/inference_ordinal_KK_clmm_abstract.R:407-422",
+   "R/EDI/R/inference_ordinal_KK_combined.R:768-781"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
   "structural_signature": "74982d571c3769d1",
   "text": "The CLMM warm start is written twice: once as a general helper with a link switch, and once inline in the combined class. Both convert direct cutpoints to the log-diff parameterization. The combined class is logit-only, so the missing cloglog sign flip is not a bug. The two copies differ only in the starting log_sigma (0.0 vs -3.0), which is probably deliberate but is undocumented in the abstract class. A shared private helper such as clmm_warm_start(X_fit, y, n_alpha, link, log_sigma0) would remove the copied cutpoint conversion.",
+  "verdict": "refactor"
+ },
+ "dup-add8481f6013": {
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:1898",
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:1901",
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:2125",
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:2128"
+  ],
+  "files": [
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:1898-1905",
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:2125-2132"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "588757125873c92e",
+  "text": "The two private wrappers repeat the same preamble: the estimate-type gate, the reimpute enter and on.exit, the reimpute-supported assert, and the min-fraction assert. Only the gate name and the `alternative` argument differ, and the CI method has no one-sided form. The preamble appears in other bootstrap wrappers too. Extract a helper such as `edi_bootstrap_wrapper_preamble(self, private, method_name, reimpute_arg, reimpute_given, min_fraction)` next to edi_bootstrap_reimpute_enter(). It would have to register the on.exit restore in the caller's frame, for example by returning the previous value for the caller to restore.",
   "verdict": "refactor"
  },
  "dup-ae099ba751ec": {
@@ -6450,6 +7556,21 @@
   "text": "`wilcox_hl_point_estimate_cpp` repeats the filter-and-group loop of `wilcox_hl_point_estimate_result`, which is in the same translation unit. Make the Rcpp export call `wilcox_hl_point_estimate_result(y_vec_coerced, w_vec_coerced)`, since a `Map<const ...>` converts to `Ref<const ...>`. The loops are identical today.",
   "verdict": "refactor"
  },
+ "dup-b04279d12a58": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2332-2381",
+   "R/EDI/R/unified_api_class_support.R:2947-2997"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2332-2381",
+   "R/EDI/R/unified_api_class_support.R:2947-2997"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "bdb740f80498682c",
+  "text": "These are two per-class `edi_declare_class_support()` registry entries. The differences (SE types, Bayesian-bootstrap CI types, kk_passthrough capability) describe what each class supports, and a shared helper would need a switch for each one.",
+  "verdict": "intentional"
+ },
  "dup-b0e158f1a4c3": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:2759",
@@ -6465,6 +7586,21 @@
   "run": "49174584371",
   "structural_signature": "318b88f52106e461",
   "text": "Per-class declarations. The Miettinen-Nurminen class offers likelihood-style testing types and asymptotic dispatch. The g-computation class uses wald and bootstrap defaults, so the differences are the point.",
+  "verdict": "intentional"
+ },
+ "dup-b110250870db": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2202-2255",
+   "R/EDI/R/unified_api_class_support.R:5"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2169-2218",
+   "R/EDI/R/unified_api_class_support.R:2225-2274"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "55fc5981677cd3a8",
+  "text": "These are two per-class edi_declare_class_support() data entries (KKCondLogit OneLik and IVWC). The frozen table has no generator, and the differing wald_se/df types and bootstrap types are class-specific (the IVWC class is legacy).",
   "verdict": "intentional"
  },
  "dup-b204ea6df4fc": {
@@ -6505,8 +7641,8 @@
    "R/EDI/R/unified_api_class_support.R:4681-4755"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:398-471",
-   "R/EDI/R/unified_api_class_support.R:4681-4755"
+   "R/EDI/R/unified_api_class_support.R:401-474",
+   "R/EDI/R/unified_api_class_support.R:4684-4758"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -6714,7 +7850,7 @@
    "R/EDI/R/inference_ext_likelihood_test_memoization.R:290-313"
   ],
   "files": [
-   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:329-355",
+   "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R:347-373",
    "R/EDI/R/inference_ext_likelihood_test_memoization.R:290-313"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
@@ -6836,8 +7972,8 @@
    "R/EDI/R/unified_api_class_support.R:810-862"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:424-475",
-   "R/EDI/R/unified_api_class_support.R:810-862"
+   "R/EDI/R/unified_api_class_support.R:427-478",
+   "R/EDI/R/unified_api_class_support.R:813-865"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -6858,6 +7994,23 @@
   "run": "44511244843",
   "structural_signature": "ad7981e6e6c36dd8",
   "text": "The fast_zinb and fast_zinb_with_var pybind lambdas expose two different kernels with deliberately identical signatures and defaults. They return different result types (LikelihoodFitResult vs ResultMap). The bodies are thin forwarders, and the pybind11 wrappers cannot be shared. The arguments and defaults match on both sides, so nothing has drifted.",
+  "verdict": "intentional"
+ },
+ "dup-bb96b38dce01": {
+  "evidence": [
+   "R/EDI/src/fast_log_binomial_regression.cpp:1619",
+   "R/EDI/src/fast_log_binomial_regression.cpp:1860",
+   "R/EDI/src/fast_log_binomial_regression.cpp:1559",
+   "R/EDI/src/fast_log_binomial_regression.cpp:1795"
+  ],
+  "files": [
+   "R/EDI/src/fast_log_binomial_regression.cpp:1544-1620",
+   "R/EDI/src/fast_log_binomial_regression.cpp:1780-1861"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "e3b0c44298fc1c14",
+  "text": "These are thin Rcpp export wrappers that differ only in the `BinomialConstrainedLink` enum (`kLog` against `kIdentity`). Both call the same shared `fit_constrained_binomial_*_impl`, so the kernel is shared. Separate exports are required because Rcpp exports one function per name.",
   "verdict": "intentional"
  },
  "dup-bbfb04525fcd": {
@@ -6896,8 +8049,8 @@
    "R/EDI/R/unified_api_class_support.R:2548"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2271-2321",
-   "R/EDI/R/unified_api_class_support.R:2514-2563"
+   "R/EDI/R/unified_api_class_support.R:2274-2324",
+   "R/EDI/R/unified_api_class_support.R:2517-2566"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -6940,8 +8093,8 @@
    "R/EDI/R/inference_count_poisson.R:557-565"
   ],
   "files": [
-   "R/EDI/R/inference_continuous_robust_regr.R:214-234",
-   "R/EDI/R/inference_count_poisson.R:549-565"
+   "R/EDI/R/inference_continuous_robust_regr.R:215-235",
+   "R/EDI/R/inference_count_poisson.R:553-569"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -6997,9 +8150,12 @@
    "R/EDI/R/unified_api_class_support.R:2746-2795",
    "R/EDI/R/unified_api_class_support.R:2854-2902"
   ],
+  "family_id_history": [
+   "dup-380271f8e82a"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2746-2795",
-   "R/EDI/R/unified_api_class_support.R:2854-2902"
+   "R/EDI/R/unified_api_class_support.R:2749-2798",
+   "R/EDI/R/unified_api_class_support.R:2857-2905"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -7039,6 +8195,25 @@
   "text": "The stratified function takes an extra strata argument, groups rows into one CoxData per stratum and fits one beta through the same cox_fit(). The unstratified function builds a single stratum. Only the signature is shared, so the two bodies differ. The default arguments are identical.",
   "verdict": "intentional"
  },
+ "dup-c196297b3335": {
+  "evidence": [
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R:521",
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R:676",
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R:103",
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R:116",
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R:821",
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R:824"
+  ],
+  "files": [
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R:474-525",
+   "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R:770-828"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "46c2374bff150031",
+  "text": "The Loggamma and Normal frailty classes list different overrides because their sources define different members. Loggamma defines supports_likelihood_tests. Normal defines supports_lik_ratio_param_bootstrap and a graceful-NA get_standard_error. Each class overrides only what its own source defines, and the Normal-only members are recorded as deliberate.",
+  "verdict": "intentional"
+ },
  "dup-c19de9cef562": {
   "evidence": [
    "R/EDI/src/kk21_stepwise_survival.cpp:132-175",
@@ -7061,7 +8236,7 @@
   ],
   "files": [
    "R/EDI/R/simulations_framework.R:3129-3157",
-   "R/EDI/R/simulations_framework.R:3986-4014"
+   "R/EDI/R/simulations_framework.R:3995-4023"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
@@ -7176,6 +8351,21 @@
   "text": "The risk-set/tied-group loop, martingale accumulation, variance and SE tail, and the `*_stats_cpp` wrapper are the same in both. Gehan-Wilcox only adds the `s_km` weight (Peto-Prentice style), applied as weight/weight^2. The two copies currently agree on every guard (`risk_all>0`, `risk_all>1`, n_treat>1). Make one `fast_weighted_logrank_internal` with a weight-mode switch (logrank=1, Peto=S(t-)) to avoid the sign-fix drift seen in the R compute_shared_icen copies (v1.0.6-TODO-117 and v1.0.6-TODO-121).",
   "verdict": "refactor"
  },
+ "dup-c618bf45bc40": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3380",
+   "R/EDI/R/unified_api_class_support.R:3630"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3380-3460",
+   "R/EDI/R/unified_api_class_support.R:3630-3711"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "2ecf8a3cb5980466",
+  "text": "Support tables for the ordinal KK GEE and KK GLMM classes. The capability, estimate_types and wald_se/df differences reflect different engines (kk_gee vs kk_glmm with likelihood tests and Bartlett). The tables are per-class data.",
+  "verdict": "intentional"
+ },
  "dup-c652d7449364": {
   "evidence": [
    "R/EDI/src/fast_weibull_frailty.cpp:309-324",
@@ -7249,6 +8439,21 @@
   "run": "45037204796",
   "text": "These are two separate Rcpp exports (estimate-only and with-variance) that share the heavy work in `fast_continuation_ratio_internal`. Only the thin argument-coercion and degenerate-case return shapes differ by design: `b`/`alpha` versus `b`/`ssq_b_j`/`converged`.",
   "verdict": "intentional"
+ },
+ "dup-c7cb0d80274f": {
+  "evidence": [
+   "R/EDI/src/edi_stats_routines.h:112",
+   "R/EDI/src/survival_turnbull_npmle.h:89"
+  ],
+  "files": [
+   "R/EDI/src/edi_stats_routines.h:112-130",
+   "R/EDI/src/survival_turnbull_npmle.h:89-105"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "40de34af200365bb",
+  "text": "r_pow_di is the same function in edi_stats::(edi_stats_routines.h) and edi_turnbull:: (survival_turnbull_npmle.h), and only the casts differ. Both are a copy of R's R_pow_di. Have survival_turnbull_npmle.h call edi_stats::r_pow_di, or move it to a shared header. The bodies match today.",
+  "verdict": "refactor"
  },
  "dup-c80654af5668": {
   "evidence": [
@@ -7405,6 +8610,21 @@
   "text": "Both are thin Rcpp wrappers over `fast_poisson_internal`. They differ in the entry-point signature (`estimate_only`, `j`) and in what is built from the result. The shared work is already in the internal function, so only the argument unpacking is repeated.",
   "verdict": "intentional"
  },
+ "dup-cc614c448af7": {
+  "evidence": [
+   "R/EDI/src/fast_hurdle_negbin.cpp:891",
+   "R/EDI/src/fast_zero_augmented_poisson.cpp:613"
+  ],
+  "files": [
+   "R/EDI/src/fast_hurdle_negbin.cpp:891-902",
+   "R/EDI/src/fast_zero_augmented_poisson.cpp:613-624"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "5466b77c896c2b15",
+  "text": "The two copies are only the parameter lists of the two fit functions' signatures, which are not copied logic. Each file declares its own model's inputs: hurdle NB takes X_hurdle, and ZAP takes Xzi plus is_hurdle, which covers both ZIP and hurdle Poisson.",
+  "verdict": "intentional"
+ },
  "dup-cc6f8f510fdf": {
   "evidence": [
    "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:160-199",
@@ -7413,7 +8633,7 @@
   ],
   "files": [
    "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:482-521",
-   "R/EDI/R/inference_all_abstract_non_param_boot.R:2218-2259"
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:2277-2318"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
   "run": "46282644873",
@@ -7456,13 +8676,28 @@
    "R/EDI/R/unified_api_class_support.R:572-628"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:424-478",
-   "R/EDI/R/unified_api_class_support.R:572-628"
+   "R/EDI/R/unified_api_class_support.R:427-481",
+   "R/EDI/R/unified_api_class_support.R:575-631"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
   "structural_signature": "4eb8a2165bd50682",
   "text": "Per-class capability declarations for InferenceBaiAdjustedTKK21 and InferenceContinKKOLSOneLik. The likelihood and bootstrap capabilities differ by design.",
+  "verdict": "intentional"
+ },
+ "dup-ce2cb79b2203": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1120-1185",
+   "R/EDI/R/unified_api_class_support.R:1656-1720"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1120-1185",
+   "R/EDI/R/unified_api_class_support.R:1656-1720"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "372376f8ca1ac93a",
+  "text": "These are data entries for a hurdle-Poisson-based class (with marginal estimands) and a zero-inflated Poisson class (conditional only). The estimands, information and testing_types differences are the point of each class.",
   "verdict": "intentional"
  },
  "dup-ceb4184ceb04": {
@@ -7562,7 +8797,7 @@
    "R/EDI/src/fast_ordinal_clmm.cpp:465-485"
   ],
   "files": [
-   "R/EDI/src/fast_ordinal_clmm.cpp:483-502",
+   "R/EDI/src/fast_ordinal_clmm.cpp:539-558",
    "python/cpp/bindings_ordinal.cpp:594-613"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
@@ -7661,6 +8896,21 @@
   "text": "The Binomial and Fisher exact-incidence classes repeat the same private overrides (resolve_exact_type, normalize_exact_inference_args, assert_exact_inference_params, the *_by_type switches), and only the type string and design check differ. Extract a shared exact-type-parameterized base or helper. One difference may be unplanned: the Binomial design-support check stop() runs unconditionally, while Fisher's runs only under should_run_asserts().",
   "verdict": "refactor"
  },
+ "dup-d22a87ecdbc7": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1487",
+   "R/EDI/R/unified_api_class_support.R:1587"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1474-1520",
+   "R/EDI/R/unified_api_class_support.R:1577-1619"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "45fda9862f33999a",
+  "text": "Registry entries for two different classes (Poisson KK-GEE vs robust Poisson). The differences in randomization dispatch, p-value types and testing types are each class's own configuration.",
+  "verdict": "intentional"
+ },
  "dup-d2970726935c": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:3379",
@@ -7674,6 +8924,42 @@
   "run": "49174584371",
   "structural_signature": "de0e42bb56b508ec",
   "text": "These are per-class declarative support tables. The differences (randomization_type_dispatch, rand_pval_types, capabilities) are real per-class capability differences, and a shared helper would need as many switches as it saves lines.",
+  "verdict": "intentional"
+ },
+ "dup-d2cfc83af530": {
+  "evidence": [
+   "R/EDI/R/inference_continuous_KK_glmm.R:154",
+   "R/EDI/R/inference_continuous_KK_glmm.R:193",
+   "R/EDI/R/inference_mixin_kk_glmm_shared.R:17",
+   "R/EDI/R/inference_mixin_kk_glmm_shared.R:34",
+   "R/EDI/R/inference_ordinal_KK_combined.R:585"
+  ],
+  "files": [
+   "R/EDI/R/inference_continuous_KK_glmm.R:154-204",
+   "R/EDI/R/inference_mixin_kk_glmm_shared.R:17-43"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "fee40485e9798c06",
+  "text": "The continuous KK GLMM class carries its own copy of compute_estimate and compute_estimate_with_bootstrap_weights, next to the InferenceMixinKKGLMMShared copy. Only the continuous copy has edi_warn_cached_nonestimable_estimate (v1.0.7-TODO-234 (a)) and private$clear_nonestimable_state(). The mixin copy has neither. Today the mixin's hosts (ordinal) override compute_estimate with the warn, and the continuous class has its own weighted fallback, so nothing is wrong yet. A future fix to one copy is likely to miss the other. Extract the shared weighted-refit body into the mixin, with a hook for the nonestimable handling.",
+  "verdict": "refactor"
+ },
+ "dup-d2fac494cb23": {
+  "evidence": [
+   "R/EDI/R/inference_all_abstract_exact.R:29",
+   "R/EDI/R/inference_all_abstract_exact.R:36",
+   "R/EDI/R/inference_incidence_exact_zhang.R:84",
+   "R/EDI/R/inference_incidence_exact_zhang.R:93",
+   "R/EDI/R/inference_helpers_zhang.R:445"
+  ],
+  "files": [
+   "R/EDI/R/inference_all_abstract_exact.R:29-38",
+   "R/EDI/R/inference_incidence_exact_zhang.R:84-97"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "3ff41f2d85f19fed",
+  "text": "The Zhang class overrides the abstract exact-CI method on purpose. It has a different `pval_epsilon` default (1e-6, against 0.005 in the abstract class) and passes `pval_epsilon` into its own `normalize_exact_inference_args`, which the abstract version does not accept. The shared assert and gate lines are identical, so nothing has drifted.",
   "verdict": "intentional"
  },
  "dup-d3047a22f2d6": {
@@ -7696,8 +8982,8 @@
    "R/EDI/R/unified_api_class_support.R:5015-5066"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:4662-4716",
-   "R/EDI/R/unified_api_class_support.R:5015-5066"
+   "R/EDI/R/unified_api_class_support.R:4665-4719",
+   "R/EDI/R/unified_api_class_support.R:5018-5069"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -7711,8 +8997,8 @@
    "R/EDI/R/unified_api_class_support.R:324"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:273-317",
-   "R/EDI/R/unified_api_class_support.R:324-365"
+   "R/EDI/R/unified_api_class_support.R:276-320",
+   "R/EDI/R/unified_api_class_support.R:327-368"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -7784,6 +9070,21 @@
   "text": "The fit pipeline is already shared in `ordinal_fixed_link_internal.h` (v1.0.6-TODO-193). What remains is per-link configuration and Rcpp export wrappers, which must be literal functions per link. The legacy-alpha start values differ because the link differs (tan vs a linear spacing). The `EmptyBeforeValidation` vs `EmptyAfterValidation` policies reproduce the old K<2 behaviour of each file.",
   "verdict": "intentional"
  },
+ "dup-d65b2f3718cb": {
+  "evidence": [
+   "R/EDI/R/inference_incidence_exact_zhang.R:23",
+   "R/EDI/R/inference_indicidence_exact_fisher.R:23"
+  ],
+  "files": [
+   "R/EDI/R/inference_incidence_exact_zhang.R:6-32",
+   "R/EDI/R/inference_indicidence_exact_fisher.R:6-30"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "915b8eee3bb2217a",
+  "text": "Zhang and Fisher exact incidence sources use the same R6 source skeleton. Their design-compat messages and their estimate kernels (zhang_incid_treatment_estimate on the pooled table vs get_exact_fisher_log_or_estimate) are different by design. Both go through the same typed-estimate gate and censoring assert, and the repeated part is a few lines, so a helper would save little.",
+  "verdict": "intentional"
+ },
  "dup-d677dc5948b7": {
   "evidence": [
    "R/EDI/R/inference_survival_KK_lwa_cox_one_lik_abstract.R:303",
@@ -7810,13 +9111,28 @@
    "R/EDI/R/unified_api_class_support.R:1-10"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:180-213",
-   "R/EDI/R/unified_api_class_support.R:4683-4724"
+   "R/EDI/R/unified_api_class_support.R:183-216",
+   "R/EDI/R/unified_api_class_support.R:4686-4727"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
   "structural_signature": "b1cdb02b3e9ddfdd",
   "text": "Declarative support entries for two different classes (AllKKMeanDiffIVWC vs the Weibull-frailty IVWC class). Their field values differ by design (response types, Wald SE tiers, capabilities), and the table is checked against a frozen fixture.",
+  "verdict": "intentional"
+ },
+ "dup-d760b71e37cd": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:860",
+   "R/EDI/R/unified_api_class_support.R:1450"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:860-917",
+   "R/EDI/R/unified_api_class_support.R:1450-1509"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "2543e329f715b66a",
+  "text": "Per-class registrations for a continuous OLS class and a count Poisson KK GEE class. The estimands, information-by-estimand entries, testing types and capabilities differ because the model families differ.",
   "verdict": "intentional"
  },
  "dup-d7a5b1e76bd9": {
@@ -7828,8 +9144,8 @@
    "dup-080c15d2e5a2"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2240-2325",
-   "R/EDI/R/unified_api_class_support.R:2583-2668"
+   "R/EDI/R/unified_api_class_support.R:2243-2328",
+   "R/EDI/R/unified_api_class_support.R:2586-2671"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -7886,9 +9202,12 @@
    "R/EDI/R/unified_api_class_support.R:3079",
    "R/EDI/R/unified_api_class_support.R:3186"
   ],
+  "family_id_history": [
+   "dup-f335a748593a"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:3079-3152",
-   "R/EDI/R/unified_api_class_support.R:3186-3260"
+   "R/EDI/R/unified_api_class_support.R:3093-3155",
+   "R/EDI/R/unified_api_class_support.R:3201-3263"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -7909,6 +9228,21 @@
   "run": "45037204796",
   "text": "The Poisson and probit `*_weighted_cpp` and `*_with_var_cpp` exports repeat the same coercion, internal call and result-map code. The differences are per-family: smart_cold_start default, Poisson's maxit/tol arguments, and the mu vs w output fields. Share the with_var tail (free_idx_of, ssq_b_j, ssq_b_2, result map) via one helper in the common GLM header, as for logistic and probit.",
   "verdict": "refactor"
+ },
+ "dup-d9a5b50ba11a": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3094-3146",
+   "R/EDI/R/unified_api_class_support.R:4060-4114"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3094-3146",
+   "R/EDI/R/unified_api_class_support.R:4060-4114"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "b7a8d432bfa691a2",
+  "text": "These are declarative support entries for the ordinal and proportion classes. The proportion entry adds marginal_mean_diff estimand fields (`families_by_estimand`, `information_by_estimand`, `testing_types_by_estimand`) that the ordinal one does not have, and the capability sets differ by design.",
+  "verdict": "intentional"
  },
  "dup-d9b5d676fbb3": {
   "evidence": [
@@ -7964,9 +9298,12 @@
    "R/EDI/R/unified_api_class_support.R:1038-1090",
    "R/EDI/R/unified_api_class_support.R:1365-1418"
   ],
+  "family_id_history": [
+   "dup-cdd697e61dc7"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:1038-1090",
-   "R/EDI/R/unified_api_class_support.R:1365-1418"
+   "R/EDI/R/unified_api_class_support.R:1041-1093",
+   "R/EDI/R/unified_api_class_support.R:1368-1421"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -7981,13 +9318,30 @@
    "R/EDI/R/unified_api_class_support.R:1-10"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:856-909",
-   "R/EDI/R/unified_api_class_support.R:2658-2711"
+   "R/EDI/R/unified_api_class_support.R:859-912",
+   "R/EDI/R/unified_api_class_support.R:2661-2714"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
   "structural_signature": "1ccfc76c05f1bc29",
   "text": "These are per-class declarations in the frozen class-support table. The differences (smoothed bootstrap types, wald_df_types) are what each class supports, and the fixture test guards the table.",
+  "verdict": "intentional"
+ },
+ "dup-db4a7caf075b": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1487",
+   "R/EDI/R/unified_api_class_support.R:1488",
+   "R/EDI/R/unified_api_class_support.R:4204",
+   "R/EDI/R/unified_api_class_support.R:4205"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1485-1556",
+   "R/EDI/R/unified_api_class_support.R:4202-4271"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "28dfb612c034b8e0",
+  "text": "Registry entries for the count GEE and proportion GEE classes. The differences (randomization_type_dispatch, Zhang p-values, testing_types_by_estimand, smoothed bootstrap) are per-response-type capabilities, with no sign of one side getting a fix the other lacks.",
   "verdict": "intentional"
  },
  "dup-db84a2d6091b": {
@@ -8029,8 +9383,8 @@
    "R/EDI/R/unified_api_class_support.R:739"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:180-213",
-   "R/EDI/R/unified_api_class_support.R:739-780"
+   "R/EDI/R/unified_api_class_support.R:183-216",
+   "R/EDI/R/unified_api_class_support.R:742-783"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -8059,8 +9413,8 @@
    "R/EDI/R/unified_api_class_support.R:3489-3537"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:3374-3459",
-   "R/EDI/R/unified_api_class_support.R:3474-3559"
+   "R/EDI/R/unified_api_class_support.R:3377-3462",
+   "R/EDI/R/unified_api_class_support.R:3477-3562"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -8122,7 +9476,7 @@
    "R/EDI/R/inference_incidence_probit.R:120-127"
   ],
   "files": [
-   "R/EDI/R/inference_continuous_robust_regr.R:214-234",
+   "R/EDI/R/inference_continuous_robust_regr.R:215-235",
    "R/EDI/R/inference_incidence_probit.R:112-127"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
@@ -8218,6 +9572,22 @@
   "run": "50629738749",
   "structural_signature": "c0694edac63d8644",
   "text": "A GLMM OneLik class beside its frozen IVWC legacy sibling. The differences (CR2/CR3 SEs, bell_mccaffrey df, likelihood_tests capability, information field) are per-class declared data. IVWC is a legacy class, so they are expected to differ.",
+  "verdict": "intentional"
+ },
+ "dup-e3dba50164ea": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:611",
+   "R/EDI/R/unified_api_class_support.R:849",
+   "R/EDI/R/unified_api_class_support.R:896"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:611-660",
+   "R/EDI/R/unified_api_class_support.R:849-901"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "fbf3319f9365c200",
+  "text": "This is a per-class declarative registry entry. The KK OneLik class and InferenceContinLin differ in capabilities, the randomization override and dispatch flags, and those differences are the point of each entry.",
   "verdict": "intentional"
  },
  "dup-e41aa2e40417": {
@@ -8341,6 +9711,22 @@
   "text": "Both files hold a local Gauss-Hermite rule builder (gauss_hermite_rule / gauss_hermite_rule_log) that returns the same glmm::GHRule. The file's own comment says glmm::gauss_hermite_rule computes the same values and calls the consolidation out of scope. Delete both and call the one in _glmm_engine.h. The two copies compute the weights in slightly different expression forms.",
   "verdict": "refactor"
  },
+ "dup-e8383858b395": {
+  "evidence": [
+   "R/EDI/R/inference_continuous_KK_ols_one_lik.R:337-389",
+   "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:212-270",
+   "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:260-262"
+  ],
+  "files": [
+   "R/EDI/R/inference_continuous_KK_ols_one_lik.R:314-389",
+   "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R:194-275"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "4515226801715f27",
+  "text": "The `fit_weighted_combined()` design-assembly block (matched/reservoir/both branches, `ok` filter, `w_scale`, reduce) is character-for-character the same in the OLS and robust-regression KK OneLik classes. Only the final fit differs, and that is by design. Extract a helper such as `kk_stacked_weighted_design(private, row_weights, cache_key)` in the file defining `kk_stacked_linear_model_data` / `kk_pair_and_reservoir_bootstrap_weights`. The robust side's `is.finite(X_comb)` guard (v1.0.7 / 2026-10-23 TODO-131) is specific to `fast_robust_regression_cpp`. The OLS side may still want it if `edi_lm_fit` mishandles non-finite X, which I could not confirm.",
+  "verdict": "refactor"
+ },
  "dup-e88368769f0c": {
   "evidence": [
    "R/EDI/R/inference_incidence_KK_gcomp_abstract.R:393",
@@ -8423,11 +9809,12 @@
    "R/EDI/R/inference_ext_prw_subsampling.R:144-158"
   ],
   "family_id_history": [
+   "dup-6d875db26835",
    "dup-a6e23e49c970"
   ],
   "files": [
-   "R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:144-160",
-   "R/EDI/R/inference_ext_prw_subsampling.R:140-156"
+   "R/EDI/R/inference_ext_m_out_of_n_bootstrap.R:144-163",
+   "R/EDI/R/inference_ext_prw_subsampling.R:140-159"
   ],
   "judged_at": "2026-12-06T16:24:24+00:00",
   "run": "47672318888",
@@ -8574,6 +9961,21 @@
   "text": "Hurdle-NegBin and NegBin use the same define_inference_class components and an override list that is identical apart from order. Each list names its own extras (hurdle: supports_lik_ratio_param_bootstrap_confidence_interval, defined at line 788; negbin: get_complexity_tier, defined at line 264). This is declarative per-class registration, and the other lines come from the shared CountLikelihoodPlumbing component.",
   "verdict": "intentional"
  },
+ "dup-ec0041960d27": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3121",
+   "R/EDI/R/unified_api_class_support.R:5493"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3108-3133",
+   "R/EDI/R/unified_api_class_support.R:5480-5505"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "361a879277b7f6cc",
+  "text": "These are the ordinal and survival declarations. They differ only in whether the \"smoothed\" randomization-bootstrap type is offered, which is a per-response-type vocabulary choice in a frozen, fixture-tested declaration table.",
+  "verdict": "intentional"
+ },
  "dup-ec14c9f260a8": {
   "evidence": [
    "R/EDI/src/fast_coxph_regression.cpp:791-808",
@@ -8662,6 +10064,21 @@
   "text": "Two pybind11 wrappers (zero-augmented Poisson vs stratified Cox) with different signatures, defaults (maxit 1000 vs 100, tol 1e-8 vs 1e-9, lbfgs vs newton_raphson) and kernels. They share only the boilerplate of forwarding arguments and converting to a dict, so a helper would save nothing.",
   "verdict": "intentional"
  },
+ "dup-ee0fc496bcc3": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:4555-4606",
+   "R/EDI/R/unified_api_class_support.R:4865-4916"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:4555-4606",
+   "R/EDI/R/unified_api_class_support.R:4865-4916"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "a2ddad41d865feff",
+  "text": "These are declarative per-class support entries, one for a likelihood-based class and one for an IVWC legacy class. The differing capability vectors are the point of the declarations.",
+  "verdict": "intentional"
+ },
  "dup-ee0fda8e5b7b": {
   "evidence": [
    "R/EDI/src/kk21_weights.cpp:498-592",
@@ -8737,6 +10154,22 @@
   "text": "Per-class registry declarations. The capabilities and testing_types differences are real per-class facts.",
   "verdict": "intentional"
  },
+ "dup-ef239ac3e21a": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3346",
+   "R/EDI/R/unified_api_class_support.R:3901",
+   "R/EDI/R/unified_api_class_support.R:3909"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3310-3363",
+   "R/EDI/R/unified_api_class_support.R:3859-3913"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "216333ee756118b0",
+  "text": "The Jonckheere-Terpstra test and the proportional-odds regression are different estimators. Their capabilities and exact, estimate and bootstrap types differ by design.",
+  "verdict": "intentional"
+ },
  "dup-ef53e1b14475": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:507",
@@ -8759,8 +10192,8 @@
    "R/EDI/R/unified_api_class_support.R:1-10"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:397-471",
-   "R/EDI/R/unified_api_class_support.R:4781-4856"
+   "R/EDI/R/unified_api_class_support.R:400-474",
+   "R/EDI/R/unified_api_class_support.R:4784-4859"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -8867,8 +10300,8 @@
    "R/EDI/R/inference_all_abstract_non_param_boot.R:1897-1904"
   ],
   "files": [
-   "R/EDI/R/inference_all_abstract_non_param_boot.R:1839-1846",
-   "R/EDI/R/inference_all_abstract_non_param_boot.R:1897-1904"
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:1898-1905",
+   "R/EDI/R/inference_all_abstract_non_param_boot.R:1956-1963"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -8896,14 +10329,29 @@
    "R/EDI/src/fast_ordinal_glmm.cpp:451-490"
   ],
   "files": [
-   "R/EDI/src/fast_ordinal_clmm.cpp:270-343",
-   "R/EDI/src/fast_ordinal_glmm.cpp:483-555"
+   "R/EDI/src/fast_ordinal_clmm.cpp:326-399",
+   "R/EDI/src/fast_ordinal_glmm.cpp:629-701"
   ],
   "judged_at": "2026-11-29T16:16:44+00:00",
   "run": "46282644873",
   "structural_signature": "165598e69d537df8",
   "text": "The damped-Newton polish loop is duplicated in the CLMM and GLMM fits. The CLMM copy has a stall guard (`stalled_steps`, `prev_gnorm`, break after two steps that shrink the gradient by less than 10%), and the GLMM copy lacks it. This is probably drift: it costs extra Hessian evaluations but gives no wrong result. Extract a shared `newton_polish(obj, fixed_spec, active_fn, ...)` template into a common header, and decide whether the stall guard applies to both. The other differences (best_fit bookkeeping, `tau_score`) are not drift.",
   "verdict": "refactor"
+ },
+ "dup-f48a4256edc5": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3377",
+   "R/EDI/R/unified_api_class_support.R:3577"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3377-3458",
+   "R/EDI/R/unified_api_class_support.R:3577-3658"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "e79390d0270a1ca7",
+  "text": "Per-class support declarations for the ordinal KK classes (CLMM-Cauchit/Cond-adj-cat-logit vs GEE). The SE/df/capability lists differ because the classes use different engines (kk_passthrough vs kk_gee). Each declaration is a per-class data table.",
+  "verdict": "intentional"
  },
  "dup-f4b28822d085": {
   "evidence": [
@@ -8914,8 +10362,8 @@
    "dup-f3dd95ee2c44"
   ],
   "files": [
-   "R/EDI/R/inference_continuous_KK_quantile_regr_ivwc.R:72-156",
-   "R/EDI/R/inference_proportion_KK_quantile_regr_ivwc.R:65-131"
+   "R/EDI/R/inference_continuous_KK_quantile_regr_ivwc.R:76-158",
+   "R/EDI/R/inference_proportion_KK_quantile_regr_ivwc.R:68-133"
   ],
   "judged_at": "2026-11-22T15:19:43+00:00",
   "run": "45037204796",
@@ -8994,6 +10442,21 @@
   "judged_at": "2026-11-29T16:16:44+00:00",
   "run": "46282644873",
   "text": "These are the declarative define_inference_class() override lists for the IVWC class and the OneLik class. They differ by design in their components (Wald versus ParametricLikelihoodBootstrap) and in their override lists. The IVWC class is legacy, and each list names the hooks its own class defines.",
+  "verdict": "intentional"
+ },
+ "dup-f705972f1f87": {
+  "evidence": [
+   "R/EDI/src/fast_zero_augmented_poisson.cpp:613-627",
+   "R/EDI/src/fast_zero_augmented_poisson.cpp:640-658"
+  ],
+  "files": [
+   "R/EDI/src/fast_zero_augmented_poisson.cpp:613-626",
+   "R/EDI/src/fast_zero_augmented_poisson.cpp:640-658"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "3848322966e801a0",
+  "text": "`fast_zap_internal` is a thin delegating wrapper with no ridge certificate and no variance. `fast_zap_with_var_internal` is the portable variance-returning sibling that builds the fixed-parameter spec, captures the ridge certificate and inverts the Hessian. The shared parameter list is just the signature, and the kernel `fast_zap_weighted_internal` is shared.",
   "verdict": "intentional"
  },
  "dup-f79db94bb91c": {
@@ -9109,13 +10572,43 @@
    "R/EDI/R/unified_api_class_support.R:2905"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:2633-2686",
-   "R/EDI/R/unified_api_class_support.R:2905-2958"
+   "R/EDI/R/unified_api_class_support.R:2636-2689",
+   "R/EDI/R/unified_api_class_support.R:2908-2961"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
   "structural_signature": "1dce348b51f66a4b",
   "text": "Declarative support tables for LogBinomial and ProbitRegr. The differences (randomization_type_dispatch, rand_pval_types, testing_types) are per-class capability declarations and not logic that must stay in sync. I did not read these regions directly.",
+  "verdict": "intentional"
+ },
+ "dup-fa20a7c5d5ff": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:1294",
+   "R/EDI/R/unified_api_class_support.R:1563"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:1294-1342",
+   "R/EDI/R/unified_api_class_support.R:1563-1612"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "6cec57f1a8261dca",
+  "text": "Per-class capability registrations. The estimand set, `testing_types_by_estimand` and the SE and df lists differ by design: the Robust Poisson class has marginal estimands and the hurdle OneLik class does not.",
+  "verdict": "intentional"
+ },
+ "dup-fac32bafd756": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:459",
+   "R/EDI/R/unified_api_class_support.R:1051"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:427-478",
+   "R/EDI/R/unified_api_class_support.R:1019-1071"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "d49c1d9378c7f265",
+  "text": "Registry entries for two different classes (Bai-adjusted T KK21 vs hurdle negative binomial). Their SE types, bootstrap CI types and capabilities differ because the classes differ.",
   "verdict": "intentional"
  },
  "dup-faf67873824e": {
@@ -9192,6 +10685,39 @@
   "text": "The second overload is an explicit row-major Map overload added so the Map path skips the Derived::IsRowMajor branch and the column-major fallback. It is the same loop, so it could call a shared row-major kernel helper, but nothing has drifted.",
   "verdict": "intentional"
  },
+ "dup-fbee3b358e13": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:3143",
+   "R/EDI/R/unified_api_class_support.R:3151",
+   "R/EDI/R/unified_api_class_support.R:3305",
+   "R/EDI/R/unified_api_class_support.R:3312"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:3093-3155",
+   "R/EDI/R/unified_api_class_support.R:3255-3315"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "7bf735112eeaefce",
+  "text": "Registry declarations for the ordinal adjacent-category-logit class and the continuation-ratio class. The ordinal differences (param_bootstrap estimate type, likelihood_tests capabilities, information) follow each class's likelihood support. The bayesian_bootstrap lists are not drift.",
+  "verdict": "intentional"
+ },
+ "dup-fbfca33ee7c0": {
+  "evidence": [
+   "R/EDI/src/kk21_weights.cpp:803",
+   "R/EDI/src/kk21_weights.cpp:1183",
+   "R/EDI/src/kk21_weights.cpp:1195-1199"
+  ],
+  "files": [
+   "R/EDI/src/kk21_weights.cpp:796-810",
+   "R/EDI/src/kk21_weights.cpp:1176-1189"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "dd532159c2d441e8",
+  "text": "The negative-binomial weight function needs at least 3 rows for its fit and its log1p-OLS fallback, hence `n<3`. The ordinal function wraps each per-column fit in try/catch and falls back to eps, so `n==0` is enough. The guards differ because the models differ.",
+  "verdict": "intentional"
+ },
  "dup-fc133ca55dc4": {
   "evidence": [
    "R/EDI/R/unified_api_class_support.R:2359",
@@ -9231,8 +10757,8 @@
    "R/EDI/R/unified_api_class_support.R:1965"
   ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:185-213",
-   "R/EDI/R/unified_api_class_support.R:1957-1985"
+   "R/EDI/R/unified_api_class_support.R:188-216",
+   "R/EDI/R/unified_api_class_support.R:1960-1988"
   ],
   "judged_at": "2026-12-13T22:51:41+00:00",
   "run": "49174584371",
@@ -9310,9 +10836,12 @@
    "R/EDI/R/unified_api_class_support.R:3307-3356",
    "R/EDI/R/unified_api_class_support.R:3957-4006"
   ],
+  "family_id_history": [
+   "dup-505c1482fd5c"
+  ],
   "files": [
-   "R/EDI/R/unified_api_class_support.R:3307-3356",
-   "R/EDI/R/unified_api_class_support.R:3957-4006"
+   "R/EDI/R/unified_api_class_support.R:3310-3359",
+   "R/EDI/R/unified_api_class_support.R:3960-4009"
   ],
   "judged_at": "2026-12-20T13:18:55+00:00",
   "run": "50629738749",
@@ -9334,6 +10863,22 @@
   "run": "50629738749",
   "structural_signature": "b11b1e051b762c51",
   "text": "Hand-maintained per-class edi_declare_class_support() declarations. The differences (wald_se/df types, capabilities, kk_passthrough) are each class's declared support, and a frozen-fixture test checks the table.",
+  "verdict": "intentional"
+ },
+ "dup-fff8df840b51": {
+  "evidence": [
+   "R/EDI/R/unified_api_class_support.R:2169",
+   "R/EDI/R/unified_api_class_support.R:2947",
+   "R/EDI/R/unified_api_class_support.R:2975"
+  ],
+  "files": [
+   "R/EDI/R/unified_api_class_support.R:2169-2216",
+   "R/EDI/R/unified_api_class_support.R:2947-2995"
+  ],
+  "judged_at": "2026-12-27T14:33:44+00:00",
+  "run": "52122782773",
+  "structural_signature": "ca5febb7dbb4eb05",
+  "text": "These are two per-class declarations (InferenceIncidKKCondLogitGLMMOneLik and InferenceIncidRiskDiff) in a declarative table. The differences are each class's own testing types, Wald df types and SE types. The table is frozen and a test compares it to the fixture, so drift is caught.",
   "verdict": "intentional"
  }
 }

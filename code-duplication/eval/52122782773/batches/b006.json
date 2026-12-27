@@ -1,0 +1,144 @@
+{
+ "audit": "code-duplication",
+ "batch": "b006",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "dup-6314a6e7a0e9",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:183-216",
+    "R/EDI/R/unified_api_class_support.R:4787-4828"
+   ],
+   "kind": "divergent",
+   "score": 10.65,
+   "shared_lines": 30,
+   "similarity": 0.809,
+   "structural_differences": 2,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:184 vs R/EDI/R/unified_api_class_support.R:4791\n- randomization_one_sided=TRUE,asymp_log_rank_test=FALSE,asymp_native_test=FALSE)\n+ rand_pval_types=\"standard\",\n+ response_types=\"survival\",\n+ subsampling_ci_types=\"basic\",\n+ subsampling_pval_types=\"centered\",\n+ testing_types=c(\"wald\",\"score\",\"gradient\",\"lik_ratio\",\"lik_ratio_bartlett_approx\"),\n+ wald_df_types=c(\"class_default\",\"clusters\",\"normal\"),\n+ wald_se_types=c(\"class_default\",\"CR0a\",\"CR0b\",\"CR1\",\"jackknife\")\n  (tokens: `asymp_native_test = FALSE` -> `rand_pval_types = \"standard\" , response_types = \"survival\" , subsampling_ci_types = \"basic\" , subsampling_pval_types = \"centered\" , testing_types = c ( \"wald\" , \"score\" , \"gradient\" , \"lik_ratio\" , \"l`)\n@@ R/EDI/R/unified_api_class_support.R:196 vs R/EDI/R/unified_api_class_support.R:4808\n- capabilities=c(\"asymptotic_inference\",\"bayesian_bootstrap\",\"jackknife\",\"kk_compound\",\"kk_passthrough\",\"nonparametric_bootstrap\",\"randomization_bootstrap\",\n  (tokens: `, \"bayesian_bootstrap\"` -> ``)\nrenamed: asymp_log_rank_test -> randomization_type_dispatch; \"InferenceAllKKMeanDiffIVWC\" -> \"InferenceSurvivalGLMMWeibullFrailtyNormalIVWC\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-fff8df840b51",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:2169-2216",
+    "R/EDI/R/unified_api_class_support.R:2947-2995"
+   ],
+   "kind": "divergent",
+   "score": 10.48,
+   "shared_lines": 45,
+   "similarity": 0.884,
+   "structural_differences": 4,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:2197 vs R/EDI/R/unified_api_class_support.R:2975\n+ testing_types=c(\"wald\",\"score\",\"gradient\",\"lik_ratio\",\"lik_ratio_bartlett_approx\"),\n  (tokens: `` -> `, \"lik_ratio_bartlett_approx\"`)\n@@ R/EDI/R/unified_api_class_support.R:2198 vs R/EDI/R/unified_api_class_support.R:2976\n- wald_df_types=\"class_default\",\n+ wald_df_types=c(\"class_default\",\"bell_mccaffrey\",\"clusters\",\"normal\"),\n  (tokens: `\"class_default\"` -> `c ( \"class_default\" , \"bell_mccaffrey\" , \"clusters\" , \"normal\" )`)\n@@ R/EDI/R/unified_api_class_support.R:2199 vs R/EDI/R/unified_api_class_support.R:2977\n+ wald_se_types=c(\"class_default\",\"classical\",\"HC0\",\"HC1\",\"HC2\",\"HC3\",\"HC4\",\"HC5\",\"HC4m\",\"CR0a\",\"CR0b\",\"CR1\",\n+ \"CR2a\",\"CR2b\",\"CR3\",\"jackknife\")\n  (tokens: `` -> `\"classical\" , \"HC0\" , \"HC1\" , \"HC2\" , \"HC3\" , \"HC4\" , \"HC5\" , \"HC4m\" , \"CR0a\" , \"CR0b\" , \"CR1\" , \"CR2a\" , \"CR2b\" , \"CR3\" ,`)\n@@ R/EDI/R/unified_api_class_support.R:2210 vs R/EDI/R/unified_api_class_support.R:2989\n- capabilities=c(\"asymptotic_inference\",\"bayesian_bootstrap\",\"jackknife\",\"kk_passthrough\",\"likelihood_tests\",\"nonparametric_bootstrap\",\n  (tokens: `\"kk_passthrough\" , \"likelihood_tests\" ,` -> ``)\nrenamed: \"InferenceIncidKKCondLogitGLMMOneLik\" -> \"InferenceIncidRiskDiff\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-a6481b5378dd",
+   "reason": "new",
+   "files": [
+    "R/EDI/src/fast_cpoisson_combined.cpp:474-501",
+    "R/EDI/src/fast_cpoisson_combined.cpp:592-616"
+   ],
+   "kind": "divergent",
+   "score": 10.63,
+   "shared_lines": 26,
+   "similarity": 0.924,
+   "structural_differences": 3,
+   "diff": "@@ R/EDI/src/fast_cpoisson_combined.cpp:474 vs R/EDI/src/fast_cpoisson_combined.cpp:592\n- ScoreInfoResult final_si=cpoisson_combined_score_info_cpp_impl(yT_v,n_k_v,X_diff_v,y_r,w_r,X_r,params);\n- VectorXd score=final_si.score;\n- MatrixXd info=final_si.info;\n+ ScoreInfoResult final_si=cpoisson_combined_score_info_cpp_impl(yT_v,n_k_v,X_diff_v,y_r,w_r,X_r,params,true,&pair_w,&res_w);\n  (tokens: `) ; VectorXd score = final_si.score ; MatrixXd info = final_si.info` -> `, true , & pair_w , & res_w )`)\n@@ R/EDI/src/fast_cpoisson_combined.cpp:481 vs R/EDI/src/fast_cpoisson_combined.cpp:597\n- double ssq_b_j=(np>=2&&free_2>0)?compute_diagonal_inverse_entry(info_free,free_2):std::numeric_limits<double>::quiet_NaN();\n  (tokens: `np >= 2 &&` -> ``)\n@@ R/EDI/src/fast_cpoisson_combined.cpp:482 vs R/EDI/src/fast_cpoisson_combined.cpp:598\n+ double neg_loglik=cpoisson_combined_neg_loglik_cpp_impl(yT_v,n_k_v,X_diff_v,y_r,w_r,X_r,params,&pair_w,&res_w);\n  (tokens: `` -> `, & pair_w , & res_w`)\nrenamed: info -> final_si.info; score -> final_si.score; iterations_run -> fit.niter",
+   "hints": [
+    "both regions are in one file",
+    "may be a performance fast path"
+   ]
+  },
+  {
+   "id": "dup-add8481f6013",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/inference_all_abstract_non_param_boot.R:1898-1905",
+    "R/EDI/R/inference_all_abstract_non_param_boot.R:2125-2132"
+   ],
+   "kind": "divergent",
+   "score": 10.81,
+   "shared_lines": 7,
+   "similarity": 0.97,
+   "structural_differences": 1,
+   "diff": "@@ R/EDI/R/inference_all_abstract_non_param_boot.R:1898 vs R/EDI/R/inference_all_abstract_non_param_boot.R:2125\n- compute_m_out_of_n_bootstrap_two_sided_pval_private=function(delta=0,B=501,m=NULL,type=\"centered\",show_progress=TRUE,min_number_usable_samples=5L,bootstrap_type=NULL,scaling=\"sqrt_n\",min_fraction_usable_samples=0.8,reimpute_missing_vals_each_resample=FALSE,alternative=\"two.sided\"){\n  (tokens: `, alternative = \"two.sided\"` -> ``)\nrenamed: bootstrap_type -> subsampling_type; \"compute_m_out_of_n_bootstrap_two_sided_pval\" -> \"compute_subsampling_confidence_interval\"; compute_m_out_of_n_bootstrap_two_sided_pval_impl ( delta = delta -> compute_subsampling_confidence_interval_impl ( alpha = alpha; m = m -> b = b; bootstrap_type = bootstrap_type -> subsampling_type = subsampling_type",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-1b7bc2d7221f",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:513-578",
+    "R/EDI/R/unified_api_class_support.R:614-680"
+   ],
+   "kind": "divergent",
+   "score": 10.21,
+   "shared_lines": 63,
+   "similarity": 0.923,
+   "structural_differences": 7,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:518 vs R/EDI/R/unified_api_class_support.R:619\n- capabilities=c(\"asymptotic_inference\",\"bartlett_approximation\",\"bayesian_bootstrap\",\"jackknife\",\"kk_glmm\",\"likelihood_tests\",\"nonparametric_bootstrap\",\n+ capabilities=c(\"asymptotic_inference\",\"bartlett_approximation\",\"bayesian_bootstrap\",\"jackknife\",\"kk_compound\",\"kk_passthrough\",\"likelihood_tests\",\n  (tokens: `\"kk_glmm\"` -> `\"kk_compound\" , \"kk_passthrough\"`)\n@@ R/EDI/R/unified_api_class_support.R:532 vs R/EDI/R/unified_api_class_support.R:633\n- likelihood_test_variances=c(\"model\",\"robust\"),\n+ likelihood_test_variances=\"model\",\n  (tokens: `c ( \"model\" , \"robust\" )` -> `\"model\"`)\n@@ R/EDI/R/unified_api_class_support.R:559 vs R/EDI/R/unified_api_class_support.R:660\n+ testing_types=c(\"wald\",\"score\",\"gradient\",\"lik_ratio\",\"lik_ratio_bartlett_approx\",\"lik_ratio_bartlett_exact\"),\n  (tokens: `` -> `, \"lik_ratio_bartlett_exact\"`)\n@@ R/EDI/R/unified_api_class_support.R:560 vs R/EDI/R/unified_api_class_support.R:661\n- wald_df_types=c(\"class_default\",\"bell_mccaffrey\",\"clusters\",\"normal\"),\n+ wald_df_types=\"class_default\",\n  (tokens: `c ( \"class_default\" , \"bell_mccaffrey\" , \"clusters\" , \"normal\" )` -> `\"class_default\"`)\n@@ R/EDI/R/unified_api_class_support.R:561 vs R/EDI/R/unified_api_class_support.R:662\n- wald_se_types=c(\"class_default\",\"CR0a\",\"CR0b\",\"CR1\",\"CR2a\",\"CR2b\",\"CR3\",\"jackknife\")\n  (tokens: `\"CR0a\" , \"CR0b\" , \"CR1\" , \"CR2a\" , \"CR2b\" , \"CR3\" ,` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:572 vs R/EDI/R/unified_api_class_support.R:673\n- capabilities=c(\"asymptotic_inference\",\"bayesian_bootstrap\",\"jackknife\",\"kk_compound\",\"kk_passthrough\",\"nonparametric_bootstrap\",\"randomization_bootstrap\",\n  (tokens: `\"jackknife\" ,` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:572 vs R/EDI/R/unified_api_class_support.R:673\n- capabilities=c(\"asymptotic_inference\",\"bayesian_bootstrap\",\"jackknife\",\"kk_compound\",\"kk_passthrough\",\"nonparametric_bootstrap\",\"randomization_bootstrap\",\n+ capabilities=c(\"asymptotic_inference\",\"bayesian_bootstrap\",\"kk_compound\",\"kk_passthrough\",\"kk_quantile_regr_ivwc\",\"nonparametric_bootstrap\",\n+ \"quantile_randomization_ci\",\"randomization_bootstrap\",\"randomization_bootstrap_ci\",\"randomization_ci\",\n  (tokens: `\"nonparametric_bootstrap\"` -> `\"kk_quantile_regr_ivwc\" , \"nonparametric_bootstrap\" , \"quantile_randomization_ci\"`)\nrenamed: \"InferenceContinKKGLMM\" -> \"InferenceContinKKOLSOneLik\"; \"InferenceContinKKOLSIVWC\" -> \"InferenceContinKKQuantileRegrIVWC\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-28ae36a4bd24",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:993-1036",
+    "R/EDI/R/unified_api_class_support.R:5281-5324"
+   ],
+   "kind": "divergent",
+   "score": 10.39,
+   "shared_lines": 41,
+   "similarity": 0.948,
+   "structural_differences": 4,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:1004 vs R/EDI/R/unified_api_class_support.R:5292\n- wald_df_types=c(\"class_default\",\"clusters\",\"normal\"),\n+ wald_df_types=\"class_default\",\n  (tokens: `c ( \"class_default\" , \"clusters\" , \"normal\" )` -> `\"class_default\"`)\n@@ R/EDI/R/unified_api_class_support.R:1005 vs R/EDI/R/unified_api_class_support.R:5293\n- wald_se_types=c(\"class_default\",\"CR0a\",\"CR0b\",\"CR1\")\n+ wald_se_types=c(\"class_default\",\"jackknife\")\n  (tokens: `\"CR0a\" , \"CR0b\" , \"CR1\"` -> `\"jackknife\"`)\n@@ R/EDI/R/unified_api_class_support.R:1017 vs R/EDI/R/unified_api_class_support.R:5304\n- \"randomization_ci\",\"randomization_test\",\"wald\"),\n  (tokens: `\"randomization_ci\" ,` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:1024 vs R/EDI/R/unified_api_class_support.R:5312\n- asymp_log_rank_test=FALSE,\n+ asymp_log_rank_test=TRUE,\n  (tokens: `FALSE` -> `TRUE`)\nrenamed: \"continuous\" -> \"survival\"; \"InferenceContinRobustRegr\" -> \"InferenceSurvivalLogRank\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-ec0041960d27",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:3108-3133",
+    "R/EDI/R/unified_api_class_support.R:5480-5505"
+   ],
+   "kind": "divergent",
+   "score": 10.55,
+   "shared_lines": 25,
+   "similarity": 0.977,
+   "structural_differences": 2,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:3121 vs R/EDI/R/unified_api_class_support.R:5493\n+ rand_bootstrap_ci_types=c(\"percentile\",\"studentized\",\"symmetric-percentile-t\",\"smoothed\"),\n  (tokens: `` -> `, \"smoothed\"`)\n@@ R/EDI/R/unified_api_class_support.R:3122 vs R/EDI/R/unified_api_class_support.R:5494\n+ rand_bootstrap_pval_types=c(\"percentile\",\"studentized\",\"symmetric-percentile-t\",\"smoothed\"),\n  (tokens: `` -> `, \"smoothed\"`)\nrenamed: \"ordinal\" -> \"survival\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  },
+  {
+   "id": "dup-0c025b6ec99c",
+   "reason": "new",
+   "files": [
+    "R/EDI/R/unified_api_class_support.R:1790-1842",
+    "R/EDI/R/unified_api_class_support.R:2838-2889"
+   ],
+   "kind": "divergent",
+   "score": 10.3,
+   "shared_lines": 49,
+   "similarity": 0.92,
+   "structural_differences": 5,
+   "diff": "@@ R/EDI/R/unified_api_class_support.R:1822 vs R/EDI/R/unified_api_class_support.R:2870\n- testing_types=c(\"wald\",\"score\",\"lik_ratio\",\"gradient\",\"lik_ratio_bartlett_approx\"),\n- testing_types_by_estimand=list(marginal_mean_diff=\"wald\"),\n+ testing_types=\"wald\",\n  (tokens: `c ( \"wald\" , \"score\" , \"lik_ratio\" , \"gradient\" , \"lik_ratio_bartlett_approx\" ) , testing_types_by_estimand = list ( marginal_mean_diff = \"wald\" )` -> `\"wald\"`)\n@@ R/EDI/R/unified_api_class_support.R:1830 vs R/EDI/R/unified_api_class_support.R:2877\n- asymp_native_test=FALSE,\n+ asymp_native_test=TRUE,\n  (tokens: `FALSE` -> `TRUE`)\n@@ R/EDI/R/unified_api_class_support.R:1831 vs R/EDI/R/unified_api_class_support.R:2878\n- bayesian_bootstrap_ci_types=c(\"percentile\",\"basic\",\"wald\",\"studentized\",\"bootstrap-t\",\"bca\"),\n  (tokens: `, \"studentized\" , \"bootstrap-t\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:1832 vs R/EDI/R/unified_api_class_support.R:2879\n- bayesian_bootstrap_pval_types=c(\"percentile\",\"symmetric\",\"wald\",\"studentized\",\"bootstrap-t\",\"bca\"),\n  (tokens: `, \"studentized\" , \"bootstrap-t\"` -> ``)\n@@ R/EDI/R/unified_api_class_support.R:1838 vs R/EDI/R/unified_api_class_support.R:2885\n- \"randomization_test\",\"wald\"),\n  (tokens: `, \"wald\"` -> ``)\nrenamed: \"InferenceIncidCMH\" -> \"InferenceIncidNewcombeRiskDiff\"; \"wald\" -> \"asymp:native\"; \"wald\" -> \"jackknife\"",
+   "hints": [
+    "both regions are in one file"
+   ]
+  }
+ ]
+}
