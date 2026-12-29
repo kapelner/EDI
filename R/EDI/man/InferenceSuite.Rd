@@ -143,6 +143,24 @@ wide view) that enter the combination (finite \code{pval}, positive
 \code{weight}), not distinct classes: one class can contribute several
 (one per request).
 
+\strong{Fits left out of the combination:} when a model fit is separated
+(some coefficient has no finite maximum likelihood estimate, for example
+because one arm has no events) or its estimate is on a boundary of the
+parameter space, every row of that fit is left out of
+the combined p-value: its Wald, score, likelihood-ratio, randomization and
+resampling rows, and the G-computation rows built on it. A separated Wald
+p-value is often exactly 0, and one such row would decide the combination. The
+rows stay in the results, the printed table (weight \code{excl}, with the
+reason listed under the table) and the plots (labelled \dQuote{not
+combined}); the column \code{combined_evidence_exclusion} is
+\code{"separation"} or \code{"boundary"} for them and \code{NA} otherwise.
+Rows of classes with no such fit, such as an exact test, stay in.
+An estimand with no row left is dropped, and the remaining estimands share
+its weight. When fewer than two rows are left the combined p-value is
+\code{NA}, with a warning of class
+\code{edi_combined_evidence_unavailable_warning}. This holds for every
+weighting, \code{"custom"} included.
+
 This same-\code{Y} precondition is guaranteed \emph{within} one
 \code{InferenceSuite} instance structurally (one \code{Design}, one
 \code{response_type}), but the architecture cannot stop a caller from
@@ -576,7 +594,11 @@ with elements \code{results}, the long
   such cell; see \code{\link{get_inference_procedure_validity}}) and
   \code{weight} (the row's combined-evidence
   weight under \code{combined_evidence_weighting} /
-  \code{combined_evidence_estimands}). Rows are grouped by
+  \code{combined_evidence_estimands}) and
+  \code{combined_evidence_exclusion} (\code{"separation"} or
+  \code{"boundary"} when the row's model fit is separated or on a
+  boundary, so the row is left out of the combined p-value; \code{NA} otherwise).
+  Rows are grouped by
   \code{estimand} (\code{NA} last), then \code{inference_class}; a
   task's rows stay together in call order. The wide view (one row per
   class x formula x estimand x estimate type x request) is
@@ -585,10 +607,12 @@ with elements \code{results}, the long
   \code{combined_evidence}
   (\code{list(pval, stat, method = "cauchy_combination", n_classes_used,
   n_estimand_groups, estimands_used, weighting, weights_used,
-  classes_used)} -- the Cauchy-combination-test p-value/statistic
+  classes_used, excluded)} -- the Cauchy-combination-test p-value/statistic
   across requests with finite p-values and finite, positive weights;
   \code{weights_used}/\code{classes_used} are keyed by task id
   \code{"<class>[<formula>]{<request>}"};
+  \code{excluded} gives, by task id, why a row with a p-value was left
+  out (\code{"separation"} or \code{"boundary"});
   \code{pval = stat = NA_real_} if fewer than 2 are usable),
   \code{design}, \code{alpha}, \code{resample_counts}
   (\code{list(r, B)} as passed, \code{NULL} entries meaning method
@@ -629,7 +653,7 @@ the wide view: the identifying columns, \code{request} and
 \code{pval_status}, \code{ci_lower}, \code{ci_upper},
 \code{ci_status}, the task's overall \code{status}, its
 \code{message}, \code{warnings} and \code{secs}, and \code{regime},
-\code{n_eff}, \code{weight}.}
+\code{n_eff}, \code{weight}, \code{combined_evidence_exclusion}.}
       \item{\code{drop_result}}{\code{FALSE} (default). \code{TRUE} drops the long
 table's \code{result} list column (as CSV / JSON export does).}
     }

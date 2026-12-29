@@ -30,14 +30,16 @@ p-value / wider interval of the model test and the Wald test).
 
 \strong{Wald standard error.} The model standard error is from the inverse
 of the observed information (the negative Hessian of the quadrature
-marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). Outside resampling,
-the class uses the larger usable model and CR3-type standard errors. The
+marginal log-likelihood in \eqn{(\beta, \log\sigma_b)} at the MLE). The default
+\code{edi_wald()} uses the class's own standard error (also \code{edi_wald(se = "class_default")}),
+with a normal reference: the larger usable one of the model and CR3-type standard errors. The
 CR3-type estimate approximates deleting one matched pair or reservoir subject at a time.
-Where that calculation is inapplicable, the class uses the refitted jackknife for
-the same comparison. The same
-standard error is used by every Wald interval and p-value
-(\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
-\code{InferenceSuite}'s \code{se} column.
+Where that calculation is inapplicable, the refitted jackknife takes its place in
+the comparison. The pair-clustered types \code{"CR0"} and \code{"CR1"} are available per
+call (\code{edi_wald(se = "CR1")}, t reference). They are not the default here, unlike in the other KK
+count likelihood classes, because CR1 intervals were too short when the pairs differ strongly (13.8\% of
+nominal 95\% intervals missed the true effect at a random-intercept standard deviation of 2 and
+100 subjects, against 4.1\% with this rule).
 
 \strong{Assumptions.} Count response modeled as conditionally Poisson given
 the random intercept (equidispersion conditional on \eqn{b_i}); pair-level
@@ -149,12 +151,11 @@ What \code{compute_se()}, \code{compute_ci()} and \code{compute_pval()} use unde
 se / df pairing rules. Generated from EDI's robust-SE registry and class-support table.
 
 \itemize{
-\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Random-effects (GLMM / CLMM) OneLik fit: the model SE is model-based. A unit-level HC sandwich would ignore the random-effect clustering, so no HC type applies; the robust version is a cluster sandwich on the per-cluster (KK pair or reservoir subject) scores of the marginal likelihood, with the observed information as bread (as merDeriv::estfun.glmerMod + sandwich). No hat matrix, so CR0-CR1. The treatment coefficient is cluster-specific (conditional). Reports max(model SE, delete-one-matched-set jackknife SE) today, already a pair-cluster robust SE.
+\item \strong{Robust-SE tier:} 4 (correlated units: cluster-level sandwich only). (This is the tier of EDI's sandwich-SE support, not the likelihood tier of the class registry.) Random-effects (GLMM / CLMM) OneLik fit: the model SE is model-based. A unit-level HC sandwich would ignore the random-effect clustering, so no HC type applies; the robust version is a cluster sandwich on the per-cluster (KK pair or reservoir subject) scores of the marginal likelihood, with the observed information as bread (as merDeriv::estfun.glmerMod + sandwich). No hat matrix, so CR0-CR1. The treatment coefficient is cluster-specific (conditional). Reports max(model SE, one-step delete-one-matched-set jackknife SE) by default, on KK designs too; CR0 / CR1 per call.
 \item \strong{The class's own SE} (\code{se = "class_default"}): the larger of the model-based SE and a jackknife SE.
 \item \strong{Accepted \code{se}:} \code{"class_default"}, \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"jackknife"}. The cluster-robust types (\code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}) need a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
 \item \strong{Refused \code{se}:} \code{"classical"}, \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"}, \code{"HC4"}, \code{"HC5"}, \code{"HC4m"}, \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}, \code{"bootstrap"}.
-\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution) on a design without clusters; \code{"CR1"}, with \code{df = "auto"} giving \code{"clusters"} on a cluster design (a cluster-randomized design's clusters, or KK matched pairs with reservoir subjects as singletons).
-Under an estimate type other than \code{"raw"}, or an estimand other than \code{"conditional"}, \code{"auto"} gives \code{"class_default"}.
+\item \strong{\code{se = "auto"}:} \code{"class_default"} (the class's own SE), with \code{df = "auto"} giving \code{"class_default"} (the class's own reference distribution), on every design.
 \item \strong{Accepted \code{df}:} \code{"class_default"}, \code{"clusters"}, \code{"normal"} or a positive number.
 With an explicit sandwich \code{se}, \code{df = "auto"} gives \code{"clusters"} for \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}.
 }
