@@ -8,9 +8,12 @@
 Fits the combined stacked quantile regression (matched-pair differences + reservoir)
 using the treatment indicator and all recorded covariates for proportion responses.
 Responses \eqn{y \in (0,1)} are transformed via
-\eqn{\mathrm{logit}(y) = \log(y/(1-y))} before regression; the estimated
-treatment effect \eqn{\hat\beta_T} is a log-odds-ratio shift at quantile
-\code{tau} of the logit-transformed response. Minimizes the joint
+\eqn{\mathrm{logit}(y) = \log(y/(1-y))} before regression. At \code{tau = 0.5}
+(the default) the estimated treatment effect \eqn{\hat\beta_T} is one shift on the
+logit scale fitted to both sources: the median of the pairs' treated-minus-control
+differences in \eqn{\mathrm{logit}(y)} (at equal covariates) and the treated-minus-control
+difference in conditional medians of \eqn{\mathrm{logit}(y)} among the reservoir subjects. Another \code{tau} is
+accepted only when the design has no matched pairs (see the section on matched pairs). Minimizes the joint
 check-function (pinball) loss \eqn{\rho_\tau(u) = u(\tau - \mathbb{1}\{u<0\})}
 over both data sources simultaneously in one \pkg{quantreg} fit, unlike the
 \code{\link[EDI:InferencePropKKQuantileRegrIVWC]{IVWC}} sibling, which fits
@@ -20,7 +23,31 @@ inverse-variance weighting. Standard errors use Powell's sandwich estimator.
 asymmetric-loss objective, not a proper likelihood, so no likelihood-ratio or
 parametric-bootstrap methods are exposed. Requires the \pkg{quantreg}
 package.
+
+\strong{Responses of exactly 0 or 1.} Their log-odds are infinite, so the fit uses
+\eqn{\pm 36} instead (the logit at machine epsilon from the boundary), and the constructor
+warns with their counts. A pair with one such response has a difference of about \eqn{\pm 36} (about
+0 when both are at the same boundary), so results at a \code{tau} whose quantile lies among or near such pairs or
+reservoir responses come from the stand-in value; the standard error is reached before the estimate.
+\code{\link[EDI:InferencePropKKGEE]{InferencePropKKGEE}} and
+\code{\link[EDI:InferencePropKKGLMM]{InferencePropKKGLMM}} fit exact 0s and 1s as they are, for
+a different treatment effect.
 }
+\section{Matched pairs need tau = 0.5}{
+
+With matched pairs, a \code{tau} other than 0.5 is refused when the object is built (an error of
+class \code{edi_unsupported_procedure_error}, reason \code{"kk_quantile_pairs_require_median"}),
+so every estimate, p-value and interval is refused with it. Each pair enters the fit as its
+treated-minus-control difference on the logit scale. Without a treatment effect those differences are
+symmetric about 0, so their median is 0 but their other quantiles are not: at \code{tau = 0.1}
+the coefficient would be negative, and at \code{tau = 0.9} positive, with no effect at all. For
+another quantile on a matched design use
+\code{\link[EDI:InferencePropQuantileRegr]{InferencePropQuantileRegr}}, which fits the subjects rather than
+the differences and whose default \code{\link{edi_wald}()} standard error is clustered by pair. A
+design whose subjects are all in the reservoir (no pair was formed) accepts any \code{tau}: the
+fit is then the ordinary quantile regression of the reservoir.
+}
+
 \section{Score randomization test}{
 
 \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
@@ -39,8 +66,7 @@ Here the null fit is the stacked quantile regression of
 and the scores are its regression rank scores (a pair's two units get
 \eqn{\pm} its row's score), as in
 \code{\link[EDI:InferenceContinKKQuantileRegrOneLik]{InferenceContinKKQuantileRegrOneLik}}.
-With matched pairs it needs \code{tau = 0.5} (only then does the null fit not
-depend on which unit of a pair was treated) and is refused otherwise. On a KK21
+On a KK21
 replay design (\code{condition_on_ws_for_rand_tests = FALSE}) it is exact at
 \code{delta = 0}: KK21's pairs depend on the responses, the covariates and the
 matching cutoff's own random draws, never on the assignment, so scores built on
@@ -302,7 +328,8 @@ the formula from the design object is used and its pre-computed design matrix is
 reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
       \item{\code{tau}}{The quantile level on the logit scale, strictly
-between 0 and 1. Default is 0.5.}
+between 0 and 1. Default is 0.5. With matched pairs only 0.5 is accepted; see
+the section on matched pairs.}
       \item{\code{verbose}}{Whether to print progress messages.}
     }
     \if{html}{\out{</div>}}

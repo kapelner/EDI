@@ -437,7 +437,7 @@ disabled during the simulation run to improve performance.}
   quotes), \code{family}, \code{alternative}, \code{delta}, \code{alpha},
   \code{value} (estimate, SE or p-value), \code{lower} / \code{upper}
   (CI), \code{status} (\code{"ok"}, \code{"refused"}: the class does not
-  offer the procedure, \code{"nonest"}, \code{"error"}), \code{reason},
+  offer the procedure or cannot analyse the design, \code{"nonest"}, \code{"error"}), \code{reason},
   \code{message}, \code{truth} (the true estimand) and \code{covered}
   (CI rows: whether the interval covers \code{truth}).  \code{NULL} runs
   \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}.

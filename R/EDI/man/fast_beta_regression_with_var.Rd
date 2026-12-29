@@ -19,7 +19,8 @@ fast_beta_regression_with_var(
 (e.g., a column of ones) is already included in \code{X} if desired.}
 
 \item{y}{A numeric vector of the response variable, with values strictly between 0 and 1.
-See \code{sanitize_beta_response()} (internal) for boundary-value handling.}
+When any value is exactly 0 or 1, every value is first replaced by
+\eqn{\{y (n - 1) + 1/2\} / n} (Smithson and Verkuilen 2006), without a warning.}
 
 \item{start_phi}{A numeric value, the starting value for the precision parameter phi.
 Defaults to 10.}
