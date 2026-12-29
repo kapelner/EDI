@@ -40,10 +40,10 @@ test_that("the three designs give every row, and CMH's standard error is compute
 	res = cmh_rows(sim)
 	expect_length(cmh_priv(sim)$error_log, 0L)
 
-	# estimate, pval and ci per replicate; Extended Robins needs blocks, so only the matched design has it
+	# estimate, pval and ci per replicate; Extended Robins needs independently randomized blocks, so none of these has it
 	counts = table(res$design, res$inference_class)
 	expect_true(all(counts[, c("InferenceIncidWald", "InferenceIncidCMH")] == 36L))
-	expect_identical(sort(as.integer(counts[, "InferenceIncidExtendedRobins"])), c(0L, 0L, 36L))
+	expect_false("InferenceIncidExtendedRobins" %in% colnames(counts))
 
 	labels = unlist(cmh_priv(sim)$design_labels)
 	cache_dir = cmh_priv(sim)$.simulation_cache_dir()

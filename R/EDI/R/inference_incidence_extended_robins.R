@@ -20,6 +20,11 @@
 #' variance estimator is conservative in finite samples for any balanced
 #' design.
 #'
+#' It needs blocks that are randomized independently of each
+#' other, so it refuses
+#' \code{\link[EDI:DesignFixedMatchingGreedyPairSwitching]{DesignFixedMatchingGreedyPairSwitching}},
+#' whose greedy search picks the treated members of all pairs jointly.
+#'
 #' The small-block problem arises because the per-block terms estimate
 #' \eqn{p(1-p)/h}, where \eqn{h} is the number of subjects per arm in a block,
 #' by \eqn{\hat{p}(1-\hat{p})/h}, whose expectation is too small by a factor of
@@ -74,7 +79,10 @@ InferenceIncidExtendedRobins = define_inference_class(
 			assertChoice(block_variance_divisor, c("h", "h-1"))
 			stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 				extended_robins_requires_blocking_design = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes and even allocation.",
-				extended_robins_requires_equal_block_sizes = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes."
+				extended_robins_requires_equal_block_sizes = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes.",
+				extended_robins_requires_independent_blocks = paste0(
+					"InferenceIncidExtendedRobins requires blocks that are randomized independently of each other; ",
+					class(des_obj)[1L], " chooses the assignments of all pairs jointly. Use InferenceIncidCMH.")
 			))
 
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
@@ -111,6 +119,10 @@ InferenceIncidExtendedRobins = define_inference_class(
 			block_sizes = as.integer(table(des_obj$get_block_ids()))
 			if (length(block_sizes) > 1L && any(block_sizes != block_sizes[1L])) {
 				return("extended_robins_requires_equal_block_sizes")
+			}
+			# Same condition as for the closed-form CMH variance (inference_incidence_cmh.R).
+			if (!cmh_block_variance_applies(des_obj)) {
+				return("extended_robins_requires_independent_blocks")
 			}
 			NA_character_
 		},

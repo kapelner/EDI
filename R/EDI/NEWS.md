@@ -352,6 +352,12 @@
 
 ## Changes that alter results
 
+* `InferenceIncidExtendedRobins` now refuses
+  `DesignFixedMatchingGreedyPairSwitching`, and class discovery no longer lists
+  it for that design. Its variance estimator needs blocks that are randomized
+  independently, while the greedy search picks the treated members of all pairs
+  jointly, so its standard errors there were too small. Use `InferenceIncidCMH`.
+
 * `DesignFixedOptimalBlocks` with the default `method = "K-way"` now uses its
   `dist` argument. The default, `dist = "mahal"`, minimizes the Mahalanobis
   distance; before, `dist` was ignored

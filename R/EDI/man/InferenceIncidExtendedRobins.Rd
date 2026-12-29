@@ -24,6 +24,11 @@ pairs prefer \code{\link[EDI:InferenceIncidCMH]{InferenceIncidCMH}}, whose
 variance estimator is conservative in finite samples for any balanced
 design.
 
+It needs blocks that are randomized independently of each
+other, so it refuses
+\code{\link[EDI:DesignFixedMatchingGreedyPairSwitching]{DesignFixedMatchingGreedyPairSwitching}},
+whose greedy search picks the treated members of all pairs jointly.
+
 The small-block problem arises because the per-block terms estimate
 \eqn{p(1-p)/h}, where \eqn{h} is the number of subjects per arm in a block,
 by \eqn{\hat{p}(1-\hat{p})/h}, whose expectation is too small by a factor of
