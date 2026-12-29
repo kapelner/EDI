@@ -404,7 +404,9 @@ R/dev_tests/testthat_bulk/test-exchangeable-resampling-stratum-allocation-size-r
 R/dev_tests/testthat_bulk/test-exchangeable-resampling-units-cluster-and-block-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-exchangeable-resampling-units-matching-branch-error-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-ext-information-matrix.R,correctness,4.0,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-extended-robins-block-variance-divisor.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-extended-robins-rand-two-sided-pval-zhang-eligible-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-extended-robins-refuses-jointly-randomized-pairs.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-extended-robins-standard-error-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-extract-se-from-rq-fit-fallback-contract.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-factorial-design-two-arm-mapping-balance-and-factor-validation-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -972,6 +974,7 @@ R/dev_tests/testthat_bulk/test-ols-with-var-kernel-sigma2-ssq-fixed-coefficients
 R/dev_tests/testthat_bulk/test-omp-control-kernels-thread-count-roundtrip-and-eigen-sync-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-onload-trace-and-set-package-threads-trace-diagnostic-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-optimal-blocks-custom-distance-kernel-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-optimal-blocks-k-way-uses-mahalanobis-distance.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-optimal-blocks-native-balanced-clustering-matches-anticlust.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-optimal-design-prior-precision-matrix-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-optimal-interest-column-resolution-and-formula-strata-assertion-helpers-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1362,6 +1365,7 @@ R/dev_tests/testthat_bulk/test-simulation-framework-append-errors-and-state-for-
 R/dev_tests/testthat_bulk/test-simulation-framework-apply-treatment-and-noise-method-contract-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-cache-and-error-record-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-classes-and-params-parsing-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-simulation-framework-cmh-uses-cached-assignments.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-compressed-results-csv-bz2-pipeline-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-compressed-results-resume-and-cleanup-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-compute-design-and-inference-labels-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -2534,7 +2538,9 @@ R/dev_tests/testthat_bulk/test-exchangeable-resampling-stratum-allocation-size-r
 R/dev_tests/testthat_bulk/test-exchangeable-resampling-units-cluster-and-block-unavailable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-exchangeable-resampling-units-matching-branch-error-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-ext-information-matrix.R,coverage,9.1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-extended-robins-block-variance-divisor.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-extended-robins-rand-two-sided-pval-zhang-eligible-dispatch-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-extended-robins-refuses-jointly-randomized-pairs.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-extended-robins-standard-error-unavailable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-extract-se-from-rq-fit-fallback-contract.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-factorial-design-two-arm-mapping-balance-and-factor-validation-reference.R,coverage,240,bootstrap
@@ -3102,6 +3108,7 @@ R/dev_tests/testthat_bulk/test-ols-with-var-kernel-sigma2-ssq-fixed-coefficients
 R/dev_tests/testthat_bulk/test-omp-control-kernels-thread-count-roundtrip-and-eigen-sync-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-onload-trace-and-set-package-threads-trace-diagnostic-branches-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-optimal-blocks-custom-distance-kernel-validation-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-optimal-blocks-k-way-uses-mahalanobis-distance.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-optimal-blocks-native-balanced-clustering-matches-anticlust.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-optimal-design-prior-precision-matrix-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-optimal-interest-column-resolution-and-formula-strata-assertion-helpers-reference.R,coverage,240,bootstrap
@@ -3492,6 +3499,7 @@ R/dev_tests/testthat_bulk/test-simulation-framework-append-errors-and-state-for-
 R/dev_tests/testthat_bulk/test-simulation-framework-apply-treatment-and-noise-method-contract-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-cache-and-error-record-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-classes-and-params-parsing-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-simulation-framework-cmh-uses-cached-assignments.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-compressed-results-csv-bz2-pipeline-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-compressed-results-resume-and-cleanup-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-compute-design-and-inference-labels-reference.R,coverage,240,bootstrap
