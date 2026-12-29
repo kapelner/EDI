@@ -1532,7 +1532,7 @@
 "fast_probit_regression_with_var_cpp","function","","","","",10,"fixed_idx;fixed_values;j;optimization_alg;smart_cold_start;warm_start_beta;warm_start_fisher_info;warm_start_weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_qnorm_vec_cpp","function","","","","",1,"p",FALSE,FALSE,FALSE,FALSE,"",FALSE
 "fast_quasipoisson_regression_with_var_cpp","function","","","","",12,"fixed_idx;fixed_values;j;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;warm_start_weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
-"fast_robust_regression_cpp","function","","","","",14,"c;estimate_only;fixed_idx;fixed_values;j;maxit;method;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;warm_start_weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
+"fast_robust_regression_cpp","function","","","","",15,"c;estimate_only;fixed_idx;fixed_values;j;maxit;method;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;warm_start_weights;weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_stereotype_logit_cpp","function","","","","",13,"estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;warm_start_params;weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_stereotype_logit_with_var_cpp","function","","","","",13,"estimate_only;fixed_idx;fixed_values;maxit;optimization_alg;smart_cold_start;tol;warm_start_beta;warm_start_fisher_info;warm_start_params;weights;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "fast_stereotype_profile_loglik_cpp","function","","","","",7,"beta_fixed;maxit;tol;warm_start_beta;warm_start_params;X;y",FALSE,TRUE,FALSE,TRUE,"",FALSE
@@ -3123,7 +3123,7 @@
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_supported_values","Inference","inherited",3,"arg;family;verb",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_treatment","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","get_vcov","Inference","inherited",1,"procedure",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","initialize","InferenceIncidExtendedRobins","class_local",3,"des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
+"InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","initialize","InferenceIncidExtendedRobins","class_local",4,"block_variance_divisor;des_obj;model_formula;verbose",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","is_nonestimable","Inference","inherited",1,"type",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","select_optimal_b_subsampling","InferenceIncidExtendedRobins","class_local",12,"alpha;B;b_grid;b_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;subsampling_type;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidExtendedRobins","r6_public_method","InferenceIncidExtendedRobins","select_optimal_m_out_of_n_bootstrap","InferenceIncidExtendedRobins","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE

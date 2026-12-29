@@ -105,6 +105,7 @@
 "InferenceCountHurdleNegBin::initialize","r6_public_method","InferenceCountHurdleNegBin","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceCountKKGLMM::initialize","r6_public_method","InferenceCountKKGLMM","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidCMH::initialize","r6_public_method","InferenceIncidCMH","initialize",4,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"InferenceIncidExtendedRobins::initialize","r6_public_method","InferenceIncidExtendedRobins","initialize",4,TRUE,TRUE,1,3,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidGCompRiskDiff::initialize","r6_public_method","InferenceIncidGCompRiskDiff","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidGCompRiskRatio::initialize","r6_public_method","InferenceIncidGCompRiskRatio","initialize",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidLogRegr::initialize","r6_public_method","InferenceIncidLogRegr","initialize",7,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
