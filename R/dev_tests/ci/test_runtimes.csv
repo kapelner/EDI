@@ -20,6 +20,7 @@ R/dev_tests/testthat_bulk/test-annealing-ratio-infeasible-start-not-returned.R,c
 R/dev_tests/testthat_bulk/test-annealing-solve-kernel-brute-force-optimum-metadata-and-argument-plumbing-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-apply-treatment-and-noise-cpp-length-mismatch-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-approximate-randomization-distribution-delta-nonzero-incidence-and-censoring-guards-reference.R,correctness,1.2,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-arm-without-events-gives-no-intercept-free-model-pvalue-or-interval.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-assert-optimal-roi-solver-enum-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-assert-optimal-roi-solver-package-required-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-assert-strata-cluster-args-missing-columns-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -52,6 +53,7 @@ R/dev_tests/testthat_bulk/test-bayesian-bootstrap-interval-censored-km-rmst-weig
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-jackknife-bca-and-weight-helpers-reference.R,correctness,1.4,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-non-reusable-worker-debug-path.R,correctness,4.3,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-original-estimate-unavailable-guard-pval-and-ci-reference.R,correctness,1.4,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-bayesian-bootstrap-robust-se-weights-are-multiplicities.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-symmetric-studentized-bca-types.R,correctness,1.5,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-two-sided-pval-nonestimable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-bca-ci-boundary-with-nonfinite-draws-warns.R,correctness,120,bootstrap
@@ -87,6 +89,7 @@ R/dev_tests/testthat_bulk/test-binomial-identity-weighted-refit-reference.R,corr
 R/dev_tests/testthat_bulk/test-binomial-link-score-hessian-and-identity-fit-kernels-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-blocked-cluster-bootstrap-prepivoted-ci-finite.R,correctness,40,bootstrap
 R/dev_tests/testthat_bulk/test-blocked-cluster-design-cluster-constant-block-balanced-draws-and-argument-validation-reference.R,correctness,1.1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-blocked-cluster-jackknife-deletes-clusters-within-blocks.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-blocked-cluster-unequal-block-sizes.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-blocking-strata-key-construction-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-blocking-structure-assert-blocking-design-error-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -142,6 +145,7 @@ R/dev_tests/testthat_bulk/test-ci-rand.R,correctness,9.2,measured_with_30_percen
 R/dev_tests/testthat_bulk/test-classifier-separation-checked-before-convergence.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-clayton-ivwc-se-after-estimate-only-call.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-clayton-weibull-aft-dependent-censoring-reference.R,correctness,2.1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-clayton-weibull-hessian-matches-high-precision-reference-near-independence.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-clogit-plus-glmm-joint-kernel-glmer-and-conditional-logit-references.R,correctness,1.4,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-cluster-design-independence-warning-asymp-and-likelihood-paths.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-cluster-design-ols-lin-cr2-se-and-cluster-col-assignment-only.R,correctness,120,bootstrap
@@ -157,6 +161,7 @@ R/dev_tests/testthat_bulk/test-compare-path-audits-reference.R,correctness,120,b
 R/dev_tests/testthat_bulk/test-component-body-reference-parsers-and-declared-name-contracts-inference-and-design-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-component-reference-contract-completion-and-source-file-lookup-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-component-validator-name-field-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-comprehensive-audit-bias-check-leaves-out-boundary-estimates.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-audit-output-directory-override-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-beta-filter-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-coverage-mc-registry-gaps-reference.R,correctness,120,bootstrap
@@ -177,6 +182,7 @@ R/dev_tests/testthat_bulk/test-comprehensive-study-merge-replaces-wave-ledger-ro
 R/dev_tests/testthat_bulk/test-comprehensive-study-planner-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-study-rep-variation-check-allows-lattice-estimates.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-survival-ivwc-rand-selection-reference.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-comprehensive-timeout-classes-are-loaded-before-any-time-limit.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-timeout-resume-cache-classification-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-watchdog-restart-cap-counts-only-stalls.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-compute-bayesian-bootstrap-distribution-with-reused-workers-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -252,6 +258,7 @@ R/dev_tests/testthat_bulk/test-count-poisson-stratified-jackknife-guard-few-stra
 R/dev_tests/testthat_bulk/test-count-probit-kernels-scale-aware-convergence-colon.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-count-proportion-defensive-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-count-quasipoisson-rank-drop-and-weighted-refit-conditional.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-count-regression-arm-without-events-has-no-wald-interval.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-count-warm-start-call-order-and-separated-fit-independence.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-count-zero-augmented-poisson-abstract-za-family-description-not-implemented-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-count-zero-augmented-poisson-is-a-type-marker-predicate-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -376,6 +383,7 @@ R/dev_tests/testthat_bulk/test-efron-weighted-coin-prob-range-validation.R,corre
 R/dev_tests/testthat_bulk/test-estimand-no-effect-value-centering.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-estimand-not-supported-classed-error.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-estimate-annealing-initial-temp-exact-value-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-every-na-result-is-explained-by-a-warning.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-exact-binomial-and-fisher-matching-structure-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-exact-binomial-incidence-private-stats-estimate-ci-and-pval-guards-reference.R,correctness,1.8,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-exact-binomial-no-matched-and-no-discordant-pairs-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -445,9 +453,11 @@ R/dev_tests/testthat_bulk/test-gcomp-rr-resampling-pivot-original-estimate-unava
 R/dev_tests/testthat_bulk/test-gcomp-studentized-bootstrap-standard-errors.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-gee-pairs-singletons-kernel-cluster-size-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-gee-pairs-singletons-weighted-kernel-glm-singleton-limit-unit-weights-and-cluster-dropping-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-gehan-aft-kernel-fixed-param-spec-guards-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-gehan-wilcox-nonzero-delta-not-yet-implemented-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-gehan-wilcox-zero-score-variance-survdiff-fallback-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-generate-covariate-dataset-argument-shape-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-get-summary-model-fit-fallback-header-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-get-summary-prints-fitted-model-summary-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-glm-sandwich-kernels-input-guards-cluster-label-invariance-and-summary-fields-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-glmm-clmm-warm-start-at-optimum-skips-variance-screen.R,correctness,120,bootstrap
@@ -543,6 +553,7 @@ R/dev_tests/testthat_bulk/test-inference-base-exact-methods-not-supported-guard-
 R/dev_tests/testthat_bulk/test-inference-class-registry-infer-functions-and-design-exclusions-reference.R,correctness,1.4,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-inference-class-registry-whole-registry-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-inference-class-registry.R,correctness,9.3,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-inference-clear-randomization-cache-design-level-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-inference-component-call-graph-acceptance-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-inference-component-registry-clear-register-dependency-propagation-and-idempotence-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-inference-component-source-parts-branches-and-error-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -642,6 +653,7 @@ R/dev_tests/testthat_bulk/test-kk-clogit-onelik-combined-fit-and-design-guards-r
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-pairs-and-reservoir-only-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-informative-data-and-positive-weights-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-matched-and-reservoir-only-regimes-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-kk-combined-hurdle-poisson-kernel-input-guards-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-compound-bootstrap-variance-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-compound-reservoir-match-statistics-pooled-variance-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-abstract-combine-reservoir-not-implemented-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -665,6 +677,7 @@ R/dev_tests/testthat_bulk/test-kk-gcomp-incidence-cluster-id-cache-reference.R,c
 R/dev_tests/testthat_bulk/test-kk-gcomp-incidence-weighted-estimate-fit-with-sandwich-and-usability-predicates-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-gcomp-risk-diff-rand-two-sided-pval-zhang-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-gcomp-risk-ratio-effect-ci-log-scale-overflow-guard-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-kk-gee-bayesian-bootstrap-studentized-refit-standard-error-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gee-constant-response-returns-na.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gee-constructors-need-no-geepack.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gee-count-weighted-refit-reference.R,correctness,1.1,measured_with_30_percent_headroom
@@ -687,6 +700,7 @@ R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-ivwc-weighted-and-randomization
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-combined-fit-constraints-and-covariate-reduction-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-combined-likelihood-derivatives-and-conservative-helpers-reference.R,correctness,1.3,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-shared-combined-hurdle-dispatch-reference.R,correctness,2.0,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-treatment-only-refit-warns.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-weighted-estimate-and-fit-summary-reference.R,correctness,2.9,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-incidence-gcomp-risk-diff-resampling.R,correctness,1.1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-incidence-gcomp-risk-ratio-resampling.R,correctness,1.3,measured_with_30_percent_headroom
@@ -766,6 +780,7 @@ R/dev_tests/testthat_bulk/test-kk-weibull-marginal-cluster-id-cache-reference.R,
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-cpp-and-survreg-fits-cluster-robust-se-agreement-and-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-jackknife-arm-event-guard-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-no-events-and-fit-failed-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-kk-weibull-marginal-no-outlying-estimate-when-event-rows-are-collinear.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-randomization-estimate-refit-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-weighted-bootstrap-cluster-surrogate.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-weighted-gee-with-fallback-reservoir-retry-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -893,6 +908,8 @@ R/dev_tests/testthat_bulk/test-mirai-plumbing-no-daemon-safe-branches.R,correctn
 R/dev_tests/testthat_bulk/test-mirai-pool-ensure-degraded-resize-and-retry-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-mirai-window-submission-order-limit-and-daemon-death-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-mixed-kernel-warm-start-shape-guards-reference.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-mixed-model-and-frailty-separated-treatment-is-na-with-reason.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-mixed-model-kernels-large-groups-match-independent-integration.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-mixin-contracts.R,correctness,5.5,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-mle-or-km-summary-table-shared-and-extract-vcov-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-mn-riskdiff-asymp-pval-nonfinite-score-statistic-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1032,6 +1049,7 @@ R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-class-matches-clmm-and-kk-clmm-cl
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-clmm-badly-scaled-covariates-estimable.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-deferred-fit-wald-likelihood-tests-and-polish.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-failed-fit-warns-on-every-call.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-quadrature-matches-clmm-and-direct-integration.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-rcpp-failed-and-variance-nonestimable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-rcpp-nonestimable-extreme-and-boundary-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-ordinal-kk-mixed-bayesian-bootstrap-no-pairs-holds-sigma.R,correctness,120,bootstrap
@@ -1092,6 +1110,7 @@ R/dev_tests/testthat_bulk/test-pocock-simon-permutation-kernel-marginal-balance-
 R/dev_tests/testthat_bulk/test-pocock-simon-preallocated-xraw-reordered-columns-and-new-level-fallback-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-pocock-simon-redraw-w-kernel-input-guards-and-output-contract-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-pocock-simon-redraw-w-rng-state-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-poisson-conditional-se-unavailable-flags-nonestimable-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-poisson-family-marginal-estimand-shared-helper.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-poisson-fit-kernels-xtwx-field-availability-and-marginal-vcov-root-cause-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-poisson-glmm-20-node-vs-320-node-bound.R,correctness,120,bootstrap
@@ -1113,6 +1132,7 @@ R/dev_tests/testthat_bulk/test-probit-lbfgs-far-tail-misfits-match-glm.R,correct
 R/dev_tests/testthat_bulk/test-probit-randomization-estimate-refit-no-covariates-and-unreasonable-fit-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-probit-regression-kernel-optimizers-fixed-coefficients-and-output-fields-glm-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-probit-regression-kernel-warm-start-beta-wrong-length-guard-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-probit-score-and-lr-null-refit-with-an-event-free-arm-match-glm.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-procedure-trust-vignette-tables.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-prop-beta-regr-deferred-fit-boundary-responses-and-weighted-refit.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-prop-fractional-logit-quasibinomial-dispersion-and-weighted-refit-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1128,10 +1148,12 @@ R/dev_tests/testthat_bulk/test-prop-kk-quantile-regr-ivwc-tau-z-inference-and-pi
 R/dev_tests/testthat_bulk/test-prop-kk-quantile-regr-one-lik-powell-se-tau-and-quantreg-guard.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-prop-kk-quantreg-ivwc-weighted-passthrough-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-prop-kk-quantreg-onelik-stacked-weighted-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-prop-odds-bayesian-bootstrap-refits-the-columns-of-the-full-fit.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-prop-odds-weighted-bootstrap-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-prop-quantile-regr-ci-fit-controls-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-proportion-bootstrap-diagnostics.R,correctness,2.9,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-proportion-classes-estimates-and-intervals-match-betareg-quasibinomial-and-gcomp-references.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-proportion-classes-warn-once-on-exact-zero-one-responses.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-proportion-count-family-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-proportion-gcomp-bootstrap-sample-screening-contract.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-proportion-gcomp-mean-diff-asymp-error-to-na-warning-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1154,6 +1176,7 @@ R/dev_tests/testthat_bulk/test-quasipoisson-marginal-estimand-delta-method-glm-q
 R/dev_tests/testthat_bulk/test-quasipoisson-marginal-estimand-exact-reason-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-quasipoisson-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-quasipoisson-with-var-kernel-glm-dispersion-ssq-fixed-coefficients-and-df-convention-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-quasipoisson-zero-dispersion-se-unavailable-flags-nonestimable-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-rand-and-bootstrap-pval-silent-na-warns.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-rand-bootstrap-and-kk-gcomp-fallback-branches-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-rand-bootstrap-assignment-into-worker-fallback-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1317,6 +1340,7 @@ R/dev_tests/testthat_bulk/test-set-num-cores-mirai-package-required-guard-refere
 R/dev_tests/testthat_bulk/test-set-package-threads-caching-and-env-contract.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-set-parallel-and-optimization-dispatch-policy-merge-reset-function-override-and-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-set-testing-type-and-information-preference-normalization-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-shared-finish-kernels-converged-fits-are-optima-of-an-independent-likelihood.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-shared-optimizer-scale-free-convergence-tol.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-shift-randomization-responses-all-transform-branches-inverse-and-clamp-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-should-use-zhang-incidence-randomization-predicate-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1332,6 +1356,7 @@ R/dev_tests/testthat_bulk/test-simple-wilcox-constant-arms-hl-estimate.R,correct
 R/dev_tests/testthat_bulk/test-simple-wilcox-empty-arm-and-fit-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simple-wilcox-hl-point-estimate-weighted-branch-and-fast-randomization-distribution-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simple-wilcox-migration-golden.R,correctness,2.6,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-simple-wilcox-standard-error-from-rank-sum-interval-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-simple-wilcox-weighted-hl-and-shared-se-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-custom-noise-heterogeneous-estimand-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-data-and-tuning-policy-contracts.R,correctness,1,measured_with_30_percent_headroom
@@ -1353,6 +1378,7 @@ R/dev_tests/testthat_bulk/test-simulation-framework-default-design-and-inference
 R/dev_tests/testthat_bulk/test-simulation-framework-design-and-inference-class-resolution-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-draw-labeled-progress-bar-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-inference-type-dispatch-helpers-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-simulation-framework-nested-core-budget-forced-to-one-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-nrep-and-mutual-exclusion-constructor-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-param-grid-and-string-formatting-helpers-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-framework-parse-inference-procedures-ids-and-quantities-reference.R,correctness,120,bootstrap
@@ -1400,7 +1426,10 @@ R/dev_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,
 R/dev_tests/testthat_bulk/test-strat-cox-weighted-bootstrap-and-rand-ci-block.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-stratified-coxph-kernel-survival-coxph-strata-reference-optimizers-fixed-and-fields.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-subsampling-honours-timeouts-like-m-out-of-n.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-suite-and-simulation-record-constructor-refusal-as-refused-rows.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-suite-cct-combination-labels-and-class-discovery-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-suite-combined-evidence-leaves-out-separated-and-boundary-fits.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-suite-keeps-exact-results-when-only-the-estimate-is-unavailable.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-summarize-blocks-unknown-block-id-warning-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-summary-glm-lean-dispersion-branches-aliasing-and-correlation-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-summary-glm-lean-zero-weight-dispersion-warning-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1466,6 +1495,7 @@ R/dev_tests/testthat_bulk/test-wald-se-unavailable-returns-na-never-bootstrap.R,
 R/dev_tests/testthat_bulk/test-wald-se-uses-observed-information.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-warm-start-params-size-mismatch-guards-five-kernels-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-weibull-aft-unscaled-covariates-converges.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-weibull-bayesian-bootstrap-refits-the-columns-of-the-full-fit.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-weibull-bootstrap-surrogate-fit-shared-helper.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-weibull-frailty-and-stratified-cox-simulation-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-weibull-frailty-empty-and-censored-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1562,6 +1592,7 @@ R/EDI/tests/testthat/test-atkinson-permutation-workspaces.R,coverage,1,measured_
 R/EDI/tests/testthat/test-bai-thread-local-workspaces.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R,coverage,2.1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R,coverage,4.0,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-type-offered-only-with-a-replicate-se.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-bayesian-bootstrap.R,coverage,4.0,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-bayesian-wald-pval-se-na-warns-and-nested-resampling-restores-operation.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R,coverage,30,bootstrap
@@ -1624,6 +1655,7 @@ R/EDI/tests/testthat/test-cluster-permutation-flat-indices.R,coverage,1,measured
 R/EDI/tests/testthat/test-cmh-flat-vector.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-confidence-interval-names.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-constrained-binomial-every-wald-choice-na-at-boundary-mle.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-contin-kk-estimate-only-rand.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-contin-kk-ols-ivwc-migration-golden.R,coverage,1.8,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-contin-kk-ols-onelik-migration-golden.R,coverage,1.5,measured_with_30_percent_headroom
@@ -1697,6 +1729,7 @@ R/EDI/tests/testthat/test-gee-warm-start.R,coverage,1,measured_with_30_percent_h
 R/EDI/tests/testthat/test-gehan-aft-kernel-converges-at-the-root-and-refuses-flat-fits.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-gehan-aft-kernel-matches-aftsrr-golden.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-gehan-aft-kernel-unordered-pair-pass-matches-ordered-pair-sums.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-gehan-bootstrap-se-counts-weights-as-multiplicities.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-get-summary-all-classes.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-get-summary-default-robust-se-every-row.R,coverage,30,bootstrap
@@ -1776,6 +1809,7 @@ R/EDI/tests/testthat/test-kk-ivwc-compound-focused-regression.R,coverage,1,measu
 R/EDI/tests/testthat/test-kk-ivwc-estimate-only-matches-full-estimate.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-mean-diff-ivwc-binary-match-bootstrap.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-ols-se.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-kk-quantile-regr-matched-pairs-refuse-non-median-tau.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-rank-regr-ivwc-worker-matches-slow-path-row-names.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-rank-regr-onelik-matches-aftsrr-and-sandwich.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-robust-fallbacks.R,coverage,1,measured_with_30_percent_headroom
@@ -1825,6 +1859,7 @@ R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.
 R/EDI/tests/testthat/test-negbin-distinct-y-hessian.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-expected-trigamma-recurrence.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-gemv-gradient.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-negbin-kernels-large-theta-accuracy-and-poisson-limit-flag.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-negbin-poisson-limit-likelihood-tests-and-expected-information.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-negbin-std-lgamma-likelihoods.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-negbin-weighted.R,coverage,1,measured_with_30_percent_headroom
@@ -1911,6 +1946,7 @@ R/EDI/tests/testthat/test-rand-realized-allocation-not-a-reference-draw.R,covera
 R/EDI/tests/testthat/test-rand-seed-reproducibility.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-warm-start-anchoring-nonconcave.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-random-effect-cluster-sandwich-parts.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-randomization-ci-uses-supplied-permutations.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-randomization-ci-wald-seed-at-large-alpha.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rank-deficient-column-reduction-shared-kernel.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ratio-subsampling-degenerate-draws.R,coverage,30,bootstrap
@@ -1945,6 +1981,7 @@ R/EDI/tests/testthat/test-robust-likelihood-tests-random-effects-cluster-scores.
 R/EDI/tests/testthat/test-robust-likelihood-tests-tier3-score-and-lr.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-poisson-nonconverged-fit-drops-covariates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-post-fit-sandwich-golden.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-regression-kernel-case-weights.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-regression-mad.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-regression-sandwich-parts.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-regression-xtx-cache.R,coverage,1,measured_with_30_percent_headroom
@@ -2048,6 +2085,7 @@ R/EDI/tests/testthat/test-unified-api-work-object-pool-reuses-fits-without-leaks
 R/EDI/tests/testthat/test-unified-api-wrapper-compatibility-and-argument-scope.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unsupported-procedure-stubs-and-negbin-mle.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unsupported-procedures-raise-registry-errors.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-user-visible-strings-have-no-internal-references.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-utils.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-w-encoding.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-wald-ci-uses-class-se-and-nonestimable-reason.R,coverage,30,bootstrap
@@ -2118,6 +2156,7 @@ R/dev_tests/testthat_bulk/test-annealing-ratio-infeasible-start-not-returned.R,c
 R/dev_tests/testthat_bulk/test-annealing-solve-kernel-brute-force-optimum-metadata-and-argument-plumbing-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-apply-treatment-and-noise-cpp-length-mismatch-guard-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-approximate-randomization-distribution-delta-nonzero-incidence-and-censoring-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-arm-without-events-gives-no-intercept-free-model-pvalue-or-interval.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-assert-optimal-roi-solver-enum-guard-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-assert-optimal-roi-solver-package-required-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-assert-strata-cluster-args-missing-columns-guard-reference.R,coverage,240,bootstrap
@@ -2150,6 +2189,7 @@ R/dev_tests/testthat_bulk/test-bayesian-bootstrap-interval-censored-km-rmst-weig
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-jackknife-bca-and-weight-helpers-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-non-reusable-worker-debug-path.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-original-estimate-unavailable-guard-pval-and-ci-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-bayesian-bootstrap-robust-se-weights-are-multiplicities.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-symmetric-studentized-bca-types.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-bayesian-bootstrap-two-sided-pval-nonestimable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-bca-ci-boundary-with-nonfinite-draws-warns.R,coverage,30,bootstrap
@@ -2185,6 +2225,7 @@ R/dev_tests/testthat_bulk/test-binomial-identity-weighted-refit-reference.R,cove
 R/dev_tests/testthat_bulk/test-binomial-link-score-hessian-and-identity-fit-kernels-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-blocked-cluster-bootstrap-prepivoted-ci-finite.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-blocked-cluster-design-cluster-constant-block-balanced-draws-and-argument-validation-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-blocked-cluster-jackknife-deletes-clusters-within-blocks.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-blocked-cluster-unequal-block-sizes.R,coverage,30,bootstrap
 R/dev_tests/testthat_bulk/test-blocking-strata-key-construction-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-blocking-structure-assert-blocking-design-error-guard-reference.R,coverage,240,bootstrap
@@ -2240,6 +2281,7 @@ R/dev_tests/testthat_bulk/test-ci-rand.R,coverage,9.8,measured_with_30_percent_h
 R/dev_tests/testthat_bulk/test-classifier-separation-checked-before-convergence.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-clayton-ivwc-se-after-estimate-only-call.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-clayton-weibull-aft-dependent-censoring-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-clayton-weibull-hessian-matches-high-precision-reference-near-independence.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-clogit-plus-glmm-joint-kernel-glmer-and-conditional-logit-references.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-cluster-design-independence-warning-asymp-and-likelihood-paths.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-cluster-design-ols-lin-cr2-se-and-cluster-col-assignment-only.R,coverage,240,bootstrap
@@ -2255,6 +2297,7 @@ R/dev_tests/testthat_bulk/test-compare-path-audits-reference.R,coverage,240,boot
 R/dev_tests/testthat_bulk/test-component-body-reference-parsers-and-declared-name-contracts-inference-and-design-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-component-reference-contract-completion-and-source-file-lookup-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-component-validator-name-field-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-comprehensive-audit-bias-check-leaves-out-boundary-estimates.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-audit-output-directory-override-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-beta-filter-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-coverage-mc-registry-gaps-reference.R,coverage,240,bootstrap
@@ -2275,6 +2318,7 @@ R/dev_tests/testthat_bulk/test-comprehensive-study-merge-replaces-wave-ledger-ro
 R/dev_tests/testthat_bulk/test-comprehensive-study-planner-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-study-rep-variation-check-allows-lattice-estimates.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-survival-ivwc-rand-selection-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-comprehensive-timeout-classes-are-loaded-before-any-time-limit.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-timeout-resume-cache-classification-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-comprehensive-watchdog-restart-cap-counts-only-stalls.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-compute-bayesian-bootstrap-distribution-with-reused-workers-dispatch-reference.R,coverage,240,bootstrap
@@ -2350,6 +2394,7 @@ R/dev_tests/testthat_bulk/test-count-poisson-stratified-jackknife-guard-few-stra
 R/dev_tests/testthat_bulk/test-count-probit-kernels-scale-aware-convergence-colon.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-count-proportion-defensive-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-count-quasipoisson-rank-drop-and-weighted-refit-conditional.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-count-regression-arm-without-events-has-no-wald-interval.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-count-warm-start-call-order-and-separated-fit-independence.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-count-zero-augmented-poisson-abstract-za-family-description-not-implemented-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-count-zero-augmented-poisson-is-a-type-marker-predicate-reference.R,coverage,240,bootstrap
@@ -2474,6 +2519,7 @@ R/dev_tests/testthat_bulk/test-efron-weighted-coin-prob-range-validation.R,cover
 R/dev_tests/testthat_bulk/test-estimand-no-effect-value-centering.R,coverage,30,bootstrap
 R/dev_tests/testthat_bulk/test-estimand-not-supported-classed-error.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-estimate-annealing-initial-temp-exact-value-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-every-na-result-is-explained-by-a-warning.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-exact-binomial-and-fisher-matching-structure-unavailable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-exact-binomial-incidence-private-stats-estimate-ci-and-pval-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-exact-binomial-no-matched-and-no-discordant-pairs-guards-reference.R,coverage,240,bootstrap
@@ -2543,9 +2589,11 @@ R/dev_tests/testthat_bulk/test-gcomp-rr-resampling-pivot-original-estimate-unava
 R/dev_tests/testthat_bulk/test-gcomp-studentized-bootstrap-standard-errors.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-gee-pairs-singletons-kernel-cluster-size-guard-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-gee-pairs-singletons-weighted-kernel-glm-singleton-limit-unit-weights-and-cluster-dropping-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-gehan-aft-kernel-fixed-param-spec-guards-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-gehan-wilcox-nonzero-delta-not-yet-implemented-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-gehan-wilcox-zero-score-variance-survdiff-fallback-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-generate-covariate-dataset-argument-shape-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-get-summary-model-fit-fallback-header-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-get-summary-prints-fitted-model-summary-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-glm-sandwich-kernels-input-guards-cluster-label-invariance-and-summary-fields-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-glmm-clmm-warm-start-at-optimum-skips-variance-screen.R,coverage,240,bootstrap
@@ -2641,6 +2689,7 @@ R/dev_tests/testthat_bulk/test-inference-base-exact-methods-not-supported-guard-
 R/dev_tests/testthat_bulk/test-inference-class-registry-infer-functions-and-design-exclusions-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-inference-class-registry-whole-registry-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-inference-class-registry.R,coverage,24.8,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-inference-clear-randomization-cache-design-level-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-inference-component-call-graph-acceptance-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-inference-component-registry-clear-register-dependency-propagation-and-idempotence-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-inference-component-source-parts-branches-and-error-guard-reference.R,coverage,240,bootstrap
@@ -2740,6 +2789,7 @@ R/dev_tests/testthat_bulk/test-kk-clogit-onelik-combined-fit-and-design-guards-r
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-pairs-and-reservoir-only-branches-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-informative-data-and-positive-weights-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-matched-and-reservoir-only-regimes-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-kk-combined-hurdle-poisson-kernel-input-guards-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-compound-bootstrap-variance-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-compound-reservoir-match-statistics-pooled-variance-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-abstract-combine-reservoir-not-implemented-reference.R,coverage,240,bootstrap
@@ -2763,6 +2813,7 @@ R/dev_tests/testthat_bulk/test-kk-gcomp-incidence-cluster-id-cache-reference.R,c
 R/dev_tests/testthat_bulk/test-kk-gcomp-incidence-weighted-estimate-fit-with-sandwich-and-usability-predicates-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gcomp-risk-diff-rand-two-sided-pval-zhang-dispatch-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gcomp-risk-ratio-effect-ci-log-scale-overflow-guard-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-kk-gee-bayesian-bootstrap-studentized-refit-standard-error-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gee-constant-response-returns-na.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gee-constructors-need-no-geepack.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-gee-count-weighted-refit-reference.R,coverage,240,bootstrap
@@ -2785,6 +2836,7 @@ R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-ivwc-weighted-and-randomization
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-combined-fit-constraints-and-covariate-reduction-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-combined-likelihood-derivatives-and-conservative-helpers-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-shared-combined-hurdle-dispatch-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-treatment-only-refit-warns.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-hurdle-poisson-onelik-weighted-estimate-and-fit-summary-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-incidence-gcomp-risk-diff-resampling.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-incidence-gcomp-risk-ratio-resampling.R,coverage,240,bootstrap
@@ -2864,6 +2916,7 @@ R/dev_tests/testthat_bulk/test-kk-weibull-marginal-cluster-id-cache-reference.R,
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-cpp-and-survreg-fits-cluster-robust-se-agreement-and-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-jackknife-arm-event-guard-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-no-events-and-fit-failed-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-kk-weibull-marginal-no-outlying-estimate-when-event-rows-are-collinear.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-randomization-estimate-refit-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-weibull-marginal-weighted-bootstrap-cluster-surrogate.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-weighted-gee-with-fallback-reservoir-retry-reference.R,coverage,240,bootstrap
@@ -2991,6 +3044,8 @@ R/dev_tests/testthat_bulk/test-mirai-plumbing-no-daemon-safe-branches.R,coverage
 R/dev_tests/testthat_bulk/test-mirai-pool-ensure-degraded-resize-and-retry-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-mirai-window-submission-order-limit-and-daemon-death-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-mixed-kernel-warm-start-shape-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-mixed-model-and-frailty-separated-treatment-is-na-with-reason.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-mixed-model-kernels-large-groups-match-independent-integration.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-mixin-contracts.R,coverage,11.1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-mle-or-km-summary-table-shared-and-extract-vcov-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-mn-riskdiff-asymp-pval-nonfinite-score-statistic-guard-reference.R,coverage,240,bootstrap
@@ -3130,6 +3185,7 @@ R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-class-matches-clmm-and-kk-clmm-cl
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-clmm-badly-scaled-covariates-estimable.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-deferred-fit-wald-likelihood-tests-and-polish.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-failed-fit-warns-on-every-call.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-quadrature-matches-clmm-and-direct-integration.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-rcpp-failed-and-variance-nonestimable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-rcpp-nonestimable-extreme-and-boundary-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-ordinal-kk-mixed-bayesian-bootstrap-no-pairs-holds-sigma.R,coverage,240,bootstrap
@@ -3190,6 +3246,7 @@ R/dev_tests/testthat_bulk/test-pocock-simon-permutation-kernel-marginal-balance-
 R/dev_tests/testthat_bulk/test-pocock-simon-preallocated-xraw-reordered-columns-and-new-level-fallback-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-pocock-simon-redraw-w-kernel-input-guards-and-output-contract-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-pocock-simon-redraw-w-rng-state-validation-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-poisson-conditional-se-unavailable-flags-nonestimable-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-poisson-family-marginal-estimand-shared-helper.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-poisson-fit-kernels-xtwx-field-availability-and-marginal-vcov-root-cause-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-poisson-glmm-20-node-vs-320-node-bound.R,coverage,240,bootstrap
@@ -3211,6 +3268,7 @@ R/dev_tests/testthat_bulk/test-probit-lbfgs-far-tail-misfits-match-glm.R,coverag
 R/dev_tests/testthat_bulk/test-probit-randomization-estimate-refit-no-covariates-and-unreasonable-fit-guard-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-probit-regression-kernel-optimizers-fixed-coefficients-and-output-fields-glm-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-probit-regression-kernel-warm-start-beta-wrong-length-guard-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-probit-score-and-lr-null-refit-with-an-event-free-arm-match-glm.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-procedure-trust-vignette-tables.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-prop-beta-regr-deferred-fit-boundary-responses-and-weighted-refit.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-prop-fractional-logit-quasibinomial-dispersion-and-weighted-refit-reference.R,coverage,240,bootstrap
@@ -3226,10 +3284,12 @@ R/dev_tests/testthat_bulk/test-prop-kk-quantile-regr-ivwc-tau-z-inference-and-pi
 R/dev_tests/testthat_bulk/test-prop-kk-quantile-regr-one-lik-powell-se-tau-and-quantreg-guard.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-prop-kk-quantreg-ivwc-weighted-passthrough-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-prop-kk-quantreg-onelik-stacked-weighted-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-prop-odds-bayesian-bootstrap-refits-the-columns-of-the-full-fit.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-prop-odds-weighted-bootstrap-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-prop-quantile-regr-ci-fit-controls-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-proportion-bootstrap-diagnostics.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-proportion-classes-estimates-and-intervals-match-betareg-quasibinomial-and-gcomp-references.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-proportion-classes-warn-once-on-exact-zero-one-responses.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-proportion-count-family-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-proportion-gcomp-bootstrap-sample-screening-contract.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-proportion-gcomp-mean-diff-asymp-error-to-na-warning-guards-reference.R,coverage,240,bootstrap
@@ -3252,6 +3312,7 @@ R/dev_tests/testthat_bulk/test-quasipoisson-marginal-estimand-delta-method-glm-q
 R/dev_tests/testthat_bulk/test-quasipoisson-marginal-estimand-exact-reason-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-quasipoisson-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-quasipoisson-with-var-kernel-glm-dispersion-ssq-fixed-coefficients-and-df-convention-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-quasipoisson-zero-dispersion-se-unavailable-flags-nonestimable-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-rand-and-bootstrap-pval-silent-na-warns.R,coverage,30,bootstrap
 R/dev_tests/testthat_bulk/test-rand-bootstrap-and-kk-gcomp-fallback-branches-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-rand-bootstrap-assignment-into-worker-fallback-guards-reference.R,coverage,240,bootstrap
@@ -3415,6 +3476,7 @@ R/dev_tests/testthat_bulk/test-set-num-cores-mirai-package-required-guard-refere
 R/dev_tests/testthat_bulk/test-set-package-threads-caching-and-env-contract.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-set-parallel-and-optimization-dispatch-policy-merge-reset-function-override-and-dispatch-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-set-testing-type-and-information-preference-normalization-guards-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-shared-finish-kernels-converged-fits-are-optima-of-an-independent-likelihood.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-shared-optimizer-scale-free-convergence-tol.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-shift-randomization-responses-all-transform-branches-inverse-and-clamp-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-should-use-zhang-incidence-randomization-predicate-reference.R,coverage,240,bootstrap
@@ -3430,6 +3492,7 @@ R/dev_tests/testthat_bulk/test-simple-wilcox-constant-arms-hl-estimate.R,coverag
 R/dev_tests/testthat_bulk/test-simple-wilcox-empty-arm-and-fit-unavailable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simple-wilcox-hl-point-estimate-weighted-branch-and-fast-randomization-distribution-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simple-wilcox-migration-golden.R,coverage,1.8,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-simple-wilcox-standard-error-from-rank-sum-interval-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simple-wilcox-weighted-hl-and-shared-se-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-custom-noise-heterogeneous-estimand-reference.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-simulation-data-and-tuning-policy-contracts.R,coverage,1,measured_with_30_percent_headroom
@@ -3451,6 +3514,7 @@ R/dev_tests/testthat_bulk/test-simulation-framework-default-design-and-inference
 R/dev_tests/testthat_bulk/test-simulation-framework-design-and-inference-class-resolution-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-draw-labeled-progress-bar-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-inference-type-dispatch-helpers-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-simulation-framework-nested-core-budget-forced-to-one-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-nrep-and-mutual-exclusion-constructor-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-param-grid-and-string-formatting-helpers-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-simulation-framework-parse-inference-procedures-ids-and-quantities-reference.R,coverage,240,bootstrap
@@ -3498,7 +3562,10 @@ R/dev_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,
 R/dev_tests/testthat_bulk/test-strat-cox-weighted-bootstrap-and-rand-ci-block.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-stratified-coxph-kernel-survival-coxph-strata-reference-optimizers-fixed-and-fields.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-subsampling-honours-timeouts-like-m-out-of-n.R,coverage,30,bootstrap
+R/dev_tests/testthat_bulk/test-suite-and-simulation-record-constructor-refusal-as-refused-rows.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-suite-cct-combination-labels-and-class-discovery-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-suite-combined-evidence-leaves-out-separated-and-boundary-fits.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-suite-keeps-exact-results-when-only-the-estimate-is-unavailable.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-summarize-blocks-unknown-block-id-warning-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-summary-glm-lean-dispersion-branches-aliasing-and-correlation-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-summary-glm-lean-zero-weight-dispersion-warning-reference.R,coverage,240,bootstrap
@@ -3564,6 +3631,7 @@ R/dev_tests/testthat_bulk/test-wald-se-unavailable-returns-na-never-bootstrap.R,
 R/dev_tests/testthat_bulk/test-wald-se-uses-observed-information.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-warm-start-params-size-mismatch-guards-five-kernels-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-weibull-aft-unscaled-covariates-converges.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-weibull-bayesian-bootstrap-refits-the-columns-of-the-full-fit.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-weibull-bootstrap-surrogate-fit-shared-helper.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-weibull-frailty-and-stratified-cox-simulation-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-weibull-frailty-empty-and-censored-reference.R,coverage,1.1,measured_with_30_percent_headroom
