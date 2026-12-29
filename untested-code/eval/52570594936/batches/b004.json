@@ -1,0 +1,136 @@
+{
+ "audit": "untested-code",
+ "batch": "b004",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "unt-5f50b382c3e6",
+   "reason": "new",
+   "region": "unt-5f50b382c3e6",
+   "file": "R/EDI/R/inference_all_abstract.R",
+   "language": "R",
+   "function": "get_summary",
+   "lines": "415-415",
+   "uncovered_lines": [
+    415
+   ],
+   "score": 10.01,
+   "why_ranked": [
+    "public API (Inference$)",
+    "changed in the last 90 days"
+   ],
+   "excerpt": "     381  \t\tget_summary = function(alpha = 0.05, procedure = \"auto\", estimate_type = \"auto\", estimand = \"auto\", control = NULL, fit = edi_ml()){\n     382  \t\t\tif (!missing(alpha) || !missing(procedure) || !missing(estimate_type) || !missing(estimand) || !missing(control) || !missing(fit)) {\n     383  \t\t\t\treturn(edi_unified_summary(self, private, alpha, procedure, estimate_type, estimand, control %||% edi_control(), fit))\n     384  \t\t\t}\n     385  \t\t\test_ret = edi_summary_ensure_fit(private)\n     386  \t\t\tfallback = private$cached_values$model_fit_fallback\n     387  \t\t\tif (is.list(fallback) && isTRUE(fallback$used)) {\n     388  \t\t\t\tcat(\"Model fit fallback: \", fallback$fitted_model, \"\\n\", sep = \"\")\n     389  \t\t\t\tif (!is.null(fallback$requested_model)) cat(\"Requested model: \", fallback$requested_model, \"\\n\", sep = \"\")\n     390  \t\t\t\tif (!is.null(fallback$reason)) cat(\"Fallback reason: \", fallback$reason, \"\\n\", sep = \"\")\n     391  \t\t\t\tif (length(fallback$omitted_conditional %||% character(0))) {\n     392  \t\t\t\t\tcat(\"Omitted conditional covariates: \", paste(fallback$omitted_conditional, collapse = \", \"), \"\\n\", sep = \"\")\n     393  \t\t\t\t}\n     394  \t\t\t\tif (length(fallback$omitted_auxiliary %||% character(0))) {\n     395  \t\t\t\t\tcat(\"Omitted auxiliary covariates: \", paste(fallback$omitted_auxiliary, collapse = \", \"), \"\\n\", sep = \"\")\n     396  \t\t\t\t}\n     397  \t\t\t\tcat(\"Omitted coefficient rows are shown as NA because those terms were not included in the fallback fit.\\n\")\n     398  \t\t\t}\n     399  \t\t\ttab = edi_summary_treatment_ci_from_verb(self, private, edi_build_summary_table(self, private, est_ret))\n     400  \t\t\tmod = private$cached_mod\n     401  \t\t\t# DECISION-v1.1.0-TODO-294u (d): where the default Wald SE is a sandwich type, every row uses it\n     402  \t\t\trobust = edi_summary_default_robust_table(self, private, tab)\n     403  \t\t\tif (!is.null(robust)) {\n     404  \t\t\t\ttab = robust\n     405  \t\t\t\tcat(attr(tab, \"se_header\"), \"\\n\", sep = \"\")\n     406  \t\t\t\tprint(structure(tab, se_header = NULL))\n     407  \t\t\t} else if (!is.null(mod) && is.object(mod) && is.null(private$cached_values$summary_table)) {\n     408  \t\t\t\t# A genuine fitted-model object (lm, glm, ...): its own summary method is richest.\n     409  \t\t\t\tshown = tryCatch({print(summary(mod)); TRUE}, error = function(e) FALSE)\n     410  \t\t\t\tif (!shown) print(tab)\n     411  \t\t\t} else {\n     412  \t\t\t\tprint(tab)\n     413  \t\t\t}\n     414  \t\t\tif (isTRUE(private$cached_values$nonestimable)) {\n>>   415  \t\t\t\tcat(\"Note: the most recent fit was flagged non-estimable (\", private$cached_values$nonestimable_reason %||% \"no reason recorded\", \").\\n\", sep = \"\")\n     416  \t\t\t}\n     417  \t\t\tinvisible(tab)\n     418  \t\t},",
+   "classes_in_file": [
+    "Inference"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-aa-fork-cluster-seed-determinism.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-copy-drops-parent-row-caches.R",
+    "R/EDI/tests/testthat/test-capability-tables.R",
+    "R/EDI/tests/testthat/test-cct-combine-pvalues.R",
+    "R/EDI/tests/testthat/test-class-architecture-paired-overrides.R",
+    "R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-design-class-factory.R",
+    "R/EDI/tests/testthat/test-design-compatibility-reason.R",
+    "R/EDI/tests/testthat/test-fixed-designs-greedy.R"
+   ],
+   "recent_commits": [
+    "ea8c6292 2026-12-16 more work on HC/CR feature",
+    "deb18202 2026-12-16 trying to fix github ci's",
+    "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api"
+   ]
+  },
+  {
+   "id": "unt-7e42eec44727",
+   "reason": "new",
+   "region": "unt-7e42eec44727",
+   "file": "R/EDI/R/inference_count_poisson.R",
+   "language": "R",
+   "function": "compute_estimate",
+   "lines": "314-314",
+   "uncovered_lines": [
+    314
+   ],
+   "score": 10.01,
+   "why_ranked": [
+    "public API (Inference, InferenceAbstractKKCondLogitGLMM, InferenceAbstractKKOrdinalCLMM...$)",
+    "compute_* / design entry point"
+   ],
+   "excerpt": "     289  \t\tcompute_estimate = function(estimate_only = FALSE){\n     290  \t\t\t# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.\n     291  \t\t\tif (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())\n     292  \t\t\tprivate$shared(estimate_only = estimate_only)\n     293  \t\t\testimand = edi_effective_estimand(private)\n     294  \t\t\tif (estimand %in% c(\"marginal_mean_diff\", \"marginal_ratio\")) {\n     295  \t\t\t\treturn(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))\n     296  \t\t\t}\n     297  \t\t\t# 2026-08-24 (marginal_estimand_report.md TODO-9): re-derive the\n     298  \t\t\t# conditional beta_hat_T/s_beta_hat_T/df from the estimand-invariant\n     299  \t\t\t# private$cached_mod every call, rather than trusting\n     300  \t\t\t# private$cached_values$beta_hat_T/s_beta_hat_T to already hold the\n     301  \t\t\t# conditional values -- same fix TODO-4/5 needed for the same\n     302  \t\t\t# reason.\n     303  \t\t\tmod = private$cached_mod\n     304  \t\t\tif (!is.null(mod)) {\n     305  \t\t\t\tprivate$cached_values$beta_hat_T = as.numeric(mod$beta_hat_T %||% mod$b[2L])[1L]\n     306  \t\t\t\tif (!estimate_only) {\n     307  \t\t\t\t\tssq = mod$ssq_b_2 %||% mod$ssq_b_j\n     308  \t\t\t\t\tssq = if (length(ssq) >= 1L) as.numeric(ssq)[1L] else NA_real_\n     309  \t\t\t\t\tprivate$cached_values$df = mod$df %||% Inf\n     310  \t\t\t\t\tif (is.finite(ssq) && ssq > 0) {\n     311  \t\t\t\t\t\tprivate$cached_values$s_beta_hat_T = sqrt(ssq)\n     312  \t\t\t\t\t\tprivate$clear_nonestimable_state()\n     313  \t\t\t\t\t} else {\n>>   314  \t\t\t\t\t\tprivate$cache_nonestimable_se(\"model_standard_error_unavailable\")\n     315  \t\t\t\t\t}\n     316  \t\t\t\t}\n     317  \t\t\t}\n     318  \t\t\tprivate$cached_values$beta_hat_T\n     319  \t\t},",
+   "classes_in_file": [
+    "InferenceCountPoisson"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-adversarial-and-fault-injection.R",
+    "R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-type-offered-only-with-a-replicate-se.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R",
+    "R/EDI/tests/testthat/test-beta-regression-score-test-uses-expected-information.R",
+    "R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R",
+    "R/EDI/tests/testthat/test-binomial-identity-own-wald-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-binomial-identity-wald-sandwich-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-blocking-strata-in-design-formula-bca-jackknife.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-boundary-reason-and-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-na-warns-exactly-once.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-unstable-bias-or-acceleration-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-extreme-ci-cap-on-estimand-scale.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "cdcd1c1b 2026-12-13 unified API work, se varieties work",
+    "d94630d7 2026-12-07 more unified API work, score test rand"
+   ]
+  },
+  {
+   "id": "unt-e6572aafcc45",
+   "reason": "new",
+   "region": "unt-e6572aafcc45",
+   "file": "R/EDI/R/inference_count_quasipoisson.R",
+   "language": "R",
+   "function": "compute_estimate",
+   "lines": "139-139",
+   "uncovered_lines": [
+    139
+   ],
+   "score": 10.01,
+   "why_ranked": [
+    "public API (Inference, InferenceAbstractKKCondLogitGLMM, InferenceAbstractKKOrdinalCLMM...$)",
+    "compute_* / design entry point"
+   ],
+   "excerpt": "     118  \t\tcompute_estimate = function(estimate_only = FALSE){\n     119  \t\t\t# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.\n     120  \t\t\tif (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())\n     121  \t\t\tprivate$shared(estimate_only = estimate_only)\n     122  \t\t\testimand = edi_effective_estimand(private)\n     123  \t\t\tif (estimand %in% c(\"marginal_mean_diff\", \"marginal_ratio\")) {\n     124  \t\t\t\treturn(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))\n     125  \t\t\t}\n     126  \t\t\t# Re-derive the conditional beta/SE from the estimand-invariant cached fit on every call, so switching back from a\n     127  \t\t\t# marginal estimand never returns stale marginal numbers (same pattern as InferenceCountPoisson).\n     128  \t\t\tmod = private$cached_mod\n     129  \t\t\tif (!is.null(mod) && !is.null(mod$b)) {\n     130  \t\t\t\tj_treat = mod$j_treat %||% 2L\n     131  \t\t\t\tprivate$cached_values$beta_hat_T = as.numeric(mod$b[j_treat])\n     132  \t\t\t\tif (!estimate_only) {\n     133  \t\t\t\t\tssq = mod$ssq_b_j %||% mod$ssq_b_2\n     134  \t\t\t\t\tif (!is.null(ssq) && is.finite(ssq) && ssq > 0) {\n     135  \t\t\t\t\t\tprivate$cached_values$s_beta_hat_T = sqrt(ssq)\n     136  \t\t\t\t\t\tprivate$cached_values$df = mod$df %||% Inf\n     137  \t\t\t\t\t\tprivate$clear_nonestimable_state()\n     138  \t\t\t\t\t} else {\n>>   139  \t\t\t\t\t\tprivate$cache_nonestimable_se(\"model_standard_error_unavailable\")\n     140  \t\t\t\t\t}\n     141  \t\t\t\t}\n     142  \t\t\t}\n     143  \t\t\tprivate$cached_values$beta_hat_T\n     144  \t\t},",
+   "classes_in_file": [
+    "InferenceCountQuasiPoisson"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-adversarial-and-fault-injection.R",
+    "R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-type-offered-only-with-a-replicate-se.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R",
+    "R/EDI/tests/testthat/test-beta-regression-score-test-uses-expected-information.R",
+    "R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R",
+    "R/EDI/tests/testthat/test-binomial-identity-own-wald-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-binomial-identity-wald-sandwich-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-boundary-reason-and-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-na-warns-exactly-once.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-unstable-bias-or-acceleration-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-family-procedure-failure-keeps-wald-state.R",
+    "R/EDI/tests/testthat/test-bootstrap-nonfinite-na-warning.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "cdcd1c1b 2026-12-13 unified API work, se varieties work",
+    "d94630d7 2026-12-07 more unified API work, score test rand"
+   ]
+  }
+ ]
+}

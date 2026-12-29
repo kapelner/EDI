@@ -7,6 +7,14 @@
   "status": "proposed",
   "test_file": "R/package_tests/testthat_bulk/test-tune-edi-progress-skipped-cell-running-mean-reference.R"
  },
+ "unt-071958db10ca": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_all_simple_wilcox.R",
+  "fn": "get_standard_error",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-simple-wilcox-standard-error-from-rank-sum-interval-reference.R"
+ },
  "unt-0aadce9bf42c": {
   "attempts": 1,
   "file": "R/EDI/R/inference_proportion_gcomp.R",
@@ -20,6 +28,36 @@
   "fn": "set_num_cores",
   "last_attempt": "2026-11-24T20:44:48+00:00",
   "status": "intended"
+ },
+ "unt-11f26aa6447d": {
+  "attempts": 1,
+  "file": "R/EDI/src/fast_gehan_wilcox.cpp",
+  "fn": "fast_gehan_aft_regression_cpp",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-gehan-aft-kernel-fixed-param-spec-guards-contracts.R"
+ },
+ "unt-14fcc6af1a11": {
+  "attempts": 1,
+  "file": "R/EDI/src/fast_hurdle_poisson_glmm.cpp",
+  "fn": "fast_kk_combined_hurdle_poisson_cpp",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-kk-combined-hurdle-poisson-kernel-input-guards-contracts.R"
+ },
+ "unt-207434d71c0a": {
+  "file": "R/EDI/R/design_seq_one_by_one_abstract.R",
+  "fn": "add_one_subject_to_experiment_and_assign",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "bug"
+ },
+ "unt-216f65cb03dd": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_all_abstract.R",
+  "fn": "get_summary",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-get-summary-model-fit-fallback-header-contracts.R"
  },
  "unt-24f4496f3ee1": {
   "attempts": 1,
@@ -51,6 +89,14 @@
   "last_attempt": "2026-11-24T20:44:48+00:00",
   "status": "intended"
  },
+ "unt-38a9abeffa65": {
+  "attempts": 1,
+  "file": "R/EDI/R/simulations_framework.R",
+  "fn": "run",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-simulation-framework-nested-core-budget-forced-to-one-contracts.R"
+ },
  "unt-46538ab7ff44": {
   "file": "R/EDI/R/simulations_framework.R",
   "fn": "run",
@@ -76,6 +122,30 @@
   "last_attempt": "2026-12-22T17:38:00+00:00",
   "status": "proposed",
   "test_file": "R/package_tests/testthat_bulk/test-unset-num-cores-mirai-pool-teardown-contracts.R"
+ },
+ "unt-5f50b382c3e6": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_all_abstract.R",
+  "fn": "get_summary",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "last_reason": "an expectation failed (a wrong test, or a bug to report as `bug`): Expected `as.numeric(est)` to equal 2. Differences: 1/1 mismatches [1] 5 - 2 == 3",
+  "status": "failed"
+ },
+ "unt-6ae07e07f0c9": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_ordinal_paired_sign_test.R",
+  "fn": "compute_estimate_with_bootstrap_weights",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "last_reason": "an expectation failed (a wrong test, or a bug to report as `bug`): Expected `priv$cached_values$beta_hat_T` to be identical to NA_real_. Differences: target is NULL, current is numeric",
+  "status": "failed"
+ },
+ "unt-6c5837ad6e0f": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_all_abstract.R",
+  "fn": "clear_randomization_cache",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-inference-clear-randomization-cache-design-level-contracts.R"
  },
  "unt-6dff4778b98c": {
   "attempts": 1,
@@ -117,6 +187,14 @@
   "last_reason": "an expectation failed (a wrong test, or a bug to report as `bug`): Expected `priv$cached_values$beta_hat_T` to be identical to NA_real_. Differences: target is NULL, current is numeric",
   "status": "failed"
  },
+ "unt-7e42eec44727": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_count_poisson.R",
+  "fn": "compute_estimate",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-poisson-conditional-se-unavailable-flags-nonestimable-contracts.R"
+ },
  "unt-80823bfbf023": {
   "attempts": 1,
   "file": "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R",
@@ -124,6 +202,14 @@
   "last_attempt": "2026-12-22T17:38:00+00:00",
   "status": "proposed",
   "test_file": "R/package_tests/testthat_bulk/test-kk-cond-logit-glmm-standard-error-missing-cache-returns-na-contracts.R"
+ },
+ "unt-9ce19e688fc9": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_ordinal_ridit.R",
+  "fn": "compute_estimate_with_bootstrap_weights",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "last_reason": "an expectation failed (a wrong test, or a bug to report as `bug`): Expected `priv3$cached_values$beta_hat_T` to be identical to NA_real_. Differences: target is NULL, current is numeric",
+  "status": "failed"
  },
  "unt-a66734868ac6": {
   "file": "R/EDI/R/inference_suite.R",
@@ -136,6 +222,14 @@
   "fn": "run",
   "last_attempt": "2026-12-16T04:55:23+00:00",
   "status": "intended"
+ },
+ "unt-e6572aafcc45": {
+  "attempts": 1,
+  "file": "R/EDI/R/inference_count_quasipoisson.R",
+  "fn": "compute_estimate",
+  "last_attempt": "2026-12-29T17:50:09+00:00",
+  "status": "proposed",
+  "test_file": "R/dev_tests/testthat_bulk/test-quasipoisson-zero-dispersion-se-unavailable-flags-nonestimable-contracts.R"
  },
  "unt-ec09e6abae20": {
   "file": "R/EDI/R/simulations_framework.R",

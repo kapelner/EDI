@@ -1,0 +1,137 @@
+{
+ "audit": "untested-code",
+ "batch": "b003",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "unt-6c5837ad6e0f",
+   "reason": "new",
+   "region": "unt-6c5837ad6e0f",
+   "file": "R/EDI/R/inference_all_abstract.R",
+   "language": "R",
+   "function": "clear_randomization_cache",
+   "lines": "869-870",
+   "uncovered_lines": [
+    869,
+    870
+   ],
+   "score": 10.02,
+   "why_ranked": [
+    "public API (Inference$)",
+    "changed in the last 90 days"
+   ],
+   "excerpt": "     868  \t\tclear_randomization_cache = function() {\n>>   869  \t\t\tprivate$des_obj_priv_int$permutations_cache = list()\n>>   870  \t\t\tinvisible(self)\n     871  \t\t}",
+   "classes_in_file": [
+    "Inference"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-aa-fork-cluster-seed-determinism.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-copy-drops-parent-row-caches.R",
+    "R/EDI/tests/testthat/test-capability-tables.R",
+    "R/EDI/tests/testthat/test-cct-combine-pvalues.R",
+    "R/EDI/tests/testthat/test-class-architecture-paired-overrides.R",
+    "R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-design-class-factory.R",
+    "R/EDI/tests/testthat/test-design-compatibility-reason.R",
+    "R/EDI/tests/testthat/test-fixed-designs-greedy.R"
+   ],
+   "recent_commits": [
+    "ea8c6292 2026-12-16 more work on HC/CR feature",
+    "deb18202 2026-12-16 trying to fix github ci's",
+    "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api"
+   ]
+  },
+  {
+   "id": "unt-071958db10ca",
+   "reason": "new",
+   "region": "unt-071958db10ca",
+   "file": "R/EDI/R/inference_all_simple_wilcox.R",
+   "language": "R",
+   "function": "get_standard_error",
+   "lines": "284-284",
+   "uncovered_lines": [
+    284
+   ],
+   "score": 10.01,
+   "why_ranked": [
+    "public API (InferenceIncidGCompRiskDiff, InferenceIncidKKGCompRiskDiff, InferencePropGCompMeanDiff$)",
+    "changed in the last 90 days"
+   ],
+   "excerpt": ">>   284  \t\tget_standard_error = function() edi_cached_value_after_shared_fit(private, \"s_beta_hat_T\"),\n     285  \t\tget_degrees_of_freedom = function(){\n     286  \t\t\tNA_real_\n     287  \t\t},",
+   "classes_in_file": [
+    "InferenceAllSimpleWilcox"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-adversarial-and-fault-injection.R",
+    "R/EDI/tests/testthat/test-all-simple-wilcox-wald-routing.R",
+    "R/EDI/tests/testthat/test-bootstrap-dispatch-policy.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-noise-mat-plumbing.R",
+    "R/EDI/tests/testthat/test-confidence-interval-names.R",
+    "R/EDI/tests/testthat/test-design-any-censoring-unrecorded.R",
+    "R/EDI/tests/testthat/test-design-compatibility-reason.R",
+    "R/EDI/tests/testthat/test-gcomp-cache-readiness.R",
+    "R/EDI/tests/testthat/test-incid-cmh-extended-robins-migration-golden.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-onelik-matches-cond-logit-onelik-native-fit.R",
+    "R/EDI/tests/testthat/test-incid-kk-gcomp-migration-golden.R",
+    "R/EDI/tests/testthat/test-incid-wald-migration-golden.R",
+    "R/EDI/tests/testthat/test-inference-class-wiring-completeness.R",
+    "R/EDI/tests/testthat/test-inference-construction-registry-gates.R",
+    "R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R"
+   ],
+   "recent_commits": [
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done",
+    "a0609284 2026-12-14 removing R dependencies for speed and robustness",
+    "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+   ]
+  },
+  {
+   "id": "unt-207434d71c0a",
+   "reason": "new",
+   "region": "unt-207434d71c0a",
+   "file": "R/EDI/R/design_seq_one_by_one_abstract.R",
+   "language": "R",
+   "function": "add_one_subject_to_experiment_and_assign",
+   "lines": "320-320",
+   "uncovered_lines": [
+    320
+   ],
+   "score": 10.01,
+   "why_ranked": [
+    "public API (DesignSeqOneByOne, DesignSeqOneByOneiBCRD$)",
+    "compute_* / design entry point"
+   ],
+   "excerpt": "     299  \t\tadd_one_subject_to_experiment_and_assign = function(x_new){\n     300  \t\t\tprivate$check_version_compat()\n     301  \t\t\t# v1.0.6-TODO-196: if adding the row or assigning it fails, roll the design back so a\n     302  \t\t\t# refused subject is not left enrolled with w = NA (t advanced, row stored).\n     303  \t\t\tstate_before = private$snapshot_subject_state(x_new)\n     304  \t\t\tassigned = FALSE\n     305  \t\t\ton.exit(if (!assigned) private$restore_subject_state(state_before), add = TRUE)\n     306  \t\t\tself$add_one_subject(x_new)\n     307  \t\t\t# v1.0.6-TODO-123: with a seed, subject t's draw comes from (seed, t) with the\n     308  \t\t\t# session's RNG state saved and restored, so it does not depend on anything\n     309  \t\t\t# else drawn in the session (or on a saveRDS()/readRDS() in between). Only this\n     310  \t\t\t# entry point is seeded: the replays inside draw_ws_raw() call assign_wt()\n     311  \t\t\t# directly and keep drawing from the one stream their caller set up.\n     312  \t\t\tw_t = if (is.null(private$seed)) self$assign_wt() else\n     313  \t\t\t\tprivate$with_derived_seed(private$t, self$assign_wt())\n     314  \t\t\tif (private$fixed_sample){\n     315  \t\t\t\tprivate$w[private$t] = w_t\n     316  \t\t\t} else {\n     317  \t\t\t\tif (length(private$w) < private$t) {\n     318  \t\t\t\t\tprivate$w = c(private$w, w_t)\n     319  \t\t\t\t} else {\n>>   320  \t\t\t\t\tprivate$w[private$t] = w_t\n     321  \t\t\t\t}\n     322  \t\t\t}\n     323  \t\t\tassigned = TRUE\n     324  \t\t\tprivate$w[private$t]\n     325  \t\t},",
+   "classes_in_file": [
+    "DesignSeqOneByOne"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-argument-permutations.R",
+    "R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-bootstrap-worker-design-redraws-on-design-formula.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-count-support.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-noise-mat-plumbing.R",
+    "R/EDI/tests/testthat/test-brt-weibull-kernel-matches-reference.R",
+    "R/EDI/tests/testthat/test-contin-kk-estimate-only-rand.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-coxph-hessian-symmetric-writes.R",
+    "R/EDI/tests/testthat/test-cross-platform-reproducibility-digests.R"
+   ],
+   "recent_commits": [
+    "c86843dd 2026-12-16 more bug fixing from previous commit",
+    "deb18202 2026-12-16 trying to fix github ci's",
+    "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit"
+   ]
+  }
+ ]
+}

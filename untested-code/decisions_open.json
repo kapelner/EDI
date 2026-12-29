@@ -1,1 +1,9 @@
-{}
+{
+ "untested-code-db0886cbf": {
+  "first_seen": "2026-12-29T17:57:23+00:00",
+  "key": "bug",
+  "last_seen": "2026-12-29T17:57:23+00:00",
+  "text": "**Possible bug** in `R/EDI/R/design_seq_one_by_one_abstract.R:320-320` (add_one_subject_to_experiment_and_assign) [unt-207434d71c0a]: Line 320 cannot be reached: on an open-ended design (n = NULL) w is only ever extended by this method or set to length t, so length(w) < t always holds at line 317. The sibling branch is wrong: it appends w_t instead of storing it at position t. If a subject was enrolled with the public add_one_subject() before add_one_subject_to_experiment_and_assign(), subject 2's draw is stored at w[1] and the  The agent's test fails on commit 7a9736e706 with: Expected `is.na(w2)` to be FALSE. Differences: `actual`:   TRUE  `expected`: FALSE . Not committed; open a release TODO and add the test with the fix.\n\n<details><summary>test</summary>\n\n```r\ntest_that(\"open-ended sequential design stores and returns subject t's assignment after add_one_subject as a fixed-n design does\", {\n\tx1 = data.frame(x1 = 0.3)\n\tx2 = data.frame(x1 = -1.2)\n\n\tfixed = DesignSeqOneByOneBernoulli$new(response_type = \"continuous\", n = 2L, seed = 11L)\n\tfixed$add_one_subject(x1)\n\tw2_fixed = fixed$add_one_subject_to_experiment_and_assign(x2)\n\texpect_true(w2_fixed %in% c(0, 1))\n\n\topen = DesignSeqOneByOneBernoulli$new(response_type = \"continuous\", seed = 11L)\n\topen$add_one_subject(x1)\n\tw2 = open$add_one_subject_to_experiment_and_assign(x2)\n\t# documented return: the treatment assignment in {0,1}; subject 2's draw is seeded from\n\t# (seed, t = 2) on both designs, so it must be the same draw\n\texpect_false(is.na(w2))\n\texpect_identical(w2, w2_fixed)\n})\n```\n\n</details>",
+  "unit": "unt-207434d71c0a"
+ }
+}

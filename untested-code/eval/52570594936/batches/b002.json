@@ -1,0 +1,189 @@
+{
+ "audit": "untested-code",
+ "batch": "b002",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "unt-38a9abeffa65",
+   "reason": "new",
+   "region": "unt-38a9abeffa65",
+   "file": "R/EDI/R/simulations_framework.R",
+   "language": "R",
+   "function": "run",
+   "lines": "1213-1217",
+   "uncovered_lines": [
+    1213,
+    1214,
+    1215,
+    1217
+   ],
+   "score": 10.04,
+   "why_ranked": [
+    "public API (SimulationFramework$)",
+    "changed in the last 90 days"
+   ],
+   "excerpt": "    1140        private$current_p        = private$param_grid$p[[1L]]\n    1141        private$current_betaT    = private$param_grid$betaT[[1L]]\n    1142        private$current_cond_exp_func_model = private$param_grid$cond_exp_func_model[[1L]]\n    1143        private$current_response_type = private$param_grid$response_type[[1L]]\n    1144        design_spec = private$.parse_design_classes_and_params(\n    1145          design_classes_and_params,\n    1146          parent.frame()\n    1147        )\n    1148        private$design_classes = design_spec$classes\n    1149        private$design_params  = design_spec$params\n    1150        inference_spec = private$.parse_inference_classes_and_params(\n    1151          inference_classes_and_params,\n    1152          parent.frame()\n    1153        )\n    1154        private$inference_classes = inference_spec$classes\n    1155        private$inference_constructor_params = inference_spec$params\n    1156        n_des = length(private$design_classes)\n    1157        n_inf = length(private$inference_classes)\n    1158        private$design_labels    = private$.compute_design_labels()\n    1159        private$inference_labels = private$.compute_inference_labels()\n    1160        private$raw_results = list()\n    1161        private$error_log   = list()\n    1162        private$has_run     = FALSE\n    1163      },\n    1164      # \u2500\u2500 run() \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    1165      #' @description Execute the configured simulation replications, run each\n    1166      #'   requested design and inference method, and collect estimates/p-values/CIs\n    1167      #'   and errors inside this object. Pass the framework to\n    1168      #'   \\code{\\link[EDI:SimulationFrameworkReport]{SimulationFrameworkReport}}\\code{$new()}\n    1169      #'   to summarize the results or read the errors.\n    1170      #'\n    1171      #' @return The \\code{SimulationFramework} object itself (invisibly).\n    1172      run = function() {\n    1173        # Closures defined below update run()'s own locals through this explicit\n    1174        # environment reference (never super-assignment, which could reach .GlobalEnv).\n    1175        run_env = environment()\n    1176        if (!is.null(private$seed)) {\n    1177          had_seed = exists(\".Random.seed\", envir = .GlobalEnv, inherits = FALSE)\n    1178          if (had_seed) {\n    1179            old_seed = get(\".Random.seed\", envir = .GlobalEnv, inherits = FALSE)\n    1180            on.exit(assign(\".Random.seed\", old_seed, envir = .GlobalEnv), add = TRUE)\n    1181          } else {\n    1182            on.exit(rm(\".Random.seed\", envir = .GlobalEnv), add = TRUE)\n    1183          }\n    1184          set.seed(private$seed)\n    1185        }\n    1186        # Disable assertions for the duration of the simulation for speed\n    1187        if (private$turn_off_asserts_for_speed){\n    1188          asserts_on_entry = edi_env$asserts_user\n    1189          toggle_asserts(FALSE)\n    1190          on.exit(toggle_asserts(asserts_on_entry), add = TRUE)\n    1191        }\n    1192        \n    1193        # \u2500\u2500 Parallelism management \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    1194        # Save state to restore on exit\n    1195        ns = asNamespace(\"EDI\")\n    1196        prev_threads = ns$edi_env$last_set_threads\n    1197        if (is.null(prev_threads)) prev_threads = 1L\n    1198        prev_global_cores = get_num_cores()\n    1199        prev_global_mirai_cores = get_global_mirai_cores()\n    1200        prev_override = ns$edi_env$num_cores_override\n    1201        \n    1202        num_cores = private$num_cores\n    1203        set_package_threads(num_cores)\n    1204        \n    1205        # A mirai pool at least as large as this run stays up: rebuilding it on\n    1206        # entry and exit costs a full launch wait each way and gains nothing.\n    1207        keep_mirai_pool = num_cores > 1L && !is.null(prev_global_mirai_cores) &&\n    1208          num_cores <= prev_global_mirai_cores\n    1209  \n    1210        # If the simulation is running its own parallel loop, we force \n    1211        # nested core budget to 1 to prevent N*M explosion.\n    1212        if (num_cores > 1L && prev_global_cores > 1L) {\n>>  1213          if (keep_mirai_pool) {\n>>  1214            assign(\"num_cores_override\", 1L, envir = ns$edi_env)\n>>  1215            set_package_threads(1L)\n    1216          } else {\n>>  1217            set_num_cores(1L)\n    1218          }\n    1219        }\n    1220        \n    1221        on.exit({\n    1222          set_package_threads(prev_threads)\n    1223          # Restore the override first: get_num_cores() returns it when set, so\n    1224          # it would otherwise report 1 and rebuild a pool that never went away.\n    1225          assign(\"num_cores_override\", prev_override, envir = ns$edi_env)\n    1226          if (get_num_cores() != prev_global_cores) {\n    1227             set_num_cores(prev_global_cores, force_mirai = !is.null(prev_global_mirai_cores))\n    1228          }\n    1229        }, add = TRUE)\n    1230        has_pregen_designs = any(vapply(private$design_classes,\n    1231          design_class_generator_supports_batch_w_pregeneration, logical(1L)))\n    1232        has_cmh_inference = \"InferenceIncidCMH\" %in% private$inference_labels\n    1233        # force_serial was previously tied to has_pregen_designs to avoid JVM fork\n    1234        # issues; Java/GED is gone so parallelism is always safe.\n    1235        force_serial = FALSE\n    1236        mirai_already_used = isTRUE(tryCatch(asNamespace(\"EDI\")$edi_env$mirai_has_been_used, error = function(e) FALSE))\n    1237        use_fork_cluster  = !force_serial && isTRUE(num_cores > 1L) && .Platform$OS.type == \"unix\" && !mirai_already_used\n    1238        use_mirai_backend = !force_serial && isTRUE(num_cores > 1L) && !use_fork_cluster\n    1239        # Rep/DGP bars always show 100% under fork parallelism because workers\n    1240        # return complete reps; suppress them to avoid misleading output.\n    1241        private$n_progress_lines = if (use_fork_cluster) 3L else 5L\n    1242        cl_cache = NULL  # fork cluster used only for cache building phase\n    1243        cl_rep   = NULL  # fork cluster for rep execution, created AFTER cell states are populated\n    1244        if (use_fork_cluster) {\n    1245          cl_cache = parallel::makeForkCluster(num_cores)\n    1246        }\n    1247        on.exit({\n    1248          if (!is.null(cl_cache)) try(parallel::stopCluster(cl_cache), silent = TRUE)\n    1249          if (!is.null(cl_rep))   try(parallel::stopCluster(cl_rep),   silent = TRUE)\n    1250        }, add = TRUE)\n    1251        if (use_mirai_backend) {\n    1252          if (!check_package_installed(\"mirai\")) {\n    1253            use_mirai_backend = FALSE\n    1254            if (isTRUE(private$verbose)) {\n    1255              private$.message_stderr(\n    1256                \"Warning: Parallelism (num_cores > 1) requires the 'mirai' package. Serial execution used for this run.\\n\"\n    1257              )\n    1258            }\n    1259          } else {\n    1260            # Mirai workers also return whole cell-reps, and cells complete out of\n    1261            # order across reps; drop the DGP/Task bars just like the fork path.\n    1262            private$n_progress_lines = 3L\n    1263            ensure_mirai_daemons(\n    1264              if (keep_mirai_pool) prev_global_mirai_cores else num_cores,\n    1265              always_configure = TRUE\n    1266            )\n    1267            if (!keep_mirai_pool) {\n    1268              on.exit({\n    1269                if (!is.null(prev_global_mirai_cores)) {\n    1270                  ensure_mirai_daemons(prev_global_mirai_cores, always_configure = TRUE)\n    1271                } else {\n    1272                  tryCatch(mirai::daemons(0), error = function(e) invisible(NULL))\n    1273                }\n    1274              }, add = TRUE)\n    1275            }\n    1276          }\n    1277        }\n    1278        # Handle cleanup/setup\n    1279        elapsed_f = private$.elapsed_file()\n    1280        if (!isTRUE(private$continue_from_last_result_row)) {\n    1281          if (file.exists(private$results_filename)) unlink(private$results_filename)\n    1282          private$.cleanup_results_staging_file()\n    1283          cache_dir = private$.simulation_cache_dir()\n    1284          if (dir.exists(cache_dir)) unlink(cache_dir, recursive = TRUE)\n    1285          if (file.exists(elapsed_f)) unlink(elapsed_f)\n    1286          private$prior_elapsed_secs = 0\n    1287        } else {\n    1288          prior = suppressWarnings(tryCatch(readRDS(elapsed_f), error = function(e) 0))\n    1289          private$prior_elapsed_secs = if (is.numeric(prior) && length(prior) >= 1L && is.finite(prior[[1L]])) prior[[1L]] else 0\n    1290        }\n    1291        \n    1292        private$simulation_start_time = as.numeric(Sys.time())\n    1293        n_des = length(private$design_classes)\n    1294        n_inf = length(private$inference_classes)\n    1295        n_met = length(private$inf_types)\n    1296        n_cells = nrow(private$param_grid)\n    1297        # Ensure staging file is ready if we are using bz2 and continuing\n    1298        if (isTRUE(private$continue_from_last_result_row)) {\n    1299          private$.ensure_staging_file_exists()\n    1300        }\n    1301        existing_results = private$.load_existing_results()\n    1302        n_existing = nrow(existing_results)\n    1303        \n    1304        if (isTRUE(private$verbose) && n_existing > 0L) {\n    1305          private$.message_stderr(sprintf(\"%s existing results loaded\\n\", format(n_existing, big.mark = \",\")))\n    1306        }\n    1307        # Pre-allocate results list for data.table batches (one per chunk or serial replication)\n    1308        private$raw_results = vector(\"list\", 1L + private$Nrep * n_cells)\n    1309        private$results_idx = 0L\n    1310        # Use C++ ResultKeyStore for O(1) key lookups without R string interning overhead\n    1311        init_result_key_store_cpp(n_existing + private$Nrep * n_cells)\n    1312        if (n_existing > 0L) {\n    1313          # Optimization: Store the entire data.table as the first element instead of row-by-row lists\n    1314          private$raw_results[[1L]] = existing_results\n    1315          private$results_idx = 1L\n    1316          \n    1317          # Extract columns once as vectors (fast pointer-based extraction in data.table)\n    1318          rt_v = existing_results$response_type\n    1319          cm_v = existing_results$cond_exp_func_model\n    1320          n_v  = existing_results$n\n    1321          p_v  = existing_results$p\n    1322          bt_v = existing_results$betaT\n    1323          rp_v = existing_results$rep\n    1324          ds_v = existing_results$design\n    1325          if_v = existing_results$inference_class\n    1326          it_v = sim_call_key(existing_results$request, existing_results$quantity)\n    1327          # Chunking allows showing progress and avoids one massive allocation.\n    1328          chunk_size_indexing = 200000L\n    1329          indices = seq(1L, n_existing, by = chunk_size_indexing)\n    1330          \n    1331          for (i in seq_along(indices)) {\n    1332            if (isTRUE(private$verbose)) private$.draw_labeled_progress_bar(\"indexing existing results\", (i - 1L) / length(indices))\n    1333            start = indices[i]\n    1334            end = min(n_existing, start + chunk_size_indexing - 1L)\n    1335            \n    1336            add_to_result_key_store_cpp(\n    1337              rt_v, cm_v, n_v, p_v, bt_v, rp_v, ds_v, if_v, it_v,\n    1338              start, end\n    1339            )\n    1340          }\n    1341          if (isTRUE(private$verbose)) {\n    1342            private$.draw_labeled_progress_bar(\"indexing existing results\", 1)\n    1343            cat(\"\\n\", file = stderr())\n    1344          }\n    1345        }\n    1346        private$all_intermediate_data = vector(\"list\", private$Nrep * n_cells)\n    1347        private$valid_combos          = list()\n    1348        private$seen_combo_keys      = character(0L)\n    1349        private$exact_warned_classes = character(0L)\n    1350        private$error_log            = list()\n    1351        private$pending_file_rows    = list()\n    1352        if (isTRUE(private$verbose)) {\n    1353          nrep_str = if (private$Nrep_Y_w > 1L)\n    1354            sprintf(\"%d (Nrep_W=%d x Nrep_Y_w=%d)\", private$Nrep, private$Nrep_W, private$Nrep_Y_w)\n    1355          else\n    1356            as.character(private$Nrep_W)\n    1357          message(sprintf(\n    1358            \"simulations: CEF_mod=%s  n=%s  p=%s  Nrep=%s  betaT=%s designs=%d inferences=%d num_cores=%d\",\n    1359            private$.format_values(private$cond_exp_func_model_values),",
+   "classes_in_file": [
+    "SimulationFramework"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-aa-fork-worker-count-invariance-registry.R",
+    "R/EDI/tests/testthat/test-aa-fork-worker-count-invariance.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-type-offered-only-with-a-replicate-se.R",
+    "R/EDI/tests/testthat/test-bootstrap-extreme-ci-cap-on-estimand-scale.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-count-support.R",
+    "R/EDI/tests/testthat/test-build-info.R",
+    "R/EDI/tests/testthat/test-cct-combine-pvalues.R",
+    "R/EDI/tests/testthat/test-cox-risk-set-cache-invalidation.R",
+    "R/EDI/tests/testthat/test-coxph-nuisance-divergence-reports-treatment-estimate.R",
+    "R/EDI/tests/testthat/test-cross-platform-reproducibility-digests.R",
+    "R/EDI/tests/testthat/test-dep-cens-unbounded-likelihood-check-native-verdicts.R",
+    "R/EDI/tests/testthat/test-design-class-factory.R",
+    "R/EDI/tests/testthat/test-design-optimal-shared-golden.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+   ]
+  },
+  {
+   "id": "unt-11f26aa6447d",
+   "reason": "new",
+   "region": "unt-11f26aa6447d",
+   "file": "R/EDI/src/fast_gehan_wilcox.cpp",
+   "language": "C++",
+   "function": "fast_gehan_aft_regression_cpp",
+   "lines": "149-150",
+   "uncovered_lines": [
+    149,
+    150
+   ],
+   "score": 10.02,
+   "why_ranked": [
+    "Rcpp-exported kernel",
+    "error/guard branch",
+    "changed in the last 90 days",
+    "on a line a current-release TODO fix changed"
+   ],
+   "excerpt": "     108                                     bool second_order_meat = false) {\n     109    const int n = X.nrow();\n     110    const int p = X.ncol();\n     111    if (y.size() != n || dead.size() != n) stop(\"y and dead must have one entry per row of X\");\n     112    Eigen::Map<const Eigen::MatrixXd> Xm(X.begin(), n, p);\n     113    Eigen::VectorXd log_y(n), delta(n), wt = Eigen::VectorXd::Ones(n);\n     114    for (int i = 0; i < n; ++i) {\n     115      if (!(y[i] > 0.0) || !std::isfinite(y[i])) stop(\"y must be positive and finite\");\n     116      log_y[i] = std::log(y[i]);\n     117      delta[i] = dead[i];\n     118    }\n     119    if (weights.isNotNull()) {\n     120      NumericVector w(weights.get());\n     121      if (w.size() != n) stop(\"weights must have one entry per row of X\");\n     122      for (int i = 0; i < n; ++i) wt[i] = w[i];\n     123    }\n     124    std::vector<int> cl;\n     125    if (cluster.isNotNull()) {\n     126      IntegerVector c(cluster.get());\n     127      if (c.size() != n) stop(\"cluster must have one entry per row of X\");\n     128      // Map arbitrary integer ids to 0-based indices in order of first appearance.\n     129      std::vector<int> ids(c.begin(), c.end());\n     130      std::vector<int> sorted = ids;\n     131      std::sort(sorted.begin(), sorted.end());\n     132      sorted.erase(std::unique(sorted.begin(), sorted.end()), sorted.end());\n     133      cl.resize(n);\n     134      for (int i = 0; i < n; ++i) {\n     135        if (ids[i] == NA_INTEGER) stop(\"cluster must not contain NA\");\n     136        cl[i] = static_cast<int>(std::lower_bound(sorted.begin(), sorted.end(), ids[i]) - sorted.begin());\n     137      }\n     138    }\n     139    Eigen::VectorXd start;\n     140    if (warm_start.isNotNull()) {\n     141      NumericVector s(warm_start.get());\n     142      if (s.size() != p) stop(\"warm_start must have length ncol(X)\");\n     143      start = Eigen::Map<const Eigen::VectorXd>(s.begin(), p);\n     144    }\n     145    FixedParamSpec spec;\n     146    try {\n     147      spec = make_fixed_param_spec(p, nullable_to_optional<Eigen::VectorXi>(fixed_idx),\n     148                                   nullable_to_optional<Eigen::VectorXd>(fixed_values));\n>>   149    } catch (const std::invalid_argument& e) {\n>>   150      stop(e.what());\n     151    }\n     152    edi_survival::GehanAFTFit fit;\n     153    try {\n     154      fit = edi_survival::gehan_aft_fit(Xm, log_y, delta, wt, cl, start, spec, maxit, tol,\n     155                                        !estimate_only, second_order_meat, std::max(1, num_threads));\n     156    } catch (const std::invalid_argument& e) {\n     157      stop(e.what());\n     158    }\n     159    List out = List::create(\n     160      Named(\"b\") = fit.b,\n     161      Named(\"converged\") = fit.converged,\n     162      Named(\"num_iter\") = fit.num_iter,\n     163      Named(\"hit_iteration_cap\") = fit.hit_iteration_cap,\n     164      Named(\"gradient_norm\") = fit.gradient_norm,\n     165      Named(\"objective\") = fit.objective,\n     166      Named(\"score\") = fit.score,\n     167      Named(\"information\") = fit.information,\n     168      Named(\"min_eigenvalue_information\") = fit.min_eigenvalue_information,\n     169      Named(\"n_clusters\") = fit.n_clusters,\n     170      Named(\"n_events\") = fit.n_events,\n     171      Named(\"message\") = fit.message);\n     172    if (!estimate_only && fit.meat.size() > 0) {\n     173      out[\"meat\"] = fit.meat;\n     174      out[\"cluster_scores\"] = fit.cluster_scores;\n     175      if (fit.vcov_ok) out[\"vcov\"] = fit.vcov; else out[\"vcov\"] = R_NilValue;\n     176      if (second_order_meat) out[\"meat_second_order\"] = fit.meat_second_order;\n     177    }\n     178    return out;\n     179  }",
+   "rcpp_exports_in_file": [
+    "fast_gehan_aft_regression_cpp",
+    "fast_gehan_wilcox_stats_cpp"
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_survival_KK_rank_regr_ivwc_abstract.R",
+     "lines": [
+      [
+       397,
+       "fast_gehan_aft_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_gehan_wilcox.R",
+     "lines": [
+      [
+       180,
+       "stats_fn = function() fast_gehan_wilcox_stats_cpp("
+      ]
+     ]
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-converges-at-the-root-and-refuses-flat-fits.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-matches-aftsrr-golden.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-unordered-pair-pass-matches-ordered-pair-sums.R",
+    "R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R",
+    "R/EDI/tests/testthat/test-kk-rank-regr-onelik-matches-aftsrr-and-sandwich.R",
+    "R/EDI/tests/testthat/test-logrank-fused-martingale.R",
+    "R/EDI/tests/testthat/test-logrank-gehan-wilcox-general-censoring.R",
+    "R/EDI/tests/testthat/test-survival-bayesian-bootstrap-general-censoring-refused.R",
+    "R/EDI/tests/testthat/test-survival-score-cache-order.R",
+    "R/EDI/tests/testthat/test-unified-api-family-exact-jackknife-model-free-and-jackknife.R",
+    "R/EDI/tests/testthat/test-unified-api-family-wald-asymp-one-sided-pvalues.R",
+    "R/EDI/tests/testthat/test-unsupported-procedures-raise-registry-errors.R",
+    "R/EDI/tests/testthat/test-warm-start-dispatch-policy-refactor.R"
+   ],
+   "recent_commits": [
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done",
+    "adffe077 2026-11-26 v1.0.6 todos getting started",
+    "48bc5b83 2026-08-17 implemented left censoring and interval censoring for survival, more fixes in design hierarchy implemented, more fixes in inference hierarchy implemented, cleanup of c++ code, unity c++ builds for faster compilations, creation of D_M/D_A/D_S/D_B designs, begin FixedDesignOptimal using numeric optimization (almost done), turned feasibility plans into new feature plans, added global documentation items such as vignettes and references and concepts, created a roadmap for release of v1.0.0, added pre-push hooks that do some checks before the code hits github"
+   ]
+  },
+  {
+   "id": "unt-14fcc6af1a11",
+   "reason": "new",
+   "region": "unt-14fcc6af1a11",
+   "file": "R/EDI/src/fast_hurdle_poisson_glmm.cpp",
+   "language": "C++",
+   "function": "fast_kk_combined_hurdle_poisson_cpp",
+   "lines": "1261-1262",
+   "uncovered_lines": [
+    1261,
+    1262
+   ],
+   "score": 10.02,
+   "why_ranked": [
+    "Rcpp-exported kernel",
+    "error/guard branch",
+    "changed in the last 90 days",
+    "on a line a current-release TODO fix changed"
+   ],
+   "excerpt": "    1249  \t\tint n_gh = 40) {\n    1250  \tNumericVector ym(y_matched), yr(y_reservoir);\n    1251  \tEigen::Map<const Eigen::VectorXd> ym_e(ym.begin(), ym.size()), yr_e(yr.begin(), yr.size());\n    1252  \tEigen::VectorXd wm = weights_matched.isNotNull() ? Rcpp::as<Eigen::VectorXd>(weights_matched.get()) : Eigen::VectorXd();\n    1253  \tEigen::VectorXd wr = weights_reservoir.isNotNull() ? Rcpp::as<Eigen::VectorXd>(weights_reservoir.get()) : Eigen::VectorXd();\n    1254  \tedi::ResultMap res;\n    1255  \ttry {\n    1256  \t\tres = fast_kk_combined_hurdle_poisson_internal(\n    1257  \t\t\tX_matched, ym_e, group_id, wm, X_reservoir, yr_e, wr, j_T,\n    1258  \t\t\tnullable_to_optional<Eigen::VectorXd>(start), estimate_only, optimization_alg, maxit, tol,\n    1259  \t\t\tnullable_to_optional<Eigen::VectorXi>(fixed_idx),\n    1260  \t\t\tnullable_to_optional<Eigen::VectorXd>(fixed_values), n_gh);\n>>  1261  \t} catch (const std::invalid_argument& e) {\n>>  1262  \t\tRcpp::stop(\"fast_kk_combined_hurdle_poisson_cpp: %s\", e.what());\n    1263  \t}\n    1264  \tList out = edi::to_rcpp_list(res);\n    1265  \tif (res.get_if<std::monostate>(\"variance_boundary_hit\") != nullptr) {\n    1266  \t\tout[\"variance_boundary_hit\"] = NA_LOGICAL;\n    1267  \t}\n    1268  \treturn out;\n    1269  }",
+   "rcpp_exports_in_file": [
+    "fast_hurdle_poisson_glmm_cpp",
+    "fast_kk_combined_hurdle_poisson_cpp",
+    "get_hurdle_poisson_glmm_hessian_cpp",
+    "get_hurdle_poisson_glmm_neg_loglik_cpp",
+    "get_hurdle_poisson_glmm_score_cpp",
+    "get_hurdle_poisson_glmm_weighted_hessian_cpp",
+    "get_hurdle_poisson_glmm_weighted_neg_loglik_cpp",
+    "get_hurdle_poisson_glmm_weighted_score_cpp",
+    "hurdle_poisson_glmm_cluster_sandwich_parts_cpp"
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_count_KK_cond_poisson.R",
+     "lines": [
+      [
+       1251,
+       "fast_hurdle_poisson_glmm_cpp("
+      ],
+      [
+       1280,
+       "fast_kk_combined_hurdle_poisson_cpp("
+      ]
+     ]
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-count-family-audit-excluded-bugs.R",
+    "R/EDI/tests/testthat/test-glmm-cpp-equivalence.R",
+    "R/EDI/tests/testthat/test-hurdle-poisson-glmm-buffer-reuse.R",
+    "R/EDI/tests/testthat/test-hurdle-poisson-glmm-log1p-fast-path.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-kk-glmm-weighted-failure-is-nonestimable-without-glmmtmb.R",
+    "R/EDI/tests/testthat/test-kk-hurdle-poisson-count-row-guards.R",
+    "R/EDI/tests/testthat/test-kk-hurdle-poisson-glmm-case-weights-equal-pair-replication.R",
+    "R/EDI/tests/testthat/test-kk-hurdle-poisson-onelik-native-kernel-matches-optim-and-honours-optimizer.R",
+    "R/EDI/tests/testthat/test-kk-robust-fallbacks.R",
+    "R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.R",
+    "R/EDI/tests/testthat/test-onelik-lik-test-wald-fallback.R",
+    "R/EDI/tests/testthat/test-parametric-bootstrap-lr-smoke-families.R",
+    "R/EDI/tests/testthat/test-random-effect-cluster-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-reused-worker-rank-deficient-draw-rebuilds-covariates.R"
+   ],
+   "recent_commits": [
+    "83314c05 2026-12-22 more tests, more decisions made",
+    "061fcf7b 2026-12-16 more HC/CR work",
+    "b7b23eaf 2026-12-15 plan adjustments, more tests, fixing ci's"
+   ]
+  }
+ ]
+}
