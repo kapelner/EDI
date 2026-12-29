@@ -35,13 +35,17 @@ solved with GLPK via \pkg{ompr}/\pkg{ompr.roi}, globally optimal but scaling as
 \code{get_or_compute_block_ids()}) and cached in \code{private$block_ids} for reuse
 across replicates.
 
-\strong{Distance specification (\code{"ompr"} only).} \code{dist} selects the
+\strong{Distance specification.} For \code{method = "ompr"}, \code{dist} selects the
 pairwise distance \eqn{D(x_i, x_j)} the exact solver minimizes:
 \code{"euclidean"}, \code{"sum_abs_diff"} (sum of absolute coordinate differences),
 \code{"mahal"} (default, Mahalanobis distance accounting for covariate
 correlation/scale), or a user-supplied distance function. The \code{"K-way"}
-method uses Euclidean distance on the covariates and \code{"greedy"} uses
-\pkg{blockTools}' built-in distance convention; neither consults \code{dist}.
+method supports \code{"mahal"} (default) and \code{"euclidean"}. For
+\code{"mahal"} it clusters the whitened covariates, on which Euclidean distance
+equals the Mahalanobis distance; for \code{"euclidean"} it clusters the covariates
+as supplied, so those on larger scales dominate. With a single covariate the two
+give the same blocks. \code{"greedy"} uses \pkg{blockTools}' built-in distance
+convention and does not consult \code{dist}.
 
 \strong{No-covariate fallback.} If the covariate matrix has zero columns, block
 membership is assigned by simple round-robin (\code{rep(seq_len(B), length.out = n)})
@@ -320,9 +324,11 @@ defaults to \code{floor(sqrt(n))}, with a minimum of 1.}
     \eqn{O(n^2 B)} in variables and is only practical for small
     \eqn{n}.}
 }}
-      \item{\code{dist}}{Distance specification used only when \code{method = "ompr"}.
-Either a function or one of \code{"euclidean"}, \code{"sum_abs_diff"},
-or \code{"mahal"}. Default is \code{"mahal"}.}
+      \item{\code{dist}}{Distance specification. For \code{method = "ompr"}, either a
+function or one of \code{"euclidean"}, \code{"sum_abs_diff"}, or
+\code{"mahal"}; for \code{method = "K-way"}, \code{"mahal"} or
+\code{"euclidean"}; not used by \code{method = "greedy"}. Default is
+\code{"mahal"}.}
       \item{\code{roi_solver}}{MILP backend used only when \code{method = "ompr"}. A
 closed set \code{c("glpk", "gurobi", "cplex")}, default \code{"glpk"}.
 See the class documentation's "Solver backend" and wiring-guide

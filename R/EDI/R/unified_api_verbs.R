@@ -534,6 +534,7 @@ EDI_UNIFIED_MODEL_STATE = list(
 	prob_clip_strong_eps = "prob_clip_strong_eps",
 	reference = "reference",
 	se_est_num_vectors = "se_est_num_vectors",
+	block_variance_divisor = "block_variance_divisor", # InferenceIncidExtendedRobins
 	use_gls_fast_path = "use_gls_fast_path",
 	use_gls_fast_path_bootstrap = "use_gls_fast_path_bootstrap",
 	variance_fallback_methods = "variance_fallback_methods",

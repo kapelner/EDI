@@ -39,6 +39,12 @@ not at construction or for estimate-only use), when this is violated --
 erroring would make this class unusable with Bernoulli-style non-blocking
 designs entirely; the warning tells the caller the reported standard error
 may be miscalibrated.
+
+\code{\link[EDI:DesignFixedMatchingGreedyPairSwitching]{DesignFixedMatchingGreedyPairSwitching}}
+forms blocks (matched pairs) but its standard error is also computed from \eqn{K}
+draws, not from the exact blocking formula. That formula assumes each pair is
+randomized independently, while this design chooses the treated members of all pairs
+together to balance the covariates.
 }
 \section{Small-sample behaviour}{
 
@@ -222,7 +228,8 @@ inf$compute_estimate()
 with the covariate-adjusted classes. It is ignored: this class is
 unadjusted and its estimate, confidence interval and p-value use only the
 treatment assignments and responses.}
-      \item{\code{se_est_num_vectors}}{For non-block designs, the number of randomization vectors
+      \item{\code{se_est_num_vectors}}{For non-block designs and
+\code{DesignFixedMatchingGreedyPairSwitching}, the number of randomization vectors
 drawn from the design to estimate the standard error. Default \code{5000L}.}
       \item{\code{verbose}}{Logical. Whether to print progress messages.}
     }

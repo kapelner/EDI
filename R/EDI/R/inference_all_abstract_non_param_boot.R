@@ -938,6 +938,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 
 				des_priv$all_subject_data_cache = list()
 				des_priv$lin_centered_covariates = NULL
+				des_priv$cmh_se_w_mat = NULL # draws for the original rows, not the resampled ones
 				if (is.function(des_priv$reset_matching_caches)) des_priv$reset_matching_caches()
 			}
 		},
@@ -1307,6 +1308,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			# Reset model-specific design caches that hold n-row matrices — must be recomputed
 			# on the subset (e.g. Lin centered covariates, which are cached as an n-row Xc).
 			sub_des_priv$lin_centered_covariates = NULL
+			sub_des_priv$cmh_se_w_mat = NULL # draws for the original rows, not the resampled ones
 			if (smooth && !is.null(sub_des_priv$y) && private$des_obj_priv_int$response_type == "continuous") {
 				sd_y = edi_sd(as.numeric(sub_des_priv$y), na.rm = TRUE)
 				if (is.finite(sd_y) && sd_y > 0) {

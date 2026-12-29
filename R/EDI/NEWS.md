@@ -352,6 +352,27 @@
 
 ## Changes that alter results
 
+* `DesignFixedOptimalBlocks` with the default `method = "K-way"` now uses its
+  `dist` argument. The default, `dist = "mahal"`, minimizes the Mahalanobis
+  distance; before, `dist` was ignored
+  and the blocks minimized the Euclidean distance on the covariates as supplied,
+  so covariates on large scales dominated. Blocks, and so seeded assignments,
+  change for designs with two or more covariates. `dist = "euclidean"` gives the
+  earlier blocks. Any other `dist` is now an error with `"K-way"` instead of
+  being ignored.
+
+* `InferenceIncidCMH` on `DesignFixedMatchingGreedyPairSwitching` now computes its
+  standard error from `se_est_num_vectors` draws from the design, as it does for
+  designs without blocks. It used the matched-pairs formula, which assumes that each
+  pair is randomized independently; this design chooses the treated members of all
+  pairs together, so that standard error was usually too large. Intervals and
+  p-values change, and now use random numbers.
+
+* `SimulationFramework` runs that include a design it used to lose (see Bug fixes)
+  give different simulated data for the other designs at the same `seed`, because
+  the recovered designs now use random numbers too. Runs without such a design are
+  unchanged.
+
 * **`InferenceSuite` leaves separated and boundary fits out of the combined
   p-value.** When one arm has no events, or a covariate separates the outcome,
   a regression has no finite estimate. Its Wald p-value is then often exactly
@@ -1832,6 +1853,13 @@
 
 ## New features
 
+* `InferenceIncidExtendedRobins` has a new constructor argument,
+  `block_variance_divisor`. The default, `"h"`, is the published estimator, so
+  results are unchanged. `"h-1"` divides each block's two binomial variance
+  terms by the number of subjects per arm minus 1, which removes their
+  small-block bias. It needs blocks of at least 4 subjects and is undefined for
+  matched pairs.
+
 * `inf$get_supported_values(family, arg, verb, ...)` lists the values of a
   procedure spec's choice argument that the object accepts for a verb, e.g.
   `inf$get_supported_values("bootstrap", "type", "ci")`: exactly what the verbs'
@@ -1945,6 +1973,19 @@
   DECISION-v1.1.0-TODO-5a, DECISION-v1.1.0-TODO-5b).
 
 ## Bug fixes
+
+* **`SimulationFramework` no longer loses results for some fixed designs.** With
+  `random_X_draws = FALSE`, every replicate of `DesignFixedGreedy` failed, as did every
+  replicate of `DesignFixedBernoulli`, `DesignFixedGreedyDOptimal` and
+  `DesignFixedRerandomization` with an acceptance rule given, when
+  `InferenceIncidCMH` was among the inference classes; with
+  `stop_on_error = FALSE` the failures appeared only in the error log.
+  `InferenceIncidCMH` now takes its standard error for these designs from the run's
+  cached assignments. `DesignFixedMatchingGreedyPairSwitching` silently gave no rows for
+  `InferenceIncidCMH` and `InferenceIncidExtendedRobins`, and now does.
+* `SimulationFramework` warns, and adds an `inference_planning` entry to the error log,
+  when an inference class that applies to a design cannot be constructed for it. The
+  combination used to be dropped silently.
 
 * **The jackknife works on `DesignFixedBlockedCluster`.** `edi_jackknife()` with
   `unit = "auto"` or `"cluster"` returned `NA` on this design. It now deletes one

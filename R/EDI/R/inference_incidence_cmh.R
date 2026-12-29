@@ -36,6 +36,12 @@
 #' designs entirely; the warning tells the caller the reported standard error
 #' may be miscalibrated.
 #'
+#' \code{\link[EDI:DesignFixedMatchingGreedyPairSwitching]{DesignFixedMatchingGreedyPairSwitching}}
+#' forms blocks (matched pairs) but its standard error is also computed from \eqn{K}
+#' draws, not from the exact blocking formula. That formula assumes each pair is
+#' randomized independently, while this design chooses the treated members of all pairs
+#' together to balance the covariates.
+#'
 #' @examples
 #' seq_des = DesignSeqOneByOneRandomBlockSize$new(n = 20, response_type = 'incidence',
 #'   strata_cols = 'x1')
@@ -70,7 +76,8 @@ InferenceIncidCMH = define_inference_class(
 		#'   with the covariate-adjusted classes. It is ignored: this class is
 		#'   unadjusted and its estimate, confidence interval and p-value use only the
 		#'   treatment assignments and responses.
-		#' @param se_est_num_vectors For non-block designs, the number of randomization vectors
+		#' @param se_est_num_vectors For non-block designs and
+		#'   \code{DesignFixedMatchingGreedyPairSwitching}, the number of randomization vectors
 		#'   drawn from the design to estimate the standard error. Default \code{5000L}.
 		#' @param verbose Logical. Whether to print progress messages.
 		#' @return A new \code{InferenceIncidCMH} object.
@@ -106,7 +113,7 @@ InferenceIncidCMH = define_inference_class(
 		# infer_inference_design_compatibility_reason_fn() in
 		# inference_class_registry.R.
 		design_compatibility_reason = function(des_obj){
-			if (isTRUE(des_obj$is_blocking_design())) {
+			if (cmh_block_variance_applies(des_obj)) {
 				block_sizes = as.integer(table(des_obj$get_block_ids()))
 				if (length(block_sizes) > 1L && any(block_sizes != block_sizes[1L])) {
 					return("cmh_requires_equal_block_sizes")
@@ -143,7 +150,7 @@ InferenceIncidCMH = define_inference_class(
 				private$cache_nonestimable_se("cmh_standard_error_unavailable")
 				return(NA_real_)
 			}
-			if (private$des_obj$is_blocking_design()) {
+			if (cmh_block_variance_applies(private$des_obj)) {
 				private$cached_values$cmh_s_beta_hat_T = compute_cmh_block_se_cpp(
 					private$des_obj_priv_int$y,
 					private$des_obj$get_block_ids(),
@@ -170,13 +177,10 @@ InferenceIncidCMH = define_inference_class(
 						"formula assumes exact balance and may be miscalibrated."
 					)
 				}
-				# get_cmh_se_w_mat() is an optional blocking-layer precompute; after the
-				# design-hierarchy rework non-blocking designs (e.g. DesignFixedBernoulli,
-				# now Design -> DesignFixed with no blocking ancestor) no longer carry the
-				# method at all, so calling it unconditionally was "attempt to apply
-				# non-function" -- guard with is.function() and fall through to drawing
-				# reference vectors from the design directly.
-				precomp = if (is.function(private$des_obj$get_cmh_se_w_mat)) private$des_obj$get_cmh_se_w_mat() else NULL
+				# Optional precomputed draws, set by SimulationFramework. Read as a private field
+				# because get_cmh_se_w_mat() exists only on designs with the blocking component,
+				# and the designs that need the draws are mostly those without it.
+				precomp = private$des_obj_priv_int$cmh_se_w_mat
 				w_mat = if (!is.null(precomp)) precomp else private$des_obj$draw_ws_according_to_design(private$se_est_num_vectors)
 				# Both sources return {0,1}; recode to signed {-1,+1} locally -- this
 				# formula requires E_w[y'w] = 0 under any randomization, which only
@@ -281,3 +285,14 @@ InferenceIncidCMH = define_inference_class(
 		)
 	)
 )
+
+# Whether the closed-form block variance holds for this design. It assumes that each block is randomized independently
+# of the others. DesignFixedMatchingGreedyPairSwitching has blocks (its pairs), but the greedy search picks the treated
+# members of all pairs jointly, so its standard error needs draws from the design, as for a design without blocks.
+# class(des_obj) is searched, not randomization_family(), so that a user's subclass is treated as its EDI parent.
+cmh_block_variance_applies = function(des_obj){
+	if (!isTRUE(des_obj$is_blocking_design())) return(FALSE)
+	families = vapply(class(des_obj), design_class_metadata_field, character(1L),
+		field = "randomization_family", missing = NA_character_)
+	!("matching_greedy_pair_switching" %in% families)
+}

@@ -20,6 +20,15 @@
 #' variance estimator is conservative in finite samples for any balanced
 #' design.
 #'
+#' The small-block problem arises because the per-block terms estimate
+#' \eqn{p(1-p)/h}, where \eqn{h} is the number of subjects per arm in a block,
+#' by \eqn{\hat{p}(1-\hat{p})/h}, whose expectation is too small by a factor of
+#' \eqn{1-1/h}. With \code{block_variance_divisor = "h-1"} these two terms are
+#' divided by \eqn{h-1} instead, which makes them unbiased when the success
+#' probability is constant within each arm of a block. The rest of the estimator
+#' is unchanged. This needs blocks of at least 4 subjects: it is undefined for
+#' matched pairs. The default, \code{"h"}, is the published estimator.
+#'
 #' @references
 #' Azriel, D., Krieger, A. M. and Kapelner, A. (2026). Optimal designs with
 #' robust inference for binary treatment effects. arXiv:2607.05768.
@@ -55,8 +64,14 @@ InferenceIncidExtendedRobins = define_inference_class(
 		#' @param des_obj A completed design object.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose Logical. Whether to print progress messages.
+		#' @param block_variance_divisor Divisor of the two per-block binomial variance
+		#'   terms, with \eqn{h} the number of subjects per arm in a block: \code{"h"}
+		#'   (default), the published estimator, or \code{"h-1"}, which removes their
+		#'   small-block bias and needs blocks of at least 4 subjects (see Details).
 		#' @return A new \code{InferenceIncidExtendedRobins} object.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, block_variance_divisor = "h"){
+			# always checked, even with asserts off: an unrecognized value would silently give the default SE
+			assertChoice(block_variance_divisor, c("h", "h-1"))
 			stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 				extended_robins_requires_blocking_design = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes and even allocation.",
 				extended_robins_requires_equal_block_sizes = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes."
@@ -66,9 +81,15 @@ InferenceIncidExtendedRobins = define_inference_class(
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
+			if (block_variance_divisor == "h-1" && any(table(des_obj$get_block_ids()) < 4L)) {
+				stop("block_variance_divisor = \"h-1\" needs blocks of at least 4 subjects (2 per arm); ",
+					"it is undefined for matched pairs. Use the default \"h\" or InferenceIncidCMH.", call. = FALSE)
+			}
+			private$block_variance_divisor = block_variance_divisor
 		}
 	),
 	private = list(
+		block_variance_divisor = "h",
 		requires_blocking_design = function() TRUE,
 		# Even allocation is declared through the registry (TODO-183), enforced
 		# by the Inference root and filtered on by discovery.
@@ -121,6 +142,9 @@ InferenceIncidExtendedRobins = define_inference_class(
 				private$des_obj$get_block_ids(),
 				private$des_obj_priv_int$n
 			)
+			if (identical(private$block_variance_divisor, "h-1")) {
+				private$cached_values$robins_s_beta_hat_T = private$robins_se_with_h_minus_1(private$cached_values$robins_s_beta_hat_T)
+			}
 			if (!is.finite(private$cached_values$robins_s_beta_hat_T) || private$cached_values$robins_s_beta_hat_T <= 0) {
 				private$cached_values$robins_s_beta_hat_T = NA_real_
 				private$cache_nonestimable_se("extended_robins_standard_error_unavailable")
@@ -129,6 +153,22 @@ InferenceIncidExtendedRobins = define_inference_class(
 			private$cached_values$s_beta_hat_T = private$cached_values$robins_s_beta_hat_T
 			private$cached_values$df = NA_real_
 			private$cached_values$robins_s_beta_hat_T
+		},
+		# block_variance_divisor = "h-1": the kernel divides each block's p_hat (1 - p_hat) by h (subjects per arm);
+		# dividing by h - 1 instead adds p_hat (1 - p_hat) / (h (h - 1)) per arm and block to the squared SE.
+		robins_se_with_h_minus_1 = function(se){
+			if (!is.finite(se)) return(NA_real_)
+			y = private$des_obj_priv_int$y
+			block_ids = private$des_obj$get_block_ids()
+			keep = !is.na(block_ids) & block_ids > 0L
+			y = y[keep]
+			w = private$w[keep]
+			block_ids = as.character(block_ids[keep])
+			h = rowsum(rep(1, length(y)), block_ids)[, 1L] / 2
+			if (any(h <= 1)) return(NA_real_)
+			p_T = rowsum(y * w, block_ids)[, 1L] / h
+			p_C = rowsum(y * (1 - w), block_ids)[, 1L] / h
+			sqrt(se^2 + sum((p_T * (1 - p_T) + p_C * (1 - p_C)) / (h * (h - 1))) / length(h)^2)
 		},
 		get_degrees_of_freedom = function(){
 			NA_real_

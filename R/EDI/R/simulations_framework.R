@@ -3022,10 +3022,13 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           toggle_asserts(TRUE)
           inf_obj = tryCatch(
             do.call(inf_gen$new, c(list(des_obj), inf_ctor_extra)),
-            error = function(e) NULL
+            error = identity
           )
           toggle_asserts(assert_state_on_entry)
-          if (is.null(inf_obj)) next
+          if (inherits(inf_obj, "error")) {
+            private$.report_planning_failure(inf_obj, des_obj, inf_gen, design_name, design_extra, inf_name, inf_ctor_extra)
+            next
+          }
           valid_inference_types = private$.valid_inference_types(inf_obj)
           if (length(valid_inference_types) == 0L) next
           for (it in valid_inference_types) {
@@ -3061,6 +3064,31 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         ), call. = FALSE)
       }
       combos
+    },
+    # An inference constructor failed on the planning design, so the combination gives no rows.
+    # An inference class that does not apply to the design (as class discovery decides it) is
+    # expected in a designs x inferences grid and stays silent. Any other failure is recorded
+    # like a design_planning failure and warned about. It never stops the run.
+    .report_planning_failure = function(err, des_obj, inf_gen, design_name, design_extra, inf_name, inf_ctor_extra) {
+      nm = inf_gen$classname
+      expected_to_apply = tryCatch(
+        is_inference_class_compatible_with_design_metadata(nm, normalize_inference_design_metadata(des_obj)) &&
+          is.na(inference_class_design_compatibility_reason(nm, des_obj)) &&
+          length(missing_required_packages_for_inference_class(nm)) == 0L,
+        error = function(e) FALSE
+      )
+      if (!expected_to_apply) return(invisible(NULL))
+      private$.append_errors(list(private$.make_error_record(
+        stage = "inference_planning", rep = NULL, design = design_name, design_params = design_extra,
+        inference = inf_name, inference_params = inf_ctor_extra, inference_type = NULL,
+        inference_type_params = NULL, message = conditionMessage(err)
+      )))
+      warning(sprintf(
+        "SimulationFramework: %s with %s gives no result rows for n=%s, p=%s, response_type=%s: %s",
+        design_name, inf_name, private$current_n, private$current_p,
+        private$current_response_type, conditionMessage(err)
+      ), call. = FALSE)
+      invisible(NULL)
     },
     .run_single_replication_in_worker = function(w_rep_i, state, progress_cb = NULL, is_forked = FALSE) {
       # Closures defined below append to this function's own results/error
@@ -3309,7 +3337,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
               # ensure_matching_structure_computed() is present (as a no-op) on every
               # current design via inherited DesignMatching ancestry, which would make
               # this branch fire for every design and starve the other two.
-              if (identical(d$randomization_family(), "binary_match") &&
+              if (d$randomization_family() %in% c("binary_match", "matching_greedy_pair_switching") &&
                   exists("ensure_matching_structure_computed", envir = priv, inherits = FALSE)) {
                 priv$ensure_matching_structure_computed()
               } else if (identical(d$randomization_family(), "optimal_blocks") &&
@@ -3324,9 +3352,10 @@ SimulationFramework = R6::R6Class("SimulationFramework",
               d$add_all_subjects_to_experiment(X)
             }
             # Inject the full Nrep W matrix for CMH SE estimation (K = Nrep).
-            # Covers both pregen designs and non-blocking designs with CMH inference.
+            # Covers both pregen designs and non-blocking designs with CMH inference. Set the
+            # private field: inject_cmh_se_w_mat() exists only on designs with the blocking component.
             if (!is.null(state$design_w_cache) && !is.null(state$design_w_cache[[design_name]])) {
-              d$inject_cmh_se_w_mat(state$design_w_cache[[design_name]]$ws)
+              d$.__enclos_env__$private$cmh_se_w_mat = state$design_w_cache[[design_name]]$ws
             }
             d$assign_w_to_all_subjects(precomp_w)
             w = d$get_w()
@@ -4191,7 +4220,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         # ensure_matching_structure_computed() is present (as a no-op) on every
         # current design via inherited DesignMatching ancestry, which would make this
         # branch fire for every design and starve the other two.
-        if (identical(des_obj$randomization_family(), "binary_match") &&
+        if (des_obj$randomization_family() %in% c("binary_match", "matching_greedy_pair_switching") &&
             private$.has_private_method_on_object(des_obj, "ensure_matching_structure_computed")) {
           priv$ensure_matching_structure_computed()
         } else if (identical(des_obj$randomization_family(), "optimal_blocks") &&

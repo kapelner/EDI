@@ -31,13 +31,17 @@
 #' \code{get_or_compute_block_ids()}) and cached in \code{private$block_ids} for reuse
 #' across replicates.
 #'
-#' \strong{Distance specification (\code{"ompr"} only).} \code{dist} selects the
+#' \strong{Distance specification.} For \code{method = "ompr"}, \code{dist} selects the
 #' pairwise distance \eqn{D(x_i, x_j)} the exact solver minimizes:
 #' \code{"euclidean"}, \code{"sum_abs_diff"} (sum of absolute coordinate differences),
 #' \code{"mahal"} (default, Mahalanobis distance accounting for covariate
 #' correlation/scale), or a user-supplied distance function. The \code{"K-way"}
-#' method uses Euclidean distance on the covariates and \code{"greedy"} uses
-#' \pkg{blockTools}' built-in distance convention; neither consults \code{dist}.
+#' method supports \code{"mahal"} (default) and \code{"euclidean"}. For
+#' \code{"mahal"} it clusters the whitened covariates, on which Euclidean distance
+#' equals the Mahalanobis distance; for \code{"euclidean"} it clusters the covariates
+#' as supplied, so those on larger scales dominate. With a single covariate the two
+#' give the same blocks. \code{"greedy"} uses \pkg{blockTools}' built-in distance
+#' convention and does not consult \code{dist}.
 #'
 #' \strong{No-covariate fallback.} If the covariate matrix has zero columns, block
 #' membership is assigned by simple round-robin (\code{rep(seq_len(B), length.out = n)})
@@ -199,9 +203,11 @@ DesignFixedOptimalBlocks = define_design_class(
 			#'       \eqn{O(n^2 B)} in variables and is only practical for small
 			#'       \eqn{n}.}
 			#'   }
-			#' @param dist Distance specification used only when \code{method = "ompr"}.
-			#'   Either a function or one of \code{"euclidean"}, \code{"sum_abs_diff"},
-			#'   or \code{"mahal"}. Default is \code{"mahal"}.
+			#' @param dist Distance specification. For \code{method = "ompr"}, either a
+			#'   function or one of \code{"euclidean"}, \code{"sum_abs_diff"}, or
+			#'   \code{"mahal"}; for \code{method = "K-way"}, \code{"mahal"} or
+			#'   \code{"euclidean"}; not used by \code{method = "greedy"}. Default is
+			#'   \code{"mahal"}.
 			#' @param roi_solver MILP backend used only when \code{method = "ompr"}. A
 			#'   closed set \code{c("glpk", "gurobi", "cplex")}, default \code{"glpk"}.
 			#'   See the class documentation's "Solver backend" and wiring-guide
@@ -243,6 +249,10 @@ DesignFixedOptimalBlocks = define_design_class(
 					} else if (method == "greedy") {
 						assert_blocktools_installed("DesignFixedOptimalBlocks with method='greedy'")
 					}
+				}
+				# Always checked: any other value would silently be treated as one of the two.
+				if (method == "K-way") {
+					assertChoice(dist, c("mahal", "euclidean"))
 				}
 				if (is.null(B)) {
 					if (is.null(n)) {
@@ -464,6 +474,8 @@ DesignFixedOptimalBlocks = define_design_class(
 			factor(block_ids, levels = seq_len(B))
 		},
 		solve_kway_blocks = function(X) {
+			# Euclidean distance on whitened covariates is the Mahalanobis distance.
+			if (identical(private$dist_spec, "mahal")) X = optimal_blocks_whiten(X)
 			n = nrow(X)
 			B = private$B
 			# Balanced clustering (a native port of anticlust::balanced_clustering(),
@@ -528,3 +540,15 @@ DesignFixedOptimalBlocks = define_design_class(
 		}
 	)
 )
+
+# Covariates on which squared Euclidean distance equals the squared Mahalanobis distance of X. Constant and linearly
+# dependent columns are dropped, as DesignFixedRerandomization does for its Mahalanobis objective. A single column is
+# returned as is: rescaling it cannot change which units are nearest.
+optimal_blocks_whiten = function(X){
+	X = as.matrix(X)
+	if (ncol(X) < 2L || nrow(X) < 3L) return(X)
+	X = X[, rerand_mahal_columns(X), drop = FALSE]
+	if (ncol(X) < 2L) return(X)
+	Xc = sweep(X, 2L, colMeans(X), "-")
+	t(backsolve(chol(edi_var(X)), t(Xc), transpose = TRUE))
+}

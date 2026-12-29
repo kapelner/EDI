@@ -23,6 +23,15 @@ blocks of about 10 or more it is conservative. For small blocks or matched
 pairs prefer \code{\link[EDI:InferenceIncidCMH]{InferenceIncidCMH}}, whose
 variance estimator is conservative in finite samples for any balanced
 design.
+
+The small-block problem arises because the per-block terms estimate
+\eqn{p(1-p)/h}, where \eqn{h} is the number of subjects per arm in a block,
+by \eqn{\hat{p}(1-\hat{p})/h}, whose expectation is too small by a factor of
+\eqn{1-1/h}. With \code{block_variance_divisor = "h-1"} these two terms are
+divided by \eqn{h-1} instead, which makes them unbiased when the success
+probability is constant within each arm of a block. The rest of the estimator
+is unchanged. This needs blocks of at least 4 subjects: it is undefined for
+matched pairs. The default, \code{"h"}, is the published estimator.
 }
 \section{Small-sample behaviour}{
 
@@ -195,7 +204,8 @@ Robins, J. M. (1988). Confidence intervals for causal parameters.
     \preformatted{InferenceIncidExtendedRobins$new(
   des_obj,
   model_formula = NULL,
-  verbose = FALSE
+  verbose = FALSE,
+  block_variance_divisor = "h"
 )}
     \if{html}{\out{</div>}}
   }
@@ -205,6 +215,10 @@ Robins, J. M. (1988). Confidence intervals for causal parameters.
       \item{\code{des_obj}}{A completed design object.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment.}
       \item{\code{verbose}}{Logical. Whether to print progress messages.}
+      \item{\code{block_variance_divisor}}{Divisor of the two per-block binomial variance
+terms, with \eqn{h} the number of subjects per arm in a block: \code{"h"}
+(default), the published estimator, or \code{"h-1"}, which removes their
+small-block bias and needs blocks of at least 4 subjects (see Details).}
     }
     \if{html}{\out{</div>}}
   }

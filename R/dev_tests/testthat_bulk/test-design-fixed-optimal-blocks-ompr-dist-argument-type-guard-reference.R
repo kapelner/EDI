@@ -44,7 +44,7 @@ test_that("a real function or a valid scalar-character dist both pass this guard
 	expect_no_error(DesignFixedOptimalBlocks$new(method = "ompr", dist = "euclidean", response_type = "continuous", n = 8, B = 2, verbose = FALSE))
 })
 
-test_that("this guard is specific to method = 'ompr': an invalid-typed dist is silently ignored under 'greedy'/'K-way'", {
+test_that("this guard is specific to method = 'ompr': an invalid-typed dist is silently ignored under 'greedy'", {
 	skip_if(!requireNamespace("blockTools", quietly = TRUE))
 	expect_no_error(DesignFixedOptimalBlocks$new(method = "greedy", dist = 123, response_type = "continuous", n = 8, B = 2, verbose = FALSE))
 })
