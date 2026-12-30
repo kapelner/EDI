@@ -1,0 +1,264 @@
+{
+ "audit": "todo-status",
+ "batch": "b007",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-4",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md",
+   "lines": "403-407",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] TODO-4: Verify the fix doesn't change p-values (or CI bounds \u2014 per\n  the 2026-09-24 update, `boot_distr` feeds both) for the non-degenerate\n  case (`t != 0`, no boundary collapse) \u2014 bit-for-bit or within\n  floating-point tolerance, since the mid-p correction should be a no-op\n  when `mean(t0s == t)` is 0 or negligible.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-5",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md",
+   "lines": "408-411",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] TODO-5: Re-run the true-null repro (25+ reps, `count` and `ordinal`)\n  and confirm the resampling-family methods' rejection rate returns to\n  nominal ~5% even conditional on `beta_hat_T == 0` draws, not just\n  unconditionally.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-6",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md",
+   "lines": "412-421",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: Add a permanent regression test (same style as\n  `stale_worker_cache_resampling.md`'s TODO-6) that constructs a\n  heavily-tied fixture forcing `beta_hat_T == 0` and confirms BOTH (a) the\n  resampling-family p-value is NOT pinned at exactly 1, and (b) the\n  resampling-family CI is not degenerately narrow/mis-centered, across\n  repeated draws \u2014 this general shape (boundary-collapse under ties)\n  wasn't caught by the existing non-degeneracy test either, since that\n  test checks for a constant distribution, not a distribution collapsed\n  onto one specific value with only a handful of others present, and it\n  doesn't check CI width/centering at all.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-7",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md",
+   "lines": "422-425",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-7",
+   "text": "- [ ] TODO-7: Regenerate the affected `comprehensive_tests` CSV rows for\n  `InferenceAllSimpleWilcox`'s resampling-family methods (p-value AND CI)\n  once fixed and installed (only after install, not before, same caution\n  as the sibling plans this session produced).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_all_simple_wilcox.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-9",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md",
+   "lines": "441-448",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-9",
+   "text": "- [ ] TODO-9 (`InferenceAllSimpleMeanDiffPooledVar`): TODO-8 is NOT\n  confirmed to explain the flagged `compute_bayesian_bootstrap_confidence_interval_basic`\n  coverage finding (that CI type never reads `s_beta_hat_T`, so the\n  Welch/pooled inconsistency can't reach it). Investigate\n  `expand_subject_or_block_weights_to_row_weights()` (shared Dirichlet/\n  bootstrap-weight generation \u2014 a defect there would be a broader\n  shared-machinery finding, not specific to this class) and/or reproduce\n  directly before treating the coverage finding as explained.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_all_simple_mean_diff_pooled_var.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::cb-42dfeea3",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md",
+   "lines": "344-348",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] (not selected) **Authorize design work** on a Wilcoxon-scoped randomized/conditional\n  procedure. Before implementation, specify the target null/statistic,\n  auxiliary-randomness and reproducibility contract, how p-values and CIs\n  relate (including CI inversion), and retain TODO-4 nondegenerate parity\n  plus TODO-5 conditional-size acceptance.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md::TODO-7",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md",
+   "lines": "229-471",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-7",
+   "text": "- [ ] TODO-7: Regenerate the `comprehensive_tests` CSV rows for every\n  affected class/method-family combination once the fix lands and is\n  installed (not before \u2014 regenerating first would just re-record the same\n  bug), then re-run `audit_comprehensive_results.R --write-baseline` to\n  drop the now-stale findings. Do this only after TODO-1's list is\n  believed complete \u2014 writing the baseline against a partial fix would\n  accept the remainder as debt.\n\n  **Partially done 2026-09-23, blocked short of `--write-baseline`.**\n  Affected-class list re-confirmed empirically (pre-fix-vs-post-fix\n  bit-for-bit sweep at commit `d5f1d679`, zero compilation): the same 7\n  classes as TODO-1/TODO-5. `InferenceContinLin`'s 3 originally-flagged\n  bootstrap methods reconfirmed as a separate `param_boot` mechanism, out\n  of scope here (see `contin_lin_param_bootstrap_bad_type1_error.md`).\n  Scoped regen ran clean for all 7 classes (2400+ calls, 0 errors) and was\n  merged into the real result CSVs the audit reads.\n\n  **Blocker resolved (checked 2026-09-24).** The pooling problem is gone:\n  `stale_ok_row_rules.csv` now carries rules for the 7 classes'\n  `compute_rand_two_sided_pval` cells (`before_timestamp` 2026-09-23,\n  `tracked_in = commit:811e0683`), and a `prune_stale_result_rows.R` dry run\n  matches 0 rows for each, i.e. the pre-fix rows were already removed. The\n  remaining `InferenceOrdinalGCompMeanDiff` `rand` rows at `beta_T = 0` are\n  all post-fix: 80 rows with reject rates 0.05-0.09 (versus the 0.952 that\n  pre-fix rows produced), so the p-value is calibrated. What is still open\n  is the last step, `audit_comprehensive_results.R --write-baseline`, plus\n  the two findings below.\n\n  **Two findings surfaced by the regen, triaged 2026-09-24:**\n  - `InferenceIncidGCompRiskDiff`/`RiskRatio` `low_power` at `beta_T = 0.5`:\n    **benign.** The post-fix rows (diamonds, n = 148, Bernoulli design, 80\n    rows per cell) reject 0.075 at the null and 0.200 at `beta_T = 0.5`. A\n    fresh simulation (n = 148, 60 reps, `r = 151`) gives 0.033 / 0.217 for the\n    g-computation randomization test, and exactly the same for\n    `InferenceAllSimpleAverageDiff` (the randomization p-value is the same\n    test) versus 0.317 for the logistic-regression Wald test. The effect is\n    simply small for this sample size; nothing is wrong with the class.\n  - `InferenceIncidKKGCompRiskDiff`/`RiskRatio` deflated Type-I error:\n    **reproduced from scratch, but not specific to this class.** Post-fix\n    rows: 0/80 null rejections (median p 0.62). Fresh simulation under\n    `DesignSeqOneByOneKK21stepwise` (n = 148, 60 reps, `r = 151`): 0/60\n    rejections, median p 0.71, mean p 0.66 (expected 0.5). The\n    `InferenceAllSimpleAverageDiff` randomization p-value on the same data is\n    identical (0.71 / 0.66), so the conservatism is in the shared\n    randomization machinery or the KK21stepwise design replay, not in the\n    g-computation code. Tracked as\n    `investigate_kk21stepwise_incidence_randomization_pval_conservative.md`\n    (release TODO-53); it is not a blocker for the stale-cache work.\n\n  New rows are already live in the 3 main result CSVs (harmless \u2014 this is\n  what the harness would produce on its next unfiltered run regardless).\n  No compile/install command was run at any point.\n\n  **Ordinal GComp randomization-p-value audit signal (2026-10-15; triage only):**\n  a filtered installed-package audit in\n  `/tmp/edi-todo9-target-audit-20261015` reported a new\n  `InferenceOrdinalGCompMeanDiff::compute_rand_two_sided_pval` finding:\n  275/4,675 finite `beta_T=0` p-values were below .05 (5.882%; ACAT\n  `p=1.19e-4`). The 4,680 candidate rows covered nine datasets, seven designs,\n  40 reps, and two model-formula variants; five fuel/`FixedMatchingGreedy`\n  cells were explicitly skipped after 120-second timeouts and excluded by the\n  audit. Rejection rates were 4.6\u20137.1% by dataset and 4.6\u20138.3% by design.\n  These rows are clustered within dataset/replicate across designs and formula\n  variants, so the pooled IID binomial signal is not a calibrated method-level\n  test: an exploratory score-SE correction grouped by dataset\u00d7replicate gives\n  `p\u2248.009`, while treating the nine datasets as clusters gives `p\u2248.063`.\n\n  A fresh isolated installed-package replay on iris (`n=150`, truncated to 148;\n  40 reps, seven designs, both formulas; `r=151`) produced 19/520 rejections\n  (3.65%), with all 520 calls status `ok`; a separate 10-rep replay gave 7/130\n  (5.38%). The original audit slice for iris was 37/520 (7.12%). The 40-rep\n  run used `/tmp/edi-todo9-ordinal-replay.svol7d` and did not compile/build/\n  install. A separate full audit copy has an additional older 10-rep block\n  for diamonds (reps 41\u201350), yielding 4,805 finite rows rather than 4,675;\n  this confirms that artifact provenance and replay composition must be\n  checked before interpreting pooled significance. The focused iris replay\n  does not reproduce inflation, but it is not enough to establish calibration\n  across datasets/designs. No method semantics or canonical baseline were\n  changed. TODO-7 remains open for a clean, complete installed regeneration\n  and audit; any inference-method change requires a controlled, cluster-aware\n  calibration study rather than this aggregate finding alone.\n\n  **Isolated minimal ordinal regeneration (2026-10-16; diagnostic only):**\n  in a fresh `/tmp/edi-todo9-ordinal-minregen-gW7hGl` copy, the absolute-path\n  harness ran installed EDI 1.0.3 for `iris`, ordinal, Bernoulli,\n  `InferenceOrdinalGCompMeanDiff`, `beta_T=0`, 40 reps, and `rand` only.\n  The 80 ordinary null p-values (40 per `~1`/`~.` formula) were non-pointmass:\n  32 distinct values per formula, ranges 0.013\u20130.954 and 0.013\u20130.967, with\n  3/40 and 2/40 below .05. The delta=.5 controls were retained but excluded\n  from null calibration by the audit as intended. The unmodified audit first\n  exposed an empty-CI edge in this rand-only slice (`binom.test(k, n=0)`);\n  one additional 1-rep bootstrap-family run in the same temp copy supplied\n  real CI rows, after which the audit ran against only the staged ordinal CSV\n  plus a copy of the tracked audit baseline: 0 current findings, 2165 baseline\n  findings absent from this deliberately partial file. This checks the local\n  stale-cache signature for one dataset/design; it is neither a calibration\n  study nor canonical regeneration/baseline rewrite. All outputs remain in\n  `/tmp/edi-todo9-ordinal-minregen-gW7hGl/`; no canonical CSV or baseline was\n  written, and no build/install occurred. TODO-7 remains open.\n\n  **Full canonical audit (2026-10-16; no canonical writes):** the unmodified\n  audit ran with `--force` in a `/tmp` staging directory whose result CSVs\n  were read-only symlinks to the canonical files and whose baseline was a\n  copy. It reported 183 baseline findings absent and 373 new findings across\n  the full suite, so `--write-baseline` remains blocked. There are 13 current\n  `InferenceOrdinalGCompMeanDiff` findings: 12 already accepted in the\n  baseline and one new `low_power` finding for\n  `compute_rand_bootstrap_two_sided_pval_smoothed` (0/67 non-null rows reject\n  at .05; p=8.60e-4). Its baseline-accepted null-calibration finding is the\n  same method: 0/706 null rejections, with 36 distinct p-values in [0.450,\n  0.993] (extreme excess of large p-values, not a point mass). The old rows\n  include pre-cutoff observations (685 null and 11 non-null); post-cutoff\n  rows still show 0/21 null and 0/56 non-null rejections, with 11 and 20\n  distinct p-values respectively. The exact stale-cache rule cell,\n  `compute_rand_two_sided_pval`, has 650 post-cutoff null rows, 75 distinct\n  p-values and 46/650 rejections; it is not among current audit findings.\n  Thus the two smoothed-method signals do not reproduce the old point-mass\n  signature, but their mixed pre-/post-fix history means stale-worker\n  causation is not fully excluded. Keep these as a separate method-specific\n  follow-up: regenerate that smoothed method's null and beta_T=.5 rows with\n  the current package, compare against the post-cutoff records, and inspect\n  the randomization-bootstrap worker/smoothing path before deciding whether\n  this is a method defect or a legitimate low-power regime. No canonical CSV,\n  baseline, or stamp was modified.\n\n  **Current-support qualification:** the current ordinal smoothing guard in\n  `rand_bootstrap_smoothing_supported()` permits smoothed resampling only\n  when the inference class supplies the private\n  `compute_fast_rand_bootstrap_distr` method. `InferenceOrdinalGCompMeanDiff`\n  does not supply that method, so the historical smoothed rows above do not\n  represent currently supported behavior for this class. Reconcile the\n  regeneration proposal with TODO-18's ordinal guard before treating any new\n  smoothed rows as current-package results; keep TODO-7 open pending that\n  decision and the remaining release-wide gates.\n\n  **Scratch exact-key recheck (2026-10-18; no canonical writes):** the six\n  locally present, gitignored full response CSVs were symlinked read-only\n  into `/tmp/edi-todo9-audit.NnBBLg`; the tracked baseline was copied there.\n  `audit_comprehensive_results.R --force` reproduced 183 baseline findings\n  absent and 373 new findings. A second `--write-baseline` pass used the\n  same output override and wrote only the scratch baseline/stamp, allowing an\n  exact key join without touching canonical results or baseline. The input\n  CSV mtimes range from 2026-09-27 to 2026-10-09, and they carry no verified\n  source/DLL provenance, so this reproduces the prior audit counts but does\n  not validate current-package results or authorize reconciliation.\n\n  The exact join confirms the nine listed categorical baseline smoothed\n  findings are still reported by these old rows. It also exposes four newly\n  reported smoothed findings:\n  `low_power|incidence|InferenceIncidLogRegr|~1|compute_rand_bootstrap_two_sided_pval_smoothed`,\n  `low_power|ordinal|InferenceOrdinalGCompMeanDiff|NA|compute_rand_bootstrap_two_sided_pval_smoothed`,\n  `pval_miscalibration|proportion|InferencePropBetaRegr|~.|compute_rand_bootstrap_two_sided_pval_smoothed`,\n  and\n  `pval_miscalibration|proportion|InferencePropFractionalLogit|~.|compute_rand_bootstrap_two_sided_pval_smoothed`.\n  Static source review finds that the current smoothing predicate requires a\n  private `compute_fast_rand_bootstrap_distr` method for incidence, ordinal,\n  and proportion responses, and none of these four classes supplies one.\n  Thus the three newly surfaced non-ordinal keys also appear to describe\n  unsupported old output, not current source behavior. This classifies only\n  these 13 smoothed keys; the remaining 183-absent/373-new differences still\n  need row-level evidence and disposition before a baseline write.\n\n  **Additional historical subset classification (2026-10-19; read-only):**\n  comparing `/tmp/edi-todo9-audit.NnBBLg/baseline.before.csv` with that\n  directory's scratch-generated `comprehensive_results_audit_baseline.csv`\n  reproduces the 183 absent / 373 new key counts. Of the new keys, 29 are\n  `pval_miscalibration` findings for proportion\n  `InferencePropBetaRegr`, across 18 distinct p-value functions and the\n  `~.`, `~1`, and `NA` formula strata. Their source input is the symlinked\n  `R/dev_tests/comprehensive_tests_results_nc_1_proportion.csv`; its\n  mtime is 2026-10-09 01:11:31 +0300, and the scratch audit stamp records\n  84,170,816 bytes / mtime epoch 1791497491. This predates the Oct 11\n  null-fit warm-start change tracked by TODO-52, but the CSV has no verified\n  source or native-DLL provenance. Disposition: **historical/pre-fix,\n  current status unknown; not droppable from the baseline**. These rows\n  cannot establish a current defect or justify accepting current behavior;\n  only a provenance-pinned post-fix regeneration and key-level comparison\n  can resolve them. The classification does not alter the baseline and does\n  not close TODO-7.\n\n  **Isolated-output integration audit (2026-10-18):**\n  `comprehensive_tests.R` now passes its computed canonical filename through\n  `resolve_comprehensive_results_file()`. Setting\n  `EDI_COMPREHENSIVE_RESULTS_DIR` to an existing `/tmp` directory redirects\n  the result CSV and adjacent lock while preserving the filename/filter\n  suffix; when unset, the original `repo_path(\"dev_tests\", ...)`\n  destination is unchanged. The pure helper regression covers unchanged\n  default path, override path, and fail-closed behavior for a missing\n  directory. For the later TODO-7 regeneration, use a new scratch directory\n  per run and do not point the override at the existing filtered/canonical\n  files.\n\n  This is output isolation, not yet an end-to-end scratch audit: the runner's\n  startup stale-row check still invokes `prune_stale_result_rows.R` relative\n  to the checkout (default/report-only mode), and\n  `audit_comprehensive_results.R` does not read\n  `EDI_COMPREHENSIVE_RESULTS_DIR`. The latter derives `here` from its own\n  `--file` path, reads only unfiltered\n  `comprehensive_tests_results_nc_1_<response>.csv` names, and writes its\n  baseline/stamp beside the script under `--write-baseline`. A filtered shard\n  produced by the override will therefore not be consumed by that audit.\n  Do not run `--write-baseline` against the checkout as part of an isolated\n  pilot. Before claiming TODO-7 reconciliation, define a scratch-only audit\n  input containing the complete response-level results required by the\n  baseline comparison, and keep its baseline/stamp separate; filtered shards\n  alone are insufficient. No run, audit, pruning, or baseline write was\n  performed for this integration check.\n\n  **Scratch baseline-write regressions (2026-10-20):**\n  `test-comprehensive-audit-output-directory-override-reference.R` now has\n  two CLI cases using isolated scratch inputs: a partial response artifact\n  set must refuse `--write-baseline` without replacing an existing baseline\n  or stamp; a complete synthetic response set must write its baseline and\n  stamp only under `EDI_COMPREHENSIVE_RESULTS_DIR`, not beside the copied\n  runner. These exercise scratch-path refusal/routing only. The full\n  canonical audit was not run and no canonical baseline was written. The\n  tests extend the earlier output-isolation check only for synthetic\n  artifacts; they do not reconcile the canonical inputs. The exact-key\n  comparison gate remains the previously recorded 183 baseline findings\n  absent / 373 new findings, requiring row-level evidence and disposition\n  before any baseline rewrite.\n\n  **Structural input preflight, 2026-10-21:** the six-file write guard now\n  also requires the result schema and at least one data row per response CSV\n  (header plus first row only). The focused scratch-path test passes 39\n  assertions, including rejection of header-only/wrong-schema files without\n  replacing baseline/stamp sentinels. This prevents structurally empty inputs\n  from reaching the writer, but does not establish complete expected keys,\n  valid terminal outcomes, or current source/package/DLL provenance. The\n  six-response provenance/key reconciliation remains open; the 183\n  baseline-only and 373 finding-only differences are unresolved, and no\n  canonical baseline write is authorized.\n\n  **Scratch-evidence availability recheck (2026-10-21; read-only):** the\n  previously cited `/tmp/edi-todo9-audit.NnBBLg` directory and its finding\n  table are absent from the current environment. The recorded exact-key join\n  (2,165 unique baseline keys; 2,355 unique finding keys; 1,982 common,\n  183 baseline-only, and 373 finding-only) is therefore historical and\n  unauthenticated here, not a currently inspectable or reproducible result.\n  The original CSV inputs were gitignored artifacts without source/package/\n  native-DLL provenance. Reconciliation still requires a provenance-stamped\n  regeneration of all six complete response inputs, followed by exact-key\n  disposition of every difference; no baseline promotion is authorized.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_lin.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "metadata/finished_features/v1_0_5/contin_lin_param_bootstrap_bad_type1_error.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/stale_ok_row_rules.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/prune_stale_result_rows.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_ordinal_gcomp.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_gcomp.R",
+     "exists": true,
+     "last_commit": "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+    },
+    {
+     "path": "R/EDI/R/inference_all_average_diff.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_KK_marginal.R",
+     "exists": true,
+     "last_commit": "825003a9 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "metadata/finished_features/v1_0_5/investigate_kk21stepwise_incidence_randomization_pval_conservative.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/comprehensive_results_audit_baseline.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_proportion_beta.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/comprehensive_tests_results_nc_1_proportion.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/dev_tests/comprehensive_tests.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/audit_comprehensive_results.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md::TODO-9",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md",
+   "lines": "514-664",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-9",
+   "text": "- [ ] TODO-9 (implementation complete 2026-10-07; release verification\n  remains; added 2026-09-22, found during this plan's own final\n  whole-branch review \u2014 see `Status` below): **latent `cached_mod` reset\n  gap, same bug shape, no concrete class reaches it yet.** The systemic fix\n  (TODO-4) reset `cached_values` down to a `duplicate()`-derived keep-list,\n  but the randomization loader (`load_randomization_perm_into_worker()`,\n  `R/EDI/R/inference_all_abstract_rand.R:970-978`) still resets a\n  hand-maintained *allowlist* of **private fields** (`cached_design_matrix`,\n  `cached_w_for_design_matrix`, `cached_harden_for_design_matrix`,\n  `cached_reduced_X`, `cached_X_full_for_reduced`, `cached_keep_for_reduced`,\n  `cached_j_treat_for_reduced`) \u2014 the exact allowlist shape this plan exists\n  to eliminate, one level up from `cached_values`. That list is strictly\n  narrower than the bootstrap-family loader's reset\n  (`load_bootstrap_sample_into_design_backed_worker()`,\n  `R/EDI/R/inference_all_abstract_non_param_boot.R:1216-1225`, which\n  additionally clears `reduced_design_keep_cache`, `fixed_covariate_keep_cache`,\n  `best_X_colnames`, `best_Xmm_colnames`, and **`cached_mod`**) and\n  `inference_all_abstract_param_boot.R:913-917` (also clears `cached_mod`).\n  `cached_mod` matters because it is read as an early-return guard \u2014 the\n  same bug shape TODO-4 fixed:\n  ```r\n  # R/EDI/R/inference_all_abstract_mle_or_KM_summary_table.R:92-100\n  shared = function(estimate_only = FALSE){\n    if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))\n    if (!estimate_only && !is.null(private$cached_values$summary_table)) return(invisible(NULL))\n    if (is.null(private$cached_mod)) {\n      private$cached_mod = private$generate_mod()\n    }\n    model_output = private$cached_mod\n  ```\n  With `beta_hat_T` correctly cleared, draw 2 passes the line-93 guard but\n  hits line 97 with draw 1's stale `cached_mod` still live and re-derives\n  draw 1's `beta_hat_T` from it \u2014 a degenerate distribution again, via the\n  private-field door instead of the `cached_values` door.\n\n  The original branch deferred this gap because no concrete class then reached this guard \u2014\n  every `generate_mod()`-taking class in the package belongs to the\n  `InferenceAsympLikStdModCache` ladder, whose own `shared()`\n  (`inference_all_abstract_asymp_lik_std_mod_cache.R:177-191`) *writes*\n  `cached_mod` unconditionally rather than reading it stale, and the last\n  concrete class that inherited the vulnerable `InferenceAsympLik` path was\n  already migrated away (`inference_ordinal_paired_sign_test.R:63`). The\n  240-class non-degeneracy sweep (this plan's TODO-6 test, extended to KK\n  and blocking designs) forced every concrete class through the reused\n  worker and found no additional degenerate class \u2014 empirical\n  corroboration that this is a landmine, not a live defect.\n\n  **Fixed 2026-10-07:** all reused-worker loaders now call one helper for the\n  existing derived private fit-cache field set. The helper clears fit/model\n  state including `cached_mod` and best-column selections on every changed\n  draw, while preserving covariate-only caches when X is unchanged and design\n  caches when both X and w are unchanged. Randomization, nonparametric,\n  parametric, randomization-bootstrap, and KK pass-through paths use the same\n  policy; the helper is registered in DESCRIPTION's explicit Collate list.\n  The reset surface contains only fields previously reset by one of those\n  loaders; unrelated model data and warm-start state are untouched. Structural\n  tests assert the field set and per-context preservation, and three two-draw\n  tests compare reused randomization, bootstrap, and randomization-bootstrap\n  estimates to fresh workers. These and adjacent loader/warm-start tests pass\n  with `pkgload::load_all(compile = FALSE)`. A full\n  `scripts/reused_worker_bitforbit_sweep.R` pre/post comparison still needs a\n  comparable clean baseline before release; no checkout build was run.\n\n  **Baseline recovery audit (2026-10-18):** a compile-free staging pair is\n  available under `/tmp`: pre-fix source at\n  `/tmp/edi-todo12-sweep-SDoSWQ0B` (the relevant randomization-loader file\n  matches parent commit `362c5d28fa6233d99d6d6815d1bffa02f5aa33ab`) and\n  post-fix source at\n  `/tmp/edi-todo12-postfix-430c19.j40X59/EDI` (the relevant helper file\n  matches `430c19bcdb0702d998c79f9058c449449034134c`). Their staged\n  `R/EDI/src/EDI.so` files are byte-identical, SHA-256\n  `20f5713ae07cf3c7f53b7e5b66657bce028183a1b74d778d83fe0b061135f3a9`.\n  The script's `record --source` mode can therefore compare these staged R\n  layers without compiling. However, no before/after RDS snapshots were found,\n  and the trees span unrelated source changes; inspect every `fixed`, `noise`,\n  or `MOVED` result before attributing it to the cache fix. The acceptance\n  gate remains open until the two snapshots, same-package/native provenance,\n  noise-floor recordings, and result classification are recorded; keep all\n  snapshot outputs outside the checkout.\n\n  **Installed regression recheck (2026-10-18):**\n  `Rscript -e 'testthat::test_file(\"R/EDI/tests/testthat/test-reused-worker-private-cache-reset.R\")'`\n  passed all 55 assertions (0 failures, warnings, or skips) against installed\n  EDI 1.0.3 from `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI`;\n  loaded `EDI.so` SHA-256 was\n  `23033b395c5167d2e5cb88225084a5af63febe0483671498aaf0808d802a865e`.\n  This confirms the installed package satisfies the structural cache-reset,\n  context-preservation, and focused reused-worker regression assertions. It\n  does not validate the current checkout source or substitute for the open\n  identical-fixture/RNG pre/post bit-for-bit sweep using the staged source\n  layers and recoverable snapshots described above. No source/native build or\n  canonical result generation was performed.\n\n  **Current-R-source regression recheck (2026-10-18):** after\n  `pkgload::load_all(\"R/EDI\", compile = FALSE)`,\n  `test-reused-worker-private-cache-reset.R` passed 55 assertions and\n  `test-reused-worker-cached-values-for-next-draw-reference.R` passed 9\n  (64 total; no failures, warnings, or skips). R source was loaded from\n  `/home/kapelner/workspace/EDI/R/EDI`, version 1.0.3. The native DLL used by\n  this source overlay was `/tmp/Rtmpb7icUR/pkgload36f3365760677e/EDI.so`,\n  SHA-256 `23033b395c5167d2e5cb88225084a5af63febe0483671498aaf0808d802a865e`\n  (same hash as the installed EDI 1.0.3 DLL). Thus the current R cache-reset\n  helper and structural/context and two-draw reused-vs-fresh regressions pass\n  against the existing native ABI; this does not supply the missing pre/post\n  snapshots or close the release-wide sweep/classification gate. No compile,\n  build, install, shared-result operation, or canonical write occurred.\n\n  **Installed-native regression recheck, 2026-10-20:** the focused\n  `test-reused-worker-private-cache-reset.R` passed all 55 assertions (0\n  failures, warnings, or skips) via `testthat::test_file()` against installed\n  EDI 1.0.3 at\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI`. The installed\n  `DESCRIPTION` SHA-256 is\n  `4a90096cefbca36c7f68d2d53af5821ed7747fa20d0d359880bcd704372998f0`;\n  loaded `EDI.so` SHA-256 is\n  `dd9dd9a4c3c13619c473b29c6e90fd4b44d75903e25e6fa5ab78c91457c18716`.\n  The DLL is byte-identical to checkout `R/EDI/src/EDI.so` at HEAD\n  `4f7a6e4ca82829e880c15a76699701a95e5e83b9` (`cmp -s` succeeded); the\n  checkout `DESCRIPTION` hash differs, and this byte match does not establish\n  the DLL's source/build provenance. This is installed-artifact evidence for\n  the focused reset contract only, not the release-wide paired sweep or a\n  reproducible current-source/native build attestation. No build, install,\n  canonical output, or sweep snapshot was produced.\n\n  **Sweep-provenance contract (2026-10-20):** new snapshots now record the\n  loaded EDI package version and namespace path, native DLL path and MD5, and\n  a per-file MD5 manifest for the loaded R layer (source files in `--source`\n  mode, installed lazy-load files otherwise). `compare` rejects snapshots\n  without valid provenance and refuses pairs with different EDI versions or\n  native DLLs; the R-layer manifest remains separately inspectable because\n  pre/post source changes are intentional. The focused sweep-contract test\n  passed 24 assertions against installed EDI 1.0.3. This validates the\n  provenance recorder/comparator contract only: no distribution sweep or\n  RDS snapshot was produced. A separate `pkgload::load_all(...,\n  compile=FALSE)` probe verified `--source` mode records the 211 source R\n  files and the already-loaded DLL MD5 `dfd5bf4384b5a0cc0d430fd70dab2a59`.\n  Neither check fills the missing comparable pre/post run or closes TODO-9.\n\n  **Comparator classification guard (2026-10-20):** static review found that\n  `classify_change()` treated an all-NA baseline as a point mass because zero\n  finite unique values satisfied the old `<= 1` condition. That could label\n  an all-NA-to-varying transition as a confirmed cache fix without any finite\n  baseline evidence. The comparator now reserves `fixed` for a finite\n  single-valued baseline becoming variable; an all-NA transition remains\n  `MOVED` for investigation. The sweep-contract regression pins both cases\n  (finite point mass \u2192 `fixed`; all-NA \u2192 `MOVED`). Its focused file was run\n  against installed EDI 1.0.3: the new classification assertions passed, but\n  two pre-existing strict-enumeration expectations failed because that\n  installed registry marks `InferenceIncidExactBinomial` differently from\n  the checkout. No sweep snapshots were produced; the comparable pre/post\n  artifacts and full classification remain open.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_all_abstract_rand.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_non_param_boot.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_param_boot.R",
+     "exists": true,
+     "last_commit": "a0609284 2026-12-14 removing R dependencies for speed and robustness"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_asymp_lik_std_mod_cache.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_asymp_lik.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/R/inference_ordinal_paired_sign_test.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "scripts/reused_worker_bitforbit_sweep.R",
+     "exists": true,
+     "last_commit": "124770d7 2026-12-06 unified verb API half done"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-reused-worker-private-cache-reset.R",
+     "exists": true,
+     "last_commit": "70b55982 2026-10-07 fixed some bugs for v1.0.5"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-reused-worker-cached-values-for-next-draw-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_exact_binomial.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

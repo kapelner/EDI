@@ -1,0 +1,259 @@
+{
+ "audit": "todo-status",
+ "batch": "b004",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-8a3e54a0",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md",
+   "lines": "215-218",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] Pull the *exact* historical dataset/design/`model_formula` combination\n  from the flagged `comprehensive_tests` CSV rows (both the `~1` and `~.`\n  rows) \u2014 not a fresh simplified fixture \u2014 and attempt reproduction with\n  that exact combination.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-910a3633",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md",
+   "lines": "233-234",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] Only write a proper `# Fix:` plan if the above confirms a concrete,\n  currently-broken mechanism.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-fc032f6e",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md",
+   "lines": "223-227",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": null,
+   "text": "- [ ] If reproduced, check whether it's specifically a near-collinear-\n  covariates-under-`~.`-formula trigger (matching `InferenceContinLin`'s\n  confirmed mechanism) rather than a generic bootstrap-correctness bug,\n  given the code trace above already ruled out the resampling machinery\n  itself.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_lin.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/kk21_weibull_irls_wrong_fixed_point.md::TODO-5",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/kk21_weibull_irls_wrong_fixed_point.md",
+   "lines": "87-89",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] TODO-5: Re-run the KK21 survival weight comparison\n  (`project_kk21_speedup_vs_glm_weights_20261008`) and any `dev_tests`\n  CSV rows for KK21 stepwise survival designs.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/kk_weibull_marginal_jackknife_outliers.md::TODO-8",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/kk_weibull_marginal_jackknife_outliers.md",
+   "lines": "115-150",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-8",
+   "text": "- [ ] TODO-8: Regenerate affected `comprehensive_tests` CSV rows once\n  fixed and installed (only after install, not before).\n\n  **Regeneration matrix/provenance (2026-10-16):** the canonical\n  `comprehensive_tests_results_nc_1_survival.csv` currently contains 300\n  matching pre-fix rows: reps 1\u201350 \u00d7 formulas `~1` and `~.` \u00d7 the three\n  jackknife operations (`compute_jackknife_estimate`,\n  `compute_jackknife_wald_two_sided_pval`, and\n  `compute_jackknife_wald_confidence_interval`). All match response\n  `survival`, design `KK21stepwise`, class\n  `InferenceSurvivalKKWeibullMarginal`, dataset `diamonds`, and\n  `beta_T=0`. Their timestamps span 2026-08-26 through 2026-08-30 and their\n  provenance is limited to commits `ec003b7eeefab2e40b64b6412f4fc127dee4efac`,\n  `d41880c19a6c8a32a9515b1c19331d73e74f0b3e`, and\n  `842da415c7e17697a118fb2e3dd50908c17ae8ba`; none is post-fix.\n\n  The harness selector for this matrix is\n  `Rscript dev_tests/comprehensive_tests.R 50 1 survival KK21stepwise InferenceSurvivalKKWeibullMarginal diamonds 0 NA jackknife`\n  (arguments: repetitions, cores, response, design, class, dataset, beta,\n  rep selector, family). This produces a filtered CSV, not an update to the\n  canonical survival CSV. The existing filtered file already holds the 150\n  post-fix TODO-5 rows (25 reps \u00d7 2 formulas \u00d7 3 methods), and the harness\n  appends rows; rerunning into that path would duplicate overlapping reps.\n  Therefore the 50-rep run must target an isolated fresh output and any\n  canonical reconciliation must be a separately approved, controlled merge.\n  TODO-8 remains open pending the user's separately managed rebuilt/installed\n  package, isolated full-matrix regeneration, and authorized canonical merge.\n\n  **Read-only artifact recheck 2026-10-18:** the filtered focused-recheck CSV\n  remains ignored by `.gitignore:85`, has 150 data rows (151 lines including\n  the header), mtime 2026-10-14, and SHA-256\n  `20fd07e48f6cadd5e2912174c9f6727e43239e1345e4c753cb658bffd9edccc6`.\n  The canonical survival-results file's mtime remains 2026-09-27. This confirms\n  the earlier post-fix focused artifact is intact and that no broader\n  reconciliation has occurred; it does not satisfy TODO-8. No result file was\n  changed during this recheck.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "comprehensive_tests_results_nc_1_survival.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/EDI/R/inference_survival_KK_weibull_marginal.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md::TODO-5",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md",
+   "lines": "54-168",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] **TODO-5: Validate the rebuilt native artifact.** A matching EDI 1.0.3\n  native install is now recorded in release TODO-63 (DLL SHA-256\n  `5a0b94978e5d9150d2aa6f69df7135a164fe032b3a3e301495c5cfd7f6ca3224`).\n  The mixed-kernel warm-start shape-guard test passed 23 assertions against\n  that install (recorded with TODO-63), and the ZOIB input-validation test\n  passed 9 expectations on 2026-10-20. The affected kernel-equivalence tests\n  remain to be run against the matching artifact.\n  **Installed helper-reference recheck 2026-10-20:**\n  `Rscript -e 'library(EDI); testthat::test_file(\"R/dev_tests/testthat_bulk/test-zoib-start-value-construction-reference.R\")'`\n  passed all 12 assertions against EDI 1.0.3. This exercises the public\n  package's `.build_zoib_start()` helper contract and independent logistic-fit\n  reference; it is not a fit/kernel-equivalence test and does not close the\n  current-checkout native, sanitizer, Valgrind, or comprehensive-result gates.\n  **Installed ZOIB-kernel reference recheck 2026-10-20:**\n  `Rscript -e 'library(EDI); testthat::test_file(\"R/dev_tests/testthat_bulk/test-zoib-mixed-likelihood-reference.R\")'`\n  passed all 31 assertions with 0 failures, warnings, or skips against EDI\n  1.0.3. The loaded DLL was\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI/libs/EDI.so`, SHA-256\n  `5a0b94978e5d9150d2aa6f69df7135a164fe032b3a3e301495c5cfd7f6ca3224`, matching\n  the native install recorded under TODO-63. This validates the installed\n  ZOIB likelihood/reference path only; it does not validate the current\n  checkout's native code or close the sibling-kernel, sanitizer, Valgrind, or\n  comprehensive-result gates.\n  **Checkout-R helper recheck 2026-10-20:** with\n  `pkgload::load_all(\"R/EDI\", compile=FALSE)`,\n  `test-zoib-start-value-construction-reference.R` passed 12 assertions and\n  `test-zoib-fit-vcov-hessian-fallback-rungs-reference.R` passed 11 (23 total;\n  zero failures, warnings, or skips). These exercise checkout R helper behavior:\n  multi-column auxiliary start construction and the mocked native fit/Hessian\n  fallback ladder. They do not call the real ZOIB native optimizer. The\n  available cached/installed `EDI.so` had SHA-256\n  `5a0b94978e5d9150d2aa6f69df7135a164fe032b3a3e301495c5cfd7f6ca3224`, but\n  neither test relies on it for its assertions. This adds R-source evidence\n  only; rebuilt-native validation, ASAN/UBSAN, Valgrind, and comprehensive-CSV\n  reconciliation remain open.\n  **Latest installed-artifact input-guard recheck, 2026-10-20:** against\n  installed EDI 1.0.3, `test-mixed-kernel-warm-start-shape-guards-reference.R`\n  passed 39 expectations and\n  `R/EDI/tests/testthat/test-zoib-kernel-input-length-validation.R` passed 9\n  (no failures, warnings, or skips). The installed `EDI.so` SHA-256\n  `db4b05da3ee1ad1a19f8f023e6036fe88d0fb45b8e0ef9d6be98908eea520041` is\n  byte-identical to checkout `R/EDI/src/EDI.so`; no compilation or install was\n  performed. This refreshes input-guard evidence for the available native\n  artifact only. It does not run the affected-kernel equivalence suite or\n  establish a source/build manifest. TODO-5 kernel-equivalence validation,\n  TODO-6 ASAN/UBSAN and Valgrind, and comprehensive-CSV reconciliation remain\n  open.\n  **Additional valid-start reference case, 2026-10-20:** the focused\n  `test-zero-augmented-poisson-kernels-score-hessian-fit-and-pscl-reference.R`\n  now repeats both zero-inflated and hurdle Poisson fits with correctly shaped\n  caller-supplied starts, checking convergence, coefficients, and log\n  likelihood against `pscl::zeroinfl` / `pscl::hurdle`. The installed-package\n  run passed 27 expectations with no failures (six existing `.Names`\n  deprecation warnings). Installed EDI 1.0.3's DLL SHA-256\n  `db4b05da3ee1ad1a19f8f023e6036fe88d0fb45b8e0ef9d6be98908eea520041` matched\n  the checkout `R/EDI/src/EDI.so` at HEAD\n  `4f7a6e4ca82829e880c15a76699701a95e5e83b9`. This adds a valid-fit reference\n  for the zero-augmented-Poisson sibling only; it does not close the remaining\n  affected-kernel equivalence, sanitizer/Valgrind, or comprehensive-CSV gates.\n  **Checkout-R Poisson-GLMM equivalence recheck 2026-10-20:** with\n  `pkgload::load_all(\"R/EDI\", compile=FALSE)`,\n  `test-glmm-cpp-equivalence.R` passed all 14 expectations (0 failures,\n  warnings, or skips). The file compares `fast_poisson_glmm_cpp` with\n  `lme4::glmer` and checks a correctly shaped caller-supplied warm start; the\n  same run also exercised its existing logistic and hurdle-Poisson cases.\n  The loaded namespace path was the checkout `R/EDI`; the temporary loaded\n  DLL copy had SHA-256\n  `db4b05da3ee1ad1a19f8f023e6036fe88d0fb45b8e0ef9d6be98908eea520041`,\n  matching the existing checkout `R/EDI/src/EDI.so`. No compilation or\n  installation occurred. This is a focused reference pass using the\n  available native artifact, not proof that it was built from current native\n  source; other affected-kernel equivalence, memory-tool, and comprehensive-\n  CSV reconciliation gates remain open.\n  **TODO-5 provenance audit and additional references, 2026-10-20:** three\n  prior sequential `pkgload::load_all(\"R/EDI\", compile=FALSE)` test runs\n  passed: `test-hurdle-negbin-kernel-pscl-agreement-and-variances-reference.R`\n  (29 assertions, 0 failures; 11 existing `pscl` `.Names` deprecation\n  warnings), `test-poisson-glmm-fit-quadrature-convergence-and-glmer-agreement-reference.R`\n  (29 assertions, 0 failures/warnings/skips; `glmer` plus exact marginal-NLL\n  reference), and\n  `test-survival-kk-weibull-normal-frailty-class-matches-frailty-kernel-reference.R`\n  (7 assertions, 0 failures/warnings/skips; class/kernel comparison plus\n  `survreg` reference). These are checkout-R overlay results using the\n  pre-existing native artifact; no compilation or install was performed.\n  The test outputs identify EDI 1.0.3 but did not persist a per-run loaded-DLL\n  sidecar.\n\n  At this audit, HEAD was `4f7a6e4ca82829e880c15a76699701a95e5e83b9`, and the\n  affected C++ sources were clean in the worktree. Checkout\n  `R/EDI/src/EDI.so` and installed\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI/libs/EDI.so` are both\n  14,727,184 bytes with SHA-256\n  `db4b05da3ee1ad1a19f8f023e6036fe88d0fb45b8e0ef9d6be98908eea520041`.\n  The installed package reports EDI 1.0.3, `Built: R 4.7.0; x86_64-pc-linux-gnu;\n  2026-10-20 07:40:04 UTC`, and the DLL mtimes are 10:40:08 +0300. The HEAD\n  commit predates that build timestamp, as do the affected source-file mtimes.\n  This is evidence that the two available binaries are identical and were\n  timestamped after the current C++ sources; it is not a reproducible build\n  manifest tying the DLL to this exact HEAD/toolchain/flags, nor per-test proof\n  of which DLL path was loaded. TODO-5 therefore remains open for a recorded\n  current-HEAD native build/source manifest and complete affected-kernel\n  equivalence validation; the compile-free references do not close it.\n  **TODO-5 artifact capture checklist (compile not performed):** when an\n  authorized rebuild is available, keep one provenance record with (1) the\n  checkout HEAD plus clean/dirty status and SHA-256 hashes of the affected\n  native source files; (2) R/platform and compiler/toolchain identity, the\n  exact build command and relevant flags (including `EDI_UNITY=0`); (3) the\n  installed package version/path and `Built` metadata; (4) full paths and\n  SHA-256 hashes for both the produced `EDI.so` and the DLL actually loaded by\n  each focused test process; and (5) exact test commands and per-file\n  pass/fail/warning summaries for the malformed-input and independent\n  equivalence fixtures. Matching DLL hashes establish artifact identity, not\n  source/build attestation by themselves. Do not mark TODO-5 complete until\n  that record ties the tested binary to the authorized build and all required\n  equivalence cases pass.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "test-zoib-start-value-construction-reference.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "test-zoib-fit-vcov-hessian-fallback-rungs-reference.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-mixed-kernel-warm-start-shape-guards-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-zoib-kernel-input-length-validation.R",
+     "exists": true,
+     "last_commit": "11f61e0a 2026-09-24 more tests"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-zero-augmented-poisson-kernels-score-hessian-fit-and-pscl-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-glmm-cpp-equivalence.R",
+     "exists": true,
+     "last_commit": "b7b23eaf 2026-12-15 plan adjustments, more tests, fixing ci's"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-hurdle-negbin-kernel-pscl-agreement-and-variances-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-poisson-glmm-fit-quadrature-convergence-and-glmer-agreement-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-survival-kk-weibull-normal-frailty-class-matches-frailty-kernel-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md::TODO-6",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md",
+   "lines": "204-405",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] **TODO-6: Repeat memory-safety validation.** Exercise the exact\n  cross-kernel input-guard regression under both CI memory tools, then\n  regenerate and reconcile the installed comprehensive CSV. These checks\n  inherently require rebuilt native code.\n\n  **Execution/provenance gate (2026-10-20):** the workflow jobs are\n  `R-CMD-check-sanitizers` (`R-devel (ASAN/UBSAN)`) and\n  `R-CMD-check-valgrind` (`R-devel (valgrind)`) in\n  `.github/workflows/R-CMD-check.yaml`. Each builds the checked-out `R/EDI`\n  source and runs `RD CMD check`; neither currently invokes the extended\n  regression\n  `R/dev_tests/testthat_bulk/test-mixed-kernel-warm-start-shape-guards-reference.R`.\n  That file is outside the package's shipped `R/EDI/tests/testthat` tree, so a\n  green job alone does not establish that this extended regression was\n  exercised. Before\n  treating either memory-tool subgate as passed, make this regression run\n  against that job's instrumented package (for example, by wiring its cases\n  into the shipped testthat suite or explicitly invoking the file against the\n  exact instrumented check build); record the workflow run URL/ID, commit SHA,\n  job name, and test summary. The current workflow prints `00install.out` and\n  `tests/testthat.Rout(.fail)` on failure, but does not upload these files as\n  artifacts; preserve the job logs or add artifact retention if row-level\n  diagnosis requires them.\n\n  The regression covers malformed `warm_start_params` and\n  `warm_start_fisher_info` for `fast_gaussian_lmm_cpp`,\n  `fast_hurdle_negbin_cpp`, `fast_hurdle_poisson_glmm_cpp`,\n  `fast_logistic_glmm_cpp`, `fast_ordinal_glmm_cpp`,\n  `fast_poisson_glmm_cpp`, and `fast_weibull_frailty_cpp`, plus the\n  `fast_zero_augmented_poisson_cpp` wrapper's diagnostic contract. Keep this\n  distinct from TODO-5's valid-fit/equivalence references. After both memory\n  jobs pass with the focused cases confirmed in their test output, reconcile\n  the post-fix comprehensive CSV against its source-strata/key manifest and\n  record row dispositions and source/build provenance; a successful sanitizer\n  or Valgrind job by itself does not close that data-reconciliation gate.\n  **Shipped-suite overlap audit, 2026-10-20:** both workflow jobs run\n  `RD CMD check`, which includes the shipped `R/EDI/tests/testthat` suite.\n  `test-kernel-warm-start-length-contracts.R` supplies malformed Fisher\n  matrices to the affected Gaussian-LMM, both hurdle-NB, hurdle-Poisson GLMM,\n  logistic GLMM, ordinal GLMM, Poisson GLMM, Weibull-frailty, and\n  zero-augmented-Poisson exports; it also checks malformed `warm_start_beta`\n  for Gaussian-LMM, ordinal-GLMM, and Weibull-frailty. It does not supply\n  malformed `warm_start_params` to the TODO-38 sibling entries: the file's\n  parameter-vector cases instead cover ordinal CLMM and dependent-censoring\n  kernels. Thus the CI suite has partial guard overlap, but a green memory job\n  would not prove execution of the extended sibling parameter-length cases\n  (or its NaN/Inf cases). This is workflow/test inventory, not evidence that a\n  sanitizer or Valgrind job passed; TODO-6 remains open pending a run whose\n  instrumented test output confirms the required cases.\n\n  **Promoted fast-tier length guards, 2026-10-21:** broadened the existing\n  CRAN-shipped `test-kernel-warm-start-length-contracts.R` with short- and\n  long-`warm_start_params` cases for all seven sibling kernels and the\n  zero-augmented-Poisson wrapper (16 added assertions). Its fresh-process\n  installed-package run passed all 220 expectations against EDI 1.0.3; the\n  installed and checkout DLLs both hash to\n  `ae4fddafdadfaad9209b6a7e5c7617963eb4150f2e7e95841aec81b232f68d94`.\n  Because sanitizer and Valgrind workflows run the shipped testthat suite,\n  these primary short/long length checks are now in their normal test path.\n  The installed run above predates the follow-up non-finite cases below, and\n  does not establish that either memory job ran or passed or authenticate\n  current C++ sources to the installed DLL. TODO-5's native\n  provenance/equivalence, TODO-6's actual instrumented workflow runs, and\n  comprehensive-row reconciliation remain open.\n\n  **Shipped-suite non-finite sibling starts, 2026-10-21:** extended the same\n  fast-tier test with correctly sized `NaN` and `Inf` `warm_start_params` for\n  each of the seven sibling kernels above (14 guard assertions). These calls\n  are rejected at the finite-value input guard before optimization, so the\n  sanitizer/Valgrind check jobs' shipped-suite path now includes malformed\n  lengths and non-finite parameter starts for these seven exports. This is\n  test-inventory evidence only; no R test or instrumented workflow was run at\n  the time of this test change. A subsequent installed-artifact recheck is\n  recorded below. The extended bulk test's zero-augmented-Poisson diagnostic\n  case, non-finite Fisher-info cases, current-source native provenance, actual\n  ASAN/UBSAN and Valgrind job results, and comprehensive-row reconciliation\n  remain distinct/open gates.\n\n  **Installed non-finite sibling-start recheck, 2026-10-21:** the shipped\n  `test-kernel-warm-start-length-contracts.R` passed all 234 assertions in a\n  fresh `Rscript` against installed EDI 1.0.3 (0 failures, warnings, or skips;\n  exit 0), including the 14 correctly sized NaN/Inf start guards. The loaded\n  installed `EDI.so` SHA-256 is\n  `0e5130770d0a74d86c26ba220c64561dffb71003510b678522ca860b7f37efc0`, byte-\n  identical to checkout `R/EDI/src/EDI.so` (both 14,727,184 bytes). No build,\n  compile, or install occurred. This confirms behavior in the currently\n  installed artifact and its identity with the checkout's existing binary;\n  it does not authenticate that binary to the tracked C++ sources or replace\n  the actual ASAN/UBSAN, Valgrind, current-source provenance, equivalence, or\n  comprehensive-row gates.\n\n  **Installed valid-fit kernel-reference sweep, 2026-10-21:** seven focused\n  reference files passed sequentially through `testthat::test_file()` after\n  `library(EDI)`, with no failures: Gaussian LMM (17 assertions), hurdle\n  negative-binomial versus `pscl` (29 assertions; 11 upstream `.Names`\n  deprecation warnings), GLMM equivalence covering logistic, hurdle-Poisson,\n  and Poisson (17), ordinal GLMM versus `clmm` (37), Poisson GLMM versus\n  quadrature/`glmer` (29), Weibull frailty versus its class/`survreg` reference\n  (7), and zero-augmented Poisson versus `pscl` (27 assertions; six upstream\n  `.Names` deprecation warnings). The exact files were\n  `test-gaussian-lmm-kernels-score-fisher-gls-and-fit-reference.R`,\n  `test-hurdle-negbin-kernel-pscl-agreement-and-variances-reference.R`,\n  `test-glmm-cpp-equivalence.R`,\n  `test-ordinal-glmm-kernel-clmm-agreement-score-hessian-and-polish-reference.R`,\n  `test-poisson-glmm-fit-quadrature-convergence-and-glmer-agreement-reference.R`,\n  `test-survival-kk-weibull-normal-frailty-class-matches-frailty-kernel-reference.R`,\n  and `test-zero-augmented-poisson-kernels-score-hessian-fit-and-pscl-reference.R`.\n  The process reported installed EDI 1.0.3 and loaded\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI/libs/EDI.so`, SHA-256\n  `ae4fddafdadfaad9209b6a7e5c7617963eb4150f2e7e95841aec81b232f68d94`.\n  This extends valid-fit independent-reference coverage across the sibling\n  kernel families; it does not establish exact current-checkout C++ provenance,\n  exercise malformed starts under a memory tool, or reconcile comprehensive\n  rows. TODO-5's current-head native/source manifest and TODO-6's ASAN/UBSAN,\n  Valgrind, and comprehensive-row gates remain open.\n\n  **Promoted non-finite Fisher and ZAP diagnostic guards, 2026-10-21:** the\n  shipped `test-kernel-warm-start-length-contracts.R` now also checks correctly\n  sized infinite Fisher matrices for all seven sibling kernels and the\n  zero-augmented-Poisson wrapper, plus the wrapper's diagnostic messages for\n  non-finite parameter and Fisher starts (9 assertions). The focused shipped\n  test passed all 243 expectations against installed EDI 1.0.3; the loaded\n  DLL was `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI/libs/EDI.so`,\n  SHA-256 `0e5130770d0a74d86c26ba220c64561dffb71003510b678522ca860b7f37efc0`.\n  This verifies the test and installed-artifact behavior only: no compilation,\n  installation, ASAN/UBSAN, or project Valgrind CI job was run, and the hash\n  does not establish that the installed native binary was built from the\n  current checkout C++ sources. Current-source provenance and the two\n  instrumented workflow results remain open.\n\n  **Checkout-R/current-native valid-fit reference rerun, 2026-10-21:** the\n  seven focused references above were rerun with\n  `pkgload::load_all(\"R/EDI\", compile=FALSE)` against the available native\n  artifact. All passed: Gaussian LMM (17 assertions), hurdle NB/`pscl` (29;\n  11 upstream `.Names` deprecation warnings), GLMM equivalence (17), ordinal\n  GLMM/`clmm` (37), Poisson GLMM/`glmer` (29), Weibull frailty/`survreg` (7),\n  and zero-augmented Poisson/`pscl` (27; six upstream `.Names` deprecation\n  warnings), 163 assertions total. The loaded namespace was the checkout\n  `/home/kapelner/workspace/EDI/R/EDI`; its temporary DLL SHA-256 was\n  `0e5130770d0a74d86c26ba220c64561dffb71003510b678522ca860b7f37efc0`, the\n  latest user-built artifact also recorded for the installed guard recheck.\n  No compilation, build, or install occurred. This adds independent valid-fit\n  coverage using checkout R code and that native artifact; it is not a\n  reproducible source/build manifest, a malformed-start memory-tool run, or\n  comprehensive-row reconciliation. TODO-5 provenance/equivalence and TODO-6\n  ASAN/UBSAN, Valgrind, and comprehensive-row gates remain open.\n\n  **Native artifact/memory-job audit, 2026-10-21:** the latest successful\n  `R-CMD-check` run visible in GitHub Actions is run `39110868823`, at commit\n  `4d2531e97bc0636d3409003576a5766d15a308d0` (2026-10-18). Its R-devel\n  ASAN/UBSAN job (`117626532715`) and R-devel Valgrind job (`117626532797`)\n  both completed successfully and built the checked-out package. The eight\n  affected C++ source files have identical Git contents between that commit\n  and current HEAD `4f7a6e4ca82829e880c15a76699701a95e5e83b9`; however, this\n  run predates the 2026-10-21 additions to the shipped malformed-start test,\n  so those jobs did not exercise the newly added sibling `warm_start_params`\n  cases. Fresh memory-tool jobs whose test output confirms those cases remain\n  required.\n\n  The current installed and checkout `EDI.so` files are byte-identical\n  (14,727,184 bytes; SHA-256\n  `f7cf39dec10be2caaf84f8813d38e2b0d1d8be1b9a070b0f30bd42f62d9006c7`). The\n  installed package reports EDI 1.0.3, built 2026-10-21 11:12:19 UTC. Current\n  generated build metadata reports 2026-10-21 14:12:19 IDT on\n  `LAPTOP-J2T9TGGB`, R-devel, g++/gnu++20, and `EDI_UNITY=1`; current Makevars\n  lists `unity_01.o` through `unity_10.o`. These are non-attested user-build\n  metadata and artifact identity only: neither the metadata nor matching DLL\n  hashes bind the tested binary/object files to source hashes, and they do not\n  substitute for a reproducible TODO-5 source/build manifest. Retained local\n  TODO-38 Valgrind logs are not passing evidence: one is only an invocation\n  banner without a test summary, while the direct-R attempt fails during\n  startup loading `tools.so` (`undefined symbol: Rf_strchr_const`) before EDI\n  tests execute; its zero-error Memcheck summary is therefore vacuous. TODO-5\n  current-source provenance/equivalence and TODO-6 fresh ASAN/UBSAN, Valgrind,\n  and comprehensive-row reconciliation remain open.\n\n  **Malformed-start coverage versus retained memory jobs, 2026-10-21:** the\n  current shipped test file\n  `R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R` has SHA-256\n  `c938ce677076ac16df6d9de6700922cc3a8e967c941d277b1ef51f319dfd866c`; it\n  differs from current HEAD by 184 insertions and 8 deletions. The current\n  additions cover short/long and correctly sized non-finite\n  `warm_start_params` for the seven sibling kernels, plus the zero-augmented-\n  Poisson wrapper diagnostics. The retained successful ASAN/UBSAN and\n  Valgrind run `39110868823` used commit `4d2531e97bc0636d3409003576a5766d15a308d0`;\n  its shipped-test SHA-256 is `18af939b192e9e008464f81b649ea2e97bf6f0aa2a7d212fa2ee145529db8aaa`,\n  matching current HEAD but not the current worktree test file. Those jobs\n  therefore do not cover the added malformed-start cases, even though their\n  eight affected C++ files match through HEAD. The retained 243-expectation\n  installed-package pass is not memory-instrumented, and its run record lacks\n  the test-file hash needed to tie it to this exact worktree version. The two\n  local TODO-38 Valgrind logs also remain unusable: the first has only the\n  invocation banner and no test summary; the second fails loading `tools.so`\n  with `undefined symbol: Rf_strchr_const` before the tests, making its zero-\n  error Memcheck summary non-evidence. To close TODO-6, commit the test cases\n  and obtain fresh ASAN/UBSAN and Valgrind jobs whose exact commit and test\n  output confirm execution. Separately, TODO-5 still requires an attested\n  current-source native build/object manifest (with `EDI_UNITY=0`); matching\n  DLL hashes and the recorded `EDI_UNITY=1` metadata are insufficient. The\n  comprehensive-row reconciliation remains a distinct open gate.\n\n  **Status 2026-11-04 (v1.0.5 release audit):** CI run 41085170825 at e3e165fa (2026-10-30) passed both `R-devel (ASAN/UBSAN)` and `R-devel (valgrind)` at a commit containing `test-kernel-warm-start-length-contracts.R` (committed in db0d284a). Not ticked: the job log was not checked to confirm the file ran, and the comprehensive-CSV reconciliation is still open.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": ".github/workflows/R-CMD-check.yaml",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-mixed-kernel-warm-start-shape-guards-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+     "exists": true,
+     "last_commit": "5a573456 2026-12-12 latest work on score test, etc [skip ci]"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-gaussian-lmm-kernels-score-fisher-gls-and-fit-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-hurdle-negbin-kernel-pscl-agreement-and-variances-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-glmm-cpp-equivalence.R",
+     "exists": true,
+     "last_commit": "b7b23eaf 2026-12-15 plan adjustments, more tests, fixing ci's"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-ordinal-glmm-kernel-clmm-agreement-score-hessian-and-polish-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-poisson-glmm-fit-quadrature-convergence-and-glmer-agreement-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-survival-kk-weibull-normal-frailty-class-matches-frailty-kernel-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-zero-augmented-poisson-kernels-score-hessian-fit-and-pscl-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/modified_poisson_naive_se_miscalibration.md::TODO-6",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/modified_poisson_naive_se_miscalibration.md",
+   "lines": "191-196",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: Regenerate `comprehensive_tests.R`'s historical result CSVs\n  (and the derived `comprehensive_tests_size.csv`/`_coverage.csv`/\n  `_mse.csv`/`_power.csv` aggregates) so this class's numbers reflect the\n  fix rather than the pre-fix behavior.\n\n  **Status 2026-11-04 (v1.0.5 release audit):** the G7 16-key slice was merged 2026-10-24 and the owner closed release `TODO-56` on it (2026-11-04). The derived `comprehensive_tests_{size,coverage,mse,power}.csv` aggregates (last regenerated 2026-10-04, before the fix) regenerate with G4.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/dev_tests/comprehensive_tests.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/comprehensive_tests_size.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "_coverage.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "_mse.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "_power.csv",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

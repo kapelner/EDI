@@ -1,0 +1,381 @@
+{
+ "audit": "todo-status",
+ "batch": "b010",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-168",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2002-2009",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-168",
+   "text": "- [ ] TODO-168 (added 2026-11-09, owner; opened with the accepted calibration rows it covers): **`InferenceOrdinalStereotypeLogitRegr`: score test oversized at small n with unequal allocation.**\n  - Why: the v1.0.5 fast-tier re-run after TODO-175/176/178 and the `~1` non-estimable rule (2026-11-09, 1000 reps, installed EDI) gives `~.` score at n = 50, prob_T = 0.2 (about 10 treated) size 0.107 and coverage 0.905, with 982/1000 finite. Wald in the same cell is nominal (0.048); at n = 200 the score size is 0.062. The prob_T = 0.5 cell is also high (0.105). The likelihood is multimodal and the loadings are weakly identified near beta_T = 0, so the null information is unreliable at small n. Accepted rows (size 0.13, coverage 0.89) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` cite this TODO. v1.0.5 docs recommend Wald or LR at small n.\n  - Investigate first: confirm it is a finite-sample property, not a null-refit bug (score size by n = 50/100/200/400; compare expected vs observed information at the null fit).\n  - Fix: refer the score statistic to its parametric-bootstrap distribution under the null fit, reusing the class's `simulate_under_lik_null` (same approach as TODO-166).\n  - Done when: score size within the binomial band of 0.05 at n = 50 for both prob_T values, and the TODO-168 accepted rows are pruned.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** score `~.` size 0.107 / 0.105 (prob_T 0.2 / 0.5) -> 0.062 / 0.070; SE ratio 0.70 / 0.84 -> 0.96 / 0.93; yield 98.2% / 99.9%. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. Null-refit check, run with v1.1.0-TODO-170's (30 extra random starts on every rejecting rep): only 4 of the 210 score rejections fall on reps where a lower null nll exists. No bug. The excess is small-sample. Placement: stays in v1.1.0.\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)). The corrections-track item that could reach these score / LR / gradient rows is v1.1.0-TODO-5 step 3 (Cordeiro-Ferrari score, Lemonte gradient and Bartlett LR corrections).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_ordinal_stereotype_logit.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-170",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2013-2021",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-170",
+   "text": "- [ ] TODO-170 (added 2026-11-09, owner; opened for accepted calibration rows; moved to `release_v1_1_0.md \u2192 TODO-170` 2026-11-10, moved back 2026-11-11, owner, after the re-run found no bug): **`InferenceOrdinalStereotypeLogitRegr`: gradient and LR tests oversized at n = 50.**\n  - Why: 6 accepted rows (gradient and LR, n = 50, both prob_T). The 2026-11-09 local re-run (1000 reps) gives size 0.084-0.090 with yield >= 99%; n = 200 and n = 1000 are nominal (2026-11-11 re-run at n = 1000: all four `~.` tests size 0.051-0.060, coverage 0.940-0.949, yield 100%; the 8 n = 1000 rows were pruned). So this is a small-sample excess, not a large-n defect. Documented in the class's roxygen (\"Small samples\").\n  - Also covers wald ~. n = 50 prob_T 0.5: 2026-11-09 local run size 0.077, coverage 0.923, p = 1.5e-4; it fails the local K = 32 cutoff but not the nightly's, so it has no accepted row; if the fast tier flags it, add one citing this TODO.\n  - Investigate first: whether the excess comes from the null refit landing in a non-global mode (the multimodal likelihood) or from the information at the loading boundary; compare with the score test (TODO-168), which is worse (about 0.105).\n  - Fix (candidates): a parametric-bootstrap-calibrated LR / gradient test reusing `simulate_under_lik_null` (same approach as TODO-168 and TODO-166), or a Bartlett correction for LR.\n  - Done when: gradient and LR size within the binomial band of 0.05 at n = 50 for both prob_T values and the accepted rows (reason starting `v1.1 TODO-170`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or the owner rules the excess inherent and the rows stay with a reason saying why.\n  - **Triage 2026-11-11:** `release_v1_0_7.md \u2192 TODO-10` first checks whether the null refit misses the global mode (multistart on the rejecting reps); a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** multistart check done (installed EDI, `stereo_multistart.R` in the session scratchpad). The installed build reproduces all 167 LR rejections (both prob_T). I refit the null model on the 263 reps where any of LR, gradient or score rejects, with the class's own multistart plus 30 random starts. A lower null nll (> 1e-4) turned up on 8 reps; on 2 the gap is material (0.85 and 0.70 nll, prob_T 0.5 reps 12 and 747). **0 of 167 LR rejections go away** with the best null fit, far below the 20% stop condition. Extra starts also improved the full fit on 9 reps, which would only raise LR. Sizes: gradient 0.090 / 0.086 and LR 0.084 / 0.085 (prob_T 0.2 / 0.5) at n = 50, 0.056-0.063 at n = 200. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. Placement: small-sample property, stays in v1.1.0.\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)). The corrections-track item that could reach these score / LR / gradient rows is v1.1.0-TODO-5 step 3 (Cordeiro-Ferrari score, Lemonte gradient and Bartlett LR corrections).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/future_release_plans/release_v1_1_0.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_ordinal_stereotype_logit.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "stereo_multistart.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-171",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2023-2030",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-171",
+   "text": "- [ ] TODO-171 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceContinKKGLMM`: KK GLMM continuous: Wald oversized at n = 50.**\n  - Why: accepted rows wald ~. n = 50 prob_T 0.5 (size 0.085, coverage 0.915); small-sample (n = 50 only) asymptotic anti-conservatism, shrinking with n (the n = 200 cell passes); 2026-10-30 run 40833827319. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: compare the Wald SE with sd(estimate) at n = 50; check whether the random-effect variance is underestimated (REML vs ML) or collapses to 0.\n  - Fix (candidates): small-sample correction (REML variance, Kenward-Roger or Satterthwaite-type df, or t reference).\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-171`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald `~.` 0.085 -> 0.057; SE ratio 0.93 -> 0.99. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5).\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); no later corrections-track step targets Wald size.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_KK_glmm.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-172",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2032-2040",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-172",
+   "text": "- [ ] TODO-172 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceContinKKRobustRegrOneLik`: KK robust regression OneLik: Wald oversized at n = 50.**\n  - Why: accepted rows wald ~. n = 50 prob_T 0.5 (size 0.09, coverage 0.91); small-sample (n = 50 only) asymptotic anti-conservatism, shrinking with n (the n = 200 cell passes); 2026-10-30 run. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: SE vs sd(estimate) at n = 50; whether the sandwich / scale estimate is biased low at small n.\n  - Related comprehensive evidence from [v1.0.7 TODO-20](release_v1_0_7.md#todo-20): the `~1` percentile and smoothed bootstrap-randomization CIs each cover 41/51 null attempts (80.4%, adjusted p = 0.00036). Check them separately from the `~.` Wald correction because they use a different reference distribution.\n  - Fix (candidates): small-sample sandwich correction (HC2/HC3-type) or t reference.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-172`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald `~.` 0.086 -> 0.051; SE ratio 0.94 -> 1.01. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5). I did not check which HC variant the sandwich uses.\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); no later corrections-track step targets Wald size.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-173",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2042-2050",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-173",
+   "text": "- [ ] TODO-173 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceContinLin`: Lin (2013) estimator: Wald oversized at prob_T = 0.2, n = 50.**\n  - Why: accepted rows wald ~. n = 50 prob_T 0.2 (size 0.105, coverage 0.895); unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run 42184383402. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: which HC variant is used; HC0/HC1 is known to be anti-conservative with about 10 treated and interacted covariates.\n  - Fix (candidates): HC2 / HC3 default or a t reference with residual df.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-173`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` and `R/dev_tests/calibration/calibration_study_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **2026-11-15:** the full calibration study fails the same cell in every campaign (size 0.17 / 0.17 / 0.192 on 1000 reps, campaigns 2026-11-09-8c32d060, 2026-11-12-a46ab113, 2026-11-15-e36c7710; level cap 0.10). Owner added accepted rows to `calibration_study_accepted.csv` at size 0.20 / coverage 0.80 so this known cell does not turn each campaign red.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald `~.` prob_T 0.2: 0.103 -> 0.052; SE ratio 0.83 -> 1.01 (the largest SE shortfall among the Wald rows). Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5). I did not check the HC variant; it is the first thing to look at in v1.1.0.\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); no later corrections-track step targets Wald size.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_lin.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_study_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-174",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2052-2160",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-174",
+   "text": "- [ ] TODO-174 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceCountHurdlePoisson`: Hurdle Poisson: model-based likelihood tests anti-conservative when covariates are omitted.**\n  - Why: 12 accepted rows: score / gradient / LR, ~1, n = 1000, prob_T 0.2 and 0.5 (size 0.085, coverage 0.915). Model misspecification, not small-sample: ~1 omits the DGP covariates, so the truncated-Poisson count part is overdispersed (0.064 at prob_T 0.5); the sandwich Wald and HurdleNegBin are calibrated; 2026-11-07 run 42366610368. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: confirm with a correctly specified ~. run at n = 1000 (should be nominal) and quantify overdispersion.\n  - Fix (candidates): robust (sandwich-information) score / LR variants, or document only and keep the sandwich Wald as the default.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-174`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** confirmed from campaign `2026-11-15-e36c7710` (stats on `origin/calibration-results`, screen stage, n = 1000, null). With `~.`, score / gradient / LR have size 0.051-0.052 and coverage 0.948-0.949, pooled over 33 cells (12 at prob_T 0.2, 21 at 0.5; 33,000 reps), and the sandwich Wald is 0.052-0.053. With `~1`, the likelihood tests are at 0.128-0.144 (coverage 0.856-0.872) and the sandwich Wald at 0.034-0.043. So this is misspecification under `~1`, not a bug. Placement: documentation; stays in v1.1.0, the same cause v1.1.0-TODO-216 was ruled inherent for.\n  - **2026-11-19:** v1.1.0-TODO-216 (ZeroInflatedPoisson `~1`, size 0.16-0.17 at every n) has the same cause and was ruled inherent; if robust score / LR variants are built here, build them for ZeroInflatedPoisson too.\n  - **2026-11-16, calibration campaign 2026-11-15-e36c7710 (after wave 4, screen stage, 1000 reps per cell):**\n    the same cause on far more cells. 54 tests flagged (q down to 7e-35), confirmation pending, on 6 designs:\n    FixedBernoulli, FixediBCRD, SeqOneByOneKK14, SeqOneByOneKK21stepwise, SeqOneByOneSPBR and SeqOneByOneUrn.\n    - Score, gradient and LR size, averaged over designs: `~1` 0.142-0.148 at n = 50, 0.151-0.153 at n = 200,\n      0.099 at n = 1000. With covariates (`~.`) the same tests are nominal (0.038-0.053). That is the \"Investigate\n      first\" check, now done.\n    - Randomization p-values are nominal (0.044-0.051). HurdleNegBin `~1` is nominal (0.036-0.084) on the same cells.\n    - Sandwich Wald `~1` is conservative at n = 1000 (0.015). That is new and worth a look.\n    - The roxygen's \"up to about 8.5%\" figure understates it: the campaign DGP overdisperses the count part more\n      than the fast tier does, so update the number, or word it as depending on how much the omitted covariates\n      explain.\n    - Not a null-fit bug: the 2026-11-07 check found the EDI score p matches an independent truncated-Poisson score\n      test to 2e-5.\n  - **2026-11-17, same campaign after wave 7:** 235 tests flagged across all 21 designs, all `~1` score,\n    gradient or LR; every one has an accepted row citing this TODO. The excess does not shrink with n: `~1` LR size at\n    n = 1000 is 0.15-0.185 on designs that don't balance covariates (Bernoulli, iBCRD, SPBR, Rerandomization,\n    PocockSimon, Efron), 0.09-0.11 on covariate-balancing ones (Greedy, Optimal, KK14, Atkinson), and 0.05-0.085 on\n    matched ones (KK21, BinaryMatch, PairSwitching). So the size tracks how much covariate imbalance is left\n    unadjusted, which fits misspecification, not a finite-sample effect. Sandwich Wald `~1` ranges 0.005-0.069 at\n    n = 1000.\n  - **2026-11-25 (agent): robust (sandwich) score / LR / gradient fix the `~1` cells and stay nominal with `~.`;\n    implemented as an opt-in, default unchanged.**\n    - Reproduced: `run_calibration_study.R --response-type count --design DesignFixedBernoulli --n 1000 --effect null\n      --only InferenceCountHurdlePoisson --reps 1:200` (installed build) gives score / LR / gradient size 0.130 with\n      `~1` and 0.060 with `~.`, Wald 0.040 / 0.055; an own simulation of the same subjects (reps 1-200, source tree)\n      gives the identical rejections. n = 200: `~1` 0.150, `~.` 0.040 (Wald 0.050 / 0.055); n = 50: `~1` 0.190,\n      `~.` 0.045 (Wald 0.066 / 0.093); randomization 0.040-0.050 throughout.\n    - Robust variants (literature): with A the information, B the summed outer products of the per-subject score\n      contributions and a = row j of A^{-1}, V = a' B a is the sandwich variance of the tested coefficient. Score:\n      (a' U)^2 / V (generalized score test, Kent 1982 Biometrika 69:19-27; Boos 1992 Am. Stat. 46:327-333). LR and\n      gradient: multiplied by A^{-1}_jj / V (the scalar case of Kent's 1982 adjusted LR, asymptotically chi-square(1)\n      under misspecification). Everything at the null-restricted fit, with an HC1 factor n_pos / (n_pos - p_count)\n      on B (the hurdle likelihood factorizes, so only the positive counts and count-part columns enter). The\n      full-fit variant of the ratio was worse at small n (LR 0.077-0.101 at n = 50), and without HC1 `~.` at n = 50\n      was 0.073-0.075, so both choices matter.\n    - Size at alpha 0.05, DesignFixedBernoulli, campaign DGP (`cal_study_seed(\"count\", n, rep)`), prototype on the\n      model's own null fits (script `sim.R` / `summarize.R` in the session scratchpad `t174/`):\n\n      | n, prob_T, formula (reps) | model score / LR / grad | robust score / LR / grad | Wald (sandwich) | var. ratio |\n      |---|---|---|---|---|\n      | 50, 0.5, `~1` (1000) | 0.163 / 0.165 / 0.166 | 0.044 / 0.046 / 0.049 | 0.071 | 1.71 |\n      | 200, 0.5, `~1` (1000) | 0.170 / 0.170 / 0.170 | 0.058 / 0.059 / 0.060 | 0.065 | 1.94 |\n      | 1000, 0.5, `~1` (1000) | 0.172 / 0.171 / 0.171 | 0.057 / 0.057 / 0.057 | 0.057 | 2.00 |\n      | 200, 0.2, `~1` (500) | 0.152 / 0.154 / 0.158 | 0.058 / 0.054 / 0.052 | 0.058 | 1.80 |\n      | 1000, 0.2, `~1` (500) | 0.176 / 0.174 / 0.170 | 0.052 / 0.050 / 0.050 | 0.054 | 1.98 |\n      | 50, 0.5, `~.` (989) | 0.056 / 0.058 / 0.059 | 0.048 / 0.049 / 0.052 | 0.085 | 0.77 |\n      | 200, 0.5, `~.` (1000) | 0.045 / 0.046 / 0.046 | 0.048 / 0.048 / 0.048 | 0.053 | 0.94 |\n      | 1000, 0.5, `~.` (1000) | 0.058 / 0.058 / 0.058 | 0.052 / 0.052 / 0.052 | 0.054 | 0.99 |\n      | 200, 0.2, `~.` (500) | 0.054 / 0.060 / 0.062 | 0.054 / 0.054 / 0.060 | 0.076 | 0.90 |\n      | 1000, 0.2, `~.` (500) | 0.052 / 0.054 / 0.054 | 0.050 / 0.052 / 0.052 | 0.052 | 0.98 |\n\n      (MC SE about 0.007 at 1000 reps, 0.010 at 500.) The model-based variance is about half the sandwich one under\n      `~1` (ratio about 2, which predicts size 2(1 - Phi(1.96 / sqrt 2)) = 0.166, as observed), and the ratio goes to 1\n      under `~.`. Not tested here: the covariate-balancing and matched designs, where the sandwich Wald runs\n      conservative (Greedy 0.03); the robust tests use the same sandwich, so expect the same there.\n    - Implemented (opt-in): `set_likelihood_test_variance(\"model\" | \"robust\")` / `get_likelihood_test_variance()` on\n      `InferenceAsympLik` (default `\"model\"`, so no result changes); robust support is per class\n      (`supports_robust_likelihood_tests()`), on for `InferenceCountHurdlePoisson` and\n      `InferenceCountZeroInflatedPoisson` (whose default stays model-based, per DECISION-v1.1.0-TODO-216), refused\n      elsewhere (ZINB, HurdleNegBin, the other likelihood classes). Shared code: `compute_robust_likelihood_test_pval()`\n      and `edi_robust_likelihood_adjustment()` (`inference_ext_likelihood_test_memoization.R`); the spec hooks\n      `score_contributions()` / `robust_meat_scale()` / `robust_parameter_block` (`get_likelihood_test_spec()`,\n      zero-augmented abstract), from the new `zero_augmented_poisson_score_contributions()`, which the sandwich SE now\n      also uses. The hurdle variance uses only the count block of the (block-diagonal) information: with the full\n      matrix, a separated hurdle part (eigenvalues ~1e-11 at n = 50 `~.`) made the inverse fail at some nulls, so the\n      CI bisection stopped early and returned its outer bracket. CIs invert the robust\n      tests (LR via p-value inversion instead of the Newton search). Wald and Bartlett are not affected. The robust\n      statistics are bounded in delta (the null-fit sandwich grows as the null moves away), so a robust test may never\n      reject on one side; the bracket search then ran 60 doublings of null refits (about a minute per CI) before the\n      Wald fallback, so under `\"robust\"` it now stops at `likelihood_ci_max_abs` (`edi_ci_inversion_max_bracket()`,\n      `inference_ext_ci_inversion.R`; model-based searches unchanged).\n    - Verified on the implementation (`sim_impl.R`, prob_T 0.5, 500 reps per cell, the first 200 also with CIs):\n\n      | class, n, formula | model score / LR / grad | robust score / LR / grad | robust CI cover (score / LR / grad) | robust CI = Wald fallback (LR / grad) |\n      |---|---|---|---|---|\n      | HurdlePoisson 50 `~1` | 0.178 / 0.180 / 0.182 | 0.042 / 0.044 / 0.048 | 0.955 / 0.950 / 0.949 | 0.295 / 0.390 |\n      | HurdlePoisson 200 `~1` | 0.166 / 0.166 / 0.166 | 0.062 / 0.064 / 0.066 | 0.955 / 0.955 / 0.950 | 0 / 0 |\n      | HurdlePoisson 1000 `~1` | 0.168 / 0.168 / 0.168 | 0.050 / 0.050 / 0.050 | 0.960 / 0.960 / 0.960 | 0 / 0 |\n      | HurdlePoisson 50 `~.` | 0.056 / 0.058 / 0.060 | 0.050 / 0.052 / 0.056 | 0.945 / 0.930 / 0.925 | 0.110 / 0.135 |\n      | HurdlePoisson 200 `~.` | 0.042 / 0.044 / 0.044 | 0.046 / 0.046 / 0.046 | 0.955 / 0.955 / 0.955 | 0 / 0 |\n      | HurdlePoisson 1000 `~.` | 0.060 / 0.060 / 0.060 | 0.054 / 0.054 / 0.054 | 0.945 / 0.945 / 0.945 | 0 / 0 |\n      | ZIP (`count_zip`) 50 `~1` | 0.150 / 0.154 / 0.160 | 0.044 / 0.048 / 0.048 | 0.955 / 0.950 / 0.945 | not recorded |\n      | ZIP 200 `~1` | 0.164 / 0.166 / 0.168 | 0.044 / 0.044 / 0.048 | 0.98 / 0.98 / 0.97 | not recorded |\n      | ZIP 1000 `~1` | 0.158 / 0.158 / 0.158 | 0.042 / 0.042 / 0.042 | 0.96 | not recorded |\n      | ZIP 50 `~.` | 0.138 / 0.130 / 0.134 | 0.066 / 0.066 / 0.073 (197 of 500 NA) | 0.91-0.93 | not recorded |\n      | ZIP 200 `~.` | 0.058 / 0.056 / 0.056 | 0.050 / 0.050 / 0.050 | 0.95 | not recorded |\n      | ZIP 1000 `~.` | 0.040 / 0.040 / 0.040 | 0.038 / 0.038 / 0.038 | 0.97 | not recorded |\n\n      Size is fixed everywhere. The cost is at n = 50: the bounded robust LR / gradient could not be inverted in\n      30-39% of `~1` reps (11-14% `~.`), and those CIs are the Wald interval with the `edi_lik_test_wald_fallback`\n      warning (the robust score CI fell back in 0.5-1.5%); none at n >= 200. ZIP n = 50 `~.` is the degenerate\n      small-sample case of v1.1.0-TODO-216 / TODO-217 (model size 0.13), where 40% of robust p-values are NA.\n    - Tests: `R/dev_tests/testthat_bulk/test-zero-augmented-poisson-robust-likelihood-tests.R` (hurdle robust p\n      against an independent base-R truncated-Poisson computation to 1e-5, CI inversion, switching back, supported\n      classes). The registry golden takes a reviewed additive delta (`inference_component_call_graph_helpers.R`).\n    - Side finding, not fixed: the hurdle spec's `information(spec$full_fit)` partial-matches `fit$information` to\n      `information_invertible` (the full-fit wrapper has no `information` element) and returns a 1 x 1 TRUE. Nothing\n      in the current tests calls it on the full fit, but `[[` with `exact = TRUE` would be safer.\n  - Decided 2026-11-26 (owner): (a) robust score / LR / gradient are HurdlePoisson's default; see [DECISION-v1.1.0-TODO-174](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174). The 500 accepted campaign rows citing this TODO are pruned after the next campaign shows the `~1` cells pass.\n  - Decided 2026-12-04 (owner): (a) ZIP robust likelihood tests by default after its n = 50 check, via the package-wide rule; see [DECISION-v1.1.0-TODO-174b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174b) and [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d).\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); this TODO's cause (omitted covariates, fixed by the robust variance) is outside the corrections track.",
+   "citing_commits": [
+    {
+     "sha": "c0f62cf0",
+     "date": "2026-11-29",
+     "subject": "Fix 11 pre-push R test failures; move 4 slow tests to testthat_bulk",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/c0f62cf0.diff"
+    },
+    {
+     "sha": "f28707db",
+     "date": "2026-11-26",
+     "subject": "InferenceCountHurdlePoisson: robust score / LR / gradient tests by default (DECISION-v1.1.0-TODO-174)",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/f28707db.diff"
+    },
+    {
+     "sha": "6a9f55e3",
+     "date": "2026-11-26",
+     "subject": "Robust (sandwich) score / LR / gradient tests for HurdlePoisson and ZIP, opt-in (v1.1.0-TODO-174)",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/6a9f55e3.diff"
+    },
+    {
+     "sha": "4816b54d",
+     "date": "2026-11-17",
+     "subject": "Calibration: accept 64 wave-8 flags already covered by v1.1.0-TODO-174 / TODO-178",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/4816b54d.diff"
+    }
+   ],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_count_hurdle.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "sim.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "summarize.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_asymp_lik.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/R/inference_count_zero_inflated.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_ext_likelihood_test_memoization.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/R/inference_ext_ci_inversion.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "sim_impl.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-zero-augmented-poisson-robust-likelihood-tests.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/inference_component_call_graph_helpers.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-175",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2162-2172",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-175",
+   "text": "- [ ] TODO-175 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceIncidBinomialIdentityRiskDiff`: Binomial identity risk difference: Wald / LR oversized at prob_T = 0.2, n = 50.**\n  - Why: accepted rows wald ~. (size 0.135, coverage 0.865), wald ~1 (size 0.085), lik_ratio ~. coverage 0.88, n = 50 prob_T 0.2; unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: share of fits at the [0,1] boundary in the treated arm; Wald SE at a boundary fit; relation to v1.0.5 TODO-181 (KKT score) and the feasible-start null refit.\n  - Fix (candidates): boundary-aware SE or a Newcombe / Miettinen-Nurminen-type interval for small arms.\n  - Nightly-tier run 43207882653 (2026-11-12, `e4caff35`): the `~.` n = 50 prob_T 0.2 gradient, LR and score cells are now nominal (size 0.048-0.054, coverage 0.945-0.948, yield >= 99%), so their 3 coverage rows were pruned. Still accepted: Wald `~.` and `~1` at n = 50, prob_T 0.2.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-175`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald `~.` prob_T 0.2: 0.134 -> 0.065 (SE ratio 0.91 -> 0.96); `~1`: 0.084 -> 0.048 (0.99 -> 1.01); 0.5% of fits are not ok at n = 50. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No SE bug. I did not measure the boundary share here; that is v1.0.7-TODO-7 part (c). Placement: small-sample, stays in v1.1.0.\n\n  - **2026-11-16:** the full calibration study (campaign 2026-11-15-e36c7710) fails the same cell on four designs (Bernoulli, Blocking, iBCRD, SeqOneByOneBernoulli at prob_T 0.2, n = 50, `~.`: size 0.141-0.159). Accepted rows at observed + 3 SE added to `R/dev_tests/calibration/calibration_study_accepted.csv`; prune them too when this is done.\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)). The LR part could be reached by v1.1.0-TODO-5 step 3 (Bartlett LR correction); the Wald part by no corrections-track step.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_incidence_binomial_identity.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_study_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-176",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2173-2180",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-176",
+   "text": "- [ ] TODO-176 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceIncidGCompRiskDiff`: G-computation risk difference: Wald oversized at prob_T = 0.2, n = 50.**\n  - Why: accepted rows wald ~. (size 0.10) and ~1 (size 0.09), n = 50 prob_T 0.2; unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: delta-method SE vs sd(estimate); separation in the 10-subject arm.\n  - Fix (candidates): small-sample variance (bias-reduced logistic fit or bootstrap SE).\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-176`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald `~.` prob_T 0.2: 0.100 -> 0.048 (SE ratio 0.96 -> 1.00); `~1`: 0.089 -> 0.048 (0.98 -> 1.01). Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5).\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); no later corrections-track step targets Wald size.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_incidence_gcomp.R",
+     "exists": true,
+     "last_commit": "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

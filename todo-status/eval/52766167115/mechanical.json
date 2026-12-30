@@ -1,0 +1,72 @@
+[
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-74",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 456 (TODO-74) points to `release_v1_0_7.md \u2192 TODO-1`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "b6dcb5decaca"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-71",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 1837 (TODO-71) points to `release_v1_0_6.md \u2192 TODO-2`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "aaf309f663f6"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-160",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 1933 (TODO-160) points to `release_v1_0_7.md \u2192 TODO-3`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "49173fc7cd80"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-162",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 1960 (TODO-162) points to `release_v1_0_6.md \u2192 TODO-1`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "34180b636712"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-165",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 1993 (TODO-165) points to `release_v1_0_7.md \u2192 TODO-4`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "22127927e852"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-167",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 2000 (TODO-167) points to `release_v1_0_7.md \u2192 TODO-5`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "64805aaa08cf"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-169",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 2011 (TODO-169) points to `release_v1_0_7.md \u2192 TODO-6`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "8b2b72ecdfc6"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-178",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 2199 (TODO-178) points to `release_v1_0_7.md \u2192 TODO-4`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "c611386fa3fc"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-190",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 2430 (TODO-190) points to `release_v1_0_7.md \u2192 TODO-8`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "a4670809fd2f"
+ },
+ {
+  "unit": "metadata/future_release_plans/release_v1_1_0.md::TODO-192",
+  "kind": "pointer-target-ticked",
+  "text": "`metadata/future_release_plans/release_v1_1_0.md` line 2956 (TODO-192) points to `release_v1_0_7.md \u2192 TODO-9`, which is ticked; the pointer is left as it is (pointers are never ticked).",
+  "source": "mechanical",
+  "id": "526530f90d55"
+ }
+]

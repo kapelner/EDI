@@ -1,0 +1,175 @@
+{
+ "audit": "todo-status",
+ "batch": "b015",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-201",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3323-3330",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-201",
+   "text": "- [ ] TODO-201 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `cox-ph-fit#43925959437.2`, see `audits/research_triage_drafts.md`): **KK strat-Cox: build the design-ladder rungs\n  lazily**\n  - Profile shared() in InferenceSurvivalKKStratCox over one randomization CI at n in {100, 500}, p in {2, 10}: share of\n    time spent building rungs (inference_survival_KK_strat_cox.R:155-177) vs fitting. If material, generate each rung\n    only after the previous fit is rejected.\n  - Done when: >= 1.5x on shared() with bit-identical estimates on the KK strat-Cox fixtures; or closed with the profile\n    numbers if ladder building is < 10% of shared().",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-202",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3331-3343",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": true,
+   "todo": "TODO-202",
+   "text": "- [ ] TODO-202 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `cumulative-link-ordinal-mle#43925959437.1`, see `audits/research_triage_drafts.md`): **Weighted native kernels for\n  the ordinal bootstrap surrogate (replace per-draw MASS::polr)**\n  - Add a weights argument to fast_ordinal_{probit,cloglog}_regression_cpp (FixedOrdinalRegression already supports it)\n    and route weighted_ordinal_bootstrap_surrogate_fit (globals.R:177) through the weighted C++ kernels for logistic,\n    probit and cloglog, warm-started from the full-data fit; keep polr for cauchit (nonconcave) and as the failure\n    fallback. Mind the cloglog sign convention (catalog F18, linpred_sign = 1). Benchmark per-draw time and treatment\n    coefficient against the current polr path on the ordinal Bayesian-bootstrap fixtures at n in {50, 200, 1000}, K in\n    {3, 5}, p in {1, 5}.\n  - Done when: >= 1.5x per-draw speedup with coefficients equal to polr within 1e-6 relative (polr reltol), or closed\n    with the numbers.\n  - 2026-12-15 (owner request): superseded by v1.2.0-TODO-289, which removes polr entirely, cauchit and the failure\n    fallback included. Close this when v1.2.0-TODO-289 is done.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-203",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3344-3353",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-203",
+   "text": "- [ ] TODO-203 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `cumulative-link-ordinal-mle#43925959437.5`, see `audits/research_triage_drafts.md`): **Cloglog ordinal: run the\n  full-data multistart only when the primary fit fails a convergence certificate**\n  - Gate .cloglog_full_data_multistart (inference_ordinal_cloglog.R:1) on a certificate of the primary fit (gradient\n    norm plus PD Hessian, or the Newton decrement already used by ordinal_scale_guard.h), or replace it with a\n    damped-Newton polish. A/B against the current always-on multistart on the cases that motivated it\n    (test-cloglog-parametric-bootstrap-native-sign.R, test-ordinal-cloglog-lik-test-null-refit-multistart-reference.R,\n    and the null-truth comprehensive rows) and time a randomization/bootstrap run at n in {50, 200, 1000}.\n  - Done when: identical selected fits (NLL within 1e-8) on all those cases and >= 1.5x faster per fit, or closed with\n    the numbers (keep the multistart if any case regresses).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-204",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3354-3362",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-204",
+   "text": "- [ ] TODO-204 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `design-matrix-preprocessing#43925959437.1`, see `audits/research_triage_drafts.md`): **Correlation-threshold design\n  ladder: one cor() per call and candidates cached per dataset**\n  - Add a ladder helper that drops constant columns once, computes cor() once and returns the keep-set for every\n    threshold; use it at the five ladder call sites, and cache the candidate list (cox_design_candidates,\n    gee_predictors_df_candidates) by covariate key so BB replicates reuse it. Test that per-rung keep-sets equal the\n    current drop_highly_correlated_cols output across the test corpus. Benchmark a Bayesian-bootstrap run of the KK\n    GEE and KK LWA Cox classes at n in {100, 500, 2000}, p in {5, 20}.\n  - Done when: identical keep-sets and estimates and >= 1.5x end-to-end on the BB run, or closed with the numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-205",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3363-3372",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-205",
+   "text": "- [ ] TODO-205 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `glmm-marginal-likelihood#43925959437.1`, see `audits/research_triage_drafts.md`): **Poisson GLMM: cluster-total\n  (sufficient-statistic) form of the GH objective and Louis Hessian**\n  - Rewrite PoissonGLMMObjective::operator(), hessian and the score/Hessian exports in fast_poisson_glmm.cpp to use\n    per-group S_g, log Lambda_g (log-sum-exp) and A_g, so per-node work is O(G) and the beta blocks are one\n    GEMV/crossprod with posterior-weighted e^eta; carry row weights into the group totals and reproduce the eta+b\n    clamp at 700 or document its removal. A/B against the current kernel on the R8 accuracy grid (all.equal tol 1e-10\n    on estimates and SEs) and time fits plus a BB run at n in {100, 500, 1000}, p in {2, 5, 10}, cluster sizes 2 and\n    5, n_gh = 60.\n  - Done when: >= 1.5x per fit with results equal within 1e-10, or closed with the numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-206",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3373-3382",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-206",
+   "text": "- [ ] TODO-206 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `grouping-and-level-coding#43925959437.1`, see `audits/research_triage_drafts.md`): **KK pair weights: grouped\n  aggregation instead of a per-pair which() scan in every replicate**\n  - Replace the vapply/which loop in kk_pair_and_reservoir_bootstrap_weights (globals.R:276) with a rowsum-based mean\n    (NA weights excluded from both sum and count) or a pair-row index cached per design, and cache the pair extraction\n    in build_combined_cpoisson_data across replicates. Test pair weights equal the old ones to 1e-12. Benchmark the\n    helper alone and a Bayesian-bootstrap run of InferenceContinKKOLSOneLik and the KK cond-Poisson class at n in\n    {100, 1000, 5000}.\n  - Done when: identical results and >= 1.5x on the helper with a measurable end-to-end share, or closed with the\n    numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-207",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3383-3392",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-207",
+   "text": "- [ ] TODO-207 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `jackknife-replicates#43925959437.1`, see `audits/research_triage_drafts.md`): **Closed-form exact jackknife for\n  least-squares classes (mean difference, OLS, Lin, WLS)**\n  - Add a per-class fast-path hook that computes delete-one-unit/cluster replicates by cross-product downdating\n    (MacKinnon, Nielsen & Webb 2023, eq. 15), weighted for the Bayesian jackknife, falling back to the refit path (or\n    non-estimable) when X'X - X_g'X_g is near-singular. Compare against the current refit jackknife and BCa on the\n    continuous fixtures for unit, pair and cluster deletion at n in {50, 500, 2000}, p in {1, 5, 20}.\n  - Done when: replicates equal the refit jackknife within 1e-10 relative and the jackknife/BCa call is >= 1.5x faster,\n    or closed with the numbers. Coordinate with the v1.0.6 block-jackknife unit fix (SPBR) so both use the same unit\n    resolver.",
+   "citing_commits": [
+    {
+     "sha": "75501bc7",
+     "date": "2026-11-19",
+     "subject": "research triage: owner keeps v1.1.0-TODO-207 and v1.1.0-TODO-213 despite not_faster",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/75501bc7.diff"
+    }
+   ],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-208",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3393-3404",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-208",
+   "text": "- [ ] TODO-208 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `likelihood-tests-null-refits#43925959437.1`, see `audits/research_triage_drafts.md`): **Cloglog null refit: second\n  start only when the first fails a convergence certificate**\n  - In both fit_null closures of inference_ordinal_cloglog.R (:194, :240), run fit_from(full_start) only when the first\n    refit is NULL, non-converged, has max|score| > tol, or a non-PD observed information. Benchmark LR/score/gradient\n    CI and param-bootstrap LR p-value wall time on the existing cloglog fixtures (n = 50, 200, 1000; prob_T 0.5 and\n    0.2), and count how often the second start changes neg_loglik by > 1e-8 on the current code (the fixtures that\n    motivated the multistart, ordinal_cumulative_link_null_refit_multistart.md). Coordinate with release_v1_1_0.md\n    TODO-159.\n  - Done when: the second start never wins by > 1e-8 on certificate-passing fits and the change gives >= 1.5x on the\n    null-refit-heavy paths with p-values/CIs identical within tolerance; or closed with the counts if the second start\n    does win.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

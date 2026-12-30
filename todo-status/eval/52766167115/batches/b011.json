@@ -1,0 +1,222 @@
+{
+ "audit": "todo-status",
+ "batch": "b011",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-177",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2182-2198",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-177",
+   "text": "- [ ] TODO-177 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceIncidKKCondLogitOneLik`: KK conditional logit OneLik: gradient test oversized at n = 50.**\n  - Why: accepted rows gradient ~. n = 50 prob_T 0.5 (size 0.09, coverage 0.925); small-sample (n = 50 only) asymptotic anti-conservatism, shrinking with n (the n = 200 cell passes); 2026-10-30 run. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: compare with score / Wald / LR in the same cell; few discordant pairs at n = 50.\n  - Related comprehensive evidence from [v1.0.7 TODO-20](release_v1_0_7.md#todo-20): the `~.` percentile bootstrap-randomization p-values reject 0/50 at .05, with a continuous-uniform screen adjusted p = 0.0044 from upper-end mass. Check the resampling p-value support separately from the oversized gradient test.\n  - Fix (candidates): exact conditional test for small discordant counts, or document.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-177`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** gradient `~.`: 0.085 -> 0.061; SE ratio 0.95 -> 0.98; 0.2% runaway estimates. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5).\n\n  - **2026-11-16:** the full calibration study (campaign 2026-11-15-e36c7710) shows a larger excess than the fast tier: gradient size 0.145-0.149 at n = 50 on BinaryMatch, KK21 and KK21stepwise (`~.`). Accepted rows at observed + 3 SE added to `R/dev_tests/calibration/calibration_study_accepted.csv`; prune them too when this is done.\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)). The corrections-track item that could reach these score / LR / gradient rows is v1.1.0-TODO-5 step 3 (Cordeiro-Ferrari score, Lemonte gradient and Bartlett LR corrections).\n  - **Campaign `2026-12-16-07f89a8a`, wave 23 (2026-12-22):** SeqOneByOneKK14, gradient `~.`, n = 50, fails at size 0.136 on 4,997\n    confirmation replicates (level 0.10; coverage 0.913 passes). It has no accepted row; the other three KK designs do.\n    Same small-sample excess as above, so no new TODO.\n  - **2026-12-23 (Claude):** accepted row added for SeqOneByOneKK14 (0.151 = observed + 3 SE). The same cell compared across\n    tests (213 fresh replicates only, MC SE about 0.025): gradient 0.170, LR 0.132, score 0.132, Wald 0.014. So LR and\n    score run high too, and Wald is conservative.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_incidence_KK_cond_logit.R",
+     "exists": true,
+     "last_commit": "825003a9 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_study_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-179",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2321-2328",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-179",
+   "text": "- [ ] TODO-179 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceIncidRiskDiff`: Risk difference: Wald oversized at prob_T = 0.2, n = 50.**\n  - Why: accepted rows wald ~. (size 0.095) and ~1 (size 0.09), n = 50 prob_T 0.2; unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: unpooled Wald SE with about 10 treated (known anti-conservative); zero-event arms.\n  - Fix (candidates): Agresti-Caffo adjustment or Newcombe / Miettinen-Nurminen interval for small arms.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-179`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald `~.` prob_T 0.2: 0.095 -> 0.049 (SE ratio 0.96 -> 1.00); `~1`: 0.089 -> 0.048 (0.98 -> 1.01). Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5).\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); no later corrections-track step targets Wald size.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_incidence_risk_diff.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17a",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "797-800",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17a",
+   "text": "- [ ] TODO-17a: **Count exposure offset** (added 2026-08-27):\n  `count_exposure_offset.md \u2192 TODO-1..5` \u2014 `exposure =` on every count\n  class and kernel; unlocks the standard rate-ratio trial analysis\n  (inference audit #5, rank 1). Small; no dependencies.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/count_exposure_offset.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17b",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "801-805",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17b",
+   "text": "- [ ] TODO-17b: **\u2192 superseded 2026-12-01 by v1.1.0-TODO-294** (`hc_sandwich_standard_errors_all_classes.md`, HC0-HC5 for every applicable class; this item's five TODOs are its TODO-1..3 and TODO-9). **HC-robust standard errors** (added 2026-08-27):\n  `heteroskedasticity_robust_standard_errors.md \u2192 TODO-1..5` \u2014 `se_type =\n  HC0..HC3` on `InferenceContinOLS` and `InferenceIncidRiskDiff`; shared\n  sandwich helper extracted from the Lin class (inference audit #1). Small;\n  the helper is reused by 1.4.0's 2SLS classes.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/heteroskedasticity_robust_standard_errors.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17d",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "815-824",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17d",
+   "text": "- [ ] TODO-17d: **Nominal one-vs-rest vignette** (ownership resolved\n  2026-09-06, user decision: `_master.md`'s thematic-release-split\n  summary is the single authoritative statement of this item's release\n  placement \u2014 `release_v1_4_0.md`'s and `release_v2_0_0.md`'s competing\n  mentions are corrected to point here rather than claim it\n  independently). Decided 2026-11-27 (owner, DECISION-v2.0.0-TODO-1h):\n  no; TODO-1b (vignette section + cross-reference to the multivariate\n  plan) ships here. The report stays in `v1_4_0/` (other plans link\n  into it by line number) and a true multinomial response type goes to\n  v4.0.0 (`release_v4_0_0.md \u2192 TODO-6`).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/_master.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_4_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v2_0_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v4_0_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17j",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "856-859",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17j",
+   "text": "- [ ] TODO-17j: **Ordinal model-coefficient randomization CIs**\n  `ordinal_model_coefficient_randomization_confidence_intervals.md` \u2014 add\n  estimand-scale CI inversion while preserving the existing randomization-test\n  and randomization-bootstrap p-value capabilities.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/ordinal_model_coefficient_randomization_confidence_intervals.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17k",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "860-863",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17k",
+   "text": "- [ ] TODO-17k: **Incidence randomization CIs**\n  `incidence_randomization_cis.md` \u2014 implement per-estimand-scale Zhang exact\n  intervals and remove the temporary incidence CI disable only after tests\n  demonstrate that bounds no longer reuse a log-odds-ratio scale incorrectly.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/incidence_randomization_cis.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17l",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "864-870",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17l",
+   "text": "- [ ] TODO-17l: **Negative-binomial dispersion reparameterization**\n  `../bug_fix_plans/v1_1_0/negbin_dispersion_convergence.md \u2192 TODO-1..4` \u2014 replace the unbounded\n  `log_theta` coordinate with an attainable Poisson-boundary parameterization\n  (`phi = 1/theta` or `log(phi)`) across ZINB, plain NegBin, and hurdle-NegBin;\n  rederive score/Hessian and downstream covariance/warm-start consumers;\n  retain the completed boundary-acceptance mitigation as a compatibility\n  bridge until parity and non-overdispersion regression tests pass.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/bug_fix_plans/v1_1_0/negbin_dispersion_convergence.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

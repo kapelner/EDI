@@ -1,0 +1,252 @@
+{
+ "audit": "todo-status",
+ "batch": "b009",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-156",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1913-1932",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-156",
+   "text": "- [ ] TODO-156 (added 2026-10-23, owner decision at G1 of v1.0.5):\n  **DepCens kernel stalls at the atanh(rho) clamp.** After v1.0.5 patch 02,\n  15 of 101 zero-covariate resamples (design seed 111,\n  `test-depcens-clayton-kernel-numerics.R`) still end unconverged at\n  `|atanh(rho)| = 3 + 1e-14` with `value = NaN`: LBFGSpp's strong-Wolfe line\n  search throws at the clamp kink. Not a user-visible bug in v1.0.5 (the R\n  retry ladder in `generate_mod()` rescues all of them), but the retries cost\n  time in resampling loops.\n  - Candidate fix: `metadata/bug_fix_plans/v1_0_5/cpp_patches_v105/deferred_v110/02b-depcens-clamp-boundary-refit.patch`\n    (refit with atanh(rho) pinned at the clamp when LBFGS ends there\n    unconverged; `git apply --check` clean on 2026-10-23). Known caveat: it\n    refits at the clamp on the side LBFGS reached, which is not always the\n    better side (resample 37: Newton finds atanh(rho) = -3.07, nll 57.97,\n    vs 60.98 at +3). Fit both sides and keep the lower nll, or replace the\n    hard clamp with a smooth reparameterization.\n  - Acceptance: kernel failures <= 2/101 on the test fixture (tighten the\n    test's `expect_lte(bad, 20L)` back to 2), nll at the returned fit no worse\n    than the R-retry result on every resample, interior fits bit-identical.\n  - Pointer: `release_v1_0_5.md \u2192 G1` (post-build verification, owner\n    decision 2026-10-23).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "test-depcens-clayton-kernel-numerics.R",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_5.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-157",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3152-3173",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-157",
+   "text": "- [ ] TODO-157 (added 2026-10-25, owner decision at G4-C R4A of v1.0.5):\n  **RMST randomization-bootstrap: per-draw tau, and a possible\n  uncensored-only CI.** v1.0.5 refuses every\n  `compute_rand_bootstrap_confidence_interval*` type for\n  `InferenceSurvivalRestrictedMeanDiff` (the survival shift is a log-time\n  ratio, not the RMST difference). Two follow-ups:\n  - Per-draw tau: with the default horizon, each null draw recomputes tau as\n    the smaller arm's maximum follow-up (~10 in R4 vs ~4 observed), so the\n    studentized pivot's SE is ~1.85x too large. Hold tau at the observed\n    value in every draw (fast kernel `fast_survival_stats.cpp` `rmst_tau` arg\n    plus the R slow path). This also affects the rand-bootstrap p-value at\n    delta = 0; measure its null rejection (5% CP rule) before and after.\n    Needs a rebuild.\n  - Uncensored-only CI (optional): with no censoring, the RMST difference at\n    a fixed tau is the mean difference of z = min(y, tau), so the sharp null\n    \"z shifted by delta\" is invertible. It needs its own statistic (the mean\n    difference of the pre-truncated z, with no re-truncation and no tau\n    recompute) and an additive transform, not the log path. Validate the\n    coverage with an R4-style study before enabling. The censored case stays\n    refused.\n  - Pointer: `release_v1_0_5.md \u2192 G4-C batch failures, R4A`.\n  - **Split 2026-11-10 (owner approval of the v1.0.6 triage):** the per-draw tau half moved to `release_v1_0_7.md \u2192 TODO-2`. This TODO keeps the uncensored-only CI half only.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_survival_rmst.R",
+     "exists": true,
+     "last_commit": "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit"
+    },
+    {
+     "path": "R/EDI/src/fast_survival_stats.cpp",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_5.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-158",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3175-3213",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-158",
+   "text": "- [ ] TODO-158 (added 2026-10-25, owner decision): **Split\n  `ObservationalDesign` into `FixedObservationalDesign` and\n  `SeqOneByOneObservationalDesign`.** Today the observational family\n  (`ObservationalDesign`, `ObservationalDesignBlocks`,\n  `ObservationalDesignMatching`) inherits `DesignFixed`, so the whole table\n  and the observed `w` arrive in one `add_all_subjects_to_experiment()` call.\n  There is no way to record subjects as they arrive. The sequential family\n  cannot stand in: `add_one_subject_to_experiment_and_assign()` calls the\n  design's own `assign_wt()` (`design_seq_one_by_one_abstract.R:218-235`), a\n  randomization step.\n  - Decided 2026-10-25 (owner): all three get the `Fixed` prefix and stay fixed designs; see [DECISION-v1.1.0-TODO-158](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-158).\n  - Rename: `ObservationalDesign` \u2192 `FixedObservationalDesign`,\n    `ObservationalDesignBlocks` \u2192 `FixedObservationalDesignBlocks`,\n    `ObservationalDesignMatching` \u2192 `FixedObservationalDesignMatching`. Keep\n    each old name as a deprecated alias for one release (warn once, same\n    class object). Update the registry entries, docs, examples, tests and\n    NEWS under the new names.\n  - New: `SeqOneByOneObservationalDesign`, inheriting the sequential\n    one-by-one base. It exposes a recording method,\n    `add_one_subject(x_new, w_new)`, that stores the externally observed `w`\n    with no draw, and a matching hook for `y`. `assign_wt()` errors with a\n    clear message.\n  - Capability flags: both classes answer FALSE to `supports_randomization_draw()`\n    and `supports_resampling_replay()` (and keep the existing\n    `supports_resampling()` behavior), so randomization and\n    bootstrap-randomization inference stay blocked and asymptotic,\n    nonparametric-bootstrap and Bayesian-bootstrap inference work unchanged.\n  - Touch points to check first: `design_class_registry.R:81-83` (the\n    `\"none\"` entries), `inference_all_abstract.R:~115` and `~1157` (flag\n    reads), `design_component_registry.R`, `inference_suite.R`,\n    `simulations_framework.R`, and the sequential evolving-schema tests,\n    which may assume sequential means randomized. Run `trail callers` on\n    `ObservationalDesign` with `--depth all` before editing. Also check the\n    `InferenceKK*` classes, which may assume a sequential KK design.\n  - Tests: a sequential-observational design fed the same rows as the fixed\n    one gives identical asymptotic estimates and SEs; every randomization\n    method errors with the standard message; the deprecated alias works and\n    warns once; add the new class to the wiring and registry gates.\n  - Out of scope: streaming or warm-start refits (separate decision).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/design_fixed_abstract.R",
+     "exists": true,
+     "last_commit": "c86843dd 2026-12-16 more bug fixing from previous commit"
+    },
+    {
+     "path": "R/EDI/R/design_seq_one_by_one_abstract.R",
+     "exists": true,
+     "last_commit": "c86843dd 2026-12-16 more bug fixing from previous commit"
+    },
+    {
+     "path": "R/EDI/R/design_class_registry.R",
+     "exists": true,
+     "last_commit": "3f160a15 2026-12-16 try to fix ci's"
+    },
+    {
+     "path": "R/EDI/R/design_component_registry.R",
+     "exists": true,
+     "last_commit": "b00ad7f9 2026-11-29 more TODOs done"
+    },
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/simulations_framework.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-159",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3214-3236",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-159",
+   "text": "- [ ] TODO-159 (added 2026-10-25, owner decision at G4-C R1 of v1.0.5):\n  **Cloglog ordinal: anti-conservative likelihood tests at `~.`, and a\n  conservative parametric-bootstrap p-value.** v1.0.5 null study\n  (`InferenceOrdinalCloglogRegr`, Bernoulli, `diamonds`, beta_T = 0, 500 null\n  datasets per cell, B = 151; rows in `~/edi_regen/r1_todo16_pboot_20261025T071458Z/`):\n  - LR-bootstrap at `~.`: 41/499 = 8.2% (CP 6.0-11.0%). It still rejects too\n    often, but less than the direct LR test (12.0%). That fits the known\n    limitation already recorded for `~.` with many covariates (before 1.0.5\n    all five model-based tests rejected 16% at `~.`, 6% at `~1`). `~1` is\n    calibrated (5.2%). Bartlett at `~.` is 54/499 = 10.8% (CP 8.2-13.9%; `~1`\n    5.6%), so the correction barely helps there\n    (`~/edi_regen/r1_todo16_bartlett_20261025T150308Z/`).\n  - Parametric bootstrap (`compute_param_bootstrap_pval()`) is too\n    conservative: 14/500 = 2.8% at `~1`, 3/499 = 0.6% at `~.`. It won't\n    produce false positives, but it will miss real effects. Look into why\n    (null-distribution width; centering of the bootstrap statistic; whether\n    it is a test of `delta = 0` on the right scale), then fix or document.\n  - Also measure power at beta_T = 0.5 for both, and the small-n `~.`\n    excess at a larger n (the R1 re-scope gated only `~1`).\n  - Documented in v1.0.5: NEWS \"Known limitations\" and the\n    `InferenceOrdinalCloglogRegr` Details.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** no centring or scale bug at delta = 0, but a sign bug for delta != 0 (new v1.0.7-TODO-216, fixed). Check: installed EDI, calibration ordinal DGP, `DesignFixedBernoulli`, 500 null reps, B = 99 (`cloglog_pboot.R` in the session scratchpad). Parametric-bootstrap size is 3.6% (`~.`) / 4.0% (`~1`) at n = 200 and 1.2% / 1.2% at n = 50, against Wald 4.6-5.6%. The replicate sd equals sd(estimate) (n = 200: 0.179 vs 0.179; n = 50: 0.408 vs 0.399) and the replicate mean sits at the estimate (shift < 0.005). The conservatism at n = 200 is the Monte Carlo ceiling of the +1 p-value with a strict `<`: 2(1 + k) / (B + 1) < 0.05 needs k <= 1 / 2 / 3 at B = 99 / 151 / 199, so the size cannot exceed about 4%. The 1.2% at n = 50 (0.6% at `~.` on diamonds in the original study) is a small-sample tail effect. Bug found on the way: `compute_param_bootstrap_estimate()` / `_confidence_interval()` read the native (negated) slope, so the estimate came back negated (+0.108 -> -0.110), the CI mirrored, and `compute_param_bootstrap_pval(delta)` tested -delta (p(delta = estimate) = 0.23, p(-estimate) = 0.99). A sweep of every class with the parametric-bootstrap estimate found no other sign flip. The LR `~.` excess was not rechecked. Placement: the conservatism stays here (document it, or use B with alpha (B + 1) / 2 not an integer); the sign fix is v1.0.7-TODO-216.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_ordinal_cloglog.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_bernoulli.R",
+     "exists": true,
+     "last_commit": "05538590 2026-11-24 Fixed designs: n = NULL takes n from nrow(X_all); clear error assigning before subjects (v1.0.6-TODO-298)"
+    },
+    {
+     "path": "cloglog_pboot.R",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-16",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1248-1253",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-16",
+   "text": "- [ ] TODO-16: **Release mechanics**: see `release.md` for the full generic\n  checklist (win-builder/mac-builder, check profile, submission artifacts,\n  CHANGELOG, version bump, tagging/pushing/submitting go-ahead, post-\n  acceptance plan moves) \u2014 run it on the 1.1.0 candidate; `edi_kernels`\n  1.1.0 wheel ships from the same commit family, per `release.md`'s\n  Python-coordination section.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/future_release_plans/release.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-161",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1934-1959",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-161",
+   "text": "- [ ] TODO-161 (added 2026-10-27, owner decision at v1.0.5 TODO-163): **Design-aware\n  RMST variance.** `InferenceSurvivalRestrictedMeanDiff` keeps the independent-arms\n  Greenwood-type SE (`get_restricted_mean_se_diff()`) in 1.0.x, documented as\n  conservative on every design other than Bernoulli / BCRD / iBCRD. R4B measured\n  SD(estimate)/RMS(Wald SE) of 0.72 FixedBinaryMatch, 0.74 FixedMatchingGreedy,\n  0.80 KK21stepwise, 0.87 SPBR, 0.91 FixedBlocking (Bernoulli 0.97). Implement,\n  using each subject's RMST influence value in place of the outcome:\n  - Stratified randomization (SPBR, FixedBlocking): Shao, Yu & Zhong (Biometrika\n    2010) and Bugni, Canay & Shaikh (JASA 2018) show the usual variance is\n    conservative under strongly balancing designs, and they give the corrected\n    form. It is roughly the within-stratum variance of the influence values plus\n    a between-strata term weighted by how much balance the design enforces. For\n    permuted blocks the overstated part drops out entirely. Ye & Shao (JRSS-B\n    2020) do this for survival tests under covariate-adaptive randomization.\n  - Matched pairs (FixedBinaryMatch, FixedMatchingGreedy): Bai, Romano & Shaikh\n    (JASA 2022) give a variance estimator that compares adjacent pairs (\"pairs of\n    pairs\"). Plugging in influence values instead of outcomes extends it to RMST.\n  - KK21 (pairs plus reservoir): no off-the-shelf result known. The natural\n    analogue of the Kapelner & Krieger combination: treat the matched pairs as\n    above, the reservoir as two independent arms, and combine the two.\n  - Citations were given from memory: verify each (volume, pages, DOI) before\n    they go into roxygen `@references`.\n  - Acceptance: SD/RMS(SE) within 0.95-1.05 and Wald coverage 0.94-0.96 on each\n    design above in the R4B harness; Bernoulli/iBCRD results unchanged; remove the\n    \"conservative\" paragraph from the class roxygen for the designs covered.\n  - Pointer: `release_v1_0_5.md \u2192 TODO-163`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_survival_rmst.R",
+     "exists": true,
+     "last_commit": "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_5.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-163",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1962-1983",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-163",
+   "text": "- [ ] TODO-163 (added 2026-10-31, owner decision at v1.0.5 G4-C R7 / survival SD 0.25\n  regeneration): **`InferenceSurvivalKKStratCoxPHOneLik` on `~.`: small-sample\n  attenuation, anti-conservative tests, and an unvalidated coverage truth.**\n  - Evidence (`~/edi_regen/regen_survival_sd025_20261030T140038Z/`, beta 0.5,\n    asymp CI): median per-row estimate -1.92 (diamonds) and -2.09 (abalone), but\n    harness truth -2.62 / -2.59; coverage 0.29-0.85. At beta 0 (no truth needed):\n    param-bootstrap p-value rejects 0.377, LR-bootstrap 0.164, Bartlett 0.158.\n    KKLWACoxPH `~.` (0.85-0.94) and the KKStratCoxPH `~1` arm are fine.\n  - The harness truth (`get_coverage_truth()`) matches pairs on the FULL X and caps\n    only the Cox formula (as the per-row fits do). R7\n    (`todo10_capped_truth_convergence.R`) capped X before matching, so it validated a\n    different estimand (pte_example -1.59 vs harness -2.30). Before re-grading, fix\n    R7 to match on the full X and rerun its convergence check.\n  - Decided 2026-10-31 (owner): 1.0.5 keeps grading the `~.` arm, documented as a known limitation; see [DECISION-v1.1.0-TODO-163](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-163).\n  - The arm-level exclusion\n    `COVERAGE_TRUTH_UNAVAILABLE_REAL_COVARIATES` (`comprehensive_tests.R`) exists but\n    is empty. Expect low-coverage audit findings for this arm until this TODO lands.\n  - Scope: do it together with TODO-69 (Firth for the KK-matched Cox classes). Check\n    whether Firth removes the attenuation and fixes the beta-0 type-I error; then\n    remove the class from the list and regrade from\n    `work/out/grid_kkcox_regrade_rows.csv`.\n  - Pointer: `release_v1_0_5.md` \u2192 G4-C R7 notes (2026-10-29 to 31).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_survival_KK_strat_cox.R",
+     "exists": true,
+     "last_commit": "825003a9 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/dev_tests/calibration/todo10_capped_truth_convergence.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/comprehensive_tests.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "work/out/grid_kkcox_regrade_rows.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_5.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-166",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1995-1998",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-166",
+   "text": "- [ ] TODO-166 (added 2026-11-09, owner; follow-up of v1.0.5 TODO-189): **`InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`: parametric-bootstrap-calibrated score p-value.**\n  - Why: the asymptotic score test runs high at moderate n on correctly specified matched-pair data (n = 200: 0.063 vs Wald 0.049 / LR 0.045; n = 400: 0.060; n = 800: 0.069 vs Wald 0.065). The null fit's log-theta drops when the data show an effect, so the null information is small exactly when the score is large (v1.0.5 TODO-189 entry; scripts in `/tmp/claude-1000/t189/`). v1.0.5 documents it and recommends Wald / LR.\n  - Fix: refer the score statistic to its parametric-bootstrap distribution under the null fit, reusing the class's `simulate_under_lik_null` (already used by its LR bootstrap).\n  - Done when: score size within the binomial band of 0.05 at n = 200 on the TODO-189 DGP; runtime cost documented.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_survival_GLMM_weibull_frailty_loggamma.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

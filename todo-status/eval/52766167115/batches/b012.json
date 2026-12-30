@@ -1,0 +1,292 @@
+{
+ "audit": "todo-status",
+ "batch": "b012",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17n",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "881-889",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17n",
+   "text": "- [ ] TODO-17n: **Wilkinson r-out-of-k combined-evidence test, Stage 1**\n  (added 2026-08-30): `wilkinson_combined_pval.md \u2192 TODO-2` \u2014\n  `InferenceSuite`'s existing `combined_evidence$pval` (Cauchy combination\n  test) answers \"does at least one applicable procedure detect a signal,\"\n  but structurally cannot answer \"do most agree\" (its tan-transform\n  statistic is always dominated by the smallest p-value). Stage 1 ships a\n  plain descriptive vote-count field (`vote_fraction`, overall and\n  per-estimand) \u2014 cheap, no new theory. No dependencies on other 1.1.0\n  items.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/wilkinson_combined_pval.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17s",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "935-954",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17s",
+   "text": "- [ ] TODO-17s: **Multistart for the nonconcave likelihood kernels \u2014\n  documented-failure tranche only** (added 2026-09-03, user decision;\n  **narrowed 2026-09-06, user decision, to lighten this release**):\n  `multistart_nonconcave_likelihoods.md \u2192 TODO-1..10`, scoped in 1.1.0 to\n  the kernels with a *documented* failure mode: ZINB / ZIP / hurdle\n  NegBin in `(\u03b2, log \u03b8)` (the boundary-runaway failure `TODO-17l` and\n  `em_algorithm_zero_inflated_mixtures.md` exist to patch) and beta\n  regression. Builds the shared infrastructure regardless \u2014 one new leaf\n  header `src/optimization_multistart.h`\n  (`optimize_fixed_likelihood_multistart()` wrapping the existing\n  `optimize_fixed_likelihood()`; family-specific deterministic starts + a\n  reproducible random layer from a private `edi_rng::RRng`, never R's\n  stream), three new kernel arguments (`n_random_starts`,\n  `multistart_jitter_sd`, `multistart_seed`), four provenance fields, a\n  `get_multistart_dispatch_policy()` table mirroring the cold-start one,\n  and `set_multistart()` on the abstract class. **Bit-for-bit** whenever\n  the primary start already reaches the best optimum found, on every\n  replicate (warm-started) fit, and on every concave kernel. Python\n  `edi_kernels` parity included. Shares the \"new leaf header, targeted\n  compile only\" discipline with TODO-17q.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/multistart_nonconcave_likelihoods.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_2_0/em_algorithm_zero_inflated_mixtures.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "src/optimization_multistart.h",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17w",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "978-1011",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17w",
+   "text": "- [ ] TODO-17w: **Brent's method for the score / gradient / Bartlett-LR CI\n  inverters** (added 2026-09-04, user decision): `brent_ci_inversion.md \u2192\n  TODO-1..3`. `pval_invert_ci_cpp` (`lrt_ci_newton.cpp:214-282`) polishes\n  the bracket by pure bisection while the LR inverter in the same file\n  (`lrt_ci_nr_cpp`) already uses Newton; Brent\u2013Dekker on the same bracket\n  cuts ~20 constrained refits per bound to ~5\u20138 with the bound unchanged\n  within `tol = 1e-6`. **Adopt**, not Prototype \u2014 deterministic\n  root-finder swap on an exactly-evaluable `p(\u03b4)`, gated on the existing\n  CI tests rather than the algorithm-choice A/B harness (moved\n  2026-09-06 to `release_v1_2_0.md \u2192 TODO-21`); `method = \"bisection\"` kept\n  as an escape hatch. Independent of every other 1.1.0 item.\n  (`algorithm_choice_audit.md \u2192 row M`; explicitly *not* a\n  Garthwaite\u2013Buckland case \u2014 see that plan's scope note \u2014 and explicitly\n  *not* applicable to the randomization CI search either, whose `p(\u03b4)` is\n  a step function after TODO-17o; see that plan's interaction section.)\n  - See also (research triage, 2026-11-19): Chandrupatla / ITP / modAB root-finders instead of textbook Brent for pval_invert_ci_cpp (`likelihood-ci-inversion#43925959437.1`).\n  - See also (research triage, 2026-11-19): Log-binomial gradient CI is bisection, not Brent: fix inventory row, add to Brent plan (`likelihood-ci-inversion#43925959437.2`).\n  - Progress 2026-12-14: `pval_invert_ci_cpp` refines each bracket with `edi_root_1d` (Brent; `method = \"itp\"` and a verbatim\n    `\"bisection\"` are also available) and follows DECISION-v1.1.0-TODO-311h on NaN. Refits per bound went from 21.7 to 7.5\n    (score) and from 23.2 to 9.0 (gradient), over 7 classes at n = 50 / 200 / 1000. Bounds agree with the old kernel within\n    1e-6 in 626 of 682 calls. The rest differ by up to 1e-4 through warm-started refits, so the plan's \"same bound within\n    tol\" gate holds only for deterministic p-curves.\n  - Decided 2026-12-14 (owner): re-check each final bound with one cold-start refit; see [DECISION-v1.1.0-TODO-17w](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-17w).\n  - Done 2026-12-14: the cold-refit recheck per bound (`edi_ci_inversion_cold_check()` / `edi_cold_lik_test_pval()` in\n    `inference_ext_ci_inversion.R`; test `test-ci-inversion-cold-refit-check.R`). It normally costs 1 extra refit per bound\n    (2 per CI); a bound that fails the check is searched again with cold refits (about 6 more). On the ZINB gradient\n    fixture the lower bound is now -0.69642, the cold-refit root (Brent alone had given -0.7173). Over 42 benchmark CIs no\n    re-search was triggered. Refits per bound: 8.5 (score) and 10.0 (gradient), against 21.7 / 23.2 with bisection.\n    Median CI time roughly halved. Judgment calls for the owner to confirm: a failed cold refit keeps the warm bound;\n    the Monte Carlo Bartlett types are skipped.\n  - 2026-12-15: the ZINB disagreement that motivated the check was a ZINB kernel problem. Cold null refits stopped at\n    a worse local optimum; the ZINB multistart (v1.1.0-TODO-326) removes it, and the cold-refit root is now -0.71733,\n    the bound the warm search alone gave. The check is kept, since it guards any kernel against the same failure;\n    `test-ci-inversion-cold-refit-check.R` is re-pinned.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/future_release_plans/release_v1_2_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_0_5/algorithm_choice_audit.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_ext_ci_inversion.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-ci-inversion-cold-refit-check.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-17y",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1020-1080",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-17y",
+   "text": "- [ ] TODO-17y: **`ModelSelection` Phase A + the selection-inclusive\n  randomization test** (moved from `release_v2_0_0.md \u2192 TODO-6h` on\n  2026-09-05, user decision; **widened 2026-09-06, user question, to\n  cover every design family**): `model_selection_framework.md \u2192\n  TODO-1..8` (Phase A parts; TODO-9 stays a narrower, response-type-only\n  remainder). **Why it can move:** the selection-inclusive randomization\n  test \u2014 wrap the whole choose-then-fit pipeline as the randomization\n  statistic, redraw `w` from the design, re-run per replicate; exact\n  under the sharp null for any selection rule \u2014 needs no `Design`-level\n  fold/split substrate at all. It is a client of `InferenceRandCustom`\n  (`inference_rand_custom.R`; replaced the prior `set_custom_\n  randomization_statistic_function()` hook in 2026-09-13's\n  `fix_custom_randomization_statistic.md`, `finished_features/`) plus the\n  registry, and every design's redraw-of-`w` mechanism for the\n  per-replicate re-run already exists and is design-agnostic. ~~Under\n  fully treatment-blinded\n  selection it commutes with the test, collapsing to the plain\n  randomization test of the winner at zero extra cost, with CI inversion\n  by de-treating once per \u03b4.~~ **Removed 2026-09-06 (user): blinding is\n  stripped from the plan \u2014 `w` is in every fit, every replicate re-runs\n  the full pipeline, CI inversion is a full re-run per \u03b4 (hence\n  post-grant, paired with the Garthwaite\u2013Buckland driver \u2014 2026-09-07,\n  see the plan's TODO-7), and the cost\n  is embarrassingly parallel over `set_num_cores()`'s fork/`mirai`\n  pool.** **Why it widened past fixed designs (2026-09-06):** the one\n  thing that did still need design cooperation \u2014 CV folds for the\n  comparative-criteria layer \u2014 turns out to\n  already exist too. `resolve_resampling_unit()`\n  (`inference_ext_exchangeable_resampling_units.R:15-33`) dispatches on\n  matching/clustering/blocking structure, never on whether treatment\n  assignment was fixed-upfront or sequential, and already returns\n  `\"matched_set\"` for KK-family sequential matching designs exactly as it\n  returns `\"pair\"` for a fixed matched-pair design \u2014 the same dispatch\n  the bootstrap already relies on for both. The original 2026-09-05\n  slating of \"matched-pair/cluster/sequential designs\" into Phase B had\n  conflated this plan's (weak) CV-fold need with sample splitting's\n  (genuinely hard) requirement that a subject subset be its own valid\n  design realization \u2014 a conflation corrected the same day this file's\n  header records it. **Scope (the pilot, widened):** every design family\n  EDI supports (completely randomized, blocked, stratified, matched-pair,\n  cluster, sequential matching-on-the-fly including KK14/KK21), continuous\n  + incidence, grid `~w`/`~w + .`/`~w * .` (TODO-1(d), 2026-09-06),\n  tier-gated criteria (AIC/BIC at `\"full\"`, QIC at `\"quasi\"`, scoring\n  rules everywhere; cross-tier AIC refused), a provenance object, the\n  per-replicate re-run parallelized over `set_num_cores()`'s pool with\n  `method = \"auto\"` dispatch, naive inference on a selection-tainted winner as a\n  typed refusal, and the simulation study (naive inflation \u2192 exact size \u2192\n  coverage \u2192 power cost). Stretch: (e) simultaneous max-|t| bands; (f)\n  the rejection-sampled conditional randomization test\n  (`selective_inference_post_selection.md \u2192 TODO-7`, unblocked by this\n  item). Only the remaining response types (count, proportion, survival,\n  ordinal) are left to TODO-9, now `release_v1_4_0.md \u2192 TODO-21` (owner decision\n  2026-11-27, [DECISION-v2.0.0-TODO-6h](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-6h)).\n  **Additive:** a new workflow object beside `InferenceSuite`; no default\n  of any existing class changes. Consumes TODO-17z's check results (now `release_v1_3_0.md \u2192 TODO-5..6`)\n  as assumption gates once both exist; with 17z in v1.2.0 the optional gate\n  waits for that release (the gate is optional for the pilot;\n  the assumption-light fallback class is mandatory regardless).\n  Externally: this is also the scoped deliverable of a funding proposal,\n  re-scoped 2026-09-06 to this widened Phase A and carrying no blinding\n  claims.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/future_release_plans/release_v2_0_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_rand_custom.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "metadata/finished_features/v1_0_1/fix_custom_randomization_statistic.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_ext_exchangeable_resampling_units.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_4_0/selective_inference_post_selection.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_4_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_3_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-18",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1082-1113",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-18",
+   "text": "- [ ] TODO-18: **Consolidate duplicated parallelization primitives**\n  (added 2026-09-07, user decision): `consolidate_parallelization_code.md\n  \u2192 TODO-3..4`; its TODO-1 and TODO-2 shipped in v1.0.5 (see below). Maintenance, not a\n  feature \u2014 no output/behavior change.\n  `Inference$par_lapply` is already a shared chunked-map parallel helper\n  reused by ~10 bootstrap/randomization classes, backed by shared\n  construction/lifecycle helpers in `globals.R`; `SimulationFramework$run()`\n  and `InferenceSuite$run_all_inference()` hand-roll their own backend\n  selection instead, for real documented reasons (a stateful\n  copy-on-write pool with rolling dispatch, and a zero-blast-radius\n  `mcparallel`/PID-kill dispatcher respectively \u2014 see\n  `parallel_fork_cluster_test_safety.md`'s TODO-5). This item does **not**\n  unify those three scheduler shapes; it extracts three sub-pieces that\n  duplicate across them and have already drifted: worker single-threading\n  env-var setup (defined once for `clusterCall()`, hand-rederived once for\n  `mcparallel` children), and, until v1.0.5, the mirai\n  poll/liveness-check/stop-on-death loop and two inconsistent\n  `ensure_mirai_daemons` implementations.\n  Independent of every other 1.1.0 item; no dependency on the decision\n  batch. It rebases onto `release_v1_0_5.md \u2192 TODO-57` (Bayesian bootstrap\n  performance), which ships first. The two meet only where `par_lapply`'s\n  mirai branch calls `ensure_mirai_daemons`.\n\n  **Scope reduced 2026-11-03** (owner request, `release_v1_0_5.md \u2192\n  TODO-182`): the 2026-10-07 conditional split no longer applies, because\n  plan TODO-1 was pulled into v1.0.5 for a bug fix, not because of TODO-57.\n  One `ensure_mirai_daemons()` now lives in `globals.R`. TODO-182 also removed\n  the private `.settle_mirai_tasks` and `.mirai_daemons_alive`, and moved all\n  three polling sites onto `poll_mirai_tasks()` (plan TODO-2). Left for this\n  item: plan TODO-3 (worker single-threading setup) and TODO-4.\n  `ensure_mirai_daemons()` still inlines the worker env-var list, so count that\n  site too.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/globals.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/finished_features/v1_0_0/parallel_fork_cluster_test_safety.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_5.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-180",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2330-2337",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-180",
+   "text": "- [ ] TODO-180 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceIncidWald`: Incidence Wald: oversized at prob_T = 0.2, n = 50.**\n  - Why: accepted rows wald ~. and ~1, n = 50 prob_T 0.2 (size 0.09, coverage 0.91); unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: same mechanism as TODO-179 (unpooled SE in a small arm).\n  - Fix (candidates): adjusted Wald (Agresti-Caffo) or document.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-180`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald prob_T 0.2: 0.089 -> 0.048 under both formulas (the class ignores covariates, so its `~.` and `~1` rows are identical); SE ratio 0.98 -> 1.01. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5).\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); no later corrections-track step targets Wald size.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_incid_wald.R",
+     "exists": true,
+     "last_commit": "cdcd1c1b 2026-12-13 unified API work, se varieties work"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-181",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2339-2349",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-181",
+   "text": "- [ ] TODO-181 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceOrdinalCauchitRegr`: Ordinal cauchit: likelihood tests oversized at n = 50.**\n  - Why: accepted rows gradient / LR / score ~. n = 50 prob_T 0.5 (size 0.09-0.095) and score ~. / ~1 n = 50 prob_T 0.2 (size 0.125 / 0.10); small-sample (n = 50 only) asymptotic anti-conservatism, shrinking with n (the n = 200 cell passes); unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-10-30 and 2026-11-06 runs. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: heavy-tailed link: information accuracy at small n; separation / extreme cutpoints.\n  - Fix (candidates): bootstrap-calibrated p-values or document; compare with OrdinalPropOddsRegr.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-181`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** gradient / LR / score `~.` at prob_T 0.5: 0.092 / 0.086 / 0.090 -> 0.060; score at prob_T 0.2: `~.` 0.121 -> 0.071 and `~1` 0.098 -> 0.057. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. At prob_T 0.2, n = 50, 0.3% of fits run away (estimate more than 8 MAD from the median; sd(estimate) 215 against a robust sd of about 0.6) and yield is 98.1-98.7%. That share is far too small to explain a 5-7 point excess. The robust SE ratio is 0.77-0.81 for score, against 0.92-1.03 for gradient and LR. No bug found. Placement: small-sample, stays in v1.1.0.\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)). The corrections-track item that could reach these score / LR / gradient rows is v1.1.0-TODO-5 step 3 (Cordeiro-Ferrari score, Lemonte gradient and Bartlett LR corrections).\n  - Decided 2026-12-11 (owner): the calibration study has two null-size exceptions for FixedGreedy@0.2, n = 50,\n    `~.` on latent-Cauchy data. The accepted levels are 0.135 for LR and 0.14 for gradient. Track both rows here\n    alongside the fast-tier exceptions. See [DECISION-v1.0.7-TODO-21](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-21).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_ordinal_cauchit.R",
+     "exists": true,
+     "last_commit": "ea8c6292 2026-12-16 more work on HC/CR feature"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-182",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2351-2358",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-182",
+   "text": "- [ ] TODO-182 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceOrdinalGCompMeanDiff`: Ordinal G-computation mean difference: Wald oversized at prob_T = 0.2, n = 50.**\n  - Why: accepted rows wald ~. n = 50 prob_T 0.2 (size 0.085, coverage 0.915); unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run. Documented in the class's roxygen (\"Small samples\") for now.\n  - Investigate first: delta-method SE vs sd(estimate) in the 10-subject arm.\n  - Fix (candidates): small-sample variance correction or bootstrap SE.\n  - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-182`) in `R/dev_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.\n  - **Triage 2026-11-10:** `release_v1_0_7.md \u2192 TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.\n  - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** Wald `~.` prob_T 0.2: 0.085 -> 0.057; SE ratio 0.93 -> 1.00. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. No fitting or SE bug: no boundary fits, no runaway estimates, no zero-width CIs, and >= 99.5% of fits are ok. The SE is a little small at n = 50 and right at n = 200, which is an honest small-sample property. Placement: stays in v1.1.0 (corrections work, v1.1.0-TODO-5).\n  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no SE or test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); no later corrections-track step targets Wald size.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_ordinal_gcomp.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_fast_tier_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

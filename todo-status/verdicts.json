@@ -5278,5 +5278,645 @@
   "at": "2026-12-23",
   "text": "I found no measurement of what forked workers serialize: no lobstr::obj_size, strace pipe counts, smaps Private_Dirty growth or result-size data. Private_Dirty appears only in a separate v1.2.0 memory plan.",
   "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-10": {
+  "at": "2026-12-30",
+  "text": "The non-reusable Bayesian-bootstrap path now duplicates inf_template once per chunk, and once for the warmup. A per-class mutation audit is recorded, and a hurdle-class test compares against a fresh-clone-per-draw reference. Three parts are missing: bit-identity tests for the six inheriting classes and at 2+ cores, the before/after benchmark, and applying the change to the nonparametric bootstr...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-11": {
+  "at": "2026-12-30",
+  "text": "Items 1-6 are in place: approximate_bootstrap_statistics_beta_hat_T() caches the unfiltered matrix keyed by B and smooth, applies na.rm on the way out, and saves and restores the seed. Tests and a NEWS entry exist, and duplicate() and set_optimization_alg() drop the cache. Item 7, the jackknife / m-out-of-n / subsampling audit, is not recorded; the plan's own note says it was not done.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-2": {
+  "at": "2026-12-30",
+  "text": "Each worker now receives only its own chunk: par_lapply's RUN_CHUNK environment no longer holds X, and the reusable-worker dispatcher batches logical chunks into one job per worker, so worker and template setup happen once per worker. The serialized-bytes-per-task measurement before and after, which the TODO requires, is not recorded anywhere.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-3": {
+  "at": "2026-12-30",
+  "text": "The bootstrap parallel gate is still the old heuristic t_warmupB > fixed_overheadcores, with a hard-coded overhead of 0.01/0.5 s (0.3 s on the nonparametric path). Worker creation is not timed separately, there is no setup + transfer + B\u00b7t_draw/cores model, and tune_EDI_for_this_machine() constants are not fed in.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "bayesian_bootstrap_sample_weight_draws() builds the context once, draws all B\u00d7units in one rgamma call, and normalizes per group with vectorized arithmetic. The committed bit-identity test against the legacy nested loop covers only the subject and block (NULL weighting) cases. The required cluster and matched-set cases, and both weighting_unit_type values, were checked only by an uncommitted /t...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-5": {
+  "at": "2026-12-30",
+  "text": "The bootstrap serial blocklist is unchanged (^InferenceIncid, ^InferenceSurvival(?!.KK), ^InferenceAllKKWilcoxIVWC$, incidence), and no per-entry hazard reason is written next to the patterns. The runtime reason string still says \"benchmark policy\", and no seeded serial vs 3-core fork/mirai audit is recorded.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "The Cox, Weibull and OLS-family weighted refits now run on native kernels, with tested equivalence to survival::coxph/survreg and lm.wfit; package code no longer calls lm.wfit. Two deviations come from later rulings: Breslow ties instead of Efron (v1.0.6-TODO-170), and no survival fallback (v1.1.0-TODO-320). The quantile-regression part, which asks to measure whether calling rq.fit directly is...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-7": {
+  "at": "2026-12-30",
+  "text": "Two items are in place. The hardened-QR helper takes a certified full-column fast path and falls back to the hardened path only on failure. The reusable-worker dispatcher runs one error guard per chunk, recovering failed draws one at a time. Not done or not recorded: removing per-call closure creation (cmpfun), and the check of whether the gc share drops after TODO-2/4.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-8": {
+  "at": "2026-12-30",
+  "text": "No batched C++ replicate loop for the Bayesian bootstrap exists. Its precondition is also unmet: the plan's TODO-7 is still open, so no 'decide after TODO-7's numbers' decision is recorded.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-9": {
+  "at": "2026-12-30",
+  "text": "No recorded rerun of the Bayesian-bootstrap comparison against a new build, no acceptance numbers, and no Task View draft update. The harness scripts exist, but they are inputs, not results. cran_task_view_proposals.md is not in the checkout, and the Task View holds are still noted as active in release_v1_0_5.md.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/benchmark_r6_construction_timing.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "The --sections filter is implemented with validation, and R/metadata's reports were regenerated on 2026-12-06 with the total/construction/procedure columns. The tracked R/benchmark/ copies are not synced: they carry a 2026-11-08 generation stamp and different row values (Zhang CI row 4.22/0.84/3.38 ms, 0.21x, versus 6.79/1.16/6.53 ms, 0.13x in R/metadata).",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bootstrap_worker_dataframe_subsetting.md::TODO-1": {
+  "at": "2026-12-30",
+  "text": "The per-draw harness for OLS, logistic and Cox at default n = 1000 with an Rprof breakdown is promoted to R/benchmark/, and an n = 1000 current-state run is recorded in the TODO text. The TODO's core requirement is a baseline taken before any change, and that was never captured: the text itself says the worker changes predate the harness and the 1.0.2 pre-change baseline is not recovered.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bootstrap_worker_dataframe_subsetting.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "The shared hardened-fit helper now reuses an exact-matrix rank certificate, skipping the second QR, and falls back to the hardened QR/drop path on failure. The nonparametric loader's own per-draw QR was audited and kept as unsafe to remove. The 'implement once; close in both plans' condition is unmet: bayesian_bootstrap_performance.md TODO-7 is still open, and current-build performance/behavior...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/bootstrap_worker_dataframe_subsetting.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "The procedure table was rerun and regenerated, but the acceptance gates fail. The regenerated report shows OLS bootstrap CI at 0.074x and Cox at 0.4x of boot; only logistic (1.11x) clears 1x. No EDI 1.0.2 fixed-seed distribution-parity evidence exists, and the speed-and-scaling vignette still quotes older numbers (0.065x, 0.42x).",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/clayton_loggamma_frailty_optimizer_stability.md::TODO-3": {
+  "at": "2026-12-30",
+  "text": "The original outlier scenario has not been re-verified. Only a filtered ~1 probe ran, the ~. run stalled and is unresolved, the historical RNG state is unrecoverable, and the proposed replacement run awaits owner approval of the runtime ceiling and tolerances. No decision on narrowing the fallback cascade is recorded beyond 'not justified yet'.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/clmm_sigma_collapse_false_convergence.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "Items 1, 2, 3 and 5 are in the checkout: the corrected golden note, NEWS entries, roxygen @details, and the corrected TODO-76 statement. Item 4, filing the upstream ordinal report, is owner-only, and there is no record that it was filed.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/cpp_warm_start_length_checks.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "The NEWS note is in R/EDI/NEWS.md. The contract test was also run against a freshly rebuilt native library whose EDI.so matched the checkout, but that run loaded the R code with a pkgload source overlay, which is not the 'load without source-loading' the TODO asks for. No run of the kernel-equivalence tests against the rebuilt library is recorded, and the TODO text itself still lists the native...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/design_construction_overhead.md::TODO-5": {
+  "at": "2026-12-30",
+  "text": "The benchmark doc's design table shows iBCRD at 0.81 ms and blocking at 1.45 ms, both under the caps. However, the plan records conflicting timing runs and no quiet-host acceptance run. The fixed-seed w comparison against an authentic EDI 1.0.2 has not been done; the plan says no 1.0.2 baseline is available.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/glmm_variance_component_sigma_collapse.md::TODO-1": {
+  "at": "2026-12-30",
+  "text": "A bounded four-kernel grid (n in {120,200}, sigma in {0.6,0.9}, 160 fits) against clmm/glmer references is recorded in the TODO text, with boundary-fit rates and some gradient norms. The text itself says the grid does not close TODO-1: it reconciled boundary versus non-stationary stops only for logistic GLMM, and the two non-boundary Poisson outliers remain unreconciled. TODO-6 later notes that...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/glmm_variance_component_sigma_collapse.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "No post-fix regeneration of the CountKKGLMM/OrdinalKKCLMM comprehensive rows exists. The TODO text records that every canonical row predates fix e706c6f6 and that regeneration and reconciliation remain open. The canonical CSVs it names are not in the checkout.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/glmm_weibull_frailty_ivwc_estimate_only_na_pooling.md::TODO-7": {
+  "at": "2026-12-30",
+  "text": "Preparation work exists: the IVWC class is now selected in comprehensive_tests.R, and there is a manifest, validators and bounded scratch slices. The full 8,640-key post-install regeneration and the canonical reconciliation it asks for have not been done; the latest note (2026-10-21) found 8,448 of the 8,640 keys missing.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/investigate_beta_ols_kkglmm_low_coverage_orphans.md::cb-db4b97f7": {
+  "at": "2026-12-30",
+  "text": "No concrete mechanism has been confirmed for any of the classes. The reconciliation found no common mechanism and calibration stays open, and no # Fix: plan has been split out of this file.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/investigate_contin_quantile_regr_bootstrap_family_inflation.md::cb-4d68301f": {
+  "at": "2026-12-30",
+  "text": "The cross-check depends on both inflations being reproduced, and neither was. The owner closed both investigations on 2026-10-21 as not reproducible (quantile plan line 362), which makes this box moot, but no cross-check was ever done.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-89911917": {
+  "at": "2026-12-30",
+  "text": "A read-only check of the tracked audit baseline found p-value miscalibration rows for InferenceCountPoissonKKGEE and none for the Ordinal or Prop KKGEE classes. The plan states this cannot establish whether the pattern is class-specific or shared, and defers the determination until the exact raw input is recovered.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-8a3e54a0": {
+  "at": "2026-12-30",
+  "text": "Not done. The exact historical dataset/design/model_formula cell was never recovered: the stamped 2026-09-27 raw incidence CSV is missing. The 2026-10-21 replay used Pima / KK21stepwise with ~1 and ~bmi+age (not ~.), and the plan itself says 'the original harness cell was never recovered'. The owner closed the historical claim as not reproducible on 2026-10-21 and called the open boxes moot (li...",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-910a3633": {
+  "at": "2026-12-30",
+  "text": "Done. This is a guard: write a # Fix: plan only if a currently-broken mechanism for the historical inflation is confirmed. None was confirmed: the historical claim was closed as not reproducible. No KKGEE fix plan exists; the only KKGEE file under metadata/bug_fix_plans is this investigation. The separate scalar reservoir-resampling defect was fixed directly in bootstrap_match_indices.cpp and i...",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-fc032f6e": {
+  "at": "2026-12-30",
+  "text": "Unclear. This step applies only if the inflation is reproduced with the exact historical combination. That replay was never possible because the input is lost, and the substitute replays did not reproduce the inflation. The trigger condition never arose, and the owner declared the open boxes moot (line 407). No near-collinearity check against the historical rows was ever run, so there is nothin...",
+  "verdict": "unclear"
+ },
+ "metadata/bug_fix_plans/v1_0_5/kk21_weibull_irls_wrong_fixed_point.md::TODO-5": {
+  "at": "2026-12-30",
+  "text": "Not done. The KK21 survival weight comparison (project_kk21_speedup_vs_glm_weights_20261008) was never re-run. Its fixture and metric could not be recovered, and the replacement mASMD proposal still awaits owner approval with no threshold set (lines 213-265). No post-fix old-vs-new weight or matching-quality comparison is recorded. Separate regeneration of KK21stepwise survival CSV rows for thi...",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/kk_weibull_marginal_jackknife_outliers.md::TODO-8": {
+  "at": "2026-12-30",
+  "text": "Done. In the v1.0.5 release cut, the affected slice (diamonds / KK21stepwise / beta 0, 3 jackknife operations x 2 formulas x 50 reps) was regenerated on the rebuilt EDI.so 520e7745 at f4eb9cd2: 300 of 300 keys, all ok, no catastrophic fold. The owner ruled on 2026-12-07 to tick on this plan's TODO-8 slice. The remaining FixedBinaryMatch outliers were split off as v1.0.7-TODO-231.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md::TODO-5": {
+  "at": "2026-12-30",
+  "text": "Partly done. Release v1.0.5-TODO-38 records an owner-approved EDI_UNITY=0 per-file build at f4eb9cd2 with a manifest and EDI.so hashes. On that attested build, test-glmm-cpp-equivalence.R (logistic, hurdle-Poisson and Poisson GLMM) passed together with the guard tests. The other affected-kernel equivalence references (Gaussian LMM, hurdle NB, ordinal GLMM, Weibull frailty, zero-augmented Poisso...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "Done. The release v1.0.5-TODO-38 closure (owner approved 2026-12-09) records an instrumented EDI_UNITY=0 run at f4eb9cd2. ASAN/UBSAN passed 316 expectations and Valgrind Memcheck passed with 0 errors, over the same four files: the shipped length-contracts test (243), the ZOIB validation (9), the extended mixed-kernel shape-guard regression (47) and GLMM equivalence (17). It is backed by green C...",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/modified_poisson_naive_se_miscalibration.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "Done. The pending piece was the derived aggregates, which were to regenerate with the next aggregate pass. The v1.0.5 release cut replaced that with a full 50-rep regeneration of every comprehensive row at f4eb9cd2, and the tables were committed in 0c7cb355. The tracked comprehensive_tests_size.csv now holds the release run, including InferenceIncidModifiedPoisson rows at prob_T 0.2, which only...",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "The 400-seed rerun of both configurations was done post-fix. G4-C R2 ran on 2026-10-25/26, and v1.0.7-TODO-3 refit seeds 1001-1400 in both cells; both record Type-I error. No record shows the n=50 non-global-optimum count dropping to about 0, no coverage comparison is reported, and the study was not extended to more (n, K) combinations.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-8": {
+  "at": "2026-12-30",
+  "text": "At the 2026-12-07 release cut, a 50-rep regeneration at f4eb9cd2 produced every function_run of InferenceOrdinalStereotypeLogitRegr. The audit baseline was rewritten under DECISION-v1.0.5-TODO-205. This covers both the all-function_run regeneration and the --write-baseline step.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-9": {
+  "at": "2026-12-30",
+  "text": "I found no record that anyone looked into the possible post-fix coverage regression for wald/score/gradient/LR. The 50-rep regeneration exists, but no analysis compares those family coverages against the pre-fix figures, and the R2 runner records only the LR outputs.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/ordinal_cumulative_link_null_refit_multistart.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "v1.0.5-TODO-16 was ticked at the 2026-12-07 release cut. A 50-rep regeneration produced the LR, LR-bootstrap and pboot rows for Cloglog, ContRatio, Cauchit and AdjCat, with null rejection rates recorded. --write-baseline was applied under DECISION-v1.0.5-TODO-205.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/pocock_simon_per_arrival_rebuild.md::TODO-5": {
+  "at": "2026-12-30",
+  "text": "The G2 timing run on 2026-11-09 measured 0.35 ms per arrival, flat across t=10..1000. The G3 parity run against CRAN EDI 1.0.2 matched every fixture except the missing-covariate stream change, which the owner accepted in DECISION-v1.0.5-TODO-60. The carat/Minirand n=1000 comparison is recorded in benchmark_model_fits.md.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/prop_gcomp_sample_usable_gating.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "The owner closed v1.0.5-TODO-13 on 2026-12-07 by deferring it. The regeneration of InferencePropGCompMeanDiff rand-family rows moved to v1.0.6-TODO-237, which is still open and states that no regenerated default randomization rows exist.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-1": {
+  "at": "2026-12-30",
+  "text": "The 2026-10-23 plan TODO-1/2 investigation in the v1.0.5-TODO-18 entry completed the dispatch/support cross-reference for the owner-decided 9-cell roster, including smoothed-specific C++-batch vs R-hook paths for p-value and CI. The historical ~60 unmapped cells were dropped by the owner in DECISION-v1.0.5-TODO-18a, which dropped plan TODO-3.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-2": {
+  "at": "2026-12-30",
+  "text": "The bandwidth investigation is recorded in the v1.0.5-TODO-18 entry. It covers the analytic variance inflation, near-inertness on counts and the same-draw spot check, and concludes with no bandwidth change. The KK robust OneLik 0.495 case got its own look: it was traced to identical FixedBinaryMatch p-values and a stale-bms design bug, which was fixed.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-3": {
+  "at": "2026-12-30",
+  "text": "Partly done. The R3 run (todo18_smoothed_brt_null.R) did a repeated-trial true-null calibration of the smoothed type on historically flagged classes, including C1 (KK robust OneLik), against percentile on the same draws, and its results are recorded. The historical miscalibration was never reproduced: G6 #35 dropped that step, and R3 found C1 nominal.",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "Done. The R3 true-null calibration ran over the 9 supported continuous and count cells, with results recorded per cell; the 2026-12-07 regeneration recorded null rejection rates for every smoothed row. Incidence, ordinal and proportion refits now refuse the smoothed type. C2/N5 stay above nominal, but the same happens for percentile (too many covariates per observation), and the owner accepted...",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-7": {
+  "at": "2026-12-30",
+  "text": "Partly done. A permanent fixed-seed true-null regression test exists for count and continuous. It runs smoothed and percentile 100 times on the same draws. However, it deliberately does not assert size near nominal 5%: it only checks agreement with percentile and a cap of 20/100 smoothed rejections. The maintainer's acceptance band, strata and replicate rule that the TODO says are required are...",
+  "verdict": "partly done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-8": {
+  "at": "2026-12-30",
+  "text": "Done. The 2026-12-07 release regeneration (50 reps at f4eb9cd2, EDI.so 520e7745, after install) regenerated every _smoothed comprehensive row. Per-response row counts and null rejection rates are recorded. Release TODO-18 was ticked with owner approval.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_ci_high_precision_refinement_upper_bound.md::TODO-1": {
+  "at": "2026-12-30",
+  "text": "Not done. No end-to-end real-data reproduction or coverage measurement exists. The only regression stubs the p-value function, and the 12 real-data runs never reached the inner refinement loop. The owner dropped this step (G6 #23 option (a), 2026-10-22) and closed release TODO-33 on synthetic evidence, so the item is superseded rather than done.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rand_ci_inverts_two_sided_pval_at_half_alpha.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "Done. The 2026-12-07 50-rep regeneration at f4eb9cd2 produced 486,512 rand/rand-bootstrap CI rows using the corrected inversion, with coverage and duality figures recorded. The coverage tables were regenerated in 0c7cb355. The owner ruled the item ticked, waived the key anti-join, and counted the regenerated tables as the docs step.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/rmst_mismatched_truncation_horizon.md::TODO-7": {
+  "at": "2026-12-30",
+  "text": "Done. The release regeneration of 2026-12-07 (f4eb9cd2, EDI.so 520e7745, post-fix install) produced 208,390 RMST rows across the 14 CI operations. Coverage is 0.927-0.954 (was 0.53-0.65), with no stale rows, and provenance is recorded. Release TODO-23 was ticked with owner approval.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-3": {
+  "at": "2026-12-30",
+  "text": "Not done. On 2026-10-21 the owner deferred the remedy and kept the deterministic inclusive-tail contract. TODO-3 through TODO-7 stay unselected, and redesign is tracked in release_v1_5_0.md TODO-1. No Wilcoxon-scoped remedy was designed or implemented.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "No Wilcoxon resampling fix exists, so there is no before/after parity comparison to run. The owner deferred the fix on 2026-10-21 (plan line 342 and the 'Defer the remedy' box at line 349). Only the pre-fix baseline fixture is recorded (lines 361-396), and that section says itself that TODO-4 stays open until a fix exists.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-5": {
+  "at": "2026-12-30",
+  "text": "The rerun after a fix has not happened because there is no fix: the remedy was deferred on 2026-10-21. The design evidence (plan lines 266-316) shows that no candidate statistic reached nominal size conditional on HL == 0 for count data.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "No test builds a tied fixture that forces beta_hat_T == 0 and then checks the resampling-family p-value (not pinned at 1) and CI (not degenerate). The closest test, test-simple-wilcox-tied-data-ci-contains-hl-estimate.R, covers only the Wald/asymptotic CI (v1.0.7-TODO-218), not the resampling family.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-7": {
+  "at": "2026-12-30",
+  "text": "The TODO asks for regeneration only once a fix is installed, and the fix was deferred on 2026-10-21, so the Wilcoxon-specific post-fix regeneration has not happened.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-9": {
+  "at": "2026-12-30",
+  "text": "No investigation of expand_subject_or_block_weights_to_row_weights(), and no direct reproduction, is recorded that explains the PooledVar compute_bayesian_bootstrap_confidence_interval_basic undercoverage. The related DECISION-v1.1.0-TODO-295 covers only the pooled Wald SE, not the Bayesian-bootstrap basic CI.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::cb-42dfeea3": {
+  "at": "2026-12-30",
+  "text": "This is the option the owner did not pick. On 2026-10-21 the owner chose 'Defer the remedy' instead (plan lines 342 and 349-353), so no design work on a randomized/conditional Wilcoxon procedure has been authorized or written.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md::TODO-7": {
+  "at": "2026-12-30",
+  "text": "The parent release item v1.0.5-TODO-9 records the work as finished at the 2026-12-07 release cut: a 50-rep regeneration of all six response files at f4eb9cd2 with one DLL hash, InferenceOrdinalGCompMeanDiff rand null rejection back to 0.038/0.068, and the baseline written under DECISION-v1.0.5-TODO-205. That record says the open 341/183 key reconciliation was replaced by the release audit, whic...",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md::TODO-9": {
+  "at": "2026-12-30",
+  "text": "All reused-worker loaders now call one reset helper whose field list includes cached_mod, and a focused regression test covers it. The release-wide pre/post sweep this item was still waiting on ran 2026-11-14: 0 fixed and 0 MOVED, and every change fell inside the noise floor. The owner accepted it on 2026-11-15 under v1.0.5-TODO-12, which is ticked.",
+  "verdict": "done"
+ },
+ "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-1": {
+  "at": "2026-12-30",
+  "text": "No micro-benchmark harness for fresh-object p-value, repeat p-value or one randomization CI at n = r = 1000 exists in R/benchmark/. The randomization benchmark scripts there cover other plans: anchors, affine CI reuse and warm starts.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-2": {
+  "at": "2026-12-30",
+  "text": "generate_permutations() still returns list(w_mat, m_mat, draw_seeds) and stores no signature. build_randomization_distribution_cache_key() still calls stable_signature(permutations) whenever no explicit permutation_signature argument is given, and nothing reads permutations$signature.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-3": {
+  "at": "2026-12-30",
+  "text": "subset_permutations() still copies w_mat[, indices] every time, with no check for the full index set, and derives no prefix signature. No test asserts that different parents never share a prefix key.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-4": {
+  "at": "2026-12-30",
+  "text": "generate_permutations() still converts w_mat to double with storage.mode(w_mat) = \"numeric\". Several design classes do the same, so the integer-storage contract is not in place end to end.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-5": {
+  "at": "2026-12-30",
+  "text": "No stored permutation signature exists, so there is no should_run_asserts() re-hash check on cache-key build. No recorded immutability audit of the permutations$w_mat / permutations_cache consumers was found either.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-6": {
+  "at": "2026-12-30",
+  "text": "No permutations$signature field exists, so no code in duplicate(), the reusable-worker copies or SimulationFramework preserves one. The work depends on TODO-2, which is not started.",
+  "verdict": "not done"
+ },
+ "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-7": {
+  "at": "2026-12-30",
+  "text": "The acceptance timings depend on TODO-2 to TODO-6, none of which are in the checkout. No recorded measurement or bit-identity check was found, and the R/benchmark files have no row about the permutation signature.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-1": {
+  "at": "2026-12-30",
+  "text": "Several steps of the Phase 0 batch have been ruled. These are step 1 (estimate_type, DECISION-v1.1.0-TODO-5a/5h), step 10 (DECISION-v1.4.0-TODO-1), the response-type decisions and the struck item 12 (DECISION-v1.1.0-TODO-1a). DECISION-v1.1.0-TODO-1 is still open in PENDING_DECISIONS.md: by the 2026-12-06 update, steps 2 (L1/L2 half), 3, 5 and 7 are unruled, and steps 9/9b moved to pending v4.0....",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-156": {
+  "at": "2026-12-30",
+  "text": "Not done. The DepCens kernel test still allows 20 failures (expect_lte(bad, 20L)) and has not been tightened to 2. No two-sided clamp refit or smooth reparameterization appears in the C++ sources, and no commit cites this TODO.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-157": {
+  "at": "2026-12-30",
+  "text": "Not done. The RMST class roxygen still says every type of randomization-bootstrap CI is refused. There is no uncensored-only additive-shift CI path and no coverage study for one.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-158": {
+  "at": "2026-12-30",
+  "text": "Not done. Nothing named FixedObservationalDesign or SeqOneByOneObservationalDesign exists anywhere in R/EDI/R. The only part in place is the owner's naming decision, which was already recorded.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-159": {
+  "at": "2026-12-30",
+  "text": "Partly done. The parametric-bootstrap conservatism was investigated: the 2026-12-01 triage note in the TODO says it is the Monte Carlo ceiling of the +1 p-value, and the sign bug found on the way was moved to v1.0.7-TODO-216. The conservatism is documented in the class roxygen. Still not done: the power study at beta_T = 0.5, the larger-n check of the ~. excess, and the follow-up on conservatis...",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-16": {
+  "at": "2026-12-30",
+  "text": "Not done. R/EDI/DESCRIPTION is still at Version 1.0.7, so no 1.1.0 candidate exists for the release checklist to be run on.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-161": {
+  "at": "2026-12-30",
+  "text": "Not done. The RMST class still uses only the independent-arms Greenwood SE, and its roxygen still says that SE is conservative and that design-aware variances are planned. No stratified, pairs-of-pairs or KK21 influence-based variance has been added.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-163": {
+  "at": "2026-12-30",
+  "text": "Not done. The R7 script still caps the real covariates before matching instead of matching on the full X. COVERAGE_TRUTH_UNAVAILABLE_REAL_COVARIATES is still empty, and neither the Firth check nor the regrade has been done.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-166": {
+  "at": "2026-12-30",
+  "text": "Not done. The class roxygen still documents the high score-test size and recommends Wald / LR. There is no parametric-bootstrap-calibrated score p-value: simulate_under_lik_null is used only for the LR bootstrap.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-168": {
+  "at": "2026-12-30",
+  "text": "Partly done. The null-refit bug check is written up in the 2026-12-01 triage note: no bug, the excess is small-sample. Nothing else is done: there is no score-size table at n = 100/400, no expected vs observed information comparison, no parametric-bootstrap score test, and the TODO-168 accepted rows are still in the fast-tier CSV.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-170": {
+  "at": "2026-12-30",
+  "text": "Partly done. The multistart investigation is written up: 0 of 167 LR rejections go away with the best null fit, so this is a small-sample effect. There is no bootstrap or Bartlett fix and no owner ruling, and the v1.1 TODO-170 accepted rows are still in the fast-tier CSV.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-171": {
+  "at": "2026-12-30",
+  "text": "Partly done. The 2026-12-01 triage compares the Wald SE with sd(estimate): ratio 0.93 at n = 50. It does not look at REML vs ML for the random-effect variance. There is no small-sample correction, and the TODO-171 accepted rows remain.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-172": {
+  "at": "2026-12-30",
+  "text": "Partly done. The SE vs sd(estimate) comparison is written up (ratio 0.94 at n = 50). The triage note says the HC variant was not checked. There is no HC2/HC3 or t-reference fix, and the TODO-172 accepted rows remain.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-173": {
+  "at": "2026-12-30",
+  "text": "Not done. The investigation this TODO asks for is finding which HC variant is used, and the triage note says it was not checked. The fix is not made either. The TODO-173 rows are still in both the fast-tier and the study accepted CSVs.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-174": {
+  "at": "2026-12-30",
+  "text": "Partly done. The investigation is written up: ~. is nominal and ~1 fails from misspecification. The robust sandwich score/LR/gradient tests are built and are HurdlePoisson's default (likelihood_test_variance_default = \"robust\"), with a test file. The done-when step is not met: the v1.1 TODO-174 accepted rows are still in the fast-tier CSV, waiting for the next campaign.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-175": {
+  "at": "2026-12-30",
+  "text": "Not done. The triage measured the SE ratio, but it says the boundary share was not measured. The Wald SE at boundary fits and the link to the KKT score are not looked at. There is no Newcombe/MN-type interval, and the Wald accepted rows remain in the fast-tier and study CSVs. The earlier pruning of three coverage rows (gradient, LR, score) does not cover the Wald cells.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-176": {
+  "at": "2026-12-30",
+  "text": "Partly done. The triage compares the delta-method SE with sd(estimate) and reports no boundary fits. There is no small-sample variance fix, and the v1.1 TODO-176 accepted rows are still in the fast-tier CSV.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-177": {
+  "at": "2026-12-30",
+  "text": "Partly done. The investigation that compares the gradient test with score, LR and Wald in the same cell is recorded in the TODO text (2026-12-23 entry), and the small-sample behaviour is documented in the class roxygen. The resampling p-value support check, any fix, and the Done-when conditions are missing: the accepted rows are still in both CSVs and there is no owner ruling.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-179": {
+  "at": "2026-12-30",
+  "text": "Partly done. The v1.0.7-TODO-10 triage recorded the investigation: SE ratio, no boundary fits or zero-width CIs, an honest small-sample property. InferenceIncidRiskDiff itself has no Agresti-Caffo or Newcombe/MN adjustment, and its accepted rows are still in the fast-tier CSV. There is no owner ruling that the excess is inherent.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17a": {
+  "at": "2026-12-30",
+  "text": "Not done. All five TODOs in count_exposure_offset.md are unticked, and no count inference class has an exposure = argument.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17b": {
+  "at": "2026-12-30",
+  "text": "Superseded by v1.1.0-TODO-294. HC0..HC3 (and more) now exist on InferenceContinOLS and InferenceIncidRiskDiff through the shared hc_meat_cpp engine, and TODO-1..3 of the superseding plan are ticked. Its TODO-9 (docs) is still open.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17d": {
+  "at": "2026-12-30",
+  "text": "Not done. TODO-1b asks for a nominal one-vs-rest vignette section with a cross-reference to the multivariate plan, and no vignette mentions one-vs-rest.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17j": {
+  "at": "2026-12-30",
+  "text": "Not done. The plan's Status section says 'Not implemented'; ordinal coefficient randomization CIs stay disabled through the registry guard, and no native null-imposition hook exists.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17k": {
+  "at": "2026-12-30",
+  "text": "Not done. The plan's Status says incidence randomization CIs are still hard-disabled, its implementation TODO-1 decision says 'No option has been chosen yet', and no per-estimand Zhang interval or regression test exists.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17l": {
+  "at": "2026-12-30",
+  "text": "Not done. The NegBin kernels still optimise log_theta; the only 'log_phi' hit, nb_log_phi_large, is a large-theta log-probability helper from the interim boundary mitigation, not a reparameterization. No parity or non-overdispersion regression tests for a phi coordinate exist.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17n": {
+  "at": "2026-12-30",
+  "text": "No vote_fraction (or other vote-count) field exists anywhere in the R package. inference_suite.R has only the Cauchy-combination combined_evidence machinery. ROADMAP.md:752 says Stage 1's vote_fraction 'already shipped', but the code does not back that up.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17s": {
+  "at": "2026-12-30",
+  "text": "None of the shared multistart infrastructure exists: there is no optimization_multistart.h, no optimize_fixed_likelihood_multistart(), no n_random_starts / multistart_jitter_sd / multistart_seed arguments, no get_multistart_dispatch_policy() and no set_multistart(). The only related code is a ZINB-specific deterministic multistart in R/EDI/src/fast_zinb.cpp:1268, which belongs to a separate TOD...",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17w": {
+  "at": "2026-12-30",
+  "text": "The kernel change is in: pval_invert_ci_cpp refines each bound with edi_root_1d (Brent by default), keeps method = \"itp\" and a verbatim \"bisection\" escape hatch, and is tested. The cold-refit recheck the owner decided on is in place with its own test, and refit counts are recorded in the TODO text. The plan's TODO-3 close-out is missing: algorithm_choice_audit.md row M still shows the '~3-5x' e...",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-17y": {
+  "at": "2026-12-30",
+  "text": "There is no ModelSelection workflow object or selection-inclusive randomization test anywhere in the R package. The files the TODO names are existing infrastructure it would build on, not deliverables.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-18": {
+  "at": "2026-12-30",
+  "text": "Plan TODO-3 is not done: the worker single-threading env-var list is still written out by hand at four sites (globals.R:652, globals.R:907, globals.R:1021 and inference_suite.R:1872). Plan TODO-4 is not done either: no scheduler site has a comment pointing at consolidate_parallelization_code.md.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-180": {
+  "at": "2026-12-30",
+  "text": "The investigation is recorded: the 2026-12-01 triage found no fitting or SE bug, only a slightly small SE at n = 50. The roxygen documents the small-sample behaviour. No fix shipped and the owner has not ruled, so the 'v1.1 TODO-180' accepted rows are still in the CSV and the Done-when is not met.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-181": {
+  "at": "2026-12-30",
+  "text": "The investigation is recorded: the 2026-12-01 triage found no bug, a rare runaway fit, and a low robust SE ratio for the score test. The owner's 2026-12-11 ruling only adds two calibration-study exceptions to track here. No fix shipped, the owner has not ruled the n = 50 rows inherent, and the 'v1.1 TODO-181' accepted rows are still in the CSV.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-182": {
+  "at": "2026-12-30",
+  "text": "The investigation is recorded: the 2026-12-01 triage gives an SE ratio of 0.93 -> 1.00 and found no bug. The roxygen documents the small-sample behaviour. No small-sample variance correction or bootstrap SE shipped, the owner has not ruled, and the 'v1.1 TODO-182' accepted rows are still in the CSV.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-183": {
+  "at": "2026-12-30",
+  "text": "Not done. The v1.0.7-TODO-10 triage (recorded in the TODO) found no bug, but nothing has been fixed. All the v1.1 TODO-183 accepted rows are still in the fast-tier CSV, and the owner has not ruled the behaviour inherent.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-184": {
+  "at": "2026-12-30",
+  "text": "Partly done. The investigation is recorded, and the owner ruled the ~1 score rows inherent (those rows now carry that reason). The ~. score rows and all the Wald rows are still accepted, with no fix and no ruling.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-185": {
+  "at": "2026-12-30",
+  "text": "Not done. The triage records the numbers and points to the v1.1.0-TODO-166 mechanism, but there is no fix and no owner ruling. The accepted rows are still present.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-186": {
+  "at": "2026-12-30",
+  "text": "Not done. The triage found the SE slightly small at n = 50 and no bug, but there is no small-sample correction and no owner ruling. The accepted rows are still present.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-187": {
+  "at": "2026-12-30",
+  "text": "Not done. The triage compared both variance formulas and found no bug, but the CI variance is unchanged and there is no owner ruling. The accepted rows are still present.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-188": {
+  "at": "2026-12-30",
+  "text": "Not done. The triage is recorded, but there is no observed-information or bootstrap fix and no owner ruling. The accepted rows are still present.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-189": {
+  "at": "2026-12-30",
+  "text": "Not done. After the 2026-11-10 split this TODO covers only part (a): LR is oversized at boundary MLEs. The triage notes reproduce it, but there is no boundary-aware reference or bootstrap default, no owner ruling, and no LogBinomial accepted row says which applies.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-19": {
+  "at": "2026-12-30",
+  "text": "Not done. The lock-and-key metaphor (lock, key, warding, bitting, shear line) does not appear in any of the doc surfaces the TODO lists.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-191": {
+  "at": "2026-12-30",
+  "text": "Not done. There is no column-selection cache policy API anywhere in R/EDI (no set_/get_column_selection_cache_policy), and no step-1 counts per class and resampling operation are recorded. The only counts are the ZOIB fallback observer that the TODO cites as its motivating example.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-193": {
+  "at": "2026-12-30",
+  "text": "Partly done. This is a standing rule for the release. A cpp_tests/brent target exists for the Brent root finder (target 2 in the plan), but the plan's three TODOs are all unticked. The thread-determinism refactor, the multistart tests and the corrections-family tests have no targets, and nothing records a sanitizer-clean run at the release SHA.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-195": {
+  "at": "2026-12-30",
+  "text": "Partly done. The nightly bench-build/bench jobs, the ABBA verdict script, the allowlist and a standing canary self-test all exist. The TODO's own Done-when, though, is that the plan's Phase 4 is ticked, and every Phase checkbox in the plan is still unticked. Separately, the 'no published results' rule seems to be superseded: bench-report now commits the results to the benchmark-results branch,...",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-196": {
+  "at": "2026-12-30",
+  "text": "Not done. The adjacent-category kernel now takes per-row weights (added under v1.1.0-TODO-320), but there is no grouped/pattern-compressed path and no routing based on the G < n/2 test. No benchmark numbers are recorded either.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-197": {
+  "at": "2026-12-30",
+  "text": "Partly done. The ZOIB Bayesian-bootstrap replicate now calls fast_beta_regression_weighted_cpp on the interior rows, a change made under v1.1.0-TODO-321. That decision also deliberately removed the betareg and lm.wfit fallbacks this TODO said to keep. No old-vs-new benchmark and no check that replicates match within 1e-6 is recorded.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-198": {
+  "at": "2026-12-30",
+  "text": "Not done. fast_logistic_regression and fast_logistic_regression_with_var_fit still default to \"lbfgs\". Nothing records whether that default is intentional, and there is no irls vs lbfgs A/B on the KK21 callers.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-199": {
+  "at": "2026-12-30",
+  "text": "Not done. design_fixed_optimal_blocks.R does not mention nbpMatching or nonbimatch, so there is no fast path for n == 2B, and no comparison against the MILP is recorded.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-20": {
+  "at": "2026-12-30",
+  "text": "Not done. EDI_INFERENCE_LEGACY_EXCLUDED_CAPABILITIES is still defined at R/EDI/R/inference_class_registry.R:70 with its three entries and is still used at :5255. All four TODOs in harden_registry.md are unticked.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-201": {
+  "at": "2026-12-30",
+  "text": "The KK strat-Cox candidate builder still builds every threshold rung in advance, in a loop, before any fit is tried. No profile numbers are recorded anywhere either.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-202": {
+  "at": "2026-12-30",
+  "text": "weighted_ordinal_bootstrap_surrogate_fit still calls MASS::polr for every draw. The owner's 2026-12-15 note says this TODO is superseded by v1.2.0-TODO-289 and should close when that is done, but that work is not in the code yet.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-203": {
+  "at": "2026-12-30",
+  "text": ".cloglog_full_data_multistart still runs after every primary fit, in both estimate-only and full modes. It is not gated on a convergence certificate, no damped-Newton polish replaces it, and no A/B numbers are recorded.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-204": {
+  "at": "2026-12-30",
+  "text": "No ladder helper exists. Call sites still call drop_highly_correlated_cols once per threshold, and no candidate cache or benchmark was found.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-205": {
+  "at": "2026-12-30",
+  "text": "fast_poisson_glmm.cpp has no cluster-total form (S_g, log Lambda_g, or log-sum-exp group totals), and no A/B or timing results are recorded.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-206": {
+  "at": "2026-12-30",
+  "text": "kk_pair_and_reservoir_bootstrap_weights still runs a vapply over pair ids with which() inside the loop. There is no rowsum aggregation, no cached pair index and no benchmark.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-207": {
+  "at": "2026-12-30",
+  "text": "The jackknife still refits through build_jackknife_deletion_draws, with no closed-form least-squares fast path. The only citing commit (75501bc7) records the owner keeping this TODO despite a not_faster Phase 0 bench; it adds no implementation.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-208": {
+  "at": "2026-12-30",
+  "text": "Both cloglog fit_null closures still always run fit_from(full_start) alongside the first start and keep the lower NLL. There is no certificate gate, and no counts or benchmarks are recorded.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-209": {
+  "at": "2026-12-30",
+  "text": "Neither InferenceSurvivalLogRank nor InferenceSurvivalGehanWilcox defines compute_fast_randomization_distr. Of the 28 R files that define it, none is a survival log-rank or Gehan file, and no benchmark or closing numbers are recorded.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-21": {
+  "at": "2026-12-30",
+  "text": "None of the dependence guard is in the package: no dependence_naive_on_design bucket, no dependence_note column, no estimand_linearity lookup and no splits_arms/shares_arm classification. Only the plan file exists. The TODO-4c Cauchy weighting fix is also missing: estimand_grouped weighting still counts rows with table(estimand) (R/EDI/R/inference_suite.R:5260-5262), and the docs still say n_cl...",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-210": {
+  "at": "2026-12-30",
+  "text": "edi_tuning_accept_candidate still uses the median-improvement + 2IQR rule (R/EDI/R/local_machine_tuning_harness.R:314-328). There is no paired bootstrap or Wilcoxon acceptance, no adaptive stopping and no recorded synthetic self-check.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-211": {
+  "at": "2026-12-30",
+  "text": "Two of the three rewrites are in. The Stouffer branch uses the upper-tail qnorm form. CCT got its tail accuracy from a different rewrite (cospi/sinpi, then atan(1/T)) made under v1.0.7-TODO-133. The min-p branch still computes 1 - (1 - min)^2, and the asked-for tests at p down to 1e-300 against Rmpfr are missing, as is a NEWS entry listing the moved values.",
+  "verdict": "partly done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-212": {
+  "at": "2026-12-30",
+  "text": "seed_for_index still truncates to 32 bits (R/EDI/src/RNG.h:302-307 returns static_cast<std::uint32_t>(x)). The TODO says this is fixed either way, and no setup-share benchmark or counter-based stream prototype is recorded. owner_closed is set, but the text only carries an open owner confirmation request, and the work is not in the checkout.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-213": {
+  "at": "2026-12-30",
+  "text": "The only citing commit (75501bc7) records that the owner kept the TODO despite a not_faster bench verdict; it does no work. Since then the survreg-based robust_survreg helper has been replaced by the native fast_location_scale_aft_regression_cpp kernel (R/EDI/R/helper_robust_regression.R:6-8). No attempt-count or timing comparison is recorded, and the TODO is not closed with numbers.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-214": {
+  "at": "2026-12-30",
+  "text": "se = !estimate_only was never added. The weighted glmmTMB call sites the TODO targets have since been replaced by native case-weighted ZI/hurdle kernels (v1.1.0-TODO-321 comments at R/EDI/R/inference_count_hurdle.R:532 and R/EDI/R/inference_count_zero_augmented_poisson_abstract.R:128). The TODO may now be moot, but it is not closed with numbers or with a note saying it was superseded.",
+  "verdict": "not done"
+ },
+ "metadata/future_release_plans/release_v1_1_0.md::TODO-215": {
+  "at": "2026-12-30",
+  "text": "The interim step is done: commit 16270f74 re-cited the 24 accepted calibration rows to this TODO, they are still there, and DECISION-v1.1.0-TODO-215 records the ruling. But that ruling is explicitly 'for now; owner revisits later'. The Done-when needs either a permanent ruling to keep the published estimator or a change to it, and neither is recorded.",
+  "verdict": "partly done"
  }
 }

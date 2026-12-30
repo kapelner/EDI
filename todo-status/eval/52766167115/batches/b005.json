@@ -1,0 +1,332 @@
+{
+ "audit": "todo-status",
+ "batch": "b005",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-4",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md",
+   "lines": "148-240",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] TODO-4: Re-run the 400-null-dataset measurement (both `n=100` and\n  `n=50, K=3` configurations from this plan's table) post-fix; confirm the\n  `n=50` non-global-optimum count drops to ~0 and Type-I/coverage improve\n  accordingly. Extend to a few more `(n, K)` combinations to characterize\n  where multimodality bites hardest. **Installed-package diagnostic\n  2026-10-14 (not release-current validation):** the prescribed 400 seeds\n  (1001--1400) were run for both configurations against installed EDI v1.0.3\n  without rebuilding. At `n=100, K=5`, 224/400 estimates/LR p-values were\n  finite; 19/224 rejected (8.48%), and 212/224 finite CIs covered zero\n  (94.64%; zero-width 0). The fit's selected NLL improved in 3/400 cases.\n  At `n=50, K=3`, 177/400 estimates/LR p-values were finite; 6/177 rejected\n  (3.39%), and the script's non-missing interval-comparison coverage was\n  168/172 (97.67%); 170 CI endpoint pairs were finite, of which 168 covered\n  zero (98.82%; zero-width 0). The selected NLL improved in 48/400 cases.\n  Thus the nominal 400 is the simulation count, not the usable inference\n  denominator. In each grid, missing estimates and LR p-values coincide\n  (176 and 223, respectively) and report `model_fit_unavailable`; sampled\n  failures (seed 1003 at n=100 and seed 1001 at n=50) had converged full\n  fits but failed the Fisher-information conditioning gate. Their reciprocal\n  conditions were 1.29e-9 and 1.82e-11, below the source threshold\n  `sqrt(.Machine$double.eps)` (~1.49e-8); both pass when that gate is waived.\n  The n=50 run also had seven additional incomplete CI endpoint pairs.\n  These results do not reconcile with the earlier n=100 table's 386 usable\n  fits and cannot establish release-current calibration: the installed EDI\n  reports version 1.0.3 and a native build timestamp of 2026-09-20, while the\n  checkout's R layer is newer. Preserve this run as a diagnostic only; TODO-4\n  remains open pending reconciliation of the usable-fit discrepancy and\n  validation against a matching/current native build. Results:\n  `/tmp/edi-todo8-400-null-installed-20261014T142934Z/`.\n  **Artifact-only reconciliation, 2026-10-15:** a second 400-seed run after\n  the user's reinstall is preserved at\n  `/tmp/edi-todo8-400-null-reinstall-20261014T173835Z/`. Its `n100k5.csv`\n  and `n50k3.csv` are byte-identical to the earlier installed-package run\n  (SHA256 respectively `e07fb6839cbacb3e0bfa40da1f6a5614d9823206caf12ad273c4169ee0ddd051`\n  and `5992e43b803016c970e0bbd2a92cf541872f062e153fad0b853d0bfdf147eff4`),\n  even though `run_metadata.txt` records the native build timestamp changing\n  from 2026-09-20 to 2026-10-14. Both runs therefore agree exactly on the\n  observed 224/400 usable n=100 cases and 177/400 usable n=50 cases; the\n  reinstall alone did not reproduce the historical table's 386/400 and\n  169/400 denominators. The only other seed-level output located,\n  `/tmp/edi_todo8_n100k5.csv` (2026-10-09; SHA256\n  `7d4a64a0dc74dff0540130146e12d1a7f1943ba72362219e25a88b6a428566f9`),\n  has 64/400 finite n=100 estimates/LR p-values. These 64 seeds are all\n  finite in the later 224-case run; there are no old-only finite seeds and\n  160 later-only finite seeds. That Oct 9 file has no paired n=50 output and\n  is not the missing Sep 21 seed-level baseline. The original 386/400 and\n  169/400 table still has no located per-seed CSV or run metadata, so neither\n  denominator nor the historical fit-usability decisions can be reconciled\n  from available artifacts. TODO-4 remains open; no regeneration or\n  compilation was performed.\n  **Artifact-schema follow-up, 2026-10-16:** reinspection of every located\n  artifact found no missing status/reason field that explains the denominator\n  gap. The Oct 9 `n100k5` file has 400 rows and only the estimate, LR p-value,\n  CI endpoints, NLLs, and improvement columns; its generator uses\n  `pkgload::load_all('R/EDI', compile=FALSE)` and has no run metadata. The two\n  Oct 14 study scripts differ only in output-directory setup and metadata\n  collection/formatting; their computation is otherwise identical, and their\n  400-row CSVs are byte-identical despite the changed installed native mtime.\n  This confirms deterministic repeatability of the later 224/177 counts but\n  does not identify why the earlier table reported 386/169. The next decisive\n  check is recovery of the Sep 21 per-seed CSV plus its generator/runtime\n  metadata and exact usable-fit predicate. If those artifacts no longer exist,\n  an explicitly approved current-native rerun must record per-stage errors,\n  fit-usability decisions, and Fisher-information conditioning per seed; it\n  can establish current behavior but cannot retrospectively explain the\n  missing historical denominator. TODO-4 remains open, and no simulation was\n  launched for this audit.\n  **Fresh artifact inventory 2026-10-16:** a path search across `/tmp` and\n  workspace `.scratch` found no additional TODO-8 artifacts beyond the Oct 9\n  `n100k5` CSV and the two Oct 14 study directories already listed above;\n  specifically, the original Sep 21 per-seed outputs and run metadata are\n  absent. Thus the historical 386/400 and 169/400 usable denominators are\n  irrecoverable from retained artifacts; this does not resolve their cause.\n  **Hash verification 2026-10-18:** a read-only SHA-256 check of the four\n  `n100k5.csv`/`n50k3.csv` files in the two Oct 14 directories reproduced the\n  two hashes above exactly (`e07fb683\u2026ddd051` for n=100 and\n  `5992e43b\u20267eff4` for n=50). The recheck confirms byte identity, not source or\n  native-build provenance; TODO-4 remains blocked on historical-denominator\n  reconciliation or an explicitly approved current-native rerun. No files in\n  either result directory were modified.\n  **Paired-seed data-integrity recheck, 2026-10-20 (read-only):** reparsed\n  the hash-verified CSVs above and confirmed that both configurations contain\n  the same 400 unique seed IDs (1001--1400), with no duplicate or missing\n  seeds. On that aligned seed set, 104 seeds have finite estimate/LR-p-value\n  pairs in both configurations, 120 only at `n=100`, 73 only at `n=50`, and\n  103 in neither. This documents the current per-configuration fit-usability\n  pattern without treating the different-`n` datasets as paired observations\n  or explaining the missing historical 386/400 and 169/400 denominators. The\n  CSV hashes remain `e07fb683\u2026ddd051` (`n=100`) and\n  `5992e43b\u20267eff4` (`n=50`); provenance and the historical-data gap remain\n  unchanged, so TODO-4 is still blocked. No result files were modified.\n\n  **Status 2026-11-04 (v1.0.5 release audit):** G4-C R2 400-dataset study ran 2026-10-25/26 (12.9% Type-I at n = 100, K = 5); the owner deferred the gate and covariate-dropping issues to `release_v1_1_0.md \u2192 TODO-160` on 2026-10-26. Ticking this box on that deferral is an owner call; left open.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "n100k5.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "n50k3.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "run_metadata.txt",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_1_0.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-8",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md",
+   "lines": "308-400",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-8",
+   "text": "- [ ] TODO-8: Regenerate the `comprehensive_tests` CSV rows for this class\n  (all `function_run`s, not just the lik-ratio-bootstrap slice already\n  regenerated 2026-09-21) once the fix lands and is installed, then re-run\n  `audit_comprehensive_results.R --write-baseline` to drop any\n  now-stale `InferenceOrdinalStereotypeLogitRegr` baseline entries.\n\n  **Isolated-output integration audit (2026-10-18):** the comprehensive\n  runner's `EDI_COMPREHENSIVE_RESULTS_DIR` override redirects its computed\n  result filename into an existing scratch directory and preserves the\n  canonical default when unset. For a future class-filtered regeneration,\n  use a new `/tmp` directory and retain every `function_run` for\n  `InferenceOrdinalStereotypeLogitRegr`; record the installed package and\n  loaded-DLL provenance with the shard. This produces a filtered filename,\n  not the unfiltered\n  `comprehensive_tests_results_nc_1_ordinal.csv` that\n  `audit_comprehensive_results.R` scans. The audit now honors the same\n  `EDI_COMPREHENSIVE_RESULTS_DIR` override: it routes response-level input\n  filenames, baseline, and stamp into that existing scratch directory, while\n  retaining script-relative canonical defaults when unset. Do not mistake a\n  filtered shard alone for a full-suite audit: the audit needs complete\n  response-level inputs. Before reconciliation, stage a scratch-only copy of\n  the relevant complete ordinal results, replace only exact keys from the\n  complete post-fix class shard, and run the audit with the override pointing\n  at that scratch directory. For a `--write-baseline` pass, also stage every\n  other complete response-level input CSV covered by the existing baseline:\n  the audit treats missing response files as absent findings, so an ordinal-\n  only scratch set could incorrectly prune unrelated baseline entries.\n  The audit now refuses `--write-baseline` when any expected response-level\n  file is missing or empty; this guard cannot prove that a present CSV is\n  complete, which still requires provenance/content verification.\n  Review every absent/new finding before any baseline update;\n  `--write-baseline` must remain confined to scratch until separately\n  authorized. Keep canonical CSVs and baseline untouched absent separate\n  authorization.\n  The focused output-directory-override reference test passed 7 assertions\n  with 0 failures and 0 warnings (2026-10-18); this validates path routing\n  only, not a full audit or post-fix regeneration.\n  The current post-fix calibration and provenance gates (TODO-4/7) still\n  precede this regeneration, and no run or audit was performed for this\n  integration check.\n\n  **Installed null-refit-selection regression, 2026-10-20:**\n  `test-ordinal-stereotype-logit-lik-test-null-refit-multistart-reference.R`\n  passed all 5 assertions (0 failures/warnings/skips; exit 0) against installed\n  EDI 1.0.3 at\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI`. Loaded\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI/libs/EDI.so` had MD5\n  `8b3ca30492d7b1c790deeebe94b201ad` and SHA-256\n  `db4b05da3ee1ad1a19f8f023e6036fe88d0fb45b8e0ef9d6be98908eea520041`;\n  checkout HEAD was `4f7a6e4ca82829e880c15a76699701a95e5e83b9`. This fixture\n  mocks the two constrained-null starts and verifies selection of the lower\n  `neg_loglik`, the first-start winner, single-start nonconvergence fallback,\n  and both-start failure. It is a focused null-refit contract only: it does\n  not regenerate class-wide comprehensive rows, measure Type-I error/coverage,\n  reconcile the historical usable-fit denominators, or establish that the\n  installed R layer matches checkout source. TODO-8 remains gated on the full\n  result inventory and TODO-4/7's valid post-fix calibration/documentation.\n\n  **Retained-artifact inventory, 2026-10-21 (read-only):** the previously\n  named `/tmp/edi-todo8-400-null-reinstall-20261014T173835Z/`,\n  `/tmp/edi-todo8-400-null-installed-20261014T142934Z/`, and\n  `/tmp/edi_todo8_n100k5.csv` are no longer present; only the 1,249-byte\n  `/tmp/todo8-stereotype-multistart-source-20261020.log` remains from the\n  TODO-8-named files checked. Four ignored, filtered class CSVs survive under\n  `R/dev_tests/` (line counts include headers): beta-0 parametric\n  bootstrap 556 lines, SHA-256\n  `46479a28cf5acf36f52b6365cec75a9766be4d0f080ce80eb07d8392b42db6ff`;\n  bootstrap 133 lines, `362c25a221608db8030cda91330fda2315dc8e6c1c61363b97eca27f2a7bb7be`;\n  jackknife 508 lines, `9fdd6ffb04c2a72a9659c44deec521b2dae5b6f5c395afe1cf9e52e9ccc56cca`;\n  and rand 163 lines, `298511ebeb8200d997f5f24d003b403032cac2c7ea7b6cc9bc20876d753de011`.\n  Their recorded mtimes are Sep 8 (three slices) and Sep 21 (the beta-0\n  parametric-bootstrap slice), all before the Oct 8 ordinary full-fit\n  multi-start implementation; none is a complete all-`function_run` class\n  shard or has a current source/DLL provenance receipt. The two documented\n  Oct 14 study cohorts (400 rows each at n=100 and n=50) are also absent now;\n  they were null-calibration diagnostics, not comprehensive-runner output.\n  These surviving files therefore provide neither an exact current-source\n  reconciliation nor a complete expected-key roster. Keep TODO-8 open behind\n  TODO-4/7; after those gates, produce an installed, provenance-stamped\n  all-`function_run` class shard and reconcile it in an isolated complete\n  ordinal audit input set. Do not update canonical CSVs/baseline from these\n  stale partial files.\n\n  **Ordinal artifact parity recheck, 2026-10-21 (read-only):** the bounded\n  inventory also finds `comprehensive_tests_results_nc_1_ordinal.csv.pre_stereotype_merge.bak`\n  (437,321,222 bytes; mtime 2026-09-21) and two Bernoulli/diamonds filtered\n  class outputs (rand-custom, mtime 2026-09-23; and rand, also mtime\n  2026-09-23). All precede the 2026-10-08 ordinary-fit multi-start change;\n  the large backup is a pre-change snapshot, while the two filtered files are\n  narrow dataset/family slices. None can validate the post-fix optimum\n  selection, post-fix calibration, or full class result-key inventory. No\n  newly retained artifact closes TODO-8 without the TODO-4/7 calibration and\n  provenance gates; canonical CSV/baseline changes remain unauthorized.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_ordinal_stereotype_logit.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "comprehensive_tests_results_nc_1_ordinal.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/dev_tests/audit_comprehensive_results.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-ordinal-stereotype-logit-lik-test-null-refit-multistart-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-9",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md",
+   "lines": "402-428",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-9",
+   "text": "- [ ] TODO-9 (added 2026-09-24, found via a dedicated cross-class\n  investigation fork re-auditing the ordinal cluster \u2014 **flag\n  prominently, low-medium confidence, thin sample**): possible **post-fix\n  coverage regression** from the already-shipped 2026-09-21 multi-start\n  fix this file describes. Coverage on several families dropped after\n  the fix: `wald`/`asymp` 0.973\u21920.762, `score` 0.955\u21920.762, `gradient`\n  0.922\u21920.667, `lik_ratio` 0.686\u21920.524 (already bad pre-fix, worse\n  after). Confirmed NOT explained by stale audit data (the comparison is\n  against post-fix rows specifically). Post-fix sample is thin (n=21 per\n  the fork's count) \u2014 needs a larger post-fix regeneration run before\n  concluding this is real rather than sampling noise. If confirmed real,\n  this would mean the multi-start fix (keeping the lowest-`neg_loglik`\n  converged fit, per TODO-3) changed which local optimum gets selected in\n  a way that's *worse* for CI coverage on the affected families, even\n  while presumably improving point-estimate bias/Type-I error (the\n  original target of the fix) \u2014 plausible if the SE/CI machinery for\n  these families implicitly assumed the old (buggy) single-start fit's\n  behavior somewhere downstream. Not investigated further; needs its own\n  look once TODO-4's larger post-fix measurement run exists. **Read-only\n  matrix preflight 2026-10-18:** the retained `study.R` runner records the\n  point estimate, raw LR p-value, and LR-bootstrap CI per seed; its summary\n  has no Wald/asymptotic, score, or gradient result columns. Therefore simply\n  repeating that runner cannot test the four family-specific coverage changes\n  above. The later authorized calibration must add those family outputs and\n  retain separate finite-result denominators per method; otherwise TODO-9's\n  coverage lead remains unanswered even if TODO-4's aggregate calibration\n  completes. No simulation was run for this preflight.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "study.R",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/ordinal_cumulative_link_null_refit_multistart.md::TODO-6",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/ordinal_cumulative_link_null_refit_multistart.md",
+   "lines": "386-407",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: Regenerate `comprehensive_tests` CSV rows for every affected\n  class's parametric-bootstrap-family methods once both bugs are fixed and\n  installed, then re-audit. **Canonical-artifact audit 2026-10-14:** the\n  ignored `R/dev_tests/comprehensive_tests_results_nc_1_ordinal.csv`\n  contains rows for the affected classes, but an `awk` scan of its\n  `inference_class`/`timestamp` columns finds latest rows no newer than\n  2026-09-27 (`InferenceOrdinalCloglogRegr`, `~1`: 2026-09-27 12:20:17 IDT;\n  `~.`: 11:44:32; `InferenceOrdinalContRatioRegr`, `~1`: 12:22:26; `~.`:\n  11:47:19). These predate the 2026-10-09 implementation and therefore do\n  not validate it. No CSV was rewritten; the full re-audit remains open.\n  **Bounded installed-package pilot 2026-10-14:** copied the canonical\n  harness plus its minimal helper files to `/tmp/edi-todo14-pilot-W6SnZz`\n  and ran `Rscript dev_tests/comprehensive_tests.R 1 1 ordinal Bernoulli\n  InferenceOrdinalCloglogRegr diamonds 0 1 parametric_bootstrap` there.\n  It completed in about 69s and produced eight `ok` rows (four function runs for\n  each of `design_formula=~1` and `~.`) in\n  `/tmp/edi-todo14-pilot-W6SnZz/dev_tests/comprehensive_tests_results_nc_1_ordinal_filtered_design-Bernoulli_class-InferenceOrdinalCloglogRegr_dataset-diamonds_beta-0_rep-1_family-parametric_bootstrap.csv`.\n  The slowest call was `compute_lik_ratio_bootstrap_two_sided_pval` at\n  56.5s for `~.`; all other calls took <1s. This confirms installed\n  execution and `/tmp` output isolation, but is only one class/dataset/design,\n  one null replicate, and one test-family filter\u2014not the required complete\n  regeneration/re-audit. Logs remain under the same `/tmp` root.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/dev_tests/comprehensive_tests_results_nc_1_ordinal.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/EDI/R/inference_ordinal_cloglog.R",
+     "exists": true,
+     "last_commit": "061fcf7b 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/R/inference_ordinal_stereotype_logit.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/pocock_simon_per_arrival_rebuild.md::TODO-5",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/pocock_simon_per_arrival_rebuild.md",
+   "lines": "109-205",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] TODO-5: **Re-run the design table.** Acceptance: per-arrival cost\n  flat in t and \u2264 0.5 ms at k = 4; fixed-seed assignment sequences\n  identical to 1.0.2 on the TODO-1 fixtures. Record the complete n=1000\n  `carat`/`Minirand` comparison as context in `benchmark_model_fits.md`, not\n  as a ratio gate: the \u22640.5 ms per-arrival bound allows up to 500 ms for\n  1000 public R calls, while 10x the recorded batch-C++ `carat` time is only\n  44.1 ms and is therefore incompatible with the per-arrival target.\n\n  Installed-package rerun on 2026-10-14 (EDI 1.0.3; n=1000, batch=20,\n  five repeats) measured per-arrival medians of 0.35 ms at t=10, 0.35 ms at\n  t=100, 0.35 ms at t=500, and 0.40 ms at t=1000; whole-sequence median was\n  364.05 ms. The focused level/missing-stratum/reference test passed 67\n  assertions, including a fixed-seed eight-row expected assignment vector.\n  The per-arrival timing is flat and below 0.5 ms, but this run did not\n  compare the full sequence against `carat` or all TODO-1 fixtures against\n  EDI 1.0.2, so TODO 5 remains open.\n\n  **Additional installed rerun 2026-10-14 (under concurrent CPU load):**\n  `Rscript R/benchmark/benchmark_pocock_simon_arrivals.R 1000 20 5` completed\n  against installed EDI 1.0.3 without writing a CSV. Per-arrival medians were\n  0.50 ms at t=10, 0.70 ms at t=100, 0.50 ms at t=500, and 0.45 ms at\n  t=1000; whole-sequence median was 503.05 ms. Three other R jobs were each\n  using approximately one CPU during this run, and the observed range at\n  t=1000 extended to 1.25 ms. This load-contended sample is not clean\n  acceptance evidence: it is broadly flat but does not meet the strict\n  <=0.5 ms median criterion at every checkpoint. TODO 5 remains open; rerun\n  under isolated load before release closure.\n\n  **Additional installed rerun 2026-10-14 (high concurrent R load):** the same\n  command, `Rscript R/benchmark/benchmark_pocock_simon_arrivals.R 1000 20 5`,\n  completed against installed EDI 1.0.3 without writing a CSV. Per-arrival\n  medians were 1.75 ms at t=10, 3.55 ms at t=100, 2.75 ms at t=500, and\n  1.30 ms at t=1000; whole-sequence median was 1486.70 ms. Multiple concurrent\n  R jobs were active during the run, so these measurements are diagnostic,\n  not a clean comparison; they fail the 0.5 ms target at every checkpoint.\n  This reinforces the need for an isolated timing run and does not close\n  TODO-5.\n\n  **Read-only scratch-artifact audit 2026-10-18:** four timing-only CSVs are\n  retained under `/tmp`: `/tmp/edi_v105_todo60_pocock_simon_arrivals.csv`\n  (medians 0.35, 0.35, 0.35, 0.40 ms at t=10/100/500/1000), plus\n  `/tmp/todo60_pocock_benchmark.csv`, `_fast.csv`, and `_fast3.csv` (medians\n  respectively 1.4/1.6/1.4/1.4, 1.0/1.0/1.0/1.0, and\n  0.667/1.0/0.667/1.0 ms). Each contains only `t, median_ms, min_ms,\n  max_ms`; no companion run log, source SHA, installed package identity, or\n  CPU-load record was found in the bounded `/tmp` search. The first CSV's\n  values match the previously recorded 2026-10-14 result, but the file alone\n  cannot authenticate its run conditions; the remaining CSVs do not meet the\n  strict per-checkpoint 0.5 ms target. None establishes fixed-seed parity\n  against EDI 1.0.2. Treat these as diagnostic scratch outputs, not\n  acceptance evidence. TODO-5 still requires a provenance-pinned isolated\n  timing run and an authentic 1.0.2 assignment-vector comparison; do not\n  infer either result from these files.\n\n  **Read-only parity-artifact check 2026-10-18:** the only retained 1.0.2\n  candidate found is `/tmp/claude-1000/tmp.tRezeJm6cW/EDI_1.0.2.tar.gz`\n  (SHA-256 `01f79c8d52678cbd95af1b7ed25609a8f1c340f059531939c9c82fddd5c47af9`).\n  Its `DESCRIPTION` identifies source version 1.0.2, but the archive contains\n  source files only and no `.so`, `.dll`, or `.dylib`; no signature or trusted\n  checksum was found to authenticate it as the exact CRAN artifact. Running\n  that source would require compiling, which is not authorized here. Thus it\n  cannot supply the plan's isolated installed-1.0.2 comparison, and the\n  baseline-vector half of TODO-5 remains open.\n\n  **Installed focused correctness recheck, 2026-10-20:**\n  `test-pocock-simon-level-rows-and-binary-match-structure-reference.R`\n  passed against installed EDI 1.0.3 (`testthat::test_file(...,\n  package=\"EDI\")`; 67 expectations, 0 failures/warnings/skips). This is the\n  bounded regression for incremental level discovery, stable count-row\n  mapping, and the first-arrival missing stratum versus a literal `\"NA\"`\n  category, including the fixed-seed assignment-vector fixture. The loaded\n  package path was\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI`; its DLL was\n  `/home/kapelner/R/x86_64-pc-linux-gnu-library/4.7/EDI/libs/EDI.so`,\n  14,727,184 bytes, mtime 2026-10-20 09:38:02 +0300, MD5\n  `a75519a9256c0b3121398032314291d4`, SHA-256\n  `dd9dd9a4c3c13619c473b29c6e90fd4b44d75903e25e6fa5ab78c91457c18716`.\n  Checkout `R/EDI/src/EDI.so` is byte-identical. The package has no embedded\n  Git SHA; checkout HEAD was `4f7a6e4ca82829e880c15a76699701a95e5e83b9`,\n  and an unrelated native source file is modified in the worktree. This\n  validates the available installed artifact's focused behavior, not a new\n  current-head native build. No source loading, build/install, benchmark, or\n  result regeneration occurred. TODO-5's isolated per-arrival timing and\n  authentic EDI 1.0.2 assignment-vector comparison remain open.\n\n  **Model-matrix deferral call-count regression, 2026-10-20:** broadened the\n  existing `test-pocock-simon-level-rows-and-binary-match-structure-reference.R`\n  fixture to spy on the private model-matrix builder. It asserts zero builder\n  calls across Pocock\u2013Simon enrollment and exactly one on first post-enrollment\n  access, while retaining the fixed-seed assignment, incremental level-map,\n  and independent fit checks. The focused file passed with checkout R loaded\n  via `pkgload::load_all(\"R/EDI\", compile = FALSE, quiet = TRUE)`; namespace\n  `/home/kapelner/workspace/EDI/R/EDI`, temporary DLL SHA-256\n  `db4b05da3ee1ad1a19f8f023e6036fe88d0fb45b8e0ef9d6be98908eea520041`, package\n  version 1.0.3. No build/install occurred. This proves the R-layer deferral\n  contract for the fixture, not timing acceptance, current-head native build\n  provenance, or authentic EDI 1.0.2 assignment-vector parity.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "benchmark_model_fits.md",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "_fast.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "_fast3.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-pocock-simon-level-rows-and-binary-match-structure-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/prop_gcomp_sample_usable_gating.md::TODO-6",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/prop_gcomp_sample_usable_gating.md",
+   "lines": "151-154",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: Regenerate any `comprehensive_tests` CSV rows for this class's\n  `rand`-family methods once fixed and installed (same caution as\n  `stale_worker_cache_resampling.md`'s TODO-7 \u2014 only after install, not\n  before).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-1",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md",
+   "lines": "154-222",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1",
+   "text": "- [ ] TODO-1: Confirm the exact boundary of affected classes \u2014 which\n  concrete classes route through `add_rand_bootstrap_smooth_noise()`\n  (R-level dispatch) vs. the C++ batch kernels (mean difference, Wilcoxon,\n  survival \u2014 believed unaffected per the existing code comment, confirm\n  this holds for `type=\"smoothed\"` specifically, not just the general BRT\n  path). Cross-reference against the ~85 flagged cells from the audit to\n  build the exact list.\n  **Source-boundary slice rechecked 2026-10-18:** exhaustive Trail search\n  finds three application sites for the shared R noise hook: ordinary\n  iteration, the reused-worker assignment loader, and the with-SE iteration.\n  Both public p-value and CI entry points assert support for `type=\"smoothed\"`;\n  the corresponding type accessors omit it when unsupported. For\n  `incidence`/`ordinal`/`proportion`, the current shared predicate permits\n  only classes with `compute_fast_rand_bootstrap_distr`, excluding Ridit and\n  Jonckheere-Terpstra; `continuous`/`count`/`survival` pass this categorical\n  guard. The CI accessor also has its incidence-specific custom-statistic /\n  compiled-kernel exception, so p-value and CI support must be cross-referenced\n  separately. C++ batch paths apply their own `noise_mat`, rather than calling\n  the R hook. This pins the mechanism boundary but does not map all historical\n  flagged cells to supported/blocked branches. The current bandwidth remains\n  `sd(private$y, na.rm = TRUE) / sqrt(n)` with no class- or response-specific\n  adjustment in this audit; its appropriateness is still unvalidated, so no\n  bandwidth change or calibration conclusion follows. No calibration or\n  comprehensive-result outputs were read or changed.\n  **Exact caller-edge audit, 2026-10-21:** Trail's caller graph confirms the\n  three hook invocations and their enclosing functions:\n  `load_rand_bootstrap_assignment_into_worker()`\n  (`inference_all_abstract_rand_bootstrap.R:789`) uses the simulated\n  response type; `run_rand_bootstrap_iteration_with_se()`\n  (`inference_all_abstract_rand_bootstrap.R:960`) and\n  `run_rand_bootstrap_iteration()` (`inference_all_abstract_rand_bootstrap.R:1092`)\n  use the sub-design response type.\n  Each calls the hook only when `draw[[\"smooth_noise\"]]` is non-`NULL`; there\n  is no fourth code caller. This sharpens the already-recorded mechanism\n  boundary, but does not resolve the missing provenance-bearing historical\n  audit rows or the remaining affected-cell cross-reference. No source, test,\n  or result artifact changed.\n  **Tracked-cell cross-reference, 2026-10-18:** the checked-in audit baseline\n  has exactly 25 `_smoothed` p-value rows. Sixteen are in response types whose\n  current p-value guard admits smoothing: continuous (9 keys: `InferenceAllSimpleAverageDiff`\n  / `NA`, `InferenceAllSimpleMeanDiffPooledVar` / `NA`,\n  `InferenceContinKKRobustRegrOneLik` / `~1`, `InferenceContinLin` / `~.` and\n  `~1`, `InferenceContinOLS` / `~.` and `~1`, `InferenceContinQuantileRegr` /\n  `~1`, `InferenceContinRobustRegr` / `~1`) and count (7 keys:\n  `InferenceAllSimpleAverageDiff` / `NA`, `InferenceCountHurdleNegBin` /\n  `~1`, `InferenceCountHurdlePoisson` / `~1`,\n  `InferenceCountKKHurdlePoissonOneLik` / `~1`, `InferenceCountPoisson` /\n  `~.`, `InferenceCountZeroInflatedNegBin` / `~1`, and\n  `InferenceCountZeroInflatedPoisson` / `~1`). Current source identifies five\n  of these as C++ batch dispatches: the two `InferenceAllSimpleAverageDiff`\n  keys use the mean-difference kernel, the two `InferenceContinOLS` keys use\n  the OLS kernel, and `InferenceContinRobustRegr` / `~1` uses the robust\n  regression kernel. The other eleven use the generic R-level per-draw path;\n  they remain admitted by the continuous/count response guard, but this is not\n  evidence that their historical calibration finding is fixed.\n\n  The other nine tracked keys are categorical and fail the current p-value\n  support predicate because their classes have no accepted fast smoothed\n  method: incidence `InferenceIncidBinomialIdentityRiskDiff` / `~.` and `~1`,\n  `InferenceIncidKKCondLogitOneLik` / `~.` and `~1`, `InferenceIncidKKGEE` /\n  `~.`, `InferenceIncidProbitRegr` / `~1`; ordinal\n  `InferenceOrdinalGCompMeanDiff` / `NA`, `InferenceOrdinalPairedSignTest` /\n  `NA`, and `InferenceOrdinalPropOddsRegr` / `NA`. These baseline records are\n  historical audit findings, not evidence that current public calls can\n  produce those rows. The remaining roughly 60 of the reported historical\n  ~85 cells cannot be enumerated or assigned to dispatch branches from the\n  tracked baseline: their exact (response, class, formula) keys are not checked\n  in. Resolving that remainder requires the provenance-bearing historical\n  audit input/output; no guessed rows or calibration inference are recorded.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_all_abstract_rand_bootstrap.R",
+     "exists": true,
+     "last_commit": "e0b25646 2026-12-16 more prepush fixes"
+    },
+    {
+     "path": "R/EDI/R/inference_all_average_diff.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/inference_all_simple_mean_diff_pooled_var.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_continuous_lin.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/inference_continuous_ols.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/inference_continuous_quantile_regr.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_continuous_robust_regr.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_count_hurdle.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/R/inference_count_KK_cond_poisson.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_count_poisson.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_count_zero_inflated.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_binomial_identity.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_KK_cond_logit.R",
+     "exists": true,
+     "last_commit": "825003a9 2026-12-16 more HC/CR work"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_KK_combined.R",
+     "exists": true,
+     "last_commit": "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-2",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md",
+   "lines": "223-394",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-2",
+   "text": "- [ ] TODO-2: Investigate whether the bandwidth formula\n  (`bw = sd(private$y) / sqrt(n)`, `:526-527`) is itself appropriate across\n  every affected response type/link scale, not just whether rounding is\n  missing \u2014 `InferenceContinKKRobustRegrOneLik` (continuous, reject=0.495)\n  doesn't fit the \"unclamped discrete noise\" explanation cleanly and needs\n  its own look. **Checked-in fixture audit 2026-10-16:**\n  `R/EDI/tests/testthat/test-brt-smoothed-count-support.R` constructs one\n  `n = 30` continuous KK design with `rnorm(n)` outcomes, runs the robust\n  OneLik smoothed p-value once at `B = 21` (`use_rcpp = FALSE`), and asserts\n  only that the result is finite. It does not estimate a null rejection\n  rate, compare plain and smoothed p-values on matched draws, or vary the\n  noise bandwidth. This fixture therefore confirms dispatch/execution, not\n  the historical 0.495 rejection rate or whether `sd(y)/sqrt(n)` is\n  appropriate. TODO-2 still needs a controlled empirical calibration; do\n  not change the bandwidth based on the single-fixture smoke result.\n  **Bounded installed-package pilot 2026-10-16:** ran 25 independent copies\n  of that `n = 30` sharp-null fixture against installed EDI 1.0.3, with\n  `B = 101` materialized assignments per copy. Each copy compared the\n  percentile result with smoothed results using those same assignments and\n  common Gaussian noise scaled to `0.5x`, `1x`, and `2x` the current\n  `sd(y)/sqrt(n)` bandwidth. Rejection counts at 0.05 were respectively\n  2/25 (0.08), 2/25 (0.08), 2/25 (0.08), and 1/25 (0.04); exact 95% binomial\n  intervals are wide and include 0.05 in every case. The current-bandwidth\n  result rejected exactly the same two fixtures as percentile; doubling the\n  bandwidth changed one decision. This does not reproduce the historical\n  0.495 rate or validate any bandwidth. Separately, the checked-in aggregate\n  audit baseline reports the unsmoothed percentile and smoothed rows both at\n  0.495 over 105 `beta_T = 0`, `model_formula = ~1` rows. **Historical row\n  provenance audit 2026-10-16:** the baseline file was last committed in\n  `11f61e0a` (2026-09-24); the ignored local raw CSV contains the matching\n  105-row method cells (50 `FixedBinaryMatch` + 54 `KK21stepwise` on\n  `diamonds`, plus 1 `FixedBinaryMatch` row on `pte_example`; raw timestamps\n  2026-09-10 through 2026-09-16). Each method has 52/105 rejections, but\n  equality of the rates does not mean equality of the p-values: 52 paired\n  values match exactly, 53 differ, and only 2 rows have different rejection\n  decisions. All 50 `diamonds`/`FixedBinaryMatch` p-values are exactly\n  0.013245 for both methods. Thus the shared 0.495 is dominated by that\n  design's 50/50 rejections and is not evidence that smoothing alone caused\n  it. The harness calls the same `compute_rand_bootstrap_two_sided_pval()`\n  method twice: default `type=\"percentile\"`, then `type=\"smoothed\"`\n  (`R/dev_tests/comprehensive_tests.R:3077-3092`). The raw CSV preserves\n  outcomes and case/commit metadata, but has no RNG seed, assignments, or\n  response vectors; it cannot regenerate the exact 105 historical inputs.\n  The row-level outcomes can be paired for comparison, but an exact DGP replay\n  is not reconstructible from checked-in/raw artifacts. Do not treat the\n  earlier pilot as a historical replay or change bandwidth based on it.\n  Raw and summary pilot outputs are isolated at\n  `/tmp/edi-todo18-robust-onelik-bandwidth-20261016.csv` and\n  `/tmp/edi-todo18-robust-onelik-bandwidth-20261016-summary.csv`; the script\n  is `/tmp/edi_todo18_onelik_bandwidth_calibration_20261016.R`.\n  **500-replicate extension 2026-10-16:** repeated the same predeclared\n  n=30 KK14 sharp-null experiment against installed EDI 1.0.3, B=101, 500\n  planned fixtures, common materialized assignments and common normal noise\n  across the 0.5x/1x/2x bandwidth grid. Four fixtures (replicates 161, 171,\n  269, 304) had a non-finite observed robust estimate, so all four variants\n  were non-estimable there; the 496 finite replicates had zero thrown errors.\n  Exact 95% binomial CIs were: percentile 35/496 = 7.06% [4.96%, 9.68%];\n  smoothed at 0.5x, 33/496 = 6.65% [4.62%, 9.22%]; current 1x, 32/496 =\n  6.45% [4.45%, 8.99%]; 2x, 22/496 = 4.44% [2.80%, 6.64%]. Paired decision\n  discordances versus percentile were 4 (3 plain-only, 1 smoothed-only), 11\n  (7, 4), and 19 (16, 3), respectively; exact paired binomial p-values were\n  0.625, 0.549, and 0.00443. This suggests a detectable decision shift only\n  at 2x in this small-n fixture; it does not justify choosing a new bandwidth.\n  The 500-replicate raw, summary, and paired outputs are\n  `/tmp/edi-todo18-robust-onelik-bandwidth-500-20261016.csv`,\n  `/tmp/edi-todo18-robust-onelik-bandwidth-500-20261016-summary.csv`, and\n  `/tmp/edi-todo18-robust-onelik-bandwidth-500-20261016-paired.csv`.\n  Recomputed summaries and paired counts from all 2,000 raw rows match those\n  CSVs exactly. The Rscript session printed all completion and summary output\n  but exited nonzero with a trailing `unexpected ')'`; independent script\n  parsing, R startup/shutdown, and summary-print checks pass, so this did not\n  corrupt or invalidate the completed outputs (the exact source of the\n  trailing process message is not reproducible). These remain installed-\n  EDI-1.0.3 fixture evidence, not checkout validation or the unreconstructible\n  historical DGP. **Representative larger-n/design slice 2026-10-16:** ran\n  exactly `Rscript scratch/todo18_onelik_larger_n_20261016_01/calibrate.R`:\n  installed EDI 1.0.3; `DesignFixedBinaryMatch`, n=148 (matching the\n  historical diamonds fixed-match cell's row count), 50 sharp-null fixtures,\n  B=101, and the same percentile/smoothed 0.5x/1x/2x paired assignment/noise\n  grid. All 50 replicates were finite for every variant, with zero errors.\n  Percentile rejected 1/50 = 2.0%, exact 95% CI [0.0005, 0.1065]; smoothed\n  at 0.5x and current 1x each rejected 1/50 = 2.0% with the same interval;\n  2x rejected 0/50 = 0%, CI [0, 0.0711]. Paired decisions were identical at\n  0.5x and 1x (0 discordances); 2x differed on one replicate (plain-only),\n  exact paired p=1. Thus this larger-n fixed-match null slice does not change\n  the bandwidth decision: current 1x is indistinguishable from percentile,\n  and the single 2x difference is uninformative. Raw, summary, and paired\n  outputs are isolated under the gitignored\n  `scratch/todo18_onelik_larger_n_20261016_01/`. This is a synthetic null\n  fixture, not the unreconstructible historical DGP. TODO-2 remains open\n  pending additional representative n/design slices and an evidence-based\n  bandwidth decision.\n  **Outcome-adaptive design slice 2026-10-16:** ran\n  `Rscript scratch/todo18_onelik_kk21stepwise_20261016_01/calibrate.R`\n  against installed EDI 1.0.3 only. This used 25 sharp-null fixtures with\n  `DesignSeqOneByOneKK21stepwise` (n=60, two independent normal covariates,\n  sequentially revealed independent N(0,1) responses), then\n  `InferenceContinKKRobustRegrOneLik` (`model_formula=~1`, method MM,\n  `use_rcpp=FALSE`). B=101 assignments were materialized once per fixture;\n  percentile and smoothed at 0.5x/1x/2x current `sd(y)/sqrt(n)` bandwidths\n  reused those assignments and common noise. All 25 fixtures were finite for\n  all four variants, with zero errors. Percentile and smoothed 0.5x/current\n  each rejected 2/25 (8%; exact 95% CI [0.0098, 0.2603]); 2x rejected 1/25\n  (4%; [0.0010, 0.2035]). Paired decisions were identical at 0.5x and 1x;\n  the 2x result differed on one fixture (percentile-only, exact paired\n  p=1). This adds an outcome-adaptive design check but is still a small,\n  synthetic installed-package diagnostic, not a historical-DGP replay or\n  checkout validation; it does not justify changing the bandwidth. Raw,\n  summary, paired results, and the predeclared seed protocol are isolated in\n  `scratch/todo18_onelik_kk21stepwise_20261016_01/`. TODO-2 remains open.\n  **Retained-artifact/provenance recheck, 2026-10-21:** the only retained\n  calibration outputs found are the two exploratory B=101 robust-OneLik\n  slices above: FixedBinaryMatch (n=148, 50 fixtures; 200 variant rows) and\n  KK21stepwise (n=60, 25 fixtures; 100 variant rows). Both were run against\n  installed EDI 1.0.3 and retain deterministic seed/variant data, but neither\n  records the installed package path, EDI DLL hash, R version, checkout HEAD\n  or source hash, or a run-provenance sidecar. Their raw-output SHA-256 values\n  are `623fe2f22bd123eca1a8b58f0a3f189ac097d46e60912285ea395610b33dd59d`\n  and `e46b1a8688d37135753430f2b0e776b3dfbcccfed98096affc5fe53881b90e71`,\n  respectively; these identify retained exploratory files, not accepted\n  current-source calibration. The earlier n=30/25-fixture and 500-fixture\n  pilot outputs formerly recorded under `/tmp/edi-todo18-*` are absent; their\n  historical summaries in this plan are not recoverable raw evidence. The\n  comprehensive audit baseline remains the 2026-09-24 snapshot at\n  `11f61e0a`, while the large local comprehensive CSVs have no seed,\n  assignment, or response-vector fields for exact replay. Thus no retained\n  artifact meets TODO-6/7 calibration acceptance. Before a new run, the\n  maintainer must still select the admitted roster/strata and null DGP,\n  define the per-cell versus simultaneous acceptance rule (including any\n  multiplicity treatment), choose interval confidence level and attempted\n  versus estimable denominator, and confirm the proposed precision target\n  (at least 500 estimable cases per stratum, B=101) or replace it. Preserve\n  the full post-fix installed-package calibration and provenance-stamped\n  comprehensive regeneration gates; no result is accepted by this audit.\n  **Bounded on-disk recheck, 2026-10-21:** both named exploratory raw pilot\n  files are present in the repository's `scratch/` tree:\n  `scratch/todo18_onelik_larger_n_20261016_01/raw.csv` (200 data rows; SHA-256\n  `623fe2f22bd123eca1a8b58f0a3f189ac097d46e60912285ea395610b33dd59d`) and\n  `scratch/todo18_onelik_kk21stepwise_20261016_01/raw.csv` (100 data rows;\n  SHA-256 `e46b1a8688d37135753430f2b0e776b3dfbcccfed98096affc5fe53881b90e71`).\n  Their companion summaries and paired tables are present (four summary rows\n  and three paired comparisons per slice). Raw schemas retain covariate,\n  design, outcome, assignment, noise, and fit seeds and identify installed\n  EDI 1.0.3, but provide no package path, DLL hash, R version, checkout HEAD,\n  source hash, or provenance sidecar. The specifically named earlier\n  `/tmp/edi-todo18-robust-onelik-bandwidth-20261016*` raw/summary outputs are\n  absent. These files corroborate only the two small synthetic pilot\n  summaries, not the historical 105-row replay or post-fix calibration.\n  Repository evidence still cannot choose nine versus 16 supported\n  calibration cells, their null DGP/strata, per-cell versus simultaneous\n  acceptance and multiplicity, interval confidence level, attempted-versus-\n  estimable denominator, or the proposed precision target; the historical\n  audit's exact seeds, assignments, and response vectors also remain\n  unavailable. No simulation, build/install, or canonical result write was\n  performed.\n  **Source-only bandwidth consistency audit, 2026-10-20:** the standalone\n  p-value path (`inference_all_abstract_rand_bootstrap.R:555-558`) and the\n  CI-inversion path (`inference_all_abstract_rand_bootstrap_ci.R:244-248`)\n  independently use the same raw-response rule,\n  `sd(private$y, na.rm = TRUE) / sqrt(n)`, falling back to `1 / sqrt(n)`\n  when the sample SD is non-finite or nonpositive. Both attach one Gaussian\n  noise vector per draw before the null shift. The shared noise application\n  (`inference_all_abstract_rand_bootstrap.R:641-646`) leaves continuous and\n  survival values additive on their observed scale and rounds/floors counts\n  afterward; there is no class- or response-specific bandwidth or\n  transform-scale conversion. This rules out a p-value-vs-CI formula\n  discrepancy, but does not establish that one raw-scale bandwidth is\n  appropriate across these response families, nor explain the historical\n  continuous KK robust OneLik finding. A bandwidth decision still needs\n  predeclared calibration across representative supported response/design\n  strata; the existing small matched-grid pilots are not enough to choose a\n  new multiplier. No source or test was changed in this audit.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/tests/testthat/test-brt-smoothed-count-support.R",
+     "exists": true,
+     "last_commit": "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit"
+    },
+    {
+     "path": "R/dev_tests/comprehensive_tests.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_binary_match.R",
+     "exists": true,
+     "last_commit": "07b82ff9 2026-11-30 more docs, tests"
+    },
+    {
+     "path": "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "scratch/todo18_onelik_larger_n_20261016_01/raw.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "scratch/todo18_onelik_kk21stepwise_20261016_01/raw.csv",
+     "exists": false,
+     "last_commit": null
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_rand_bootstrap.R",
+     "exists": true,
+     "last_commit": "e0b25646 2026-12-16 more prepush fixes"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_rand_bootstrap_ci.R",
+     "exists": true,
+     "last_commit": "e0b25646 2026-12-16 more prepush fixes"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

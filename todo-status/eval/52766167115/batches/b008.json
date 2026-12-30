@@ -1,0 +1,162 @@
+{
+ "audit": "todo-status",
+ "batch": "b008",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-1",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md",
+   "lines": "82-85",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1",
+   "text": "- [ ] TODO-1: **Harness, before any change.** Micro-benchmark script for\n  (a) fresh object + p-value, (b) repeat p-value, (c) one randomization CI,\n  at n = r = 1000 for the mean difference and one regression class;\n  promoted to `R/benchmark/`. Installed package only.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-2",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md",
+   "lines": "87-93",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-2",
+   "text": "- [ ] TODO-2: **Signature at generation.** In `generate_permutations()`,\n  compute `stable_signature()` once over `w_mat` (and `m_mat` when present)\n  and store it as `permutations$signature`, alongside the cache entry in\n  `des_obj_priv_int$permutations_cache`. `build_randomization_distribution_cache_key()`\n  uses `permutations$signature` when present and falls back to hashing\n  only for caller-supplied `permutations` without one (documented; unchanged\n  behavior for that path).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-3",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md",
+   "lines": "95-100",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-3",
+   "text": "- [ ] TODO-3: **No-op subset.** `subset_permutations()` returns its input\n  when `indices` is `seq_len(ncol(w_mat))` (an `O(r)` check). For genuine\n  prefixes (the sequential-MC batches), derive the prefix signature as\n  `paste(parent_signature, length(indices))` rather than re-hashing: a\n  prefix is a deterministic function of the parent set and its length.\n  Assert in a test that two different parents never share a prefix key.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-4",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md",
+   "lines": "102-107",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] TODO-4: **Integer storage end to end.** Remove the\n  `storage.mode(w_mat) = \"numeric\"` conversion (L755); make the one\n  `NumericMatrix` kernel accept an integer matrix (or coerce at that single\n  call site); confirm every `Map<MatrixXi>` fast path now receives what it\n  maps. Same change as `dead_randomization_fast_paths.md \u2192 TODO-2`;\n  implement once, close in both.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/finished_features/v1_0_5/dead_randomization_fast_paths.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-5",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md",
+   "lines": "109-114",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] TODO-5: **Immutability audit + debug recheck.** Grep every consumer\n  of `permutations$w_mat` / `permutations_cache` for in-place writes\n  (`set()`, `[<-` on a shared reference inside Rcpp, `.Call` with\n  mutating kernels). Under `should_run_asserts()`, re-hash and compare\n  against the stored signature on each cache-key build so a stale\n  signature fails loudly in tests rather than serving a wrong distribution.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-6",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md",
+   "lines": "116-120",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: **Copies carry the signature.** `duplicate()`, the\n  reusable-worker design copies and the `SimulationFramework` paths that\n  hand permutation sets around must preserve `permutations$signature`\n  (or drop it, in which case the fallback hash applies and the test from\n  TODO-1 shows the regression).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-7",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md",
+   "lines": "122-130",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-7",
+   "text": "- [ ] TODO-7: **Acceptance.** Repeat `compute_rand_two_sided_pval()` on\n  the mean difference at n = r = 1000 (after v1.1.0-TODO-299:\n  `compute_pval(procedure = edi_randomization(r = 1000))` with a different\n  `delta` each repeat, or after clearing the result cache, since an identical\n  repeat is a result-cache hit and times nothing): \u2264 2 ms (from 12 ms); first call\n  \u2264 18 ms (generation + construction + kernel); randomization CI time down\n  proportionally to the number of bisection steps; p-values and CIs\n  bit-identical to 1.0.2 for a fixed seed on every class with a fast path.\n  Update the procedure table in `benchmark_model_fits.md`.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "benchmark_model_fits.md",
+     "exists": false,
+     "last_commit": null
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-1",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "458-474",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-1",
+   "text": "- [ ] TODO-1: **Phase 0 decision batch** (ask the user, no code \u2014 one\n  sitting, in this order because decisions cascade; this is `_master.md`\n  Phase 0 verbatim, minus `marginal_estimand_report.md \u2192 TODO-1`, which\n  moved to v1.0.0 and was decided **yes** there (2026-08-18); plus\n  `expanded_estimate_report.md \u2192 TODO-1`, moved back here the same day \u2014\n  when decided, check which `estimand` values\n  `marginal_estimand_report.md \u2192 TODO-3` already landed on so neither\n  enum absorbs the other's):\n  - Owner decision pending: [DECISION-v1.1.0-TODO-1](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-1) (the ten Phase 0 decisions, in cascade order).\n  ~~11. `local_machine_optimization.md \u2192 TODO-1` remaining parts~~ \u2014 moved\n  to v1.0.0 (2026-08-20, user decision; see `release_v1_0_0.md`'s item 15).\n  ~~12. `randomization_ci_construction_audit.md \u2192 TODO-1`~~ \u2014 implemented\n      2026-09-06 (see `TODO-17x` below). Cox-family\n      randomization CI on the wrong scale. (A second item, the null\n      construction, was withdrawn 2026-09-05: the code already uses\n      impute-then-permute, verified by test \u2014 see that plan's \u00a7B.)\n  - Decided 2026-09-06 (owner): refuse, like the stratified class; see [DECISION-v1.1.0-TODO-1a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-1a).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/_master.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_4_0/marginal_estimand_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/expanded_estimate_report.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/finished_features/v1_0_0/local_machine_optimization.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/finished_features/v1_0_5/randomization_ci_construction_audit.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

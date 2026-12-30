@@ -1,0 +1,219 @@
+{
+ "audit": "todo-status",
+ "batch": "b001",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-10",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "601-705",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-10",
+   "text": "- [ ] TODO-10 (added 2026-10-18, user decision): **One copy per worker,\n  not per draw, on the non-reusable path (F7).**\n  1. In the non-reusable branch of\n     `approximate_bayesian_bootstrap_distribution_beta_hat_T()` (and its\n     warmup), duplicate `inf_template` once per worker chunk and reuse it\n     for that chunk's draws, as the studentized path already does.\n  2. Before each draw, clear whatever a refit can leave behind that\n     depends on the previous draw's weights (fit caches, warm starts,\n     `cached_design_matrix`, nonestimable flags), so the per-draw-copy\n     guarantee in F7 still holds. List the fields per affected class\n     rather than clearing all of `cached_values`, which would discard the\n     warm state that makes reuse pay.\n  3. Assert bit-identical distributions against the per-draw-copy path,\n     seeded, at 1 and 2+ cores, for `InferenceCountHurdleNegBin` and the\n     six inheriting KK GLMM / conditional-logit classes.\n  4. Measure before/after with TODO-1's harness. Expected: about 45% off\n     the hurdle class's Bayesian bootstrap (0.103 \u2192 ~0.057 s per draw).\n  5. Check whether the ordinary nonparametric bootstrap and the jackknife\n     have the same per-draw copy on their non-reusable branches, and apply\n     the same change there.\n\n  Independent of TODO-66's fork hang, but touches the same branch, so land\n  them together or rebase one on the other.\n\n  **Static target/cache map, 2026-10-18:** the seven Bayesian-bootstrap\n  targets are `InferenceCountHurdleNegBin`; `InferenceContinKKGLMM`,\n  `InferenceCountKKGLMM`, `InferenceOrdinalKKGLMM`; and\n  `InferencePropKKGLMM`, `InferenceIncidKKCondLogitGLMMIVWC`,\n  `InferenceIncidKKCondLogitGLMMOneLik` (the six latter classes inherit the\n  non-reusable default). Weighted calls pass through\n  `run_isolated_weighted_refit()` (`inference_all_abstract.R:L519-L570`),\n  which already snapshots/restores `cached_values`, optional `cached_mod`,\n  and the four fit-warm-start slots (`fit_warm_start`, type, Fisher\n  information, and weights); `last_weighted_refit` is deliberately replaced\n  per call. Keep assigning `current_bayesian_bootstrap_context` from each\n  draw before refitting.\n\n  - The three `KKGLMM` classes share `InferenceMixinKKGLMMShared`: weighted\n    fits consume the draw's row weights and store the result in\n    `cached_values$beta_hat_T`, `$s_beta_hat_T`, `$df`, and `$summary_table`.\n    `cached_design_matrix` / `cached_hardened_X_cov` and the predictor\n    candidates derive from the fixed design, not the bootstrap weights;\n    retain them unless a class-specific mutation audit proves otherwise.\n  - `InferenceCountHurdleNegBin` stores its weighted `glmmTMB` fit in\n    `cached_mod` and writes `cached_values$count_likelihood_context`,\n    `$beta_hat_T`, `$s_beta_hat_T`, `$df`, and `$full_coefficients`; the\n    common wrapper rolls back the result cache and model. `best_X_colnames`,\n    `best_hurdle_X_colnames`, formulas, and `cached_vc_params` are selected\n    from the fixed-data fit and are not written by the weighted refit path.\n  - The conditional-logit trio share `InferenceAbstractKKCondLogitGLMM`.\n    Their weighted estimate writes treatment estimate/SE and failure state\n    through `cached_values`; the full-data `KKstats`, matched-pair structure,\n    and design inputs are weight-independent. Treat any per-call likelihood\n    context as transient; the common `cached_values` rollback must continue\n    to isolate it.\n\n  This is a source-derived inventory, not proof that every subclass has no\n  additional mutable fields. Before reuse is implemented, inspect each\n  weighted-refit path for writes outside the common rollback set; reset only\n  draw-dependent state, preserve fixed-design caches, and test seeded\n  serial/reference equivalence before attempting parallel reuse.\n\n  **Per-class mutation audit, 2026-10-18 (static):** the seven paths were\n  checked against the shared rollback and draw loader. `InferenceContinKKGLMM`\n  (`inference_continuous_KK_glmm.R:L138-L173`) writes only result fields in\n  `cached_values`; its Rcpp weighted helper reads fixed `cached_vc_params` and\n  warm-start configuration but does not update either. `InferenceCountKKGLMM`\n  (`inference_count_KK_combined.R:L127-L145`, `L242-L307`) likewise writes\n  only `cached_values`; the native weighted fit reads the fixed-fit warm start\n  and `cached_vc_params` but keeps its fit local. `InferenceOrdinalKKGLMM`\n  (`inference_ordinal_KK_combined.R:L458-L482`) delegates to the local-fit\n  `weighted_ordinal_random_intercept_fit()` helper and writes only\n  `cached_values`. Thus none of these three weighted methods changes the\n  fit-warm-start slots or cached variance components.\n\n  `InferenceCountHurdleNegBin` (`inference_count_hurdle.R:L400-L440`) is a\n  class-specific override: it locally fits `glmmTMB`, stores that result only\n  in `cached_mod`, sets `cached_values$count_likelihood_context = NULL`, and\n  writes estimate/SE/df/full-coefficient and nonestimability fields through\n  `cached_values`. Both state locations are covered by\n  `run_isolated_weighted_refit()`; the selected component column names and\n  formulas are read-only during this path. `InferencePropKKGLMM`,\n  `InferenceIncidKKCondLogitGLMMIVWC`, and\n  `InferenceIncidKKCondLogitGLMMOneLik` inherit the same weighted method from\n  `InferenceAbstractKKCondLogitGLMM` (`inference_incidence_KK_cond_logit_glmm_abstract.R:L103-L169`):\n  it builds per-call match/GLMM data, fits locally, and changes only\n  `cached_values` (including `KKstats` via `compute_basic_match_data()`). The\n  subclasses only select whether reservoir rows join the GLMM component;\n  that choice and the underlying matching/design data do not vary by draw.\n\n  Two common fields outside the rollback are intentional: the non-reusable\n  driver sets `current_bayesian_bootstrap_context` and passes each draw's\n  weights directly before every fit (`inference_all_abstract_bayesian_bootstrap.R:L208-L259`);\n  reusable loading additionally refreshes the current weight vector and the\n  positive-weight flag (`L639-L649`). The loader clears\n  `bootstrap_qr_rank_certificate` whenever any weight is nonpositive. For\n  all-positive draws it may retain a certificate only for the same full\n  design matrix; positive row scaling preserves rank. This is the only\n  additional persistent mutation found in the shared GLMM candidate path\n  (`inference_all_abstract.R:L1194-L1314`), and it is draw-safe under those\n  loader conditions. No missing per-draw reset was established by this\n  source audit. The one-copy-per-worker change must preserve the per-draw\n  context/weight refresh and the conditional QR-certificate invalidation;\n  any route through `compute_bayesian_bootstrap_worker_estimate()` must call\n  the draw loader first because that helper reads the worker's stored weights.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_count_hurdle.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    },
+    {
+     "path": "R/EDI/R/inference_continuous_KK_glmm.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_count_KK_combined.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_proportion_KK_combined.R",
+     "exists": true,
+     "last_commit": "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_KK_cond_logit_glmm.R",
+     "exists": true,
+     "last_commit": "7d90b3a9 2026-12-14 solver diagnostics ported to C++"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R",
+     "exists": true,
+     "last_commit": "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-11",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "707-733",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-11",
+   "text": "- [ ] TODO-11 (added 2026-10-22, user decision): **Cache and seed the\n  ordinary bootstrap's statistics path (F8).**\n  1. In `approximate_bootstrap_statistics_beta_hat_T()`, cache the\n     `theta`/`se` matrix keyed by `B`, `smooth` and `require_se`, the way\n     the Bayesian side keys `bayes_boot_stats_cache` (`\"stats::\" + B`). A\n     `require_se = TRUE` entry can also serve a later `require_se = FALSE`\n     request with the same `B` and `smooth`.\n  2. Cache the unfiltered matrix and apply `na.rm` on the way out, as the\n     Bayesian path does, so calls with different `na.rm` share one entry.\n  3. Wrap the resampling in the same `private$seed` save/`set.seed`/restore\n     block as `approximate_bootstrap_distribution_beta_hat_T()`.\n  4. Make sure every cache invalidation that clears the plain distribution\n     cache (for example `set_optimization_alg()` clearing `cached_values`,\n     and `duplicate()`'s keep-list) treats the new entry the same way, and\n     that `debug = TRUE` paths still bypass it.\n  5. Tests:\n     - a studentized CI followed by a studentized p-value on one object\n       computes the statistics once and both use the same resamples;\n     - with a seed set, two fresh objects give identical studentized\n       results;\n     - a different `B` or `smooth` misses the cache.\n  6. Default change (see \"Bit-for-bit vs. tolerance\"): record it in NEWS.\n     Results for `studentized`, `bootstrap-t`, `symmetric-percentile-t` and\n     `smoothed` change for any caller that runs more than one of them on\n     an object, or sets a seed.\n  7. Check whether the jackknife-based paths (BCa's acceleration) and\n     `compute_m_out_of_n_bootstrap_*` / subsampling have the same gap.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-2",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "321-341",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-2",
+   "text": "- [ ] TODO-2: **Ship each worker only what it needs (F2).**\n  - Pass each chunk its own slice of `draws` instead of capturing the\n    full list in `run_chunk`'s environment.\n  - Send the inference template once per worker (once per persistent\n    fork-cluster node or mirai daemon), not once per job.\n  - Measure serialized bytes per task before and after, which confirms\n    or refutes F2's hypothesis.\n  - Revisit `par_lapply`'s `4 \u00d7 n_cores` chunk count for reusable-worker\n    paths, where each chunk pays a worker creation.\n\n  Bit-preserving. Fixes the nonparametric bootstrap and jackknife too.\n\n  **Conditional pull-in** (2026-10-07, user decision): **if** this TODO\n  ends up changing `ensure_mirai_daemons` (for example, to send the\n  inference object once per mirai daemon), then first pull\n  `../../new_feature_plans/v1_1_0/consolidate_parallelization_code.md \u2192 TODO-1`\n  (unify the `Inference` and `SimulationFramework` copies of\n  `ensure_mirai_daemons`, including the latter's 2-attempt retry) into\n  v1.0.5. Do it before making the change, and record it under\n  `release_v1_0_5.md \u2192 TODO-57`. That plan's TODO-2..4 stay in v1.1.0.\n  Otherwise the whole of that plan stays in v1.1.0 and rebases onto this.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/consolidate_parallelization_code.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_5.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-3",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "343-352",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-3",
+   "text": "- [ ] TODO-3: **A gate that can say no (F3).**\n  - Time worker creation and the per-draw refit separately.\n  - Predict parallel time as setup + transfer + B \u00b7 t_draw / cores and go\n    parallel only when it beats B \u00b7 t_draw.\n  - Feed the constants from `tune_EDI_for_this_machine()`'s crossover\n    benchmark when present.\n  - An explicit user `num_cores` remains a ceiling, not a demand.\n\n  Bit-preserving (dispatch choice never changes values, per the\n  reproducibility contract).",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-4",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "354-387",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-4",
+   "text": "- [ ] TODO-4: **Vectorized weight draws (F6).**\n  - Generate all B draws in one `stats::rgamma` call in the parent and\n    normalize per group with vectorized arithmetic.\n  - Build the shared context once instead of per draw.\n  - `rgamma(k)` consumes the RNG stream exactly as k sequential calls do,\n    so with the group order unchanged the draws are bit-identical. Assert\n    that in a test against the current implementation for subject-,\n    block-, cluster- and matched-set weighting, under both\n    `weighting_unit_type` values.\n\n  **Source implementation 2026-10-10; execution pending.**\n  `bayesian_bootstrap_sample_weight_draws()` now builds one shared context,\n  draws the full replicate-by-unit batch in one parent `rgamma()` call, and\n  normalizes within groups after arranging units in their historical\n  first-observed order.  It then reconstructs the original unit order before\n  returning one draw record per replicate. The studentized/bootstrap-t\n  statistics path now consumes that same full parent batch before its serial\n  weighted refits, rather than rebuilding a context and calling the one-draw\n  wrapper B times. The focused deterministic reference and the existing\n  statistics-vs-manual-loop regression cover the preserved replicate-then-\n  group RNG ordering. The required installed-package equivalence and benchmark\n  evidence remains part of TODO-9, so this checkbox stays open.\n\n  **Installed weighting-unit matrix check, 2026-10-15:** against EDI 1.0.3,\n  `Rscript /tmp/edi_todo57_weighting_matrix.R` compared five batched draws\n  bit-for-bit with the historical nested replicate/group `rgamma()` loop\n  across eight valid cases: subject/`NULL`; block/`NULL`, `within_blocks`,\n  and `resample_blocks`; cluster/`NULL`, `within_blocks`, and\n  `resample_blocks`; matched-set/`NULL`. All eight passed, and every draw\n  shared the same context object within its case. Non-`NULL` weighting types\n  are valid only for blocking-style designs, so subject and matched-set use\n  their documented `NULL` defaults. This is a bounded installed-binary check,\n  not proof of current-checkout provenance or the full before/after benchmark;\n  TODO-4 and TODO-9 remain open.",
+   "citing_commits": [],
+   "named_files": [],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-5",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "389-406",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-5",
+   "text": "- [ ] TODO-5: **Audit the bootstrap serial blocklist (F1).** For each\n  entry (`^InferenceIncid`, `^InferenceSurvival(?!.*KK)`,\n  `^InferenceAllKKWilcoxIVWC$`, response type `incidence`):\n  1. Find the hazard it guards against. Candidates: fork-after-OpenMP lock\n     state (`../../finished_features/v1_0_0/parallel_fork_cluster_test_safety.md`), shared mutable caches\n     in worker state (the stale-worker-cache bug class fixed 2026-09-22),\n     RNG use inside the refit.\n  2. Run seeded serial vs. 3-core runs under both the fork cluster and\n     mirai, and assert identical distributions. Use a repeated-run\n     stress loop for hangs.\n  3. Remove entries that pass. Keep entries that fail, with the reason\n     written in the roxygen docs next to the pattern.\n  4. Fix the runtime reason string (\"benchmark policy\") to match.\n\n  Removing an entry changes no values (reproducibility contract). It only\n  lets TODO-3's gate pick parallel. Real-daemon tests follow the existing\n  `EDI_PREPUSH_NO_PARALLEL` / CI rules (they run in the sanitizer and\n  valgrind jobs, not the three check jobs).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/finished_features/v1_0_0/parallel_fork_cluster_test_safety.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-6",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "408-496",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-6",
+   "text": "- [ ] TODO-6: **Native weighted refits for the R-engine classes (F4).**\n  Each item needs an equivalence test against the R engine's weighted fit,\n  plus a tolerance documented per the bit-for-bit note above.\n  1. **Cox:** add observation weights to `fast_coxph_regression_cpp`\n     (Efron ties, matching `survival::coxph`'s default) and the\n     stratified kernel. Route `weighted_cox_bootstrap_surrogate_fit()`\n     through them, keeping `survival::coxph` as the fallback on\n     non-convergence.\n     - Interim fallback if the kernel slips: call `survival::coxph.fit` /\n       `agreg.fit` directly. That skips the per-draw `data.frame`/formula\n       build and the unused concordance computation.\n  2. **Weibull:** add observation weights to `fast_weibull_regression_cpp`\n     and route `weighted_weibull_bootstrap_surrogate_fit()` through it,\n     with `survreg` as the fallback.\n  3. **OLS family:** a weighted `fast_ols_cpp` path (\u221aw scaling plus the\n     existing QR) replacing `stats::lm.wfit` at the weighted-refit sites.\n  4. **Quantile regression:** lowest priority (EDI already matches\n     `bayesboot` here). Measure whether calling `rq.fit` directly with\n     pre-built matrices is enough before writing a kernel.\n\n  **Release TODO-57 \u2192 linked plan TODO-6, OLS first slice, 2026-10-21:**\n  `InferenceContinOLS` now uses the existing\n  `fast_ols_cpp()` on the sqrt-weighted design and response when the weighted\n  design is full rank and the native coefficients are finite. Rank-deficient\n  or failed native fits retain the prior `stats::lm.wfit()` path, preserving\n  alias behavior. The broadened existing\n  `test-continuous-ols-weighted-bootstrap-wls-reference.R` checks the weighted\n  inputs passed to the native kernel, estimate and weighted SE against an\n  independent `lm.wfit` reference (tolerance `1e-10`), and the rank-deficient\n  fallback. It passed 10 assertions after\n  `pkgload::load_all(\"R/EDI\", compile=FALSE)`; checkout R namespace, EDI 1.0.3,\n  loaded DLL SHA-256 `0e5130770d0a74d86c26ba220c64561dffb71003510b678522ca860b7f37efc0`.\n  No compilation/build/install occurred. This advances only the plain OLS\n  class's Bayesian weighted-refit path; other OLS-family call sites and the\n  Cox/Weibull kernels remain unimplemented. This is an R-layer dispatch change\n  to the existing `fast_ols_cpp()` export; the test loaded checkout R over the\n  latest user-built DLL, which was not rebuilt for this edit. No performance\n  claim is made, and broader weighted-kernel validation remains required\n  before closure.\n\n  **Release TODO-57 \u2192 linked plan TODO-6, Lin OLS-family slice, 2026-10-21:**\n  `InferenceContinLin` now uses existing `fast_ols_cpp()` on the\n  sqrt-weighted design/response for full-rank finite fits, retaining\n  `stats::lm.wfit()` for rank-deficient or failed native fits. The existing\n  weighted-Lin reference fixture now checks the native weighted inputs and\n  compares the estimate and weighted SE to an independent `lm()` weighted-fit\n  reference; its treatment-alias fixture asserts the native path is skipped\n  and the prior NA fallback remains. The two focused files passed 38 and 6\n  expectations respectively after checkout `pkgload::load_all(\"R/EDI\",\n  compile = FALSE)`. Loaded namespace was\n  `/home/kapelner/workspace/EDI/R/EDI` (EDI 1.0.3); the temporary DLL MD5 was\n  `bfea6f47ab8b27618d5d8633e9021f91`, SHA-256\n  `0e5130770d0a74d86c26ba220c64561dffb71003510b678522ca860b7f37efc0`.\n  This validates the checkout R dispatch against the existing user-built DLL;\n  no native rebuild, install, or performance claim is made. The other OLS\n  family call sites and planned Cox/Weibull weighted kernels remain open.\n\n  **Release TODO-57 \u2192 linked plan TODO-6, incidence risk-difference OLS-family slice, 2026-10-21:**\n  `InferenceIncidRiskDiff` now uses existing `fast_ols_cpp()` on the\n  sqrt-weighted design and response when the positive-row weighted design is\n  full rank and the returned coefficients are finite; deficient/failed native\n  attempts retain `stats::lm.wfit()` as fallback. The existing\n  `test-incidence-risk-diff-weighted-refit-reference.R` was extended to assert\n  exact native inputs and one native call, while comparing the treatment\n  coefficient with an independent `lm.wfit` reference (`1e-8`). The focused\n  test passed 8 assertions across four test blocks after checkout\n  `pkgload::load_all(\"R/EDI\", compile=FALSE)`. Namespace\n  `/home/kapelner/workspace/EDI/R/EDI`, EDI 1.0.3; temporary DLL MD5\n  `bfea6f47ab8b27618d5d8633e9021f91`, SHA-256\n  `0e5130770d0a74d86c26ba220c64561dffb71003510b678522ca860b7f37efc0`.\n  No compile/build/install or performance claim is made. This is a further\n  R-layer OLS-family caller only; native Cox/Weibull weighted kernels,\n  remaining weighted callers, and performance acceptance remain open.\n\n  **Release TODO-57 \u2192 linked plan TODO-6, KK one-likelihood OLS caller, 2026-10-21:**\n  `ContinKKOLSOneLikLikelihoodSource.fit_weighted_combined()` now dispatches\n  full-rank finite sqrt-weighted designs to the existing `fast_ols_cpp()`;\n  rank-deficient/error cases keep the `stats::lm.wfit()` fallback. The\n  existing `test-kk-ols-one-lik-fit-weighted-combined-regime-branches-reference.R`\n  now keeps its native-call spy active around the fit and checks the combined,\n  matched-only, and reservoir-only regimes against an independent `lm.wfit`\n  coefficient reference, with finite-positive HC2 SE checks. All 18\n  expectations passed under checkout `pkgload::load_all(\"R/EDI\",\n  compile=FALSE)`. Namespace `/home/kapelner/workspace/EDI/R/EDI`, EDI 1.0.3;\n  temporary DLL MD5 `bfea6f47ab8b27618d5d8633e9021f91`, SHA-256\n  `0e5130770d0a74d86c26ba220c64561dffb71003510b678522ca860b7f37efc0`.\n  This validates the R-layer dispatch against the existing DLL only; no native\n  rebuild/install or performance claim is made. Other OLS-family callers and\n  the planned native Cox/Weibull weighted kernels remain open.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_continuous_ols.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-continuous-ols-weighted-bootstrap-wls-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_continuous_lin.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/EDI/R/inference_incidence_risk_diff.R",
+     "exists": true,
+     "last_commit": "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-incidence-risk-diff-weighted-refit-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-kk-ols-one-lik-fit-weighted-combined-regime-branches-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-7",
+   "reason": "new",
+   "file": "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md",
+   "lines": "498-560",
+   "release": "v1.0.5",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-7",
+   "text": "- [ ] TODO-7: **Thin the per-draw hot loop (F5).**\n  - When the full-sample fit dropped no columns, call the weighted kernel\n    directly for each draw and fall back to\n    `fit_with_hardened_qr_column_dropping` only on failure or rank\n    deficiency.\n  - Move the per-draw `tryCatch` to per-chunk with an inner fast path.\n  - Avoid per-call closure creation (the `cmpfun` cost).\n  - Check whether the `gc` share drops once TODO-2 and TODO-4 stop\n    allocating per-draw contexts.\n\n  Bit-preserving when the fast path is the same kernel call the hardened\n  path would have made.\n\n  **Shared helper step, 2026-10-16 (implemented once under TODO-58 TODO-4):**\n  `fit_with_hardened_qr_column_dropping()` now reuses an exact-matrix rank\n  certificate for an all-column fit attempt, falling through to the original\n  hardened QR/drop-column path if that fit fails. Bayesian worker loading\n  enables the positive-weight certificate path only when all draw weights are\n  finite and strictly positive; this preserves rank under row scaling. The\n  same helper change is cross-referenced in\n  `bootstrap_worker_dataframe_subsetting.md \u2192 TODO-4`; do not implement it a\n  second time here. Its focused source regression evaluates the checkout\n  helper without loading/rebuilding the package. TODO-7 remains open for the\n  nonparametric loader's remaining QR and rank-deficient behavior, plus\n  current-build runtime/performance validation.\n\n  **Chunk-level error guard, 2026-10-16 (shared reusable-worker dispatcher):**\n  `compute_reusable_bootstrap_worker_distribution()` now runs each chunk's\n  normal draw loop under one error guard rather than constructing a\n  `tryCatch` for every successful draw. If a non-control error occurs, that\n  draw remains `NA` and the rest of that chunk uses the existing per-draw\n  handler, preserving error isolation. Deadline/control conditions and errors\n  outside loading/fitting still propagate. The checkout-source regression\n  confirms one guard on a clean serial chunk, continuation after multiple\n  failures, and control-condition propagation. Test harness used installed\n  EDI 1.0.3 for package setup but parsed/evaluated the checkout dispatcher\n  directly for these assertions; no native/current-package validation is\n  claimed. TODO-7 remains open for loader-side QR/rank fallback and native\n  performance/runtime gates.\n\n  **Design-backed loader regression, 2026-10-16:**\n  `test-design-backed-bootstrap-worker-state-and-sample-loading-reference.R`\n  passed 113 assertions against installed EDI 1.0.3. Its targeted loader test\n  extracts and evaluates the checkout's\n  `load_bootstrap_sample_into_design_backed_worker()` definition, instrumenting\n  `qr()` to show that an identical full-rank matrix reuses its certificate,\n  while a resample that makes treatment collinear invalidates the certificate\n  and takes the rebuild path. This is checkout-source evidence for that\n  loader's QR/rank behavior, not native/current-package validation or a\n  performance measurement; TODO-7's native gates remain open.\n\n  **Positive-weight QR-certificate helper regression, 2026-10-21:**\n  `test-inference-hardened-qr-column-dropping-retry-reference.R` passed 56\n  assertions (`testthat::test_file(..., package = \"EDI\")`; exit 0), with\n  installed EDI 1.0.3 used for package setup. The added tests extract and\n  evaluate the checkout's hardened-fit helper directly: a full-rank,\n  strictly-positive-weight case checks one QR certificate and coefficients\n  against independent `stats::lm.wfit` at `1e-10`; a forced failed certified\n  fit and failed all-column fallback checks retry/drop-column behavior,\n  certificate reuse, and the same independent reference. This is source-helper\n  contract evidence only; it does not execute the Bayesian loader or native\n  weighted refit and does not close TODO-7's current-build/runtime or\n  performance gates.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/bug_fix_plans/v1_0_5/bootstrap_worker_dataframe_subsetting.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-design-backed-bootstrap-worker-state-and-sample-loading-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-inference-hardened-qr-column-dropping-retry-reference.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

@@ -1,0 +1,220 @@
+{
+ "audit": "todo-status",
+ "batch": "b014",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-191",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "2432-2450",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-191",
+   "text": "- [ ] TODO-191 (added 2026-11-10, owner; rewritten the same day; started from v1.0.5 TODO-1 / `finished_features/v1_0_5/reusable_bootstrap.md` TODO-3): **Cache the column-dropping fallback of `fit_with_hardened_qr_column_dropping()` across resampling draws; first acceptance case: the ZOIB jackknife's \"low hundreds of ms\" for 50 folds.**\n  - The cost. `fit_with_hardened_qr_column_dropping()` (`inference_all_abstract.R` ~L1344, called from 37 files: OLS, robust regression, NegBin, Poisson family, logit/probit/log-binomial/identity/risk-diff/modified Poisson, every ordinal regression, beta, fractional logit, ZOIB, the survival regressions and KK GEE/GLMM/CLMM/cond-logit/survival classes) picks a full-rank column set by pivoted QR, fits, and if `fit_ok` fails drops the least important column (reverse pivot order) and refits, until a fit passes. Every failed attempt is a full model fit, repeated from scratch on every draw that needs it. The existing rank certificate only skips the QR; it does not skip failed fits.\n  - Example. ZOIB jackknife on the diagnosed fixture (proportion, n = 50, `edi_tuning_default_seed(cls, 50L)`): 5.84 s reusable vs 7.85 s legacy (earlier 11.05 vs 6.62 s). In 8 of 50 folds the direct fit gives a non-finite treatment coefficient and the fallback runs 3 full fits (two non-finite p = 4, one finite p = 3); see `reusable_bootstrap.md` TODO-3, \"Exact-seed fallback observer, 2026-10-21\".\n  - Not in scope. The rank-only routes do one QR per draw and no refits: `reduce_design_matrix_preserving_treatment*()` (already has `reduced_design_keep_cache`), the class-specific reducers on `qr_reduce_preserve_cols_cpp` (KK quantile, KK cond Poisson, quantile regression, Cox PH) and `drop_linearly_dependent_cols()`. Side check while here: `try_cached_reduced_design_keep()` accepts the previous keep set whenever it is full rank, without checking that a fresh QR would keep more columns; harmless while the generic worker resets the cache per draw (`inference_all_abstract_non_param_boot.R` ~L1751), wrong if that cache is ever kept across draws.\n  - Step 1, measure first. Count, per class and per resampling operation (non-parametric / Bayesian bootstrap, jackknife, randomization refits, parametric LR bootstrap refits), how often the drop loop goes past its first attempt and how many failed fits it costs, on the tuning fixtures and on a few real datasets from the catalog. For randomization and parametric LR bootstrap refits, count under both today's full-fit warm start and the v1.1.0-TODO-270 start: many `fit_ok` failures there may come from the off-center start rather than rank, and would go away without this cache. If it is rare outside degenerate fixtures, report the counts to the owner before building steps 2-3 and the API.\n  - Parametric LR bootstrap (added 2026-11-24, owner request). It suits this cache well: only y changes between draws, while X and w stay fixed (`inference_all_abstract_param_boot.R` ~L1016 already keeps the design caches for that reason), so the QR and the drop search order are identical on every draw, and they are also identical at every delta of a CI inversion. A worker's cache can therefore cover the whole inversion, not one delta, still under the draw-order rule. Check first which of the 41 classes that define `get_likelihood_test_spec()` reach the drop loop inside the spec's full and null refits (22 of those files call `fit_with_hardened_qr_column_dropping()`, not necessarily from the spec). When the treatment coefficient is non-finite because the simulated data are separated, dropping a covariate cannot fix it: those attempts count as proven to fail for step 2.\n  - Shared with v1.1.0-TODO-270: when the loop drops columns, the warm-start vector must be cut down to the kept columns (the treatment column is never dropped, so its start value keeps its place). With a cached column set the cut is the same on every draw.\n  - Step 2, exact version. Store per worker and call site (one entry per design matrix) the number of columns the last draw's loop dropped. On a draw that needs the loop, the search order is fixed, so results may change only if attempts are skipped that would have passed: skip only the QR/closure setup, or skip attempts that are proven to fail, and keep every result bit-identical. Results must not depend on draw order (serial vs parallel, v1.0.5 TODO-95 rule). The cache dies with the worker.\n  - Step 3, approximate version (owner request 2026-11-10): on a draw that needs the loop, start at the cached column set and accept it if `fit_ok` passes, so a draw can end with fewer columns than a fresh search would keep. It changes results on those draws and makes them depend on draw order, so it is opt-in only and never a default.\n  - User API (owner request 2026-11-10): one setting with three modes, for every class and resampling operation on this path:\n    - `\"scratch\"`: the column search runs from scratch on every draw (today's behavior).\n    - `\"exact\"`: step 2; results identical to `\"scratch\"`.\n    - `\"approximate\"`: step 3.\n    - Shape it like the existing dispatch policies (`set_warm_start_dispatch_policy()` and siblings in `globals.R`): `set_column_selection_cache_policy()` / `get_column_selection_cache_policy()` with a global default, `inference_class_overrides`, and `reset = TRUE`. Draft names; settle them before the code lands.\n    - Default: `\"scratch\"` until step 2 passes the parity gate; then `\"exact\"`. `\"approximate\"` is never the default, and the tuner (`tune_EDI_for_this_machine()`) must not select it (it changes results).\n    - Record the mode in effect in each resampling result's provenance, so a result can say which mode produced it.\n    - Document it (what each mode does, that `\"approximate\"` can change estimates and depends on draw order) in the roxygen of the resampling methods users call (bootstrap, Bayesian bootstrap, jackknife, randomization), not only on the setter. NEWS entry.\n    - Tests: `\"scratch\"` and `\"exact\"` give bit-identical results on the golden fixtures; `\"approximate\"` gives the same results as `\"scratch\"` when no draw needs the loop; per-class override and reset behave like the other policies; serial and parallel give identical results under `\"scratch\"` and `\"exact\"`.\n  - Done when: step 1's counts are recorded; the three-mode API ships with its docs and tests; if step 2 is built, all golden/parity tests pass unchanged (including `test-zoib-jackknife-reusable-worker-migration-golden.R`), the ZOIB 50-fold jackknife on that fixture runs in low hundreds of ms on a quiet host (or the shortfall is recorded with a reason), and `tune_EDI_for_this_machine()` still completes the ZOIB jackknife axis.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/finished_features/v1_0_5/reusable_bootstrap.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract.R",
+     "exists": true,
+     "last_commit": "ea8c6292 2026-12-16 more work on HC/CR feature"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_non_param_boot.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_all_abstract_param_boot.R",
+     "exists": true,
+     "last_commit": "a0609284 2026-12-14 removing R dependencies for speed and robustness"
+    },
+    {
+     "path": "R/EDI/R/globals.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/testthat_bulk/test-zoib-jackknife-reusable-worker-migration-golden.R",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-193",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3238-3242",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-193",
+   "text": "- [ ] TODO-193 (added 2026-11-10, owner): **Native C++ tests for this release's core additions.**\n  - Plan: `../new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md`, the follow-on to `release_v1_0_7.md` TODO-12.\n  - Every C++ addition to the `EDI_CORE_ONLY` core in this release lands with its `cpp_tests/` target in the same\n    change.\n  - Each target builds from a minimal source subset (the CLAUDE.md whitelist).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/native_cpp_tests_v1_1_0.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "metadata/future_release_plans/release_v1_0_7.md",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-195",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3262-3271",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-195",
+   "text": "- [ ] TODO-195 (added 2026-11-13, owner): **Weekly benchmark regression check on GitHub-hosted runners.**\n  - Plan: `../new_feature_plans/v1_1_0/weekly_benchmark_regression_check.md`.\n  - Weekly, compares the last successfully benchmarked commit with `main`, timing both on the same runner in\n    alternating order, and fails only on a slowdown seen in both comparisons and not in the allowlist.\n  - Owner rules: no published results (pass/fail, log and step summary only); fail only on a commit-to-commit\n    regression; skip when no functional R or C++ line changed.\n  - Does not replace the release gate G2 benchmark regeneration.\n  - Implemented 2026-11-14 as a nightly job (`.github/workflows/nightly.yml`, `bench-build`/`bench`), baseline = newest\n    release tag; see the plan's header for the differences from its weekly design.\n  - Done when: the plan's Phase 4 (a known speedup or slowdown is detected in the right direction) is ticked.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/weekly_benchmark_regression_check.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": ".github/workflows/nightly.yml",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-196",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3272-3280",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-196",
+   "text": "- [ ] TODO-196 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `adjacent-cat-cr-logit-mle#43925959437.1`, see `audits/research_triage_drafts.md`): **Pattern-compressed\n  (count-weighted) likelihood for adjacent-category and continuation-ratio fits**\n  - Add a grouped path to AdjacentCategoryLogitNegLogLik/hessian (fast_adjacent_category_logit.cpp) and route CR through\n    fast_continuation_ratio_regression_weighted_cpp with pattern counts when distinct (x, y) rows G < n/2. Benchmark\n    against the current path on treatment-only and one-binary-covariate designs, n in {50, 200, 1000, 2000}, K in {3,\n    5, 7}, timing one randomization CI and one parametric-bootstrap run.\n  - Done when: >= 1.5x on the treatment-only rows with b, ssq_b_1 and neg_loglik equal within 1e-10 and no fallback\n    change for continuous X; or closed with the numbers.",
+   "citing_commits": [
+    {
+     "sha": "ffdaa96e",
+     "date": "2026-11-17",
+     "subject": "Algorithm research triage: cite release TODOs as v<version>-TODO-<n> everywhere",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/ffdaa96e.diff"
+    }
+   ],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-197",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3281-3288",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-197",
+   "text": "- [ ] TODO-197 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `beta-regression-mle#43925959437.1`, see `audits/research_triage_drafts.md`): **ZOIB Bayesian-bootstrap replicates:\n  fast_beta_regression_weighted_cpp instead of formula betareg()**\n  - In inference_proportion_zero_one_inflated_beta.R compute_estimate_with_bootstrap_weights, replace betareg::betareg\n    (keep it and lm.wfit as fallbacks) with fast_beta_regression_weighted_cpp on the interior rows. Benchmark one\n    Bayesian-bootstrap CI (B = 1000) at n in {100, 500, 2000}, p in {1, 5}, old vs new.\n  - Done when: >= 1.5x on the CI with every replicate beta_hat_T within 1e-6 of betareg's on the same weights (and\n    fallback rate not higher); or closed with the numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-198",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3289-3296",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-198",
+   "text": "- [ ] TODO-198 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `binary-glm-mle#43925959437.1`, see `audits/research_triage_drafts.md`): **fast_logistic_regression[_with_var]\n  wrappers: decide lbfgs vs irls default**\n  - First confirm whether the \"lbfgs\" default at helper_glm_fit.R:852/923 is intentional. If not, A/B irls vs lbfgs on\n    the wrapper callers (KK21 and KK21-stepwise designs, helper_glm_fit.R:2015) at n in {50, 200, 1000}, p = 2,\n    including separated fixtures: wall clock per design run and KK21 match/weight equality.\n  - Done when: switched with identical KK21 assignments (or explained differences) and >= 1.5x on the wrapper calls, or\n    closed with the numbers and the inventory wording fixed either way.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-199",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3297-3304",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-199",
+   "text": "- [ ] TODO-199 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `blocking-partition#43925959437.2`, see `audits/research_triage_drafts.md`): **DesignFixedOptimalBlocks: nonbimatch\n  fast path when n == 2B**\n  - In design_fixed_optimal_blocks.R solve_optimal_blocks, dispatch n == 2B to nbpMatching::nonbimatch on D (offset\n    negatives) and convert pairs to block ids. Compare with the MILP at n in {8, 12, 16} (B = n/2) on euclidean, mahal\n    and a custom dist.\n  - Done when: objective equal to the MILP's within the nonbimatch integer-scaling tolerance on every fixture and >=\n    1.5x per solve; or closed with the numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-20",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1151-1175",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-20",
+   "text": "- [ ] TODO-20: **Harden the capability/slow-path registries \u2014 single\n  source of truth** (added 2026-09-08, user decision):\n  `harden_registry.md \u2192 TODO-1..4`. Maintenance, not a feature \u2014 no\n  output/behavior change. Eliminates\n  `EDI_INFERENCE_LEGACY_EXCLUDED_CAPABILITIES`\n  (`inference_class_registry.R`), a hardcoded \"migration debt\"\n  capability-exclusion list whose three entries are provably redundant\n  with what the affected classes already say about themselves \u2014 verified\n  by a read-only, 39-class audit: exactly the same three classes, nothing\n  more, nothing less. Folds them into the already-permanent\n  `EDI_INFERENCE_EXCLUDED_CAPABILITIES` list as plain data (a dynamic\n  package-load-time resolver was prototyped and rejected as unnecessary\n  risk \u2014 see the plan's \"Decision: static data, not a runtime resolver\"),\n  with a test-only (never package-load-time) drift-detection check added\n  alongside. Surfaced two further, larger fact-duplication issues in the\n  same session that this TODO does **not** attempt, both documented in the\n  plan as explicit follow-on work: `comprehensive_tests.R`'s own four\n  pre-registry hardcoded exclusion lists plus two single-class\n  special-cases (needs a class-by-class structural-vs-performance sort,\n  its own scoping pass first \u2014 \"Finding 2\"), and a recheck of the ~82\n  already-registry-backed `EDI_COMPREHENSIVE_SLOW_PATHS` category-bucket\n  entries for staleness (mechanically identical to this session's\n  already-completed `exact_operations` recheck, just larger \u2014 \"Also still\n  open\"). Independent of every other 1.1.0 item; no dependency on the\n  decision batch.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/new_feature_plans/v1_1_0/harden_registry.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/inference_class_registry.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "R/dev_tests/comprehensive_tests.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}

@@ -1,0 +1,231 @@
+{
+ "run": "52766167115",
+ "sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-10",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-11",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-2",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-3",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-4",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-5",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-7"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-8",
+    "metadata/bug_fix_plans/v1_0_5/bayesian_bootstrap_performance.md::TODO-9",
+    "metadata/bug_fix_plans/v1_0_5/benchmark_r6_construction_timing.md::TODO-4",
+    "metadata/bug_fix_plans/v1_0_5/bootstrap_worker_dataframe_subsetting.md::TODO-1",
+    "metadata/bug_fix_plans/v1_0_5/bootstrap_worker_dataframe_subsetting.md::TODO-4",
+    "metadata/bug_fix_plans/v1_0_5/bootstrap_worker_dataframe_subsetting.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/clayton_loggamma_frailty_optimizer_stability.md::TODO-3",
+    "metadata/bug_fix_plans/v1_0_5/clmm_sigma_collapse_false_convergence.md::TODO-6"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_0_5/cpp_warm_start_length_checks.md::TODO-4",
+    "metadata/bug_fix_plans/v1_0_5/design_construction_overhead.md::TODO-5",
+    "metadata/bug_fix_plans/v1_0_5/glmm_variance_component_sigma_collapse.md::TODO-1",
+    "metadata/bug_fix_plans/v1_0_5/glmm_variance_component_sigma_collapse.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/glmm_weibull_frailty_ivwc_estimate_only_na_pooling.md::TODO-7",
+    "metadata/bug_fix_plans/v1_0_5/investigate_beta_ols_kkglmm_low_coverage_orphans.md::cb-db4b97f7",
+    "metadata/bug_fix_plans/v1_0_5/investigate_contin_quantile_regr_bootstrap_family_inflation.md::cb-4d68301f",
+    "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-89911917"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-8a3e54a0",
+    "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-910a3633",
+    "metadata/bug_fix_plans/v1_0_5/investigate_incid_kk_gee_bootstrap_family_inflation.md::cb-fc032f6e",
+    "metadata/bug_fix_plans/v1_0_5/kk21_weibull_irls_wrong_fixed_point.md::TODO-5",
+    "metadata/bug_fix_plans/v1_0_5/kk_weibull_marginal_jackknife_outliers.md::TODO-8",
+    "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md::TODO-5",
+    "metadata/bug_fix_plans/v1_0_5/mixed_kernel_warm_start_shape_guards.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/modified_poisson_naive_se_miscalibration.md::TODO-6"
+   ]
+  },
+  {
+   "id": "b005",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-4",
+    "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-8",
+    "metadata/bug_fix_plans/v1_0_5/multimodal_log_liks.md::TODO-9",
+    "metadata/bug_fix_plans/v1_0_5/ordinal_cumulative_link_null_refit_multistart.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/pocock_simon_per_arrival_rebuild.md::TODO-5",
+    "metadata/bug_fix_plans/v1_0_5/prop_gcomp_sample_usable_gating.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-1",
+    "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-2"
+   ]
+  },
+  {
+   "id": "b006",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-3",
+    "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-7",
+    "metadata/bug_fix_plans/v1_0_5/rand_bootstrap_smoothed_noise_unclamped.md::TODO-8",
+    "metadata/bug_fix_plans/v1_0_5/rand_ci_high_precision_refinement_upper_bound.md::TODO-1",
+    "metadata/bug_fix_plans/v1_0_5/rand_ci_inverts_two_sided_pval_at_half_alpha.md::TODO-4",
+    "metadata/bug_fix_plans/v1_0_5/rmst_mismatched_truncation_horizon.md::TODO-7",
+    "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-3"
+   ]
+  },
+  {
+   "id": "b007",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-4",
+    "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-5",
+    "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-6",
+    "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-7",
+    "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::TODO-9",
+    "metadata/bug_fix_plans/v1_0_5/simple_wilcox_hl_degenerate_pval_boundary.md::cb-42dfeea3",
+    "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md::TODO-7",
+    "metadata/bug_fix_plans/v1_0_5/stale_worker_cache_resampling.md::TODO-9"
+   ]
+  },
+  {
+   "id": "b008",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-1",
+    "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-2",
+    "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-3",
+    "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-4",
+    "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-5",
+    "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-6",
+    "metadata/bug_fix_plans/v1_1_0/permutation_signature_once.md::TODO-7",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-1"
+   ]
+  },
+  {
+   "id": "b009",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-156",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-157",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-158",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-159",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-16",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-161",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-163",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-166"
+   ]
+  },
+  {
+   "id": "b010",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-168",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-170",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-171",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-172",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-173",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-174",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-175",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-176"
+   ]
+  },
+  {
+   "id": "b011",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-177",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-179",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17a",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17b",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17d",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17j",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17k",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17l"
+   ]
+  },
+  {
+   "id": "b012",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17n",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17s",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17w",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-17y",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-18",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-180",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-181",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-182"
+   ]
+  },
+  {
+   "id": "b013",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-183",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-184",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-185",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-186",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-187",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-188",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-189",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-19"
+   ]
+  },
+  {
+   "id": "b014",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-191",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-193",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-195",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-196",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-197",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-198",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-199",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-20"
+   ]
+  },
+  {
+   "id": "b015",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-201",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-202",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-203",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-204",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-205",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-206",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-207",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-208"
+   ]
+  },
+  {
+   "id": "b016",
+   "model": "claude-opus-5-5",
+   "units": [
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-209",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-21",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-210",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-211",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-212",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-213",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-214",
+    "metadata/future_release_plans/release_v1_1_0.md::TODO-215"
+   ]
+  }
+ ],
+ "prompt_hash": "70d87d231937c5ba"
+}

@@ -1,0 +1,203 @@
+{
+ "audit": "todo-status",
+ "batch": "b016",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-209",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3405-3415",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-209",
+   "text": "- [ ] TODO-209 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `logrank-family-tests#43925959437.1`, see `audits/research_triage_drafts.md`): **Linear-statistic fast path for\n  right-censored log-rank / Gehan-Wilcoxon randomization nulls**\n  - Add compute_fast_randomization_distr to InferenceSurvivalLogRank and InferenceSurvivalGehanWilcox for right-censored\n    data at delta = 0: compute pooled null scores once (Nelson-Aalen martingale residuals; Peto-Prentice weighted for\n    Gehan) and evaluate all draws as one t(W) %*% m product, falling back to the current path for delta != 0 or\n    general censoring. Benchmark compute_rand_two_sided_pval at n = 100, 500, 2000, r = 501 and 5001 against the\n    per-draw path. Gate: estimates tolerance-equal (1e-12) to fast_logrank_stats_cpp / fast_gehan_wilcox_stats_cpp per\n    draw on fixtures with ties, deaths tied with censorings, and a Bernoulli design with variable n_T. Implement\n    together with the interval-censored version (release_v1_2_0.md TODO-22, audit TODO-11) if that lands first.\n  - Done when: >= 1.5x with identical p-values within tolerance, or closed with the numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-21",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "1176-1229",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-21",
+   "text": "- [ ] TODO-21: **Design/inference dependence-structure guard** (added\n  2026-09-09; revised same day after a challenge to the first draft's\n  scope \u2014 see the plan's opening note): `design_inference_dependence_\n  guard.md \u2192 TODO-1..7`. Closes a registry blind spot: `discover_\n  applicable_inference_classes()` only checks whether a design gives a\n  candidate class structure it *requires* (`requires_kk`/\n  `requires_blocking`), never whether the design *imposes* dependence\n  (blocking, KK/matching pairs, clustering) the class's Wald-path variance\n  ignores. **Not a uniform gate** \u2014 a tiered severity model, since the\n  direction of the naive-SE error depends on estimand linearity: Tier 0\n  (`ci_method = \"rand\"` is exact regardless, since the design's own\n  re-randomization already respects blocking/matching/clustering \u2014 no\n  action needed); Tier 1 (a linear-contrast class, e.g.\n  `InferenceAllAverageDiff`, ignoring blocking/matching on the Wald path\n  is provably conservative, never anti-conservative \u2014 stays in\n  `run_all_inference()`'s default sweep (excluding it would remove a\n  legitimate estimand, not just a redundant restatement \u2014 the suite's\n  documented \"many valid keys\" design) but now raises a real, once-per-\n  session-throttled `warning()` and carries a `dependence_note` results-\n  column flag rather than sitting silent and unlabeled next to an exact\n  number); Tier 2 (a nonlinear-link class, e.g. logistic regression,\n  ignoring blocking/matching risks noncollapsibility attenuation *and* an\n  understated SE \u2014 or any class ignoring clustering, which understates SE\n  outright \u2014 hard-gated on the specific Wald-path compute methods, not on\n  `$new()`, so `rand`-path methods on the same object stay exact and\n  unblocked). Tier 2 gets the new `dependence_naive_on_design` discovery\n  bucket, excluded from `run_all_inference()`'s default run with a steer\n  toward the KK pair family for matched pairs. Tier assignment is a\n  cheap lookup, not a per-`(class, design)` derivation: a one-time\n  `splits_arms`/`shares_arm` classification per *design class* (TODO-2a \u2014\n  mechanical, fixed by which component it composes) crossed with a\n  `estimand_linearity` link-function lookup per *inference class*\n  (TODO-2b, defaulting conservatively to \"nonlinear_link\"); its own\n  TODO-1 decision batch (gate placement, linearity rubric, two-speed\n  clustering rollout since it has no corrected alternative until 5Y ships\n  in v2.0.0) joins the Phase 0 sitting. Additive per this release's\n  standing constraint: no result changes for Tier 0, Tier 1, or any class\n  that already declares the capability it's run against. Independent of\n  every other 1.1.0 item; companion to `cluster_robust_inference_glmm_\n  gee.md` (5Y, v2.0.0), which this plan does not duplicate or block on.\n  **Also surfaced (TODO-4c), and tracked whether it ships here or as its\n  own item, a pre-existing, more general bug in `InferenceSuite`'s Cauchy\n  combined-evidence weighting**: `run_all_inference()`'s `methods = NULL`\n  default already fans out to every applicable method sentinel per class\n  (up to 13, not just `rand`), and the default `\"estimand_grouped\"`\n  weighting counts *rows* (`table(estimand)`) rather than distinct\n  classes \u2014 correctly balancing across estimand groups but letting a\n  class with more supported methods outvote a comparable single-method\n  class within one, independent of dependence structure entirely (see the\n  \"Known gap found 2026-09-09\" addendum in\n  `../finished_features/v1_0_0/inference_suite_plan.md`, which documented the\n  original per-class design intent this drifted from). Fix: one\n  highest-priority row per `(class, estimand)` feeds `combined_evidence`;\n  `results_table` display is unaffected.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_suite.R",
+     "exists": true,
+     "last_commit": "7a9736e7 2026-12-24 more v107 todos"
+    },
+    {
+     "path": "metadata/finished_features/v1_0_0/inference_suite_plan.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-210",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3416-3424",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-210",
+   "text": "- [ ] TODO-210 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `performance-autotuning#43925959437.1`, see `audits/research_triage_drafts.md`): **Tuning harness: paired-difference\n  acceptance with adaptive stopping (catalog \u00a712 TODO-12)**\n  - In local_machine_tuning_harness.R (edi_tuning_interleaved_ab / _blocked_ab / _accept_candidate), analyze per-round\n    paired differences with a seeded percentile-bootstrap CI (or Wilcoxon signed-rank), accept only when the CI clears\n    the 5% band, and add pairs adaptively between a minimum and maximum. Self-check on seeded synthetic timings (true\n    effects 0%, 3%, 10%, 30%; noise CV 5-20%): false-accept rate, power, and mean reps per cell vs the current median\n    + 2*IQR rule; then one real tune_EDI_for_this_machine() run.\n  - Done when: false accepts at a 0% effect fall at equal or fewer reps, or closed with the numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-211",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3425-3433",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-211",
+   "text": "- [ ] TODO-211 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `pvalue-combination#43925959437.2`, see `audits/research_triage_drafts.md`): **Tail-accurate p-value combination:\n  Stouffer, min-p and CCT (catalog \u00a711 TODO-7)**\n  - Rewrite zhang_combine_exact_pvals's Stouffer branch as qnorm(p/2, lower.tail=FALSE) and 2*pnorm(abs(z),\n    lower.tail=FALSE), its min-p branch as -expm1(2*log1p(-p)), and cct_combine_pvalues_full with the ACAT small-p\n    branch (1/(p*pi) for p < 1e-15) and pcauchy(T, lower.tail=FALSE). Unit tests at p in {0.5, 1e-8, 1e-16, 1e-20,\n    1e-300}: equal to the old code within 1e-12 relative for p >= 1e-6, and finite, nonzero and correct against Rmpfr\n    references below. No speed benchmark needed (same cost).\n  - Done when: the tests pass and the moved values are listed in NEWS.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-212",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3434-3444",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": true,
+   "todo": "TODO-212",
+   "text": "- [ ] TODO-212 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `random-number-generation#43925959437.1`, see `audits/research_triage_drafts.md`): **Per-draw RNG setup cost in\n  index-seeded kernels; widen seed_for_index past 32 bits**\n  - Micro-benchmark RRng(seed_for_index(master, d)) construction plus first draw against the full per-candidate work in\n    rerandomization_search_cpp (and the greedy/optimal/binary-match search loops) at n in {50, 200, 1000}, p in {2,\n    10}. If setup is >= 30% of a candidate, prototype a counter-based child stream (Philox4x32-10 from Random123,\n    BSD-3, or xoshiro256++ via SplitMix64) keyed by the 64-bit (master, index), keeping draw-index determinism and\n    thread-count invariance (TODO-48 (2) tests).\n  - Done when: a >= 1.5x win on rerandomization_search_cpp end-to-end with thread-count invariance tests green and the\n    draw change documented, or closed with the setup-share numbers. The 32-bit truncation is fixed either way (owner:\n    confirm the one-time seed-pinned draw change).",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-213",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3445-3453",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-213",
+   "text": "- [ ] TODO-213 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `weibull-aft-mle#43925959437.1`, see `audits/research_triage_drafts.md`): **robust_survreg: deterministic data-driven\n  starts before random jitter**\n  - On the survival fixtures (lognormal, loglogistic, and Weibull when the C++ warm start fails), count survreg attempts\n    per fit and wall-clock for the current rule vs (1) init omitted (survreg's own start), (2) intercept = mean log\n    time and log-scale from residual SD, then (3) jitter scaled by |start| only as a last resort, at n = 50, 200,\n    1000, p = 1-10.\n  - Done when: >= 1.5x fewer attempts or time with estimates identical within 1e-6 where both converge, or closed with\n    the numbers.",
+   "citing_commits": [
+    {
+     "sha": "75501bc7",
+     "date": "2026-11-19",
+     "subject": "research triage: owner keeps v1.1.0-TODO-207 and v1.1.0-TODO-213 despite not_faster",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/75501bc7.diff"
+    }
+   ],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-214",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3454-3460",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": false,
+   "todo": "TODO-214",
+   "text": "- [ ] TODO-214 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding\n  `zero-inflated-count-mle#43925959437.1`, see `audits/research_triage_drafts.md`): **Skip sdreport on estimate-only\n  weighted glmmTMB replicates (ZIP/ZINB/hurdle)**\n  - Add se = !estimate_only at the two weighted glmmTMB call sites and time one Bayesian-bootstrap run (B = 200) per\n    class at n = 100, 500, 2000, before and after; check parallel = 1 inside already-parallel replicate loops in the\n    same run.\n  - Done when: a >= 1.5x win with identical replicate estimates (tolerance 1e-10), or closed with the numbers.",
+   "citing_commits": [],
+   "named_files": [
+    {
+     "path": "metadata/audits/research_triage_drafts.md",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    }
+   ],
+   "previous_verdict": null
+  },
+  {
+   "id": "metadata/future_release_plans/release_v1_1_0.md::TODO-215",
+   "reason": "new",
+   "file": "metadata/future_release_plans/release_v1_1_0.md",
+   "lines": "3461-3472",
+   "release": "v1.1.0",
+   "checked": false,
+   "owner_closed": true,
+   "todo": "TODO-215",
+   "text": "- [ ] TODO-215 (added 2026-11-17, agent, owner request; opened for accepted calibration rows): **`InferenceIncidExtendedRobins`:\n  owner revisit of the matched-design anti-conservatism (size about 0.15 at every n).**\n  - v1.0.5-TODO-168 (closed) checked the kernel against the paper (Azriel, Krieger, Kapelner, arXiv:2607.05768,\n    Sec. 2.3.2: Eq. 12 per-block Robins + Eq. 13) and recorded the owner ruling of 2026-10-28: published estimator,\n    inherent at small blocks, fix not applied because it changes default output.\n  - The allowlist-hygiene audit (PR #19, 2026-11-17) removed the 24 `calibration_study_accepted.csv` rows citing that\n    closed TODO, so later campaigns would flag these cells again.\n  - Decided 2026-11-17 (owner): the rows stay for now and cite this TODO; owner revisits later; see [DECISION-v1.1.0-TODO-215](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-215).\n  - Cells: `DesignFixedBinaryMatch` and `DesignFixedMatchingGreedyPairSwitching`, prob_T 0.5, formulas `~.` and `~1`,\n    n = 50 (52), 200, 1000, size and coverage (campaign 2026-11-15-e36c7710).\n  - Done when: the owner either keeps the published estimator (record the ruling here, and the rows keep citing a\n    permanent rationale the hygiene audit accepts) or changes it (then the rows go and the cells pass).",
+   "citing_commits": [
+    {
+     "sha": "16270f74",
+     "date": "2026-11-17",
+     "subject": "Calibration: keep the 24 Extended Robins acceptance rows, re-cited to v1.1.0-TODO-215",
+     "since_last_audit": true,
+     "diff": ".audit-work/commits/16270f74.diff"
+    }
+   ],
+   "named_files": [
+    {
+     "path": "R/EDI/R/inference_incidence_extended_robins.R",
+     "exists": true,
+     "last_commit": "5927ab99 2026-12-06 robust se's, unified API migration, future plans"
+    },
+    {
+     "path": "R/dev_tests/calibration/calibration_study_accepted.csv",
+     "exists": true,
+     "last_commit": "860396c5 2026-12-23 more v107 todos"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_binary_match.R",
+     "exists": true,
+     "last_commit": "07b82ff9 2026-11-30 more docs, tests"
+    },
+    {
+     "path": "R/EDI/R/design_fixed_matching_greedy_pair_switching.R",
+     "exists": true,
+     "last_commit": "07b4e391 2026-12-03 new feature plans mostly"
+    }
+   ],
+   "previous_verdict": null
+  }
+ ]
+}
