@@ -960,7 +960,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			if (private$bootstrap_ci_estimates_extreme(boot_distr, est = est)) {
 				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_extreme_finite_estimates", stage = "estimate"))
 			}
-			stage = if (type %in% c("wald", "bca")) "se" else "estimate"
+			stage = if (type == "wald" || type == "bca") "se" else "estimate"
 			if (type == "wald") {
 				se_boot = edi_sd(boot_distr)
 				if (!is.finite(se_boot) || se_boot <= 0) {

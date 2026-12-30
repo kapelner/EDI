@@ -110,6 +110,52 @@ def test_canonical_scalar_index_selects_the_same_coefficient():
     assert fit["ssq_hat"] == legacy["ssq_hat"]
 
 
+def test_api_argument_accepts_only_the_two_conventions():
+    X, yc, *_ = _data()
+    for bad in ("zero-based", None):
+        with pytest.raises(ValueError, match="'legacy' or 'canonical'"):
+            ek.fast_ols(X, yc, api=bad)
+
+
+@pytest.mark.parametrize("bad, message", [
+    (True, "zero-based integer"),
+    (np.bool_(True), "zero-based integer"),
+    (1.0, "zero-based integer"),
+    ("1", "zero-based integer"),
+    (-1, "nonnegative integer index"),
+    (np.iinfo(np.int32).max, "nonnegative integer index"),
+])
+def test_canonical_scalar_index_rejects_invalid_values(bad, message):
+    X, yc, *_ = _data()
+    coef = np.linalg.lstsq(X, yc, rcond=None)[0]
+    with pytest.raises(ValueError, match=f"j_treat must be a {message}"):
+        ek.ols_hc2_post_fit(X, yc, coef, j_treat=bad, api="canonical")
+
+
+def test_canonical_fixed_idx_none_means_nothing_is_fixed():
+    X, yc, *_ = _data()
+    fit = ek.fast_ols(X, yc, fixed_idx=None, api="canonical")
+    np.testing.assert_array_equal(fit["coefficients"], ek.fast_ols(X, yc, api="canonical")["coefficients"])
+
+
+def test_canonical_non_dict_result_is_returned_unchanged():
+    x = np.array([-1.0, 0.0, 2.0])
+    np.testing.assert_array_equal(ek.fast_pnorm(x, api="canonical"), ek.fast_pnorm(x))
+
+
+def test_canonical_result_keeps_colliding_fields_and_shifts_output_indices():
+    from edi_kernels._conventions import canonical_result
+
+    out = canonical_result("any_kernel", {
+        "XtWX": "working", "fisher_information": "expected", "vcov": "V", "covariance": "C",
+        "information_param_idx": np.array([1, 3]),
+    })
+    # The first legacy field takes the canonical name; no value is dropped or overwritten.
+    assert out["information"] == "working" and out["fisher_information"] == "expected"
+    assert out["vcov"] == "V" and out["covariance"] == "C"
+    np.testing.assert_array_equal(out["information_param_idx"], [0, 2])
+
+
 def test_ols_estimate_only_adds_nothing():
     X, yc, *_ = _data()
     assert set(ek.fast_ols(X, yc)) == {"b", "XtWX"}

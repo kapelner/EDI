@@ -73,8 +73,12 @@ test_that("calibration fixture (incidence, n = 200, Bernoulli, rep 1, ~1): the s
 	des$add_all_subject_responses(ys = stats::rbinom(200, 1L, stats::plogis(-0.5 + 0.5 * X$x1 + 0.5 * X$x2)))
 	o <- InferenceIncidProbitRegr$new(des, model_formula = ~1)
 	spec <- o$.__enclos_env__$private$get_likelihood_test_spec()
-	expect_false(isTRUE(spec$fit_null(0, start = c(460900, 0))$converged))
 	cold <- spec$fit_null(0, start = NULL)
 	expect_true(cold$converged)
 	expect_lt(abs(cold$b[1]), 1)
+	# Since v1.0.7-TODO-134 a null fit that does not converge from its start is refitted cold, so the
+	# absurd start now ends at the same null MLE instead of being returned as not converged.
+	from_absurd <- spec$fit_null(0, start = c(460900, 0))
+	expect_true(from_absurd$converged)
+	expect_equal(as.numeric(from_absurd$b), as.numeric(cold$b), tolerance = 1e-6)
 })

@@ -77,7 +77,6 @@ rand_history_boundary_design = function(response_type, matched) {
 for (case in list(
 	c("InferenceIncidKKModifiedPoisson", "incidence", TRUE),
 	c("InferenceCountRobustPoisson", "count", FALSE),
-	c("InferenceCountKKGLMM", "count", TRUE),
 	c("InferenceOrdinalGCompMeanDiff", "ordinal", FALSE),
 	c("InferenceOrdinalCloglogRegr", "ordinal", FALSE),
 	c("InferenceOrdinalCauchitRegr", "ordinal", FALSE),
@@ -102,3 +101,22 @@ for (case in list(
 		expect_equal(run(TRUE), fresh, tolerance = 1e-6)
 	})
 }
+
+# The treated arm has no events, so the treatment separates the counts and the GLMM has no finite
+# estimate (v1.0.7-TODO-287): the refit statistic is NA with or without a prior estimate, and the
+# score statistic, which needs only the null fit, still gives the same p-value either way.
+test_that("InferenceCountKKGLMM separated-data randomization agrees with and without a prior estimate", {
+	des = rand_history_boundary_design("count", TRUE)
+	run = function(estimate_first, statistic) {
+		inf = InferenceCountKKGLMM$new(des)
+		inf$num_cores = 1L
+		inf$set_seed(19L)
+		if (estimate_first) suppressWarnings(inf$compute_estimate())
+		suppressWarnings(as.numeric(inf$compute_pval(procedure = edi_randomization(r = 19L, statistic = statistic))))
+	}
+	expect_true(is.na(run(FALSE, "estimate")))
+	expect_true(is.na(run(TRUE, "estimate")))
+	fresh = run(FALSE, "score")
+	expect_true(is.finite(fresh))
+	expect_equal(run(TRUE, "score"), fresh)
+})

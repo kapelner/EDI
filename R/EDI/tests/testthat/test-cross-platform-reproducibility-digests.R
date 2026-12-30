@@ -48,6 +48,11 @@ library(EDI)
 # allocation forms more pairs and its digests changed. No other row changed;
 # KK21's rows are unaffected because this case reveals responses, so KK21 is
 # past its KK14 fallback by the time it starts matching.
+#
+# 2026-12-30: the DesignFixedOptimalBlocks w_md5 row was regenerated this way. Its
+# default method = "K-way" now minimizes the Mahalanobis distance (dist = "mahal")
+# instead of ignoring dist; dist = "euclidean" still gives the earlier digest.
+# No other row changed.
 
 repro_thread_counts = function() {
 	available = parallel::detectCores(logical = TRUE)

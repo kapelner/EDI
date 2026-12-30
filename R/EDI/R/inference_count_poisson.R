@@ -498,7 +498,7 @@ InferenceCountPoisson = define_inference_class(
 			p
 		},
 		design_jackknife_ci = function(alpha = 0.05){
-			if (count_arm_without_events(private$y, private$w)) return(c(NA_real_, NA_real_))
+			if (count_arm_without_events(private$y, private$w)) return(edi_na_ci(alpha))
 			jackknife_ci = function(unit) tryCatch({
 				ci = as.numeric(suppressWarnings(private$compute_jackknife_wald_confidence_interval_private(alpha = alpha, unit = unit), classes = "edi_procedure_na_warning"))
 				if (length(ci) >= 2L && all(is.finite(ci[1:2])) && ci[1L] <= ci[2L]) ci[1:2] else c(NA_real_, NA_real_)
