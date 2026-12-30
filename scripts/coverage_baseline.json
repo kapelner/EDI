@@ -1,8 +1,8 @@
 {
   "r": {
-    "coverage_pct": 93.4309,
-    "commit": "4e346f7caae281fc954b7b80b6cae3a064bfa0b5",
-    "measured_at": "2026-12-16T19:04:18Z",
+    "coverage_pct": 93.6839,
+    "commit": "d0cd865e64f2280bc695816c4874f4a68b8098a7",
+    "measured_at": "2026-12-30T21:22:03Z",
     "note": "Reset 2026-11-18 for covr 4.0.0, which stopped counting the generated RcppExports.cpp/RcppExports.R (4,488 lines, all covered). Same-file coverage rose (90.64% -> 90.87% scored by covr 3.6.5); see scheduled run 44277442079."
   },
   "python": {
