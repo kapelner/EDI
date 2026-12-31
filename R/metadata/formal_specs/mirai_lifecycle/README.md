@@ -52,9 +52,7 @@ bug, which confirms the spec can detect it.
 
 ## Not modeled
 
-- `SimulationFramework$run()`, which may grow the pool and passes
-  `always_configure = TRUE`. Its polling goes through the same
-  `poll_mirai_tasks()` as `par_lapply`, but with a 5s liveness throttle and a
-  rolling window that can be twice `num_cores`.
+- `SimulationFramework$run()`, which may grow the pool. `../simulation_pool`
+  covers it.
 - Fork clusters, and nanonext internals. The 2026 CI hang was an unbounded wait
   inside nanonext's C code, which this spec cannot see.

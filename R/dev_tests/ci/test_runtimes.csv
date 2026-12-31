@@ -1423,6 +1423,7 @@ R/dev_tests/testthat_bulk/test-strat-cox-partial-likelihood-degenerate-fallback-
 R/dev_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-strat-cox-weighted-bootstrap-and-rand-ci-block.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-stratified-coxph-kernel-survival-coxph-strata-reference-optimizers-fixed-and-fields.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-studentized-resampling-se-per-replicate-sandwich.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-subsampling-honours-timeouts-like-m-out-of-n.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-suite-and-simulation-record-constructor-refusal-as-refused-rows.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-suite-cct-combination-labels-and-class-discovery-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1470,6 +1471,8 @@ R/dev_tests/testthat_bulk/test-tuning-plan-helpers-restrict-families-effort-time
 R/dev_tests/testthat_bulk/test-tuning-warm-start-operation-and-parallel-crossover-num-cores-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-turnbull-disjoint-interval-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-type1-calibration-summary-reference.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-unified-api-family-bootstrap-one-sided-pvalues.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-unified-api-removed-methods-are-absent.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-unset-num-cores-clears-mirai-state-contracts.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-urn-design-assignment-probability-rule-and-alpha-zero-edge-reference.R,correctness,147.2,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-user-compiled-fn-normalization-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -2027,7 +2030,6 @@ R/EDI/tests/testthat/test-stereotype-logit-loading-boundary.R,coverage,30,bootst
 R/EDI/tests/testthat/test-stereotype-logit-null-refit-pd-gate.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-strat-cox-matched-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-stratified-bootstrap-integer-ids.R,coverage,1,measured_with_30_percent_headroom
-R/EDI/tests/testthat/test-studentized-resampling-se-per-replicate-sandwich.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-subsampling-default-size-too-few-units-is-classed-na.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-suite-unsupported-procedure-message.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-supports-agrees-with-design-refusals.R,coverage,30,bootstrap
@@ -2046,7 +2048,6 @@ R/EDI/tests/testthat/test-unified-api-class-support-is-declared.R,coverage,30,bo
 R/EDI/tests/testthat/test-unified-api-draw-defaults-and-exact-enumeration.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-estimand-registry-and-shift-from-estimand.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-estimate-type-vocabulary-private-methods.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-unified-api-family-bootstrap-one-sided-pvalues.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-bootstrap-resample-and-registry.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-bootstrap-results-carry-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-estimate-per-call-context.R,coverage,30,bootstrap
@@ -2068,7 +2069,6 @@ R/EDI/tests/testthat/test-unified-api-missing-se-returns-na-with-reason.R,covera
 R/EDI/tests/testthat/test-unified-api-numerics-delta-scale-and-accessor-names.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-param-bootstrap-run-diagnostics.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-refusal-reasons-and-subclass-support.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-unified-api-removed-methods-are-absent.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-schema-and-registry-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-summary-beta-rows-bootstrap-same-resamples.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-summary-beta-rows-own-bell-mccaffrey-df.R,coverage,30,bootstrap
@@ -3557,6 +3557,7 @@ R/dev_tests/testthat_bulk/test-strat-cox-partial-likelihood-degenerate-fallback-
 R/dev_tests/testthat_bulk/test-strat-cox-shared-nonestimable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-strat-cox-weighted-bootstrap-and-rand-ci-block.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-stratified-coxph-kernel-survival-coxph-strata-reference-optimizers-fixed-and-fields.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-studentized-resampling-se-per-replicate-sandwich.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-subsampling-honours-timeouts-like-m-out-of-n.R,coverage,30,bootstrap
 R/dev_tests/testthat_bulk/test-suite-and-simulation-record-constructor-refusal-as-refused-rows.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-suite-cct-combination-labels-and-class-discovery-reference.R,coverage,240,bootstrap
@@ -3604,6 +3605,8 @@ R/dev_tests/testthat_bulk/test-tuning-plan-helpers-restrict-families-effort-time
 R/dev_tests/testthat_bulk/test-tuning-warm-start-operation-and-parallel-crossover-num-cores-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-turnbull-disjoint-interval-reference.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-type1-calibration-summary-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-unified-api-family-bootstrap-one-sided-pvalues.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-unified-api-removed-methods-are-absent.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-unset-num-cores-clears-mirai-state-contracts.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-urn-design-assignment-probability-rule-and-alpha-zero-edge-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-user-compiled-fn-normalization-validation-guards-reference.R,coverage,240,bootstrap
