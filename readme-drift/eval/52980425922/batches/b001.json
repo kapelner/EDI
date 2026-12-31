@@ -1,0 +1,397 @@
+{
+ "audit": "readme-drift",
+ "batch": "b001",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/vignettes/articles/matching-on-the-fly.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/matching-on-the-fly.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_matching-on-the-fly.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-9",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "11-13",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "trial-data",
+     "lines": "144-151",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "trial-run",
+     "lines": "153-161",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "trial-reservoir-path",
+     "lines": "168-174",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "trial-pairs",
+     "lines": "179-193",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "trial-reservoir",
+     "lines": "199-201",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "trial-weights",
+     "lines": "206-208",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "balance-replay",
+     "lines": "223-246",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "balance-fig",
+     "lines": "248-264",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "balance-numbers",
+     "lines": "266-270",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "trial-inference",
+     "lines": "305-311",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "trial-rand",
+     "lines": "321-324",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "trial-boot",
+     "lines": "330-333",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "sim",
+     "lines": "376-434",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "sim-fig",
+     "lines": "441-465",
+     "evaluated": true
+    },
+    {
+     "index": 17,
+     "label": "sim-numbers",
+     "lines": "467-494",
+     "evaluated": true
+    },
+    {
+     "index": 18,
+     "label": "incidence",
+     "lines": "557-571",
+     "evaluated": true
+    },
+    {
+     "index": 19,
+     "label": "render-time",
+     "lines": "606-610",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/missing-covariates.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/missing-covariates.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_missing-covariates.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "6-9",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "11-13",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "small-data",
+     "lines": "45-61",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "impute-default",
+     "lines": "66-70",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "other-options",
+     "lines": "75-80",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "imputation-seeded",
+     "lines": "95-104",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "sim-setup",
+     "lines": "158-183",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "sim-run",
+     "lines": "185-196",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "sim-numbers",
+     "lines": "198-201",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "missing-outcome",
+     "lines": "250-258",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "render-time",
+     "lines": "297-300",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/planning-a-study.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/planning-a-study.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_planning-a-study.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-9",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "11-13",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "reps-needed",
+     "lines": "55-58",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "helpers",
+     "lines": "66-79",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "ex1-model",
+     "lines": "91-95",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "ex1-sim",
+     "lines": "124-148",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "ex1-pick",
+     "lines": "150-158",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "ex1-fig",
+     "lines": "160-177",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "ex2-model",
+     "lines": "227-231",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "ex2-risks",
+     "lines": "237-243",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "ex2-loop",
+     "lines": "253-278",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "ex2-fig",
+     "lines": "280-297",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "ex1-size",
+     "lines": "330-352",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "ex2-size",
+     "lines": "367-375",
+     "evaluated": true
+    },
+    {
+     "index": 15,
+     "label": "seq",
+     "lines": "395-413",
+     "evaluated": true
+    },
+    {
+     "index": 16,
+     "label": "final-check",
+     "lines": "447-460",
+     "evaluated": false
+    },
+    {
+     "index": 17,
+     "label": "render-time",
+     "lines": "490-493",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/articles/reporting-an-analysis.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/articles/reporting-an-analysis.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_articles_reporting-an-analysis.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "5-8",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "analysis",
+     "lines": "33-54",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "suite",
+     "lines": "67-76",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "suite-print",
+     "lines": "78-80",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "suite-table",
+     "lines": "95-100",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "one-class",
+     "lines": "117-146",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "kable",
+     "lines": "160-175",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "methods-values",
+     "lines": "240-251",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "save-design",
+     "lines": "299-310",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "citation",
+     "lines": "325-327",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "render-time",
+     "lines": "366-369",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  }
+ ]
+}

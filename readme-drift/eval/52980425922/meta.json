@@ -1,0 +1,47 @@
+{
+ "run": "52980425922",
+ "sha": "56df215415c28b65e966de7894e632c1d38d5022",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/articles/matching-on-the-fly.Rmd",
+    "R/EDI/vignettes/articles/missing-covariates.Rmd",
+    "R/EDI/vignettes/articles/planning-a-study.Rmd",
+    "R/EDI/vignettes/articles/reporting-an-analysis.Rmd"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/cookbook-continuous.Rmd",
+    "R/EDI/vignettes/extending-edi.Rmd",
+    "R/EDI/vignettes/reproducibility.Rmd",
+    "R/EDI/vignettes/EDI.Rmd"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/articles/censored-survival-outcomes.Rmd",
+    "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd",
+    "R/EDI/vignettes/articles/custom-randomization-statistic.Rmd",
+    "R/EDI/vignettes/articles/speed-and-scaling.Rmd"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/vignettes/cookbook-count.Rmd",
+    "R/EDI/vignettes/cookbook-ordinal.Rmd",
+    "R/EDI/vignettes/cookbook-survival.Rmd",
+    "R/EDI/README.md"
+   ]
+  }
+ ],
+ "prompt_hash": "e864b732d6730402"
+}

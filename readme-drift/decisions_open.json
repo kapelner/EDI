@@ -2,15 +2,8 @@
  "readme-drift-d2796a227": {
   "first_seen": "2026-12-17T13:17:39+00:00",
   "key": "claim-drift",
-  "last_seen": "2026-12-17T13:17:39+00:00",
-  "text": "`R/EDI/vignettes/articles/planning-a-study.Rmd` (claim-drift): Prose (line 60-61) says R = 250 to 500 per power point 'gives a half-width of 4 to 5 percentage points'. The reps-needed chunk (chunk 3) shows R_needed = 246 for half-width 0.05, 385 for 0.04 and 683 for 0.03. So R = 500 gives a half-width of about 3.5 points (between 0.04 and 0.03), not 4. R = 250 does give about 5 points. R = 500 is used for example 2 (R2) and the size check (R_size); the 1000-trial size check gives about 2.5. The range should read about '3.5 to 5'. No exact output line shows 3.5, so no automatic fix.",
-  "unit": "R/EDI/vignettes/articles/planning-a-study.Rmd"
- },
- "readme-drift-d2796a227-2": {
-  "first_seen": "2026-12-17T13:17:39+00:00",
-  "key": "claim-drift",
-  "last_seen": "2026-12-17T13:17:39+00:00",
-  "text": "`R/EDI/vignettes/articles/planning-a-study.Rmd` (claim-drift): Prose (lines 194-203, static text) says plain OLS on the matched design has a standard error that 'does not know about the matching, so it overstates the uncertainty and gives up part of the gain'. The recorded power table (chunk 6) shows no loss: FixedBinaryMatch + ContinOLS has power equal to or higher than FixedBinaryMatch + ContinKKOLSOneLik at every n (e.g. n=30: 0.520 vs 0.464; n=50: 0.780 vs 0.752; n=70: 0.912 vs 0.912; n=90: 0.952 vs 0.932; n=150: 1.000 vs 0.996). Chunk 7 gives the same n_pick (70) for both. The size check (chunk 13) shows plain OLS at 0.050, not conservative. The 'overstates / gives up part of the gain' claim is not supported by this output. Only the conditional inline text at line 361 adapts to the output.",
+  "last_seen": "2026-12-31T14:47:32+00:00",
+  "text": "`R/EDI/vignettes/articles/planning-a-study.Rmd` (claim-drift): Lines 202-203 say plain OLS on the matched design 'overstates the uncertainty and gives up part of the gain', and line 361 builds on this with 'the overstated standard error seen above'. The recorded output does not show this. In chunk 6 (ex1-sim) plain OLS on the matched design has power at least as high as the matched analysis at every n: 0.520 vs 0.464 at n=30, 0.780 vs 0.752 at n=50, equal 0.912 at n=70, 0.952 vs 0.932 at n=90, 0.980 vs 0.976 at n=120, 1.000 vs 0.996 at n=150. In chunk 13 (ex1-size) its null rejection rate is 0.050 at n=70, interval 0.031 to 0.069, so it is not conservative. The static prose is unconditional, while the inline R at line 361 is conditional and takes its 'not clearly below 5%' branch. The prose has probably drifted from the output.",
   "unit": "R/EDI/vignettes/articles/planning-a-study.Rmd"
  },
  "readme-drift-d8a0cce42": {

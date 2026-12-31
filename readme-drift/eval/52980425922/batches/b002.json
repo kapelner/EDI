@@ -1,0 +1,271 @@
+{
+ "audit": "readme-drift",
+ "batch": "b002",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/vignettes/cookbook-continuous.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/cookbook-continuous.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_cookbook-continuous.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "40-43",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "45-56",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "fixed-design",
+     "lines": "65-73",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "ols",
+     "lines": "83-90",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "ols-rand",
+     "lines": "97-100",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "ols-boot",
+     "lines": "109-112",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "suite",
+     "lines": "132-139",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "seq-design",
+     "lines": "150-157",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "seq-inference",
+     "lines": "166-173",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/extending-edi.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/extending-edi.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_extending-edi.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-13",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "setup",
+     "lines": "23-26",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "shells",
+     "lines": "68-74",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "median-diff",
+     "lines": "98-139",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "rand-boot",
+     "lines": "154-184",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "rules",
+     "lines": "215-220",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "custom-design",
+     "lines": "246-277",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/reproducibility.Rmd",
+   "reason": "changed",
+   "doc": "R/EDI/vignettes/reproducibility.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_reproducibility.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "seed-fixed-vs-sequential",
+     "lines": "85-114",
+     "evaluated": true
+    },
+    {
+     "index": 3,
+     "label": "seed-sequential-reload",
+     "lines": "119-131",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "seed-sequential-unseeded-reload",
+     "lines": "144-158",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "seed-inference",
+     "lines": "342-358",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "seed-per-design",
+     "lines": "378-392",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "seed-per-design-opt-out",
+     "lines": "397-404",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  },
+  {
+   "id": "R/EDI/vignettes/EDI.Rmd",
+   "reason": "something it depends on changed",
+   "doc": "R/EDI/vignettes/EDI.Rmd",
+   "outputs_file": ".audit-work/readme_outputs/R_EDI_vignettes_EDI.Rmd.json",
+   "chunks": [
+    {
+     "index": 1,
+     "label": "",
+     "lines": "10-12",
+     "evaluated": true
+    },
+    {
+     "index": 2,
+     "label": "install",
+     "lines": "92-95",
+     "evaluated": false
+    },
+    {
+     "index": 3,
+     "label": "setup",
+     "lines": "100-110",
+     "evaluated": true
+    },
+    {
+     "index": 4,
+     "label": "design",
+     "lines": "114-123",
+     "evaluated": true
+    },
+    {
+     "index": 5,
+     "label": "inference",
+     "lines": "131-138",
+     "evaluated": true
+    },
+    {
+     "index": 6,
+     "label": "summary-table",
+     "lines": "153-155",
+     "evaluated": true
+    },
+    {
+     "index": 7,
+     "label": "rand",
+     "lines": "174-177",
+     "evaluated": true
+    },
+    {
+     "index": 8,
+     "label": "suite",
+     "lines": "188-195",
+     "evaluated": true
+    },
+    {
+     "index": 9,
+     "label": "helper",
+     "lines": "205-214",
+     "evaluated": true
+    },
+    {
+     "index": 10,
+     "label": "tour-incidence",
+     "lines": "222-227",
+     "evaluated": true
+    },
+    {
+     "index": 11,
+     "label": "tour-count",
+     "lines": "234-239",
+     "evaluated": true
+    },
+    {
+     "index": 12,
+     "label": "tour-proportion",
+     "lines": "246-254",
+     "evaluated": true
+    },
+    {
+     "index": 13,
+     "label": "tour-survival",
+     "lines": "262-271",
+     "evaluated": true
+    },
+    {
+     "index": 14,
+     "label": "tour-ordinal",
+     "lines": "278-283",
+     "evaluated": true
+    }
+   ],
+   "chunk_errors": []
+  }
+ ]
+}
