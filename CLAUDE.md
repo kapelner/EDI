@@ -101,6 +101,22 @@ build in that turn. A unity install (and any `--preclean`) leaves no per-file
 `.o` files, so the targeted-compile relink above will find them missing —
 that is the "stop and ask" case, not a reason to build them yourself.
 
+## Long runs go to GitHub-hosted runners, not the owner's machine
+
+Owner ruling 2027-01-01: most runs belong on GitHub's runners. Simulations, calibration and power studies, benchmarks
+over many cells, full test suites and anything else expected to take more than about 10 minutes of CPU run as a
+workflow in `.github/workflows/`, on the free standard runners (EDI is public; no self-hosted or paid runners).
+
+- Use an existing workflow if one fits (`calibration-fast-tier.yml`, `calibration-study.yml`,
+  `comprehensive-study.yml`, `rand-score-refit-power.yml`, ...); otherwise add a `workflow_dispatch` one: build EDI
+  once, split the work into shards of about an hour, upload rows as artifacts, summarize in the step summary.
+- Set `max-parallel` to 16 or less so push CI keeps some of the 20 concurrent job slots, and pin `--cores 4`.
+- A workflow can be started only once its file is on `main`, and it runs pushed code. Pushing still needs the
+  owner's go-ahead; do not fall back to a long local run while waiting for it.
+- Local runs are for short checks (a few test files, one or two replicates), capped at 2 cores. Timings that must
+  be comparable with the owner's machine are the exception: ask first.
+- Never leave results that matter only in `/tmp` or a session scratch folder: they are lost when the session ends.
+
 ## Trail learnings stay local: never commit `.trail/` in this repo
 
 EDI is a **public** repo. `.trail/` is gitignored (`.gitignore` line 1) and nothing

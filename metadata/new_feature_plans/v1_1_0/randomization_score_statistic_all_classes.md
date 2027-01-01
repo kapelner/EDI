@@ -739,6 +739,14 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     (`edi_randomization(statistic = "estimate")`, e.g. `rand_refit` in `CAL_EXTRA_PVAL_PROCEDURES`,
     `calibration_fast_tier_common.R`) and `rand_score` retired or kept as an alias. Its result is the revisit point of
     DECISION-v1.1.0-TODO-300w: a family where the score has less power than refit goes back to the refit default.
+  - 2026-12-31 (Claude): built as a stand-alone paired study instead of a harness procedure,
+    `R/dev_tests/calibration/compare_rand_score_refit_power.R`: both statistics on the same data and the same redraws,
+    so the comparison is on the discordant pairs (exact McNemar) and needs far fewer replicates than two separate
+    rejection rates. 66 classes, `~ 1` and `~ .`, n = 50, the study's 50%-power effect, 199 redraws. The local
+    run of 2026-12-31 stopped with its session at 200-210 pairs per cell and its rows were lost; interim reading: power
+    about equal overall, score 5-8 points lower for the four quantile-regression classes with `~ 1`. Redone on GitHub
+    runners by `.github/workflows/rand-score-refit-power.yml` (1,000 pairs per cell); results and the per-family
+    verdict to be added here.
 - [x] TODO-11: **Default statistic (owner decision after TODO-10).** Per family, whether `type = "score"` becomes the
   default randomization statistic. DECISION-v1.1.0-TODO-267's revisit rule applies: only where calibration shows size
   and power at least as good as the refit statistic. A default change is a documented default change (NEWS, the D2

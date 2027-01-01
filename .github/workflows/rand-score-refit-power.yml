@@ -1,0 +1,152 @@
+name: rand-score-refit-power
+
+# v1.1.0-TODO-300 (metadata/new_feature_plans/v1_1_0/randomization_score_statistic_all_classes.md TODO-10): power
+# (and size) of the score randomization statistic, the default since DECISION-v1.1.0-TODO-300w, against the refit
+# statistic, on the same data and redraws, for every class that offers the score. By hand only; a study, not a gate.
+# The shards split the replicates: each runs every cell for its own range, and a replicate's seed is its number, so
+# the split does not change the rows. max-parallel 10 leaves runner slots for push CI.
+on:
+  workflow_dispatch:
+    inputs:
+      reps:
+        description: 'Replicates (pairs) per cell'
+        default: '1000'
+      n:
+        description: 'Sample size'
+        default: '50'
+      effects:
+        description: 'alt (power), null (size) or null,alt'
+        default: 'alt'
+      power:
+        description: 'Effect size: power20, power50 or power80'
+        default: 'power50'
+      reps_per_shard:
+        description: 'Replicates per shard (50 is about 1 h at n = 50 with one effect)'
+        default: '50'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rand-score-refit-power
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ranges: ${{ steps.plan.outputs.ranges }}
+    steps:
+      - name: Split the replicates
+        id: plan
+        env:
+          REPS: ${{ inputs.reps }}
+          PER: ${{ inputs.reps_per_shard }}
+        run: |
+          ranges="$(python3 -c 'import json, os; n, k = int(os.environ["REPS"]), int(os.environ["PER"]); print(json.dumps([f"{a}:{min(n, a + k - 1)}" for a in range(1, n + 1, k)]))')"
+          echo "ranges=$ranges" >> "$GITHUB_OUTPUT"
+          echo "$ranges"
+
+  # Compile EDI once and share it (as calibration-fast-tier.yml does).
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EDI_PORTABLE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: R/EDI
+          dependencies: '"all"'
+      - name: Install current commit into an isolated library
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/.edi-install-scratch"
+          MAKEFLAGS="-j$(nproc)" R CMD INSTALL --library="$GITHUB_WORKSPACE/.edi-install-scratch" R/EDI
+      - run: tar -czf edi-build.tar.gz .edi-install-scratch
+      - uses: actions/upload-artifact@v7
+        with:
+          name: power-edi-build
+          path: edi-build.tar.gz
+          retention-days: 3
+
+  shards:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        reps: ${{ fromJSON(needs.plan.outputs.ranges) }}
+    env:
+      OMP_NUM_THREADS: 1
+      MKL_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: R/EDI
+          dependencies: '"all"'
+      - uses: actions/download-artifact@v8
+        with:
+          name: power-edi-build
+          path: .
+      - name: Restore the pre-built library
+        run: |
+          tar -xzf edi-build.tar.gz
+          echo "R_LIBS=$GITHUB_WORKSPACE/.edi-install-scratch${R_LIBS:+:$R_LIBS}" >> "$GITHUB_ENV"
+      - name: Run replicates ${{ matrix.reps }}
+        env:
+          REPS: ${{ matrix.reps }}
+          N: ${{ inputs.n }}
+          EFFECTS: ${{ inputs.effects }}
+          POWER: ${{ inputs.power }}
+        # --secs stops before the job limit, so the finished rows are always uploaded
+        run: |
+          echo "SHARD=${REPS/:/-}" >> "$GITHUB_ENV"
+          Rscript R/dev_tests/calibration/compare_rand_score_refit_power.R --out "power/${REPS/:/-}" \
+            --reps "$REPS" --n "$N" --effects "$EFFECTS" --power "$POWER" --cores 4 --secs 18000
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: power-shard-${{ env.SHARD }}
+          path: power
+          if-no-files-found: warn
+
+  summarize:
+    needs: shards
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: power-shard-*
+          merge-multiple: true
+          path: power
+      - name: Compare the two statistics
+        run: |
+          Rscript R/dev_tests/calibration/compare_rand_score_refit_power.R --out power --summarize 1 \
+            --summary-md "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: power-results
+          path: power
+          retention-days: 90
+      - name: Fail if any shard did not finish
+        if: needs.shards.result != 'success'
+        run: |
+          echo "shards: ${{ needs.shards.result }}; the table covers only the rows that were uploaded." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
