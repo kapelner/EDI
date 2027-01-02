@@ -1,0 +1,168 @@
+{
+ "audit": "rd",
+ "batch": "b010",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/InferenceSurvivalKKRankRegrIVWC.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSurvivalKKRankRegrIVWC.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_KK_rank_regr.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_KK_rank_regr.R",
+     "lines": "1-29"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_KK_rank_regr.R",
+     "lines": "91-92"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalRestrictedMeanDiff.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSurvivalRestrictedMeanDiff.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_rmst.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_rmst.R",
+     "lines": "1-87"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_rmst.R",
+     "lines": "99-123"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_rmst.R",
+     "lines": "150-154"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_rmst.R",
+     "lines": "194-202"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/fast_beta_regression_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_beta_regression_cpp.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R",
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "479-577"
+    },
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "233-236"
+    }
+   ],
+   "editable": false,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00200000000000067,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/fast_beta_regression_weighted_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_beta_regression_weighted_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "582-630"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/fast_ordinal_cauchit_regression_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_ordinal_cauchit_regression_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "2736-2812"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/fast_ordinal_regression_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_ordinal_regression_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "3504-3574"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/fast_ordinal_regression_with_var_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_ordinal_regression_with_var_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "3623-3660"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/fast_probit_regression_with_var_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_probit_regression_with_var_cpp.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R",
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "4052-4097"
+    },
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "1899-1901"
+    }
+   ],
+   "editable": false
+  }
+ ]
+}

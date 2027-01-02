@@ -1,0 +1,162 @@
+{
+ "audit": "rd",
+ "batch": "b007",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/set_warm_start_dispatch_policy.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/set_warm_start_dispatch_policy.Rd",
+   "sources": [
+    "R/EDI/R/globals.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/globals.R",
+     "lines": "1712-1752"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00199999999999889,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/toggle_asserts.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/toggle_asserts.Rd",
+   "sources": [
+    "R/EDI/R/globals.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/globals.R",
+     "lines": "102-119"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/KKWilcoxIVWCSource.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/KKWilcoxIVWCSource.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_KK_wilcox_ivwc.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_KK_wilcox_ivwc.R",
+     "lines": "1-8"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/compute_bai_distr_parallel_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/compute_bai_distr_parallel_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "404-431"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/dot-normalize_optimizer_algorithm.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/dot-normalize_optimizer_algorithm.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "92-133"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/fast_poisson_regression_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_poisson_regression_cpp.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "407-495"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/DesignFixedMatchingGreedyPairSwitching.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/DesignFixedMatchingGreedyPairSwitching.Rd",
+   "sources": [
+    "R/EDI/R/design_fixed_matching_greedy_pair_switching.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_fixed_matching_greedy_pair_switching.R",
+     "lines": "1-68"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_matching_greedy_pair_switching.R",
+     "lines": "78-106"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_matching_greedy_pair_switching.R",
+     "lines": "132-139"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_matching_greedy_pair_switching.R",
+     "lines": "250-259"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0120000000000005,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/DesignSeqOneByOneRandomBlockSize.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/DesignSeqOneByOneRandomBlockSize.Rd",
+   "sources": [
+    "R/EDI/R/design_seq_one_by_one_random_block_size.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_random_block_size.R",
+     "lines": "1-67"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_random_block_size.R",
+     "lines": "74-110"
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_random_block_size.R",
+     "lines": "154-158"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0200000000000014,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

@@ -1,11 +1,4 @@
 {
- "rd-d048e37bb": {
-  "first_seen": "2026-11-28T16:05:00+00:00",
-  "key": "example-weak",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`InferenceOrdinalPartialProportionalOddsRegr.Rd` (example-weak): The page is about the `nonparallel` argument (covariates allowed a separate coefficient per threshold), but the example (inference_ordinal_partial_proportional_odds.R:73-83) has one covariate and never passes `nonparallel`. With the default empty `nonparallel` it fits the plain proportional-odds model, so the VGAM/clm partial path is not shown. The whole example is in \\donttest as well.",
-  "unit": "R/EDI/man/InferenceOrdinalPartialProportionalOddsRegr.Rd"
- },
  "rd-d069877d7": {
   "first_seen": "2026-12-26T14:17:33+00:00",
   "key": "unclear",
@@ -16,8 +9,8 @@
  "rd-d0b33b0bd": {
   "first_seen": "2026-12-26T14:17:33+00:00",
   "key": "example",
-  "last_seen": "2026-12-26T14:17:33+00:00",
-  "text": "`InferenceOrdinalKKCondAdjCatLogitRegr.Rd`: proposed example NOT applied, it does not pass the check (default part under 4 s, CPU/elapsed at most 2.5, every seed clean): with \\donttest, seed 2 of 5: warning: InferenceOrdinalKKCondAdjCatLogitRegr: estimate returned NA (reason: ordinal_cond_clogit_extreme_treatment_coefficient). Suppress with suppressWarnings(expr, classes = \"edi_estimate_unavailable_warning\").; with \\donttest, seed 5 of 5: warning: InferenceOrdinalKKCondAdjCatLogitRegr: dropped covariate(s) column 2, column 3 and refit because the fit with all covariates failed or did not pass the fit checks (e.g. no convergence or no usable standard error). The reported results are for the reduced model. Suppress with suppressWarnings(expr, classes = \"edi_covariate_dropped_warning\").. Cause given: With n = 10 and random 4-category responses, too few matched pairs lie in adjacent categories for the conditional logit to fit, so the fit is unavailable.\n\n```r\nseq_des = DesignSeqOneByOneKK14$new(n = 40, response_type = 'ordinal')\nfor (i in 1:40) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))\n}\nseq_des$add_all_subject_responses(sample(rep(1:3, length.out = 40)))\n\\donttest{\ninf = InferenceOrdinalKKCondAdjCatLogitRegr$new(seq_des)\ninf$compute_estimate()\n}\n```",
+  "last_seen": "2027-01-02T14:53:46+00:00",
+  "text": "`InferenceOrdinalKKCondAdjCatLogitRegr.Rd`: proposed example NOT applied, it does not pass the check (default part under 4 s, CPU/elapsed at most 2.5, every seed clean): with \\donttest, seeds 4, 5 of 5: warning: InferenceOrdinalKKCondAdjCatLogitRegr: dropped covariate(s) column 2 and refit because the fit with all covariates failed or did not pass the fit checks (e.g. no convergence or no usable standard error). The reported results are for the reduced model. Suppress with suppressWarnings(expr, classes = \"edi_covariate_dropped_warning\").. Cause given: n = 10 with 4 random categories leaves too few informative adjacent-category pairs, so the conditional logit fit is unavailable (ordinal_cond_clogit_fit_unavailable).\n\n```r\nseq_des = DesignSeqOneByOneKK14$new(n = 30, response_type = 'ordinal')\nfor (i in 1:30) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))\n}\nseq_des$add_all_subject_responses(sample(rep(1:3, length.out = 30)))\ninf = InferenceOrdinalKKCondAdjCatLogitRegr$new(seq_des)\n\\donttest{\ninf$compute_estimate()\n}\n```",
   "unit": "R/EDI/man/InferenceOrdinalKKCondAdjCatLogitRegr.Rd"
  },
  "rd-d0b984343": {
@@ -27,19 +20,19 @@
   "text": "`edi_warn_dep_cens_rho_boundary_once.Rd` (unclear): The page documents the function edi_warn_dep_cens_rho_boundary_once(), but its title and description are the block meant for the SurvivalDepCensTransformSource list: \"Dependent-censoring transformation component source\" and \"Source list for the dependent-censoring transformation survival component.\" (R/EDI/R/inference_survival_dep_cens_transform.R:1-5). The function was added at line 9, between that block and the list at line 29, so roxygen attached the block to the function. The page says nothing about the function, which warns once per object when atanh(rho) is at the kernel clamp (\u00b13).\n  - now: \u201cSource list for the dependent-censoring transformation survival component.\u201d\n  - suggested: \u201cRaise one classed warning (edi_dep_cens_rho_boundary_warning) per object when the fitted correlation between event and censoring times is at its limit; the returned values are unchanged.\u201d",
   "unit": "R/EDI/man/edi_warn_dep_cens_rho_boundary_once.Rd"
  },
- "rd-d0da8ea2f": {
-  "first_seen": "2026-12-19T13:09:46+00:00",
-  "key": "unclear",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`DesignFixedOptimalBlocks.Rd` (unclear): The `method` argument says \"ompr\" is \"solved with GLPK via ompr\", and the class details say the same. The `roi_solver` argument and the \"Solver backend\" section say the solver can be glpk, gurobi or cplex. So the \"ompr\" text is wrong whenever roi_solver is not \"glpk\". Say \"solved with the MILP backend chosen by roi_solver (GLPK by default)\". See R/EDI/R/design_fixed_optimal_blocks.R:27-28, 197-200 and 205-208.",
-  "unit": "R/EDI/man/DesignFixedOptimalBlocks.Rd"
- },
  "rd-d0e504412": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "param-mismatch",
   "last_seen": "2026-12-26T14:17:33+00:00",
   "text": "`InferenceIncidWald.Rd` (param-mismatch): The `model_formula` param (inference_incid_wald.R:57-60) is documented as an 'Optional formula for covariate adjustment' that builds a new design matrix. The class description (lines 13-16) says covariates are ignored, and the estimate and Wald SE come only from the arm proportions. The param text should say it is accepted for interface consistency and ignored, as the Newcombe page does at inference_incidence_newcombe_univ.R:63-66.",
   "unit": "R/EDI/man/InferenceIncidWald.Rd"
+ },
+ "rd-d0f45229b": {
+  "first_seen": "2027-01-02T14:53:46+00:00",
+  "key": "unclear",
+  "last_seen": "2027-01-02T14:53:46+00:00",
+  "text": "`Design.Rd` (unclear): The `capabilities()` description (design_abstract.R:691-707) refers to \"this TODO's implementation\" and to a function that \"briefly unioned\" class-level capabilities. Readers of the help page have no TODO to consult, and the history does not help them use the method. Suggest dropping the history and stating only that the result reflects this instance's construction-time state, with `DesignFixediBCRD` constructed with an unknown `n` as the example.\n  - now: \u201cconfirmed as a real, reproducible false positive during this TODO's implementation, not a hypothetical.\u201d\n  - suggested: \u201cthis would be a false positive for any such instance.\u201d",
+  "unit": "R/EDI/man/Design.Rd"
  },
  "rd-d10c59fd3": {
   "first_seen": "2026-12-19T13:09:46+00:00",
@@ -61,13 +54,6 @@
   "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "`Inference.Rd` (unclear): The `get_supported_estimate_types` description says \"The point-estimate types this object can be requested with\". That is ungrammatical and hard to parse, because the object is not what gets requested (R/EDI/R/inference_all_abstract.R:734-735). It should read \"The point-estimate types that can be requested from this object with the verbs' `estimate_type` argument.\"\n  - now: \u201cThe point-estimate types this object can be requested with the verbs' \\code{estimate_type} argument.\u201d\n  - suggested: \u201cThe point-estimate types that can be requested from this object with the verbs' \\code{estimate_type} argument.\u201d",
   "unit": "R/EDI/man/Inference.Rd"
- },
- "rd-d1caeef84": {
-  "first_seen": "2026-12-12T23:31:10+00:00",
-  "key": "param-mismatch",
-  "last_seen": "2026-12-12T23:31:10+00:00",
-  "text": "`IncidenceProbitLikelihoodSource.Rd` (param-mismatch): The `subject_or_block_weights` param is described as \"Row weights\", but the method converts these subject- or block-level weights to row weights itself (inference_incidence_probit.R:49, expand_subject_or_block_weights_to_row_weights). The method description at lines 35-38 also says subject/block-level. The log-binomial sibling says \"Bootstrap weights at the subject or block level\".\n  - now: \u201cRow weights for the bootstrap sample.\u201d\n  - suggested: \u201cBootstrap weights at the subject or block level.\u201d",
-  "unit": "R/EDI/man/IncidenceProbitLikelihoodSource.Rd"
  },
  "rd-d1ccc0e2d": {
   "first_seen": "2026-12-12T23:31:10+00:00",
@@ -118,25 +104,11 @@
   "text": "`fast_neg_bin_cpp.Rd` (return-mismatch): The \\value item `converged` says it is TRUE when `gradient_norm < eps_g`. The fitter now judges convergence by the Newton decrement against `convergence_tol` (R/EDI/src/fast_negbin_regression.cpp:341 \"converged iff the gradient in SE units is <= convergence_tol\"), and the same page documents `convergence_tol` that way (R/EDI/R/RcppExports.R:2697). The page therefore describes two different convergence rules.\n  - now: \u201cA logical value indicating whether the final gradient norm was below the convergence tolerance (\\code{gradient_norm < eps_g}); uniform across the \\code{\"lbfgs\"}/\\code{\"newton_raphson\"} optimizers.\u201d\n  - suggested: \u201cA logical value indicating whether the Newton decrement (the gradient in standard-error units) was at most \\code{convergence_tol}; uniform across the \\code{\"lbfgs\"}/\\code{\"newton_raphson\"} optimizers.\u201d",
   "unit": "R/EDI/man/fast_neg_bin_cpp.Rd"
  },
- "rd-d467bc97c": {
-  "first_seen": "2026-12-19T13:09:46+00:00",
-  "key": "return-mismatch",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`fast_ordinal_regression_cpp.Rd` (return-mismatch): The @return list omits fields the function returns: hit_iteration_cap, gradient_norm, min_eigenvalue_information, newton_decrement and decrement_plateau (R/EDI/src/fast_ordinal_regression.cpp:321-328 and 340-345). The sibling weighted page lists the first three, and the probit page lists them too. The text comes from C++ //' comments, so this is for a human.",
-  "unit": "R/EDI/man/fast_ordinal_regression_cpp.Rd"
- },
- "rd-d486ce6b5": {
-  "first_seen": "2026-12-19T13:09:46+00:00",
-  "key": "example-weak",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`InferenceIncidCMH.Rd` (example-weak): The class is defined by its randomization-based (CMH-variance) standard error, but the example only calls compute_estimate(), the simple mean difference, and never touches the standard error. Adding inf$compute_ci() (or compute_pval()) would show what the page is about. Only the estimate was run (example_run is clean at 0.18 s), so the added call needs a timing check.",
-  "unit": "R/EDI/man/InferenceIncidCMH.Rd"
- },
  "rd-d56992cf3": {
   "first_seen": "2026-12-26T14:17:33+00:00",
   "key": "example",
-  "last_seen": "2026-12-26T14:17:33+00:00",
-  "text": "`InferenceSurvivalGehanWilcox.Rd`: could not find exactly one @examples block for it in R/EDI/R/inference_survival_gehan_wilcox.R (2 found). Cause: Random Bernoulli assignment at n = 10 can leave an arm empty or tiny, so the estimate comes back NA with a warning. Balanced assignment on a larger n fixes it.\n\n```r\n\\donttest{\nset.seed(1)\nseq_des = DesignSeqOneByOneiBCRD$new(n = 20, response_type = 'survival')\nfor (i in 1:20) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))\n}\nseq_des$add_all_subject_responses(runif(20))\ninf = InferenceSurvivalGehanWilcox$new(seq_des)\ninf$compute_estimate()\n}\n```",
+  "last_seen": "2027-01-02T14:53:46+00:00",
+  "text": "`InferenceSurvivalGehanWilcox.Rd`: could not find exactly one @examples block for it in R/EDI/R/inference_survival_gehan_wilcox.R (2 found). Cause: Bernoulli assignment with n = 10 can produce a very unbalanced or one-armed allocation, so the estimate is unavailable for some seeds.\n\n```r\nseq_des = DesignSeqOneByOneiBCRD$new(n = 10, response_type = 'survival')\nfor (i in 1:10) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))\n}\nseq_des$add_all_subject_responses(runif(10, 0.5, 5))\n\\donttest{\ninf = InferenceSurvivalGehanWilcox$new(seq_des)\ninf$compute_estimate()\n}\n```",
   "unit": "R/EDI/man/InferenceSurvivalGehanWilcox.Rd"
  },
  "rd-d5ae51257": {
@@ -167,26 +139,12 @@
   "text": "`InferenceIncidKKCondLogitGLMMIVWC.Rd` (param-mismatch): @param max_abs_log_sigma says 'Cap for a reasonable log random-effect variance (default 8)' (line 62). The class description (lines 24-25) and the sibling OneLik page (line 202) say the argument is accepted but unused, because the model has no random effect.",
   "unit": "R/EDI/man/InferenceIncidKKCondLogitGLMMIVWC.Rd"
  },
- "rd-d78fe7a8d": {
-  "first_seen": "2026-12-19T13:09:46+00:00",
-  "key": "unclear",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`fast_beta_regression_cpp.Rd` (unclear): The Details say `converged` is TRUE only when the standard-error-scaled gradient is at most 1e-6 (RcppExports.R:500-503). The `convergence_tol` parameter says the fit is also accepted on a rounding-plateau rule up to 1e-4 and sets a configurable tolerance (RcppExports.R:542). These two statements conflict. The @return list also omits the `newton_decrement` and `decrement_plateau` components that the parameter text says are returned.",
-  "unit": "R/EDI/man/fast_beta_regression_cpp.Rd"
- },
  "rd-d7973d8a5": {
   "first_seen": "2026-12-12T23:31:10+00:00",
   "key": "unclear",
   "last_seen": "2026-12-12T23:31:10+00:00",
   "text": "`get_parallel_dispatch_policy.Rd` (unclear): The paragraph 'Unlike get_cold_start_dispatch_policy(), ... will never propose un-serializing anything named here.' (R/EDI/R/globals.R:1044-1053) follows the @return tag with no tag of its own. Roxygen therefore adds it to the \\value section, where it is not a description of the returned object. It reads as general background and belongs in @details or the description.",
   "unit": "R/EDI/man/get_parallel_dispatch_policy.Rd"
- },
- "rd-d7da628a6": {
-  "first_seen": "2026-12-19T13:09:46+00:00",
-  "key": "unclear",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`InferencePropBetaRegr.Rd` (unclear): The Estimand paragraph says 'Only \"marginal_mean_diff\" is supported', but prop_beta_family_get_supported_estimands_impl() (inference_proportion_beta.R:41-43) returns both \"conditional\" and \"marginal_mean_diff\". It should say that \"marginal_mean_diff\" is the only non-conditional (marginal) estimand supported.\n  - now: \u201cOnly \\code{\"marginal_mean_diff\"} is supported \u2014 a ratio of two mean proportions, both bounded in \\eqn{[0,1]}, is not the standard estimand for a beta-regression treatment effect the way a rate ratio is for count data.\u201d\n  - suggested: \u201cAmong marginal estimands only \\code{\"marginal_mean_diff\"} is supported \u2014 a ratio of two mean proportions, both bounded in \\eqn{[0,1]}, is not the standard estimand for a beta-regression treatment effect the way a rate ratio is for count data.\u201d",
-  "unit": "R/EDI/man/InferencePropBetaRegr.Rd"
  },
  "rd-d8364b8b2": {
   "first_seen": "2026-12-12T23:31:10+00:00",
@@ -216,19 +174,19 @@
   "text": "`wilson_score_interval_cpp.Rd` (other): The help page is only a title. It has no description, no @param for x, n and alpha, and no @return. Neighbouring pages such as mn_ci_cpp (RcppExports.R:4915-4921) document these. This page comes from C++ //' comments, so it is reported but no sentence fix is proposed.",
   "unit": "R/EDI/man/wilson_score_interval_cpp.Rd"
  },
+ "rd-d9a93d261": {
+  "first_seen": "2027-01-02T14:53:46+00:00",
+  "key": "unclear",
+  "last_seen": "2027-01-02T14:53:46+00:00",
+  "text": "`DesignFixedBlockedCluster.Rd` (unclear): In the Jackknife paragraph, \"It is NA with an edi_procedure_na_warning if any block holds exactly one treated and one control cluster\" follows sentences about simulation coverage and the recommendation to use the randomization test. The pronoun \"It\" could refer to the interval, the test or the jackknife, and the reader can't tell which. Naming the cluster jackknife as the subject would fix this (design_fixed_blocked_cluster.R:44-47).\n  - now: \u201cIt is \\code{NA} with an \\code{edi_procedure_na_warning} if any block holds exactly one treated and one control cluster, because deleting either removes the whole block and that block would add nothing to the standard error.\u201d\n  - suggested: \u201cThe cluster jackknife is \\code{NA} with an \\code{edi_procedure_na_warning} if any block holds exactly one treated and one control cluster, because deleting either removes the whole block and that block would add nothing to the standard error.\u201d",
+  "unit": "R/EDI/man/DesignFixedBlockedCluster.Rd"
+ },
  "rd-d9b405576": {
   "first_seen": "2026-12-19T13:09:46+00:00",
   "key": "grammar",
   "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "`DesignFixedBlocking.Rd` (grammar): A stray line holding only a period follows 'as many replicates as blocks'. It renders as a space before the full stop. See R/EDI/R/design_fixed_blocking.R:128-129.\n  - now: \u201cBefore EDI 1.0.6 a replicate deleted a whole block, which left only as many replicates as blocks .\u201d\n  - suggested: \u201cBefore EDI 1.0.6 a replicate deleted a whole block, which left only as many replicates as blocks.\u201d\n  - not applied automatically: the changed words straddle a line break",
   "unit": "R/EDI/man/DesignFixedBlocking.Rd"
- },
- "rd-d9c4d2c48": {
-  "first_seen": "2026-12-19T13:09:46+00:00",
-  "key": "other",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`fast_beta_regression_cpp.Rd` (other): The @seealso says `fast_beta_regression` is the \"R-level wrapper with betareg fallback\", but the wrapper has no betareg fallback. R/EDI/R/helper_glm_fit.R:1084-1088 and 1100-1109 say a failed native fit warns and returns NA, and that betareg is never substituted. The text comes from C++ comments, so a human must fix it (RcppExports.R:558-559).\n  - now: \u201c\\code{\\link{fast_beta_regression}} for the R-level wrapper with \\pkg{betareg} fallback\u201d\n  - suggested: \u201c\\code{\\link{fast_beta_regression}} for the R-level wrapper (failures are reported as NA, with no fallback fitter)\u201d",
-  "unit": "R/EDI/man/fast_beta_regression_cpp.Rd"
  },
  "rd-da1fbbb0e": {
   "first_seen": "2026-12-19T13:09:46+00:00",
@@ -286,11 +244,18 @@
   "text": "`fast_neg_bin_cpp.Rd` (unclear): The `eps_g` text differs between the two merged blocks. R/EDI/R/helper_glm_fit.R:267 calls it the \"primary stopping criterion\" and RcppExports.R:2698 calls it the \"stopping criterion\". Under the `convergence_tol` rule (fast_negbin_regression.cpp:341-344) `eps_g` is only passed to the optimizer, and `convergence_tol` decides `converged`. Say which one governs `converged`.",
   "unit": "R/EDI/man/fast_neg_bin_cpp.Rd"
  },
+ "rd-dc50d1098": {
+  "first_seen": "2027-01-02T14:53:46+00:00",
+  "key": "unclear",
+  "last_seen": "2027-01-02T14:53:46+00:00",
+  "text": "`get_adjacent_category_logit_sandwich_parts_cpp.Rd` (unclear): The @return (RcppExports.R:230-232, generated from C++ comments, so not editable here) says \"the column sums of `scores` are `get_adjacent_category_logit_score_cpp`\". A column sum cannot literally be a function. It should read \"equal the vector returned by\". The link to `get_adjacent_category_logit_score_cpp` is also already reported as a bad link in mechanical.json.",
+  "unit": "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd"
+ },
  "rd-dc8ab7497": {
   "first_seen": "2026-12-26T14:17:33+00:00",
   "key": "example",
-  "last_seen": "2026-12-26T14:17:33+00:00",
-  "text": "`InferenceIncidKKCondLogitIVWC.Rd`: proposed example NOT applied, it does not pass the check (default part under 4 s, CPU/elapsed at most 2.5, every seed clean): with \\donttest, seeds 3, 4, 5 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").. Cause given: Too few reservoir and pair subjects for 2 covariates + treatment, so the logistic fit is (quasi-)separated and warns.\n\n```r\nn = 80\nseq_des = DesignSeqOneByOneKK14$new(n = n, response_type = 'incidence')\nfor (i in seq_len(n)) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))\n}\nseq_des$add_all_subject_responses(rbinom(n, 1, 0.5))\n\\donttest{\ninf = InferenceIncidKKCondLogitIVWC$new(seq_des)\ninf$compute_estimate()\n}\n```",
+  "last_seen": "2027-01-02T14:53:46+00:00",
+  "text": "`InferenceIncidKKCondLogitIVWC.Rd`: proposed example NOT applied, it does not pass the check (default part under 4 s, CPU/elapsed at most 2.5, every seed clean): with \\donttest, seeds 2, 3 of 5: warning: InferenceIncidKKCondLogitIVWC: separation in the reservoir; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence intervals are not meaningful here. Consider an exact incidence method or a randomization test. Suppress with suppressWarnings(expr, classes = \"edi_logistic_separation_warning\").. Cause given: 30 subjects with two covariates and pure-noise binary responses leave a small reservoir and few discordant pairs, so the logistic fits separate and the separation warning fires.\n\n```r\nseq_des = DesignSeqOneByOneKK14$new(n = 60, response_type = 'incidence')\nfor (i in 1:60) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))\n}\n\\donttest{\nseq_des$add_all_subject_responses(rbinom(60, 1, 0.5))\ninf = InferenceIncidKKCondLogitIVWC$new(seq_des)\ninf$compute_estimate()\n}\n```",
   "unit": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd"
  },
  "rd-dcfde49d6": {
@@ -338,8 +303,8 @@
  "rd-de97d396b": {
   "first_seen": "2026-12-19T13:09:46+00:00",
   "key": "example",
-  "last_seen": "2026-12-26T14:17:33+00:00",
-  "text": "`InferenceSurvivalDepCensTransformRegr.Rd`: proposed example NOT applied, it does not pass the check (default part under 4 s, CPU/elapsed at most 2.5, every seed clean): with \\donttest, seeds 1, 2, 3, 4, 5 of 5: warning: InferenceSurvivalDepCensTransformRegr: the estimated correlation between event and censoring times is at its limit (rho = -0.995). The treatment estimate is still reported, but its model-based standard error treats rho as known, so it may be too small, and the estimate can depend strongly on rho. Suppress with suppressWarnings(expr, classes = \"edi_dep_cens_rho_boundary_warning\").. Cause given: Uncensored n = 10 data gives the model nothing to estimate rho from, so rho hits the 0.995 clamp and the boundary warning fires. The example needs both arms and both event and censored subjects.\n\n```r\n\\donttest{\nset.seed(1)\nn = 40\nseq_des = DesignSeqOneByOneiBCRD$new(n = n, response_type = 'survival')\nfor (i in 1:n) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))\n}\nev = rexp(n)\ncn = runif(n, 0, 2.5)\nobs = pmin(ev, cn)\nis_event = ev <= cn\nseq_des$add_all_subject_responses(\n  ys = ifelse(is_event, obs, NA),\n  y_Ls = ifelse(is_event, NA, obs),\n  y_Rs = ifelse(is_event, NA, Inf)\n)\ninf = InferenceSurvivalDepCensTransformRegr$new(seq_des)\ninf$compute_estimate()\n}\n```",
+  "last_seen": "2027-01-02T14:53:46+00:00",
+  "text": "`InferenceSurvivalDepCensTransformRegr.Rd`: proposed example NOT applied, it does not pass the check (default part under 4 s, CPU/elapsed at most 2.5, every seed clean): with \\donttest, seed 1 of 5: warning: InferenceSurvivalDepCensTransformRegr: the estimated correlation between event and censoring times is at its limit (rho = 0.995). The treatment estimate is still reported, but its model-based standard error treats rho as known, so it may be too small, and the estimate can depend strongly on rho. Suppress with suppressWarnings(expr, classes = \"edi_dep_cens_rho_boundary_warning\").. Cause given: n = 10 with no censored subjects leaves rho unidentified, so the fit lands on the rho boundary for some seeds and warns.\n\n```r\nseq_des = DesignSeqOneByOneBernoulli$new(n = 60, response_type = 'survival')\nfor (i in 1:60) {\n  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))\n}\nw = seq_des$get_w()\nt_event = exp(0.5 - 0.4 * w + rnorm(60))\nt_cens = exp(1 + rnorm(60))\nobserved = pmin(t_event, t_cens)\nis_event = t_event <= t_cens\nseq_des$add_all_subject_responses(\n  ys = ifelse(is_event, observed, NA),\n  y_Ls = ifelse(is_event, NA, observed),\n  y_Rs = ifelse(is_event, NA, Inf)\n)\n\\donttest{\ninf = InferenceSurvivalDepCensTransformRegr$new(seq_des)\ninf$compute_estimate()\n}\n```",
   "unit": "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd"
  },
  "rd-deb244934": {
@@ -355,12 +320,5 @@
   "last_seen": "2026-12-19T13:09:46+00:00",
   "text": "`fast_ordinal_cloglog_regression_with_var_cpp.Rd` (return-mismatch): @return says \"`vcov` is omitted (and `ssq_b_j` is `NaN`) if the fit did not converge\" (RcppExports.R:3141). The sibling page fast_ordinal_cloglog_regression_cpp (line 3094-3095) and the cauchit pages say `vcov` is `NULL` in that case, so \"omitted\" is inconsistent. A `NULL` element and a missing element differ for `is.null()` versus `names()`. Please check the C++ and use one wording. Not editable here because the text comes from C++ comments.",
   "unit": "R/EDI/man/fast_ordinal_cloglog_regression_with_var_cpp.Rd"
- },
- "rd-dfe1c70bc": {
-  "first_seen": "2026-12-19T13:09:46+00:00",
-  "key": "return-mismatch",
-  "last_seen": "2026-12-19T13:09:46+00:00",
-  "text": "`fast_ordinal_regression_with_var_cpp.Rd` (return-mismatch): The @return omits hit_iteration_cap, gradient_norm, min_eigenvalue_information, newton_decrement and decrement_plateau, which the shared fit returns (fast_ordinal_regression.cpp:340-345). The weighted variant's page lists several of them. The text comes from C++ comments, so this is for a human.",
-  "unit": "R/EDI/man/fast_ordinal_regression_with_var_cpp.Rd"
  }
 }

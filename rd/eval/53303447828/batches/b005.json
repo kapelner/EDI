@@ -1,0 +1,137 @@
+{
+ "audit": "rd",
+ "batch": "b005",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/fast_beta_regression.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/fast_beta_regression.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "1052-1096"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00200000000000067,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/fast_beta_regression_with_var.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/fast_beta_regression_with_var.Rd",
+   "sources": [
+    "R/EDI/R/helper_glm_fit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": "1112-1164"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00200000000000067,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/compute_wilcox_hl_distr_parallel_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/compute_wilcox_hl_distr_parallel_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "4935-4944"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/fast_dnbinom_mu_vec_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_dnbinom_mu_vec_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "2287-2329"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/get_cpoisson_combined_hessian_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/get_cpoisson_combined_hessian_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "1002-1030"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/get_identity_binomial_regression_weighted_hessian_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/get_identity_binomial_regression_weighted_hessian_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "1638-1661"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/get_identity_binomial_regression_weighted_score_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/get_identity_binomial_regression_weighted_score_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "1610-1633"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/get_negbin_regression_hessian_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/get_negbin_regression_hessian_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "2494-2514"
+    }
+   ],
+   "editable": false
+  }
+ ]
+}

@@ -1,0 +1,293 @@
+{
+ "audit": "rd",
+ "batch": "b011",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/fast_zinb_ridge_limit_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_zinb_ridge_limit_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "5239-5282"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "217-234"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/Design.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/Design.Rd",
+   "sources": [
+    "R/EDI/R/design_abstract.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "1-141"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "145-149"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "151-155"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "157-161"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "163-166"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "168-171"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "173-233"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "314-333"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "431-450"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "518-521"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "543-545"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "549-550"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "560-561"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "570-572"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "583-589"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "597-598"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "606-612"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "624-633"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "637-639"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "643-645"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "649-653"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "658-660"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "665-667"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "671-673"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "677-679"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "683-686"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "691-708"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "734-738"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "742-763"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "767-776"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "780-793"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "797-804"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "809-827"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "831-842"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "846-863"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "867-874"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "878-883"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "896-898"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "902-905"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "909-912"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "916-924"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "928-939"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "943-945"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "949-951"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "955-957"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "961-963"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "967-969"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "973-976"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "980-990"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "997-1002"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "1030-1032"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "1036-1043"
+    },
+    {
+     "file": "R/EDI/R/design_abstract.R",
+     "lines": "1056-1056"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0190000000000001,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_zero_inflated.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "2-225"
+    },
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "251-268"
+    },
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "272-285"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.369,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

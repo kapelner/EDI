@@ -1,0 +1,211 @@
+{
+ "audit": "rd",
+ "batch": "b009",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/InferenceCustomAsymp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceCustomAsymp.Rd",
+   "sources": [
+    "R/EDI/R/inference_custom_extensions.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_custom_extensions.R",
+     "lines": "1-27"
+    },
+    {
+     "file": "R/EDI/R/inference_custom_extensions.R",
+     "lines": "33-36"
+    },
+    {
+     "file": "R/EDI/R/inference_custom_extensions.R",
+     "lines": "40-47"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidExactBinomial.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceIncidExactBinomial.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_exact_binomial.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_exact_binomial.R",
+     "lines": "187-220"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_exact_binomial.R",
+     "lines": "238-239"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_exact_binomial.R",
+     "lines": "242-246"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalPartialProportionalOddsRegr.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceOrdinalPartialProportionalOddsRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_partial_proportional_odds.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_partial_proportional_odds.R",
+     "lines": "1-84"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_partial_proportional_odds.R",
+     "lines": "96-112"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_partial_proportional_odds.R",
+     "lines": "132-137"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_partial_proportional_odds.R",
+     "lines": "144-160"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_partial_proportional_odds.R",
+     "lines": "181-195"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalRidit.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceOrdinalRidit.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_ridit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_ridit.R",
+     "lines": "35-89"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_ridit.R",
+     "lines": "101-119"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_ridit.R",
+     "lines": "132-137"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_ridit.R",
+     "lines": "147-159"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_ridit.R",
+     "lines": "218-221"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_ridit.R",
+     "lines": "226-228"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.242000000000001,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceResamplingCore.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceResamplingCore.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_abstract_resampling_core.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_abstract_resampling_core.R",
+     "lines": "1-17"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/InferenceSolverDiagnostics.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSolverDiagnostics.Rd",
+   "sources": [
+    "R/EDI/R/inference_solver_diagnostics.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_solver_diagnostics.R",
+     "lines": "223-231"
+    },
+    {
+     "file": "R/EDI/R/inference_solver_diagnostics.R",
+     "lines": "235-252"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyNormalIVWC.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyNormalIVWC.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R",
+     "lines": "743-762"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_GLMM_weibull_frailty_normal.R",
+     "lines": "836-837"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/InferenceSurvivalKKLWACoxPHIVWC.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceSurvivalKKLWACoxPHIVWC.Rd",
+   "sources": [
+    "R/EDI/R/inference_survival_KK_lwa_cox.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_survival_KK_lwa_cox.R",
+     "lines": "1-34"
+    },
+    {
+     "file": "R/EDI/R/inference_survival_KK_lwa_cox.R",
+     "lines": "94-95"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

@@ -1,0 +1,192 @@
+{
+ "audit": "rd",
+ "batch": "b008",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/IncidenceProbitLikelihoodSource.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/IncidenceProbitLikelihoodSource.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_probit.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_probit.R",
+     "lines": "1-5"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_probit.R",
+     "lines": "8-23"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_probit.R",
+     "lines": "35-47"
+    }
+   ],
+   "editable": true
+  },
+  {
+   "id": "R/EDI/man/ObservationalDesignMatching.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/ObservationalDesignMatching.Rd",
+   "sources": [
+    "R/EDI/R/design_observational_matching.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_observational_matching.R",
+     "lines": "1-33"
+    },
+    {
+     "file": "R/EDI/R/design_observational_matching.R",
+     "lines": "45-68"
+    },
+    {
+     "file": "R/EDI/R/design_observational_matching.R",
+     "lines": "107-116"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0169999999999995,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/fast_identity_binomial_regression_with_var_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_identity_binomial_regression_with_var_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "1916-1976"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/fast_log_pnorm_vec_cpp.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/fast_log_pnorm_vec_cpp.Rd",
+   "sources": [
+    "R/EDI/R/RcppExports.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/RcppExports.R",
+     "lines": "2375-2394"
+    }
+   ],
+   "editable": false
+  },
+  {
+   "id": "R/EDI/man/get_inference_procedure_validity.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/get_inference_procedure_validity.Rd",
+   "sources": [
+    "R/EDI/R/inference_validity_lookup.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_validity_lookup.R",
+     "lines": "286-358"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.415000000000001,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceAllSimpleAverageDiff.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceAllSimpleAverageDiff.Rd",
+   "sources": [
+    "R/EDI/R/inference_all_average_diff.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_all_average_diff.R",
+     "lines": "331-368"
+    },
+    {
+     "file": "R/EDI/R/inference_all_average_diff.R",
+     "lines": "435-437"
+    },
+    {
+     "file": "R/EDI/R/inference_all_average_diff.R",
+     "lines": "440-443"
+    },
+    {
+     "file": "R/EDI/R/inference_all_average_diff.R",
+     "lines": "446-451"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.280000000000001,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceBaiAdjustedTKK14.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceBaiAdjustedTKK14.Rd",
+   "sources": [
+    "R/EDI/R/inference_continuous_KK14_bai.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_continuous_KK14_bai.R",
+     "lines": "1-38"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK14_bai.R",
+     "lines": "106-107"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 1.198,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceCountHurdlePoisson.Rd",
+   "reason": "rotation (1 in 8 weekly runs)",
+   "rd_file": "R/EDI/man/InferenceCountHurdlePoisson.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_hurdle.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_hurdle.R",
+     "lines": "2-175"
+    },
+    {
+     "file": "R/EDI/R/inference_count_hurdle.R",
+     "lines": "192-206"
+    },
+    {
+     "file": "R/EDI/R/inference_count_hurdle.R",
+     "lines": "210-223"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.202,
+    "seeds_run": 5
+   }
+  }
+ ]
+}

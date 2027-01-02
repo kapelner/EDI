@@ -1,0 +1,157 @@
+{
+ "run": "53303447828",
+ "sha": "43174cd4c1e27015d8b33821640dc2325f85e803",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/DesignFixedOptimalBlocks.Rd",
+    "R/EDI/man/InferenceContinKKRobustRegrOneLik.Rd",
+    "R/EDI/man/InferenceCountZeroInflatedNegBin.Rd",
+    "R/EDI/man/InferenceIncidCMH.Rd",
+    "R/EDI/man/InferenceOrdinalKKGLMM.Rd",
+    "R/EDI/man/InferencePropBetaRegr.Rd",
+    "R/EDI/man/DesignFixedBlockedCluster.Rd",
+    "R/EDI/man/InferenceContinKKGLMM.Rd"
+   ]
+  },
+  {
+   "id": "b002",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/InferenceContinKKQuantileRegrIVWC.Rd",
+    "R/EDI/man/InferenceContinKKQuantileRegrOneLik.Rd",
+    "R/EDI/man/InferenceContinRobustRegr.Rd",
+    "R/EDI/man/InferenceCountKKGLMM.Rd",
+    "R/EDI/man/InferenceCountPoissonKKGEE.Rd",
+    "R/EDI/man/InferenceIncidBinomialIdentityRiskDiff.Rd",
+    "R/EDI/man/InferenceIncidExtendedRobins.Rd",
+    "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd"
+   ]
+  },
+  {
+   "id": "b003",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/InferenceIncidLogBinomial.Rd",
+    "R/EDI/man/InferenceJackknife.Rd",
+    "R/EDI/man/InferenceOrdinalKKCLMM.Rd",
+    "R/EDI/man/InferenceOrdinalKKCLMMCloglog.Rd",
+    "R/EDI/man/InferenceOrdinalKKCLMMProbit.Rd",
+    "R/EDI/man/InferenceOrdinalKKCondAdjCatLogitRegr.Rd",
+    "R/EDI/man/InferenceOrdinalKKGEE.Rd",
+    "R/EDI/man/InferencePropKKQuantileRegrIVWC.Rd"
+   ]
+  },
+  {
+   "id": "b004",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/InferencePropKKQuantileRegrOneLik.Rd",
+    "R/EDI/man/InferencePropQuantileRegr.Rd",
+    "R/EDI/man/InferenceSuite.Rd",
+    "R/EDI/man/InferenceSurvivalDepCensTransformRegr.Rd",
+    "R/EDI/man/InferenceSurvivalGehanWilcox.Rd",
+    "R/EDI/man/SimulationFramework.Rd",
+    "R/EDI/man/dot-init_kk_quantile_regr_one_lik.Rd",
+    "R/EDI/man/edi_wald.Rd"
+   ]
+  },
+  {
+   "id": "b005",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/fast_beta_regression.Rd",
+    "R/EDI/man/fast_beta_regression_with_var.Rd",
+    "R/EDI/man/compute_wilcox_hl_distr_parallel_cpp.Rd",
+    "R/EDI/man/fast_dnbinom_mu_vec_cpp.Rd",
+    "R/EDI/man/get_cpoisson_combined_hessian_cpp.Rd",
+    "R/EDI/man/get_identity_binomial_regression_weighted_hessian_cpp.Rd",
+    "R/EDI/man/get_identity_binomial_regression_weighted_score_cpp.Rd",
+    "R/EDI/man/get_negbin_regression_hessian_cpp.Rd"
+   ]
+  },
+  {
+   "id": "b006",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/get_omp_max_threads_cpp.Rd",
+    "R/EDI/man/get_warm_start_dispatch_policy.Rd",
+    "R/EDI/man/get_weibull_regression_hessian_cpp.Rd",
+    "R/EDI/man/mean_cpp.Rd",
+    "R/EDI/man/mn_ci_cpp.Rd",
+    "R/EDI/man/pocock_simon_assign_and_update_cpp.Rd",
+    "R/EDI/man/set_cold_start_dispatch_policy.Rd",
+    "R/EDI/man/set_num_cores.Rd"
+   ]
+  },
+  {
+   "id": "b007",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/set_warm_start_dispatch_policy.Rd",
+    "R/EDI/man/toggle_asserts.Rd",
+    "R/EDI/man/KKWilcoxIVWCSource.Rd",
+    "R/EDI/man/compute_bai_distr_parallel_cpp.Rd",
+    "R/EDI/man/dot-normalize_optimizer_algorithm.Rd",
+    "R/EDI/man/fast_poisson_regression_cpp.Rd",
+    "R/EDI/man/DesignFixedMatchingGreedyPairSwitching.Rd",
+    "R/EDI/man/DesignSeqOneByOneRandomBlockSize.Rd"
+   ]
+  },
+  {
+   "id": "b008",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/IncidenceProbitLikelihoodSource.Rd",
+    "R/EDI/man/ObservationalDesignMatching.Rd",
+    "R/EDI/man/fast_identity_binomial_regression_with_var_cpp.Rd",
+    "R/EDI/man/fast_log_pnorm_vec_cpp.Rd",
+    "R/EDI/man/get_inference_procedure_validity.Rd",
+    "R/EDI/man/InferenceAllSimpleAverageDiff.Rd",
+    "R/EDI/man/InferenceBaiAdjustedTKK14.Rd",
+    "R/EDI/man/InferenceCountHurdlePoisson.Rd"
+   ]
+  },
+  {
+   "id": "b009",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/InferenceCustomAsymp.Rd",
+    "R/EDI/man/InferenceIncidExactBinomial.Rd",
+    "R/EDI/man/InferenceOrdinalPartialProportionalOddsRegr.Rd",
+    "R/EDI/man/InferenceOrdinalRidit.Rd",
+    "R/EDI/man/InferenceResamplingCore.Rd",
+    "R/EDI/man/InferenceSolverDiagnostics.Rd",
+    "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyNormalIVWC.Rd",
+    "R/EDI/man/InferenceSurvivalKKLWACoxPHIVWC.Rd"
+   ]
+  },
+  {
+   "id": "b010",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/InferenceSurvivalKKRankRegrIVWC.Rd",
+    "R/EDI/man/InferenceSurvivalRestrictedMeanDiff.Rd",
+    "R/EDI/man/fast_beta_regression_cpp.Rd",
+    "R/EDI/man/fast_beta_regression_weighted_cpp.Rd",
+    "R/EDI/man/fast_ordinal_cauchit_regression_cpp.Rd",
+    "R/EDI/man/fast_ordinal_regression_cpp.Rd",
+    "R/EDI/man/fast_ordinal_regression_with_var_cpp.Rd",
+    "R/EDI/man/fast_probit_regression_with_var_cpp.Rd"
+   ]
+  },
+  {
+   "id": "b011",
+   "model": "claude-sonnet-5-5",
+   "units": [
+    "R/EDI/man/fast_zinb_ridge_limit_cpp.Rd",
+    "R/EDI/man/get_adjacent_category_logit_sandwich_parts_cpp.Rd",
+    "R/EDI/man/Design.Rd",
+    "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd"
+   ]
+  }
+ ],
+ "prompt_hash": "51cd4a5a29d09cfa"
+}

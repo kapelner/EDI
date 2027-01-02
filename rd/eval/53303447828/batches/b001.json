@@ -1,0 +1,239 @@
+{
+ "audit": "rd",
+ "batch": "b001",
+ "model": "claude-sonnet-5-5",
+ "units": [
+  {
+   "id": "R/EDI/man/DesignFixedOptimalBlocks.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/DesignFixedOptimalBlocks.Rd",
+   "sources": [
+    "R/EDI/R/design_fixed_optimal_blocks.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_fixed_optimal_blocks.R",
+     "lines": "1-163"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_optimal_blocks.R",
+     "lines": "169-176"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_optimal_blocks.R",
+     "lines": "178-223"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.0279999999999987,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceContinKKRobustRegrOneLik.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceContinKKRobustRegrOneLik.Rd",
+   "sources": [
+    "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R",
+     "lines": "366-450"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R",
+     "lines": "538-539"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.00100000000000122,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceCountZeroInflatedNegBin.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceCountZeroInflatedNegBin.Rd",
+   "sources": [
+    "R/EDI/R/inference_count_zero_inflated.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "342-539"
+    },
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "544-559"
+    },
+    {
+     "file": "R/EDI/R/inference_count_zero_inflated.R",
+     "lines": "563-571"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.228,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceIncidCMH.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceIncidCMH.Rd",
+   "sources": [
+    "R/EDI/R/inference_incidence_cmh.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_incidence_cmh.R",
+     "lines": "1-56"
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_cmh.R",
+     "lines": "69-83"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.219999999999999,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceOrdinalKKGLMM.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceOrdinalKKGLMM.Rd",
+   "sources": [
+    "R/EDI/R/inference_ordinal_KK_combined.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "408-515"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "536-549"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "559-585"
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_combined.R",
+     "lines": "594-616"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.324,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferencePropBetaRegr.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferencePropBetaRegr.Rd",
+   "sources": [
+    "R/EDI/R/inference_proportion_beta.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "46-177"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "199-217"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "237-251"
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": "258-270"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/DesignFixedBlockedCluster.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/DesignFixedBlockedCluster.Rd",
+   "sources": [
+    "R/EDI/R/design_fixed_blocked_cluster.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "1-78"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "88-90"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "92-119"
+    },
+    {
+     "file": "R/EDI/R/design_fixed_blocked_cluster.R",
+     "lines": "207-221"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.016,
+    "seeds_run": 5
+   }
+  },
+  {
+   "id": "R/EDI/man/InferenceContinKKGLMM.Rd",
+   "reason": "changed",
+   "rd_file": "R/EDI/man/InferenceContinKKGLMM.Rd",
+   "sources": [
+    "R/EDI/R/inference_continuous_KK_glmm.R"
+   ],
+   "roxygen_blocks": [
+    {
+     "file": "R/EDI/R/inference_continuous_KK_glmm.R",
+     "lines": "1-81"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_glmm.R",
+     "lines": "100-127"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_glmm.R",
+     "lines": "140-153"
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_glmm.R",
+     "lines": "162-181"
+    }
+   ],
+   "editable": true,
+   "example_run": {
+    "clean": true,
+    "elapsed_outside_donttest": 0.000999999999999446,
+    "seeds_run": 5
+   }
+  }
+ ]
+}
