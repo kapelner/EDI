@@ -1,0 +1,165 @@
+{
+ "audit": "numerical-robustness",
+ "batch": "b004",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/EDI/R/inference_survival_KK_lwa_cox.R",
+   "reason": "new",
+   "file": "R/EDI/R/inference_survival_KK_lwa_cox.R",
+   "language": "R",
+   "lines": 246,
+   "r_classes": [
+    "InferenceSurvivalKKLWACoxPHIVWC",
+    "InferenceSurvivalKKLWACoxPHOneLik"
+   ],
+   "cpp_kernels_called": [
+    {
+     "export": "fast_coxph_regression_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp"
+    },
+    {
+     "export": "get_coxph_score_residuals_cpp",
+     "file": "R/EDI/src/fast_coxph_regression.cpp"
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-cox-newton-descent-guard.R",
+    "R/EDI/tests/testthat/test-cox-score-residuals-and-stratified-cluster-vcov.R",
+    "R/EDI/tests/testthat/test-coxph-robust-vcov.R",
+    "R/EDI/tests/testthat/test-hardened-fit-rejection-returns-na-not-error.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-kk-bootstrap-method-inheritance.R",
+    "R/EDI/tests/testthat/test-kk-ivwc-bayesian-bootstrap-replicates-match-estimator.R",
+    "R/EDI/tests/testthat/test-kk-strat-cox-ivwc-reservoir-fallback-usability.R",
+    "R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.R",
+    "R/EDI/tests/testthat/test-onelik-lik-test-dispatch-glmm-lwa.R",
+    "R/EDI/tests/testthat/test-rcpp-fitting-equivalence.R",
+    "R/EDI/tests/testthat/test-rcpp-fitting-real-data.R",
+    "R/EDI/tests/testthat/test-robust-se-df-parity-cluster-tier.R",
+    "R/EDI/tests/testthat/test-wald-pval-nonzero-delta.R",
+    "R/EDI/tests/testthat/test-warm-start-dispatch-policy-refactor.R",
+    "R/dev_tests/testthat_bulk/test-comprehensive-coverage-mc-registry-gaps-reference.R",
+    "R/dev_tests/testthat_bulk/test-comprehensive-kk-matched-cox-covariate-cap-reference.R",
+    "R/dev_tests/testthat_bulk/test-cox-bayesian-bootstrap-weighted-refit-uses-breslow-ties.R",
+    "R/dev_tests/testthat_bulk/test-cox-cached-constrained-risk-set-reference.R",
+    "R/dev_tests/testthat_bulk/test-cox-cluster-constrained-sandwich-reference.R",
+    "R/dev_tests/testthat_bulk/test-coxph-kernel-tied-times-breslow-cluster-robust-vcov-optimizers-and-fixed-reference.R",
+    "R/dev_tests/testthat_bulk/test-coxph-robust-vcov-dominant-risk-score-cancellation.R",
+    "R/dev_tests/testthat_bulk/test-dispatch-policy-resolution-core-count-hierarchy-and-dead-pattern-audit-reference.R",
+    "R/dev_tests/testthat_bulk/test-fast-coxph-regression-unconverged-kernel-result-stops-contracts.R",
+    "R/dev_tests/testthat_bulk/test-glmm-weibull-frailty-loggamma-onelik-randomization-estimate-effective-time-dead-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-ivwc-compound-classes-nonzero-delta-not-implemented-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-lwa-cox-ivwc-shared-nonestimable-branches-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-lwa-cox-onelik-combined-fit-failed-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-lwa-cox-onelik-randomization-estimate-refit-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-lwa-cox-onelik-weighted-bootstrap-cluster.R",
+    "R/dev_tests/testthat_bulk/test-kk-rank-regr-and-lwa-cox-ivwc-shared-reservoir-only-branch-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-rank-regr-ivwc-nonzero-delta-not-implemented-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-rank-regr-ivwc-shared-nonestimable-branches-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-strat-cox-ivwc-rcpp-cox-fit-is-usable-predicate-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-strat-cox-ivwc-shared-matched-reservoir-combination-branches-reference.R",
+    "R/dev_tests/testthat_bulk/test-parametric-bootstrap-lr-all-capable-classes.R",
+    "R/dev_tests/testthat_bulk/test-partial-likelihood-migration-baseline.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-survival.R",
+    "R/dev_tests/testthat_bulk/test-strat-cox-optimization-alg-reaches-native-cox-kernel.R",
+    "R/dev_tests/testthat_bulk/test-survival-expected-attempt-roster-reference.R"
+   ],
+   "recent_commits": [
+    "825003a9 2026-12-16 more HC/CR work",
+    "6ec77ea6 2026-12-12 Rd audit: proposed changes",
+    "5a573456 2026-12-12 latest work on score test, etc [skip ci]",
+    "d94630d7 2026-12-07 more unified API work, score test rand",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans"
+   ]
+  },
+  {
+   "id": "R/EDI/R/inference_survival_KK_rank_regr_ivwc_abstract.R",
+   "reason": "new",
+   "file": "R/EDI/R/inference_survival_KK_rank_regr_ivwc_abstract.R",
+   "language": "R",
+   "lines": 423,
+   "r_classes": [],
+   "cpp_kernels_called": [
+    {
+     "export": "fast_gehan_aft_regression_cpp",
+     "file": "R/EDI/src/fast_gehan_wilcox.cpp"
+    },
+    {
+     "export": "hc_meat_cpp",
+     "file": "R/EDI/src/robust_sandwich_engine.cpp"
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-cluster-fit-sandwich-parts-scores.R",
+    "R/EDI/tests/testthat/test-cox-score-residuals-and-stratified-cluster-vcov.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-converges-at-the-root-and-refuses-flat-fits.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-matches-aftsrr-golden.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-unordered-pair-pass-matches-ordered-pair-sums.R",
+    "R/EDI/tests/testthat/test-glm-fitters-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-kk-rank-regr-onelik-matches-aftsrr-and-sandwich.R",
+    "R/EDI/tests/testthat/test-likelihood-fits-sandwich-parts-scores-and-bread.R",
+    "R/EDI/tests/testthat/test-ordinal-lor-gee-multgee-parity-and-cluster-scores.R",
+    "R/EDI/tests/testthat/test-quantile-regr-kernel-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-random-effect-cluster-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-robust-post-fit-sandwich-golden.R",
+    "R/EDI/tests/testthat/test-robust-regression-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-robust-sandwich-engine-parity.R",
+    "R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R",
+    "R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R",
+    "R/EDI/tests/testthat/test-unified-api-summary-beta-rows-own-bell-mccaffrey-df.R",
+    "R/EDI/tests/testthat/test-weibull-per-unit-scores.R",
+    "R/dev_tests/testthat_bulk/test-kk-rank-regr-ivwc-weighted-passthrough-reference.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-kk-rank-regression.R",
+    "R/dev_tests/testthat_bulk/test-studentized-resampling-se-per-replicate-sandwich.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans",
+    "d2197f15 2026-12-03 mostly doc",
+    "fc14c6d9 2026-12-03 kk21 replay"
+   ]
+  },
+  {
+   "id": "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R",
+   "reason": "new",
+   "file": "R/EDI/R/inference_survival_KK_rank_regr_one_lik.R",
+   "language": "R",
+   "lines": 392,
+   "r_classes": [
+    "InferenceSurvivalKKRankRegrOneLik"
+   ],
+   "cpp_kernels_called": [
+    {
+     "export": "fast_gehan_aft_regression_cpp",
+     "file": "R/EDI/src/fast_gehan_wilcox.cpp"
+    },
+    {
+     "export": "gehan_null_unit_scores_cpp",
+     "file": "R/EDI/src/rand_score_gehan.cpp"
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-converges-at-the-root-and-refuses-flat-fits.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-matches-aftsrr-golden.R",
+    "R/EDI/tests/testthat/test-gehan-aft-kernel-unordered-pair-pass-matches-ordered-pair-sums.R",
+    "R/EDI/tests/testthat/test-kk-rank-regr-onelik-matches-aftsrr-and-sandwich.R",
+    "R/EDI/tests/testthat/test-reused-worker-rank-deficient-draw-rebuilds-covariates.R",
+    "R/EDI/tests/testthat/test-wald-pval-nonzero-delta.R",
+    "R/dev_tests/testthat_bulk/test-bayesian-bootstrap-robust-se-weights-are-multiplicities.R",
+    "R/dev_tests/testthat_bulk/test-dispatch-policy-resolution-core-count-hierarchy-and-dead-pattern-audit-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-rank-regr-classes-construct-without-suggests-packages.R",
+    "R/dev_tests/testthat_bulk/test-kk-rank-regr-deterministic-native-kernel.R",
+    "R/dev_tests/testthat_bulk/test-kk-rank-regr-ivwc-weighted-passthrough-reference.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-kk-rank-regression.R",
+    "R/dev_tests/testthat_bulk/test-survival-expected-attempt-roster-reference.R",
+    "R/dev_tests/testthat_bulk/test-zero-covariate-kk-survival.R"
+   ],
+   "recent_commits": [
+    "860396c5 2026-12-23 more v107 todos",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,501 @@
+{
+ "audit": "numerical-robustness",
+ "batch": "b008",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/fast_log_binomial_regression.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_log_binomial_regression.cpp",
+   "language": "C++",
+   "lines": 1863,
+   "rcpp_exports": [
+    "get_log_binomial_regression_score_cpp",
+    "get_log_binomial_regression_hessian_cpp",
+    "get_log_binomial_regression_weighted_score_cpp",
+    "get_log_binomial_regression_weighted_hessian_cpp",
+    "get_identity_binomial_regression_score_cpp",
+    "get_identity_binomial_regression_hessian_cpp",
+    "get_log_binomial_regression_expected_information_cpp",
+    "get_identity_binomial_regression_expected_information_cpp",
+    "get_identity_binomial_regression_weighted_score_cpp",
+    "get_identity_binomial_regression_weighted_hessian_cpp",
+    "fast_log_binomial_regression_cpp",
+    "fast_log_binomial_regression_with_var_cpp",
+    "fast_log_binomial_regression_weighted_cpp",
+    "fast_identity_binomial_regression_cpp",
+    "fast_identity_binomial_regression_with_var_cpp",
+    "fast_identity_binomial_regression_weighted_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/result_map.h",
+    "R/EDI/src/_helper_functions.h",
+    "R/EDI/src/result_map_rcpp.h",
+    "R/EDI/src/glm_sandwich_parts.h"
+   ],
+   "included_by": [],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_incidence_binomial_identity.R",
+     "lines": [
+      [
+       50,
+       "fast_identity_binomial_regression_weighted_cpp("
+      ],
+      [
+       171,
+       "fast_identity_binomial_regression_cpp(X = X_fit, y = y_sim),"
+      ],
+      [
+       180,
+       "fast_identity_binomial_regression_cpp("
+      ],
+      [
+       211,
+       "fast_identity_binomial_regression_cpp("
+      ],
+      [
+       324,
+       "fast_identity_binomial_regression_cpp("
+      ],
+      [
+       334,
+       "fast_identity_binomial_regression_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_log_binomial.R",
+     "lines": [
+      [
+       56,
+       "fast_log_binomial_regression_weighted_cpp("
+      ],
+      [
+       268,
+       "fast_log_binomial_regression_cpp("
+      ],
+      [
+       282,
+       "fast_log_binomial_regression_cpp("
+      ],
+      [
+       314,
+       "fast_log_binomial_regression_cpp(X_fit, y, maxit = 1000L, warm_start_beta = b,"
+      ],
+      [
+       335,
+       "fast_log_binomial_regression_cpp("
+      ],
+      [
+       465,
+       "fast_log_binomial_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_logit.R",
+     "lines": [
+      [
+       838,
+       "log = fast_log_binomial_regression_cpp(X = X0, y_r = y, smart_cold_start = TRUE, estimate_only = TRUE),"
+      ],
+      [
+       839,
+       "identity = fast_identity_binomial_regression_cpp(X = X0, y_r = y, smart_cold_start = TRUE),"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "InferenceIncidBinomialIdentityRiskDiff",
+    "InferenceIncidLogBinomial",
+    "InferenceIncidLogRegr"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-binomial-identity-irls-cycle-guard-reference.R",
+    "R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R",
+    "R/EDI/tests/testthat/test-binomial-identity-own-wald-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-binomial-identity-wald-sandwich-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-bootstrap-extreme-ci-cap-on-estimand-scale.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-copy-drops-parent-row-caches.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-warm-start-policy-and-binomial-infeasible-start.R",
+    "R/EDI/tests/testthat/test-ci-inversion-cold-refit-check.R",
+    "R/EDI/tests/testthat/test-ci-inversion-na-in-bracket-returns-root-or-na.R",
+    "R/EDI/tests/testthat/test-ci-wald-fallback-warning.R",
+    "R/EDI/tests/testthat/test-constrained-binomial-every-wald-choice-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-covariate-dropped-warning.R",
+    "R/EDI/tests/testthat/test-ext-ci-inversion.R",
+    "R/EDI/tests/testthat/test-ext-likelihood-test-memoization.R",
+    "R/EDI/tests/testthat/test-extracted-likelihood-mixin-public-contracts.R",
+    "R/EDI/tests/testthat/test-get-summary-all-classes.R",
+    "R/EDI/tests/testthat/test-get-summary-default-robust-se-every-row.R",
+    "R/EDI/tests/testthat/test-hardened-fit-rejection-returns-na-not-error.R",
+    "R/EDI/tests/testthat/test-incidence-glm-rand-pval-independent-of-prior-estimate.R",
+    "R/EDI/tests/testthat/test-incidence-logit-bootstrap-fast-path.R",
+    "R/EDI/tests/testthat/test-incidence-randomization-pval-all-designs.R",
+    "R/EDI/tests/testthat/test-inference-likelihood-concave-registry.R",
+    "R/EDI/tests/testthat/test-inference-likelihood-properties-registry.R",
+    "R/EDI/tests/testthat/test-information-policy-registry-single-source.R",
+    "R/EDI/tests/testthat/test-information-provenance-labels.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-lik-test-procedure-failure-keeps-wald-state.R",
+    "R/EDI/tests/testthat/test-lik-test-unavailable-warning.R",
+    "R/EDI/tests/testthat/test-likelihood-test-memoization.R",
+    "R/EDI/tests/testthat/test-local-machine-tuning-zero-inflated-and-failed-cells.R",
+    "R/EDI/tests/testthat/test-log-binomial-jackknife-history-independence.R",
+    "R/EDI/tests/testthat/test-log-binomial-lr-ci-no-wald-fallback-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-logbin-var-reuses-fisher.R",
+    "R/EDI/tests/testthat/test-logistic-separation-warning.R",
+    "R/EDI/tests/testthat/test-marginal-estimand-randomization-statistic-glm-classes.R",
+    "R/EDI/tests/testthat/test-mle-km-summary-table.R",
+    "R/EDI/tests/testthat/test-model-matrix-cache-covariate-invalidation.R",
+    "R/EDI/tests/testthat/test-na-result-warns-on-every-call.R"
+   ],
+   "recent_commits": [
+    "a0609284 2026-12-14 removing R dependencies for speed and robustness",
+    "5a573456 2026-12-12 latest work on score test, etc [skip ci]",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans",
+    "4afef59c 2026-12-04 big refactoring for compute_ verbs",
+    "adffe077 2026-11-26 v1.0.6 todos getting started"
+   ]
+  },
+  {
+   "id": "R/EDI/src/fast_logistic_glmm.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_logistic_glmm.cpp",
+   "language": "C++",
+   "lines": 592,
+   "rcpp_exports": [
+    "get_logistic_glmm_score_cpp",
+    "get_logistic_glmm_hessian_cpp",
+    "logistic_glmm_cluster_sandwich_parts_cpp",
+    "get_logistic_glmm_neg_loglik_cpp",
+    "fast_logistic_glmm_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/result_map.h",
+    "R/EDI/src/_helper_functions.h",
+    "R/EDI/src/result_map_rcpp.h",
+    "R/EDI/src/_glmm_engine.h",
+    "R/EDI/src/glmm_cluster_sandwich_parts.h"
+   ],
+   "included_by": [],
+   "r_callers": [],
+   "r_classes": [],
+   "test_files": [
+    "R/EDI/tests/testthat/test-fast-log1pexp.R",
+    "R/EDI/tests/testthat/test-glmm-cpp-equivalence.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-random-effect-cluster-sandwich-parts.R",
+    "R/dev_tests/testthat_bulk/test-clogit-plus-glmm-joint-kernel-glmer-and-conditional-logit-references.R",
+    "R/dev_tests/testthat_bulk/test-glmm-clmm-warm-start-at-optimum-skips-variance-screen.R",
+    "R/dev_tests/testthat_bulk/test-logistic-glmm-fit-glmer-agreement-and-cold-start-variance-collapse-reference.R",
+    "R/dev_tests/testthat_bulk/test-logistic-glmm-neg-loglik-score-hessian-kernels-reference.R",
+    "R/dev_tests/testthat_bulk/test-logistic-glmm-score-hessian-neg-loglik-input-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-mixed-kernel-warm-start-shape-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-poisson-glmm-score-hessian-input-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-shared-finish-kernels-converged-fits-are-optima-of-an-independent-likelihood.R"
+   ],
+   "recent_commits": [
+    "444db56f 2026-12-22 more ci work, more todos in 1.0.7 closed",
+    "061fcf7b 2026-12-16 more HC/CR work",
+    "9b32ece7 2026-12-03 fix tests",
+    "adffe077 2026-11-26 v1.0.6 todos getting started",
+    "e7c255b4 2026-11-19 Source comment rot: proposed changes"
+   ]
+  },
+  {
+   "id": "R/EDI/src/fast_logistic_regression.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_logistic_regression.cpp",
+   "language": "C++",
+   "lines": 651,
+   "rcpp_exports": [
+    "get_logistic_regression_score_cpp",
+    "get_logistic_regression_hessian_cpp",
+    "get_logistic_regression_weighted_score_cpp",
+    "get_logistic_regression_weighted_hessian_cpp",
+    "fast_logistic_regression_cpp",
+    "fast_logistic_regression_weighted_cpp",
+    "fast_logistic_regression_with_var_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/_helper_functions.h",
+    "R/EDI/src/glm_regression_rcpp.h",
+    "R/EDI/src/internal_fn_decls.h",
+    "R/EDI/src/irls_crossprod_workspace.h"
+   ],
+   "included_by": [],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_incidence_KK_cond_logit.R",
+     "lines": [
+      [
+       93,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       134,
+       "tryCatch(fast_logistic_regression_with_var_cpp(X_m, y_m, j = 1L), error = function(e) NULL)"
+      ],
+      [
+       145,
+       "tryCatch(fast_logistic_regression_with_var_cpp(X_r, y_r, j = 2L), error = function(e) NULL)"
+      ],
+      [
+       315,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       324,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       436,
+       "fast_logistic_regression_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_logit.R",
+     "lines": [
+      [
+       58,
+       "res = fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       141,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       199,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       216,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       252,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       269,
+       "get_logistic_regression_score_cpp(X_fit, y, as.numeric(fit$b))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_fractional_logit.R",
+     "lines": [
+      [
+       213,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       265,
+       "res = fast_logistic_regression_cpp(X = X, y = as.numeric(private$y), estimate_only = TRUE)"
+      ],
+      [
+       291,
+       "res = fast_logistic_regression_cpp("
+      ],
+      [
+       302,
+       "fast_logistic_regression_with_var_cpp("
+      ],
+      [
+       326,
+       "res = fast_logistic_regression_cpp("
+      ],
+      [
+       337,
+       "fast_logistic_regression_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_gcomp.R",
+     "lines": [
+      [
+       395,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       413,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       699,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       774,
+       "fast_logistic_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/helper_gcomp.R",
+     "lines": [
+      [
+       261,
+       "fast_logistic_regression_weighted_cpp("
+      ],
+      [
+       318,
+       "fast_logistic_regression_cpp("
+      ],
+      [
+       833,
+       "fast_logistic_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_KK_cond_logit_glmm_abstract.R",
+     "lines": [
+      [
+       255,
+       "lf = tryCatch(fast_logistic_regression_with_var_cpp(as.matrix(a$Z), as.numeric(a$y), j = j, warm_start_beta = params,"
+      ],
+      [
+       573,
+       "fast_logistic_regression_weighted_cpp(X = Z, y = a$y, weights = a$wt, warm_start_beta = st,"
+      ],
+      [
+       577,
+       "fast_logistic_regression_cpp(X = Z, y = a$y, warm_start_beta = st,"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": [
+      [
+       826,
+       "res = fast_logistic_regression_cpp(X, as.numeric(y), optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)"
+      ],
+      [
+       922,
+       "mod = fast_logistic_regression_with_var_cpp(X, as.numeric(y), j = j, optimization_alg = optimization_alg, warm_start_beta = warm_start_beta, warm_start_fisher_info = warm_start_fisher_info)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_class_registry.R",
+     "lines": [
+      [
+       1810,
+       "InferenceIncidLogRegr = everywhere(note = \"canonical link: -get_logistic_regression_hessian_cpp(X, b) has no y\"),"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_KK_cond_poisson.R",
+     "lines": [
+      [
+       2181,
+       "fast_logistic_regression_weighted_cpp(X = X, y = y_prop, weights = n_k_v),"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_mixin_kk_glmm_shared.R",
+     "lines": [
+      [
+       235,
+       "fast_logistic_regression_cpp(X, as.numeric(y), smart_cold_start = TRUE, estimate_only = TRUE)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_KK_cond_adj_cat_logit.R",
+     "lines": [
+      [
+       329,
+       "fast_logistic_regression_weighted_cpp(X_d, y_d, weights = pair_w[pos],"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_proportion_beta.R",
+     "lines": [
+      [
+       800,
+       "fit = tryCatch(suppressWarnings(fast_logistic_regression_cpp(X = X0, y = y, smart_cold_start = TRUE, estimate_only = TRUE)),"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "InferenceAbstractKKCondLogitGLMM",
+    "InferenceCountKKCondPoissonOneLik",
+    "InferenceCountKKHurdlePoissonIVWC",
+    "InferenceCountKKHurdlePoissonOneLik",
+    "InferenceIncidKKCondLogitIVWC",
+    "InferenceIncidKKCondLogitOneLik",
+    "InferenceIncidLogRegr",
+    "InferenceOrdinalKKCondAdjCatLogitRegr",
+    "InferencePropBetaRegr",
+    "InferencePropFractionalLogit",
+    "InferencePropGCompMeanDiff"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-type-offered-only-with-a-replicate-se.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R",
+    "R/EDI/tests/testthat/test-beta-regression-score-test-uses-expected-information.R",
+    "R/EDI/tests/testthat/test-blocking-strata-in-design-formula-bca-jackknife.R",
+    "R/EDI/tests/testthat/test-bootstrap-extreme-ci-cap-on-estimand-scale.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-copy-drops-parent-row-caches.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-warm-start-policy-and-binomial-infeasible-start.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-count-support.R",
+    "R/EDI/tests/testthat/test-ci-inversion-cold-refit-check.R",
+    "R/EDI/tests/testthat/test-ci-wald-fallback-warning.R",
+    "R/EDI/tests/testthat/test-count-family-audit-excluded-bugs.R",
+    "R/EDI/tests/testthat/test-covariate-dropped-warning.R",
+    "R/EDI/tests/testthat/test-ext-ci-inversion.R",
+    "R/EDI/tests/testthat/test-ext-likelihood-test-memoization.R",
+    "R/EDI/tests/testthat/test-extracted-likelihood-mixin-public-contracts.R",
+    "R/EDI/tests/testthat/test-fast_glm_outputs.R",
+    "R/EDI/tests/testthat/test-fractional-logit-dispersion-correction.R",
+    "R/EDI/tests/testthat/test-gcomp-weighted-refit-rejects-diverged-warm-start.R",
+    "R/EDI/tests/testthat/test-get-summary-all-classes.R",
+    "R/EDI/tests/testthat/test-get-summary-default-robust-se-every-row.R",
+    "R/EDI/tests/testthat/test-hardened-fit-rejection-returns-na-not-error.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-onelik-matches-cond-logit-onelik-native-fit.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-fit-acceptance.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-single-param-lik-tests.R",
+    "R/EDI/tests/testthat/test-incidence-glm-rand-pval-independent-of-prior-estimate.R",
+    "R/EDI/tests/testthat/test-incidence-logit-bootstrap-fast-path.R",
+    "R/EDI/tests/testthat/test-incidence-modified-poisson-robust-sandwich.R",
+    "R/EDI/tests/testthat/test-incidence-randomization-pval-all-designs.R",
+    "R/EDI/tests/testthat/test-inference-args-reject-nonscalar-nonfinite.R",
+    "R/EDI/tests/testthat/test-inference-likelihood-concave-registry.R",
+    "R/EDI/tests/testthat/test-inference-likelihood-properties-registry.R",
+    "R/EDI/tests/testthat/test-inference-registry-uses-declared-metadata.R",
+    "R/EDI/tests/testthat/test-information-inverse-inference-typed-guards.R",
+    "R/EDI/tests/testthat/test-information-policy-registry-single-source.R",
+    "R/EDI/tests/testthat/test-information-provenance-labels.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R"
+   ],
+   "recent_commits": [
+    "b7b23eaf 2026-12-15 plan adjustments, more tests, fixing ci's",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans",
+    "fc14c6d9 2026-12-03 kk21 replay",
+    "adffe077 2026-11-26 v1.0.6 todos getting started",
+    "297cae6d 2026-11-21 more v1.0.6 bugs"
+   ]
+  }
+ ]
+}

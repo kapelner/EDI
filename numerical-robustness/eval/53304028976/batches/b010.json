@@ -1,0 +1,407 @@
+{
+ "audit": "numerical-robustness",
+ "batch": "b010",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/fast_negbin_regression.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_negbin_regression.cpp",
+   "language": "C++",
+   "lines": 857,
+   "rcpp_exports": [
+    "get_negbin_regression_score_cpp",
+    "get_negbin_regression_hessian_cpp",
+    "get_negbin_regression_expected_hessian_cpp",
+    "fast_neg_bin_with_var_cpp",
+    "fast_neg_bin_cpp",
+    "fast_neg_bin_weighted_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/_helper_functions.h",
+    "R/EDI/src/result_map_rcpp.h",
+    "R/EDI/src/glm_sandwich_parts.h",
+    "R/EDI/src/_negbin_boundary_convergence.h"
+   ],
+   "included_by": [],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/helper_glm_fit.R",
+     "lines": [
+      [
+       1314,
+       "res = tryCatch(fast_neg_bin_cpp(X_fit, as.integer(y), warm_start_params = warm_start_params, smart_cold_start = FALSE, optimization_alg = optimization_alg, warm_start_fisher_info = warm_start_fisher_i"
+      ],
+      [
+       1324,
+       "res = tryCatch(fast_neg_bin_cpp(X_fit, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)"
+      ],
+      [
+       1338,
+       "res = tryCatch(fast_neg_bin_cpp(X_try, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)"
+      ],
+      [
+       1403,
+       "res = tryCatch(fast_neg_bin_with_var_cpp(X_curr, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)"
+      ],
+      [
+       1417,
+       "res = tryCatch(fast_neg_bin_with_var_cpp(X_curr, as.integer(y), smart_cold_start = FALSE, optimization_alg = optimization_alg), error = function(e) NULL)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_count_negbin.R",
+     "lines": [
+      [
+       399,
+       "get_negbin_regression_score_cpp(X_fit, y, c(as.numeric(fit$b), log(as.numeric(fit$theta_hat))))"
+      ],
+      [
+       402,
+       "boundary_information(fit, -get_negbin_regression_hessian_cpp(X_fit, y, c(as.numeric(fit$b), log(as.numeric(fit$theta_hat)))))"
+      ],
+      [
+       405,
+       "boundary_information(fit, -get_negbin_regression_hessian_cpp(X_fit, y, c(as.numeric(fit$b), log(as.numeric(fit$theta_hat)))))"
+      ],
+      [
+       408,
+       "boundary_information(fit, -get_negbin_regression_hessian_cpp(X_fit, y, c(as.numeric(fit$b), log(as.numeric(fit$theta_hat)))))"
+      ],
+      [
+       679,
+       "score = get_negbin_regression_score_cpp(X, as.numeric(y), c(as.numeric(fit$b), NEGBIN_POISSON_BOUNDARY_LOG_THETA))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_class_registry.R",
+     "lines": [
+      [
+       1831,
+       "note = \"all three hooks are -get_negbin_regression_hessian_cpp(X, y, ...)\"),"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "InferenceCountNegBin"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-bootstrap-extreme-ci-cap-on-estimand-scale.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-fast_glm_outputs.R",
+    "R/EDI/tests/testthat/test-glm-fitters-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-inference-suite-param-boot-ci-minimum-B-errors-before-fitting.R",
+    "R/EDI/tests/testthat/test-inference-suite-se-df-key-and-request-se-row.R",
+    "R/EDI/tests/testthat/test-information-inverse-edge-cases.R",
+    "R/EDI/tests/testthat/test-information-inverse-guard.R",
+    "R/EDI/tests/testthat/test-information-policy-registry-single-source.R",
+    "R/EDI/tests/testthat/test-information-provenance-labels.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-lik-ratio-bootstrap-ci-minimum-B-and-recorded-na-reasons.R",
+    "R/EDI/tests/testthat/test-local-machine-tuning-zero-inflated-and-failed-cells.R",
+    "R/EDI/tests/testthat/test-mle-km-summary-table.R",
+    "R/EDI/tests/testthat/test-model-matrix-cache-covariate-invalidation.R",
+    "R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.R",
+    "R/EDI/tests/testthat/test-negbin-distinct-y-hessian.R",
+    "R/EDI/tests/testthat/test-negbin-expected-trigamma-recurrence.R",
+    "R/EDI/tests/testthat/test-negbin-gemv-gradient.R",
+    "R/EDI/tests/testthat/test-negbin-kernels-large-theta-accuracy-and-poisson-limit-flag.R",
+    "R/EDI/tests/testthat/test-negbin-poisson-limit-likelihood-tests-and-expected-information.R",
+    "R/EDI/tests/testthat/test-negbin-std-lgamma-likelihoods.R",
+    "R/EDI/tests/testthat/test-negbin-weighted.R",
+    "R/EDI/tests/testthat/test-permutations.R",
+    "R/EDI/tests/testthat/test-rcpp-fitting-equivalence.R",
+    "R/EDI/tests/testthat/test-rcpp-fitting-real-data.R",
+    "R/EDI/tests/testthat/test-reference-parity.R",
+    "R/EDI/tests/testthat/test-robust-se-default-is-ruled-robust-type.R",
+    "R/EDI/tests/testthat/test-robust-se-df-parity-glm.R",
+    "R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R",
+    "R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R",
+    "R/EDI/tests/testthat/test-smart-default-false.R",
+    "R/EDI/tests/testthat/test-smart-start-inference-policies.R",
+    "R/EDI/tests/testthat/test-smart-start-warm-paths.R",
+    "R/EDI/tests/testthat/test-suite-unsupported-procedure-message.R",
+    "R/EDI/tests/testthat/test-typed-estimate-dispatcher-forwards-to-named-methods.R",
+    "R/EDI/tests/testthat/test-unified-api-estimand-registry-and-shift-from-estimand.R",
+    "R/EDI/tests/testthat/test-unified-api-memo-key-data-roles-and-model-state.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "860396c5 2026-12-23 more v107 todos",
+    "deb18202 2026-12-16 trying to fix github ci's",
+    "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans"
+   ]
+  },
+  {
+   "id": "R/EDI/src/fast_ols.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_ols.cpp",
+   "language": "C++",
+   "lines": 745,
+   "rcpp_exports": [
+    "fast_ols_cpp",
+    "fast_ols_with_var_cpp",
+    "ols_null_unit_scores_cpp",
+    "edi_lm_fit_cpp",
+    "edi_null_space_cpp",
+    "edi_qr_resid_crossprods_cpp",
+    "edi_inverse_information_diagonal_entry_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/result_map.h",
+    "R/EDI/src/_helper_functions.h",
+    "R/EDI/src/result_map_rcpp.h",
+    "R/EDI/src/_rand_score_helpers.h"
+   ],
+   "included_by": [],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_continuous_ols.R",
+     "lines": [
+      [
+       362,
+       "res = fast_ols_cpp(X_full, private$y)"
+      ],
+      [
+       365,
+       "res = fast_ols_with_var_cpp(X_full, private$y, j = 2L)"
+      ],
+      [
+       382,
+       "res = fast_ols_cpp(X_fit, private$y)"
+      ],
+      [
+       385,
+       "fast_ols_with_var_cpp(X_fit, private$y, j = 2L)"
+      ],
+      [
+       430,
+       "full_fit_boot = fast_ols_cpp(X_fit, y_sim)"
+      ],
+      [
+       599,
+       "res = edi_lm_fit_cpp(x, y, w)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R",
+     "lines": [
+      [
+       332,
+       "mod = fast_ols_with_var_cpp(cbind(1, covariate_data_matrix), response_obj)"
+      ],
+      [
+       385,
+       "ols_var = fast_ols_with_var_cpp(X_ols[, kept, drop = FALSE], y_log, j = 2L)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_ols_one_lik.R",
+     "lines": [
+      [
+       200,
+       "fast_ols_with_var_cpp("
+      ],
+      [
+       241,
+       "fast_ols_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_risk_diff.R",
+     "lines": [
+      [
+       243,
+       "res = tryCatch(fast_ols_cpp(X = X, y = as.numeric(private$y)), error = function(e) NULL)"
+      ],
+      [
+       266,
+       "res = fast_ols_with_var_cpp(X = X_fit, y = private$y, j = j_treat)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK21.R",
+     "lines": [
+      [
+       739,
+       "mod = fast_ols_with_var_cpp(cbind(1, xs_to_date[, j, drop = FALSE]), ys_to_date)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/helper_kk_stacked_linear.R",
+     "lines": [
+      [
+       146,
+       "as.numeric(ols_null_unit_scores_cpp(as.matrix(X_null), as.numeric(y))$unit_scores)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_abstract_rand.R",
+     "lines": [
+      [
+       1338,
+       "cp = edi_qr_resid_crossprods_cpp(Z, w_mat, as.numeric(private$w))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_ext_information_matrix.R",
+     "lines": [
+      [
+       117,
+       "res = edi_inverse_information_diagonal_entry_cpp(information, as.integer(j))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_log_binomial.R",
+     "lines": [
+      [
+       1060,
+       "edi_null_space_cpp(M)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_logit.R",
+     "lines": [
+      [
+       855,
+       "as.numeric(ols_null_unit_scores_cpp(X0, as.numeric(private$y))$unit_scores)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_wald_asymp.R",
+     "lines": [
+      [
+       1139,
+       "ols = fast_ols_with_var_cpp(X, y, j = j)"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "DesignSeqOneByOneKK21",
+    "DesignSeqOneByOneKK21stepwise",
+    "InferenceContinKKOLSOneLik",
+    "InferenceContinOLS",
+    "InferenceIncidLogBinomial",
+    "InferenceIncidLogRegr",
+    "InferenceIncidRiskDiff",
+    "InferenceRand"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-aa-fork-worker-count-invariance.R",
+    "R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-type-offered-only-with-a-replicate-se.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R",
+    "R/EDI/tests/testthat/test-binomial-identity-own-wald-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-binomial-identity-wald-sandwich-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-blocking-strata-in-design-formula-bca-jackknife.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-boundary-reason-and-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-na-warns-exactly-once.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-pval-outside-support-and-boundary-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-unstable-bias-or-acceleration-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-extreme-ci-cap-on-estimand-scale.R",
+    "R/EDI/tests/testthat/test-bootstrap-nonfinite-na-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-reimpute-missing-covariates-flag.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-copy-drops-parent-row-caches.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-warm-start-policy-and-binomial-infeasible-start.R",
+    "R/EDI/tests/testthat/test-bootstrap-worker-design-redraws-on-design-formula.R",
+    "R/EDI/tests/testthat/test-ci-inversion-cold-refit-check.R",
+    "R/EDI/tests/testthat/test-ci-wald-fallback-warning.R",
+    "R/EDI/tests/testthat/test-confidence-interval-names.R",
+    "R/EDI/tests/testthat/test-constrained-binomial-every-wald-choice-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-contin-kk-estimate-only-rand.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-single-param-lik-tests.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-covariate-dropped-warning.R",
+    "R/EDI/tests/testthat/test-cross-platform-reproducibility-digests.R",
+    "R/EDI/tests/testthat/test-design-class-registry.R",
+    "R/EDI/tests/testthat/test-design-compatibility-reason.R",
+    "R/EDI/tests/testthat/test-design-replay-rebuilds-cleared-model-matrix.R",
+    "R/EDI/tests/testthat/test-designs.R",
+    "R/EDI/tests/testthat/test-ext-ci-inversion.R",
+    "R/EDI/tests/testthat/test-ext-likelihood-test-memoization.R",
+    "R/EDI/tests/testthat/test-extracted-likelihood-mixin-public-contracts.R",
+    "R/EDI/tests/testthat/test-fixed-designs-greedy.R"
+   ],
+   "recent_commits": [
+    "b7b23eaf 2026-12-15 plan adjustments, more tests, fixing ci's",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans",
+    "48bc5b83 2026-08-17 implemented left censoring and interval censoring for survival, more fixes in design hierarchy implemented, more fixes in inference hierarchy implemented, cleanup of c++ code, unity c++ builds for faster compilations, creation of D_M/D_A/D_S/D_B designs, begin FixedDesignOptimal using numeric optimization (almost done), turned feasibility plans into new feature plans, added global documentation items such as vignettes and references and concepts, created a roadmap for release of v1.0.0, added pre-push hooks that do some checks before the code hits github",
+    "a3309498 2026-08-11 added python documentation, ready to submit to pypi, hopefully fixed some CI issues"
+   ]
+  },
+  {
+   "id": "R/EDI/src/fast_ordinal_cauchit_regression.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_ordinal_cauchit_regression.cpp",
+   "language": "C++",
+   "lines": 296,
+   "rcpp_exports": [
+    "fast_atan_cauchit_cpp",
+    "get_ordinal_cauchit_regression_score_cpp",
+    "get_ordinal_cauchit_regression_hessian_cpp",
+    "get_ordinal_cauchit_regression_sandwich_parts_cpp",
+    "fast_ordinal_cauchit_regression_cpp",
+    "fast_ordinal_cauchit_regression_with_var_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/result_map.h",
+    "R/EDI/src/_helper_functions.h",
+    "R/EDI/src/result_map_rcpp.h",
+    "R/EDI/src/ordinal_fixed_link_helpers.h",
+    "R/EDI/src/ordinal_scale_guard.h",
+    "R/EDI/src/ordinal_fixed_link_internal.h"
+   ],
+   "included_by": [],
+   "r_callers": [],
+   "r_classes": [],
+   "test_files": [
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-ordinal-cauchit-fast-atan.R",
+    "R/EDI/tests/testthat/test-ordinal-cauchit-level-cache.R",
+    "R/EDI/tests/testthat/test-ordinal-cauchit-scratch-buffers.R",
+    "R/EDI/tests/testthat/test-ordinal-cumulative-link-expected-information.R",
+    "R/EDI/tests/testthat/test-ordinal-sandwich-parts-scores-bread.R",
+    "R/EDI/tests/testthat/test-rcpp-fitting-equivalence.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-cauchit-kernel-direct-likelihood-optim-reference-score-hessian-and-fixed-coefficients.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-cauchit-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-cumulative-link-kernels-return-observed-information-only.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-probit-cauchit-cloglog-kernel-warm-start-params-wrong-length-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-ordinal.R"
+   ],
+   "recent_commits": [
+    "ea8c6292 2026-12-16 more work on HC/CR feature",
+    "36e20c4b 2026-12-15 more fixes related to previous",
+    "cdcd1c1b 2026-12-13 unified API work, se varieties work",
+    "4801d85d 2026-12-09 more v1.0.7 TODOs finished",
+    "adffe077 2026-11-26 v1.0.6 todos getting started"
+   ]
+  }
+ ]
+}

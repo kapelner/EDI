@@ -1,0 +1,273 @@
+{
+ "audit": "numerical-robustness",
+ "batch": "b007",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/edi_stats_routines.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_stats_routines.h",
+   "language": "C++",
+   "lines": 1871,
+   "rcpp_exports": [],
+   "includes": [
+    "R/EDI/src/edi_distributions.h"
+   ],
+   "included_by": [
+    "R/EDI/src/fast_math_utils.cpp",
+    "R/EDI/src/fast_wilcox_hl.cpp",
+    "R/EDI/src/quantile_sandwich_parts.h"
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/helper_math.R",
+     "lines": [
+      [
+       142,
+       "r = edi_binom_test_cpp(as.numeric(x), as.numeric(n), as.numeric(p), edi_alternative_code(alternative),"
+      ],
+      [
+       164,
+       "out = edi_quantile_cpp(x, as.numeric(probs), as.integer(type), isTRUE(na.rm))"
+      ],
+      [
+       194,
+       "edi_sd_cpp(x, na.rm)"
+      ],
+      [
+       205,
+       "if (is.null(dim(x))) return(edi_var_cpp(x, na.rm))"
+      ],
+      [
+       206,
+       "if (is.matrix(x)) return(edi_cov_cpp(x, NULL, if (na.rm) 5L else 4L, FALSE))"
+      ],
+      [
+       227,
+       "ans = edi_cov_cpp(x, NULL, 4L, TRUE)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_simple_wilcox.R",
+     "lines": [
+      [
+       248,
+       "compute_wilcox_hl_rand_bootstrap_parallel_cpp("
+      ],
+      [
+       256,
+       "return(wilcox_hl_point_estimate_cpp(as.integer(w_vals), as.numeric(y_vals)))"
+      ],
+      [
+       291,
+       "res = compute_wilcox_hl_distr_parallel_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_KK_quantile_regr_ivwc_abstract.R",
+     "lines": [
+      [
+       98,
+       "kk_quantile_weighted_iqr_cpp(as.double(x), as.double(weights))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_KK_wilcox_ivwc.R",
+     "lines": [
+      [
+       367,
+       "compute_wilcox_matching_ivwc_bootstrap_parallel_cpp("
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "InferenceAllKKWilcoxIVWC",
+    "InferenceAllSimpleWilcox"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-adversarial-and-fault-injection.R",
+    "R/EDI/tests/testthat/test-all-simple-wilcox-wald-routing.R",
+    "R/EDI/tests/testthat/test-bootstrap-dispatch-policy.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-noise-mat-plumbing.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-wilcox-kernel.R",
+    "R/EDI/tests/testthat/test-confidence-interval-names.R",
+    "R/EDI/tests/testthat/test-dep-cens-transform-fast-pnorm.R",
+    "R/EDI/tests/testthat/test-design-any-censoring-unrecorded.R",
+    "R/EDI/tests/testthat/test-design-compatibility-reason.R",
+    "R/EDI/tests/testthat/test-inference-class-wiring-completeness.R",
+    "R/EDI/tests/testthat/test-inference-construction-registry-gates.R",
+    "R/EDI/tests/testthat/test-kk-wilcox-ivwc-no-bootstrap-weight-refit-path.R",
+    "R/EDI/tests/testthat/test-kk-wilcox-ivwc-worker-estimate-scale-by-operation.R",
+    "R/EDI/tests/testthat/test-rand-ci-capability-response-type-aware.R",
+    "R/EDI/tests/testthat/test-robust-se-default-is-ruled-robust-type.R",
+    "R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R",
+    "R/EDI/tests/testthat/test-simple-wilcox-tied-data-ci-contains-hl-estimate.R",
+    "R/EDI/tests/testthat/test-typed-estimate-dispatcher-forwards-to-named-methods.R",
+    "R/EDI/tests/testthat/test-unified-api-family-exact-jackknife-model-free-and-jackknife.R",
+    "R/EDI/tests/testthat/test-unified-api-family-wald-asymp-one-sided-pvalues.R",
+    "R/EDI/tests/testthat/test-unified-api-refusal-reasons-and-subclass-support.R",
+    "R/EDI/tests/testthat/test-unsupported-procedure-stubs-and-negbin-mle.R",
+    "R/EDI/tests/testthat/test-wald-explicit-df-with-class-or-jackknife-se.R",
+    "R/EDI/tests/testthat/test-wald-pval-nonzero-delta.R",
+    "R/EDI/tests/testthat/test-warm-start-dispatch-policy-refactor.R",
+    "R/EDI/tests/testthat/test-wilcox-regr-bootstrap-fast-path.R",
+    "R/dev_tests/testthat_bulk/test-brt-smoothed-wilcox-ci-perf.R",
+    "R/dev_tests/testthat_bulk/test-calibration-class-major-order.R",
+    "R/dev_tests/testthat_bulk/test-calibration-gate-regime-levels.R",
+    "R/dev_tests/testthat_bulk/test-calibration-real-null-wave.R",
+    "R/dev_tests/testthat_bulk/test-ci-rand.R",
+    "R/dev_tests/testthat_bulk/test-cluster-design-independence-warning-asymp-and-likelihood-paths.R",
+    "R/dev_tests/testthat_bulk/test-coin-cross-validation-rank.R",
+    "R/dev_tests/testthat_bulk/test-comprehensive-proportion-coverage-truth-reference.R",
+    "R/dev_tests/testthat_bulk/test-comprehensive-rand-ci-eligibility-reference.R",
+    "R/dev_tests/testthat_bulk/test-comprehensive-study-rep-variation-check-allows-lattice-estimates.R",
+    "R/dev_tests/testthat_bulk/test-continuous-estimator-contracts.R",
+    "R/dev_tests/testthat_bulk/test-design-inference-introspection-audit.R",
+    "R/dev_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R",
+    "R/dev_tests/testthat_bulk/test-every-na-result-is-explained-by-a-warning.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done",
+    "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit",
+    "a0609284 2026-12-14 removing R dependencies for speed and robustness"
+   ]
+  },
+  {
+   "id": "R/EDI/src/edi_summary_stats.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_summary_stats.h",
+   "language": "C++",
+   "lines": 613,
+   "rcpp_exports": [],
+   "includes": [],
+   "included_by": [
+    "R/EDI/src/fast_math_utils.cpp",
+    "R/EDI/src/quantile_sandwich_parts.h"
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/helper_math.R",
+     "lines": [
+      [
+       142,
+       "r = edi_binom_test_cpp(as.numeric(x), as.numeric(n), as.numeric(p), edi_alternative_code(alternative),"
+      ],
+      [
+       164,
+       "out = edi_quantile_cpp(x, as.numeric(probs), as.integer(type), isTRUE(na.rm))"
+      ],
+      [
+       194,
+       "edi_sd_cpp(x, na.rm)"
+      ],
+      [
+       205,
+       "if (is.null(dim(x))) return(edi_var_cpp(x, na.rm))"
+      ],
+      [
+       206,
+       "if (is.matrix(x)) return(edi_cov_cpp(x, NULL, if (na.rm) 5L else 4L, FALSE))"
+      ],
+      [
+       227,
+       "ans = edi_cov_cpp(x, NULL, 4L, TRUE)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_KK_quantile_regr_ivwc_abstract.R",
+     "lines": [
+      [
+       98,
+       "kk_quantile_weighted_iqr_cpp(as.double(x), as.double(weights))"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [],
+   "test_files": [
+    "R/EDI/tests/testthat/test-dep-cens-transform-fast-pnorm.R",
+    "R/dev_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R",
+    "R/dev_tests/testthat_bulk/test-native-binom-test-clopper-pearson-matches-stats.R",
+    "R/dev_tests/testthat_bulk/test-native-quantile-matches-stats-quantile.R",
+    "R/dev_tests/testthat_bulk/test-native-summary-statistics-match-stats.R",
+    "R/dev_tests/testthat_bulk/test-native-weighted-iqr-matches-approx-reference.R",
+    "R/dev_tests/testthat_bulk/test-utility-kernel-contracts.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done"
+   ]
+  },
+  {
+   "id": "R/EDI/src/edi_weighted_iqr.h",
+   "reason": "new",
+   "file": "R/EDI/src/edi_weighted_iqr.h",
+   "language": "C++",
+   "lines": 84,
+   "rcpp_exports": [],
+   "includes": [],
+   "included_by": [
+    "R/EDI/src/fast_math_utils.cpp"
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/helper_math.R",
+     "lines": [
+      [
+       142,
+       "r = edi_binom_test_cpp(as.numeric(x), as.numeric(n), as.numeric(p), edi_alternative_code(alternative),"
+      ],
+      [
+       164,
+       "out = edi_quantile_cpp(x, as.numeric(probs), as.integer(type), isTRUE(na.rm))"
+      ],
+      [
+       194,
+       "edi_sd_cpp(x, na.rm)"
+      ],
+      [
+       205,
+       "if (is.null(dim(x))) return(edi_var_cpp(x, na.rm))"
+      ],
+      [
+       206,
+       "if (is.matrix(x)) return(edi_cov_cpp(x, NULL, if (na.rm) 5L else 4L, FALSE))"
+      ],
+      [
+       227,
+       "ans = edi_cov_cpp(x, NULL, 4L, TRUE)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_KK_quantile_regr_ivwc_abstract.R",
+     "lines": [
+      [
+       98,
+       "kk_quantile_weighted_iqr_cpp(as.double(x), as.double(weights))"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [],
+   "test_files": [
+    "R/EDI/tests/testthat/test-dep-cens-transform-fast-pnorm.R",
+    "R/dev_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R",
+    "R/dev_tests/testthat_bulk/test-native-binom-test-clopper-pearson-matches-stats.R",
+    "R/dev_tests/testthat_bulk/test-native-quantile-matches-stats-quantile.R",
+    "R/dev_tests/testthat_bulk/test-native-summary-statistics-match-stats.R",
+    "R/dev_tests/testthat_bulk/test-native-weighted-iqr-matches-approx-reference.R",
+    "R/dev_tests/testthat_bulk/test-utility-kernel-contracts.R"
+   ],
+   "recent_commits": [
+    "a0609284 2026-12-14 removing R dependencies for speed and robustness"
+   ]
+  }
+ ]
+}

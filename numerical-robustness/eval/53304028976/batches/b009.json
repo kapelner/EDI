@@ -1,0 +1,240 @@
+{
+ "audit": "numerical-robustness",
+ "batch": "b009",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/EDI/src/fast_logrank.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_logrank.cpp",
+   "language": "C++",
+   "lines": 260,
+   "rcpp_exports": [
+    "fast_logrank_stats_cpp",
+    "compute_logrank_rand_bootstrap_parallel_cpp",
+    "survdiff_two_group_cpp",
+    "turnbull_npmle_cpp",
+    "ictest_two_sample_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/result_map.h",
+    "R/EDI/src/na_real_core.h",
+    "R/EDI/src/_helper_functions.h",
+    "R/EDI/src/result_map_rcpp.h",
+    "R/EDI/src/survival_rank_test.h",
+    "R/EDI/src/survival_survdiff.h",
+    "R/EDI/src/survival_turnbull_npmle.h"
+   ],
+   "included_by": [],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_survival_log_rank.R",
+     "lines": [
+      [
+       181,
+       "compute_logrank_rand_bootstrap_parallel_cpp("
+      ],
+      [
+       209,
+       "stats_fn = function() fast_logrank_stats_cpp("
+      ],
+      [
+       386,
+       "survdiff_two_group_cpp(as.numeric(y[keep]), as.integer(dead[keep]), as.integer(w[keep]), as.numeric(rho))"
+      ],
+      [
+       442,
+       "r = ictest_two_sample_cpp(as.numeric(L), as.numeric(R), as.integer(group), scores, engine)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/helper_inference_survival_turnbull.R",
+     "lines": [
+      [
+       39,
+       "turnbull_npmle_cpp(as.numeric(L), as.numeric(R), if (is.null(w)) numeric(0) else as.numeric(w),"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "InferenceSurvivalLogRank"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-copy-drops-parent-row-caches.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-logrank-kernel.R",
+    "R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R",
+    "R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R",
+    "R/EDI/tests/testthat/test-inference-args-reject-nonscalar-nonfinite.R",
+    "R/EDI/tests/testthat/test-logrank-fused-martingale.R",
+    "R/EDI/tests/testthat/test-logrank-gehan-wilcox-general-censoring.R",
+    "R/EDI/tests/testthat/test-logrank-interval-censored-sign-convention.R",
+    "R/EDI/tests/testthat/test-logrank-wald-pval-closed-form-ci-inversion.R",
+    "R/EDI/tests/testthat/test-rand-bootstrap-shifts-censoring-bounds-under-null.R",
+    "R/EDI/tests/testthat/test-rand-bootstrap-smoothing-refused-under-general-censoring.R",
+    "R/EDI/tests/testthat/test-survival-bayesian-bootstrap-general-censoring-refused.R",
+    "R/EDI/tests/testthat/test-survival-score-cache-order.R",
+    "R/EDI/tests/testthat/test-unified-api-family-exact-jackknife-model-free-and-jackknife.R",
+    "R/EDI/tests/testthat/test-unified-api-family-wald-asymp-one-sided-pvalues.R",
+    "R/EDI/tests/testthat/test-unified-api-get-coefficients-and-vcov-contracts.R",
+    "R/EDI/tests/testthat/test-unified-api-get-supported-values-matches-the-validator.R",
+    "R/EDI/tests/testthat/test-unified-api-get-vcov-matches-the-wald-procedure-run.R",
+    "R/EDI/tests/testthat/test-unified-api-refusal-reasons-and-subclass-support.R",
+    "R/EDI/tests/testthat/test-unified-api-summary-beta-rows-wald-sandwich-and-corrected.R",
+    "R/EDI/tests/testthat/test-unsupported-procedures-raise-registry-errors.R",
+    "R/EDI/tests/testthat/test-warm-start-dispatch-policy-refactor.R",
+    "R/dev_tests/testthat_bulk/test-bayesian-bootstrap-interval-censored-km-rmst-weighted-turnbull.R",
+    "R/dev_tests/testthat_bulk/test-coin-cross-validation-survival.R",
+    "R/dev_tests/testthat_bulk/test-continuous-survival-contracts.R",
+    "R/dev_tests/testthat_bulk/test-design-inference.R",
+    "R/dev_tests/testthat_bulk/test-dispatch-policy-resolution-core-count-hierarchy-and-dead-pattern-audit-reference.R",
+    "R/dev_tests/testthat_bulk/test-gehan-wilcox-nonzero-delta-not-yet-implemented-reference.R",
+    "R/dev_tests/testthat_bulk/test-interval-censored-logrank-gehan-rmst-match-interval-package.R",
+    "R/dev_tests/testthat_bulk/test-interval-censored-logrank-gehan-small-n-exact-path.R",
+    "R/dev_tests/testthat_bulk/test-interval-censored-survival-classes-run-without-interval-package.R",
+    "R/dev_tests/testthat_bulk/test-km-diff-general-censoring-bayesian-bootstrap-and-log-rank-convenience-method-rejected-reference.R",
+    "R/dev_tests/testthat_bulk/test-logrank-and-km-diff-nonzero-delta-not-yet-implemented-reference.R",
+    "R/dev_tests/testthat_bulk/test-logrank-gehan-weighted-martingale-residual-refit.R",
+    "R/dev_tests/testthat_bulk/test-logrank-stats-and-rand-bootstrap-kernels-survdiff-martingale-and-column-assembly-reference.R",
+    "R/dev_tests/testthat_bulk/test-native-interval-censored-score-test-ictest-golden.R",
+    "R/dev_tests/testthat_bulk/test-native-survdiff-log-rank-g-rho-golden.R",
+    "R/dev_tests/testthat_bulk/test-native-turnbull-npmle-icfit-golden.R"
+   ],
+   "recent_commits": [
+    "b30ad115 2026-12-14 more removals of R dependencies, fix compiled code audit",
+    "a0609284 2026-12-14 removing R dependencies for speed and robustness",
+    "adffe077 2026-11-26 v1.0.6 todos getting started",
+    "96b34122 2026-10-23 fixes for v1.0.5 gates",
+    "56aa36a0 2026-10-14 future plans, more v1.0.5 bugs fixed, added more github ci's for reproducibility across systems"
+   ]
+  },
+  {
+   "id": "R/EDI/src/fast_math_utils.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_math_utils.cpp",
+   "language": "C++",
+   "lines": 491,
+   "rcpp_exports": [
+    "fast_digamma_vec_cpp",
+    "fast_trigamma_vec_cpp",
+    "fast_lgamma_vec_cpp",
+    "fast_lbeta_vec_cpp",
+    "fast_dnbinom_mu_vec_cpp",
+    "fast_qnorm_vec_cpp",
+    "fast_log_pnorm_vec_cpp",
+    "fast_log_dnorm_vec_cpp",
+    "edi_binom_test_cpp",
+    "edi_pbeta_cpp",
+    "edi_qbeta_cpp",
+    "edi_quantile_cpp",
+    "kk_quantile_weighted_iqr_cpp",
+    "edi_var_cpp",
+    "edi_sd_cpp",
+    "edi_cov_cpp",
+    "edi_median_cpp",
+    "edi_mad_cpp",
+    "edi_weighted_mean_cpp",
+    "edi_ave_mean_cpp"
+   ],
+   "includes": [
+    "R/EDI/src/fast_gamma_functions.h",
+    "R/EDI/src/fast_erfc.h",
+    "R/EDI/src/edi_stats_routines.h",
+    "R/EDI/src/edi_weighted_iqr.h",
+    "R/EDI/src/edi_summary_stats.h"
+   ],
+   "included_by": [],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/helper_math.R",
+     "lines": [
+      [
+       142,
+       "r = edi_binom_test_cpp(as.numeric(x), as.numeric(n), as.numeric(p), edi_alternative_code(alternative),"
+      ],
+      [
+       164,
+       "out = edi_quantile_cpp(x, as.numeric(probs), as.integer(type), isTRUE(na.rm))"
+      ],
+      [
+       194,
+       "edi_sd_cpp(x, na.rm)"
+      ],
+      [
+       205,
+       "if (is.null(dim(x))) return(edi_var_cpp(x, na.rm))"
+      ],
+      [
+       206,
+       "if (is.matrix(x)) return(edi_cov_cpp(x, NULL, if (na.rm) 5L else 4L, FALSE))"
+      ],
+      [
+       227,
+       "ans = edi_cov_cpp(x, NULL, 4L, TRUE)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_KK_quantile_regr_ivwc_abstract.R",
+     "lines": [
+      [
+       98,
+       "kk_quantile_weighted_iqr_cpp(as.double(x), as.double(weights))"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [],
+   "test_files": [
+    "R/EDI/tests/testthat/test-dep-cens-transform-fast-pnorm.R",
+    "R/dev_tests/testthat_bulk/test-dnbinom-mu-kernel-large-size-precision.R",
+    "R/dev_tests/testthat_bulk/test-native-binom-test-clopper-pearson-matches-stats.R",
+    "R/dev_tests/testthat_bulk/test-native-quantile-matches-stats-quantile.R",
+    "R/dev_tests/testthat_bulk/test-native-summary-statistics-match-stats.R",
+    "R/dev_tests/testthat_bulk/test-native-weighted-iqr-matches-approx-reference.R",
+    "R/dev_tests/testthat_bulk/test-utility-kernel-contracts.R"
+   ],
+   "recent_commits": [
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done",
+    "a0609284 2026-12-14 removing R dependencies for speed and robustness",
+    "e8054fe8 2026-11-28 lots of new v1.0.6,1.1.0 bugs squashed",
+    "21e0679a 2026-11-19 audit decisions: fix 41 Rd, 12 stale-comment, 5 NEWS and 5 R/Python parity items",
+    "39ee46bd 2026-11-18 Audit decisions triage: 143 doc fixes, Rd regenerated, 3 dismissals"
+   ]
+  },
+  {
+   "id": "R/EDI/src/fast_matrix_rank.cpp",
+   "reason": "new",
+   "file": "R/EDI/src/fast_matrix_rank.cpp",
+   "language": "C++",
+   "lines": 16,
+   "rcpp_exports": [
+    "matrix_rank_cpp"
+   ],
+   "includes": [],
+   "included_by": [],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/helper_model_matrix.R",
+     "lines": [
+      [
+       290,
+       "rank = matrix_rank_cpp(S, tol = tol)"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [],
+   "test_files": [
+    "R/EDI/tests/testthat/test-qr-reduce-preserve-cols.R"
+   ],
+   "recent_commits": [
+    "ff079d54 2026-08-10 initial commit from new repository, new directory structure, README banners"
+   ]
+  }
+ ]
+}

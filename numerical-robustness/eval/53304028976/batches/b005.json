@@ -1,0 +1,526 @@
+{
+ "audit": "numerical-robustness",
+ "batch": "b005",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/EDI/R/unified_api_family_wald_asymp.R",
+   "reason": "new",
+   "file": "R/EDI/R/unified_api_family_wald_asymp.R",
+   "language": "R",
+   "lines": 2252,
+   "r_classes": [],
+   "cpp_kernels_called": [
+    {
+     "export": "compute_cluster_ids_cpp",
+     "file": "R/EDI/src/kk_cluster_ids.cpp"
+    },
+    {
+     "export": "fast_ols_with_var_cpp",
+     "file": "R/EDI/src/fast_ols.cpp"
+    },
+    {
+     "export": "gcomp_log_link_marginal_mean_diff_cpp",
+     "file": "R/EDI/src/fast_poisson_regression.cpp"
+    },
+    {
+     "export": "gcomp_logistic_post_fit_cpp",
+     "file": "R/EDI/src/gcomp_speedups.cpp"
+    },
+    {
+     "export": "hc_meat_cpp",
+     "file": "R/EDI/src/robust_sandwich_engine.cpp"
+    },
+    {
+     "export": "mn_ci_cpp",
+     "file": "R/EDI/src/miettinen_nurminen_speedups.cpp"
+    },
+    {
+     "export": "ols_hc2_setup_cpp",
+     "file": "R/EDI/src/robust_post_fit_speedups.cpp"
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-cluster-fit-sandwich-parts-scores.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-single-param-lik-tests.R",
+    "R/EDI/tests/testthat/test-cox-score-residuals-and-stratified-cluster-vcov.R",
+    "R/EDI/tests/testthat/test-gcomp-fractional-post-fit-native-result.R",
+    "R/EDI/tests/testthat/test-glm-fitters-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-incid-risk-diff-migration-golden.R",
+    "R/EDI/tests/testthat/test-likelihood-fits-sandwich-parts-scores-and-bread.R",
+    "R/EDI/tests/testthat/test-miettinen-nurminen-ci-dispatch.R",
+    "R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.R",
+    "R/EDI/tests/testthat/test-ols-hc2-hat-vectorized.R",
+    "R/EDI/tests/testthat/test-ols-symmetric-crossprod-dsyrk.R",
+    "R/EDI/tests/testthat/test-ordinal-lor-gee-multgee-parity-and-cluster-scores.R",
+    "R/EDI/tests/testthat/test-quantile-regr-kernel-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-random-effect-cluster-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-rcpp-fitting-equivalence.R",
+    "R/EDI/tests/testthat/test-rcpp-fitting-real-data.R",
+    "R/EDI/tests/testthat/test-robust-post-fit-sandwich-golden.R",
+    "R/EDI/tests/testthat/test-robust-regression-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-robust-sandwich-engine-parity.R",
+    "R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R",
+    "R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R",
+    "R/EDI/tests/testthat/test-robust-se-sandwich-marginal-estimand-consistency.R",
+    "R/EDI/tests/testthat/test-unified-api-analytic-procedures-refused-without-standard-error.R",
+    "R/EDI/tests/testthat/test-unified-api-summary-beta-rows-own-bell-mccaffrey-df.R",
+    "R/EDI/tests/testthat/test-weibull-per-unit-scores.R",
+    "R/dev_tests/testthat_bulk/test-continuous-ols-shared-hardened-fit-failure-branch-reference.R",
+    "R/dev_tests/testthat_bulk/test-gcomp-and-ordinal-post-fit-singular-matrix-factorization-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-gcomp-logistic-post-fit-zero-variance-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-gcomp-logistic-standardization-kernels-and-column-utilities-reference.R",
+    "R/dev_tests/testthat_bulk/test-matching-bootstrap-draw-grouping-and-match-stats-kernels-reference.R",
+    "R/dev_tests/testthat_bulk/test-mn-riskdiff-score-ci-pval-reference.R",
+    "R/dev_tests/testthat_bulk/test-native-lm-fit-paths-match-stats-lm-fit.R",
+    "R/dev_tests/testthat_bulk/test-ols-with-var-kernel-sigma2-ssq-fixed-coefficients-and-rank-deficient-fallback-lm-reference.R",
+    "R/dev_tests/testthat_bulk/test-post-fit-speedup-kernels-dimension-mismatch-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-post-fit-speedup-kernels-non-finite-input-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-robust-post-fit-speedups-cpp-input-validation-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-robust-post-fit-speedups-singular-matrix-factorization-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-sandwich-hc2-qr-reduction-pval-inversion-and-small-utility-kernels-reference.R",
+    "R/dev_tests/testthat_bulk/test-studentized-resampling-se-per-replicate-sandwich.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "860396c5 2026-12-23 more v107 todos",
+    "c3429ae3 2026-12-23 Studentized bootstrap se = \"auto\" follows edi_wald()'s default SE",
+    "b77ea9f9 2026-12-16 more bug fixing from previous commit",
+    "061fcf7b 2026-12-16 more HC/CR work"
+   ]
+  },
+  {
+   "id": "R/EDI/src/_rand_score_helpers.h",
+   "reason": "new",
+   "file": "R/EDI/src/_rand_score_helpers.h",
+   "language": "C++",
+   "lines": 90,
+   "rcpp_exports": [],
+   "includes": [
+    "R/EDI/src/_helper_functions_core.h",
+    "R/EDI/src/_helper_functions.h"
+   ],
+   "included_by": [
+    "R/EDI/src/fast_ols.cpp",
+    "R/EDI/src/fast_robust_regression.cpp",
+    "R/EDI/src/rand_score_continuous.cpp",
+    "R/EDI/src/rand_score_ordinal.cpp",
+    "R/EDI/src/rand_score_survival.cpp"
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/inference_continuous_ols.R",
+     "lines": [
+      [
+       362,
+       "res = fast_ols_cpp(X_full, private$y)"
+      ],
+      [
+       365,
+       "res = fast_ols_with_var_cpp(X_full, private$y, j = 2L)"
+      ],
+      [
+       382,
+       "res = fast_ols_cpp(X_fit, private$y)"
+      ],
+      [
+       385,
+       "fast_ols_with_var_cpp(X_fit, private$y, j = 2L)"
+      ],
+      [
+       430,
+       "full_fit_boot = fast_ols_cpp(X_fit, y_sim)"
+      ],
+      [
+       599,
+       "res = edi_lm_fit_cpp(x, y, w)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/helper_kk_stacked_linear.R",
+     "lines": [
+      [
+       146,
+       "as.numeric(ols_null_unit_scores_cpp(as.matrix(X_null), as.numeric(y))$unit_scores)"
+      ],
+      [
+       151,
+       "fit = robust_null_unit_scores_cpp(as.matrix(X_null), as.numeric(y), method = method, maxit = as.integer(maxit), tol = as.numeric(tol))"
+      ],
+      [
+       171,
+       "as.numeric(quantile_null_rank_scores_cpp(X_null, e, tau)$unit_scores)"
+      ],
+      [
+       197,
+       "d = kk_stacked_null_design_cpp(y, X, kk_rand_score_pair_ids(private))"
+      ],
+      [
+       200,
+       "as.numeric(kk_stacked_row_scores_to_units_cpp(as.numeric(rs), d$unit_a, d$unit_b, n))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_ordinal_ordered_probit.R",
+     "lines": [
+      [
+       710,
+       "out = ordinal_null_unit_scores_cpp(\"cumulative\", y, Xp, starts = if (!is.null(start)) matrix(start, nrow = 1L),"
+      ],
+      [
+       733,
+       "out = ordinal_null_unit_scores_cpp(model, y, X, starts = if (!is.null(start)) matrix(start, nrow = 1L))"
+      ],
+      [
+       770,
+       "out = stereotype_null_rand_scores_cpp(y, X, starts = starts, phi_se_bound = phi_se_bound)"
+      ],
+      [
+       791,
+       "out = kk_cond_adjcat_null_unit_scores_cpp(y, as.integer(kk_rand_score_pair_ids(private)), X)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_robust_regr.R",
+     "lines": [
+      [
+       163,
+       "fast_robust_regression_cpp("
+      ],
+      [
+       290,
+       "fast_robust_regression_cpp("
+      ],
+      [
+       397,
+       "out = compute_robust_rand_bootstrap_parallel_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK21_stepwise.R",
+     "lines": [
+      [
+       332,
+       "mod = fast_ols_with_var_cpp(cbind(1, covariate_data_matrix), response_obj)"
+      ],
+      [
+       385,
+       "ols_var = fast_ols_with_var_cpp(X_ols[, kept, drop = FALSE], y_log, j = 2L)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_abstract_rand.R",
+     "lines": [
+      [
+       515,
+       "res = rand_score_linear_ci_cpp(r0, as.numeric(m), w, W, alpha, EDI_TIE_REL_TOL)"
+      ],
+      [
+       1338,
+       "cp = edi_qr_resid_crossprods_cpp(Z, w_mat, as.numeric(private$w))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_ols_one_lik.R",
+     "lines": [
+      [
+       200,
+       "fast_ols_with_var_cpp("
+      ],
+      [
+       241,
+       "fast_ols_with_var_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_robust_regr_one_lik.R",
+     "lines": [
+      [
+       165,
+       "fast_robust_regression_cpp("
+      ],
+      [
+       272,
+       "fast_robust_regression_cpp(X = X_comb, y = as.numeric(y_comb), method = private$rlm_method, j = j_treat,"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_logit.R",
+     "lines": [
+      [
+       855,
+       "as.numeric(ols_null_unit_scores_cpp(X0, as.numeric(private$y))$unit_scores)"
+      ],
+      [
+       873,
+       "d = kk_stacked_null_design_cpp(y, X, kk_rand_score_pair_ids(private))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_risk_diff.R",
+     "lines": [
+      [
+       243,
+       "res = tryCatch(fast_ols_cpp(X = X, y = as.numeric(private$y)), error = function(e) NULL)"
+      ],
+      [
+       266,
+       "res = fast_ols_with_var_cpp(X = X_fit, y = private$y, j = j_treat)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_weibull.R",
+     "lines": [
+      [
+       862,
+       "weibull_null_unit_scores_cpp(X, y, y_L = as.numeric(private$y_L), y_R = as.numeric(private$y_R), general = TRUE, start = start)"
+      ],
+      [
+       864,
+       "weibull_null_unit_scores_cpp(X, y, dead = dead, general = FALSE, start = start)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK21.R",
+     "lines": [
+      [
+       739,
+       "mod = fast_ols_with_var_cpp(cbind(1, xs_to_date[, j, drop = FALSE]), ys_to_date)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_all_abstract_count_likelihood.R",
+     "lines": [
+      [
+       463,
+       "d = kk_stacked_null_design_cpp(y, X, kk_rand_score_pair_ids(private))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_continuous_KK_robust_regr_ivwc.R",
+     "lines": [
+      [
+       193,
+       "fast_robust_regression_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_ext_information_matrix.R",
+     "lines": [
+      [
+       117,
+       "res = edi_inverse_information_diagonal_entry_cpp(information, as.integer(j))"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_incidence_log_binomial.R",
+     "lines": [
+      [
+       1060,
+       "edi_null_space_cpp(M)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/inference_survival_coxph.R",
+     "lines": [
+      [
+       1219,
+       "out = cox_null_unit_scores_cpp(y, dead, X, strata = strata, start = start)"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/unified_api_family_wald_asymp.R",
+     "lines": [
+      [
+       1139,
+       "ols = fast_ols_with_var_cpp(X, y, j = j)"
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "DesignSeqOneByOneKK21",
+    "DesignSeqOneByOneKK21stepwise",
+    "InferenceContinKKOLSOneLik",
+    "InferenceContinKKRobustRegrIVWC",
+    "InferenceContinKKRobustRegrOneLik",
+    "InferenceContinOLS",
+    "InferenceContinRobustRegr",
+    "InferenceIncidLogBinomial",
+    "InferenceIncidLogRegr",
+    "InferenceIncidRiskDiff",
+    "InferenceOrdinalOrderedProbitRegr",
+    "InferenceRand",
+    "InferenceSurvivalCoxPHRegr",
+    "InferenceSurvivalWeibullRegr"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-aa-fork-worker-count-invariance.R",
+    "R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-type-offered-only-with-a-replicate-se.R",
+    "R/EDI/tests/testthat/test-bayesian-bootstrap.R",
+    "R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R",
+    "R/EDI/tests/testthat/test-binomial-identity-own-wald-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-binomial-identity-wald-sandwich-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-blocking-strata-in-design-formula-bca-jackknife.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-boundary-reason-and-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-na-warns-exactly-once.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-pval-outside-support-and-boundary-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-unstable-bias-or-acceleration-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-extreme-ci-cap-on-estimand-scale.R",
+    "R/EDI/tests/testthat/test-bootstrap-nonfinite-na-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-reimpute-missing-covariates-flag.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-copy-drops-parent-row-caches.R",
+    "R/EDI/tests/testthat/test-bootstrap-subset-warm-start-policy-and-binomial-infeasible-start.R",
+    "R/EDI/tests/testthat/test-bootstrap-worker-design-redraws-on-design-formula.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-count-support.R",
+    "R/EDI/tests/testthat/test-brt-smoothed-robust-regr-kernel.R",
+    "R/EDI/tests/testthat/test-ci-inversion-cold-refit-check.R",
+    "R/EDI/tests/testthat/test-ci-wald-fallback-warning.R",
+    "R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R",
+    "R/EDI/tests/testthat/test-confidence-interval-names.R",
+    "R/EDI/tests/testthat/test-constrained-binomial-every-wald-choice-na-at-boundary-mle.R",
+    "R/EDI/tests/testthat/test-contin-kk-estimate-only-rand.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-ols-onelik-single-param-lik-tests.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-ivwc-migration-golden.R",
+    "R/EDI/tests/testthat/test-contin-kk-robust-regr-onelik-migration-golden.R",
+    "R/EDI/tests/testthat/test-covariate-dropped-warning.R",
+    "R/EDI/tests/testthat/test-cox-risk-set-cache-invalidation.R",
+    "R/EDI/tests/testthat/test-coxph-diverged-coefficient-warns.R",
+    "R/EDI/tests/testthat/test-coxph-hessian-symmetric-writes.R",
+    "R/EDI/tests/testthat/test-coxph-nuisance-divergence-reports-treatment-estimate.R",
+    "R/EDI/tests/testthat/test-cross-platform-reproducibility-digests.R",
+    "R/EDI/tests/testthat/test-design-class-registry.R"
+   ],
+   "recent_commits": [
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans"
+   ]
+  },
+  {
+   "id": "R/EDI/src/design_objective_tolerance.h",
+   "reason": "new",
+   "file": "R/EDI/src/design_objective_tolerance.h",
+   "language": "C++",
+   "lines": 23,
+   "rcpp_exports": [],
+   "includes": [],
+   "included_by": [
+    "R/EDI/src/design_optimal_annealing_search.cpp",
+    "R/EDI/src/greedy_pairwise_swap_engine.h",
+    "R/EDI/src/kk21_replay.cpp",
+    "R/EDI/src/rerandomization_helpers.cpp"
+   ],
+   "r_callers": [
+    {
+     "file": "R/EDI/R/design_fixed_rerandomization.R",
+     "lines": [
+      [
+       273,
+       "indicTs = complete_randomization_forced_balanced_cpp(n, n_draw, ext_seed)"
+      ],
+      [
+       275,
+       "indicTs = complete_randomization_imbalanced_cpp(n, n_T, n_draw, ext_seed)"
+      ],
+      [
+       277,
+       "obj_vals = compute_objective_vals_cpp(private$mahal_X(X), indicTs, private$objective, private$S_inv)"
+      ],
+      [
+       311,
+       "w_mat = rerandomization_search_cpp("
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/design_seq_one_by_one_KK21.R",
+     "lines": [
+      [
+       557,
+       "res = kk21_replay_draws_cpp(plan, draw_seeds,"
+      ]
+     ]
+    },
+    {
+     "file": "R/EDI/R/helper_optimal_annealing.R",
+     "lines": [
+      [
+       48,
+       "res = annealing_design_search_cpp("
+      ]
+     ]
+    }
+   ],
+   "r_classes": [
+    "DesignFixedRerandomization",
+    "DesignSeqOneByOneKK21"
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-allocation-matrix-validation-removal.R",
+    "R/EDI/tests/testthat/test-bootstrap-bca-pval-outside-support-and-boundary-warning.R",
+    "R/EDI/tests/testthat/test-bootstrap-worker-design-redraws-on-design-formula.R",
+    "R/EDI/tests/testthat/test-cross-platform-reproducibility-digests.R",
+    "R/EDI/tests/testthat/test-design-class-factory.R",
+    "R/EDI/tests/testthat/test-design-class-registry.R",
+    "R/EDI/tests/testthat/test-designs.R",
+    "R/EDI/tests/testthat/test-fixed-designs-greedy.R",
+    "R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-onelik-matches-cond-logit-onelik-native-fit.R",
+    "R/EDI/tests/testthat/test-inference-suite-se-df-key-and-request-se-row.R",
+    "R/EDI/tests/testthat/test-kk-design-formula-covariate-constant-among-enrolled.R",
+    "R/EDI/tests/testthat/test-kk-ivwc-bayesian-bootstrap-replicates-match-estimator.R",
+    "R/EDI/tests/testthat/test-kk21-stepwise-replay-randomization-uses-replay-pairs.R",
+    "R/EDI/tests/testthat/test-new-kernel-smoke.R",
+    "R/EDI/tests/testthat/test-permutations.R",
+    "R/EDI/tests/testthat/test-quantile-regr-cluster-robust-se-parente-santos-silva.R",
+    "R/EDI/tests/testthat/test-rand-custom-delta-shift.R",
+    "R/EDI/tests/testthat/test-recorded-na-reason-warns.R",
+    "R/EDI/tests/testthat/test-rerandomization-abs-sum-diff-standardized-and-objective-validation.R",
+    "R/EDI/tests/testthat/test-rerandomization-batched-fallback.R",
+    "R/EDI/tests/testthat/test-rerandomization-objective-contiguous-indicts.R",
+    "R/EDI/tests/testthat/test-rerandomization-prop-acceptable-odd-n-treated-count.R",
+    "R/EDI/tests/testthat/test-rerandomization-search-early-stop.R",
+    "R/EDI/tests/testthat/test-robust-likelihood-tests-random-effects-cluster-scores.R",
+    "R/EDI/tests/testthat/test-robust-se-df-parity-cluster-tier.R",
+    "R/EDI/tests/testthat/test-robust-se-df-parity-likelihood-tier.R",
+    "R/EDI/tests/testthat/test-robust-se-df-parity-random-effects-tier.R",
+    "R/EDI/tests/testthat/test-seed-reproducibility-all-designs.R",
+    "R/EDI/tests/testthat/test-seed-reproducibility-single-thread-metadata.R",
+    "R/EDI/tests/testthat/test-sequential-nonparam-bootstrap-disabled.R",
+    "R/EDI/tests/testthat/test-supports-agrees-with-design-refusals.R",
+    "R/EDI/tests/testthat/test-w-encoding.R",
+    "R/dev_tests/testthat_bulk/test-annealing-design-search-kernel-objective-guards-and-quadratic-l1-reference.R",
+    "R/dev_tests/testthat_bulk/test-annealing-design-search-kernel-ratio-objective-reference.R",
+    "R/dev_tests/testthat_bulk/test-bai-adjusted-t-nbpmatching-package-required-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-brt-matched-pair-replay-uses-resampled-pairs.R",
+    "R/dev_tests/testthat_bulk/test-calibration-class-major-order.R",
+    "R/dev_tests/testthat_bulk/test-calibration-failure-triage-drafts.R",
+    "R/dev_tests/testthat_bulk/test-calibration-real-null-wave.R",
+    "R/dev_tests/testthat_bulk/test-ci-rand.R"
+   ],
+   "recent_commits": [
+    "07b4e391 2026-12-03 new feature plans mostly"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,219 @@
+{
+ "audit": "numerical-robustness",
+ "batch": "b002",
+ "model": "claude-opus-5-5",
+ "units": [
+  {
+   "id": "R/EDI/R/helper_model_matrix.R",
+   "reason": "new",
+   "file": "R/EDI/R/helper_model_matrix.R",
+   "language": "R",
+   "lines": 436,
+   "r_classes": [],
+   "cpp_kernels_called": [
+    {
+     "export": "fast_ordinal_clmm_cpp",
+     "file": "R/EDI/src/fast_ordinal_clmm.cpp"
+    },
+    {
+     "export": "fast_ordinal_glmm_cpp",
+     "file": "R/EDI/src/fast_ordinal_glmm.cpp"
+    },
+    {
+     "export": "matrix_rank_cpp",
+     "file": "R/EDI/src/fast_matrix_rank.cpp"
+    },
+    {
+     "export": "qr_reduce_preserve_cols_cpp",
+     "file": "R/EDI/src/qr_reduce_design_matrix.cpp"
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-ordinal-glmm-alpha-buf.R",
+    "R/EDI/tests/testthat/test-ordinal-glmm-optimizer-robustness.R",
+    "R/EDI/tests/testthat/test-ordinal-kk-glmm-migration-golden.R",
+    "R/EDI/tests/testthat/test-ordinal-kk-weighted-failure-is-nonestimable-without-ordinal.R",
+    "R/EDI/tests/testthat/test-ordinal-random-intercept-native-weights-match-replication-and-clmm.R",
+    "R/EDI/tests/testthat/test-qr-reduce-preserve-cols.R",
+    "R/EDI/tests/testthat/test-random-effect-cluster-sandwich-parts.R",
+    "R/EDI/tests/testthat/test-rank-deficient-column-reduction-shared-kernel.R",
+    "R/dev_tests/testthat_bulk/test-abstract-reduce-design-matrix-fixed-covariates.R",
+    "R/dev_tests/testthat_bulk/test-continuous-lin-design-unusable-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-glmm-clmm-warm-start-at-optimum-skips-variance-screen.R",
+    "R/dev_tests/testthat_bulk/test-kk-quantile-regr-ivwc-reduce-preserve-cols-matrix-helper-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-quantile-regr-one-lik-fit-and-coefficient-unavailable-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-mixed-kernel-warm-start-shape-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-mixed-model-kernels-large-groups-match-independent-integration.R",
+    "R/dev_tests/testthat_bulk/test-model-kernel-contracts.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-clmm-cloglog-reference-link-name.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-clmm-integrated-likelihood.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-clmm-kernel-ordinal-package-agreement-and-sigma-collapse-from-minus-three-start-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-glmm-fitter-cpp-input-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-glmm-kernel-clmm-agreement-score-hessian-and-polish-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-glmm-kernel-minus-three-start-newton-polish-rescue-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-clmm-cloglog-golden-boundary-is-kkt.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-clmm-gradient-tolerance-matches-clmm.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-clmm-newton-retry-single-start-unless-boundary.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-clmm-nonestimable-estimate-warns-on-every-call.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-clmm-score-statistic-randomization-pval.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-clmm-stationary-fit-kkt.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-class-matches-clmm-and-kk-clmm-class-collapses-to-fixed-effects-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-deferred-fit-wald-likelihood-tests-and-polish.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-failed-fit-warns-on-every-call.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-quadrature-matches-clmm-and-direct-integration.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-rcpp-failed-and-variance-nonestimable-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-kk-glmm-rcpp-nonestimable-extreme-and-boundary-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-ordinal-regression-kernel-warm-start-params-wrong-length-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-random-effect-kernels-case-weights-multiply-cluster-loglik.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-shared-plumbing.R",
+    "R/dev_tests/testthat_bulk/test-shared-finish-kernels-converged-fits-are-optima-of-an-independent-likelihood.R"
+   ],
+   "recent_commits": [
+    "860396c5 2026-12-23 more v107 todos",
+    "deb18202 2026-12-16 trying to fix github ci's",
+    "239dc517 2026-12-15 more native R removed, some C++ speedups from audit done",
+    "cdcd1c1b 2026-12-13 unified API work, se varieties work",
+    "de55598d 2026-12-09 Renumber dev-1.0.6's v1.0.7-TODO-182..199, 201..206 to v1.0.7-TODO-234..257 before merging main"
+   ]
+  },
+  {
+   "id": "R/EDI/R/inference_all_abstract_count_likelihood.R",
+   "reason": "new",
+   "file": "R/EDI/R/inference_all_abstract_count_likelihood.R",
+   "language": "R",
+   "lines": 490,
+   "r_classes": [],
+   "cpp_kernels_called": [
+    {
+     "export": "count_null_unit_scores_cpp",
+     "file": "R/EDI/src/rand_score_count.cpp"
+    },
+    {
+     "export": "fast_cpoisson_combined_with_var_cpp",
+     "file": "R/EDI/src/fast_cpoisson_combined.cpp"
+    },
+    {
+     "export": "fast_poisson_regression_cpp",
+     "file": "R/EDI/src/fast_poisson_regression.cpp"
+    },
+    {
+     "export": "fast_truncated_negbin_count_cpp",
+     "file": "R/EDI/src/fast_hurdle_negbin.cpp"
+    },
+    {
+     "export": "kk_cpoisson_null_unit_scores_cpp",
+     "file": "R/EDI/src/rand_score_count.cpp"
+    },
+    {
+     "export": "kk_stacked_null_design_cpp",
+     "file": "R/EDI/src/rand_score_continuous.cpp"
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-custom-implementation-canonical-reductions.R",
+    "R/EDI/tests/testthat/test-hurdle-negbin-expected-information-work-bounded-at-small-dispersion.R",
+    "R/EDI/tests/testthat/test-hurdle-negbin-large-mean-likelihood.R",
+    "R/EDI/tests/testthat/test-hurdle-negbin-poisson-limit-information.R",
+    "R/EDI/tests/testthat/test-kernel-warm-start-length-contracts.R",
+    "R/EDI/tests/testthat/test-native-fit-failure-is-nonestimable-without-r-fallback.R",
+    "R/EDI/tests/testthat/test-negbin-kernels-large-theta-accuracy-and-poisson-limit-flag.R",
+    "R/EDI/tests/testthat/test-negbin-std-lgamma-likelihoods.R",
+    "R/EDI/tests/testthat/test-newton-stall-false-nonconvergence.R",
+    "R/EDI/tests/testthat/test-poisson-delta-eta-step-halving.R",
+    "R/EDI/tests/testthat/test-poisson-weighted-crossprod.R",
+    "R/EDI/tests/testthat/test-poisson-xtwx-colmajor-dsyr.R",
+    "R/EDI/tests/testthat/test-robust-poisson-nonconverged-fit-drops-covariates.R",
+    "R/EDI/tests/testthat/test-score-test-expected-information-hurdle-negbin-binomial-probit.R",
+    "R/EDI/tests/testthat/test-truncated-negbin-hardening.R",
+    "R/EDI/tests/testthat/test-warm-start-weights.R",
+    "R/EDI/tests/testthat/test-zero-augmented-kernel-input-checks.R",
+    "R/dev_tests/testthat_bulk/test-count-poisson-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R",
+    "R/dev_tests/testthat_bulk/test-count-probit-kernels-scale-aware-convergence-colon.R",
+    "R/dev_tests/testthat_bulk/test-cpoisson-combined-and-beta-regression-score-hessian-fit-kernels-reference.R",
+    "R/dev_tests/testthat_bulk/test-cpoisson-combined-convergence-large-counts-absolute-gradient-tolerance.R",
+    "R/dev_tests/testthat_bulk/test-cpoisson-combined-fixed-parameter-convergence-flag.R",
+    "R/dev_tests/testthat_bulk/test-kk-cond-poisson-onelik-fit-cascade-reference.R",
+    "R/dev_tests/testthat_bulk/test-kk-cond-poisson-onelik-weighted-bootstrap-refit-native.R",
+    "R/dev_tests/testthat_bulk/test-kk-count-cluster-cr3-standard-error-floor.R",
+    "R/dev_tests/testthat_bulk/test-modified-poisson-randomization-estimate-refit-no-covariates-and-unreasonable-fit-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-poisson-fit-kernels-xtwx-field-availability-and-marginal-vcov-root-cause-reference.R",
+    "R/dev_tests/testthat_bulk/test-poisson-large-counts-zero-start-step-halving.R",
+    "R/dev_tests/testthat_bulk/test-poisson-regression-kernel-optimizers-fixed-coefficients-and-output-fields-glm-reference.R",
+    "R/dev_tests/testthat_bulk/test-poisson-regression-kernels-information-matrices-xtwx-weighted-and-unweighted-reference.R",
+    "R/dev_tests/testthat_bulk/test-quasipoisson-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R",
+    "R/dev_tests/testthat_bulk/test-quasipoisson-with-var-kernel-glm-dispersion-ssq-fixed-coefficients-and-df-convention-reference.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-ci-survival-proportion-count.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-continuous-ci.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-continuous.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-count.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-incidence.R",
+    "R/dev_tests/testthat_bulk/test-randomization-score-statistic-proportion.R",
+    "R/dev_tests/testthat_bulk/test-robust-poisson-large-counts-zero-start-step-halving.R",
+    "R/dev_tests/testthat_bulk/test-robust-poisson-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R"
+   ],
+   "recent_commits": [
+    "7a9736e7 2026-12-24 more v107 todos",
+    "602c6f98 2026-12-22 more v1.0.7 fixes",
+    "352478dc 2026-12-15 more tests, more v1.0.7 fixes, remove defunct methods from unified api",
+    "de55598d 2026-12-09 Renumber dev-1.0.6's v1.0.7-TODO-182..199, 201..206 to v1.0.7-TODO-234..257 before merging main",
+    "d94630d7 2026-12-07 more unified API work, score test rand"
+   ]
+  },
+  {
+   "id": "R/EDI/R/inference_indicidence_exact_fisher.R",
+   "reason": "new",
+   "file": "R/EDI/R/inference_indicidence_exact_fisher.R",
+   "language": "R",
+   "lines": 385,
+   "r_classes": [
+    "InferenceIncidExactFisher"
+   ],
+   "cpp_kernels_called": [
+    {
+     "export": "edi_fisher_exact_cpp",
+     "file": "R/EDI/src/zhang_exact_speedups.cpp"
+    }
+   ],
+   "test_files": [
+    "R/EDI/tests/testthat/test-inference-args-reject-na.R",
+    "R/EDI/tests/testthat/test-reused-worker-resampling-nondegenerate.R",
+    "R/EDI/tests/testthat/test-same-binary-determinism-registry.R",
+    "R/EDI/tests/testthat/test-unified-api-auto-resolution-is-deterministic-and-concrete.R",
+    "R/EDI/tests/testthat/test-unified-api-family-exact-jackknife-exact-tests.R",
+    "R/EDI/tests/testthat/test-unified-api-get-supported-values-matches-the-validator.R",
+    "R/dev_tests/testthat_bulk/test-ci-rand.R",
+    "R/dev_tests/testthat_bulk/test-design-inference-introspection-audit.R",
+    "R/dev_tests/testthat_bulk/test-exact-binomial-and-fisher-matching-structure-unavailable-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-exact-fisher-incidence-tables-strata-and-htest-reference.R",
+    "R/dev_tests/testthat_bulk/test-exact-fisher-infinite-conditional-mle-warns.R",
+    "R/dev_tests/testthat_bulk/test-exact-fisher-no-informative-strata-guard-reference.R",
+    "R/dev_tests/testthat_bulk/test-exact-only-classes-base-asymp-methods-not-implemented-reference.R",
+    "R/dev_tests/testthat_bulk/test-exact-test-source-type-resolution-arg-normalization-and-weighted-estimate-reference.R",
+    "R/dev_tests/testthat_bulk/test-incidence-classes-estimates-and-intervals-match-glm-prop-test-fisher-and-gcomp-references.R",
+    "R/dev_tests/testthat_bulk/test-incidence-classes-reject-non-incidence-responses.R",
+    "R/dev_tests/testthat_bulk/test-inference-class-registry-infer-functions-and-design-exclusions-reference.R",
+    "R/dev_tests/testthat_bulk/test-inference-class-registry.R",
+    "R/dev_tests/testthat_bulk/test-inference-procedure-validity-lookup.R",
+    "R/dev_tests/testthat_bulk/test-inference-registry-migration-record-classifiers-counts-and-behavior-record-guards-reference.R",
+    "R/dev_tests/testthat_bulk/test-inference-small-sample-section-references.R",
+    "R/dev_tests/testthat_bulk/test-inference-suite-grouped-evidence-reference.R",
+    "R/dev_tests/testthat_bulk/test-native-exact-mantel-haenszel-2x2xk-matches-mantelhaen-test.R",
+    "R/dev_tests/testthat_bulk/test-native-fisher-exact-2x2-matches-fisher-test.R",
+    "R/dev_tests/testthat_bulk/test-native-fisher-exact-matches-frozen-r-golden-fixture.R",
+    "R/dev_tests/testthat_bulk/test-nonestimable-estimate-warns-once-with-reason.R",
+    "R/dev_tests/testthat_bulk/test-suite-cct-combination-labels-and-class-discovery-reference.R",
+    "R/dev_tests/testthat_bulk/test-suite-combined-evidence-leaves-out-separated-and-boundary-fits.R",
+    "R/dev_tests/testthat_bulk/test-suite-keeps-exact-results-when-only-the-estimate-is-unavailable.R"
+   ],
+   "recent_commits": [
+    "a0609284 2026-12-14 removing R dependencies for speed and robustness",
+    "de55598d 2026-12-09 Renumber dev-1.0.6's v1.0.7-TODO-182..199, 201..206 to v1.0.7-TODO-234..257 before merging main",
+    "5927ab99 2026-12-06 robust se's, unified API migration, future plans",
+    "124770d7 2026-12-06 unified verb API half done",
+    "4afef59c 2026-12-04 big refactoring for compute_ verbs"
+   ]
+  }
+ ]
+}
