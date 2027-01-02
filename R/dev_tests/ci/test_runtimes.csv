@@ -73,6 +73,7 @@ R/dev_tests/testthat_bulk/test-beta-regression-with-var-kernel-betareg-vcov-info
 R/dev_tests/testthat_bulk/test-beta-weighted-constrained-likelihood-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-betareg-calls-fit-without-partial-start.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-binary-match-structure-singular-covariance-mahalanobis-guard-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-binom-test-minlike-bisection-endpoint.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-binomial-and-kk-glmm-standard-error-paths-match-wald-interval.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-binomial-identity-covariate-adjusted-boundary-mle-is-constrained-optimum.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-binomial-identity-intercept-only-resampling-boundary-hypothesis-reference.R,correctness,120,bootstrap
@@ -656,6 +657,7 @@ R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-informative-da
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-matched-and-reservoir-only-regimes-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-compound-bootstrap-variance-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-compound-reservoir-match-statistics-pooled-variance-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-kk-cond-adj-cat-logit-covariate-rescaling-invariance.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-abstract-combine-reservoir-not-implemented-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-data-split-reference.R,correctness,1.2,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-max-abs-log-sigma-unused.R,correctness,120,bootstrap
@@ -855,6 +857,7 @@ R/dev_tests/testthat_bulk/test-log-binomial-constrained-mle-nloptr-reference.R,c
 R/dev_tests/testthat_bulk/test-log-binomial-fit-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-log-binomial-gradient-ci-error-catching-wrapper-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-log-binomial-gradient-ci-lik-ratio-substitution-warning.R,correctness,120,bootstrap
+R/dev_tests/testthat_bulk/test-log-binomial-hessian-stencil-near-mean-bound.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-null-mle-boundary-kkt-score-reference.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-rand-pval-worker-slow-path-agree.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-randomization-estimate-refit-no-covariates-and-unreasonable-fit-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -917,6 +920,7 @@ R/dev_tests/testthat_bulk/test-mn-riskdiff-get-counts-empty-arm-nonestimable-rea
 R/dev_tests/testthat_bulk/test-mn-riskdiff-score-ci-pval-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-mn-riskdiff-weighted-bootstrap-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-model-kernel-contracts.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-model-matrix-rank-test-offset-invariant-without-intercept-column.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-model-numerics-and-count-regression-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-modified-poisson-fit-unavailable-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-modified-poisson-randomization-estimate-refit-no-covariates-and-unreasonable-fit-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -941,6 +945,7 @@ R/dev_tests/testthat_bulk/test-native-wilcox-test-matches-stats-wilcox-test.R,co
 R/dev_tests/testthat_bulk/test-negbin-and-beta-regression-weighted-kernel-weights-vector-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-bootstrap-weights-glm-nb-and-row-replication-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-cox-hessian-kernels-and-test-statistic-helpers-reference.R,correctness,5.5,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-negbin-expected-information-large-mean-underflow.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-jackknife-and-likelihood-spec-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-jackknife-methods-all-report-explicit-nonestimability-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-negbin-poisson-boundary-rescue-acceptance-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -971,6 +976,7 @@ R/dev_tests/testthat_bulk/test-observational-design-draw-ws-unsupported-guard-re
 R/dev_tests/testthat_bulk/test-off-optimum-likelihood-eval-mixin-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-off-optimum-penalized-loglik-indefinite-information.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-ols-with-var-kernel-sigma2-ssq-fixed-coefficients-and-rank-deficient-fallback-lm-reference.R,correctness,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-ols-with-var-residual-variance-large-mean-response.R,correctness,120,bootstrap
 R/dev_tests/testthat_bulk/test-omp-control-kernels-thread-count-roundtrip-and-eigen-sync-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-onload-trace-and-set-package-threads-trace-diagnostic-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-optimal-blocks-custom-distance-kernel-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -2207,6 +2213,7 @@ R/dev_tests/testthat_bulk/test-beta-regression-with-var-kernel-betareg-vcov-info
 R/dev_tests/testthat_bulk/test-beta-weighted-constrained-likelihood-reference.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-betareg-calls-fit-without-partial-start.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-binary-match-structure-singular-covariance-mahalanobis-guard-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-binom-test-minlike-bisection-endpoint.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-binomial-and-kk-glmm-standard-error-paths-match-wald-interval.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-binomial-identity-covariate-adjusted-boundary-mle-is-constrained-optimum.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-binomial-identity-intercept-only-resampling-boundary-hypothesis-reference.R,coverage,240,bootstrap
@@ -2790,6 +2797,7 @@ R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-informative-da
 R/dev_tests/testthat_bulk/test-kk-clogit-onelik-weighted-combined-matched-and-reservoir-only-regimes-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-compound-bootstrap-variance-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-kk-compound-reservoir-match-statistics-pooled-variance-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-kk-cond-adj-cat-logit-covariate-rescaling-invariance.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-abstract-combine-reservoir-not-implemented-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-data-split-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-kk-cond-logit-glmm-max-abs-log-sigma-unused.R,coverage,240,bootstrap
@@ -2989,6 +2997,7 @@ R/dev_tests/testthat_bulk/test-log-binomial-constrained-mle-nloptr-reference.R,c
 R/dev_tests/testthat_bulk/test-log-binomial-fit-unavailable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-gradient-ci-error-catching-wrapper-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-gradient-ci-lik-ratio-substitution-warning.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-log-binomial-hessian-stencil-near-mean-bound.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-null-mle-boundary-kkt-score-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-rand-pval-worker-slow-path-agree.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-log-binomial-randomization-estimate-refit-no-covariates-and-unreasonable-fit-guard-reference.R,coverage,240,bootstrap
@@ -3051,6 +3060,7 @@ R/dev_tests/testthat_bulk/test-mn-riskdiff-get-counts-empty-arm-nonestimable-rea
 R/dev_tests/testthat_bulk/test-mn-riskdiff-score-ci-pval-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-mn-riskdiff-weighted-bootstrap-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-model-kernel-contracts.R,coverage,1,measured_with_30_percent_headroom
+R/dev_tests/testthat_bulk/test-model-matrix-rank-test-offset-invariant-without-intercept-column.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-model-numerics-and-count-regression-contracts.R,coverage,1.9,measured_with_30_percent_headroom
 R/dev_tests/testthat_bulk/test-modified-poisson-fit-unavailable-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-modified-poisson-randomization-estimate-refit-no-covariates-and-unreasonable-fit-guard-reference.R,coverage,240,bootstrap
@@ -3075,6 +3085,7 @@ R/dev_tests/testthat_bulk/test-native-wilcox-test-matches-stats-wilcox-test.R,co
 R/dev_tests/testthat_bulk/test-negbin-and-beta-regression-weighted-kernel-weights-vector-guards-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-bootstrap-weights-glm-nb-and-row-replication-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-cox-hessian-kernels-and-test-statistic-helpers-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-negbin-expected-information-large-mean-underflow.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-jackknife-and-likelihood-spec-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-jackknife-methods-all-report-explicit-nonestimability-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-negbin-poisson-boundary-rescue-acceptance-reference.R,coverage,240,bootstrap
@@ -3105,6 +3116,7 @@ R/dev_tests/testthat_bulk/test-observational-design-draw-ws-unsupported-guard-re
 R/dev_tests/testthat_bulk/test-off-optimum-likelihood-eval-mixin-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-off-optimum-penalized-loglik-indefinite-information.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-ols-with-var-kernel-sigma2-ssq-fixed-coefficients-and-rank-deficient-fallback-lm-reference.R,coverage,240,bootstrap
+R/dev_tests/testthat_bulk/test-ols-with-var-residual-variance-large-mean-response.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-omp-control-kernels-thread-count-roundtrip-and-eigen-sync-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-onload-trace-and-set-package-threads-trace-diagnostic-branches-reference.R,coverage,240,bootstrap
 R/dev_tests/testthat_bulk/test-optimal-blocks-custom-distance-kernel-validation-guards-reference.R,coverage,240,bootstrap
