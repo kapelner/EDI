@@ -649,13 +649,13 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 #' "No matched pairs" in
 #' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' seq_des = DesignSeqOneByOneKK14$new(n = 24, response_type = 'ordinal')
+#' for (i in 1:24) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' seq_des$add_all_subject_responses(sample(rep(1:3, length.out = 24)))
 #' inf = InferenceOrdinalKKCLMM$new(seq_des)
+#' \donttest{
 #' inf$compute_estimate()
 #' }
 #' @eval rd_small_sample_section("InferenceOrdinalKKCLMM")
@@ -702,13 +702,13 @@ InferenceOrdinalKKCLMM = R6::R6Class("InferenceOrdinalKKCLMM",
 #' "No matched pairs" in
 #' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' seq_des = DesignSeqOneByOneKK14$new(n = 24, response_type = 'ordinal')
+#' for (i in 1:24) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' seq_des$add_all_subject_responses(sample(rep(1:3, length.out = 24)))
 #' inf = InferenceOrdinalKKCLMMProbit$new(seq_des)
+#' \donttest{
 #' inf$compute_estimate()
 #' }
 #' @eval rd_small_sample_section("InferenceOrdinalKKCLMMProbit")
@@ -810,13 +810,13 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 #' "No matched pairs" in
 #' \code{\link[EDI:InferenceAbstractKKOrdinalCLMM]{InferenceAbstractKKOrdinalCLMM}}.
 #' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'ordinal')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' seq_des = DesignSeqOneByOneKK14$new(n = 24, response_type = 'ordinal')
+#' for (i in 1:24) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' seq_des$add_all_subject_responses(sample(rep(1:3, length.out = 24)))
 #' inf = InferenceOrdinalKKCLMMCloglog$new(seq_des)
+#' \donttest{
 #' inf$compute_estimate()
 #' }
 #' @eval rd_small_sample_section("InferenceOrdinalKKCLMMCloglog")
