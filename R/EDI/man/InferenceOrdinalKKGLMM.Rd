@@ -65,7 +65,7 @@ every term containing \eqn{W} removed, on the design's pairs, each reservoir
 unit its own group). The null fit does not depend on the assignment, so it
 serves every redraw and each redraw is a dot product; the test is exact under
 the sharp null of no effect. Opt-in (the default statistic is unchanged).
-p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+It gives p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
 responses are refused.
 Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
 intercept, of \eqn{\partial \log P(Y_i = y_i \mid \eta_i + b) / \partial \eta_i}
