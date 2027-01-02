@@ -1,8 +1,8 @@
 {
  "backlog": 0,
- "code_sha": "7a9736e7064e7f55119095d8c8279b4e160a7847",
- "issue_hash": "ba141d63ebae4cbe",
- "last_run": "2026-12-26T14:43:43+00:00",
+ "code_sha": "43174cd4c1e27015d8b33821640dc2325f85e803",
+ "issue_hash": "7d136879cc90a29c",
+ "last_run": "2027-01-02T15:05:45+00:00",
  "stats": {
   "by_check": {
    "component-set": 3,
@@ -13,30 +13,16 @@
   },
   "classes": 165,
   "edi_version": "1.0.7",
-  "export_seconds": 12.6,
-  "texts": 2211
+  "export_seconds": 15.55,
+  "texts": 2214
  },
  "units": {
-  "arch-985920c0eb23": {
-   "audited_at": "2026-12-26T14:43:43+00:00",
+  "subtree-continuous": {
+   "audited_at": "2027-01-02T15:05:45+00:00",
    "deps": null,
-   "hash": "arch-985920c0eb23",
+   "hash": "subtree-continuous:51",
    "open_findings": 0,
-   "run": "51958712866"
-  },
-  "arch-aca8a4ec8a7e": {
-   "audited_at": "2026-12-26T14:43:43+00:00",
-   "deps": null,
-   "hash": "arch-aca8a4ec8a7e",
-   "open_findings": 0,
-   "run": "51958712866"
-  },
-  "subtree-incidence": {
-   "audited_at": "2026-12-26T14:43:43+00:00",
-   "deps": null,
-   "hash": "subtree-incidence:50",
-   "open_findings": 0,
-   "run": "51958712866"
+   "run": "53310187866"
   }
  }
 }

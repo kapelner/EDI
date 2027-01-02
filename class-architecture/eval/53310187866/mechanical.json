@@ -1,0 +1,30 @@
+[
+ {
+  "unit": "InferenceMixinKKGEEShared",
+  "kind": "mixin-contract",
+  "text": "`InferenceMixinKKGEEShared` (R/EDI/R/inference_mixin_kk_gee_shared.R): contract requires `compute_two_sided_pval_with_sequential_mc`, `compute_two_sided_randomization_pval_from_t0s`, `ensure_resampling_distribution_cache`, `get_randomization_distribution_prefix`, `should_use_design_randomization_for_incidence`, which no method of the mixin calls; remove from `EDI_MIXIN_CONTRACTS`",
+  "source": "mechanical",
+  "id": "3fcbc4a5339c"
+ },
+ {
+  "unit": "InferenceMixinKKGEEShared",
+  "kind": "mixin-contract",
+  "text": "`InferenceMixinKKGEEShared` (R/EDI/R/inference_mixin_kk_gee_shared.R): its methods use `private$` `compute_current_typed_estimate`, `compute_jackknife_wald_confidence_interval_private`, `compute_jackknife_wald_two_sided_pval_private`, `compute_score_rand_pval`, `rand_draws_depend_on_delta`, which the mixin does not define and its contract does not list",
+  "source": "mechanical",
+  "id": "82f1f174cc30"
+ },
+ {
+  "unit": "InferenceMixinKKGLMMShared",
+  "kind": "mixin-contract",
+  "text": "`InferenceMixinKKGLMMShared` (R/EDI/R/inference_mixin_kk_glmm_shared.R): contract requires `clear_nonestimable_state`, which no method of the mixin calls; remove from `EDI_MIXIN_CONTRACTS`",
+  "source": "mechanical",
+  "id": "39888aa5cca8"
+ },
+ {
+  "unit": "InferenceMixinKKGLMMShared",
+  "kind": "mixin-contract",
+  "text": "`InferenceMixinKKGLMMShared` (R/EDI/R/inference_mixin_kk_glmm_shared.R): its methods use `private$` `compute_current_typed_estimate`, which the mixin does not define and its contract does not list",
+  "source": "mechanical",
+  "id": "1406ed6ec31e"
+ }
+]

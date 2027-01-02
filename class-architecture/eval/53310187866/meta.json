@@ -1,0 +1,14 @@
+{
+ "run": "53310187866",
+ "sha": "43174cd4c1e27015d8b33821640dc2325f85e803",
+ "batches": [
+  {
+   "id": "b001",
+   "model": "claude-opus-5-5",
+   "units": [
+    "subtree-continuous"
+   ]
+  }
+ ],
+ "prompt_hash": "455800025aeb1960"
+}

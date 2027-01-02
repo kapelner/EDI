@@ -1,4 +1,86 @@
 {
+ "subtree-continuous": {
+  "judged_at": "2027-01-02T15:05:45+00:00",
+  "proposals": [
+   {
+    "affected": [
+     "InferenceContinOLS",
+     "InferenceContinLin"
+    ],
+    "evidence": [
+     "R/EDI/R/inference_continuous_lin.R:191-205",
+     "R/EDI/R/inference_continuous_lin.R:220-251",
+     "R/EDI/R/inference_continuous_lin.R:236-241",
+     "R/EDI/R/inference_continuous_lin.R:266-295",
+     "R/EDI/R/inference_continuous_lin.R:393-427",
+     "R/EDI/R/inference_continuous_ols.R:200-203",
+     "R/EDI/R/inference_continuous_ols.R:293-335",
+     "R/EDI/R/inference_continuous_ols.R:413-446",
+     "R/EDI/R/inference_all_abstract_rand_bootstrap_ci.R:373-393",
+     "R/EDI/R/inference_all_abstract_rand_bootstrap.R:739-751",
+     "R/EDI/R/inference_all_abstract_rand_bootstrap.R:1430-1476",
+     "R/EDI/R/inference_all_abstract_non_param_boot.R:1246-1273"
+    ],
+    "judged_at": "2027-01-02T15:05:45+00:00",
+    "moves": [
+     "private$compute_rand_bootstrap_ci_affine_coefs",
+     "private$rand_score_residuals",
+     "private$rand_score_delta_slope",
+     "private$wald_linear_parts",
+     "private$get_standard_error",
+     "private$get_degrees_of_freedom",
+     "private$supports_lik_ratio_param_bootstrap",
+     "private$supports_likelihood_tests",
+     "private$simulate_under_lik_null",
+     "private$get_likelihood_test_spec"
+    ],
+    "run": "53310187866",
+    "target": "A new component (e.g. \"ContinLeastSquares\", a mixin registered in contracts_mixins.R) that requires one host hook, ls_design_matrix(rows = NULL, w = private$w). It gives the full-data design for rows = NULL and, for the affine BRT coefficients, a draw's design rebuilt on the rows it resamples",
+    "tests": [
+     "R/EDI/tests/testthat/test-bootstrap-family-procedure-failure-keeps-wald-state.R",
+     "R/EDI/tests/testthat/test-brt-smoothed-ols-kernel.R",
+     "R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R",
+     "R/EDI/tests/testthat/test-robust-se-df-parity-linear.R",
+     "R/EDI/tests/testthat/test-small-trial-linear-and-quantile-na-explained.R",
+     "R/EDI/tests/testthat/test-ols-hc2-hat-vectorized.R"
+    ],
+    "text": "InferenceContinOLS and InferenceContinLin are the same least-squares class with a different design matrix and SE. Each keeps its own copy of the score hooks, wald_linear_parts, get_standard_error/get_degrees_of_freedom, the likelihood and parametric-bootstrap hooks, and a per-draw loop in compute_rand_bootstrap_ci_affine_coefs that differs only in how it builds M_b; these should move to one least-squares component keyed on a single design-matrix hook. I suspect a bug in those copies: Lin's affine loop reuses the full-sample centered covariates (Xc[i_b]), while the BRT worker it replaces (a subset Inference whose get_centered_covariates() re-centers on the resampled rows) fits [1, w, Xc_b - mean, w*(Xc_b - mean)]. With interactions the treatment coefficient depends on where the covariates are centered, so the closed-form percentile BRT CI likely inverts a different null distribution than compute_pval's BRT; a shared per-draw builder that re-centers on i_b would remove the mismatch.",
+    "verdict": "refactor"
+   },
+   {
+    "affected": [
+     "InferenceContinRobustRegr",
+     "InferenceContinQuantileRegr"
+    ],
+    "evidence": [
+     "R/EDI/R/inference_continuous_quantile_regr.R:13-46",
+     "R/EDI/R/inference_continuous_robust_regr.R:249-281"
+    ],
+    "judged_at": "2027-01-02T15:05:45+00:00",
+    "moves": [
+     "private$build_design_matrix",
+     "private$compute_fast_randomization_distr",
+     "private$compute_bootstrap_worker_estimate",
+     "private$get_ci_fit_controls",
+     "private$get_standard_error",
+     "private$get_degrees_of_freedom"
+    ],
+    "run": "53310187866",
+    "target": "A Pattern-1 mixin (e.g. InferenceMixinWorkerBackedContinRegr) listed in EDI_MIXIN_CONTRACTS, requiring shared() and the des_obj/randomization_mc_control fields from the host",
+    "tests": [
+     "R/EDI/tests/testthat/test-brt-smoothed-robust-regr-kernel.R",
+     "R/EDI/tests/testthat/test-robust-regression-sandwich-parts.R",
+     "R/EDI/tests/testthat/test-quantile-regr-kernel-sandwich-parts.R",
+     "R/EDI/tests/testthat/test-quantile-classes-offer-no-jackknife.R",
+     "R/EDI/tests/testthat/test-robust-se-df-goldens-quantile.R",
+     "R/EDI/tests/testthat/test-reused-worker-resampling-nondegenerate.R"
+    ],
+    "text": "InferenceContinRobustRegr and InferenceContinQuantileRegr are both iterative M-estimators on create_design_matrix() that use a reused design-backed worker. Each carries its own copies of the same small helpers: build_design_matrix, compute_fast_randomization_distr (via the reused worker), compute_bootstrap_worker_estimate, get_ci_fit_controls, get_standard_error and get_degrees_of_freedom. Quantile already groups them in a file-level private list, so moving that list into a shared mixin for both classes removes the copies, and a new worker-backed continuous regressor would then need only its fit and set_failed_fit_cache.",
+    "verdict": "refactor"
+   }
+  ],
+  "run": "53310187866"
+ },
  "subtree-incidence": {
   "judged_at": "2026-12-26T14:43:43+00:00",
   "proposals": [

@@ -2143,6 +2143,7 @@
    "private$get_standard_error",
    "private$requires_blocking_design",
    "private$requires_even_allocation",
+   "private$robins_se_with_h_minus_1",
    "private$wald_class_default_se"
   ],
   "parent": "Inference"
@@ -4794,6 +4795,7 @@
    "private$.print_plan_summary",
    "private$.read_results_file",
    "private$.record_batch",
+   "private$.report_planning_failure",
    "private$.reps_needing_design_cache",
    "private$.resolve_class",
    "private$.result_key",
